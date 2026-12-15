@@ -9,23 +9,27 @@ import { useSyncExternalStore } from "react";
  */
 const STORAGE_KEY = "nook_study_time_paused";
 const CHANGE_EVENT = "nook:study-time-paused";
+let memoryPaused = false;
 
 export function isStudyTimePaused(): boolean {
   if (typeof window === "undefined") return false;
   try {
-    return window.localStorage.getItem(STORAGE_KEY) === "1";
+    const stored = window.localStorage.getItem(STORAGE_KEY) === "1";
+    memoryPaused = stored;
+    return stored;
   } catch {
-    return false;
+    return memoryPaused;
   }
 }
 
 export function setStudyTimePaused(paused: boolean): void {
   if (typeof window === "undefined") return;
+  memoryPaused = paused;
   try {
     if (paused) window.localStorage.setItem(STORAGE_KEY, "1");
     else window.localStorage.removeItem(STORAGE_KEY);
   } catch {
-    // Storage unavailable (private mode): still notify listeners for this session.
+    // Storage unavailable (private mode): still keep in-memory flag and notify listeners.
   }
   window.dispatchEvent(new CustomEvent(CHANGE_EVENT, { detail: { paused } }));
 }

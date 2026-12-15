@@ -178,7 +178,7 @@ export default function ExtraCardsPage() {
         </div>
       ) : (
         <div className="space-y-3">
-          {(activeWordSourceCount > 1 || savedWords.length > 5) && (
+          {(activeWordSourceCount > 1 || savedWords.length > 5 || wordSearch.length > 0) && (
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
               {activeWordSourceCount > 1 && (() => {
                 const visibleChips = (
@@ -249,7 +249,7 @@ export default function ExtraCardsPage() {
                 );
               })()}
 
-              {savedWords.length > 5 && (
+              {(savedWords.length > 5 || wordSearch.length > 0) && (
                 <input
                   type="search"
                   value={wordSearch}
@@ -315,7 +315,13 @@ export default function ExtraCardsPage() {
                             type="button"
                             disabled={!editFront.trim() || !editMeaning.trim()}
                             onClick={() => {
-                              editItem(row.id, editFront.trim(), editMeaning.trim());
+                              const trimmedFront = editFront.trim();
+                              const trimmedMeaning = editMeaning.trim();
+                              const nextFront =
+                                trimmedFront === row.baseFront.trim() ? "" : trimmedFront;
+                              const nextMeaning =
+                                trimmedMeaning === row.baseMeaning.trim() ? "" : trimmedMeaning;
+                              editItem(row.id, nextFront, nextMeaning);
                               setEditingWordId(null);
                             }}
                             className="rounded-lg bg-[var(--nook-accent)] px-3 py-1 font-semibold text-[var(--nook-accent-ink)] disabled:opacity-40"

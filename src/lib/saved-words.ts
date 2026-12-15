@@ -9,10 +9,18 @@ import {
   sanitizeKoreaderSyncSettings,
 } from "@/lib/language-settings";
 import type {
+  ClozePayload,
+  KanjiPayload,
   KoreaderSyncSettings,
   LanguageFilter,
+  ListenPayload,
+  NuancePayload,
+  ProducePayload,
+  ReadingPayload,
   ReviewState,
+  SpeakPayload,
   StudyItem,
+  TransformPayload,
   VocabPayload,
 } from "@/types/nook";
 
@@ -26,6 +34,8 @@ export interface UnifiedWordRow {
   front: string;
   reading?: string;
   meaning: string;
+  baseFront: string;
+  baseMeaning: string;
   subtitle: string;
   status: WordMemoryStatus;
   canEdit: boolean;
@@ -43,29 +53,80 @@ function extractItemFrontAndMeaning(item: StudyItem): {
   meaning: string;
   canEdit: boolean;
 } {
-  if (item.exerciseType === "vocab" || item.exerciseType === "kanji_read") {
-    const p = item.payload as VocabPayload;
-    return {
-      front: p.word,
-      reading: p.reading,
-      meaning: p.meaning,
-      canEdit: true,
-    };
+  switch (item.exerciseType) {
+    case "vocab":
+    case "kanji_read": {
+      const p = item.payload as VocabPayload;
+      return { front: p.word, reading: p.reading, meaning: p.meaning, canEdit: true };
+    }
+    case "kanji": {
+      const p = item.payload as KanjiPayload;
+      return {
+        front: p.fullWord || p.targetKanji || item.id,
+        reading: p.promptKana,
+        meaning: p.promptMeaning,
+        canEdit: false,
+      };
+    }
+    case "cloze": {
+      const p = item.payload as ClozePayload;
+      return {
+        front: `${p.before}[${p.baseVerb || "___"}]${p.after}`,
+        meaning: p.answerDisplay || p.explanation,
+        canEdit: false,
+      };
+    }
+    case "transform": {
+      const p = item.payload as TransformPayload;
+      return {
+        front: p.sourceSentence || p.cue || item.id,
+        meaning: p.sampleAnswer || p.explanation,
+        canEdit: false,
+      };
+    }
+    case "produce": {
+      const p = item.payload as ProducePayload;
+      return {
+        front: p.cue || item.id,
+        meaning: p.sampleAnswer || p.explanation,
+        canEdit: false,
+      };
+    }
+    case "nuance": {
+      const p = item.payload as NuancePayload;
+      return {
+        front: p.prompt || item.id,
+        meaning: p.options.find((o) => o.correct)?.text || p.options[0]?.explanation || "",
+        canEdit: false,
+      };
+    }
+    case "speak": {
+      const p = item.payload as SpeakPayload;
+      return {
+        front: p.targetText || item.id,
+        reading: p.readingHint,
+        meaning: p.englishGloss,
+        canEdit: false,
+      };
+    }
+    case "listen": {
+      const p = item.payload as ListenPayload;
+      const first = p.variants[0];
+      return {
+        front: first?.question || first?.transcript || item.id,
+        meaning: first?.correctAnswer || first?.english || "",
+        canEdit: false,
+      };
+    }
+    case "reading": {
+      const p = item.payload as ReadingPayload;
+      return {
+        front: p.instruction || p.segments.map((s) => s.kanji ?? s.text ?? "").join("") || item.id,
+        meaning: p.translation,
+        canEdit: false,
+      };
+    }
   }
-  const p = item.payload as unknown as Record<string, unknown>;
-  const front =
-    (typeof p.sentence === "string" && p.sentence) ||
-    (typeof p.prompt === "string" && p.prompt) ||
-    (typeof p.sourceSentence === "string" && p.sourceSentence) ||
-    (typeof p.word === "string" && p.word) ||
-    item.id;
-  const meaning =
-    (typeof p.translation === "string" && p.translation) ||
-    (typeof p.meaning === "string" && p.meaning) ||
-    (typeof p.explanation === "string" && p.explanation) ||
-    (typeof p.answer === "string" && p.answer) ||
-    "";
-  return { front, meaning, canEdit: false };
 }
 
 export function buildUnifiedSavedWords(params: {
@@ -115,18 +176,20 @@ export function buildUnifiedSavedWords(params: {
       front: overrides?.front?.trim() || payload.word,
       reading: payload.reading,
       meaning: overrides?.meaning?.trim() || payload.meaning,
+      baseFront: payload.word,
+      baseMeaning: payload.meaning,
       subtitle,
       status: resolveStatus(rev),
       canEdit: true,
     });
   }
 
-  // 2. External (KOReader / Kindle) cards (admin-only when enabled)
-  if (isAdmin && koreaderSync.enabled) {
+  // 2. External (KOReader / Kindle) cards (admin-only when enabled with >= 1 language)
+  if (isAdmin && koreaderSync.enabled && koreaderSync.languages.length > 0) {
     const enabledLangs = new Set(koreaderSync.languages);
     for (const card of koreaderCards) {
       const canonical = canonicalizeBcp47Tag(card.language) ?? card.language;
-      if (enabledLangs.size > 0 && !enabledLangs.has(canonical)) continue;
+      if (!enabledLangs.has(canonical)) continue;
       const coreLang = koreaderCardMatchesCoreLanguage(canonical);
       if (langFilter === "JP" && coreLang !== "JP") continue;
       if (langFilter === "FR" && coreLang !== "FR") continue;
@@ -142,6 +205,8 @@ export function buildUnifiedSavedWords(params: {
         front: overrides?.front?.trim() || card.word,
         reading: card.phonetic?.trim() || undefined,
         meaning: overrides?.meaning?.trim() || meaningBase,
+        baseFront: card.word,
+        baseMeaning: meaningBase,
         subtitle: card.book?.trim() || "Kindle",
         status: resolveStatus(rev),
         canEdit: true,
@@ -163,6 +228,8 @@ export function buildUnifiedSavedWords(params: {
       front: overrides?.front?.trim() || extracted.front,
       reading: extracted.reading,
       meaning: overrides?.meaning?.trim() || extracted.meaning,
+      baseFront: extracted.front,
+      baseMeaning: extracted.meaning,
       subtitle: item.sourceRef?.trim() || (isPt ? "Notas" : "Class notes"),
       status: resolveStatus(rev),
       canEdit: extracted.canEdit,

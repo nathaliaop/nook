@@ -154,7 +154,17 @@ export function isoDateStartMs(isoDate: string, timeZone?: string): number {
     };
     const guessMs = utcMidnightMs - getOffsetMs(utcMidnightMs);
     const refinedOffsetMs = getOffsetMs(guessMs);
-    return utcMidnightMs - refinedOffsetMs;
+    let resultMs = utcMidnightMs - refinedOffsetMs;
+    if (todayIsoDate(new Date(resultMs), tz) < isoDate) {
+      if (todayIsoDate(new Date(guessMs), tz) === isoDate) {
+        resultMs = guessMs;
+      } else {
+        for (let step = 0; step < 16 && todayIsoDate(new Date(resultMs), tz) < isoDate; step += 1) {
+          resultMs += 15 * 60 * 1000;
+        }
+      }
+    }
+    return resultMs;
   } catch {
     return utcMidnightMs;
   }
@@ -709,14 +719,25 @@ export function shiftReviewsForTripResume(
   const elapsedMs = now.getTime() - startedMs;
   if (!Number.isFinite(elapsedMs) || elapsedMs <= 0) return reviewStates;
 
+  const nowMs = now.getTime();
   const updated: Record<string, ReviewState> = {};
   for (const [id, st] of Object.entries(reviewStates)) {
     const card = hydrateCard(st.fsrsCard);
+    const lastReviewMs = card.last_review?.getTime();
+    const anchorMs =
+      typeof lastReviewMs === "number" && Number.isFinite(lastReviewMs)
+        ? Math.max(startedMs, lastReviewMs)
+        : startedMs;
+    const shiftMs = nowMs - anchorMs;
+    if (shiftMs <= 0) {
+      updated[id] = st;
+      continue;
+    }
     updated[id] = {
       ...st,
       fsrsCard: {
         ...card,
-        due: new Date(card.due.getTime() + elapsedMs),
+        due: new Date(card.due.getTime() + shiftMs),
       },
     };
   }
@@ -1110,6 +1131,8 @@ export interface BuildStudyQueueParams {
   now?: Date;
   /** Optional same-day stream completion cutoff (epoch ms) per core language (or null for non-core reading cards). */
   getLockedAtMs?: (language: Language | null) => number | null;
+  /** Whether to promote waiting learn-ahead cards immediately when due and new buckets are empty (default true). */
+  promoteLearnAhead?: boolean;
 }
 
 export interface StudyQueueDetailed {
@@ -1308,7 +1331,12 @@ export function buildStudyQueueDetailed(params: BuildStudyQueueParams): StudyQue
   learnAhead.sort((a, b) => a.dueMs - b.dueMs);
   const sortedLearnAhead = learnAhead.map((entry) => entry.item);
 
-  if (dueQueue.length === 0 && cappedNewQueue.length === 0 && sortedLearnAhead.length > 0) {
+  if (
+    params.promoteLearnAhead !== false &&
+    dueQueue.length === 0 &&
+    cappedNewQueue.length === 0 &&
+    sortedLearnAhead.length > 0
+  ) {
     return { queue: sortedLearnAhead, waitingLearnAhead: [] };
   }
 

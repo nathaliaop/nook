@@ -233,7 +233,7 @@ function addExactWordReading(
   set.add(katakanaToHiragana(reading));
 }
 
-function registerMasteredWord(
+function registerSingleMasteredWord(
   rawWord: string,
   rawReading: string,
   target: MasteredJapaneseWords
@@ -279,6 +279,36 @@ function registerMasteredWord(
         }
       }
     }
+  }
+}
+
+function registerMasteredWord(
+  rawWord: string,
+  rawReading: string,
+  target: MasteredJapaneseWords
+): void {
+  const withoutParens = rawWord.replace(/[（(][^）)]*[）)]/g, "");
+  if (!/[\/／]/.test(withoutParens)) {
+    registerSingleMasteredWord(rawWord, rawReading, target);
+    return;
+  }
+  const wordParts = withoutParens
+    .split(/[\/／]/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const readingParts = rawReading
+    .replace(/[（(][^）)]*[）)]/g, "")
+    .split(/[\/／]/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  for (let i = 0; i < wordParts.length; i += 1) {
+    const pairedReading =
+      readingParts.length === wordParts.length
+        ? readingParts[i]
+        : readingParts.length === 1
+          ? readingParts[0]
+          : "";
+    registerSingleMasteredWord(wordParts[i], pairedReading, target);
   }
 }
 

@@ -157,6 +157,8 @@ export function KanjiCanvas({
         if (strokesCountRef.current > 0) {
           e.preventDefault();
           e.stopImmediatePropagation();
+          activePointerIdRef.current = null;
+          setDrawing(false);
           setStrokes((prev) => prev.slice(0, -1));
           setFeedback(null);
           setFreestyleChecked(false);
@@ -177,6 +179,7 @@ export function KanjiCanvas({
   };
 
   const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
     // Ignore secondary touches / palm rests while an active stroke is in progress
     if (activePointerIdRef.current !== null) return;
     activePointerIdRef.current = e.pointerId;
@@ -217,6 +220,8 @@ export function KanjiCanvas({
   };
 
   const clearCanvas = () => {
+    activePointerIdRef.current = null;
+    setDrawing(false);
     setStrokes([]);
     setFeedback(null);
     setFreestyleChecked(false);
@@ -224,6 +229,8 @@ export function KanjiCanvas({
   };
 
   const undoLastStroke = () => {
+    activePointerIdRef.current = null;
+    setDrawing(false);
     setStrokes((prev) => prev.slice(0, -1));
     setFeedback(null);
     setFreestyleChecked(false);
@@ -251,6 +258,8 @@ export function KanjiCanvas({
           : (res.reason ?? "Stroke order didn’t match.")
       );
       if (autoGuided) {
+        activePointerIdRef.current = null;
+        setDrawing(false);
         setMode("guided");
         setGuidedUsed(true);
         setStrokes([]);
@@ -316,6 +325,8 @@ export function KanjiCanvas({
           <button
             type="button"
             onClick={() => {
+              activePointerIdRef.current = null;
+              setDrawing(false);
               const turningOnGuided = mode !== "guided";
               if (turningOnGuided && !passedUnassisted) {
                 setGuidedUsed(true);

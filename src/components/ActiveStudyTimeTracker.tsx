@@ -120,13 +120,19 @@ export function ActiveStudyTimeTracker() {
         askOpen
       );
   const categoryRef = useRef<StudyTimeCategory | null>(category);
+  const dailyEffortRef = useRef(state.dailyEffort);
   const recordRef = useRef(recordStudyTime);
   const lastInteractionRef = useRef<number>(0);
   const watchPlayingRef = useRef<boolean>(false);
   const lastTickRef = useRef<number>(0);
-  const pendingRef = useRef<{ category: StudyTimeCategory | null; seconds: number }>({
+  const pendingRef = useRef<{
+    category: StudyTimeCategory | null;
+    seconds: number;
+    studyDate: string;
+  }>({
     category: null,
     seconds: 0,
+    studyDate: todayKey,
   });
 
   useEffect(() => {
@@ -134,19 +140,73 @@ export function ActiveStudyTimeTracker() {
   }, [recordStudyTime]);
 
   useEffect(() => {
-    if (!hydrated) return;
+    dailyEffortRef.current = state.dailyEffort;
+  }, [state.dailyEffort]);
 
-    const flushPending = () => {
-      const pending = pendingRef.current;
-      if (pending.category && pending.seconds >= 1) {
-        const secs = Math.round(pending.seconds);
-        const cat = pending.category;
-        pendingRef.current = { category: categoryRef.current, seconds: 0 };
-        recordRef.current(cat, secs);
-      } else {
-        pendingRef.current = { category: categoryRef.current, seconds: 0 };
+  // Clear watchPlaying only when leaving routes that can host a Watch player (not when opening Ask drawer)
+  useEffect(() => {
+    const canHostWatch =
+      pathname === "/desk" || pathname === "/chat" || pathname === "/essays";
+    if (!canHostWatch) {
+      watchPlayingRef.current = false;
+    }
+  }, [pathname]);
+
+  const flushPending = () => {
+    const pending = pendingRef.current;
+    const nextDate = resolveEffectiveStudyDate(dailyEffortRef.current, new Date());
+    if (pending.category && pending.seconds >= 1) {
+      const secs = Math.round(pending.seconds);
+      const cat = pending.category;
+      const dateKey = pending.studyDate || nextDate;
+      pendingRef.current = { category: categoryRef.current, seconds: 0, studyDate: nextDate };
+      recordRef.current(cat, secs, dateKey);
+    } else {
+      pendingRef.current = { category: categoryRef.current, seconds: 0, studyDate: nextDate };
+    }
+  };
+  const flushPendingRef = useRef(flushPending);
+  useEffect(() => {
+    flushPendingRef.current = flushPending;
+  });
+
+  // Listen to YouTube playback state for the lifetime of the tracker so toggling Ask drawer
+  // or pausing study time does not drop active playback state.
+  useEffect(() => {
+    const handleWatchPlayback = (event: Event) => {
+      const playing = Boolean(
+        (event as CustomEvent<{ playing?: boolean }>).detail?.playing
+      );
+      const t = Date.now();
+      if (playing && !watchPlayingRef.current) {
+        lastTickRef.current = t;
+        watchPlayingRef.current = true;
+      } else if (!playing && watchPlayingRef.current) {
+        if (document.visibilityState === "visible" && categoryRef.current === "watch") {
+          const elapsedSec = Math.min(30, Math.max(0, (t - lastTickRef.current) / 1000));
+          const currentDate = resolveEffectiveStudyDate(dailyEffortRef.current, new Date(t));
+          if (
+            pendingRef.current.category !== "watch" ||
+            pendingRef.current.studyDate !== currentDate
+          ) {
+            flushPendingRef.current();
+            pendingRef.current = { category: "watch", seconds: 0, studyDate: currentDate };
+          }
+          pendingRef.current.seconds += elapsedSec;
+        }
+        watchPlayingRef.current = false;
+        lastTickRef.current = t;
+        flushPendingRef.current();
       }
     };
+    window.addEventListener("nook:watch-playback", handleWatchPlayback);
+    return () => {
+      window.removeEventListener("nook:watch-playback", handleWatchPlayback);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!hydrated) return;
 
     const prevCategory = categoryRef.current;
     const isSeamlessTransition =
@@ -158,7 +218,7 @@ export function ActiveStudyTimeTracker() {
 
     // Flush previous category before switching
     if (prevCategory !== category) {
-      flushPending();
+      flushPendingRef.current();
       categoryRef.current = category;
     }
 
@@ -169,7 +229,6 @@ export function ActiveStudyTimeTracker() {
     if (!isSeamlessTransition) {
       lastInteractionRef.current = 0;
     }
-    watchPlayingRef.current = false;
     lastTickRef.current = now;
 
     if (!category) return;
@@ -187,34 +246,9 @@ export function ActiveStudyTimeTracker() {
       lastInteractionRef.current = t;
     };
 
-    const handleWatchPlayback = (event: Event) => {
-      const playing = Boolean(
-        (event as CustomEvent<{ playing?: boolean }>).detail?.playing
-      );
-      const t = Date.now();
-      if (playing && !watchPlayingRef.current) {
-        // Video just started playing: begin counting from this exact second
-        lastTickRef.current = t;
-        watchPlayingRef.current = true;
-      } else if (!playing && watchPlayingRef.current) {
-        // Video paused or ended: capture the final partial tick and stop
-        if (document.visibilityState === "visible" && categoryRef.current === "watch") {
-          const elapsedSec = Math.min(30, Math.max(0, (t - lastTickRef.current) / 1000));
-          if (pendingRef.current.category !== "watch") {
-            flushPending();
-            pendingRef.current = { category: "watch", seconds: 0 };
-          }
-          pendingRef.current.seconds += elapsedSec;
-        }
-        watchPlayingRef.current = false;
-        lastTickRef.current = t;
-        flushPending();
-      }
-    };
-
     const handleVisibility = () => {
       if (document.visibilityState === "hidden") {
-        flushPending();
+        flushPendingRef.current();
         lastInteractionRef.current = 0;
       } else {
         // Wait for real interaction (or active video playback) after returning
@@ -224,7 +258,7 @@ export function ActiveStudyTimeTracker() {
     };
 
     const handlePageHide = () => {
-      flushPending();
+      flushPendingRef.current();
       lastInteractionRef.current = 0;
       watchPlayingRef.current = false;
     };
@@ -240,13 +274,12 @@ export function ActiveStudyTimeTracker() {
     for (const ev of activityEvents) {
       window.addEventListener(ev, markActive, { passive: true });
     }
-    window.addEventListener("nook:watch-playback", handleWatchPlayback);
     document.addEventListener("visibilitychange", handleVisibility);
     window.addEventListener("pagehide", handlePageHide);
 
     const timer = window.setInterval(() => {
       const t = Date.now();
-      const elapsedSec = Math.min(30, (t - lastTickRef.current) / 1000);
+      const elapsedSec = Math.min(30, Math.max(0, (t - lastTickRef.current) / 1000));
       lastTickRef.current = t;
 
       if (document.visibilityState !== "visible") return;
@@ -260,14 +293,18 @@ export function ActiveStudyTimeTracker() {
 
       if (!isPlayingVideo && !isActivelyEngaged) return;
 
-      if (pendingRef.current.category !== activeCat) {
-        flushPending();
-        pendingRef.current = { category: activeCat, seconds: 0 };
+      const currentDate = resolveEffectiveStudyDate(dailyEffortRef.current, new Date(t));
+      if (
+        pendingRef.current.category !== activeCat ||
+        pendingRef.current.studyDate !== currentDate
+      ) {
+        flushPendingRef.current();
+        pendingRef.current = { category: activeCat, seconds: 0, studyDate: currentDate };
       }
       pendingRef.current.seconds += elapsedSec;
 
       if (pendingRef.current.seconds >= FLUSH_THRESHOLD_SECONDS) {
-        flushPending();
+        flushPendingRef.current();
       }
     }, TICK_MS);
 
@@ -276,10 +313,9 @@ export function ActiveStudyTimeTracker() {
       for (const ev of activityEvents) {
         window.removeEventListener(ev, markActive);
       }
-      window.removeEventListener("nook:watch-playback", handleWatchPlayback);
       document.removeEventListener("visibilitychange", handleVisibility);
       window.removeEventListener("pagehide", handlePageHide);
-      flushPending();
+      flushPendingRef.current();
     };
   }, [hydrated, category]);
 

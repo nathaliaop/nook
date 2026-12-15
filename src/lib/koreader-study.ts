@@ -151,22 +151,22 @@ export function partitionKoreaderStudyItems(params: {
 
     const rev = params.reviewStates[card.external_id];
     if (rev?.deferredUntil && rev.deferredUntil > today) continue;
+    const isNew =
+      !rev ||
+      ((rev.fsrsCard?.reps ?? 0) === 0 && rev.lapseCount === 0);
     if (rev?.fsrsCard) {
       const hydrated = hydrateCard(rev.fsrsCard);
-      const evalNowMs = params.getLockedAtMs
-        ? resolveCardEvaluationNowMs(rev, hydrated, nowMs, params.getLockedAtMs(coreLang))
-        : nowMs;
+      const evalNowMs =
+        !isNew && params.getLockedAtMs
+          ? resolveCardEvaluationNowMs(rev, hydrated, nowMs, params.getLockedAtMs(coreLang))
+          : nowMs;
       if (!isCardDueNow(hydrated, evalNowMs, today)) {
-        if (isLearnAheadCandidate(rev, hydrated, evalNowMs)) {
+        if (!isNew && isLearnAheadCandidate(rev, hydrated, evalNowMs)) {
           learnAheadCards.push({ card, sortMs: hydrated.due.getTime() });
         }
         continue;
       }
     }
-
-    const isNew =
-      !rev ||
-      ((rev.fsrsCard?.reps ?? 0) === 0 && rev.lapseCount === 0);
 
     if (isNew) {
       unseenCards.push({ card, sortMs: Date.parse(card.looked_up_at) || 0 });
@@ -222,27 +222,26 @@ export function partitionReaderVocabStudyItems(params: {
 
     const rev = params.reviewStates[item.id];
     if (rev?.deferredUntil && rev.deferredUntil > today) continue;
+    const isNew =
+      !rev ||
+      ((rev.fsrsCard?.reps ?? 0) === 0 && rev.lapseCount === 0);
     if (rev?.fsrsCard) {
       const hydrated = hydrateCard(rev.fsrsCard);
-      const evalNowMs = params.getLockedAtMs
-        ? resolveCardEvaluationNowMs(rev, hydrated, nowMs, params.getLockedAtMs(item.language))
-        : nowMs;
+      const evalNowMs =
+        !isNew && params.getLockedAtMs
+          ? resolveCardEvaluationNowMs(rev, hydrated, nowMs, params.getLockedAtMs(item.language))
+          : nowMs;
       if (!isCardDueNow(hydrated, evalNowMs, today)) {
-        if (isLearnAheadCandidate(rev, hydrated, evalNowMs)) {
+        if (!isNew && isLearnAheadCandidate(rev, hydrated, evalNowMs)) {
           learnAheadItems.push({ item, sortMs: hydrated.due.getTime() });
         }
         continue;
       }
     }
 
-    const isNew =
-      !rev ||
-      ((rev.fsrsCard?.reps ?? 0) === 0 && rev.lapseCount === 0);
-
     // Extract timestamp from `read-vocab-<lang>-<ms>-<rand>` so oldest-added words surface first
     const tsMatch = /^read-vocab-[a-z]+-(\d+)-/.exec(item.id);
     const createdMs = tsMatch ? Number(tsMatch[1]) : 0;
-
     if (isNew) {
       unseenItems.push({ item, sortMs: createdMs });
     } else {

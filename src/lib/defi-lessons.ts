@@ -134,13 +134,19 @@ export function getDefiSubLessons(
   const seedIdSet = new Set(seedUnitItems.map((i) => i.id));
   const partitionItems = usesRealCatalog
     ? [
-        ...seedUnitItems.map((s) => activeById.get(s.id) ?? s),
+        ...seedUnitItems.map((s) => {
+          const overrideIdx = activeById.get(s.id)?.defiSubLessonIndex;
+          return overrideIdx !== undefined && overrideIdx !== s.defiSubLessonIndex
+            ? { ...s, defiSubLessonIndex: overrideIdx }
+            : s;
+        }),
         ...activeItems.filter((i) => !seedIdSet.has(i.id)),
       ]
     : activeItems;
 
   const vocabItems = partitionItems.filter((i) => i.exerciseType === "vocab");
   const practiceItems = partitionItems.filter((i) => i.exerciseType !== "vocab");
+  const totalVocabInSlot = Array.from({ length: lessonCount }, () => 0);
 
   // 1. Place unit vocabulary into its exact lesson spread when tagged, otherwise distribute evenly
   vocabItems.forEach((item, idx) => {
@@ -151,6 +157,7 @@ export function getDefiSubLessons(
             lessonCount - 1,
             Math.floor((idx * lessonCount) / Math.max(1, vocabItems.length))
           );
+    totalVocabInSlot[slot] += 1;
     if (activeItemIdSet.has(item.id)) {
       buckets[slot].push(item.id);
     }
@@ -199,28 +206,28 @@ export function getDefiSubLessons(
     practiceCounts[chosen] += 1;
   }
 
-  // Ensure no sub-lesson is left empty when another slot has surplus practice items
+  // Ensure no sub-lesson is left empty when another slot has surplus practice items.
+  // Compute occupancy and donor eligibility across all partitioned items so deleting
+  // a card never reshuffles unrelated items between sub-lessons.
   for (let slot = 0; slot < lessonCount; slot++) {
-    const totalInSlot =
-      buckets[slot].length + practiceAssignments[slot].filter((p) => p.active).length;
+    const totalInSlot = totalVocabInSlot[slot] + practiceAssignments[slot].length;
     if (totalInSlot > 0) continue;
 
     let donor = -1;
     let donorCount = 1;
     for (let i = 0; i < lessonCount; i++) {
-      const activeCount = practiceAssignments[i].filter((p) => p.active).length;
-      if (activeCount > donorCount) {
+      const slotPracticeCount = practiceAssignments[i].length;
+      if (slotPracticeCount > donorCount) {
         donor = i;
-        donorCount = activeCount;
+        donorCount = slotPracticeCount;
       }
     }
     if (donor < 0) continue;
 
-    // Move the lowest-affinity active practice item from the fullest donor slot
+    // Move the lowest-affinity practice item from the fullest donor slot
     let pickIdx = -1;
     for (let j = 0; j < practiceAssignments[donor].length; j++) {
       const cand = practiceAssignments[donor][j];
-      if (!cand.active) continue;
       if (pickIdx < 0 || cand.score < practiceAssignments[donor][pickIdx].score) {
         pickIdx = j;
       }
