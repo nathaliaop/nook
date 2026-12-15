@@ -2135,7 +2135,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Certeza (il est évident / certain que) → indicatif. Dúvida (il est peu probable / je doute que) → subjonctif.",
   },
   "defi36-transform-1": {
-    cue: "Passe para o discurso indireto no passado usando promettre.",
+    cue: "Passe para o discurso indireto no passado.",
     placeholder: TRANSFORM_PLACEHOLDER_PT,
     explanation:
       "Com um verbo introdutor no passado (a promis), o futur simple (réduirons) passa para o conditionnel présent (réduirait), e os pronomes se ajustam (nous → elle, nos → ses).",

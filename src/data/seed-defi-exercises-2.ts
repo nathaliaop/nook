@@ -1049,8 +1049,8 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "Défi 3 U6 - Transform",
     payload: {
-      cue: "Report this in past reported speech using promettre.",
-      sourceSentence: "La marque : « Nous réduirons nos emballages plastiques dès l’an prochain. »",
+      cue: "Report this in past reported speech.",
+      sourceSentence: "La marque promet : « Nous réduirons nos emballages plastiques dès l’an prochain. »",
       placeholder: "Type the rewritten French sentence...",
       sampleAnswer: "La marque a promis qu’elle réduirait ses emballages plastiques dès l’an prochain.",
       requiredKeywords: ["promis qu", "réduirait"],
