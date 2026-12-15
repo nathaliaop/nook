@@ -118,6 +118,7 @@ export const VOCAB_CONTEXT_CUES: Record<string, string> = {
 
   // Polysemous 2nd-Edition L34-L50 verbs
   "mnn-34-v-sasu": "傘をさす",
+  "mnn-34-v-tekitouna-ookisani-2ed": "適当な大きさに",
   "mnn-36-v-au-accident-2ed": "事故に遭う",
   "mnn-37-v-yakeru-37-2ed": "うちが焼ける",
   "mnn-38-v-tsuku-lie-2ed": "うそをつく",
