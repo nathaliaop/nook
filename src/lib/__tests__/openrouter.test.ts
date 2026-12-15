@@ -327,6 +327,107 @@ describe("OpenRouter AI client resilience and JSON parsing", () => {
     expect(capturedMessages[0].user.prompt).toBe("I plan to take a Japanese exam next year.");
   });
 
+  it("flags inverted French arrivés bien / arrivés bien avant as incorrect while keeping bien arrivés accepted", async () => {
+    const baseParams = {
+      language: "FR" as const,
+      exerciseType: "produce" as const,
+      cue: "I am glad that they arrived safely before the storm.",
+      sampleAnswer: "Je suis contente qu’ils soient bien arrivés avant l’orage.",
+      requiredKeywords: ["que", "qu'", "qu’", "soient", "aient"],
+      explanation: "Verbs of movement take être in the subjonctif passé.",
+    };
+
+    // Offline fallback (no OpenRouter key)
+    delete process.env.OPENROUTER_API_KEY;
+    const offlineWrong = await evaluateProductionAnswer({
+      ...baseParams,
+      userAnswer: "Je suis contente qu'ils soient arrivés bien avant l'orage.",
+      uiLocale: "en",
+    });
+    expect(offlineWrong.passed).toBe(false);
+    expect(offlineWrong.modelAnswer).toBe("Je suis contente qu'ils soient bien arrivés avant l'orage.");
+    expect(offlineWrong.feedback).toContain("well before");
+
+    const offlineRight = await evaluateProductionAnswer({
+      ...baseParams,
+      userAnswer: "Je suis contente qu'ils soient bien arrivés avant l'orage.",
+      uiLocale: "en",
+    });
+    expect(offlineRight.passed).toBe(true);
+
+    // AI path: includes French adverb-order rule and overrides a lenient passed:true response
+    process.env.OPENROUTER_API_KEY = "sk-or-test-key-1234567890";
+    let lastSystemPrompt = "";
+    let mockModelResponse = {
+      passed: true,
+      feedback: "Close enough.",
+      modelAnswer: baseParams.sampleAnswer,
+      minorSlips: [{ typed: "arrivées bien", corrected: "bien arrivées" }],
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url: string | URL | Request, init?: RequestInit) => {
+        const body = JSON.parse(String(init?.body ?? "{}")) as {
+          messages?: Array<{ role: string; content: string }>;
+        };
+        lastSystemPrompt = body.messages?.find((m) => m.role === "system")?.content ?? "";
+        return new Response(
+          JSON.stringify({ choices: [{ message: { content: JSON.stringify(mockModelResponse) } }] }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        );
+      })
+    );
+
+    const aiWrongPt = await evaluateProductionAnswer({
+      ...baseParams,
+      userAnswer: "Je suis ravi qu'elles soient arrivees bien avant la tempête.",
+      uiLocale: "pt",
+    });
+    expect(lastSystemPrompt).toContain("adverb placement");
+    expect(aiWrongPt.passed).toBe(false);
+    expect(aiWrongPt.minorSlips).toBeUndefined();
+    expect(aiWrongPt.modelAnswer).toBe("Je suis ravi qu'elles soient bien arrivées avant la tempête.");
+    expect(aiWrongPt.feedback).toContain("bem antes");
+
+    const aiStandaloneWrong = await evaluateProductionAnswer({
+      ...baseParams,
+      userAnswer: "Je suis contente qu'ils soient arrivés bien.",
+      uiLocale: "en",
+    });
+    expect(aiStandaloneWrong.passed).toBe(false);
+    expect(aiStandaloneWrong.modelAnswer).toBe("Je suis contente qu'ils soient bien arrivés.");
+
+    // Keeps valid bien arrivés (even followed by "bien avant") and alternative "sains et saufs" passing
+    const aiValidDouble = await evaluateProductionAnswer({
+      ...baseParams,
+      userAnswer: "Je suis contente qu'ils soient bien arrivés bien avant l'orage.",
+      uiLocale: "en",
+    });
+    expect(aiValidDouble.passed).toBe(true);
+
+    const aiValidAlt = await evaluateProductionAnswer({
+      ...baseParams,
+      userAnswer: "Je suis contente qu'ils soient arrivés sains et saufs avant l'orage.",
+      uiLocale: "en",
+    });
+    expect(aiValidAlt.passed).toBe(true);
+
+    // Preserves LLM failure feedback when the model already flagged the answer wrong
+    mockModelResponse = {
+      passed: false,
+      feedback: "Use the auxiliary soient (être) and place bien before arrivés.",
+      modelAnswer: "Je suis contente qu'ils soient bien arrivés avant l'orage.",
+      minorSlips: [],
+    };
+    const aiAlreadyWrong = await evaluateProductionAnswer({
+      ...baseParams,
+      userAnswer: "Je suis contente qu'ils ont arrivés bien avant l'orage.",
+      uiLocale: "en",
+    });
+    expect(aiAlreadyWrong.passed).toBe(false);
+    expect(aiAlreadyWrong.feedback).toContain("auxiliary soient");
+  });
+
   it("derives HTTP-Referer from VERCEL_URL without hardcoding a personal URL", async () => {
     const { getOpenRouterReferer } = await import("@/lib/ai/openrouter");
     expect(getOpenRouterReferer({})).toBeUndefined();
