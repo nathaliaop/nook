@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { RubyText } from "@/components/study/RubyText";
 import { useAsk } from "@/context/AskProvider";
 import { useNook } from "@/context/NookProvider";
@@ -453,6 +453,7 @@ function formatLogDate(iso: string, isPt: boolean): string {
 
 export function AskDrawer() {
   const pathname = usePathname();
+  const router = useRouter();
   const {
     askOpen,
     closeAsk,
@@ -506,6 +507,14 @@ export function AskDrawer() {
       isPt,
     });
   }, [activeLogEntry, allItems, isPt, openedHistoryLogId, t.exerciseTypes, units]);
+  const historyOriginHasDetails = Boolean(
+    historyOriginContext &&
+      (historyOriginContext.detailCue ||
+        historyOriginContext.detailPrimary ||
+        historyOriginContext.detailSecondary ||
+        (historyOriginContext.detailOptions &&
+          historyOriginContext.detailOptions.length > 0))
+  );
   const [recordingSec, setRecordingSec] = useState(0);
   const [encodingAudio, setEncodingAudio] = useState(false);
   const [micError, setMicError] = useState<string | null>(null);
@@ -687,6 +696,18 @@ export function AskDrawer() {
     setMobileHeightDvh(DEFAULT_MOBILE_HEIGHT_DVH);
     closeAsk();
   }, [cancelActiveRecording, closeAsk]);
+
+  const navigateAndClose = useCallback(
+    (e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
+        return;
+      }
+      e.preventDefault();
+      handleClose();
+      router.push(href);
+    },
+    [handleClose, router]
+  );
 
   const handleSheetPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (typeof window === "undefined") return;
@@ -1129,17 +1150,9 @@ export function AskDrawer() {
         </div>
 
         {/* Origin context strip for chats opened from History */}
-        {!showLogs && historyOriginContext && (() => {
-          const hasDetails = Boolean(
-            historyOriginContext.detailCue ||
-              historyOriginContext.detailPrimary ||
-              historyOriginContext.detailSecondary ||
-              (historyOriginContext.detailOptions &&
-                historyOriginContext.detailOptions.length > 0)
-          );
-          return (
-            <div className="border-b border-[var(--nook-border)] bg-[var(--nook-bg)]/70">
-              {hasDetails ? (
+        {!showLogs && historyOriginContext && (
+          <div className="border-b border-[var(--nook-border)] bg-[var(--nook-bg)]/70">
+            {historyOriginHasDetails ? (
                 <button
                   type="button"
                   onClick={() => setHistoryContextExpanded((prev) => !prev)}
@@ -1184,7 +1197,7 @@ export function AskDrawer() {
                   {historyOriginContext.href && (
                     <Link
                       href={historyOriginContext.href}
-                      onClick={() => handleClose()}
+                      onClick={(e) => navigateAndClose(e, historyOriginContext.href!)}
                       className="shrink-0 rounded-md border border-[var(--nook-border)] bg-[var(--nook-surface)] px-2 py-0.5 text-[11px] font-medium text-[var(--nook-ink-muted)] transition-colors hover:border-[var(--nook-accent-border)] hover:text-[var(--nook-accent)]"
                     >
                       {isPt ? "Abrir" : "Open"}
@@ -1193,7 +1206,7 @@ export function AskDrawer() {
                 </div>
               )}
 
-              {hasDetails && historyContextExpanded && (
+              {historyOriginHasDetails && historyContextExpanded && (
                 <div className="space-y-1.5 border-t border-[var(--nook-border)]/70 px-4 py-2.5 text-xs leading-relaxed sm:px-5">
                   {historyOriginContext.detailCue && (
                     <div className="text-[11px] text-[var(--nook-ink-muted)]">
@@ -1252,9 +1265,8 @@ export function AskDrawer() {
                   )}
                 </div>
               )}
-            </div>
-          );
-        })()}
+          </div>
+        )}
 
         {/* Saved and recent logs view OR active conversation thread */}
         {showLogs ? (
@@ -1693,7 +1705,7 @@ export function AskDrawer() {
                           <Link
                             key={`${pill.unitId}-${pill.href}`}
                             href={pill.href}
-                            onClick={handleClose}
+                            onClick={(e) => navigateAndClose(e, pill.href)}
                             className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-[var(--nook-border)] bg-[var(--nook-surface)] px-2.5 py-1 text-xs transition-colors hover:border-[var(--nook-border-strong)]"
                           >
                             <span className="truncate font-medium text-[var(--nook-ink)]">
