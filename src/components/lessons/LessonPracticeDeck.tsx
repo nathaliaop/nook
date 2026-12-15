@@ -115,6 +115,7 @@ interface LessonPracticeDeckProps {
   completeTitle?: string;
   emptyTitle?: string;
   modeLabel?: string;
+  onCantSpeakNow?: () => void;
   onBackToRecap: () => void;
 }
 
@@ -136,6 +137,7 @@ export function LessonPracticeDeck({
   completeTitle,
   emptyTitle,
   modeLabel,
+  onCantSpeakNow,
   onBackToRecap,
 }: LessonPracticeDeckProps) {
   const { t, locale } = useMessages();
@@ -725,6 +727,7 @@ export function LessonPracticeDeck({
               studiedKanji={studiedKanji}
               aiAllowed={aiAllowed}
               onGrade={(isRight) => handleAdvance(!isRight)}
+              onCantSpeakNow={onCantSpeakNow}
             />
           ) : (
             <>

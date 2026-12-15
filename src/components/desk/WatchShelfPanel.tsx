@@ -55,10 +55,15 @@ export function WatchShelfPanel() {
     addCustomVideo,
     deleteCustomVideo,
     aiAllowed,
+    cloudUser,
   } = useNook();
   const { setPageContext, clearThread } = useAsk();
   const { t, locale } = useMessages();
   const isPt = locale === "pt";
+  const cloudUserIdRef = useRef<string | null>(cloudUser?.id ?? null);
+  useEffect(() => {
+    cloudUserIdRef.current = cloudUser?.id ?? null;
+  }, [cloudUser?.id]);
 
   const [shelfTab, setShelfTab] = useState<"unwatched" | "watched">("unwatched");
   const [openVideoId, setOpenVideoId] = useState<string | null>(null);
@@ -509,6 +514,7 @@ export function WatchShelfPanel() {
     }
 
     const skipQuiz = Boolean(options?.skipQuiz);
+    const targetUserId = cloudUserIdRef.current;
     savingRef.current = true;
     saveAbortRef.current?.abort();
     const controller = new AbortController();
@@ -534,14 +540,26 @@ export function WatchShelfPanel() {
             `/api/watch/oembed?videoId=${encodeURIComponent(youtubeId)}`,
             { signal: controller.signal }
           );
-          if (controller.signal.aborted || !mountedRef.current) return;
+          if (
+            controller.signal.aborted ||
+            !mountedRef.current ||
+            cloudUserIdRef.current !== targetUserId
+          ) {
+            return;
+          }
           if (res.ok) {
             const meta = (await res.json().catch(() => ({}))) as {
               title?: string | null;
               authorName?: string | null;
               captionLanguage?: string | null;
             };
-            if (controller.signal.aborted || !mountedRef.current) return;
+            if (
+              controller.signal.aborted ||
+              !mountedRef.current ||
+              cloudUserIdRef.current !== targetUserId
+            ) {
+              return;
+            }
             if (meta.title) {
               resolvedTitle = meta.title;
             }
@@ -553,12 +571,24 @@ export function WatchShelfPanel() {
             }
           }
         } catch {
-          if (controller.signal.aborted || !mountedRef.current) return;
+          if (
+            controller.signal.aborted ||
+            !mountedRef.current ||
+            cloudUserIdRef.current !== targetUserId
+          ) {
+            return;
+          }
           // Offline or oEmbed unavailable: fall back cleanly to default title
         }
       }
 
-      if (controller.signal.aborted || !mountedRef.current) return;
+      if (
+        controller.signal.aborted ||
+        !mountedRef.current ||
+        cloudUserIdRef.current !== targetUserId
+      ) {
+        return;
+      }
 
       const latestDuplicate =
         customVideosRef.current.find((v) => v.youtubeId === youtubeId) ??
@@ -615,7 +645,7 @@ export function WatchShelfPanel() {
         title: resolvedTitle,
         channel: resolvedChannel,
       });
-      addCustomVideo(created);
+      addCustomVideo(created, targetUserId);
       resetComposer();
       handleSelectShelfTab("unwatched");
       openVideo(created.id);
@@ -638,7 +668,7 @@ export function WatchShelfPanel() {
     quizAbortMapRef.current.delete(id);
     delete lastQuizRequestRef.current[id];
     setQuizStatusByVideoId((prev) => {
-      if (!(id in prev)) return prev;
+      if (!Object.hasOwn(prev, id)) return prev;
       const next = { ...prev };
       delete next[id];
       return next;
@@ -669,11 +699,17 @@ export function WatchShelfPanel() {
             ? () => handleDeleteCustom(openVideoItem.id)
             : undefined
         }
-        quizGenStatus={quizStatusByVideoId[openVideoItem.id] ?? "idle"}
+        quizGenStatus={
+          Object.hasOwn(quizStatusByVideoId, openVideoItem.id)
+            ? quizStatusByVideoId[openVideoItem.id]
+            : "idle"
+        }
         onRetryQuiz={
           openVideoItem.origin === "custom"
             ? () => {
-                const req = lastQuizRequestRef.current[openVideoItem.id];
+                const req = Object.hasOwn(lastQuizRequestRef.current, openVideoItem.id)
+                  ? lastQuizRequestRef.current[openVideoItem.id]
+                  : undefined;
                 void triggerBackgroundQuiz(openVideoItem, {
                   manualTranscript: req?.manualTranscript,
                 });

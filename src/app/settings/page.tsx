@@ -113,7 +113,9 @@ export default function SettingsPage() {
   const [snapshotsOpen, setSnapshotsOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const cloudSnapshotReqIdRef = useRef(0);
-  const backupFileReqIdRef = useRef(0);
+  const restoreSelectionReqIdRef = useRef(0);
+  const downloadBackupReqIdRef = useRef(0);
+  const emailBackupReqIdRef = useRef(0);
   const syncDocsReqIdRef = useRef(0);
   const currentCloudUserId = cloudUser?.id ?? null;
   const cloudUserIdRef = useRef<string | null>(currentCloudUserId);
@@ -124,7 +126,9 @@ export default function SettingsPage() {
     if (prevCloudUserIdRef.current === currentCloudUserId) return;
     prevCloudUserIdRef.current = currentCloudUserId;
     cloudSnapshotReqIdRef.current += 1;
-    backupFileReqIdRef.current += 1;
+    restoreSelectionReqIdRef.current += 1;
+    downloadBackupReqIdRef.current += 1;
+    emailBackupReqIdRef.current += 1;
     syncDocsReqIdRef.current += 1;
     let cancelled = false;
     queueMicrotask(() => {
@@ -133,6 +137,10 @@ export default function SettingsPage() {
       setCloudSnapshots([]);
       setPendingRestore(null);
       setLoadingCloudSnapshotDate(null);
+      setSyncingDocs(false);
+      setDownloadingBackup(false);
+      setEmailingBackup(false);
+      setRestoringBackup(false);
       setBackupNotice(null);
       setBackupError(null);
       setSyncMessage(null);
@@ -275,6 +283,8 @@ export default function SettingsPage() {
 
   const handleDownloadBackup = async () => {
     if (downloadingBackup) return;
+    const reqId = ++downloadBackupReqIdRef.current;
+    const targetUserId = cloudUserIdRef.current;
     setDownloadingBackup(true);
     setBackupError(null);
     setBackupNotice(null);
@@ -282,6 +292,9 @@ export default function SettingsPage() {
       const now = new Date();
       const filename = formatBackupFilename(now);
       const { payload, omittedParts } = await buildFullManualBackupPayload(now);
+      if (downloadBackupReqIdRef.current !== reqId || cloudUserIdRef.current !== targetUserId) {
+        return;
+      }
       const blob = new Blob([JSON.stringify(payload, null, 2)], {
         type: "application/json",
       });
@@ -305,17 +318,24 @@ export default function SettingsPage() {
           : `Saved ${filename} to your device.${omittedSuffix}`
       );
     } catch {
+      if (downloadBackupReqIdRef.current !== reqId || cloudUserIdRef.current !== targetUserId) {
+        return;
+      }
       setBackupError(
         isPt
           ? "Não foi possível gerar o arquivo de backup."
           : "Could not create your backup file."
       );
     } finally {
-      setDownloadingBackup(false);
+      if (downloadBackupReqIdRef.current === reqId) {
+        setDownloadingBackup(false);
+      }
     }
   };
 
   const handleEmailBackup = async () => {
+    const reqId = ++emailBackupReqIdRef.current;
+    const targetUserId = cloudUserIdRef.current;
     setBackupError(null);
     setBackupNotice(null);
     setEmailingBackup(true);
@@ -331,6 +351,9 @@ export default function SettingsPage() {
         filename?: string;
         error?: string;
       };
+      if (emailBackupReqIdRef.current !== reqId || cloudUserIdRef.current !== targetUserId) {
+        return;
+      }
       if (!res.ok) {
         setBackupError(
           data.error ??
@@ -347,13 +370,18 @@ export default function SettingsPage() {
           : `Sent ${sentFilename} to ${data.email ?? cloudUser?.email ?? "your email"}.`
       );
     } catch {
+      if (emailBackupReqIdRef.current !== reqId || cloudUserIdRef.current !== targetUserId) {
+        return;
+      }
       setBackupError(
         isPt
           ? "Erro de conexão ao enviar o backup por e-mail."
           : "Network error while emailing your backup."
       );
     } finally {
-      setEmailingBackup(false);
+      if (emailBackupReqIdRef.current === reqId) {
+        setEmailingBackup(false);
+      }
     }
   };
 
@@ -378,6 +406,8 @@ export default function SettingsPage() {
   };
 
   const handleSelectDailySnapshot = (snap: DailyBackupRecord) => {
+    restoreSelectionReqIdRef.current += 1;
+    setLoadingCloudSnapshotDate(null);
     setBackupError(null);
     setBackupNotice(null);
     const parsed = parseBackupPayload(
@@ -459,13 +489,13 @@ export default function SettingsPage() {
     if (!targetUserId || loadingCloudSnapshotDate) return;
     const supabase = createSupabaseBrowserClient();
     if (!supabase) return;
-    const reqId = ++cloudSnapshotReqIdRef.current;
+    const reqId = ++restoreSelectionReqIdRef.current;
     setBackupError(null);
     setBackupNotice(null);
     setLoadingCloudSnapshotDate(snap.date);
     try {
       const payload = await fetchCloudDailyBackupPayload(supabase, targetUserId, snap.date);
-      if (cloudSnapshotReqIdRef.current !== reqId || cloudUserIdRef.current !== targetUserId) {
+      if (restoreSelectionReqIdRef.current !== reqId || cloudUserIdRef.current !== targetUserId) {
         return;
       }
       if (!payload) {
@@ -497,7 +527,7 @@ export default function SettingsPage() {
         askLogsComplete: parsed.askLogsComplete,
       });
     } catch {
-      if (cloudSnapshotReqIdRef.current !== reqId || cloudUserIdRef.current !== targetUserId) {
+      if (restoreSelectionReqIdRef.current !== reqId || cloudUserIdRef.current !== targetUserId) {
         return;
       }
       setBackupError(
@@ -506,7 +536,7 @@ export default function SettingsPage() {
           : "Could not load that cloud snapshot."
       );
     } finally {
-      if (cloudSnapshotReqIdRef.current === reqId) {
+      if (restoreSelectionReqIdRef.current === reqId) {
         setLoadingCloudSnapshotDate(null);
       }
     }
@@ -516,15 +546,16 @@ export default function SettingsPage() {
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file) return;
-    const reqId = ++backupFileReqIdRef.current;
+    const reqId = ++restoreSelectionReqIdRef.current;
     const targetUserId = cloudUserIdRef.current;
+    setLoadingCloudSnapshotDate(null);
     setBackupError(null);
     setBackupNotice(null);
     setPendingRestore(null);
 
     try {
       const bytes = new Uint8Array(await file.arrayBuffer());
-      if (backupFileReqIdRef.current !== reqId || cloudUserIdRef.current !== targetUserId) {
+      if (restoreSelectionReqIdRef.current !== reqId || cloudUserIdRef.current !== targetUserId) {
         return;
       }
       const isGzip =
@@ -544,7 +575,7 @@ export default function SettingsPage() {
           .stream()
           .pipeThrough(new DecompressionStream("gzip"));
         text = await new Response(decompressedStream).text();
-        if (backupFileReqIdRef.current !== reqId || cloudUserIdRef.current !== targetUserId) {
+        if (restoreSelectionReqIdRef.current !== reqId || cloudUserIdRef.current !== targetUserId) {
           return;
         }
       } else {
@@ -567,7 +598,7 @@ export default function SettingsPage() {
         askLogsComplete: parsed.askLogsComplete,
       });
     } catch {
-      if (backupFileReqIdRef.current !== reqId || cloudUserIdRef.current !== targetUserId) {
+      if (restoreSelectionReqIdRef.current !== reqId || cloudUserIdRef.current !== targetUserId) {
         return;
       }
       setBackupError(isPt ? "Não foi possível ler este arquivo." : "Could not read that file.");
@@ -613,7 +644,9 @@ export default function SettingsPage() {
       );
       setPendingRestore(null);
     } finally {
-      setRestoringBackup(false);
+      if (cloudUserIdRef.current === targetUserId) {
+        setRestoringBackup(false);
+      }
     }
   };
 
@@ -1555,7 +1588,11 @@ export default function SettingsPage() {
               <button
                 type="button"
                 disabled={restoringBackup}
-                onClick={() => setPendingRestore(null)}
+                onClick={() => {
+                  restoreSelectionReqIdRef.current += 1;
+                  setLoadingCloudSnapshotDate(null);
+                  setPendingRestore(null);
+                }}
                 className="rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3 py-1.5 text-xs font-medium text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
               >
                 {isPt ? "Cancelar" : "Cancel"}

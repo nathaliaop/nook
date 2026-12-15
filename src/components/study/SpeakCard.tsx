@@ -119,6 +119,10 @@ export function SpeakCard({
       setChecking(false);
       setRecordSeconds(0);
       setSpeakingTts(false);
+      setTranscript("");
+      setResult(null);
+      setErrorMsg(null);
+      setLastAudioBase64(null);
     });
     return () => {
       cancelled = true;
@@ -202,12 +206,15 @@ export function SpeakCard({
         error?: string;
       } = {};
       try {
-        data = JSON.parse(rawText);
+        const parsed = JSON.parse(rawText) as unknown;
+        if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+          data = parsed as typeof data;
+        }
       } catch {
         data = {};
       }
       if (controller.signal.aborted || !mountedRef.current) return;
-      if (!res.ok) {
+      if (!res.ok || typeof data.passed !== "boolean") {
         throw new Error(
           data.error ??
             (locale === "pt"
@@ -219,7 +226,7 @@ export function SpeakCard({
       setLastAudioBase64(null);
       setTranscript(heard);
       setResult({
-        passed: Boolean(data.passed),
+        passed: data.passed,
         matchedKeywords: [],
         similarity: data.passed ? 1 : 0,
         feedback:

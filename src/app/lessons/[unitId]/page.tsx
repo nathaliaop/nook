@@ -689,6 +689,8 @@ function LessonRecapContent() {
     cloudSyncReady,
     units,
     allItems,
+    canSpeak,
+    snoozeSpeakOneHour,
     canListen,
     aiAllowed,
     getLessonKaiwaAudioUrl,
@@ -992,9 +994,11 @@ function LessonRecapContent() {
           return unitItems.filter((item) => allowed.has(item.id));
         })()
       : unitItems;
-  const practiceItems = canListen
-    ? basePracticeItems
-    : basePracticeItems.filter((item) => item.exerciseType !== "listen");
+  const practiceItems = basePracticeItems.filter(
+    (item) =>
+      (canListen || item.exerciseType !== "listen") &&
+      (canSpeak || item.exerciseType !== "speak")
+  );
 
   const practiceUnit =
     isDefi && activeDefiSub
@@ -1013,6 +1017,7 @@ function LessonRecapContent() {
         canListen={canListen}
         autoPlayAudio={Boolean(state.settings.autoPlayAudio)}
         aiAllowed={aiAllowed}
+        onCantSpeakNow={snoozeSpeakOneHour}
         onBackToRecap={exitPractice}
       />
     );

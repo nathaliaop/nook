@@ -17,8 +17,9 @@ function parseDeskTabFromSearch(search: string, fallback: DeskTab): DeskTab {
 }
 
 export function DeskWorkspace({ initialTab = "read" }: { initialTab?: DeskTab }) {
-  const { hydrated, hasLocalCache, cloudSyncReady } = useNook();
+  const { hydrated, hasLocalCache, cloudSyncReady, cloudUser } = useNook();
   const { t } = useMessages();
+  const accountKey = cloudUser?.id ?? "local";
   const [activeTab, setActiveTab] = useState<DeskTab>(initialTab);
   const [prevInitialTab, setPrevInitialTab] = useState<DeskTab>(initialTab);
 
@@ -162,10 +163,10 @@ export function DeskWorkspace({ initialTab = "read" }: { initialTab?: DeskTab })
         </div>
       </div>
 
-      {activeTab === "read" && <ReadShelfPanel />}
-      {activeTab === "watch" && <WatchShelfPanel />}
-      {activeTab === "essays" && <EssaysPanel />}
-      {activeTab === "chat" && <ChatTabPanel />}
+      {activeTab === "read" && <ReadShelfPanel key={accountKey} />}
+      {activeTab === "watch" && <WatchShelfPanel key={accountKey} />}
+      {activeTab === "essays" && <EssaysPanel key={accountKey} />}
+      {activeTab === "chat" && <ChatTabPanel key={accountKey} />}
     </div>
   );
 }

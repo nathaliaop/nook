@@ -519,6 +519,7 @@ interface NookContextValue {
   studyQueue: StudyItem[];
   waitingLearnAheadQueue: StudyItem[];
   otherLanguageQueue: StudyItem[];
+  deletingLastCardBackfills: boolean;
   weakSpots: WeakSpotEntry[];
   recordRep: (
     item: StudyItem,
@@ -560,8 +561,18 @@ interface NookContextValue {
     mode: "vocab_prep" | "sprint" | "maintenance"
   ) => void;
   setPriorityLesson: (lessonId: string | null) => void;
-  saveEssayDraft: (language: Language, text: string, updatedAt?: string) => void;
-  saveChatDraft: (language: Language, draft: ChatDraftEntry | null, timestamp?: string) => void;
+  saveEssayDraft: (
+    language: Language,
+    text: string,
+    updatedAt?: string,
+    expectedUserId?: string | null
+  ) => void;
+  saveChatDraft: (
+    language: Language,
+    draft: ChatDraftEntry | null,
+    timestamp?: string,
+    expectedUserId?: string | null
+  ) => void;
   toggleTheme: () => void;
   setStudyLanguages: (mode: StudyLanguageMode) => void;
   setShowAllLang: (v: boolean) => void;
@@ -572,17 +583,20 @@ interface NookContextValue {
   saveAskLogs: (logs: AskLogEntry[]) => void;
   setTripMode: (enabled: boolean) => void;
   setWeeklyDocSync: (schedule: WeeklyDocSyncSchedule) => void;
-  saveComposition: (entry: {
-    language: Language;
-    prompt: string;
-    essayText: string;
-    grading: EssayGradingResult;
-    kind?: "essay" | "chat";
-  }) => void;
+  saveComposition: (
+    entry: {
+      language: Language;
+      prompt: string;
+      essayText: string;
+      grading: EssayGradingResult;
+      kind?: "essay" | "chat";
+    },
+    expectedUserId?: string | null
+  ) => void;
   readingProgress: ReadingProgressState;
   customReadings: GradedReadingItem[];
   customVideos: WatchVideoItem[];
-  addCustomReading: (item: GradedReadingItem) => void;
+  addCustomReading: (item: GradedReadingItem, expectedUserId?: string | null) => void;
   deleteCustomReading: (readingId: string) => void;
   addCustomVocabItem: (params: {
     language: Language;
@@ -593,7 +607,7 @@ interface NookContextValue {
     sourceTitle?: string;
   }) => StudyItem;
   removeCustomVocabItem: (itemId: string) => void;
-  addCustomVideo: (video: WatchVideoItem) => void;
+  addCustomVideo: (video: WatchVideoItem, expectedUserId?: string | null) => void;
   deleteCustomVideo: (videoId: string) => void;
   toggleWatchVideoCompleted: (
     videoId: string,
@@ -2136,7 +2150,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     [state.settings.skippedStudyCards, clientNow, todayKey]
   );
 
-  const { studyQueue, waitingLearnAheadQueue, otherLanguageQueue } = useMemo(() => {
+  const { studyQueue, waitingLearnAheadQueue, otherLanguageQueue, deletingLastCardBackfills } = useMemo(() => {
     const effectiveToday = todayKey;
     const usedRegularNew =
       dailyNewCards.date === effectiveToday ? dailyNewCards.regular : 0;
@@ -2165,12 +2179,22 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     const textbookItems = allItems.filter((item) => !isReaderVocabStudyItem(item));
 
     const buildForFilter = (
-      targetFilter: LanguageFilter
+      targetFilter: LanguageFilter,
+      excludeItemId?: string
     ): { queue: StudyItem[]; waitingLearnAhead: StudyItem[] } => {
+      const scopedTextbookItems = excludeItemId
+        ? textbookItems.filter((item) => item.id !== excludeItemId)
+        : textbookItems;
+      const scopedAllItems = excludeItemId
+        ? allItems.filter((item) => item.id !== excludeItemId)
+        : allItems;
+      const scopedKoreaderCards = excludeItemId
+        ? activeKoreaderCards.filter((card) => card.external_id !== excludeItemId)
+        : activeKoreaderCards;
       const textbookResult = buildStudyQueueDetailed({
         units,
         unitStates: state.unitStates,
-        items: textbookItems,
+        items: scopedTextbookItems,
         reviewStates: state.reviewStates,
         langFilter: targetFilter,
         canSpeak,
@@ -2197,7 +2221,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
 
       const koreaderBuckets = isAdmin
         ? partitionKoreaderStudyItems({
-            cards: activeKoreaderCards,
+            cards: scopedKoreaderCards,
             koreaderSync: state.settings.koreaderSync,
             langFilter: targetFilter,
             reviewStates: state.reviewStates,
@@ -2210,7 +2234,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         : { due: [], newItems: [], learnAhead: [] };
 
       const readerBuckets = partitionReaderVocabStudyItems({
-        items: allItems,
+        items: scopedAllItems,
         langFilter: targetFilter,
         reviewStates: state.reviewStates,
         now: clientNow,
@@ -2245,8 +2269,12 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       const combinedLearnAhead =
         textbookResult.waitingLearnAhead.length > 0 && readingLearnAhead.length > 0
           ? [...textbookResult.waitingLearnAhead, ...readingLearnAhead].sort((a, b) => {
-              const dueA = state.reviewStates[a.id]?.fsrsCard?.due;
-              const dueB = state.reviewStates[b.id]?.fsrsCard?.due;
+              const dueA = Object.hasOwn(state.reviewStates, a.id)
+                ? state.reviewStates[a.id]?.fsrsCard?.due
+                : undefined;
+              const dueB = Object.hasOwn(state.reviewStates, b.id)
+                ? state.reviewStates[b.id]?.fsrsCard?.due
+                : undefined;
               const msA = dueA ? new Date(dueA).getTime() : Number.POSITIVE_INFINITY;
               const msB = dueB ? new Date(dueB).getTime() : Number.POSITIVE_INFINITY;
               return msA - msB;
@@ -2258,6 +2286,18 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     };
 
     const primary = buildForFilter(langFilter);
+    const backfillsOnDelete = (() => {
+      if (focusUnitId || primary.queue.length !== 1 || primary.waitingLearnAhead.length > 0) {
+        return false;
+      }
+      const soleItem = primary.queue[0];
+      const soleRev = Object.hasOwn(state.reviewStates, soleItem.id)
+        ? state.reviewStates[soleItem.id]
+        : undefined;
+      if (!isNewStudyItem(soleRev)) return false;
+      const afterDelete = buildForFilter(langFilter, soleItem.id);
+      return afterDelete.queue.length > 0 || afterDelete.waitingLearnAhead.length > 0;
+    })();
     const otherQueue = (() => {
       if (focusUnitId || activeStudyLanguages !== "BOTH" || langFilter === "ALL") return [];
       const coreOther = buildForFilter(langFilter === "JP" ? "FR" : "JP").queue;
@@ -2289,6 +2329,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       studyQueue: primary.queue,
       waitingLearnAheadQueue: primary.waitingLearnAhead,
       otherLanguageQueue: otherQueue,
+      deletingLastCardBackfills: backfillsOnDelete,
     };
   }, [
     units,
@@ -4365,7 +4406,15 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   };
 
   const saveEssayDraft = useCallback(
-    (language: Language, text: string, updatedAt?: string) => {
+    (
+      language: Language,
+      text: string,
+      updatedAt?: string,
+      expectedUserId?: string | null
+    ) => {
+      if (expectedUserId !== undefined && (cloudUserRef.current?.id ?? null) !== expectedUserId) {
+        return;
+      }
       const prev = stateRef.current;
       const nowIso = updatedAt ?? new Date().toISOString();
       const prevEntry = prev.settings.deskDrafts?.essays?.[language];
@@ -4402,7 +4451,15 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   );
 
   const saveChatDraft = useCallback(
-    (language: Language, draft: ChatDraftEntry | null, timestamp?: string) => {
+    (
+      language: Language,
+      draft: ChatDraftEntry | null,
+      timestamp?: string,
+      expectedUserId?: string | null
+    ) => {
+      if (expectedUserId !== undefined && (cloudUserRef.current?.id ?? null) !== expectedUserId) {
+        return;
+      }
       const prev = stateRef.current;
       const nowIso = timestamp ?? new Date().toISOString();
       const nextSlot = draft
@@ -4682,13 +4739,19 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     persistCloudMutations(mutations);
   };
 
-  const saveComposition = (entry: {
-    language: Language;
-    prompt: string;
-    essayText: string;
-    grading: EssayGradingResult;
-    kind?: "essay" | "chat";
-  }) => {
+  const saveComposition = (
+    entry: {
+      language: Language;
+      prompt: string;
+      essayText: string;
+      grading: EssayGradingResult;
+      kind?: "essay" | "chat";
+    },
+    expectedUserId?: string | null
+  ) => {
+    if (expectedUserId !== undefined && (cloudUserRef.current?.id ?? null) !== expectedUserId) {
+      return;
+    }
     clearRepUndo();
     const prev = stateRef.current;
     const now = new Date();
@@ -4824,7 +4887,10 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   };
 
   const addCustomReading = useCallback(
-    (item: GradedReadingItem) => {
+    (item: GradedReadingItem, expectedUserId?: string | null) => {
+      if (expectedUserId !== undefined && (cloudUserRef.current?.id ?? null) !== expectedUserId) {
+        return;
+      }
       const next = [item, ...customReadingsRef.current.filter((r) => r.id !== item.id)];
       customReadingsRef.current = next;
       writeCustomReadings(next);
@@ -4860,7 +4926,10 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   );
 
   const addCustomVideo = useCallback(
-    (video: WatchVideoItem) => {
+    (video: WatchVideoItem, expectedUserId?: string | null) => {
+      if (expectedUserId !== undefined && (cloudUserRef.current?.id ?? null) !== expectedUserId) {
+        return;
+      }
       const next = [video, ...customVideosRef.current.filter((v) => v.id !== video.id)];
       customVideosRef.current = next;
       writeCustomWatchVideos(next);
@@ -5917,6 +5986,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         studyQueue,
         waitingLearnAheadQueue,
         otherLanguageQueue,
+        deletingLastCardBackfills,
         weakSpots,
         recordRep,
         lastRepUndo: repUndoSnapshot

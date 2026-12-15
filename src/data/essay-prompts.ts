@@ -709,7 +709,7 @@ export const FR_ESSAY_PROMPTS: StructuredFrEssayPrompt[] = [
     text: "Le journalisme lent ou la déconnexion numérique : qu’en pensez-vous ?",
     nudges: [
       { label: "bien que + subjonctif", unitId: "defi-3-5", unitCode: "Défi 3 U5" },
-      { label: "en + gérondif", unitId: "defi-3-4", unitCode: "Défi 3 U4" },
+      { label: "en + gérondif", unitId: "defi-2-8", unitCode: "Défi 2 U8" },
     ],
   },
   // 2. Original — recent routine change

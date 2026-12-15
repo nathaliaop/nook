@@ -7,56 +7,17 @@ import { toKana, toRomaji } from "wanakana";
  * - Keeps cursor position intact when editing in the middle of a sentence or paragraph.
  */
 const WANAKANA_CHUNK_SIZE = 512;
-const SAFE_ROMAJI_BREAK_AFTER_RE = /[aeiouAEIOU0-9.,!?;:\s'-]/;
 const SMALL_KANA_OR_CHOON_RE = /[ゃゅょぁぃぅぇぉャュョァィゥェォー]/;
 const KANA_CARRY_BEFORE_RE = /[っッんン]/;
 
-function convertAsciiRunToKana(run: string, imeMode: boolean): string {
-  if (run.length <= WANAKANA_CHUNK_SIZE) {
-    return toKana(run, { IMEMode: imeMode });
-  }
-  let out = "";
-  let start = 0;
-  while (start < run.length) {
-    const remaining = run.length - start;
-    if (remaining <= WANAKANA_CHUNK_SIZE) {
-      out += toKana(run.slice(start), { IMEMode: imeMode });
-      break;
-    }
-    let cut = start + WANAKANA_CHUNK_SIZE;
-    const minCut = Math.max(start + 1, cut - 24);
-    let foundBreak = false;
-    for (let i = cut; i >= minCut; i -= 1) {
-      if (SAFE_ROMAJI_BREAK_AFTER_RE.test(run[i - 1])) {
-        cut = i;
-        foundBreak = true;
-        break;
-      }
-    }
-    if (!foundBreak) {
-      // Avoid splitting a doubled consonant pair or trailing 'n'/'N' when no vowel/delimiter appears
-      while (
-        cut > minCut &&
-        (run[cut - 1].toLowerCase() === run[cut].toLowerCase() ||
-          run[cut - 1] === "n" ||
-          run[cut - 1] === "N")
-      ) {
-        cut -= 1;
-      }
-      // If the window is an unbroken run of 'n'/'N', prefer an even boundary so "nn" pairs stay whole
-      if (
-        cut === minCut &&
-        (run[cut - 1] === "n" || run[cut - 1] === "N") &&
-        (cut - start) % 2 === 1 &&
-        cut + 1 < run.length
-      ) {
-        cut += 1;
-      }
-    }
-    out += toKana(run.slice(start, cut), { IMEMode: false });
-    start = cut;
-  }
-  return out;
+function isHardRomajiResetChar(ch: string): boolean {
+  const code = ch.charCodeAt(0);
+  if (code > 0x7f) return true;
+  const isUpper = code >= 65 && code <= 90;
+  const isLower = code >= 97 && code <= 122;
+  if (!isUpper && !isLower) return true;
+  const lower = isUpper ? code + 32 : code;
+  return lower === 97 || lower === 101 || lower === 105 || lower === 111 || lower === 117;
 }
 
 function safeToKana(text: string, imeMode: boolean): string {
@@ -65,21 +26,43 @@ function safeToKana(text: string, imeMode: boolean): string {
     return toKana(text, { IMEMode: imeMode });
   }
   let out = "";
-  let i = 0;
-  while (i < text.length) {
-    const isAscii = text.charCodeAt(i) <= 0x7f;
-    let j = i + 1;
-    while (j < text.length && (text.charCodeAt(j) <= 0x7f) === isAscii) {
-      j += 1;
+  let start = 0;
+  while (start < text.length) {
+    if (text.length - start <= WANAKANA_CHUNK_SIZE) {
+      out += toKana(text.slice(start), { IMEMode: imeMode });
+      break;
     }
-    const run = text.slice(i, j);
-    if (!isAscii) {
-      out += run;
-    } else {
-      const isLast = j === text.length;
-      out += convertAsciiRunToKana(run, isLast ? imeMode : false);
+    const maxCut = start + WANAKANA_CHUNK_SIZE;
+    let cut = -1;
+    for (let i = maxCut; i > start; i -= 1) {
+      if (isHardRomajiResetChar(text[i - 1])) {
+        cut = i;
+        break;
+      }
     }
-    i = j;
+    if (cut === -1) {
+      // Entire window is pure ASCII consonants. Back off by 4 chars so any
+      // up-to-4-char kana onset (e.g. ltsu, ccha, ssha) before a vowel at maxCut stays whole,
+      // and keep 'n' or identical doubled-consonant runs on even offsets from run start.
+      cut = Math.max(start + 1, maxCut - 4);
+      while (cut > start + 1) {
+        const prev = text[cut - 1].toLowerCase();
+        const next = text[cut].toLowerCase();
+        if (prev === "n" || prev === next) {
+          let runStart = cut - 1;
+          while (runStart > start && text[runStart - 1].toLowerCase() === prev) {
+            runStart -= 1;
+          }
+          if ((cut - runStart) % 2 === 1) {
+            cut -= 1;
+            continue;
+          }
+        }
+        break;
+      }
+    }
+    out += toKana(text.slice(start, cut), { IMEMode: imeMode });
+    start = cut;
   }
   return out;
 }

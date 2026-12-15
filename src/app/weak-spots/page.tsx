@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { LessonPracticeDeck } from "@/components/lessons/LessonPracticeDeck";
 import { RubyText } from "@/components/study/RubyText";
 import { useNook } from "@/context/NookProvider";
@@ -23,11 +23,13 @@ export default function WeakSpotsPage() {
     state,
     hydrated,
     hasLocalCache,
+    cloudUser,
     cloudSyncReady,
     units,
     allItems,
     weakSpots,
     canSpeak,
+    snoozeSpeakOneHour,
     canListen,
     aiAllowed,
   } = useNook();
@@ -36,6 +38,20 @@ export default function WeakSpotsPage() {
   const [filter, setFilter] = useState<WeakSpotFilter>("all");
   const [urlSynced, setUrlSynced] = useState(false);
   const [drillItems, setDrillItems] = useState<StudyItem[] | null>(null);
+  const prevCloudUserIdRef = useRef<string | null>(cloudUser?.id ?? null);
+
+  useEffect(() => {
+    const nextUserId = cloudUser?.id ?? null;
+    if (prevCloudUserIdRef.current === nextUserId) return;
+    prevCloudUserIdRef.current = nextUserId;
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (!cancelled) setDrillItems(null);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [cloudUser?.id]);
 
   useEffect(() => {
     let cancelled = false;
@@ -70,6 +86,7 @@ export default function WeakSpotsPage() {
   };
 
   const unitById = useMemo(() => new Map(units.map((u) => [u.id, u])), [units]);
+  const liveItemIds = useMemo(() => new Set(allItems.map((i) => i.id)), [allItems]);
   const studiedKanji = useMemo(
     () => getStudiedBkbKanjiSet(state.unitStates, allItems),
     [state.unitStates, allItems]
@@ -128,7 +145,9 @@ export default function WeakSpotsPage() {
   }
 
   if (drillItems) {
-    const visibleDrillItems = drillItems.filter(isItemDrillable);
+    const visibleDrillItems = drillItems.filter(
+      (item) => liveItemIds.has(item.id) && isItemDrillable(item)
+    );
     return (
       <div className="space-y-4">
         <LessonPracticeDeck
@@ -144,6 +163,7 @@ export default function WeakSpotsPage() {
           completeTitle={isPt ? "Treino concluído" : "Finished weak spots drill"}
           emptyTitle={isPt ? "Nenhum ponto de atenção para treinar" : "No weak spots to drill"}
           modeLabel="Weak spots drill"
+          onCantSpeakNow={snoozeSpeakOneHour}
           onBackToRecap={() => {
             setDrillItems(null);
             window.scrollTo(0, 0);

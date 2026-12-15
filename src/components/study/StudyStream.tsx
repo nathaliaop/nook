@@ -223,7 +223,8 @@ function readStudyInputDraftsMap(): Record<string, string> {
 }
 
 function readStudyInputDraft(itemId: string): string {
-  return readStudyInputDraftsMap()[itemId] ?? "";
+  const map = readStudyInputDraftsMap();
+  return Object.hasOwn(map, itemId) && typeof map[itemId] === "string" ? map[itemId] : "";
 }
 
 function writeStudyInputDraft(itemId: string | undefined, value: string): void {
@@ -231,7 +232,7 @@ function writeStudyInputDraft(itemId: string | undefined, value: string): void {
   try {
     const map = readStudyInputDraftsMap();
     if (!value) {
-      if (!(itemId in map)) return;
+      if (!Object.hasOwn(map, itemId)) return;
       delete map[itemId];
     } else {
       delete map[itemId];
@@ -273,6 +274,7 @@ export function StudyStream() {
     studyQueue,
     waitingLearnAheadQueue,
     otherLanguageQueue,
+    deletingLastCardBackfills,
     canSpeak,
     snoozeSpeakOneHour,
     canListen,
@@ -609,7 +611,10 @@ export function StudyStream() {
     const regularIds = new Set<string>();
     for (const item of regularQueue) {
       regularIds.add(item.id);
-      if (isNewStudyItem(state.reviewStates[item.id])) {
+      const rev = Object.hasOwn(state.reviewStates, item.id)
+        ? state.reviewStates[item.id]
+        : undefined;
+      if (isNewStudyItem(rev)) {
         newCards += 1;
       } else {
         due += 1;
@@ -1204,7 +1209,9 @@ export function StudyStream() {
     if (!currentItem || !isAdmin || !isEditableVocabCard(currentItem)) return;
     setCardMenuOpen(false);
     const defaults = getEditableCardDefaults(currentItem);
-    const existing = state.reviewStates[currentItem.id]?.customOverrides;
+    const existing = Object.hasOwn(state.reviewStates, currentItem.id)
+      ? state.reviewStates[currentItem.id]?.customOverrides
+      : undefined;
     setEditFront(existing?.front?.trim() ? existing.front : defaults.front);
     setEditMeaning(existing?.meaning?.trim() ? existing.meaning : defaults.meaning);
     setEditModalOpen(true);
@@ -1239,7 +1246,8 @@ export function StudyStream() {
       !effectiveSavedMode &&
       !focusUnitId &&
       regularQueue.length <= 1 &&
-      waitingLearnAheadQueue.length === 0;
+      waitingLearnAheadQueue.length === 0 &&
+      !deletingLastCardBackfills;
     const finishingSavedToday =
       effectiveSavedMode &&
       !focusUnitId &&
@@ -1299,6 +1307,7 @@ export function StudyStream() {
     collectLockedSkippedUpsert,
     currentItem,
     deleteItem,
+    deletingLastCardBackfills,
     effectiveSavedMode,
     focusUnitId,
     isAdmin,
@@ -1752,6 +1761,7 @@ export function StudyStream() {
     const finalInput =
       currentItem.language === "JP" ? finalizeJapaneseRomaji(textInput) : textInput;
     if (finalInput !== textInput) setTextInput(finalInput);
+    if (!finalInput.trim()) return;
 
     if (counterClozeStep) {
       const answerLabel = `${counterClozeStep.displayKanji} (${counterClozeStep.reading})`;
@@ -1847,7 +1857,10 @@ export function StudyStream() {
           }),
         });
         if (controller.signal.aborted) return;
-        const data = (await res.json().catch(() => ({}))) as {
+        const rawData = (await res.json().catch(() => null)) as unknown;
+        const data = (
+          rawData && typeof rawData === "object" && !Array.isArray(rawData) ? rawData : {}
+        ) as {
           passed?: boolean;
           feedback?: string;
           modelAnswer?: string;
@@ -1856,7 +1869,7 @@ export function StudyStream() {
           error?: string;
         };
         if (controller.signal.aborted) return;
-        if (!res.ok) {
+        if (!res.ok || typeof data.passed !== "boolean") {
           setEvalError(
             data.error ??
               (locale === "pt"
@@ -1866,7 +1879,7 @@ export function StudyStream() {
           return;
         }
         setEvalResult({
-          passed: Boolean(data.passed),
+          passed: data.passed,
           feedback: data.feedback ?? p.explanation,
           modelAnswer: data.modelAnswer ?? p.sampleAnswer,
           minorSlips: Array.isArray(data.minorSlips) ? data.minorSlips : undefined,
@@ -2103,7 +2116,11 @@ export function StudyStream() {
             </button>
           ) : !focusUnit && queuePhaseCounts.total > 0 ? (() => {
             const isInNewPhase = currentItem
-              ? isNewStudyItem(state.reviewStates[currentItem.id])
+              ? isNewStudyItem(
+                  Object.hasOwn(state.reviewStates, currentItem.id)
+                    ? state.reviewStates[currentItem.id]
+                    : undefined
+                )
               : queuePhaseCounts.due === 0;
             const dueWord = locale === "pt" ? "rev" : "due";
             const newWord =
@@ -3040,7 +3057,11 @@ export function StudyStream() {
                   language={currentItem.language}
                   studiedKanji={studiedBkbKanji}
                   masteredWords={masteredWords}
-                  repIndex={state.reviewStates[currentItem.id]?.fsrsCard.reps ?? 0}
+                  repIndex={
+                    Object.hasOwn(state.reviewStates, currentItem.id)
+                      ? (state.reviewStates[currentItem.id]?.fsrsCard.reps ?? 0)
+                      : 0
+                  }
                   autoPlay={false}
                   onCantListenNow={handleCantListenNow}
                   onAnswered={(isRight) => {
@@ -3771,32 +3792,31 @@ export function StudyStream() {
                 (currentItem.exerciseType !== "nuance" &&
                   currentItem.exerciseType !== "listen")) && (
                 <div className="flex items-center justify-end gap-3 border-t border-[var(--nook-border)] pt-3">
-                  {!revealed ? (
-                    <button
-                      type="button"
-                      disabled={evaluating}
-                      onClick={() =>
-                        !isCounterCloze &&
-                        (currentItem.exerciseType === "vocab" ||
-                          currentItem.exerciseType === "kanji_read" ||
-                          currentItem.exerciseType === "reading")
-                          ? setRevealed(true)
-                          : checkClozeOrProduction()
-                      }
-                      className="inline-flex items-center gap-2 rounded-xl bg-[var(--nook-accent)] px-5 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] hover:opacity-90 disabled:opacity-50"
-                    >
-                      <span>
-                        {evaluating
-                          ? t.common.checking
-                          : !isCounterCloze &&
-                              (currentItem.exerciseType === "vocab" ||
-                                currentItem.exerciseType === "kanji_read" ||
-                                currentItem.exerciseType === "reading")
-                            ? t.common.reveal
-                            : t.common.check}
-                      </span>
-                    </button>
-                  ) : !isCounterCloze &&
+                  {!revealed ? (() => {
+                    const isSelfRevealCard =
+                      !isCounterCloze &&
+                      (currentItem.exerciseType === "vocab" ||
+                        currentItem.exerciseType === "kanji_read" ||
+                        currentItem.exerciseType === "reading");
+                    return (
+                      <button
+                        type="button"
+                        disabled={evaluating || (!isSelfRevealCard && !textInput.trim())}
+                        onClick={() =>
+                          isSelfRevealCard ? setRevealed(true) : checkClozeOrProduction()
+                        }
+                        className="inline-flex items-center gap-2 rounded-xl bg-[var(--nook-accent)] px-5 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] hover:opacity-90 disabled:opacity-50"
+                      >
+                        <span>
+                          {evaluating
+                            ? t.common.checking
+                            : isSelfRevealCard
+                              ? t.common.reveal
+                              : t.common.check}
+                        </span>
+                      </button>
+                    );
+                  })() : !isCounterCloze &&
                     (currentItem.exerciseType === "vocab" ||
                       currentItem.exerciseType === "kanji_read" ||
                       currentItem.exerciseType === "reading") ? (

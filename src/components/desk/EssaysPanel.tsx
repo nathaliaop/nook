@@ -269,9 +269,27 @@ export function EssaysPanel() {
     grading: EssayGradingResult;
   } | null>(null);
 
+  const mountedRef = useRef(true);
+  const cloudUserIdRef = useRef<string | null>(cloudUser?.id ?? null);
+  const submitAbortMapRef = useRef<Partial<Record<Language, AbortController>>>({});
+  useEffect(() => {
+    cloudUserIdRef.current = cloudUser?.id ?? null;
+  }, [cloudUser?.id]);
+  useEffect(() => {
+    mountedRef.current = true;
+    const abortMap = submitAbortMapRef.current;
+    return () => {
+      mountedRef.current = false;
+      for (const lang of ["JP", "FR"] as const) {
+        abortMap[lang]?.abort();
+        delete abortMap[lang];
+      }
+    };
+  }, []);
+
   const draftUpdatedAtRef = useRef<Record<Language, number>>({ JP: -1, FR: -1 });
   const pendingCloudDraftsRef = useRef<
-    Partial<Record<Language, { text: string; updatedAt: string }>>
+    Partial<Record<Language, { text: string; updatedAt: string; userId: string | null }>>
   >({});
   const cloudSaveTimerRef = useRef<number | null>(null);
   const cloudEssays = state.settings.deskDrafts?.essays;
@@ -285,8 +303,8 @@ export function EssaysPanel() {
     pendingCloudDraftsRef.current = {};
     for (const lang of ["JP", "FR"] as const) {
       const entry = pending[lang];
-      if (entry) {
-        saveEssayDraft(lang, entry.text, entry.updatedAt);
+      if (entry && entry.userId === cloudUserIdRef.current) {
+        saveEssayDraft(lang, entry.text, entry.updatedAt, entry.userId);
       }
     }
   }, [saveEssayDraft]);
@@ -422,9 +440,12 @@ export function EssaysPanel() {
 
   const updateEssayText = (
     value: string,
-    options?: { immediate?: boolean; lang?: Language }
+    options?: { immediate?: boolean; lang?: Language; expectedUserId?: string | null }
   ) => {
     const targetLang = options?.lang ?? activeLang;
+    const ownerUserId =
+      options?.expectedUserId !== undefined ? options.expectedUserId : cloudUserIdRef.current;
+    if (ownerUserId !== cloudUserIdRef.current) return;
     const clamped = clampToCharLimit(value, AI_INPUT_LIMITS.essayChars);
     const nowIso = new Date().toISOString();
     const nowMs = Date.parse(nowIso);
@@ -443,11 +464,15 @@ export function EssaysPanel() {
 
     if (options?.immediate) {
       delete pendingCloudDraftsRef.current[targetLang];
-      saveEssayDraft(targetLang, clamped.text, nowIso);
+      saveEssayDraft(targetLang, clamped.text, nowIso, ownerUserId);
       return;
     }
 
-    pendingCloudDraftsRef.current[targetLang] = { text: clamped.text, updatedAt: nowIso };
+    pendingCloudDraftsRef.current[targetLang] = {
+      text: clamped.text,
+      updatedAt: nowIso,
+      userId: ownerUserId,
+    };
     if (cloudSaveTimerRef.current !== null) {
       window.clearTimeout(cloudSaveTimerRef.current);
     }
@@ -630,7 +655,11 @@ export function EssaysPanel() {
     ) {
       return;
     }
+    const submitUserId = cloudUserIdRef.current;
     submittingLangsRef.current.add(submitLang);
+    submitAbortMapRef.current[submitLang]?.abort();
+    const controller = new AbortController();
+    submitAbortMapRef.current[submitLang] = controller;
     const submitPrompt = currentPromptText;
     const draftSnapshot = essayText;
     const submittedText =
@@ -647,6 +676,7 @@ export function EssaysPanel() {
       const res = await fetch("/api/ai/grade-essay", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
         body: JSON.stringify({
           language: submitLang,
           prompt: submitPrompt,
@@ -661,6 +691,13 @@ export function EssaysPanel() {
           uiLocale: locale,
         }),
       });
+      if (
+        controller.signal.aborted ||
+        !mountedRef.current ||
+        cloudUserIdRef.current !== submitUserId
+      ) {
+        return;
+      }
       if (!res.ok) {
         const body = (await res.json().catch(() => ({}))) as { error?: string };
         throw new Error(
@@ -671,21 +708,38 @@ export function EssaysPanel() {
         );
       }
       const grading = (await res.json()) as EssayGradingResult;
-      saveComposition({
-        language: submitLang,
-        prompt: submitPrompt,
-        essayText: submittedText,
-        grading,
-      });
+      if (
+        controller.signal.aborted ||
+        !mountedRef.current ||
+        cloudUserIdRef.current !== submitUserId
+      ) {
+        return;
+      }
+      saveComposition(
+        {
+          language: submitLang,
+          prompt: submitPrompt,
+          essayText: submittedText,
+          grading,
+        },
+        submitUserId
+      );
       setLatestResult({
         language: submitLang,
         essayText: submittedText,
         grading,
       });
       if (draftsRef.current[submitLang] === draftSnapshot) {
-        updateEssayText("", { immediate: true, lang: submitLang });
+        updateEssayText("", { immediate: true, lang: submitLang, expectedUserId: submitUserId });
       }
     } catch (err) {
+      if (
+        controller.signal.aborted ||
+        !mountedRef.current ||
+        cloudUserIdRef.current !== submitUserId
+      ) {
+        return;
+      }
       setErrorByLang((prev) => ({
         ...prev,
         [submitLang]:
@@ -696,8 +750,13 @@ export function EssaysPanel() {
               : "Failed to submit essay.",
       }));
     } finally {
+      if (submitAbortMapRef.current[submitLang] === controller) {
+        delete submitAbortMapRef.current[submitLang];
+      }
       submittingLangsRef.current.delete(submitLang);
-      setSubmittingByLang((prev) => ({ ...prev, [submitLang]: false }));
+      if (mountedRef.current && cloudUserIdRef.current === submitUserId) {
+        setSubmittingByLang((prev) => ({ ...prev, [submitLang]: false }));
+      }
     }
   };
 

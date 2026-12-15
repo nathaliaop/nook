@@ -162,8 +162,8 @@ export function ChatTabPanel() {
           aiAllowed={aiAllowed}
           aiStatusLoaded={aiStatusLoaded}
           isSignedIn={Boolean(cloudUser)}
-          onSaveCompletedChat={(entry) =>
-            saveComposition({ ...entry, kind: "chat" })
+          onSaveCompletedChat={(entry, expectedUserId) =>
+            saveComposition({ ...entry, kind: "chat" }, expectedUserId)
           }
           renderFeedback={(lang, grading) => (
             <GradingFeedback language={lang} grading={grading} isSpokenChat />
