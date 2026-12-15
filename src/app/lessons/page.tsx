@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import Link from "next/link";
 import { useNook } from "@/context/NookProvider";
 import { useMessages } from "@/i18n/useMessages";
@@ -220,49 +220,8 @@ export default function LessonsPage() {
     setPriorityLesson,
   } = useNook();
   const { t, locale } = useMessages();
-  const [priorityToast, setPriorityToast] = useState<string | null>(null);
-  const toastTimerRef = useRef<number | null>(null);
-
-  useEffect(() => {
-    return () => {
-      if (toastTimerRef.current !== null) {
-        window.clearTimeout(toastTimerRef.current);
-      }
-    };
-  }, []);
-
-  const showPriorityToast = (message: string) => {
-    setPriorityToast(message);
-    if (toastTimerRef.current !== null) {
-      window.clearTimeout(toastTimerRef.current);
-    }
-    toastTimerRef.current = window.setTimeout(() => {
-      setPriorityToast(null);
-      toastTimerRef.current = null;
-    }, 3000);
-  };
-
-  const handleTogglePriority = (lessonKey: string, lessonLabel: string) => {
-    const current = state.settings.priorityLessonId;
-    const isPt = locale === "pt";
-    if (current === lessonKey) {
-      setPriorityLesson(null);
-      showPriorityToast(isPt ? "Prioridade removida" : "Priority cleared");
-    } else if (current) {
-      setPriorityLesson(lessonKey);
-      showPriorityToast(
-        isPt
-          ? `Prioridade movida para ${lessonLabel} (1 lição por vez)`
-          : `Priority moved to ${lessonLabel} (1 lesson at a time)`
-      );
-    } else {
-      setPriorityLesson(lessonKey);
-      showPriorityToast(
-        isPt
-          ? `Prioridade definida para ${lessonLabel} (1 lição por vez)`
-          : `Priority set to ${lessonLabel} (1 lesson at a time)`
-      );
-    }
+  const handleTogglePriority = (lessonKey: string) => {
+    setPriorityLesson(state.settings.priorityLessonId === lessonKey ? null : lessonKey);
   };
 
   const itemsByUnit = useMemo(() => {
@@ -539,9 +498,7 @@ export default function LessonsPage() {
                             isStarred={isStarred}
                             label={lessonCode}
                             locale={locale}
-                            onToggle={() =>
-                              handleTogglePriority(defiPriorityKey, lessonCode)
-                            }
+                            onToggle={() => handleTogglePriority(defiPriorityKey)}
                           />
                         )}
                       </div>
@@ -650,7 +607,7 @@ export default function LessonsPage() {
                           isStarred={isStarred}
                           label={unit.code}
                           locale={locale}
-                          onToggle={() => handleTogglePriority(unit.id, unit.code)}
+                          onToggle={() => handleTogglePriority(unit.id)}
                         />
                       )}
                     </div>
@@ -661,16 +618,6 @@ export default function LessonsPage() {
           );
         })}
       </div>
-
-      {priorityToast && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="pointer-events-none fixed bottom-20 left-1/2 z-40 w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-full border border-[var(--nook-border-strong)] bg-[var(--nook-surface)] px-4 py-2 text-center text-xs font-medium text-[var(--nook-ink)] shadow-lg sm:bottom-6"
-        >
-          {priorityToast}
-        </div>
-      )}
     </div>
   );
 }
