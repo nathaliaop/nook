@@ -853,12 +853,36 @@ export function writeCounterClozeProgress(
   }
 }
 
-export function advanceCounterClozeProgress(itemId: string): CounterClozeProgress {
+export function resolveCounterClozeProgress(
+  itemId: string,
+  reviewState?: { fsrsCard?: { reps?: number }; lapseCount?: number } | null
+): CounterClozeProgress {
+  const local = readCounterClozeProgress(itemId);
+  const guide = JP_COUNTER_GUIDES[itemId];
+  if (!guide || guide.testNums.length === 0 || !reviewState) return local;
+  const totalNums = guide.testNums.length;
+  const localTotal = (local.cycleCount ?? 0) * totalNums + local.stepIndex;
+  const syncedRights = Math.max(
+    0,
+    (reviewState.fsrsCard?.reps ?? 0) - (reviewState.lapseCount ?? 0)
+  );
+  if (syncedRights <= localTotal) return local;
+  return {
+    stepIndex: syncedRights % totalNums,
+    cycledOnce: local.cycledOnce || syncedRights >= totalNums,
+    cycleCount: Math.floor(syncedRights / totalNums),
+  };
+}
+
+export function advanceCounterClozeProgress(
+  itemId: string,
+  reviewState?: { fsrsCard?: { reps?: number }; lapseCount?: number } | null
+): CounterClozeProgress {
   const guide = JP_COUNTER_GUIDES[itemId];
   if (!guide || guide.testNums.length === 0) {
     return { stepIndex: 0, cycledOnce: true, cycleCount: 0 };
   }
-  const current = readCounterClozeProgress(itemId);
+  const current = resolveCounterClozeProgress(itemId, reviewState);
   const nextRaw = current.stepIndex + 1;
   const wrapped = nextRaw >= guide.testNums.length;
   const next: CounterClozeProgress = {

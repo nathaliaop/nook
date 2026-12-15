@@ -4,6 +4,7 @@ import {
   getShuffledCounterOrder,
   isCounterClozeItem,
   JP_COUNTER_GUIDES,
+  resolveCounterClozeProgress,
 } from "@/data/jp-counters";
 import { gradeBinaryReview } from "@/lib/fsrs";
 
@@ -95,5 +96,35 @@ describe("JP Counter Cloze progression", () => {
     });
     const daysOut = (new Date(rev.fsrsCard.due).getTime() - now.getTime()) / 86_400_000;
     expect(daysOut).toBeLessThanOrEqual(2.01);
+  });
+
+  it("derives counter cloze step from synced reviewState so switching devices never repeats step 0", () => {
+    const id = "mnn-34-v-counter-ko-2ed";
+    // On a fresh device (no localStorage), 1 synced Right advances from step 0 (6 eggs) to step 1 (5 eggs)
+    const afterOneRight = resolveCounterClozeProgress(id, {
+      fsrsCard: { reps: 1 },
+      lapseCount: 0,
+    });
+    expect(afterOneRight.stepIndex).toBe(1);
+    expect(afterOneRight.cycleCount).toBe(0);
+    expect(getCounterClozeStep(id, 0, 0)?.num).not.toBe(
+      getCounterClozeStep(id, afterOneRight.stepIndex, afterOneRight.cycleCount)?.num
+    );
+
+    // Getting it Wrong (reps: 1, lapseCount: 1) keeps stepIndex at 0 so the missed number is re-tested
+    const afterOneMiss = resolveCounterClozeProgress(id, {
+      fsrsCard: { reps: 1 },
+      lapseCount: 1,
+    });
+    expect(afterOneMiss.stepIndex).toBe(0);
+
+    // Wrapping past all 11 numbers increments cycleCount and marks cycledOnce
+    const wrapped = resolveCounterClozeProgress(id, {
+      fsrsCard: { reps: 12 },
+      lapseCount: 0,
+    });
+    expect(wrapped.stepIndex).toBe(1);
+    expect(wrapped.cycleCount).toBe(1);
+    expect(wrapped.cycledOnce).toBe(true);
   });
 });

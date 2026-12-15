@@ -13,7 +13,7 @@ import {
   getCounterClozeStep,
   isCounterClozeItem,
   JP_COUNTER_GUIDES,
-  readCounterClozeProgress,
+  resolveCounterClozeProgress,
   writeCounterClozeProgress,
   type CounterClozeProgress,
 } from "@/data/jp-counters";
@@ -634,11 +634,14 @@ export function StudyStream() {
   );
   const counterClozeStep = useMemo(() => {
     if (!currentItem || !isCounterClozeItem(currentItem.id)) return null;
-    const progress = readCounterClozeProgress(currentItem.id);
+    const progress = resolveCounterClozeProgress(
+      currentItem.id,
+      state.reviewStates[currentItem.id]
+    );
     return getCounterClozeStep(currentItem.id, progress.stepIndex, progress.cycleCount);
-    // Re-read localStorage step whenever cardStep advances
+    // Re-read progress whenever cardStep or synced reviewState advances
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentItem?.id, cardStep]);
+  }, [currentItem?.id, cardStep, state.reviewStates]);
   const isCounterCloze = Boolean(counterClozeStep);
   const focusUnit = focusUnitId ? unitMap.get(focusUnitId) : null;
   const awaitingPinnedKoreader =
@@ -839,11 +842,12 @@ export function StudyStream() {
       setLastSavedActionUndo(null);
       let capMaxIntervalDays: number | undefined;
       if (isCounterClozeItem(currentItem.id) && isRight) {
+        const revState = state.reviewStates[currentItem.id];
         setLastCounterUndo({
           itemId: currentItem.id,
-          prev: readCounterClozeProgress(currentItem.id),
+          prev: resolveCounterClozeProgress(currentItem.id, revState),
         });
-        const nextProgress = advanceCounterClozeProgress(currentItem.id);
+        const nextProgress = advanceCounterClozeProgress(currentItem.id, revState);
         if (!nextProgress.cycledOnce) {
           capMaxIntervalDays = 2;
         }
