@@ -14,6 +14,7 @@ import {
 } from "@/lib/study-calendar";
 import {
   CalendarDayIconStack,
+  CalendarDayPeekCard,
   CalendarTooltipCard,
   getCalendarTilePalette,
   useIsLightTheme,
@@ -30,6 +31,7 @@ export function GardenWeekStrip() {
     x: number;
     y: number;
   } | null>(null);
+  const [selectedDateKey, setSelectedDateKey] = useState<string | null>(null);
 
   useEffect(() => {
     if (!hovered) return;
@@ -100,6 +102,7 @@ export function GardenWeekStrip() {
                 const level = getCalendarDayLevel(day);
                 const palette = getCalendarTilePalette(level, isLight);
                 const isToday = dateKey === todayKey;
+                const isSelected = selectedDateKey === dateKey;
                 const hasBloom = Boolean(day?.items.some((i) => i.type === "bloom"));
                 const parsed = parseDateKey(dateKey);
                 const weekday = formatShortWeekdayForKey(dateKey, locale);
@@ -108,12 +111,30 @@ export function GardenWeekStrip() {
                   <Link
                     key={dateKey}
                     href={`/garden/calendar?date=${dateKey}`}
+                    onClick={(e) => {
+                      if (
+                        typeof window !== "undefined" &&
+                        !window.matchMedia("(hover: hover)").matches
+                      ) {
+                        e.preventDefault();
+                        setSelectedDateKey((prev) =>
+                          prev === dateKey ? null : dateKey
+                        );
+                      }
+                    }}
                     onMouseMove={(e) => updateHover(dateKey, e.clientX, e.clientY)}
                     onMouseLeave={() => setHovered(null)}
-                    className="flex min-h-[70px] min-w-0 flex-col justify-between overflow-hidden rounded-xl px-[3px] py-1.5 transition-colors hover:brightness-105 sm:min-h-[82px] sm:p-2.5"
+                    aria-expanded={isSelected || undefined}
+                    className={`flex min-h-[70px] min-w-0 flex-col justify-between overflow-hidden rounded-xl px-[3px] py-1.5 transition-colors hover:brightness-105 sm:min-h-[82px] sm:p-2.5 ${
+                      isSelected ? "ring-1 ring-[var(--nook-accent)]" : ""
+                    }`}
                     style={{
                       backgroundColor: palette.bg,
-                      border: `1px solid ${hasBloom ? "var(--nook-accent)" : palette.border}`,
+                      border: `1px solid ${
+                        isSelected || hasBloom
+                          ? "var(--nook-accent)"
+                          : palette.border
+                      }`,
                     }}
                   >
                     <div className="flex flex-col items-center gap-1 sm:flex-row sm:items-baseline sm:justify-between">
@@ -148,6 +169,15 @@ export function GardenWeekStrip() {
                 );
               })}
         </div>
+
+        {hydrated && selectedDateKey && last7Keys.includes(selectedDateKey) && (
+          <CalendarDayPeekCard
+            dateKey={selectedDateKey}
+            day={daysMap.get(selectedDateKey)}
+            locale={locale}
+            onClose={() => setSelectedDateKey(null)}
+          />
+        )}
       </div>
 
       {hovered && (

@@ -348,6 +348,62 @@ export function CalendarStatsCards({
   );
 }
 
+function CalendarDayPreviewBody({
+  day,
+  locale,
+}: {
+  day: ResolvedCalendarDay | undefined;
+  locale: UiLocale;
+}) {
+  const isPt = locale === "pt";
+  const active = isCalendarDayActive(day);
+
+  if (!active) {
+    return (
+      <p className="text-[var(--nook-ink-muted)]">
+        {isPt ? "Nenhum estudo registrado." : "No study logged."}
+      </p>
+    );
+  }
+
+  return (
+    <div className="space-y-1.5">
+      {day && day.items.length > 0 ? (
+        day.items.slice(0, 6).map((item) => (
+          <div
+            key={item.id}
+            className="flex items-start gap-2 leading-snug text-[var(--nook-ink-muted)]"
+          >
+            <span className="mt-0.5 shrink-0 text-[var(--nook-accent)]">
+              <CalendarGlyph type={item.type} size={12} />
+            </span>
+            <span className="min-w-0 flex-1 text-[var(--nook-ink)]">
+              {item.text}
+            </span>
+          </div>
+        ))
+      ) : (
+        <p className="text-[var(--nook-ink-muted)]">
+          {day && day.dailyGoalReached
+            ? isPt
+              ? "Meta diária de estudo concluída."
+              : "Daily study goal reached."
+            : isPt
+              ? "Cartões revisados."
+              : "Study cards reviewed."}
+        </p>
+      )}
+      {day && day.items.length > 6 && (
+        <p className="text-[11px] text-[var(--nook-ink-subtle)]">
+          {isPt
+            ? `+${day.items.length - 6} mais`
+            : `+${day.items.length - 6} more`}
+        </p>
+      )}
+    </div>
+  );
+}
+
 /**
  * Quiet floating hover tooltip shared across Garden 7-day strip, Month view, and Year view.
  */
@@ -363,7 +419,6 @@ export function CalendarTooltipCard({
   position: { x: number; y: number };
 }) {
   const isPt = locale === "pt";
-  const active = isCalendarDayActive(day);
   const hasStudyTime = Boolean(day && day.totalStudySeconds >= 1);
 
   return (
@@ -387,46 +442,54 @@ export function CalendarTooltipCard({
         )}
       </div>
 
-      {!active ? (
-        <p className="text-[var(--nook-ink-muted)]">
-          {isPt ? "Nenhum estudo registrado." : "No study logged."}
-        </p>
-      ) : (
-        <div className="space-y-1.5">
-          {day && day.items.length > 0 ? (
-            day.items.slice(0, 6).map((item) => (
-              <div
-                key={item.id}
-                className="flex items-start gap-2 leading-snug text-[var(--nook-ink-muted)]"
-              >
-                <span className="mt-0.5 shrink-0 text-[var(--nook-accent)]">
-                  <CalendarGlyph type={item.type} size={12} />
-                </span>
-                <span className="min-w-0 flex-1 text-[var(--nook-ink)]">
-                  {item.text}
-                </span>
-              </div>
-            ))
-          ) : (
-            <p className="text-[var(--nook-ink-muted)]">
-              {day && day.dailyGoalReached
-                ? isPt
-                  ? "Meta diária de estudo concluída."
-                  : "Daily study goal reached."
-                : isPt
-                  ? "Cartões revisados."
-                  : "Study cards reviewed."}
-            </p>
-          )}
-          {day && day.items.length > 6 && (
-            <p className="text-[11px] text-[var(--nook-ink-subtle)]">
+      <CalendarDayPreviewBody day={day} locale={locale} />
+    </div>
+  );
+}
+
+/**
+ * Inline tap-to-peek day summary shown below the Garden 7-day Almanac strip on touch devices.
+ */
+export function CalendarDayPeekCard({
+  dateKey,
+  day,
+  locale,
+  onClose,
+}: {
+  dateKey: string;
+  day: ResolvedCalendarDay | undefined;
+  locale: UiLocale;
+  onClose: () => void;
+}) {
+  const isPt = locale === "pt";
+  const hasStudyTime = Boolean(day && day.totalStudySeconds >= 1);
+
+  return (
+    <div className="mt-2.5 rounded-xl border border-[var(--nook-border-strong)] bg-[var(--nook-bg)] p-3 text-xs">
+      <div className="mb-1.5 flex items-start justify-between gap-2">
+        <div className="space-y-0.5">
+          <div className="font-semibold text-[var(--nook-ink)]">
+            {formatReadableDateKey(dateKey, locale, true)}
+          </div>
+          {hasStudyTime && day && (
+            <div className="text-[11px] font-medium tabular-nums text-[var(--nook-accent)]">
               {isPt
-                ? `+${day.items.length - 6} mais`
-                : `+${day.items.length - 6} more`}
-            </p>
+                ? `${formatStudyDuration(day.totalStudySeconds)} estudados`
+                : `${formatStudyDuration(day.totalStudySeconds)} studied`}
+            </div>
           )}
         </div>
-      )}
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label={isPt ? "Fechar" : "Close"}
+          className="-m-1 rounded-md p-1 text-sm leading-none text-[var(--nook-ink-muted)] transition-colors hover:text-[var(--nook-ink)]"
+        >
+          ×
+        </button>
+      </div>
+
+      <CalendarDayPreviewBody day={day} locale={locale} />
     </div>
   );
 }
