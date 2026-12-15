@@ -390,6 +390,46 @@ async function callOpenRouter(params: {
   return data.choices?.[0]?.message?.content?.trim() ?? "";
 }
 
+const FR_BIEN_BEFORE_ARRIVE_RE = /(?<![\p{L}])bien\s+arriv[eé]e?s?(?![\p{L}])/iu;
+const FR_ARRIVE_BEFORE_BIEN_RE = /(?<![\p{L}])(arriv[eé]e?s?)\s+bien(?![\p{L}])/iu;
+const FR_LEADING_AVANT_RE = /^\s+avant(?![\p{L}])/iu;
+
+function checkFrenchBienArriveMismatch(params: {
+  language: Language;
+  sampleAnswer: string;
+  userAnswer: string;
+  isPt: boolean;
+}): { passed: false; feedback: string; modelAnswer: string } | null {
+  if (params.language !== "FR") return null;
+  const sampleNfc = params.sampleAnswer.normalize("NFC");
+  if (!FR_BIEN_BEFORE_ARRIVE_RE.test(sampleNfc)) return null;
+  const answerNfc = params.userAnswer.normalize("NFC");
+  if (FR_BIEN_BEFORE_ARRIVE_RE.test(answerNfc)) return null;
+
+  const match = FR_ARRIVE_BEFORE_BIEN_RE.exec(answerNfc);
+  if (!match || match.index === undefined) return null;
+
+  const fixedParticiple = match[1].toLowerCase().replace(/^arrive/, "arrivé");
+  const expectedPhrase = `bien ${fixedParticiple}`;
+  const typedPhrase = `${fixedParticiple} bien`;
+  const beforeAvant = FR_LEADING_AVANT_RE.test(answerNfc.slice(match.index + match[0].length));
+  const modelAnswer =
+    answerNfc.slice(0, match.index) +
+    expectedPhrase +
+    answerNfc.slice(match.index + match[0].length);
+  const ptVerb = fixedParticiple.endsWith("s") ? "chegaram" : "chegou";
+
+  const feedback = params.isPt
+    ? beforeAvant
+      ? `Coloque "bien" antes do particípio: "${expectedPhrase}" significa "${ptVerb} bem" (em segurança), enquanto "${typedPhrase} avant" significa "${ptVerb} bem antes".`
+      : `Coloque "bien" antes do particípio: "${expectedPhrase}" significa "${ptVerb} bem" (em segurança), diferente de "${typedPhrase}" após o verbo (e antes de "avant" significa "bem antes").`
+    : beforeAvant
+      ? `Place "bien" before the past participle: "${expectedPhrase}" means "arrived safely", while "${typedPhrase} avant" means "arrived well before" (without "safely").`
+      : `Place "bien" before the past participle: "${expectedPhrase}" means "arrived safely", while "${typedPhrase}" changes the meaning (and "${typedPhrase} avant" means "well before").`;
+
+  return { passed: false, feedback, modelAnswer };
+}
+
 export async function evaluateProductionAnswer(params: {
   language: Language;
   exerciseType?: "transform" | "produce";
@@ -421,10 +461,20 @@ export async function evaluateProductionAnswer(params: {
 
   const normalizedJp =
     params.language === "JP" ? finalizeJapaneseRomaji(cleaned) : cleaned;
+  const bienArriveMismatch = checkFrenchBienArriveMismatch({
+    language: params.language,
+    sampleAnswer: params.sampleAnswer,
+    userAnswer: cleaned,
+    isPt,
+  });
 
   if (isOpenRouterConfigured()) {
     try {
       const minorSlipRule = `If \`passed\` is true and the learner got the requested target grammar and meaning right, but made a minor spelling, typo, accent, kana/romaji slip, or unrelated French gender or singular/plural agreement slip (for example French "plusiers" instead of "plusieurs", "verifiees" instead of "vérifiées", "lente" instead of "lent", "petit" instead of "petits", or Japanese missing/extra kana, long-vowel, small っ, or dakuten typos like "たちりきんし" instead of "たちいりきんし", "おねさん" instead of "おねえさん", "きぷ" instead of "きっぷ", or "tachirikinshi" instead of "tachiirikinshi"), mark \`passed\` as true, ALWAYS list those exact slipped words in \`minorSlips\` as [{"typed": "たちりきんし", "corrected": "たちいりきんし"}] using the exact substring from \`learnerAnswer\` as \`typed\` and the corrected spelling in the same script as \`corrected\`, and keep \`modelAnswer\` as \`referenceAnswer\`. Only mark \`passed\` as false for an agreement slip if gender or number agreement itself is the grammar point being tested. Leave \`minorSlips\` as [] when there are no such slips (never put valid alternative phrasing or word choices into \`minorSlips\`).`;
+      const frenchAdverbOrderRule =
+        params.language === "FR"
+          ? ` For French, never pass adverb placement changes that alter meaning as correct or as minor slips (for example, "bien arrivés avant l’orage" means "arrived safely before the storm", whereas "arrivés bien avant l’orage" means "arrived well before the storm" and omits "safely").`
+          : "";
       const minimalWrongFixRule = `When \`passed\` is false and \`learnerAnswer\` is close to a valid sentence (only 1-3 localized grammar or word errors), make \`modelAnswer\` the minimal corrected version of \`learnerAnswer\` (keeping their valid word choices and script) rather than a different paraphrase so inline diff highlights stay surgical; if \`learnerAnswer\` is mostly off-target or incomplete, use \`referenceAnswer\` as \`modelAnswer\`.`;
       const kanaReadingRule =
         params.language === "JP"
@@ -432,8 +482,8 @@ export async function evaluateProductionAnswer(params: {
           : "";
       const genderAndRegisterRule = `When \`prompt\` or \`cue\` does not specify a grammatical gender (for example English "I", "you", "they", "my friend", "a neighbor", "the teacher") or formality ("tu" vs "vous"), accept any internally consistent grammatical gender (masculine or feminine) and register ("tu" or "vous") as fully correct, never marking wrong or adding a minor slip just because \`referenceAnswer\` used the other gender or register.`;
       const systemPrompt = isProduce
-        ? `You are nook, a calm Japanese and French language tutor. The learner is expressing a given idea naturally in ${params.language === "JP" ? "Japanese" : "French"} with no grammar hint. Accept ANY natural, grammatically accurate phrasing that faithfully expresses the meaning of \`prompt\`, even if it uses different valid vocabulary or grammar than \`referenceAnswer\`. Only mark \`passed\` as false if the meaning is inaccurate, incomplete, or clearly ungrammatical. Keep \`feedback\` to 1-2 crisp sentences without repeating the full modelAnswer. ${genderAndRegisterRule} ${minorSlipRule} ${minimalWrongFixRule} ${feedbackLanguageRule(params.uiLocale, params.language)} For Japanese, accept answers written in romaji, hiragana, katakana, or kanji, judging grammar and naturalness rather than script choice (treat romaji particle 'wa' or 'ha' as は and 'o' or 'wo' as を when natural in context). Return strict JSON: {"passed": boolean, "feedback": string, "modelAnswer": string, ${params.language === "JP" ? '"modelAnswerKana": string, ' : ""}"minorSlips": [{"typed": string, "corrected": string}]} where \`modelAnswer\` is \`referenceAnswer\` when \`passed\` is true.${kanaReadingRule}`
-        : `You are nook, a calm Japanese and French language tutor. Check that the learner accurately uses the requested target grammar pattern (do not pass paraphrases that avoid the target pattern). Keep \`feedback\` to 1-2 crisp sentences without repeating the full modelAnswer. ${genderAndRegisterRule} ${minorSlipRule} ${minimalWrongFixRule} ${feedbackLanguageRule(params.uiLocale, params.language)} For Japanese, accept answers written in romaji, hiragana, katakana, or kanji, judging grammar and naturalness rather than script choice (treat romaji particle 'wa' or 'ha' as は and 'o' or 'wo' as を when natural in context). Return strict JSON: {"passed": boolean, "feedback": string, "modelAnswer": string, ${params.language === "JP" ? '"modelAnswerKana": string, ' : ""}"minorSlips": [{"typed": string, "corrected": string}]}.${kanaReadingRule}`;
+        ? `You are nook, a calm Japanese and French language tutor. The learner is expressing a given idea naturally in ${params.language === "JP" ? "Japanese" : "French"} with no grammar hint. Accept ANY natural, grammatically accurate phrasing that faithfully expresses the meaning of \`prompt\`, even if it uses different valid vocabulary or grammar than \`referenceAnswer\`. Only mark \`passed\` as false if the meaning is inaccurate, incomplete, or clearly ungrammatical. Keep \`feedback\` to 1-2 crisp sentences without repeating the full modelAnswer. ${genderAndRegisterRule} ${minorSlipRule}${frenchAdverbOrderRule} ${minimalWrongFixRule} ${feedbackLanguageRule(params.uiLocale, params.language)} For Japanese, accept answers written in romaji, hiragana, katakana, or kanji, judging grammar and naturalness rather than script choice (treat romaji particle 'wa' or 'ha' as は and 'o' or 'wo' as を when natural in context). Return strict JSON: {"passed": boolean, "feedback": string, "modelAnswer": string, ${params.language === "JP" ? '"modelAnswerKana": string, ' : ""}"minorSlips": [{"typed": string, "corrected": string}]} where \`modelAnswer\` is \`referenceAnswer\` when \`passed\` is true.${kanaReadingRule}`
+        : `You are nook, a calm Japanese and French language tutor. Check that the learner accurately uses the requested target grammar pattern (do not pass paraphrases that avoid the target pattern). Keep \`feedback\` to 1-2 crisp sentences without repeating the full modelAnswer. ${genderAndRegisterRule} ${minorSlipRule}${frenchAdverbOrderRule} ${minimalWrongFixRule} ${feedbackLanguageRule(params.uiLocale, params.language)} For Japanese, accept answers written in romaji, hiragana, katakana, or kanji, judging grammar and naturalness rather than script choice (treat romaji particle 'wa' or 'ha' as は and 'o' or 'wo' as を when natural in context). Return strict JSON: {"passed": boolean, "feedback": string, "modelAnswer": string, ${params.language === "JP" ? '"modelAnswerKana": string, ' : ""}"minorSlips": [{"typed": string, "corrected": string}]}.${kanaReadingRule}`;
 
       const userPayload = isProduce
         ? {
@@ -475,6 +525,9 @@ export async function evaluateProductionAnswer(params: {
         minorSlips?: unknown;
       }>(raw);
       const passed = Boolean(parsed.passed);
+      if (passed && bienArriveMismatch) {
+        return bienArriveMismatch;
+      }
       const minorSlips = passed ? sanitizeMinorSlips(parsed.minorSlips, cleaned) : [];
       const modelAnswerKana =
         params.language === "JP" && typeof parsed.modelAnswerKana === "string"
@@ -495,6 +548,10 @@ export async function evaluateProductionAnswer(params: {
           : "AI check could not respond right now. Tap Retry to check your answer."
       );
     }
+  }
+
+  if (bienArriveMismatch) {
+    return bienArriveMismatch;
   }
 
   const lower = cleaned.toLowerCase();

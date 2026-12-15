@@ -298,7 +298,7 @@ export const ACTIVE_UNIT_EXERCISE_VARIANTS: ExerciseVariantsRegistry = {
         sampleAnswer: "Je suis contente qu’ils soient bien arrivés avant l’orage.",
         requiredKeywords: ["que", "qu'", "qu’", "soient", "aient"],
         explanation:
-          "Verbs of movement like arriver take être in the subjonctif passé (qu’ils soient arrivés) with agreement.",
+          "Verbs of movement like arriver take être in the subjonctif passé (qu’ils soient arrivés) with agreement. Put bien before the past participle (bien arrivés) to mean “arrived safely” (arrivés bien avant means “well before”).",
       },
     ],
   },
