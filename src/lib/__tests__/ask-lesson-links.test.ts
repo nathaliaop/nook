@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CURRICULUM_UNITS } from "@/data/curriculum-units";
-import { extractAskLessonPills } from "@/lib/ask-lesson-links";
+import { extractAskLessonPills, isCurrentLessonHref } from "@/lib/ask-lesson-links";
 
 describe("extractAskLessonPills", () => {
   it("extracts MNN, BKB, and Défi references in order and deduplicates", () => {
@@ -48,5 +48,109 @@ describe("extractAskLessonPills", () => {
     const reply = "MNN L1, MNN L2, MNN L3, MNN L4, MNN L5.";
     const pills = extractAskLessonPills(reply, CURRICULUM_UNITS);
     expect(pills).toHaveLength(4);
+  });
+
+  it("skips the currently opened lesson before applying the 4-pill cap", () => {
+    const reply = "MNN L1, MNN L2, MNN L3, MNN L4, MNN L5.";
+    const pills = extractAskLessonPills(reply, CURRICULUM_UNITS, {
+      pathname: "/lessons/mnn-1",
+      search: "",
+    });
+    expect(pills.map((p) => p.unitId)).toEqual(["mnn-2", "mnn-3", "mnn-4", "mnn-5"]);
+  });
+
+  it("hides the active Défi sub-lesson when ?lesson= is omitted and resolves via Sprint state", () => {
+    const reply =
+      "See Défi 3 U5 L83 for the current point, or review Défi 3 U5 L80 for bien que.";
+    const pills = extractAskLessonPills(reply, CURRICULUM_UNITS, {
+      pathname: "/lessons/defi-3-5",
+      search: "",
+      unitStates: { "defi-3-5": "sprint" },
+      defiUnlockedLessons: { "defi-3-5": [0, 3] },
+      defiSprintLessons: { "defi-3-5": [3] },
+    });
+    expect(pills.map((p) => p.href)).toEqual(["/lessons/defi-3-5?lesson=0"]);
+  });
+
+  it("hides untargeted unit-level Défi pills while inside a sub-lesson of that unit", () => {
+    const reply = "Review the grammar notes in Défi 3 U5.";
+    const pills = extractAskLessonPills(reply, CURRICULUM_UNITS, {
+      pathname: "/lessons/defi-3-5",
+      search: "lesson=3",
+    });
+    expect(pills).toEqual([]);
+  });
+});
+
+describe("isCurrentLessonHref", () => {
+  it("matches standard lessons regardless of trailing slashes, encoding, or extra params", () => {
+    expect(
+      isCurrentLessonHref("/lessons/mnn-33", { pathname: "/lessons/mnn-33/" })
+    ).toBe(true);
+    expect(
+      isCurrentLessonHref("/lessons/mnn%2D33", { pathname: "/lessons/mnn-33", search: "?from=essays" })
+    ).toBe(true);
+    expect(
+      isCurrentLessonHref("/lessons/mnn-33", { pathname: "/lessons/mnn-33", search: "lesson=2" })
+    ).toBe(true);
+    expect(
+      isCurrentLessonHref("/lessons/mnn-33", { pathname: "/lessons/mnn-34" })
+    ).toBe(false);
+    expect(
+      isCurrentLessonHref("/lessons/mnn-33", { pathname: "/lessons" })
+    ).toBe(false);
+    expect(
+      isCurrentLessonHref("/desk?tab=essays", { pathname: "/desk", search: "tab=essays" })
+    ).toBe(false);
+  });
+
+  it("matches Défi sub-lessons using resolved indices for missing, padded, or invalid params", () => {
+    const defiState = {
+      unitStates: { "defi-3-5": "sprint" as const },
+      defiUnlockedLessons: { "defi-3-5": [1, 3] },
+      defiSprintLessons: { "defi-3-5": [3] },
+    };
+    expect(
+      isCurrentLessonHref("/lessons/defi-3-5?lesson=3", {
+        pathname: "/lessons/defi-3-5",
+        search: "",
+        ...defiState,
+      })
+    ).toBe(true);
+    expect(
+      isCurrentLessonHref("/lessons/defi-3-5?lesson=3", {
+        pathname: "/lessons/defi-3-5",
+        search: "lesson=99",
+        ...defiState,
+      })
+    ).toBe(true);
+    expect(
+      isCurrentLessonHref("/lessons/defi-3-5?lesson=3", {
+        pathname: "/lessons/defi-3-5",
+        search: "lesson=03",
+        ...defiState,
+      })
+    ).toBe(true);
+    expect(
+      isCurrentLessonHref("/lessons/defi-3-5", {
+        pathname: "/lessons/defi-3-5",
+        search: "lesson=1",
+        ...defiState,
+      })
+    ).toBe(true);
+    expect(
+      isCurrentLessonHref("/lessons/defi-3-5?lesson=0", {
+        pathname: "/lessons/defi-3-5",
+        search: "lesson=3",
+        ...defiState,
+      })
+    ).toBe(false);
+    expect(
+      isCurrentLessonHref("/lessons/defi-3-5?lesson=0", {
+        pathname: "/lessons/defi-3-5",
+        search: "",
+        ...defiState,
+      })
+    ).toBe(false);
   });
 });

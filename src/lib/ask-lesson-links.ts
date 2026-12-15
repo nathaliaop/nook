@@ -1,6 +1,11 @@
 import { getLessonRecap } from "@/data/lesson-recaps";
-import { buildDefiLessonHref, getDefiSubLessons } from "@/lib/defi-lessons";
-import type { CurriculumUnit } from "@/types/nook";
+import {
+  buildDefiLessonHref,
+  getDefiSubLessons,
+  isDefiUnitId,
+  resolveDefiSubLessonIndex,
+} from "@/lib/defi-lessons";
+import type { CurriculumUnit, UnitStatus } from "@/types/nook";
 
 export interface AskLessonPill {
   unitId: string;
@@ -8,6 +13,15 @@ export interface AskLessonPill {
   title: string;
   label: string;
   href: string;
+}
+
+export interface CurrentLessonContext {
+  pathname: string | null;
+  search?: string;
+  unitStates?: Record<string, UnitStatus>;
+  defiUnlockedLessons?: Record<string, number[]>;
+  defiSprintLessons?: Record<string, number[]>;
+  defiVocabPrepLessons?: Record<string, number[]>;
 }
 
 const LESSON_REF_RE =
@@ -136,6 +150,70 @@ function pickMatchingDefiSubLesson(
   return bestIdx >= 0 && bestScore >= 3 ? subLessons[bestIdx] : null;
 }
 
+function parseLessonHref(
+  raw: string
+): { unitId: string; searchParams: URLSearchParams } | null {
+  const withoutHash = raw.split("#")[0] ?? "";
+  const queryIdx = withoutHash.indexOf("?");
+  const rawPath = queryIdx >= 0 ? withoutHash.slice(0, queryIdx) : withoutHash;
+  const query = queryIdx >= 0 ? withoutHash.slice(queryIdx + 1) : "";
+  const normalizedPath = rawPath.replace(/\/+$/, "");
+  if (!normalizedPath.startsWith("/lessons/")) return null;
+  const rawUnitId = normalizedPath.slice("/lessons/".length);
+  if (!rawUnitId || rawUnitId.includes("/")) return null;
+  let unitId = rawUnitId;
+  try {
+    unitId = decodeURIComponent(rawUnitId);
+  } catch {
+    // Keep raw segment if percent-encoding is malformed
+  }
+  unitId = unitId.trim();
+  if (!unitId || unitId.includes("/")) return null;
+  return { unitId, searchParams: new URLSearchParams(query) };
+}
+
+/**
+ * Returns true when a /lessons/[unitId] link points to the lesson currently open.
+ * For Défi units, resolves missing/invalid ?lesson= params with the same rule as
+ * the lesson recap page and treats untargeted unit links as matching the open unit.
+ */
+export function isCurrentLessonHref(
+  targetHref: string,
+  current: CurrentLessonContext
+): boolean {
+  if (!current.pathname) return false;
+  const target = parseLessonHref(targetHref);
+  const currentSearch = (current.search ?? "").replace(/^\?/, "");
+  const active = parseLessonHref(
+    currentSearch ? `${current.pathname}?${currentSearch}` : current.pathname
+  );
+  if (!target || !active || target.unitId !== active.unitId) return false;
+  if (!isDefiUnitId(target.unitId)) return true;
+
+  const targetRawLesson = target.searchParams.get("lesson");
+  if (targetRawLesson === null || targetRawLesson.trim() === "") {
+    return true;
+  }
+
+  const defiOptions = {
+    unitStatus: current.unitStates?.[active.unitId] ?? "locked",
+    defiUnlockedLessons: current.defiUnlockedLessons,
+    defiSprintLessons: current.defiSprintLessons,
+    defiVocabPrepLessons: current.defiVocabPrepLessons,
+  };
+  const activeIndex = resolveDefiSubLessonIndex(
+    active.unitId,
+    active.searchParams.get("lesson"),
+    defiOptions
+  );
+  const targetIndex = resolveDefiSubLessonIndex(
+    target.unitId,
+    targetRawLesson,
+    defiOptions
+  );
+  return activeIndex === targetIndex;
+}
+
 /**
  * Extract clickable lesson recap jump pills from an Ask nook assistant reply.
  * Matches MNN, BKB, and Défi references in order of appearance, deduplicated
@@ -144,7 +222,8 @@ function pickMatchingDefiSubLesson(
  */
 export function extractAskLessonPills(
   text: string,
-  units: CurriculumUnit[]
+  units: CurriculumUnit[],
+  currentLesson?: CurrentLessonContext
 ): AskLessonPill[] {
   if (!text || units.length === 0) return [];
 
@@ -198,6 +277,7 @@ export function extractAskLessonPills(
 
     if (seen.has(dedupeKey)) continue;
     seen.add(dedupeKey);
+    if (currentLesson && isCurrentLessonHref(href, currentLesson)) continue;
 
     pills.push({
       unitId: unit.id,
