@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import type { DailyPlantGrowths } from "@/context/NookProvider";
 import {
   getLocalizedSpeciesName,
@@ -307,26 +306,17 @@ export function DayCompleteCard({
             {t.study.celebration.plant}
           </button>
         </div>
-      ) : (
+      ) : canStartTomorrow && onStartTomorrow ? (
         <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
-          {canStartTomorrow && onStartTomorrow ? (
-            <button
-              type="button"
-              onClick={onStartTomorrow}
-              className="inline-flex items-center rounded-xl bg-[var(--nook-accent)] px-4 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] transition-opacity hover:opacity-90"
-            >
-              {locale === "pt" ? "Começar amanhã" : "Start tomorrow early"}
-            </button>
-          ) : (
-            <Link
-              href="/desk"
-              className="inline-flex items-center rounded-xl bg-[var(--nook-accent)] px-4 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] transition-opacity hover:opacity-90"
-            >
-              {locale === "pt" ? "Abrir Mesa" : "Open Desk"}
-            </Link>
-          )}
+          <button
+            type="button"
+            onClick={onStartTomorrow}
+            className="inline-flex items-center rounded-xl bg-[var(--nook-accent)] px-4 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] transition-opacity hover:opacity-90"
+          >
+            {locale === "pt" ? "Começar amanhã" : "Start tomorrow early"}
+          </button>
         </div>
-      )}
+      ) : null}
       </div>
       {canUndo && onUndo && (
         <div className="flex items-center pt-0.5">
