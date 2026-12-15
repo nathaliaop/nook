@@ -134,6 +134,7 @@ export function ReadShelfPanel() {
   const [wordSourceFilter, setWordSourceFilter] = useState<"all" | WordSource>("all");
   const [wordSearch, setWordSearch] = useState("");
   const [editingWordId, setEditingWordId] = useState<string | null>(null);
+  const [openWordMenuKey, setOpenWordMenuKey] = useState<string | null>(null);
   const [editFront, setEditFront] = useState("");
   const [editMeaning, setEditMeaning] = useState("");
   const [openReadingId, setOpenReadingId] = useState<string | null>(null);
@@ -1745,35 +1746,101 @@ export function ReadShelfPanel() {
                               </p>
                             )}
                           </div>
-                          <div className="flex shrink-0 items-center gap-1">
-                            {row.canEdit && (
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setEditingWordId(row.id);
-                                  setEditFront(row.front);
-                                  setEditMeaning(row.meaning);
-                                }}
-                                className="rounded-md border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2 py-1 text-[11px] text-[var(--nook-ink-muted)] transition-colors hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-ink)]"
-                              >
-                                {isPt ? "Editar" : "Edit"}
-                              </button>
-                            )}
+                          <div className="relative shrink-0">
                             <button
                               type="button"
+                              aria-haspopup="menu"
+                              aria-expanded={openWordMenuKey === `${row.source}-${row.id}`}
+                              aria-label={isPt ? "Ações da palavra" : "Word actions"}
                               onClick={() => {
-                                if (row.source === "stories") {
-                                  removeCustomVocabItem(row.id);
-                                } else {
-                                  deleteItem(row.id);
-                                }
+                                const rowKey = `${row.source}-${row.id}`;
+                                setOpenWordMenuKey((prev) =>
+                                  prev === rowKey ? null : rowKey
+                                );
                               }}
-                              title={isPt ? "Remover do Estudo" : "Remove from Study"}
-                              aria-label={isPt ? "Remover do Estudo" : "Remove from Study"}
-                              className="rounded-md border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2 py-1 text-[11px] text-[var(--nook-ink-muted)] transition-colors hover:border-[var(--nook-danger)]/40 hover:text-[var(--nook-danger)]"
+                              className="flex h-7 w-7 items-center justify-center rounded-lg text-[var(--nook-ink-muted)] transition-colors hover:bg-[var(--nook-surface-2)] hover:text-[var(--nook-ink)]"
                             >
-                              ×
+                              <svg
+                                className="h-4 w-4"
+                                viewBox="0 0 24 24"
+                                fill="currentColor"
+                                aria-hidden="true"
+                              >
+                                <circle cx="5" cy="12" r="1.75" />
+                                <circle cx="12" cy="12" r="1.75" />
+                                <circle cx="19" cy="12" r="1.75" />
+                              </svg>
                             </button>
+                            {openWordMenuKey === `${row.source}-${row.id}` && (
+                              <>
+                                <div
+                                  className="fixed inset-0 z-20"
+                                  aria-hidden="true"
+                                  onClick={() => setOpenWordMenuKey(null)}
+                                />
+                                <div
+                                  role="menu"
+                                  className="absolute right-0 top-8 z-30 min-w-[112px] rounded-xl border border-[var(--nook-border-strong)] bg-[var(--nook-surface)] p-1 shadow-xl"
+                                >
+                                  {row.canEdit && (
+                                    <button
+                                      type="button"
+                                      role="menuitem"
+                                      onClick={() => {
+                                        setOpenWordMenuKey(null);
+                                        setEditingWordId(row.id);
+                                        setEditFront(row.front);
+                                        setEditMeaning(row.meaning);
+                                      }}
+                                      className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs text-[var(--nook-ink)] transition-colors hover:bg-[var(--nook-surface-2)]"
+                                    >
+                                      <svg
+                                        className="h-3.5 w-3.5 shrink-0 text-[var(--nook-ink-muted)]"
+                                        viewBox="0 0 24 24"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        strokeWidth="2"
+                                        strokeLinecap="round"
+                                        strokeLinejoin="round"
+                                        aria-hidden="true"
+                                      >
+                                        <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+                                      </svg>
+                                      <span>{isPt ? "Editar" : "Edit"}</span>
+                                    </button>
+                                  )}
+                                  <button
+                                    type="button"
+                                    role="menuitem"
+                                    onClick={() => {
+                                      setOpenWordMenuKey(null);
+                                      if (row.source === "stories") {
+                                        removeCustomVocabItem(row.id);
+                                      } else {
+                                        deleteItem(row.id);
+                                      }
+                                    }}
+                                    className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs text-[var(--nook-danger)] transition-colors hover:bg-[var(--nook-surface-2)]"
+                                  >
+                                    <svg
+                                      className="h-3.5 w-3.5 shrink-0"
+                                      viewBox="0 0 24 24"
+                                      fill="none"
+                                      stroke="currentColor"
+                                      strokeWidth="2"
+                                      strokeLinecap="round"
+                                      strokeLinejoin="round"
+                                      aria-hidden="true"
+                                    >
+                                      <path d="M3 6h18" />
+                                      <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
+                                      <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+                                    </svg>
+                                    <span>{isPt ? "Excluir" : "Delete"}</span>
+                                  </button>
+                                </div>
+                              </>
+                            )}
                           </div>
                         </div>
                       )}
