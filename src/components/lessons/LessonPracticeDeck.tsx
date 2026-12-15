@@ -58,6 +58,16 @@ import type {
 
 type PracticeFilter = "all" | "vocab" | "kanji_read" | "kanji" | "grammar";
 
+interface DeckEntry {
+  entryKey: number;
+  id: string;
+}
+
+let nextPracticeEntryKey = 1;
+function makeDeckEntry(id: string): DeckEntry {
+  return { entryKey: nextPracticeEntryKey++, id };
+}
+
 function classifyItem(item: StudyItem): Exclude<PracticeFilter, "all"> {
   if (item.exerciseType === "vocab") return "vocab";
   if (item.exerciseType === "kanji_read") return "kanji_read";
@@ -192,7 +202,9 @@ export function LessonPracticeDeck({
   ]);
 
   const [filter, setFilter] = useState<PracticeFilter>("all");
-  const [deckOrderIds, setDeckOrderIds] = useState<string[]>(() => items.map((i) => i.id));
+  const [deckEntries, setDeckEntries] = useState<DeckEntry[]>(() =>
+    items.map((i) => makeDeckEntry(i.id))
+  );
   const [index, setIndex] = useState(0);
   const [deckRevision, setDeckRevision] = useState(0);
   const [completed, setCompleted] = useState(false);
@@ -200,21 +212,29 @@ export function LessonPracticeDeck({
   const itemsById = useMemo(() => new Map(items.map((i) => [i.id, i])), [items]);
   const deck = useMemo(
     () =>
-      deckOrderIds
-        .map((id) => itemsById.get(id))
-        .filter((i): i is StudyItem => Boolean(i)),
-    [deckOrderIds, itemsById]
+      deckEntries.flatMap((entry) => {
+        const item = itemsById.get(entry.id);
+        return item ? [{ entryKey: entry.entryKey, item }] : [];
+      }),
+    [deckEntries, itemsById]
   );
+  const completedKeptCount = useMemo(
+    () => deckEntries.slice(0, index).filter((entry) => itemsById.has(entry.id)).length,
+    [deckEntries, index, itemsById]
+  );
+  const effectiveCompleted = deck.length > 0 && (completed || completedKeptCount >= deck.length);
+  const effectiveIndex =
+    deck.length === 0 ? 0 : effectiveCompleted ? deck.length - 1 : completedKeptCount;
 
   // Reconcile deck order when incoming item IDs change (e.g. async aiAllowed hydration or canSpeak/canListen toggle)
   const itemsSig = useMemo(() => items.map((i) => i.id).join("|"), [items]);
   const prevItemsSigRef = useRef(itemsSig);
-  const deckOrderIdsRef = useRef<string[]>(deckOrderIds);
+  const deckEntriesRef = useRef<DeckEntry[]>(deckEntries);
   const indexRef = useRef<number>(index);
   const completedRef = useRef<boolean>(completed);
   useEffect(() => {
-    deckOrderIdsRef.current = deckOrderIds;
-  }, [deckOrderIds]);
+    deckEntriesRef.current = deckEntries;
+  }, [deckEntries]);
   useEffect(() => {
     indexRef.current = index;
   }, [index]);
@@ -236,18 +256,20 @@ export function LessonPracticeDeck({
       if (effectiveFilter !== filter) {
         setFilter(effectiveFilter);
       }
-      const prevIds = deckOrderIdsRef.current;
+      const prevEntries = deckEntriesRef.current;
       const prevIdx = indexRef.current;
       const wasCompleted = completedRef.current;
-      const kept = prevIds.filter((id) => allowedIdSet.has(id));
-      const keptSet = new Set(kept);
-      const added = Array.from(allowedIdSet).filter((id) => !keptSet.has(id));
-      const nextIds = [...kept, ...added];
-      const completedKeptCount = prevIds
+      const kept = prevEntries.filter((entry) => allowedIdSet.has(entry.id));
+      const keptIdSet = new Set(kept.map((entry) => entry.id));
+      const added = Array.from(allowedIdSet)
+        .filter((id) => !keptIdSet.has(id))
+        .map((id) => makeDeckEntry(id));
+      const nextEntries = [...kept, ...added];
+      const nextCompletedKeptCount = prevEntries
         .slice(0, prevIdx)
-        .filter((id) => allowedIdSet.has(id)).length;
-      setDeckOrderIds(nextIds);
-      if (nextIds.length === 0) {
+        .filter((entry) => allowedIdSet.has(entry.id)).length;
+      setDeckEntries(nextEntries);
+      if (nextEntries.length === 0) {
         setCompleted(false);
         setIndex(0);
       } else if (wasCompleted) {
@@ -255,13 +277,13 @@ export function LessonPracticeDeck({
           setCompleted(false);
           setIndex(kept.length);
         } else {
-          setIndex(nextIds.length - 1);
+          setIndex(nextEntries.length - 1);
         }
-      } else if (completedKeptCount >= nextIds.length) {
+      } else if (nextCompletedKeptCount >= nextEntries.length) {
         setCompleted(true);
-        setIndex(nextIds.length - 1);
+        setIndex(nextEntries.length - 1);
       } else {
-        setIndex(completedKeptCount);
+        setIndex(nextCompletedKeptCount);
       }
     });
     return () => {
@@ -316,17 +338,18 @@ export function LessonPracticeDeck({
     setShownFurigana({});
   };
 
-  const rawCurrentItem = deck[index] ?? null;
+  const currentEntry = deck[effectiveIndex] ?? null;
+  const rawCurrentItem = currentEntry?.item ?? null;
   const currentItem = useMemo(
     () => (rawCurrentItem ? resolveExerciseVariant(rawCurrentItem, undefined, 0) : null),
     [rawCurrentItem]
   );
 
-  const prevCurrentItemIdRef = useRef<string | null>(rawCurrentItem?.id ?? null);
+  const prevCurrentEntryKeyRef = useRef<number | null>(currentEntry?.entryKey ?? null);
   useEffect(() => {
-    const nextId = rawCurrentItem?.id ?? null;
-    if (prevCurrentItemIdRef.current !== nextId) {
-      prevCurrentItemIdRef.current = nextId;
+    const nextEntryKey = currentEntry?.entryKey ?? null;
+    if (prevCurrentEntryKeyRef.current !== nextEntryKey) {
+      prevCurrentEntryKeyRef.current = nextEntryKey;
       evalAbortRef.current?.abort();
       evalAbortRef.current = null;
       stopAllAudio();
@@ -343,7 +366,7 @@ export function LessonPracticeDeck({
         setShownFurigana({});
       });
     }
-  }, [rawCurrentItem?.id]);
+  }, [currentEntry?.entryKey]);
 
   const currentUnit = (currentItem ? unitById?.get(currentItem.unitId) : undefined) ?? unit;
   const currentUnitId = currentUnit?.id ?? currentItem?.unitId ?? "practice";
@@ -360,7 +383,7 @@ export function LessonPracticeDeck({
         : items.filter((i) => classifyItem(i) === nextFilter);
     lastVocabAutoPlayedRef.current = null;
     setFilter(nextFilter);
-    setDeckOrderIds((doShuffle ? shuffleItems(filtered) : filtered).map((i) => i.id));
+    setDeckEntries((doShuffle ? shuffleItems(filtered) : filtered).map((i) => makeDeckEntry(i.id)));
     setIndex(0);
     setDeckRevision((r) => r + 1);
     setCompleted(false);
@@ -371,9 +394,11 @@ export function LessonPracticeDeck({
   // is checked in Settings and "Can listen" is enabled.
   // Listen and Speak cards never autoplay. They always wait for you to tap Listen.
   useEffect(() => {
-    if (!audioAutoPlayActive || !revealed || !currentItem || completed) return;
+    if (!audioAutoPlayActive || !revealed || !currentItem || !currentEntry || effectiveCompleted) {
+      return;
+    }
     if (currentItem.exerciseType !== "vocab" && currentItem.exerciseType !== "kanji_read") return;
-    const cardKey = `${currentItem.id}:${index}`;
+    const cardKey = `${currentEntry.entryKey}:${deckRevision}`;
     if (lastVocabAutoPlayedRef.current === cardKey) return;
     const p = currentItem.payload as VocabPayload;
     if (!p.word) return;
@@ -386,10 +411,10 @@ export function LessonPracticeDeck({
       window.clearTimeout(timer);
       stopAllAudio();
     };
-  }, [audioAutoPlayActive, completed, currentItem, index, revealed]);
+  }, [audioAutoPlayActive, currentEntry, currentItem, deckRevision, effectiveCompleted, revealed]);
 
   useEffect(() => {
-    if (!currentItem || completed) {
+    if (!currentItem || effectiveCompleted) {
       setPageContext(null);
       return;
     }
@@ -420,11 +445,11 @@ export function LessonPracticeDeck({
     });
     return () => setPageContext(null);
   }, [
-    completed,
     currentItem,
     currentUnitCode,
     currentUnitId,
     currentUnitTitle,
+    effectiveCompleted,
     isPt,
     modeLabel,
     revealed,
@@ -437,19 +462,25 @@ export function LessonPracticeDeck({
       clearThread(getLessonPracticeThreadKey(currentUnitId, currentItem.id));
     }
     resetCardUi();
+    const curPos = currentEntry
+      ? deckEntries.findIndex((entry) => entry.entryKey === currentEntry.entryKey)
+      : -1;
     if (requeueAgain && currentItem) {
-      setDeckOrderIds((prev) => {
+      setDeckEntries((prev) => {
         const next = [...prev];
-        const insertAt = Math.min(next.length, index + 3);
-        next.splice(insertAt, 0, currentItem.id);
+        const prevCurPos = currentEntry
+          ? prev.findIndex((entry) => entry.entryKey === currentEntry.entryKey)
+          : -1;
+        const insertAt = Math.min(next.length, (prevCurPos >= 0 ? prevCurPos : index) + 3);
+        next.splice(insertAt, 0, makeDeckEntry(currentItem.id));
         return next;
       });
     }
-    if (index + 1 >= deck.length && !requeueAgain) {
+    if (effectiveIndex + 1 >= deck.length && !requeueAgain) {
       setCompleted(true);
       return;
     }
-    setIndex((i) => i + 1);
+    setIndex(curPos >= 0 ? curPos + 1 : index + 1);
   };
 
   const handleTypedInputChange = (
@@ -633,9 +664,9 @@ export function LessonPracticeDeck({
           >
             {t.lessons.shuffle}
           </button>
-          {deck.length > 0 && !completed && (
+          {deck.length > 0 && !effectiveCompleted && (
             <span className="font-mono text-[var(--nook-ink-subtle)]">
-              {Math.min(index + 1, deck.length)} / {deck.length}
+              {Math.min(effectiveIndex + 1, deck.length)} / {deck.length}
             </span>
           )}
         </div>
@@ -665,7 +696,7 @@ export function LessonPracticeDeck({
       )}
 
       {/* Deck Body */}
-      {completed || !currentItem ? (
+      {effectiveCompleted || !currentItem || !currentEntry ? (
         <div className="space-y-4 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-8 text-center">
           <div className="text-base font-semibold text-[var(--nook-ink)]">
             {deck.length === 0
@@ -735,7 +766,7 @@ export function LessonPracticeDeck({
 
           {currentItem.exerciseType === "kanji" ? (
             <KanjiCanvas
-              key={`${currentItem.id}-${index}-${deckRevision}`}
+              key={`${currentItem.id}-${currentEntry.entryKey}-${deckRevision}`}
               payload={currentItem.payload as KanjiPayload}
               autoGuided={autoGuidedKanji}
               onGrade={(isRight) => handleAdvance(!isRight)}
@@ -743,7 +774,7 @@ export function LessonPracticeDeck({
             />
           ) : currentItem.exerciseType === "speak" ? (
             <SpeakCard
-              key={`${currentItem.id}-${index}-${deckRevision}`}
+              key={`${currentItem.id}-${currentEntry.entryKey}-${deckRevision}`}
               language={currentItem.language}
               payload={currentItem.payload as SpeakPayload}
               studiedKanji={studiedKanji}
@@ -755,13 +786,13 @@ export function LessonPracticeDeck({
             <>
               {currentItem.exerciseType === "listen" && (
                 <ListenCard
-                  key={`${currentItem.id}-${index}-${deckRevision}-${locale}`}
+                  key={`${currentItem.id}-${currentEntry.entryKey}-${deckRevision}-${locale}`}
                   itemId={currentItem.id}
                   payload={currentItem.payload as ListenPayload}
                   language={currentItem.language}
                   studiedKanji={studiedKanji}
                   masteredWords={masteredWords}
-                  repIndex={index}
+                  repIndex={effectiveIndex}
                   onAnswered={(isRight) => {
                     setEvalResult({ passed: isRight, feedback: "" });
                     setRevealed(true);

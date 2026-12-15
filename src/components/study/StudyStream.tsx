@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { dispatchStudyCardActive } from "@/components/ActiveStudyTimeTracker";
 import {
@@ -26,8 +26,11 @@ import {
 import { convertJapaneseRomajiAtCaret, finalizeJapaneseRomaji } from "@/lib/romaji";
 import {
   canStartTomorrowEarly,
+  DAY_GRACE_CUTOFF_HOUR_BRT,
+  getLocalHour,
   isAiOnlyExerciseType,
   isNewStudyItem,
+  previousIsoDate,
   resolveEffectiveStudyDate,
   SPRINT_MASTERY_THRESHOLD,
   stabilizeStudyQueueOrder,
@@ -276,6 +279,8 @@ export function StudyStream() {
     otherLanguageQueue,
     deletingLastCardBackfills,
     deletingSavedCardBackfillIds,
+    gradingLastCardBackfills,
+    gradingSavedCardBackfillIds,
     canSpeak,
     snoozeSpeakOneHour,
     canListen,
@@ -354,9 +359,10 @@ export function StudyStream() {
   const unlockSkippedForDay = useCallback(
     (ids?: string[] | null) => {
       if (!ids?.length) return;
+      const rawSkipped = state.settings.skippedStudyCards ?? {};
       const upsert: Record<string, SkippedEntry> = {};
       for (const id of ids) {
-        const entry = skippedUntilMap[id];
+        const entry = Object.hasOwn(rawSkipped, id) ? rawSkipped[id] : undefined;
         if (entry?.lockedForDay) {
           upsert[id] = { until: entry.until, studyDate: entry.studyDate };
         }
@@ -365,7 +371,7 @@ export function StudyStream() {
         mutateSkippedStudyCards({ upsert });
       }
     },
-    [mutateSkippedStudyCards, skippedUntilMap]
+    [mutateSkippedStudyCards, state.settings.skippedStudyCards]
   );
 
   const legacySkippedMigratedRef = useRef(false);
@@ -828,7 +834,7 @@ export function StudyStream() {
   ]);
 
   const evalAbortRef = useRef<AbortController | null>(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     return () => {
       evalAbortRef.current?.abort();
       evalAbortRef.current = null;
@@ -837,6 +843,8 @@ export function StudyStream() {
 
   const clearAnswerLimitWarning = answerLimitWarning.clear;
   const resetLocalCard = useCallback(() => {
+    evalAbortRef.current?.abort();
+    evalAbortRef.current = null;
     setEvaluating(false);
     setRevealed(false);
     setContextPeeked(false);
@@ -1001,13 +1009,15 @@ export function StudyStream() {
         !effectiveSavedMode &&
         !focusUnitId &&
         regularQueue.length <= 1 &&
-        waitingLearnAheadQueue.length === 0;
+        waitingLearnAheadQueue.length === 0 &&
+        !gradingLastCardBackfills;
       const finishingSavedToday =
         effectiveSavedMode &&
         !focusUnitId &&
         visibleSavedItems.length <= 1 &&
         regularQueue.length === 0 &&
-        waitingLearnAheadQueue.length === 0;
+        waitingLearnAheadQueue.length === 0 &&
+        !gradingSavedCardBackfillIds.has(currentItem.id);
       const lockScope: LanguageFilter | null = finishingRegularToday
         ? allLanguagesRegularClear
           ? "ALL"
@@ -1084,6 +1094,8 @@ export function StudyStream() {
       currentItem,
       effectiveSavedMode,
       focusUnitId,
+      gradingLastCardBackfills,
+      gradingSavedCardBackfillIds,
       langFilter,
       locale,
       lockStreamOnFinish,
@@ -1373,6 +1385,9 @@ export function StudyStream() {
     setPendingAdvance(null);
     setToastMsg(null);
     const restoreId = lastDeletedUndo.itemId;
+    if (lastDeletedUndo.triggeredDayComplete) {
+      revertDailyQueueComplete();
+    }
     unlockSkippedForDay(lastDeletedUndo.lockedSkippedIds);
     if (lastDeletedUndo.prevStreamLockUndo) {
       setStudyStreamLock(lastDeletedUndo.prevStreamLockUndo.prev);
@@ -1385,9 +1400,6 @@ export function StudyStream() {
       ? `${langFilter}:${focusUnitId ?? "all"}:saved`
       : streamCardStorageKey;
     setSavedMode(lastDeletedUndo.wasSavedMode);
-    if (lastDeletedUndo.triggeredDayComplete) {
-      revertDailyQueueComplete();
-    }
     resetLocalCard();
     setDismissedPin(null);
     setPendingUndoItemId(restoreId);
@@ -1415,11 +1427,15 @@ export function StudyStream() {
     setPendingAdvance(null);
     setToastMsg(null);
     const restoreId = lastSkippedUndo.itemId;
+    if (lastSkippedUndo.triggeredDayComplete) {
+      revertDailyQueueComplete();
+    }
+    const rawSkipped = state.settings.skippedStudyCards ?? {};
     const unlockedUpsert: Record<string, SkippedEntry> = {};
     if (lastSkippedUndo.lockedSkippedIds?.length) {
       for (const id of lastSkippedUndo.lockedSkippedIds) {
         if (id === restoreId) continue;
-        const entry = skippedUntilMap[id];
+        const entry = Object.hasOwn(rawSkipped, id) ? rawSkipped[id] : undefined;
         if (entry?.lockedForDay) {
           unlockedUpsert[id] = { until: entry.until, studyDate: entry.studyDate };
         }
@@ -1436,9 +1452,6 @@ export function StudyStream() {
       ? `${langFilter}:${focusUnitId ?? "all"}:saved`
       : streamCardStorageKey;
     setSavedMode(lastSkippedUndo.wasSavedMode);
-    if (lastSkippedUndo.triggeredDayComplete) {
-      revertDailyQueueComplete();
-    }
     resetLocalCard();
     setDismissedPin(null);
     setPendingUndoItemId(restoreId);
@@ -1453,7 +1466,7 @@ export function StudyStream() {
     revertDailyQueueComplete,
     setPinnedStudyCard,
     setStudyStreamLock,
-    skippedUntilMap,
+    state.settings.skippedStudyCards,
     streamCardStorageKey,
   ]);
 
@@ -1529,6 +1542,16 @@ export function StudyStream() {
     }
     handleGrade(Boolean(evalResult?.passed));
   }, [currentItem, evalResult?.passed, handleGrade, selectedNuance]);
+
+  const handleClozeInputKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.nativeEvent.isComposing || e.keyCode === 229 || e.repeat || e.key !== "Enter") return;
+    e.preventDefault();
+    if (!revealed) {
+      void checkClozeOrProduction();
+    } else {
+      handleContinueAutoGraded();
+    }
+  };
 
   const handleUndo = useCallback(() => {
     if (lastDeletedUndo) {
@@ -1894,7 +1917,7 @@ export function StudyStream() {
             uiLocale: locale,
           }),
         });
-        if (controller.signal.aborted) return;
+        if (controller.signal.aborted || evalAbortRef.current !== controller) return;
         const rawData = (await res.json().catch(() => null)) as unknown;
         const data = (
           rawData && typeof rawData === "object" && !Array.isArray(rawData) ? rawData : {}
@@ -1906,7 +1929,7 @@ export function StudyStream() {
           minorSlips?: MinorSlip[];
           error?: string;
         };
-        if (controller.signal.aborted) return;
+        if (controller.signal.aborted || evalAbortRef.current !== controller) return;
         if (!res.ok || typeof data.passed !== "boolean") {
           setEvalError(
             data.error ??
@@ -1928,7 +1951,7 @@ export function StudyStream() {
         });
         setRevealed(true);
       } catch {
-        if (controller.signal.aborted) return;
+        if (controller.signal.aborted || evalAbortRef.current !== controller) return;
         setEvalError(
           locale === "pt"
             ? "Erro de rede ao verificar sua resposta. Toque em Tentar novamente."
@@ -1967,6 +1990,11 @@ export function StudyStream() {
   const isDailyStageAwardedToday =
     state.dailyEffort.studyDate === todayKey && state.dailyEffort.dailyStageAwarded;
 
+  const justCompletedYesterdayInGrace =
+    getLocalHour(new Date(nowMs)) < DAY_GRACE_CUTOFF_HOUR_BRT &&
+    state.dailyEffort.studyDate === previousIsoDate(new Date(nowMs)) &&
+    state.dailyEffort.dailyStageAwarded;
+
   const isDayCompleteScreen = queueGenuinelyEmpty;
 
   useEffect(() => {
@@ -1992,9 +2020,14 @@ export function StudyStream() {
   }, [hasActiveStudyCard]);
 
   useEffect(() => {
-    if (!queueGenuinelyEmpty || isDailyStageAwardedToday) return;
+    if (!queueGenuinelyEmpty || isDailyStageAwardedToday || justCompletedYesterdayInGrace) return;
     markDailyQueueComplete();
-  }, [queueGenuinelyEmpty, isDailyStageAwardedToday, markDailyQueueComplete]);
+  }, [
+    queueGenuinelyEmpty,
+    isDailyStageAwardedToday,
+    justCompletedYesterdayInGrace,
+    markDailyQueueComplete,
+  ]);
 
   if (!hydrated || (!hasLocalCache && !cloudSyncReady) || !skippedLoaded) {
     return (
@@ -2684,8 +2717,12 @@ export function StudyStream() {
                     {displayedPlants.map((plant) => {
                       const isBloomedPlant = plant.stage === MAX_PLANT_STAGE;
                       const growth = todayPlantGrowths?.[plant.language];
+                      const fromStage =
+                        typeof growth?.fromStage === "number" && Number.isFinite(growth.fromStage)
+                          ? clampPlantStage(growth.fromStage)
+                          : null;
                       const didGrow =
-                        !isBloomedPlant && Boolean(growth && growth.fromStage < plant.stage);
+                        !isBloomedPlant && fromStage !== null && fromStage < plant.stage;
                       const speciesName = getLocalizedSpeciesName(plant.speciesId, locale, 1);
                       const stageLabel = getLocalizedStageLabel(plant.stage, locale);
                       return (
@@ -2713,8 +2750,8 @@ export function StudyStream() {
                           >
                             {isBloomedPlant
                               ? `${plant.language} / ${t.study.celebration.fullBloom}`
-                              : didGrow && growth
-                                ? `${plant.language} / ${getLocalizedStageLabel(clampPlantStage(growth.fromStage), locale)} → ${stageLabel}`
+                              : didGrow && fromStage !== null
+                                ? `${plant.language} / ${getLocalizedStageLabel(fromStage, locale)} → ${stageLabel}`
                                 : `${plant.language} / ${stageLabel}`}
                           </div>
                         </div>
@@ -2777,8 +2814,12 @@ export function StudyStream() {
                     {displayedPlants.map((plant) => {
                       const isBloomedPlant = plant.stage === MAX_PLANT_STAGE;
                       const growth = todayPlantGrowths?.[plant.language];
+                      const fromStage =
+                        typeof growth?.fromStage === "number" && Number.isFinite(growth.fromStage)
+                          ? clampPlantStage(growth.fromStage)
+                          : null;
                       const didGrow =
-                        !isBloomedPlant && Boolean(growth && growth.fromStage < plant.stage);
+                        !isBloomedPlant && fromStage !== null && fromStage < plant.stage;
                       const speciesName = getLocalizedSpeciesName(plant.speciesId, locale, 1);
                       const stageLabel = getLocalizedStageLabel(plant.stage, locale);
                       return (
@@ -2806,8 +2847,8 @@ export function StudyStream() {
                           >
                             {isBloomedPlant
                               ? `${plant.language} / ${t.study.celebration.fullBloom}`
-                              : didGrow && growth
-                                ? `${plant.language} / ${getLocalizedStageLabel(clampPlantStage(growth.fromStage), locale)} → ${stageLabel}`
+                              : didGrow && fromStage !== null
+                                ? `${plant.language} / ${getLocalizedStageLabel(fromStage, locale)} → ${stageLabel}`
                                 : `${plant.language} / ${stageLabel}`}
                           </div>
                         </div>
@@ -3153,15 +3194,7 @@ export function StudyStream() {
                             spellCheck={false}
                             value={textInput}
                             onChange={handleTypedInputChange}
-                            onKeyDown={(e) => {
-                              if (e.nativeEvent.isComposing || e.keyCode === 229 || e.repeat || e.key !== "Enter") return;
-                              e.preventDefault();
-                              if (!revealed) {
-                                void checkClozeOrProduction();
-                              } else {
-                                handleContinueAutoGraded();
-                              }
-                            }}
+                            onKeyDown={handleClozeInputKeyDown}
                             placeholder={t.study.typePlaceholder}
                             className="w-32 bg-transparent text-base font-medium text-[var(--nook-ink)] focus:outline-none sm:w-40"
                           />
@@ -3621,15 +3654,7 @@ export function StudyStream() {
                             spellCheck={false}
                             value={textInput}
                             onChange={handleTypedInputChange}
-                            onKeyDown={(e) => {
-                              if (e.nativeEvent.isComposing || e.keyCode === 229 || e.repeat || e.key !== "Enter") return;
-                              e.preventDefault();
-                              if (!revealed) {
-                                void checkClozeOrProduction();
-                              } else {
-                                handleContinueAutoGraded();
-                              }
-                            }}
+                            onKeyDown={handleClozeInputKeyDown}
                             placeholder={t.study.typePlaceholder}
                             className="w-36 bg-transparent text-base font-medium text-[var(--nook-ink)] focus:outline-none sm:w-44"
                           />

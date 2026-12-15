@@ -35,9 +35,8 @@ import {
   ORCHARD_STAGE_EFFORT,
   ORCHARD_STAGE_LABELS_EN,
   ORCHARD_STAGE_LABELS_PT,
-  type CondensedOrchardSpecimen,
 } from "@/lib/orchard";
-import type { UiLocale } from "@/types/nook";
+import type { OrchardSpeciesId, UiLocale } from "@/types/nook";
 
 function localizeBloomReason(reason: string, locale: UiLocale): string {
   if (locale !== "pt") return reason;
@@ -70,8 +69,8 @@ export default function GardenPage() {
   } = useNook();
   const { t, locale } = useMessages();
   const [selectedSpeciesId, setSelectedSpeciesId] = useState<string | null>(null);
-  const [selectedOrchardSpecimen, setSelectedOrchardSpecimen] =
-    useState<CondensedOrchardSpecimen | null>(null);
+  const [selectedOrchardSpeciesId, setSelectedOrchardSpeciesId] =
+    useState<OrchardSpeciesId | null>(null);
   const pushedSpecimenRef = useRef(false);
 
   const activePlants = getActiveGardenPlants(state.gardenActive, studiedLanguages);
@@ -141,18 +140,25 @@ export default function GardenPage() {
   const selectedSpecimen = selectedSpeciesId
     ? specimens.find((s) => s.speciesId === selectedSpeciesId) ?? null
     : null;
+  const selectedOrchardSpecimen = selectedOrchardSpeciesId
+    ? orchardSpecimens.find((s) => s.speciesId === selectedOrchardSpeciesId) ?? null
+    : null;
 
   useEffect(() => {
-    if (!selectedSpecimen) return;
+    if (!selectedSpecimen && !selectedOrchardSpecimen) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         e.preventDefault();
-        closeSpecimen();
+        if (selectedOrchardSpecimen) {
+          setSelectedOrchardSpeciesId(null);
+        } else if (selectedSpecimen) {
+          closeSpecimen();
+        }
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [selectedSpecimen, closeSpecimen]);
+  }, [selectedSpecimen, selectedOrchardSpecimen, closeSpecimen]);
 
   if (!hydrated || (!hasLocalCache && !cloudSyncReady)) {
     return (
@@ -541,7 +547,7 @@ export default function GardenPage() {
                   )}
                   <button
                     type="button"
-                    onClick={() => setSelectedOrchardSpecimen(spec)}
+                    onClick={() => setSelectedOrchardSpeciesId(spec.speciesId)}
                     title={hoverTooltip}
                     className="flex w-full items-center gap-4 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-4 text-left transition-colors hover:border-[var(--nook-accent-border)] hover:bg-[var(--nook-surface-2)]/40"
                   >
@@ -654,7 +660,7 @@ export default function GardenPage() {
       {selectedOrchardSpecimen && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
-          onClick={() => setSelectedOrchardSpecimen(null)}
+          onClick={() => setSelectedOrchardSpeciesId(null)}
         >
           <div
             className="w-full max-w-md space-y-4 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-6 shadow-xl"
@@ -692,7 +698,7 @@ export default function GardenPage() {
               </div>
               <button
                 type="button"
-                onClick={() => setSelectedOrchardSpecimen(null)}
+                onClick={() => setSelectedOrchardSpeciesId(null)}
                 aria-label={t.common.close}
                 className="rounded-lg border border-[var(--nook-border)] px-2.5 py-1 text-xs text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
               >

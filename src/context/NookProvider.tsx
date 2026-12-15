@@ -529,6 +529,8 @@ interface NookContextValue {
   otherLanguageQueue: StudyItem[];
   deletingLastCardBackfills: boolean;
   deletingSavedCardBackfillIds: Set<string>;
+  gradingLastCardBackfills: boolean;
+  gradingSavedCardBackfillIds: Set<string>;
   weakSpots: WeakSpotEntry[];
   recordRep: (
     item: StudyItem,
@@ -2274,6 +2276,8 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     otherLanguageQueue,
     deletingLastCardBackfills,
     deletingSavedCardBackfillIds,
+    gradingLastCardBackfills,
+    gradingSavedCardBackfillIds,
   } = useMemo(() => {
     const effectiveToday = todayKey;
     const usedRegularNew =
@@ -2304,8 +2308,17 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
 
     const buildForFilter = (
       targetFilter: LanguageFilter,
-      excludeItemId?: string
+      excludeItemId?: string,
+      budgetDelta?: { regular?: number; koreader?: number }
     ): { queue: StudyItem[]; waitingLearnAhead: StudyItem[] } => {
+      const scopedRemainingRegularNew = Math.max(
+        0,
+        remainingRegularNew + (budgetDelta?.regular ?? 0)
+      );
+      const scopedRemainingKoreaderNew = Math.max(
+        0,
+        remainingKoreaderNew + (budgetDelta?.koreader ?? 0)
+      );
       const scopedTextbookItems = excludeItemId
         ? textbookItems.filter((item) => item.id !== excludeItemId)
         : textbookItems;
@@ -2328,7 +2341,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         defiUnlockedLessons: state.settings.defiUnlockedLessons,
         defiSprintLessons: state.settings.defiSprintLessons,
         defiVocabPrepLessons: state.settings.defiVocabPrepLessons,
-        maxNewCards: focusUnitId ? undefined : remainingRegularNew,
+        maxNewCards: focusUnitId ? undefined : scopedRemainingRegularNew,
         effectiveStudyDate: effectiveToday,
         now: clientNow,
         getLockedAtMs: focusUnitId ? undefined : getLockedAtMs,
@@ -2352,7 +2365,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
             now: clientNow,
             effectiveStudyDate: effectiveToday,
             uiLocale,
-            maxNewCards: remainingKoreaderNew,
+            maxNewCards: scopedRemainingKoreaderNew,
             getLockedAtMs,
           })
         : { due: [], newItems: [], learnAhead: [] };
@@ -2363,7 +2376,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         reviewStates: state.reviewStates,
         now: clientNow,
         effectiveStudyDate: effectiveToday,
-        maxNewCards: remainingKoreaderNew,
+        maxNewCards: scopedRemainingKoreaderNew,
         getLockedAtMs,
       });
 
@@ -2371,11 +2384,11 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       // Interleave Reader and Kindle new cards under the shared daily reading quota
       const readingNew: StudyItem[] = [];
       const maxLen = Math.max(readerBuckets.newItems.length, koreaderBuckets.newItems.length);
-      for (let i = 0; i < maxLen && readingNew.length < remainingKoreaderNew; i += 1) {
-        if (i < readerBuckets.newItems.length && readingNew.length < remainingKoreaderNew) {
+      for (let i = 0; i < maxLen && readingNew.length < scopedRemainingKoreaderNew; i += 1) {
+        if (i < readerBuckets.newItems.length && readingNew.length < scopedRemainingKoreaderNew) {
           readingNew.push(readerBuckets.newItems[i]);
         }
-        if (i < koreaderBuckets.newItems.length && readingNew.length < remainingKoreaderNew) {
+        if (i < koreaderBuckets.newItems.length && readingNew.length < scopedRemainingKoreaderNew) {
           readingNew.push(koreaderBuckets.newItems[i]);
         }
       }
@@ -2435,6 +2448,51 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         }
       }
     }
+    const backfillsOnGrade = (() => {
+      if (focusUnitId || primary.queue.length !== 1 || primary.waitingLearnAhead.length > 0) {
+        return false;
+      }
+      const soleItem = primary.queue[0];
+      const soleRev = Object.hasOwn(state.reviewStates, soleItem.id)
+        ? state.reviewStates[soleItem.id]
+        : undefined;
+      if (!isNewStudyItem(soleRev)) return false;
+      const usesReadingPool = isKoreaderStudyItem(soleItem) || isReaderVocabStudyItem(soleItem);
+      const remainingPool = usesReadingPool ? remainingKoreaderNew : remainingRegularNew;
+      if (remainingPool <= 1) return false;
+      const afterGrade = buildForFilter(
+        langFilter,
+        soleItem.id,
+        usesReadingPool ? { koreader: -1 } : { regular: -1 }
+      );
+      return afterGrade.queue.length > 0 || afterGrade.waitingLearnAhead.length > 0;
+    })();
+    const backfillsOnSavedGradeIds = new Set<string>();
+    if (!focusUnitId && primary.queue.length === 0 && primary.waitingLearnAhead.length === 0) {
+      for (const savedId of savedForLaterIds) {
+        const savedRev = Object.hasOwn(state.reviewStates, savedId)
+          ? state.reviewStates[savedId]
+          : undefined;
+        if (!isNewStudyItem(savedRev)) continue;
+        const isKoreaderSaved =
+          isAdmin && activeKoreaderCards.some((card) => card.external_id === savedId);
+        const savedItem = allItems.find((item) => item.id === savedId);
+        if (!isKoreaderSaved && !savedItem) continue;
+        const usesReadingPool =
+          isKoreaderSaved ||
+          (savedItem ? isKoreaderStudyItem(savedItem) || isReaderVocabStudyItem(savedItem) : false);
+        const remainingPool = usesReadingPool ? remainingKoreaderNew : remainingRegularNew;
+        if (remainingPool <= 1) continue;
+        const afterGrade = buildForFilter(
+          langFilter,
+          savedId,
+          usesReadingPool ? { koreader: -1 } : { regular: -1 }
+        );
+        if (afterGrade.queue.length > 0 || afterGrade.waitingLearnAhead.length > 0) {
+          backfillsOnSavedGradeIds.add(savedId);
+        }
+      }
+    }
     const otherQueue = (() => {
       if (focusUnitId || activeStudyLanguages !== "BOTH" || langFilter === "ALL") return [];
       const coreOther = buildForFilter(langFilter === "JP" ? "FR" : "JP").queue;
@@ -2468,6 +2526,8 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       otherLanguageQueue: otherQueue,
       deletingLastCardBackfills: backfillsOnDelete,
       deletingSavedCardBackfillIds: backfillsOnSavedDeleteIds,
+      gradingLastCardBackfills: backfillsOnGrade,
+      gradingSavedCardBackfillIds: backfillsOnSavedGradeIds,
     };
   }, [
     units,
@@ -6243,6 +6303,8 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         otherLanguageQueue,
         deletingLastCardBackfills,
         deletingSavedCardBackfillIds,
+        gradingLastCardBackfills,
+        gradingSavedCardBackfillIds,
         weakSpots,
         recordRep,
         lastRepUndo: repUndoSnapshot
