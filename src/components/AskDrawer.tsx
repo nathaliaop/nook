@@ -1,8 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { RubyText } from "@/components/study/RubyText";
 import { useAsk } from "@/context/AskProvider";
 import { useNook } from "@/context/NookProvider";
@@ -14,7 +14,7 @@ import {
 } from "@/hooks/useInputLimitWarning";
 import { useMessages } from "@/i18n/useMessages";
 import { AI_INPUT_LIMITS } from "@/lib/ai/input-limits";
-import { extractAskLessonPills } from "@/lib/ask-lesson-links";
+import { extractAskLessonPills, isCurrentLessonHref } from "@/lib/ask-lesson-links";
 import {
   isVoiceRecordingSupported,
   startVoiceRecording,
@@ -258,21 +258,6 @@ function formatTimer(seconds: number): string {
   return `0:${String(clamped).padStart(2, "0")}`;
 }
 
-function isCurrentLessonPill(
-  pillHref: string,
-  pathname: string | null,
-  search: string
-): boolean {
-  if (!pathname || !pathname.startsWith("/lessons/") || !pillHref.startsWith("/lessons/")) {
-    return false;
-  }
-  const [pillPath, pillQuery = ""] = pillHref.split("?");
-  if (pillPath !== pathname) return false;
-  const currentLesson = new URLSearchParams(search).get("lesson") ?? "0";
-  const pillLesson = new URLSearchParams(pillQuery).get("lesson") ?? "0";
-  return currentLesson === pillLesson;
-}
-
 const ASK_TRAILING_KANA_PAREN_RE = /^\s*[（(][\u3041-\u3096ー]+(?:\s*[,、/・]\s*|\s*[）)])/;
 const ASK_PURE_JP_TOKEN_RE = /^[\u3040-\u30FF\u4E00-\u9FFF々ー]+$/;
 
@@ -451,8 +436,9 @@ function formatLogDate(iso: string, isPt: boolean): string {
   });
 }
 
-export function AskDrawer() {
+function AskDrawerContent() {
   const pathname = usePathname();
+  const searchParams = useSearchParams();
   const router = useRouter();
   const {
     askOpen,
@@ -481,7 +467,26 @@ export function AskDrawer() {
     quotedText,
     setQuotedText,
   } = useAsk();
-  const { units, allItems } = useNook();
+  const { state, units, allItems } = useNook();
+  const currentSearch = searchParams.toString();
+  const currentLesson = useMemo(
+    () => ({
+      pathname,
+      search: currentSearch,
+      unitStates: state.unitStates,
+      defiUnlockedLessons: state.settings.defiUnlockedLessons,
+      defiSprintLessons: state.settings.defiSprintLessons,
+      defiVocabPrepLessons: state.settings.defiVocabPrepLessons,
+    }),
+    [
+      pathname,
+      currentSearch,
+      state.unitStates,
+      state.settings.defiUnlockedLessons,
+      state.settings.defiSprintLessons,
+      state.settings.defiVocabPrepLessons,
+    ]
+  );
   const { t, locale } = useMessages();
   const isPt = locale === "pt";
 
@@ -1194,7 +1199,8 @@ export function AskDrawer() {
                       {historyOriginContext.summary}
                     </span>
                   </div>
-                  {historyOriginContext.href && (
+                  {historyOriginContext.href &&
+                    !isCurrentLessonHref(historyOriginContext.href, currentLesson) && (
                     <Link
                       href={historyOriginContext.href}
                       onClick={(e) => navigateAndClose(e, historyOriginContext.href!)}
@@ -1650,13 +1656,9 @@ export function AskDrawer() {
             </div>
           ) : (
             messages.map((msg) => {
-              const currentSearch =
-                typeof window !== "undefined" ? window.location.search : "";
               const lessonPills =
                 msg.role === "assistant" && !msg.transcribing
-                  ? extractAskLessonPills(msg.text, units).filter(
-                      (pill) => !isCurrentLessonPill(pill.href, pathname, currentSearch)
-                    )
+                  ? extractAskLessonPills(msg.text, units, currentLesson)
                   : [];
               return (
                 <div
@@ -1971,5 +1973,13 @@ export function AskDrawer() {
         )}
       </aside>
     </div>
+  );
+}
+
+export function AskDrawer() {
+  return (
+    <Suspense fallback={null}>
+      <AskDrawerContent />
+    </Suspense>
   );
 }
