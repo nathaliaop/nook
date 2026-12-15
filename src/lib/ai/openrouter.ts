@@ -798,12 +798,20 @@ async function callOpenRouterAskWithTools(params: {
       });
 
       if (!creditsIssue && res.status !== 401) {
-        // If a provider rejects tool calling on multimodal audio (HTTP 400),
-        // retry cleanly once without tools and with the compact syllabus appended
-        // (skip if messages already contain role:"tool" turns, which require Turn 2 recovery).
+        // If a provider rejects tool calling or response_format on multimodal audio (HTTP 400),
+        // retry cleanly once without response_format and/or without tools (with the compact syllabus appended).
         const hasToolRole = messages.some((m) => m.role === "tool");
-        if (res.status === 400 && opts.toolMode !== "omit" && !hasToolRole) {
-          const fallbackMessages = messages.map((m, idx) =>
+        const hasInputAudio = messages.some(
+          (m) =>
+            Array.isArray(m.content) &&
+            m.content.some(
+              (part) =>
+                Boolean(part && typeof part === "object") &&
+                (part as { type?: unknown }).type === "input_audio"
+            )
+        );
+        const buildFallbackMessages = () =>
+          messages.map((m, idx) =>
             idx === 0 && typeof m.content === "string"
               ? {
                   ...m,
@@ -811,30 +819,77 @@ async function callOpenRouterAskWithTools(params: {
                 }
               : m
           );
-          try {
-            const useJsonOnRetry = Boolean(opts.jsonFormat || params.expectJsonFinal) && !activeModel.startsWith("anthropic/");
-            const retryNoTools = await fetch(OPENROUTER_URL, {
-              method: "POST",
-              headers: buildOpenRouterHeaders(apiKey),
-              body: JSON.stringify({
-                model: activeModel,
-                messages: fallbackMessages,
-                ...(useJsonOnRetry ? { response_format: { type: "json_object" } } : {}),
-                temperature: 0.25,
-              }),
-              signal: AbortSignal.timeout(35_000),
-            });
-            if (retryNoTools.ok) {
-              return { res: retryNoTools, model: activeModel };
+        const sendNoTools = (model: string, useJson: boolean) =>
+          fetch(OPENROUTER_URL, {
+            method: "POST",
+            headers: buildOpenRouterHeaders(apiKey),
+            body: JSON.stringify({
+              model,
+              messages: buildFallbackMessages(),
+              ...(useJson ? { response_format: { type: "json_object" } } : {}),
+              temperature: 0.25,
+            }),
+            signal: AbortSignal.timeout(35_000),
+          });
+        const tryStripped400 = async (
+          model: string,
+          curRes: Response,
+          curBody: string
+        ): Promise<{ res: Response; body: string }> => {
+          let latestRes = curRes;
+          let latestBody = curBody;
+          const usedJsonInitially =
+            Boolean(opts.jsonFormat) && opts.toolMode !== "auto" && !model.startsWith("anthropic/");
+          if (latestRes.status === 400 && hasInputAudio && usedJsonInitially) {
+            try {
+              const retryNoFormat = await sendSingle(model, opts.toolMode, false);
+              if (retryNoFormat.ok) return { res: retryNoFormat, body: "" };
+              const nextBody = await retryNoFormat.text().catch(() => "");
+              latestRes = retryNoFormat;
+              latestBody = nextBody;
+              if (isOpenRouterCreditsError(latestRes.status, latestBody) || latestRes.status === 401) {
+                return { res: latestRes, body: latestBody };
+              }
+            } catch {
+              // Fall through to no-tools retry or next model
             }
-            const retryBody = await retryNoTools.text().catch(() => "");
-            if (isOpenRouterCreditsError(retryNoTools.status, retryBody) || retryNoTools.status === 401) {
-              res = retryNoTools;
-              errorBody = retryBody;
-            }
-          } catch {
-            // Continue to fallback models below
           }
+          if (latestRes.status === 400 && opts.toolMode !== "omit" && !hasToolRole) {
+            try {
+              const useJsonOnRetry =
+                Boolean(opts.jsonFormat || params.expectJsonFinal) && !model.startsWith("anthropic/");
+              const retryNoTools = await sendNoTools(model, useJsonOnRetry);
+              if (retryNoTools.ok) return { res: retryNoTools, body: "" };
+              const retryBody = await retryNoTools.text().catch(() => "");
+              if (
+                isOpenRouterCreditsError(retryNoTools.status, retryBody) ||
+                retryNoTools.status === 401
+              ) {
+                return { res: retryNoTools, body: retryBody };
+              }
+              if (retryNoTools.status === 400 && hasInputAudio && useJsonOnRetry) {
+                const retryPlain = await sendNoTools(model, false);
+                if (retryPlain.ok) return { res: retryPlain, body: "" };
+                const plainBody = await retryPlain.text().catch(() => "");
+                if (
+                  isOpenRouterCreditsError(retryPlain.status, plainBody) ||
+                  retryPlain.status === 401
+                ) {
+                  return { res: retryPlain, body: plainBody };
+                }
+              }
+            } catch {
+              // Continue to fallback models below
+            }
+          }
+          return { res: latestRes, body: latestBody };
+        };
+
+        const primaryRetried = await tryStripped400(activeModel, res, errorBody);
+        res = primaryRetried.res;
+        errorBody = primaryRetried.body;
+        if (res.ok) {
+          return { res, model: activeModel };
         }
 
         if (!isOpenRouterCreditsError(res.status, errorBody) && res.status !== 401) {
@@ -856,6 +911,15 @@ async function callOpenRouterAskWithTools(params: {
                 break;
               }
               errorBody = await res.text().catch(() => "");
+              if (isOpenRouterCreditsError(res.status, errorBody) || res.status === 401) {
+                break;
+              }
+              const fallbackRetried = await tryStripped400(fallbackModel, res, errorBody);
+              res = fallbackRetried.res;
+              errorBody = fallbackRetried.body;
+              if (res.ok) {
+                break;
+              }
               if (isOpenRouterCreditsError(res.status, errorBody) || res.status === 401) {
                 break;
               }
@@ -1252,27 +1316,35 @@ export async function gradeWeeklyComposition(params: {
       });
 
       const rawKanaFlags = Array.isArray(parsed.kanaForLearnedKanji)
-        ? parsed.kanaForLearnedKanji
+        ? (parsed.kanaForLearnedKanji as unknown[])
         : [];
+      const sanitizedKanaFlags: Array<{ kana: string; kanji: string; unitCode: string }> = [];
+      for (const f of rawKanaFlags) {
+        if (!f || typeof f !== "object") continue;
+        const obj = f as { kana?: unknown; kanji?: unknown; unitCode?: unknown };
+        const kana = typeof obj.kana === "string" ? obj.kana.trim() : "";
+        const kanji = typeof obj.kanji === "string" ? obj.kanji.trim() : "";
+        if (!kana || !kanji) continue;
+        sanitizedKanaFlags.push({
+          kana,
+          kanji,
+          unitCode: typeof obj.unitCode === "string" && obj.unitCode.trim() ? obj.unitCode.trim() : "",
+        });
+      }
       const filteredKanaFlags =
         params.language === "JP"
           ? studiedKanjiProvided
             ? filterKanaFlagsToStudiedKanji({
-                flags: rawKanaFlags,
+                flags: sanitizedKanaFlags,
                 essayText: params.essayText,
                 studiedKanji: studiedKanjiSet,
                 unitCodeMap: mergedUnitCodeMap,
               })
-            : rawKanaFlags.filter(
-                (f) =>
-                  Boolean(
-                    f &&
-                      typeof f.kana === "string" &&
-                      f.kana.trim() &&
-                      typeof f.kanji === "string" &&
-                      f.kanji.trim()
-                  )
-              )
+            : sanitizedKanaFlags.map((f) => ({
+                kana: f.kana,
+                kanji: f.kanji,
+                unitCode: f.unitCode || "BKB",
+              }))
           : [];
 
       const rawOverall = parseFiniteScore(parsed.accuracyScore);
@@ -1699,6 +1771,18 @@ async function callOpenRouterWithAudio(params: {
             });
             if (isOpenRouterCreditsError(res.status, errorBody) || res.status === 401) {
               break;
+            }
+            if (res.status === 400 && params.jsonMode && !fallbackModel.startsWith("anthropic/")) {
+              const retryNoFormat = await sendAttempt(fallbackModel, false);
+              res = retryNoFormat;
+              if (res.ok) {
+                errorBody = "";
+                break;
+              }
+              errorBody = await res.text().catch(() => "");
+              if (isOpenRouterCreditsError(res.status, errorBody) || res.status === 401) {
+                break;
+              }
             }
           } catch {
             // Try next fallback model or surface original error below

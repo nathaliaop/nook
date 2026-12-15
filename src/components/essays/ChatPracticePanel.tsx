@@ -556,6 +556,8 @@ export function ChatPracticePanel({
   ]);
 
   const recorderRef = useRef<VoiceRecordingHandle | null>(null);
+  const recordingRef = useRef(false);
+  const cancelledRecordingRef = useRef(false);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const recordSecondsRef = useRef(0);
   const startingMicRef = useRef(false);
@@ -565,6 +567,7 @@ export function ChatPracticePanel({
   const mountedRef = useRef(true);
   const sessionGenRef = useRef(0);
   const draftHydratedRef = useRef(false);
+  const [draftHydrated, setDraftHydrated] = useState(false);
   const threadEndRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const composingRef = useRef(false);
@@ -858,8 +861,8 @@ export function ChatPracticePanel({
     setActiveCategory(draft.activeCategory);
     setMessages(draft.messages);
     setPronunciationNotes(draft.pronunciationNotes);
-    setUserTurnCount(draft.userTurnCount);
-    setTurnLimit(Math.max(MAX_TURNS, draft.turnLimit));
+    setUserTurnCount(Math.max(0, Math.min(40, Math.floor(draft.userTurnCount))));
+    setTurnLimit(Math.min(40, Math.max(MAX_TURNS, Math.floor(draft.turnLimit))));
     setShouldWrapUp(draft.shouldWrapUp);
   };
 
@@ -881,9 +884,10 @@ export function ChatPracticePanel({
     chatDraftTsRef.current = -1;
     queueMicrotask(() => {
       if (cancelled) return;
+      setDraftHydrated(false);
+      let localDraft: ChatDraftEntry | undefined;
+      let localTs = -1;
       try {
-        let localDraft: ChatDraftEntry | undefined;
-        let localTs = -1;
         const raw = window.localStorage.getItem(draftStorageKey);
         if (raw) {
           const parsed = sanitizeChatDraftSlot(JSON.parse(raw) as unknown);
@@ -892,27 +896,36 @@ export function ChatPracticePanel({
             localTs = getChatDraftTimestampMs(parsed);
           }
         }
-
-        const cloudTs = getChatDraftTimestampMs(cloudChatSlot);
-        if (cloudChatSlot && cloudTs > localTs) {
-          chatDraftTsRef.current = cloudTs;
-          if (isClearedChatDraft(cloudChatSlot)) {
-            window.localStorage.removeItem(draftStorageKey);
-          } else {
-            skipNextCloudPersistRef.current = true;
-            applyChatDraft(cloudChatSlot);
-            window.localStorage.setItem(draftStorageKey, JSON.stringify(cloudChatSlot));
-          }
-        } else if (localDraft) {
-          chatDraftTsRef.current = localTs;
-          skipNextCloudPersistRef.current = true;
-          applyChatDraft(localDraft);
-        }
       } catch {
-        // Ignore malformed local draft
-      } finally {
-        draftHydratedRef.current = true;
+        // Ignore malformed local draft or storage errors
       }
+
+      const cloudTs = getChatDraftTimestampMs(cloudChatSlot);
+      if (cloudChatSlot && cloudTs > localTs) {
+        chatDraftTsRef.current = cloudTs;
+        if (isClearedChatDraft(cloudChatSlot)) {
+          try {
+            window.localStorage.removeItem(draftStorageKey);
+          } catch {
+            // Ignore storage errors
+          }
+        } else {
+          skipNextCloudPersistRef.current = true;
+          applyChatDraft(cloudChatSlot);
+          try {
+            window.localStorage.setItem(draftStorageKey, JSON.stringify(cloudChatSlot));
+          } catch {
+            // Ignore quota / storage errors
+          }
+        }
+      } else if (localDraft) {
+        chatDraftTsRef.current = localTs;
+        skipNextCloudPersistRef.current = true;
+        applyChatDraft(localDraft);
+      }
+
+      draftHydratedRef.current = true;
+      setDraftHydrated(true);
     });
     return () => {
       cancelled = true;
@@ -923,7 +936,7 @@ export function ChatPracticePanel({
 
   // Adopt newer cloud chat draft (or clear tombstone) when syncing from another device
   useEffect(() => {
-    if (!draftHydratedRef.current || !cloudChatSlot) return;
+    if (!draftHydrated || !draftHydratedRef.current || !cloudChatSlot) return;
     if (recording || encodingAudio || startingMic || startingMicRef.current || sending || wrapping || recap) {
       return;
     }
@@ -932,7 +945,7 @@ export function ChatPracticePanel({
 
     let cancelled = false;
     queueMicrotask(() => {
-      if (cancelled || startingMicRef.current || stoppingMicRef.current || sendingRef.current || wrappingRef.current) {
+      if (cancelled || recordingRef.current || startingMicRef.current || stoppingMicRef.current || sendingRef.current || wrappingRef.current) {
         return;
       }
       chatDraftTsRef.current = cloudTs;
@@ -978,7 +991,7 @@ export function ChatPracticePanel({
     return () => {
       cancelled = true;
     };
-  }, [activeTopic, cloudChatSlot, draftStorageKey, encodingAudio, recap, recording, sending, startingMic, wrapping]);
+  }, [activeTopic, cloudChatSlot, draftHydrated, draftStorageKey, encodingAudio, recap, recording, sending, startingMic, wrapping]);
 
   // Persist active in-progress chat draft locally and to cloud after every turn
   useEffect(() => {
@@ -1145,18 +1158,24 @@ export function ChatPracticePanel({
       cache.clear();
       recorderRef.current?.cancel();
       recorderRef.current = null;
+      recordingRef.current = false;
       if (timerRef.current) clearInterval(timerRef.current);
       timerRef.current = null;
     };
   }, []);
 
   const resetChat = () => {
+    const hasActiveInProgressDraft = Boolean(activeTopic && !recap && messages.length > 0);
     sessionGenRef.current += 1;
     glossGenRef.current += 1;
     sendingRef.current = false;
     wrappingRef.current = false;
     stoppingMicRef.current = false;
-    clearSavedDraft();
+    recordingRef.current = false;
+    cancelledRecordingRef.current = false;
+    if (hasActiveInProgressDraft) {
+      clearSavedDraft();
+    }
     stopChatVoice();
     setSpeakingMsgIdx(null);
     setActiveGloss(null);
@@ -1284,14 +1303,15 @@ export function ChatPracticePanel({
       !aiAllowed ||
       sendingRef.current ||
       wrappingRef.current ||
-      recording ||
+      recordingRef.current ||
       startingMicRef.current ||
       stoppingMicRef.current
     ) {
       return;
     }
     const gen = sessionGenRef.current;
-    const nextTurn = userTurnCount + 1;
+    const clampedLimit = Math.min(40, Math.max(MAX_TURNS, Math.floor(turnLimit)));
+    const nextTurn = Math.min(40, Math.max(1, Math.floor(userTurnCount) + 1));
     sendingRef.current = true;
     setSending(true);
     setError(null);
@@ -1316,7 +1336,7 @@ export function ChatPracticePanel({
           userAudioBase64: opts.userAudioBase64,
           userText: opts.userText?.slice(0, AI_INPUT_LIMITS.chatMessageChars),
           turnNumber: nextTurn,
-          maxTurns: turnLimit,
+          maxTurns: clampedLimit,
           uiLocale: locale,
         }),
       });
@@ -1354,7 +1374,7 @@ export function ChatPracticePanel({
       if (data.pronunciationNote) {
         setPronunciationNotes((prev) => [...prev, data.pronunciationNote!]);
       }
-      if (nextTurn >= turnLimit) {
+      if (nextTurn >= clampedLimit) {
         setShouldWrapUp(true);
       }
       if (autoPlayVoiceRef.current) {
@@ -1386,6 +1406,7 @@ export function ChatPracticePanel({
   const stopAndSubmitRecording = async () => {
     if (!recorderRef.current || stoppingMicRef.current) return;
     const gen = sessionGenRef.current;
+    cancelledRecordingRef.current = false;
     stoppingMicRef.current = true;
     setEncodingAudio(true);
     if (timerRef.current) {
@@ -1393,6 +1414,7 @@ export function ChatPracticePanel({
       timerRef.current = null;
     }
     recordSecondsRef.current = 0;
+    recordingRef.current = false;
     setRecording(false);
     const handle = recorderRef.current;
     try {
@@ -1400,11 +1422,16 @@ export function ChatPracticePanel({
       if (recorderRef.current === handle) {
         recorderRef.current = null;
       }
-      if (!mountedRef.current || sessionGenRef.current !== gen) return;
+      if (!mountedRef.current || sessionGenRef.current !== gen || cancelledRecordingRef.current) {
+        return;
+      }
       stoppingMicRef.current = false;
+      setEncodingAudio(false);
       await submitTurnPayload({ userAudioBase64: base64Wav });
     } catch (err) {
-      if (!mountedRef.current || sessionGenRef.current !== gen) return;
+      if (!mountedRef.current || sessionGenRef.current !== gen || cancelledRecordingRef.current) {
+        return;
+      }
       setError(
         err instanceof Error
           ? err.message
@@ -1416,12 +1443,12 @@ export function ChatPracticePanel({
       if (recorderRef.current === handle) {
         recorderRef.current = null;
       }
-      stoppingMicRef.current = false;
-      if (mountedRef.current && sessionGenRef.current === gen) {
-        setEncodingAudio(false);
-        setRecordSeconds(0);
-      } else if (mountedRef.current) {
-        setEncodingAudio(false);
+      if (sessionGenRef.current === gen) {
+        stoppingMicRef.current = false;
+        if (mountedRef.current) {
+          setEncodingAudio(false);
+          setRecordSeconds(0);
+        }
       }
     }
   };
@@ -1438,7 +1465,7 @@ export function ChatPracticePanel({
 
     if (sendingRef.current || wrappingRef.current || sending || startingMicRef.current || stoppingMicRef.current) return;
 
-    if (recording && recorderRef.current) {
+    if ((recording || recordingRef.current) && recorderRef.current) {
       await stopAndSubmitRecording();
       return;
     }
@@ -1458,6 +1485,7 @@ export function ChatPracticePanel({
     const gen = sessionGenRef.current;
     setError(null);
     setLastFailedTurn(null);
+    cancelledRecordingRef.current = false;
     startingMicRef.current = true;
     setStartingMic(true);
     let activeHandle: VoiceRecordingHandle | null = null;
@@ -1473,6 +1501,7 @@ export function ChatPracticePanel({
           }
           recordSecondsRef.current = 0;
           if (!mountedRef.current || sessionGenRef.current !== gen) return;
+          recordingRef.current = false;
           setRecording(false);
           setRecordSeconds(0);
           setShowTypeFallback(true);
@@ -1491,6 +1520,7 @@ export function ChatPracticePanel({
       }
       recorderRef.current = handle;
       recordSecondsRef.current = 0;
+      recordingRef.current = true;
       setRecording(true);
       setRecordSeconds(0);
       timerRef.current = setInterval(() => {
@@ -1519,6 +1549,8 @@ export function ChatPracticePanel({
   };
 
   const handleCancelRecording = () => {
+    cancelledRecordingRef.current = true;
+    recordingRef.current = false;
     if (timerRef.current) clearInterval(timerRef.current);
     timerRef.current = null;
     recordSecondsRef.current = 0;
@@ -1556,7 +1588,7 @@ export function ChatPracticePanel({
       wrappingRef.current ||
       sending ||
       wrapping ||
-      recording ||
+      recordingRef.current ||
       startingMicRef.current ||
       stoppingMicRef.current
     ) {
@@ -1582,7 +1614,7 @@ export function ChatPracticePanel({
       sendingRef.current ||
       wrappingRef.current ||
       wrapping ||
-      recording ||
+      recordingRef.current ||
       encodingAudio ||
       startingMicRef.current ||
       stoppingMicRef.current

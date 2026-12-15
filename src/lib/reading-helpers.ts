@@ -404,7 +404,7 @@ function expandFrIrregularForms(infinitiveRaw: string): string[] {
   const clean = normalizeFrMatchKey(infinitiveRaw).replace(/^(?:se\s+|s')/i, "");
   if (!clean || clean.includes(" ")) return [];
   const ascii = stripFrAccents(clean);
-  if (FR_IRREGULAR_VERB_FORMS[ascii]) {
+  if (Object.hasOwn(FR_IRREGULAR_VERB_FORMS, ascii)) {
     return [...FR_IRREGULAR_VERB_FORMS[ascii]];
   }
   for (const [base, forms] of Object.entries(FR_IRREGULAR_VERB_FORMS)) {

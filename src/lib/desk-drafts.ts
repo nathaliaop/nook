@@ -92,11 +92,11 @@ export function sanitizeChatDraftSlot(raw: unknown): ChatDraftSlot | undefined {
   const inferredTurns = messages.filter((m) => m.role === "user").length;
   const userTurnCount =
     typeof obj.userTurnCount === "number" && Number.isFinite(obj.userTurnCount) && obj.userTurnCount >= 0
-      ? Math.floor(obj.userTurnCount)
-      : inferredTurns;
+      ? Math.min(40, Math.floor(obj.userTurnCount))
+      : Math.min(40, inferredTurns);
   const turnLimit =
     typeof obj.turnLimit === "number" && Number.isFinite(obj.turnLimit) && obj.turnLimit >= 1
-      ? Math.floor(obj.turnLimit)
+      ? Math.max(3, Math.min(40, Math.floor(obj.turnLimit)))
       : 5;
 
   return {

@@ -161,10 +161,11 @@ export function isSafePublicHttpUrl(raw: string): URL | null {
     return null;
   }
   const host = parsed.hostname.toLowerCase().replace(/\.+$/, "");
-  if (!host || !host.includes(".")) return null;
+  if (!host) return null;
   if (/^[\d.]+$/.test(host) || (host.startsWith("[") && host.endsWith("]"))) {
     return isBlockedIpAddress(host) ? null : parsed;
   }
+  if (!host.includes(".")) return null;
   if (BLOCKED_HOST_PATTERNS.some((re) => re.test(host))) {
     return null;
   }
@@ -223,7 +224,7 @@ export function decodeHtmlEntities(input: string): string {
     })
     .replace(/\u0026([a-z]+);/gi, (full, name: string) => {
       const lower = name.toLowerCase();
-      return NAMED_ENTITIES[lower] ?? full;
+      return Object.hasOwn(NAMED_ENTITIES, lower) ? NAMED_ENTITIES[lower] : full;
     });
 }
 

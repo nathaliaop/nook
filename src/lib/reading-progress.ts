@@ -23,6 +23,8 @@ function createEmptyReadingProgress(): ReadingProgressState {
   };
 }
 
+const UNSAFE_PROGRESS_KEYS = new Set(["__proto__", "constructor", "prototype"]);
+
 export function sanitizeReadingProgress(raw: unknown): ReadingProgressState {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
     return createEmptyReadingProgress();
@@ -35,7 +37,7 @@ export function sanitizeReadingProgress(raw: unknown): ReadingProgressState {
     !Array.isArray(parsed.completedChapters)
   ) {
     for (const [id, arr] of Object.entries(parsed.completedChapters)) {
-      if (!Array.isArray(arr)) continue;
+      if (UNSAFE_PROGRESS_KEYS.has(id) || !Array.isArray(arr)) continue;
       const clean = Array.from(
         new Set(
           arr.filter(
@@ -47,20 +49,24 @@ export function sanitizeReadingProgress(raw: unknown): ReadingProgressState {
       if (clean.length > 0) completedChapters[id] = clean;
     }
   }
+  const chapterProgress: Record<string, number> = {};
+  if (
+    parsed.chapterProgress &&
+    typeof parsed.chapterProgress === "object" &&
+    !Array.isArray(parsed.chapterProgress)
+  ) {
+    for (const [id, v] of Object.entries(parsed.chapterProgress)) {
+      if (UNSAFE_PROGRESS_KEYS.has(id)) continue;
+      if (typeof v === "number" && Number.isInteger(v) && v >= 0) {
+        chapterProgress[id] = v;
+      }
+    }
+  }
   return {
     completedIds: Array.isArray(parsed.completedIds)
       ? Array.from(new Set(parsed.completedIds.filter((x): x is string => typeof x === "string")))
       : [],
-    chapterProgress:
-      parsed.chapterProgress &&
-      typeof parsed.chapterProgress === "object" &&
-      !Array.isArray(parsed.chapterProgress)
-        ? Object.fromEntries(
-            Object.entries(parsed.chapterProgress).filter(
-              ([, v]) => typeof v === "number" && Number.isInteger(v) && v >= 0
-            )
-          )
-        : {},
+    chapterProgress,
     completedChapters,
   };
 }

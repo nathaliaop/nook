@@ -258,6 +258,7 @@ export function EssaysPanel() {
     JP: false,
     FR: false,
   });
+  const submittingLangsRef = useRef<Set<Language>>(new Set());
   const [errorByLang, setErrorByLang] = useState<Record<Language, string | null>>({
     JP: null,
     FR: null,
@@ -294,47 +295,66 @@ export function EssaysPanel() {
     let cancelled = false;
     queueMicrotask(() => {
       if (cancelled) return;
-      try {
-        const nextDrafts: Record<Language, string> = { JP: "", FR: "" };
-        for (const lang of ["JP", "FR"] as const) {
-          const localText = (window.localStorage.getItem(`${DRAFT_KEY_PREFIX}${lang}`) ?? "").slice(
+      const nextDrafts: Record<Language, string> = { JP: "", FR: "" };
+      for (const lang of ["JP", "FR"] as const) {
+        let localText = "";
+        let localTsRaw: string | null = null;
+        try {
+          localText = (window.localStorage.getItem(`${DRAFT_KEY_PREFIX}${lang}`) ?? "").slice(
             0,
             AI_INPUT_LIMITS.essayChars
           );
-          const localTsRaw = window.localStorage.getItem(`${DRAFT_KEY_PREFIX}${lang}_updated_at`);
-          const localTs = localTsRaw && Number.isFinite(Date.parse(localTsRaw))
+          localTsRaw = window.localStorage.getItem(`${DRAFT_KEY_PREFIX}${lang}_updated_at`);
+        } catch {
+          // Ignore storage read errors
+        }
+        const localTs =
+          localTsRaw && Number.isFinite(Date.parse(localTsRaw))
             ? Date.parse(localTsRaw)
             : localText.length > 0
               ? 0
               : -1;
 
-          const cloudEntry = cloudEssays?.[lang];
-          const cloudTs =
-            cloudEntry && Number.isFinite(Date.parse(cloudEntry.updatedAt))
-              ? Date.parse(cloudEntry.updatedAt)
-              : -1;
+        const cloudEntry = cloudEssays?.[lang];
+        const cloudTs =
+          cloudEntry && Number.isFinite(Date.parse(cloudEntry.updatedAt))
+            ? Date.parse(cloudEntry.updatedAt)
+            : -1;
 
-          if (cloudEntry && cloudTs > localTs) {
-            const clampedCloud = cloudEntry.text.slice(0, AI_INPUT_LIMITS.essayChars);
-            nextDrafts[lang] = clampedCloud;
-            draftUpdatedAtRef.current[lang] = cloudTs;
+        if (cloudEntry && cloudTs > localTs) {
+          const clampedCloud = cloudEntry.text.slice(0, AI_INPUT_LIMITS.essayChars);
+          nextDrafts[lang] = clampedCloud;
+          draftUpdatedAtRef.current[lang] = cloudTs;
+          try {
             window.localStorage.setItem(`${DRAFT_KEY_PREFIX}${lang}`, clampedCloud);
             window.localStorage.setItem(`${DRAFT_KEY_PREFIX}${lang}_updated_at`, cloudEntry.updatedAt);
-          } else {
-            nextDrafts[lang] = localText;
-            draftUpdatedAtRef.current[lang] = localTs;
+          } catch {
+            // Ignore quota / storage write errors
           }
+        } else {
+          nextDrafts[lang] = localText;
+          draftUpdatedAtRef.current[lang] = localTs;
         }
-        draftsRef.current = nextDrafts;
-        setDrafts(nextDrafts);
+      }
+      draftsRef.current = nextDrafts;
+      setDrafts(nextDrafts);
 
+      try {
         const rawSession = window.sessionStorage.getItem(ESSAY_SESSION_KEY);
         if (rawSession) {
-          const parsed = JSON.parse(rawSession) as { promptIdx?: number };
-          if (typeof parsed.promptIdx === "number") setPromptIdx(parsed.promptIdx);
+          const parsed = JSON.parse(rawSession) as { promptIdx?: unknown };
+          if (
+            parsed &&
+            typeof parsed === "object" &&
+            typeof parsed.promptIdx === "number" &&
+            Number.isInteger(parsed.promptIdx) &&
+            parsed.promptIdx >= 0
+          ) {
+            setPromptIdx(parsed.promptIdx);
+          }
         }
       } catch {
-        // Ignore storage errors
+        // Ignore malformed session data or storage errors
       }
       setDraftsLoaded(true);
     });
@@ -494,14 +514,15 @@ export function EssaysPanel() {
     setPromptIdx((i) => pickUncompletedPromptIdx(i + 1, activePromptTexts, completedPrompts));
   };
 
+  const safePromptIdx = Number.isInteger(promptIdx) && promptIdx >= 0 ? promptIdx : 0;
   const promptSlot =
     activeLang === "JP"
-      ? promptIdx % JP_ESSAY_PROMPTS.length
-      : promptIdx % FR_ESSAY_PROMPTS.length;
+      ? safePromptIdx % JP_ESSAY_PROMPTS.length
+      : safePromptIdx % FR_ESSAY_PROMPTS.length;
   const currentJpPrompt: StructuredJpEssayPrompt =
-    JP_ESSAY_PROMPTS[promptIdx % JP_ESSAY_PROMPTS.length];
+    JP_ESSAY_PROMPTS[safePromptIdx % JP_ESSAY_PROMPTS.length];
   const currentFrPrompt: StructuredFrEssayPrompt =
-    FR_ESSAY_PROMPTS[promptIdx % FR_ESSAY_PROMPTS.length];
+    FR_ESSAY_PROMPTS[safePromptIdx % FR_ESSAY_PROMPTS.length];
   const currentPromptText =
     activeLang === "JP" ? jpPromptToPlainText(currentJpPrompt) : currentFrPrompt.text;
   const currentNudges = selectUnlockedGrammarNudges({
@@ -513,7 +534,9 @@ export function EssaysPanel() {
   });
 
   const credits = state.settings.essayCredits;
-  const canSubmit = aiAllowed && credits > 0 && essayText.trim().length >= 12 && !submitting;
+  const inFlightCount = (submittingByLang.JP ? 1 : 0) + (submittingByLang.FR ? 1 : 0);
+  const canSubmit =
+    aiAllowed && credits > inFlightCount && essayText.trim().length >= 12 && !submitting;
   const isActivelyWritingEssay =
     tab === "write" &&
     (essayEngaged || submitting || Boolean(latestResult && latestResult.language === activeLang));
@@ -599,8 +622,15 @@ export function EssaysPanel() {
   ]);
 
   const handleSubmit = async () => {
-    if (!canSubmit) return;
     const submitLang = activeLang;
+    if (
+      !canSubmit ||
+      submittingLangsRef.current.has(submitLang) ||
+      credits <= submittingLangsRef.current.size
+    ) {
+      return;
+    }
+    submittingLangsRef.current.add(submitLang);
     const submitPrompt = currentPromptText;
     const draftSnapshot = essayText;
     const submittedText =
@@ -666,6 +696,7 @@ export function EssaysPanel() {
               : "Failed to submit essay.",
       }));
     } finally {
+      submittingLangsRef.current.delete(submitLang);
       setSubmittingByLang((prev) => ({ ...prev, [submitLang]: false }));
     }
   };

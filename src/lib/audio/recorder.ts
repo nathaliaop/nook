@@ -204,6 +204,8 @@ export async function startVoiceRecording(options?: {
       pendingReject = null;
       try {
         if (recorder.state !== "inactive") recorder.stop();
+      } catch {
+        // Ignore recorder stop errors during cancellation
       } finally {
         stopTracks();
         rejectStop?.(new Error("Recording cancelled."));
@@ -256,13 +258,17 @@ export async function startVoiceRecording(options?: {
           }
         };
         recorder.onerror = () => {
+          failed = true;
+          recorder.onstop = null;
+          const err = new Error("Recording failed. Please check microphone permissions.");
+          failError = err;
           if (stopTimer !== null) {
             window.clearTimeout(stopTimer);
             stopTimer = null;
           }
           pendingReject = null;
           stopTracks();
-          reject(new Error("Recording failed. Please check microphone permissions."));
+          reject(err);
         };
         if (recorder.state !== "inactive") {
           // Brief 120ms tail grace so the final syllable isn't clipped when tapping stop
