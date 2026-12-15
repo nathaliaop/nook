@@ -17,7 +17,8 @@ describe("Lesson recap catalog & formation quick drills", () => {
       expect(recap, `Missing recap for ${unit.id}`).not.toBeNull();
       expect(recap!.grammarPoints.length).toBeGreaterThan(0);
       if (unit.track === "defi") {
-        expect(recap!.grammarPoints, `${unit.id} should have 4 Construire lessons`).toHaveLength(4);
+        expect(recap!.grammarPoints.length, `${unit.id} should have 3–4 Construire lessons`).toBeGreaterThanOrEqual(3);
+        expect(recap!.grammarPoints.length, `${unit.id} should have 3–4 Construire lessons`).toBeLessThanOrEqual(4);
       }
       for (const pt of recap!.grammarPoints) {
         expect(pt.pattern.trim().length).toBeGreaterThan(0);

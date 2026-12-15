@@ -82,18 +82,18 @@ const FR_GRAMMAR_RULES: GrammarConceptRule[] = [
       "discurso indireto no passado",
       "past reported speech",
     ],
-    href: "/lessons/defi-3-6?lesson=3",
-    label: "Défi 3 U6 L88",
+    href: "/lessons/defi-3-6?lesson=2",
+    label: "Défi 3 U6 L87",
   },
   {
     aliases: ["participe présent composé", "particípio presente composto"],
     href: "/lessons/defi-3-8?lesson=2",
-    label: "Défi 3 U8 L95",
+    label: "Défi 3 U8 L94",
   },
   {
     aliases: ["mise en relief"],
     href: "/lessons/defi-3-8?lesson=0",
-    label: "Défi 3 U8 L93",
+    label: "Défi 3 U8 L92",
   },
   {
     aliases: ["pronoms relatifs composés", "pronom relatif composé"],

@@ -565,22 +565,15 @@ export const PT_DEFI_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
       },
       {
         summary:
-          "Substitua o genérico dire por verbos introdutores precisos (affirmer, préciser, déclarer, reprocher, promettre) que transmitem tom e intenção.",
-        exampleTranslations: [
-          "A associação critica as marcas por mirarem nas crianças e afirma que uma lei é necessária.",
-        ],
-        tip: "Reprocher segue a estrutura reprocher à quelqu’un de + infinitivo.",
-      },
-      {
-        summary:
-          "Quando o verbo introdutor está no passado (elle a dit que...), recue um degrau o tempo verbal da fala original.",
+          "Substitua o genérico dire por verbos introdutores precisos (affirmer, préciser, déclarer, reprocher, promettre) e, quando o verbo introdutor está no passado, recue um degrau o tempo verbal da fala original.",
         formation:
           "Présent → imparfait, Passé composé → plus-que-parfait, Futur simple → conditionnel présent.",
         exampleTranslations: [
+          "A associação critica as marcas por mirarem nas crianças e afirma que uma lei é necessária.",
           "Ela explicou que sempre verificava suas fontes antes de compartilhar um artigo.",
           "Ele prometeu que reduziria o número de anúncios.",
         ],
-        tip: "A concordância temporal é quase idêntica à do português (“vou reduzir” → “prometeu que reduziria”).",
+        tip: "Reprocher segue a estrutura reprocher à quelqu’un de + infinitivo, e a concordância temporal é quase idêntica à do português (“vou reduzir” → “prometeu que reduziria”).",
       },
     ],
   },

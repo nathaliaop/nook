@@ -41,7 +41,8 @@ describe("Défi grammar-point lesson structure", () => {
         (i) => i.unitId === unit.id && !isStudyStreamExcludedType(i.exerciseType)
       );
       const expectedCount = getDefiSubLessonCount(unit.id);
-      expect(expectedCount, `${unit.id} should have 4 real Construire lessons`).toBe(4);
+      expect(expectedCount, `${unit.id} should have 3–4 real Construire lessons`).toBeGreaterThanOrEqual(3);
+      expect(expectedCount, `${unit.id} should have 3–4 real Construire lessons`).toBeLessThanOrEqual(4);
       const subLessons = getDefiSubLessons(unit.id, unitItems);
       expect(subLessons).toHaveLength(expectedCount);
 
@@ -59,22 +60,23 @@ describe("Défi grammar-point lesson structure", () => {
       }
       expect(seen.size).toBe(unitItems.length);
     }
-    expect(allLessonNumbers).toEqual(Array.from({ length: 100 }, (_, i) => i + 1));
+    expect(allLessonNumbers).toEqual(Array.from({ length: allLessonNumbers.length }, (_, i) => i + 1));
+    expect(allLessonNumbers).toHaveLength(99);
   });
 
   it("preserves full unlock for existing studied Défi units and clamps out-of-range indices cleanly", () => {
-    // Every Défi 1–3 unit has 4 real Construire grammar-point lessons
-    expect(getUnlockedDefiLessonIndices("defi-3-6", "sprint", undefined)).toEqual([0, 1, 2, 3]);
-    expect(getUnlockedDefiLessonIndices("defi-3-6", "maintenance", {})).toEqual([0, 1, 2, 3]);
+    // defi-3-6 has 3 merged Construire grammar-point lessons; defi-3-8 has 4
+    expect(getUnlockedDefiLessonIndices("defi-3-6", "sprint", undefined)).toEqual([0, 1, 2]);
+    expect(getUnlockedDefiLessonIndices("defi-3-6", "maintenance", {})).toEqual([0, 1, 2]);
     expect(getUnlockedDefiLessonIndices("defi-3-6", "locked", undefined)).toEqual([]);
-    // Out-of-range indices clamp cleanly without losing progress
-    expect(getUnlockedDefiLessonIndices("defi-3-6", "sprint", { "defi-3-6": [0, 1, 5] })).toEqual([0, 1, 3]);
-    expect(getUnlockedDefiLessonIndices("defi-3-6", "sprint", { "defi-3-6": [5] })).toEqual([3]);
+    // Out-of-range / legacy indices clamp cleanly without losing progress
+    expect(getUnlockedDefiLessonIndices("defi-3-6", "sprint", { "defi-3-6": [0, 1, 5] })).toEqual([0, 1, 2]);
+    expect(getUnlockedDefiLessonIndices("defi-3-6", "sprint", { "defi-3-6": [5] })).toEqual([2]);
     expect(getUnlockedDefiLessonIndices("defi-3-8", "sprint", undefined)).toEqual([0, 1, 2, 3]);
   });
 
   it("toggles individual grammar-point lessons cleanly across locked, partial, and full states", () => {
-    // defi-3-6 has 4 lessons: [0, 1, 2, 3]
+    // defi-3-6 has 3 lessons: [0, 1, 2]
     const s1 = computeDefiSubLessonToggle({
       unitId: "defi-3-6",
       lessonIndex: 0,
@@ -85,7 +87,7 @@ describe("Défi grammar-point lesson structure", () => {
     expect(s1.nextStatus).toBe("sprint");
     expect(s1.nextDefiUnlockedLessons["defi-3-6"]).toEqual([0]);
 
-    // Checking the remaining lessons 1, 2, 3 completes all 4/4 lessons -> partial entry cleared
+    // Checking the remaining lessons 1 and 2 completes all 3/3 lessons -> partial entry cleared
     const s1b = computeDefiSubLessonToggle({
       unitId: "defi-3-6",
       lessonIndex: 1,
@@ -94,7 +96,7 @@ describe("Défi grammar-point lesson structure", () => {
       currentDefiUnlockedLessons: s1.nextDefiUnlockedLessons,
       currentDefiSprintLessons: s1.nextDefiSprintLessons,
     });
-    const s1c = computeDefiSubLessonToggle({
+    const s2 = computeDefiSubLessonToggle({
       unitId: "defi-3-6",
       lessonIndex: 2,
       checked: true,
@@ -102,28 +104,20 @@ describe("Défi grammar-point lesson structure", () => {
       currentDefiUnlockedLessons: s1b.nextDefiUnlockedLessons,
       currentDefiSprintLessons: s1b.nextDefiSprintLessons,
     });
-    const s2 = computeDefiSubLessonToggle({
-      unitId: "defi-3-6",
-      lessonIndex: 3,
-      checked: true,
-      currentStatus: s1c.nextStatus,
-      currentDefiUnlockedLessons: s1c.nextDefiUnlockedLessons,
-      currentDefiSprintLessons: s1c.nextDefiSprintLessons,
-    });
     expect(s2.nextStatus).toBe("sprint");
     expect(s2.nextDefiUnlockedLessons["defi-3-6"]).toBeUndefined();
 
-    // Unchecking lesson 3 from full -> partial [0, 1, 2]
+    // Unchecking lesson 2 from full -> partial [0, 1]
     const s3 = computeDefiSubLessonToggle({
       unitId: "defi-3-6",
-      lessonIndex: 3,
+      lessonIndex: 2,
       checked: false,
       currentStatus: "sprint",
       currentDefiUnlockedLessons: s2.nextDefiUnlockedLessons,
       currentDefiSprintLessons: s2.nextDefiSprintLessons,
     });
     expect(s3.nextStatus).toBe("sprint");
-    expect(s3.nextDefiUnlockedLessons["defi-3-6"]).toEqual([0, 1, 2]);
+    expect(s3.nextDefiUnlockedLessons["defi-3-6"]).toEqual([0, 1]);
 
     // Unchecking the last remaining lesson [0] -> locked and cleared
     const s4 = computeDefiSubLessonToggle({

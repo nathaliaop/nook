@@ -257,16 +257,10 @@ export default function LessonsPage() {
   const cycleDefiSubLessonStatus = (
     unitId: string,
     lessonIndex: number,
-    currentStatus: UnitStatus,
-    supportsVocabPrep: boolean
+    currentStatus: UnitStatus
   ) => {
     if (currentStatus === "locked") {
-      toggleDefiLessonStudied(
-        unitId,
-        lessonIndex,
-        true,
-        supportsVocabPrep ? "vocab_prep" : "sprint"
-      );
+      toggleDefiLessonStudied(unitId, lessonIndex, true, "sprint");
     } else if (currentStatus === "vocab_prep") {
       setDefiLessonMode(unitId, lessonIndex, "sprint");
     } else if (currentStatus === "sprint") {
@@ -406,9 +400,6 @@ export default function LessonsPage() {
                     const rowTitle = formatDefiLessonTitle(unit.title, sub, locale);
 
                     const subItemIdSet = new Set(sub.itemIds);
-                    const hasSubVocab = unitItems.some(
-                      (i) => subItemIdSet.has(i.id) && i.exerciseType === "vocab"
-                    );
                     const eligibleSubItems = unitItems.filter(
                       (i) =>
                         subItemIdSet.has(i.id) &&
@@ -450,9 +441,9 @@ export default function LessonsPage() {
                           status={subStatus}
                           label={`${lessonCode} ${rowTitle}`}
                           locale={locale}
-                          supportsVocabPrep={hasSubVocab}
+                          supportsVocabPrep={false}
                           onCycle={() =>
-                            cycleDefiSubLessonStatus(unit.id, sub.index, subStatus, hasSubVocab)
+                            cycleDefiSubLessonStatus(unit.id, sub.index, subStatus)
                           }
                         />
                         <Link

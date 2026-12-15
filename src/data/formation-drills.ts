@@ -306,7 +306,7 @@ export const FORMATION_DRILLS: Record<string, FormationDrillItem[]> = {
     { prompt: "Ces films ___ en France (réaliser, passif présent)", accepted: ["sont réalisés"], displayAnswer: "sont réalisés" },
     { prompt: "L'exposition ___ par le musée (organiser, passif passé composé)", accepted: ["a été organisée"], displayAnswer: "a été organisée" },
   ],
-  "defi-3-6:3": [
+  "defi-3-6:2": [
     { prompt: "« Je viens » → Il a dit qu'il ___", hint: "présent → imparfait", accepted: ["venait"], displayAnswer: "venait" },
     { prompt: "« J'ai fini » → Elle a dit qu'elle ___", hint: "passé composé → plus-que-parfait", accepted: ["avait fini"], displayAnswer: "avait fini" },
     { prompt: "« Je viendrai » → Il a dit qu'il ___", hint: "futur → conditionnel présent", accepted: ["viendrait"], displayAnswer: "viendrait" },

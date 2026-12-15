@@ -886,21 +886,15 @@ export const DEFI_LESSON_RECAPS: Record<string, LessonRecap> = {
         relatedLessons: [{ label: "Subjonctif présent", unitId: "defi-3-2", unitCode: "Défi 3 U2" }],
       },
       {
-        pattern: "Les verbes introducteurs (affirmer, préciser, déclarer, reprocher, promettre)",
-        summary: "Replace generic dire with nuanced reporting verbs that signal tone or intent in journalism and presentations.",
+        pattern: "Les verbes introducteurs et le discours rapporté au passé",
+        summary: "Replace generic dire with nuanced reporting verbs (affirmer, préciser, déclarer, reprocher, promettre) that signal tone or intent, and when the reporting verb is in the past, shift the original tense one step backward.",
         examples: [
           { text: "L’association reproche aux marques de cibler les enfants et affirme qu’une loi est nécessaire.", translation: "The association blames brands for targeting children and states that a law is necessary." },
-        ],
-      },
-      {
-        pattern: "Le discours rapporté au passé (concordance des temps)",
-        summary: "When the reporting verb is in the past (elle a dit que...), shift the original tense one step backward.",
-        examples: [
           { text: "Elle a expliqué qu’elle vérifiait toujours ses sources avant de partager un article.", translation: "She explained that she always verified her sources before sharing an article." },
           { text: "Il a promis qu’il réduirait le nombre de publicités.", translation: "He promised he would reduce the number of ads." },
         ],
         formation: {
-          rule: "Tense backshift table after a past reporting verb (a dit / expliquait / a affirmé):",
+          rule: "Tense backshift table after a past reporting verb (a dit / a affirmé / a précisé / a expliqué):",
           rows: [
             { label: "Présent → Imparfait", value: "« Je viens » → Il a dit qu’il venait." },
             { label: "Passé composé → Plus-que-parfait", value: "« J’ai fini » → Elle a dit qu’elle avait fini." },
