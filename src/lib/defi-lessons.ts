@@ -142,12 +142,15 @@ export function getDefiSubLessons(
   const vocabItems = partitionItems.filter((i) => i.exerciseType === "vocab");
   const practiceItems = partitionItems.filter((i) => i.exerciseType !== "vocab");
 
-  // 1. Evenly bundle unit vocabulary (including Découvrir / S'approprier les mots) across the grammar lessons
+  // 1. Place unit vocabulary into its exact lesson spread when tagged, otherwise distribute evenly
   vocabItems.forEach((item, idx) => {
-    const slot = Math.min(
-      lessonCount - 1,
-      Math.floor((idx * lessonCount) / Math.max(1, vocabItems.length))
-    );
+    const slot =
+      typeof item.defiSubLessonIndex === "number" && Number.isInteger(item.defiSubLessonIndex)
+        ? Math.max(0, Math.min(lessonCount - 1, item.defiSubLessonIndex))
+        : Math.min(
+            lessonCount - 1,
+            Math.floor((idx * lessonCount) / Math.max(1, vocabItems.length))
+          );
     if (activeItemIdSet.has(item.id)) {
       buckets[slot].push(item.id);
     }
@@ -156,6 +159,8 @@ export function getDefiSubLessons(
   // 2. Align non-vocab practice items to their matching grammar point while keeping counts balanced
   const topicKeywordGroups = topics.map((t) => (t ? extractKeywords(t) : []));
   const practiceCounts = Array.from({ length: lessonCount }, () => 0);
+  const practiceAssignments: Array<Array<{ id: string; score: number; active: boolean }>> =
+    Array.from({ length: lessonCount }, () => []);
 
   const pickBalancedSlot = (): number => {
     let best = 0;
@@ -186,10 +191,52 @@ export function getDefiSubLessons(
     }
 
     const chosen = bestTopicSlot >= 0 ? bestTopicSlot : pickBalancedSlot();
-    if (activeItemIdSet.has(item.id)) {
-      buckets[chosen].push(item.id);
-    }
+    practiceAssignments[chosen].push({
+      id: item.id,
+      score: bestTopicSlot >= 0 ? bestScore : 0,
+      active: activeItemIdSet.has(item.id),
+    });
     practiceCounts[chosen] += 1;
+  }
+
+  // Ensure no sub-lesson is left empty when another slot has surplus practice items
+  for (let slot = 0; slot < lessonCount; slot++) {
+    const totalInSlot =
+      buckets[slot].length + practiceAssignments[slot].filter((p) => p.active).length;
+    if (totalInSlot > 0) continue;
+
+    let donor = -1;
+    let donorCount = 1;
+    for (let i = 0; i < lessonCount; i++) {
+      const activeCount = practiceAssignments[i].filter((p) => p.active).length;
+      if (activeCount > donorCount) {
+        donor = i;
+        donorCount = activeCount;
+      }
+    }
+    if (donor < 0) continue;
+
+    // Move the lowest-affinity active practice item from the fullest donor slot
+    let pickIdx = -1;
+    for (let j = 0; j < practiceAssignments[donor].length; j++) {
+      const cand = practiceAssignments[donor][j];
+      if (!cand.active) continue;
+      if (pickIdx < 0 || cand.score < practiceAssignments[donor][pickIdx].score) {
+        pickIdx = j;
+      }
+    }
+    if (pickIdx >= 0) {
+      const [moved] = practiceAssignments[donor].splice(pickIdx, 1);
+      practiceAssignments[slot].push(moved);
+    }
+  }
+
+  for (let slot = 0; slot < lessonCount; slot++) {
+    for (const entry of practiceAssignments[slot]) {
+      if (entry.active) {
+        buckets[slot].push(entry.id);
+      }
+    }
   }
 
   return Array.from({ length: lessonCount }, (_, index) => {

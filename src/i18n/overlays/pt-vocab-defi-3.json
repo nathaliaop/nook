@@ -1,497 +1,927 @@
 {
-  "defi3u1-v-01": [
-    "um estalo, uma virada de chave",
-    "Deu um estalo em mim no dia em que percebi que o meu trabalho já não me fazia feliz.",
-    "Muito usado em avoir un déclic (“ter um estalo / cair a ficha”) e provoquer un déclic (desencadear uma tomada de consciência)."
-  ],
-  "defi3u1-v-02": [
-    "um ponto de virada, um marco decisivo",
-    "A vida dela tomou um rumo inesperado quando decidiu deixar Paris e ir para a Bretanha.",
-    "Expressões-chave: marquer un tournant (marcar uma virada) e prendre un tournant (tomar um novo rumo)."
-  ],
-  "defi3u1-v-03": [
-    "uma transição de carreira, uma reconversão profissional",
-    "Antes de conseguir concluir sua transição de carreira, ela trabalhava dez horas por dia no setor financeiro.",
-    "Refere-se à mudança para uma profissão totalmente diferente (une reconversion professionnelle, verbo: se reconvertir)."
-  ],
-  "defi3u1-v-04": [
-    "realizar-se, florescer, sentir-se pleno",
-    "Ela realmente se realizou quando encontrou um ofício alinhado aos seus valores.",
-    "Verbo pronominal do 2º grupo como finir (nous nous épanouissons). No sentido literal significa “desabrochar”. Adjetivo: épanoui(e) (realizado/a)."
-  ],
-  "defi3u1-v-05": [
-    "a nostalgia, a saudade do passado",
-    "Penso muitas vezes com saudade nos verões que passávamos na casa dos meus avós.",
-    "Aproxima-se da nossa “saudade” voltada ao passado. Adjetivo: nostalgique (être nostalgique de quelque chose)."
-  ],
-  "defi3u1-v-06": [
-    "virar de cabeça para baixo, abalar, emocionar profundamente",
-    "Esse relato me abalou tanto que tive dificuldade para dormir.",
-    "Tem dois sentidos B1 muito frequentes: transformar radicalmente uma rotina ou comover profundamente (être bouleversé = ficar abalado/comovido)."
-  ],
-  "defi3u1-v-07": [
-    "virar a página, seguir em frente",
-    "Mesmo que essa lembrança continue forte, estou pronto para virar a página e recomeçar em outro lugar.",
-    "Equivalente direto de “virar a página” em português, tanto no plano afetivo quanto no profissional."
-  ],
-  "defi3u1-v-08": [
-    "questionar, repensar, colocar em xeque",
-    "Essa experiência no exterior me levou a repensar o meu ritmo de vida.",
-    "Na forma reflexiva, se remettre en question significa “fazer autocrítica / repensar as próprias escolhas” (substantivo: une remise en question)."
-  ],
-  "defi3u1-v-09": [
-    "aliviado (f. aliviada)",
-    "Estou realmente aliviada que a sua mudança tenha corrido bem.",
-    "Ponte com o subjuntivo: mesmo sujeito usa être soulagé de + infinitivo. Sujeitos diferentes exigem être soulagé que + subjonctif (assim como “aliviada que tenha...” em PT-BR)."
-  ],
-  "defi3u1-v-10": [
-    "decepcionado (f. decepcionada)",
-    "Ele ficou decepcionado que os antigos colegas não tenham ido à sua festa de despedida.",
-    "Particípio de décevoir (“decepcionar”). Use être déçu de/par + substantivo ou être déçu que + subjonctif (“ficar decepcionado que...”)."
-  ],
-  "defi3u1-v-11": [
-    "temer, ficar apreensivo com",
-    "Ela tinha receio de morar sozinha, mas logo passou a aproveitar a nova liberdade.",
-    "Falso amigo com o português! Em francês corrente, appréhender NÃO é “apreender/confiscar”, mas sim “temer / encarar com apreensão” (appréhender de + infinitivo)."
-  ],
-  "defi3u1-v-13": [
-    "abrir mão de, renunciar a",
-    "Mesmo diante dos obstáculos, ela nunca abriu mão do sonho de abrir uma livraria.",
-    "Pede sempre a preposição à (renoncer à + substantivo ou infinitivo), tal como “renunciar a”. Atenção à cedilha em nous renonçons."
-  ],
-  "defi3u1-v-14": [
-    "uma reviravolta, uma grande transformação",
-    "Deixar o país natal é sempre uma grande reviravolta, mesmo quando a escolha é empolgante.",
-    "Substantivo derivado de bouleverser. Combina frequentemente com profond, grand ou véritable."
-  ],
-  "defi3u1-v-15": [
-    "ficar na fossa, bater a tristeza / o desânimo",
-    "Quando bate o desânimo, eu ligo para uma amiga e vamos caminhar à beira do canal.",
-    "Expressão coloquial super francesa (literalmente “ter a barata”). Sinônimos: avoir le blues, broyer du noir."
-  ],
-  "defi3u1-v-16": [
-    "dar um passo atrás, ganhar distanciamento / perspectiva",
-    "Olhando em retrospecto, entendo que aquele fracasso acabou me abrindo outras portas.",
-    "A locução irmã avec le recul traduz-se muito naturalmente por “com o distanciamento do tempo / olhando em retrospecto”."
-  ],
-  "defi3u2-v-01": [
-    "o patrimônio (cultural, histórico, imaterial)",
-    "É essencial que valorizemos o patrimônio artesanal da nossa região.",
-    "Abrange monumentos (patrimoine architectural), gastronomia (patrimoine culinaire) e saberes vivos (patrimoine immatériel). Note o subjonctif em que nous valorisions."
-  ],
-  "defi3u2-v-02": [
-    "um conto (popular, de fadas)",
-    "O que me fascina nos contos maravilhosos é a capacidade que eles têm de atravessar os séculos.",
-    "Atenção aos homófonos em francês: un conte (“conto”) ≠ un compte (“conta”) ≠ un comte (“conde”). Quem narra é un conteur / une conteuse."
-  ],
-  "defi3u2-v-03": [
-    "transmitir, passar adiante",
-    "É preciso que os mais velhos transmitam suas lembranças antes que elas se apaguem.",
-    "Conjuga-se como mettre (je transmets, particípio transmis). Ponte com o subjuntivo: il faut que + subjonctif (transmettent) e avant que + subjonctif (s’effacent)."
-  ],
-  "defi3u2-v-04": [
-    "um costume, uma prática tradicional",
-    "Cada região conserva costumes locais que muitas vezes surpreendem os visitantes.",
-    "Atenção ao gênero: em francês une coutume é feminino (diferente de “o costume” em português!). Expressão: avoir coutume de + infinitivo."
-  ],
-  "defi3u2-v-05": [
-    "ancestral, milenar (f. ancestral)",
-    "É esse saber-fazer ancestral que dá a esse queijo o seu sabor único.",
-    "Plural masculino irregular: ancestraux (des rites ancestraux). Plural feminino regular: ancestrales (des pratiques ancestrales)."
-  ],
-  "defi3u2-v-06": [
-    "o saber-fazer, o ofício tradicional, o domínio artesanal",
-    "Espero que esse saber-fazer raro consiga despertar o interesse da nova geração.",
-    "Substantivo composto invariável (des savoir-faire). Contrasta com le savoir-vivre (“boas maneiras / etiqueta”). Note o subjonctif em puisse após souhaiter que."
-  ],
-  "defi3u2-v-07": [
-    "uma lenda (também: legenda de foto ou mapa)",
-    "Os guias sempre contam uma lenda misteriosa quando mostram aquele castelo em ruínas.",
-    "Duplo sentido importante: uma narrativa mítica (“lenda”) e também a explicação sob uma imagem ou num mapa (“legenda”)."
-  ],
-  "defi3u2-v-08": [
-    "perpetuar, manter vivo",
-    "É importante que as famílias perpetuem esses momentos de partilha durante as festas.",
-    "Verbo regular em -er. Na forma pronominal se perpétuer equivale a “perpetuar-se / manter-se vivo ao longo do tempo”."
-  ],
-  "defi3u2-v-09": [
-    "um relato, uma narrativa",
-    "As crianças ouviam em silêncio o relato envolvente da contadora de histórias.",
-    "Mais amplo que un conte: engloba relatos pessoais (un récit de vie), diários de viagem (un récit de voyage) e narrativas literárias."
-  ],
-  "defi3u2-v-10": [
-    "envolvente, fascinante, hipnotizante",
-    "Foi a voz hipnotizante do narrador que nos manteve em suspense até o fim.",
-    "Derivado de envoûter (“enfeitiçar / cativar”). Muito usado para vozes, músicas, paisagens e histórias."
-  ],
-  "defi3u2-v-11": [
-    "um ritual",
-    "Aqui em casa, preparar o chá de hortelã segue um ritual preciso que meu tio adora explicar.",
-    "Serve tanto para cerimônias culturais e religiosas quanto para pequenos hábitos afetivos do dia a dia."
-  ],
-  "defi3u2-v-13": [
-    "um ancestral, um antepassado",
-    "Este provérbio resume a sabedoria que nossos antepassados forjaram ao longo dos invernos.",
-    "Usado no masculino plural (nos ancêtres) para falar dos antepassados em geral. Adjetivo correspondente: ancestral."
-  ],
-  "defi3u2-v-14": [
-    "acontecer, passar-se, desenrolar-se",
-    "A ação desse conto se passa na Idade Média, em um reino coberto de neve.",
-    "Literalmente “desenrolar-se”. Muito mais idiomático do que avoir lieu para dizer onde e quando uma história ou um evento se desenrola."
-  ],
-  "defi3u2-v-15": [
-    "a moral (de uma história), a ética",
-    "O que eu gosto nesse conto é que a moral continua válida hoje em dia.",
-    "Armadilha de gênero igual ao português: la morale (f.) = “a moral da história / ética”. Le moral (m.) = “o ânimo / o astral” (avoir le moral)."
-  ],
-  "defi3u2-v-16": [
-    "de geração em geração",
-    "Alguns contos populares são transmitidos de geração em geração sem nunca serem escritos.",
-    "Estrutura fixa sem artigo (de X en X), paralela ao português “de geração em geração” (como de père en fils, de bouche à oreille)."
-  ],
-  "defi3u3-v-04": [
-    "um trocadilho, um jogo de palavras",
-    "Esse jogo de palavras se apoia em duas expressões cuja pronúncia é idêntica.",
-    "Plural: des jeux de mots (-x em jeux e -s em mots). Note o relativo dont indicando posse (“cuja pronúncia”)."
-  ],
-  "defi3u3-v-05": [
-    "uma nuance, uma sutileza de sentido",
-    "Existe uma grande nuance entre “connaître quelqu’un” e “savoir quelque chose”.",
-    "Verbo correlato: nuancer (“matizar / ponderar”), muito usado em B1 em expressões como nuancer son propos."
-  ],
-  "defi3u3-v-06": [
-    "a gíria, o calão",
-    "Mesmo que você não use gírias, entendê-las vai te ajudar muito no dia a dia.",
-    "O -t final não é pronunciado. Diferente de “a gíria” (f.) em português, l’argot é masculino em francês!"
-  ],
-  "defi3u3-v-08": [
-    "intraduzível",
-    "Costuma-se dizer que “dépaysement” é uma palavra francesa difícil, até intraduzível em um único termo.",
-    "Formado por in- + traduire + -ible. Invariável em gênero no singular (tal como “saudade” em português!)."
-  ],
-  "defi3u3-v-09": [
-    "enriquecer",
-    "Os intercâmbios culturais enriquecem uma língua em vez de empobrecê-la.",
-    "Verbo do 2º grupo como finir (ils enrichissent). Antônimo: appauvrir (“empobrecer”)."
-  ],
-  "defi3u3-v-12": [
-    "dominar (uma língua, uma técnica)",
-    "Se eu dominasse melhor o italiano, leria este romance no original.",
-    "Ponte de hipótese: si + imparfait (si je maîtrisais = “se eu dominasse”) → conditionnel présent (je lirais = “eu leria”). Substantivo: la maîtrise."
-  ],
-  "defi3u3-v-15": [
-    "ter sotaque",
-    "Ter sotaque estrangeiro não é um defeito. É a prova de que você fala mais de uma língua.",
-    "Atenção à dupla tradução em PT-BR: un accent na fala = “sotaque”, na escrita = “acento gráfico” (accent aigu, grave, circonflexe)."
-  ],
-  "defi3u3-v-16": [
-    "no sentido figurado",
-    "Neste poema, a palavra “luz” é empregada no sentido figurado para evocar a esperança.",
-    "Antônimo direto: au sens propre (“no sentido literal / ao pé da letra”)."
-  ],
-  "defi3u4-v-02": [
-    "ter frio na barriga / medo de palco",
-    "Respirando fundo, ela conseguiu vencer o frio na barriga antes do discurso.",
-    "Usado tanto no teatro e nos palcos quanto antes de qualquer apresentação oral ou prova. Note o gérondif em en respirant (“respirando”)."
-  ],
-  "defi3u4-v-03": [
-    "os bastidores, as coxias",
-    "Quando a cortina subiu, os técnicos ainda corriam de um lado para o outro nos bastidores.",
-    "Quase sempre no plural feminino (les coulisses). Também muito usado no sentido figurado: en coulisses (“nos bastidores”)."
-  ],
-  "defi3u4-v-05": [
-    "um ensaio (de peça, concerto ou espetáculo)",
-    "Antes da estreia, eles já tinham feito um ensaio geral com figurino.",
-    "Falso amigo contextual! No universo artístico, une répétition é “um ensaio” (e não apenas “repetição”). Répéter = “ensaiar”. Répétition générale = “ensaio geral”."
-  ],
-  "defi3u4-v-06": [
-    "uma fala (de peça/filme), uma resposta afiada",
-    "Ao esquecer sua fala, o ator fez a plateia rir com um improviso brilhante.",
-    "Expressão clássica: donner la réplique à quelqu’un (“contracenar com alguém” ou “rebater à altura”)."
-  ],
-  "defi3u4-v-07": [
-    "a autoironia, a capacidade de rir de si mesmo",
-    "Ele conquistou a plateia contando suas próprias trapalhadas com muita autoironia.",
-    "Colocação muito elegante: faire preuve d’autodérision (“demonstrar autoironia”)."
-  ],
-  "defi3u4-v-10": [
-    "improvisar",
-    "O microfone parou de funcionar, então ela improvisou um diálogo com a primeira fila.",
-    "Substantivo: l’improvisation (f.), frequentemente abreviado para l’impro na fala cotidiana (un match d’impro)."
-  ],
-  "defi3u4-v-11": [
-    "de tirar o fôlego, estonteante, espetacular",
-    "É um espetáculo de tirar o fôlego que eu recomendo a todos os amantes da dança.",
-    "Excelente adjetivo B1/B2 para ir além de très impressionnant ou incroyable. Verbo: époustoufler."
-  ],
-  "defi3u4-v-12": [
-    "fazer um sucesso estrondoso, bombar",
-    "O grupo amador deles já tinha feito um sucesso enorme nos pequenos teatros de bairro.",
-    "Expressão idiomática coloquial muito usada para espetáculos, filmes e livros (sinônimo: cartonner)."
-  ],
-  "defi3u4-v-13": [
-    "os aplausos, as palmas",
-    "Ao ouvir os aplausos calorosos do público, o jovem violinista sorriu.",
-    "Quase sempre no plural. Verbo: applaudir (2º grupo, ils applaudissent). Colocação: un tonnerre d’applaudissements (“uma salva estrondosa de aplausos”)."
-  ],
-  "defi3u4-v-14": [
-    "encarnar, interpretar (um papel ou ideal)",
-    "Ela é a atriz que tinha interpretado Cyrano em uma adaptação muito ousada.",
-    "Mais expressivo do que jouer un rôle. Também usado no sentido figurado (incarner l’espoir = “encarnar a esperança”)."
-  ],
-  "defi3u4-v-15": [
-    "a turnê (de shows ou teatro)",
-    "Ao voltar da turnê, os músicos estavam exaustos, mas encantados com a recepção do público.",
-    "Usa-se être en tournée / partir en tournée. Curiosidade: num bar ou café, une tournée também significa “uma rodada de bebidas”!"
-  ],
-  "defi3u5-v-01": [
-    "o digital, a tecnologia digital",
-    "Embora o digital facilite o trabalho remoto, ele também cria um novo tipo de cansaço.",
-    "Atenção ao falso amigo de uso! O francês prefere le numérique a digital (que, na norma culta francesa, se refere aos dedos). Note o subjonctif em bien que + facilite."
-  ],
-  "defi3u5-v-03": [
-    "um algoritmo",
-    "É preciso entender como funciona um algoritmo para manter o senso crítico na internet.",
-    "Aparece frequentemente junto de la bulle de filtre (“bolha de filtro”) e les recommandations ciblées."
-  ],
-  "defi3u5-v-04": [
-    "a privacidade, a vida privada",
-    "Ela se recusa a publicar fotos dos filhos para que a privacidade deles seja respeitada.",
-    "Ponte com o subjuntivo: afin que / pour que + subjonctif (soit respectée = “seja respeitada”). Colocação: porter atteinte à la vie privée."
-  ],
-  "defi3u5-v-06": [
-    "desconectar-se, desligar-se das telas",
-    "Fico contente que você tenha conseguido se desconectar o fim de semana inteiro sem culpa.",
-    "Ponte direta com o subjonctif passé: que tu aies pu = “que você tenha conseguido”! Substantivo: le droit à la déconnexion."
-  ],
-  "defi3u5-v-07": [
-    "a dependência, o vício (em telas ou redes)",
-    "Apesar da dependência de notificações, ele conseguiu apagar três aplicativos do celular.",
-    "Em francês pede a preposição à (la dépendance aux écrans), enquanto em português dizemos “dependência de”. Note malgré + substantivo (nunca malgré que)."
-  ],
-  "defi3u5-v-08": [
-    "uma assinatura (de mídia, streaming ou transporte)",
-    "Graças a essa assinatura digital, tenho acesso aos arquivos do jornal pelo meu computador.",
-    "Verbo: s’abonner à (“assinar / seguir um perfil”). Un(e) abonné(e) = “assinante / seguidor(a)”."
-  ],
-  "defi3u5-v-09": [
-    "confiável, fidedigno",
-    "Esse veículo independente é conhecido por suas reportagens rigorosas e análises confiáveis.",
-    "Substantivo: la fiabilité (“confiabilidade”). Contrário: peu fiable / non fiable."
-  ],
-  "defi3u5-v-10": [
-    "checar as fontes, verificar as fontes",
-    "Prefiro sempre checar minhas fontes para que ninguém seja induzido ao erro.",
-    "Expressão irmã do jornalismo: croiser les sources (“cruzar as fontes”). Note o subjonctif em afin que personne ne soit..."
-  ],
-  "defi3u5-v-12": [
-    "viciado, vidrado (coloquial)",
-    "Embora ela não seja viciada em redes sociais, passa muito tempo ouvindo podcasts.",
-    "Abreviação informal de accroché. Usa-se com à: être accro à quelque chose (“ser viciado/vidrado em algo”). Invariável no feminino singular."
-  ],
-  "defi3u5-v-13": [
-    "um trote, uma pegadinha, um boato inventado (hoax)",
-    "Alguns internautas caíram nesse boato antes que um jornalista desmascarasse a farsa.",
-    "Serve tanto para brincadeiras de 1º de abril quanto para notícias virais forjadas na internet (monter un canular)."
-  ],
-  "defi3u5-v-14": [
-    "repassar, difundir, compartilhar (uma notícia ou mensagem)",
-    "Antes de repassar uma informação chocante, sempre tiro um tempo para ler a matéria inteira.",
-    "Muito frequente no francês da mídia para o ato de amplificar ou republicar um conteúdo. Conjugação: je relaie, nous relayons."
-  ],
-  "defi3u5-v-15": [
-    "publicar na internet, colocar no ar, subir (um arquivo)",
-    "Ela publicou seu curta-metragem na internet para que os amigos no exterior pudessem assistir.",
-    "Substantivo: la mise en ligne. Contrasta com en ligne (“online”) e hors ligne (“offline”)."
-  ],
-  "defi3u5-v-16": [
-    "continuar disponível / contatável",
-    "Deixo o celular no modo avião à noite, mas continuo disponível em caso de emergência.",
-    "De joindre (“entrar em contato / conseguir falar com alguém”). Antônimo: injoignable (“incontactável”)."
-  ],
-  "defi3u6-v-08": [
-    "de segunda mão, usado",
-    "Ele me disse que quase não comprava mais móveis novos e que procurava peças de segunda mão.",
-    "Sinônimo muito usado para objetos e veículos: d’occasion. Brechó = une friperie."
-  ],
-  "defi3u6-v-10": [
-    "boicotar",
-    "Essa empresa foi boicotada por milhares de compradores até mudar de política.",
-    "Verbo regular em -er. Substantivo: le boycott. Observe a concordância do particípio feminino na voz passiva: a été boycottée."
-  ],
-  "defi3u6-v-11": [
-    "uma etiqueta, um rótulo",
-    "As informações nutricionais devem ser indicadas claramente no rótulo.",
-    "Também usado no sentido figurado: coller une étiquette à quelqu’un (“rotular alguém”)."
-  ],
-  "defi3u6-v-12": [
-    "sustentável, durável",
-    "A cidade quer incentivar uma moda mais sustentável e mais bem consertada.",
-    "Em ecologia e consumo, durable equivale a “sustentável” (le développement durable = “desenvolvimento sustentável”), além de “durável”."
-  ],
-  "defi3u6-v-14": [
-    "priorizar, dar preferência a",
-    "Ela explicou que priorizava a qualidade em vez da quantidade no seu guarda-roupa.",
-    "Verbo B1 muito idiomático para escolhas conscientes (privilégier A plutôt que B = “dar preferência a A em vez de B”)."
-  ],
-  "defi3u6-v-15": [
-    "o custo-benefício, a relação qualidade-preço",
-    "Antes de comprar uma bicicleta elétrica, comparei o custo-benefício de cinco modelos.",
-    "Tradução natural em PT-BR: “custo-benefício” (un bon / mauvais rapport qualité-prix)."
-  ],
-  "defi3u7-v-01": [
-    "o aquecimento global",
-    "Por causa do aquecimento global, os verões estão ficando cada vez mais secos no Sul.",
-    "Na imprensa francesa também aparece muito le dérèglement climatique (“desequilíbrio / crise climática”). Note à cause de para causa negativa."
-  ],
-  "defi3u7-v-07": [
-    "a seca, a estiagem",
-    "As colheitas sofreram com a seca, de modo que alguns agricultores estão adaptando suas plantações.",
-    "Derivado de sec / sèche (“seco/a”). Note o conector de consequência si bien que (“de modo que / tanto que”)."
-  ],
-  "defi3u7-v-08": [
-    "a onda de calor, o calor extremo",
-    "Leve sempre uma garrafinha caso uma onda de calor chegue nesta semana.",
-    "Atenção ao condicional! Em francês, au cas où pede o conditionnel (arriverait), enquanto em português “caso” pede subjuntivo (“chegue”)."
-  ],
-  "defi3u7-v-09": [
-    "preservar, proteger",
-    "Devemos preservar os recursos hídricos para que as gerações futuras se beneficiem deles.",
-    "Substantivo: la préservation. Note o pronome en em en bénéficient retomando de ces ressources."
-  ],
-  "defi3u7-v-10": [
-    "o lixo, os resíduos",
-    "Graças à compostagem, nossa casa reduziu pela metade o volume de lixo doméstico.",
-    "O -t final de déchet é mudo. Muito usado em le zéro déchet (“lixo zero”) e les déchets ménagers (“lixo doméstico”)."
-  ],
-  "defi3u7-v-12": [
-    "a carona solidária / compartilhada",
-    "Reservei uma carona compartilhada para descer até Marselha sem pegar avião.",
-    "De co- + voiture + -age (verbo: covoiturer). Hábito muito popular na França para viagens intermunicipais (como o BlaBlaCar)."
-  ],
-  "defi3u7-v-13": [
-    "esgotar, exaurir (recursos ou energia)",
-    "Se a humanidade continuar a esgotar os recursos naturais, os desequilíbrios vão se agravar.",
-    "Na forma pronominal, s’épuiser = “esgotar-se / cansar-se demais”, adjetivo épuisé(e) = “exausto/a”."
-  ],
-  "defi3u7-v-15": [
-    "sofrer, passar por, ser submetido a (consequências)",
-    "São muitas vezes as populações que menos poluem que sofrem as piores consequências do clima.",
-    "GRANDE FALSO AMIGO FR↔PT! Em francês, subir NUNCA significa “subir/elevar-se” (que é monter). Significa “sofrer / suportar / ser submetido a algo indesejado”!"
-  ],
-  "defi3u7-v-16": [
-    "soar o alarme, dar o alerta",
-    "Os moradores da região deram o alerta ao descobrir que a fábrica despejava produtos tóxicos.",
-    "Literalmente “puxar a campainha/sinal de alarme” (como no trem). Variante: tirer le signal d’alarme."
-  ],
-  "defi3u8-v-01": [
-    "não desistir, não abrir mão, resistir até o fim",
-    "A gente não vai desistir enquanto o projeto da horta comunitária não for aprovado!",
-    "Na fala e em faixas de protesto, cai o ne: « On lâche rien ! » (“Não vamos recuar / A gente não desiste!”), título do Défi 3 U8."
-  ],
-  "defi3u8-v-02": [
-    "engajar-se, comprometer-se (com uma causa)",
-    "Do que eu tenho orgulho é de ter me engajado de forma concreta em uma causa local.",
-    "Preposições: s’engager dans (uma associação), pour (uma causa), à + infinitivo (“comprometer-se a”). Note a mise en relief com ce dont."
-  ],
-  "defi3u8-v-03": [
-    "um voluntário (f. uma voluntária)",
-    "Já tendo trabalhado como voluntário no ano passado, agora ele coordena a nova equipe.",
-    "A atividade é le bénévolat (“voluntariado”). Observe o participe présent composé (ayant travaillé = “tendo trabalhado”), gramática do Défi 3 U8."
-  ],
-  "defi3u8-v-05": [
-    "um abaixo-assinado, uma petição",
-    "Lançamos um abaixo-assinado online para que a prefeitura mantenha as árvores centenárias.",
-    "Em PT-BR cotidiano, “abaixo-assinado” é a tradução mais natural. Verbos-chave: lancer une pétition e signer une pétition."
-  ],
-  "defi3u8-v-06": [
-    "a solidariedade",
-    "O que eu admiro nesse coletivo é a solidariedade concreta entre as gerações.",
-    "Adjetivo: solidaire (être solidaire de quelqu’un = “ser solidário com alguém”)."
-  ],
-  "defi3u8-v-07": [
-    "manifestar-se, protestar na rua",
-    "Os moradores estão se manifestando em frente à prefeitura para que a linha de ônibus não seja extinta.",
-    "Atenção: em francês é intransitivo (sem pronome reflexivo: ils manifestent, e não ils se manifestent!). Na fala informal: une manif."
-  ],
-  "defi3u8-v-09": [
-    "o saco cheio, a revolta, a saturação (informal)",
-    "Estou de saco cheio de as nossas observações nunca serem levadas em conta!",
-    "Expressão super francesa e expressiva. Locução verbal: en avoir ras-le-bol de + substantivo ou que + subjonctif (“estar de saco cheio de...”)."
-  ],
-  "defi3u8-v-10": [
-    "exigir, reivindicar, cobrar (um direito)",
-    "Exigimos que o município aja rapidamente contra os incômodos sonoros.",
-    "Falso amigo de intensidade! Em francês, réclamer é mais forte do que “reclamar”: significa “exigir / cobrar algo de direito” (réclamer que + subjonctif). Para “reclamar/resmungar”, use se plaindre ou râler."
-  ],
-  "defi3u8-v-11": [
-    "enfrentar, bater de frente com, não se dobrar diante de",
-    "É preciso coragem para bater de frente com uma decisão injusta quando ninguém ousa falar.",
-    "Literalmente “fazer frente a”. Pede objeto indireto com à (lui tenir tête = “enfrentá-lo/a”)."
-  ],
-  "defi3u8-v-12": [
-    "um cidadão (f. uma cidadã)",
-    "Os cidadãos exigem mais transparência nas decisões que afetam o seu bairro.",
-    "Também muito usado como adjetivo com sentido cívico: un geste citoyen (“um gesto cidadão”), l’engagement citoyen."
-  ],
-  "defi3u8-v-13": [
-    "mobilizar-se",
-    "Tendo se mobilizado desde a primavera, os moradores acabaram conseguindo uma quadra esportiva.",
-    "Usa-se se mobiliser pour (por um objetivo) ou contre (contra uma ameaça). Note s’étant mobilisés (participe présent composé de verbo pronominal)."
-  ],
-  "defi3u8-v-15": [
-    "resmungar, reclamar, reclamar de tudo (coloquial)",
-    "Segundo um estudo bem-humorado, resmungar ajudaria a aliviar o estresse mais rápido!",
-    "Bem típico do francês falado (quem vive reclamando é un râleur / une râleuse). Note o conditionnel de informação não confirmada em permettrait (“ajudaria”)."
-  ],
-  "defi3u8-v-16": [
-    "fazer as coisas mudarem, sacudir o cenário",
-    "O que me levou a entrar nessa associação foi a vontade de fazer as coisas mudarem.",
-    "Expressão idiomática B1 muito natural (variante: faire bouger les lignes = “mudar o status quo / romper barreiras”)."
-  ],
-  "defi3u9-v-02": [
-    "um preconceito",
-    "Se esses preconceitos tivessem sido combatidos mais cedo, menos jovens teriam ficado desestimulados.",
-    "FALSO AMIGO CLÁSSICO FR↔PT! Un préjugé significa “preconceito” (e NÃO “prejuízo”, que é un préjudice ou une perte). Note a hipótese no passado: si + plus-que-parfait → conditionnel passé."
-  ],
-  "defi3u9-v-03": [
-    "um estereótipo",
-    "É indispensável desconstruir os estereótipos desde o ensino fundamental.",
-    "Verbo: stéréotyper. Adjetivo: stéréotypé(e). Combina muito com déconstruire (“desconstruir”) ou briser."
-  ],
-  "defi3u9-v-05": [
-    "a acolhida gentil, a empatia cuidadosa, a benevolência",
-    "Ela acolheu o aluno novo com muita gentileza e cuidado para que ele se sentisse pertencente.",
-    "Muito mais cotidiana e afetiva em francês do que “benevolência” em PT-BR. Expressa escuta sem julgamento e cuidado genuíno (adjetivo: bienveillant/e)."
-  ],
-  "defi3u9-v-07": [
-    "uma deficiência",
-    "É essencial que a sociedade adapte seus espaços em vez de excluir as pessoas com deficiência.",
-    "Atenção ao h aspirado! Diz-se le handicap / du handicap (NUNCA l’handicap, e sem liaison em les handicaps). Forma respeitosa: une personne en situation de handicap."
-  ],
-  "defi3u9-v-09": [
-    "a exclusão, o afastamento, o ser deixado de lado",
-    "Teria sido preciso reagir imediatamente antes que o isolamento dele se tornasse rotina.",
-    "Expressão verbal: mettre quelqu’un à l’écart (“deixar alguém de lado / excluir”). Note o subjonctif após avant que (ne devienne)."
-  ],
-  "defi3u9-v-10": [
-    "demonstrar empatia, ter empatia",
-    "Você deveria ter demonstrado um pouco mais de empatia ao ouvir a história dela.",
-    "Estrutura B1 super versátil: faire preuve de + substantivo abstrato sem artigo (courage, patience, empathie). Note tu aurais dû (“você deveria ter”)."
-  ],
-  "defi3u9-v-11": [
-    "quebrar um tabu",
-    "Ao dar seu depoimento publicamente, ela quebrou um tabu que pesava sobre toda a sua profissão.",
-    "Variante: lever un tabou. Tabou também funciona como adjetivo (un sujet tabou = “um assunto tabu”)."
-  ],
-  "defi3u9-v-12": [
-    "lutar contra, combater",
-    "Qualquer pessoa pode agir no seu alcance para combater o assédio e a intolerância.",
-    "Contraste: lutter contre (“lutar contra um problema”) vs lutter pour (“lutar por um direito”). Note n’importe qui = “qualquer pessoa” (Défi 3 U9)."
-  ],
-  "defi3u9-v-16": [
-    "sair da caixinha, romper rótulos e padrões",
-    "Admiro os artistas que ousam sair dos rótulos e inventar o próprio caminho.",
-    "Opostos muito usados: rentrer dans les cases (“encaixar-se nos padrões”) e mettre quelqu’un dans une case (“colocar alguém numa caixinha / rotular”)."
+  "defi3u1-l1-v-01": [
+    "um gatilho sensorial que traz lembranças vivas da infância",
+    "O cheiro de café moído na hora é a minha madeleine de Proust.",
+    "Expressão cultural tirada do romance de Marcel Proust. Usa-se quando um cheiro, sabor ou música desperta de repente uma memória nostálgica."
+  ],
+  "defi3u1-l1-v-02": [
+    "um gatilho",
+    "Aquela música antiga foi o gatilho de uma lembrança de infância muito forte.",
+    "Vem do verbo déclencher (desencadear, disparar). Bem diferente do português gatilho."
+  ],
+  "defi3u1-l1-v-03": [
+    "manter o vínculo, manter o contato",
+    "Mesmo no exterior, ligo para a minha avó todo domingo para manter o vínculo.",
+    "Também se usa no plural em garder des liens avec quelqu'un. Atenção para não confundir lien (vínculo, elo) com lieu (lugar)."
+  ],
+  "defi3u1-l1-v-04": [
+    "um emprego, um trabalho (informal)",
+    "Ela acabou de arrumar um ótimo emprego em uma agência em Lyon.",
+    "Equivalente cotidiano e informal de travail. Muito usado na fala do dia a dia, parecido com trampo em português, mas um pouco mais neutro."
+  ],
+  "defi3u1-l1-v-05": [
+    "realizar-se, florescer, desenvolver-se plenamente",
+    "Desde que mudou de profissão, ela está realmente se realizando.",
+    "Verbo do segundo grupo (como finir: je m'épanouis, nous nous épanouissons). No sentido literal é desabrochar, e no figurado significa se realizar na vida."
+  ],
+  "defi3u1-l1-v-06": [
+    "ter saudades de casa, sentir falta da terra natal",
+    "No começo da minha estadia em Paris, eu sentia muita saudade da minha terra.",
+    "Literalmente ter a dor do país. É a expressão francesa mais próxima de sentir saudade da própria terra ou de casa."
+  ],
+  "defi3u1-l2-v-01": [
+    "baixar, fazer download",
+    "Você baixou os arquivos que o professor nos enviou?",
+    "Verbo regular em -er usado para baixar arquivos ou aplicativos. Evite traduzir baixar literalmente por baisser."
+  ],
+  "defi3u1-l2-v-02": [
+    "um pesquisador",
+    "Essa pesquisadora trabalha com a história das migrações europeias.",
+    "O feminino é une chercheuse. Vem de chercher (procurar, pesquisar), bem diferente de pesquisador em português."
+  ],
+  "defi3u1-l2-v-03": [
+    "um óbito, um falecimento",
+    "A certidão de óbito do meu bisavô está nos arquivos municipais.",
+    "Mais formal e suave do que la mort. O s final não se pronuncia e a grafia é igual no plural (des décès)."
+  ],
+  "defi3u1-l2-v-04": [
+    "começar a fazer algo, passar a se dedicar a",
+    "No ano passado, comecei a me dedicar à culinária japonesa.",
+    "Usa-se seguido de substantivo (se mettre au sport) ou infinitivo (se mettre à courir). Muito natural para falar de um novo hábito."
+  ],
+  "defi3u1-l2-v-05": [
+    "você topa?, o que acha?",
+    "Ir ao cinema hoje à noite, você topa?",
+    "Cuidado para não traduzir literalmente por dizer. Aqui significa dar vontade ou topar: ça me dit é eu topo e ça ne me dit rien é não estou a fim."
+  ],
+  "defi3u1-l2-v-06": [
+    "uma besteira, uma bobagem",
+    "A última besteira que eu fiz foi colocar sal no meu café.",
+    "Usa-se tanto com faire (faire une bêtise, fazer uma besteira) quanto com dire (dire des bêtises, falar bobagem). Muito frequente no cotidiano."
+  ],
+  "defi3u1-l3-v-01": [
+    "o apoio, o suporte",
+    "Muito obrigado pelo seu apoio durante esse período difícil.",
+    "Substantivo ligado ao verbo soutenir (apoiar). Totalmente diferente do português apoio, por isso vale guardar bem."
+  ],
+  "defi3u1-l3-v-02": [
+    "agradar alguém, fazer alguém feliz",
+    "Comprei flores para ela para agradá-la.",
+    "Pede sempre a preposição à (faire plaisir à quelqu'un, lui faire plaisir). Também muito usado em Ça me fait plaisir (Fico feliz com isso)."
+  ],
+  "defi3u1-l3-v-03": [
+    "considerar, planejar, cogitar",
+    "Estou cogitando ir trabalhar no Canadá no ano que vem.",
+    "Exige a preposição de antes de verbo no infinitivo (envisager de faire), mas vai direto antes de substantivo (envisager un projet)."
+  ],
+  "defi3u1-l3-v-04": [
+    "não é a minha praia",
+    "Acampar na chuva, sinceramente, não é a minha praia.",
+    "Na fala cotidiana o ne costuma cair (c'est pas mon truc). Truc é uma palavra informal curinga para coisa, negócio ou jeito."
+  ],
+  "defi3u1-l3-v-05": [
+    "uma questão central, um desafio importante",
+    "A proteção da água é um desafio central para o nosso futuro.",
+    "Substantivo muito comum em notícias e debates de nível B1 e B2. O plural é des enjeux. Literalmente o que está em jogo."
+  ],
+  "defi3u1-l4-v-01": [
+    "enquanto, ao passo que",
+    "Meu irmão adora ficção científica, ao passo que eu prefiro romances históricos.",
+    "Usa-se com o indicativo, assim como alors que. Serve para contrastar duas realidades opostas com clareza."
+  ],
+  "defi3u1-l4-v-02": [
+    "por outro lado, em contrapartida",
+    "A viagem é longa, por outro lado a paisagem na chegada é magnífica.",
+    "Falso cognato clássico para brasileiros: não significa revanche (que é une revanche). É uma alternativa elegante a par contre."
+  ],
+  "defi3u1-l4-v-03": [
+    "um sucesso, um êxito",
+    "O show de ontem à noite foi um verdadeiro sucesso.",
+    "Substantivo ligado ao verbo réussir (ter sucesso, conseguir). Muito usado em expressões como réussite scolaire ou réussite professionnelle."
+  ],
+  "defi3u1-l4-v-04": [
+    "legal, bacana (informal)",
+    "Passamos um fim de semana muito legal na montanha.",
+    "Adjetivo informal e simpático, igual no masculino e no feminino (un film chouette, une idée chouette). Como substantivo, une chouette é coruja."
+  ],
+  "defi3u1-l4-v-05": [
+    "ter uma ideia de, formar uma noção de",
+    "Veja esse vídeo para ter uma noção do bairro antes de alugar.",
+    "Usa o verbo pronominal se faire, e não avoir. Literalmente fazer para si mesmo uma ideia de algo."
+  ],
+  "defi3u2-l1-v-01": [
+    "tudo está indo por água abaixo, tudo está se perdendo",
+    "Ninguém mais respeita as tradições, tudo está indo por água abaixo!",
+    "Expressão informal mas muito conhecida, vinda de foutre le camp (sumir, ir embora). Costuma ser dita com humor ao reclamar que os tempos mudaram."
+  ],
+  "defi3u2-l1-v-02": [
+    "um transeunte, alguém que passa na rua",
+    "Pedi informação de caminho a uma pessoa que passava perto da estação.",
+    "O feminino é une passante. Muito mais usado no francês do dia a dia do que transeunte em português."
+  ],
+  "defi3u2-l1-v-03": [
+    "uma roupa, um traje",
+    "Qual roupa você vai usar no casamento de sábado?",
+    "Designa o conjunto de roupas ou o traje adequado para uma ocasião (tenue correcte, tenue de sport). Sem semelhança com roupa ou traje."
+  ],
+  "defi3u2-l1-v-04": [
+    "o jejum",
+    "Muitos fiéis praticam o jejum antes dessa festa religiosa.",
+    "Atenção ao acento circunflexo: le jeûne (jejum, som fechado como em deux) é diferente de un jeune (um jovem, som aberto como em fleur)."
+  ],
+  "defi3u2-l1-v-05": [
+    "ter dificuldade para, custar a",
+    "No começo, eu tinha dificuldade para entender as pessoas quando falavam rápido.",
+    "Usa-se com infinitivo (avoir du mal à dormir) ou com avec + substantivo (j'ai du mal avec ce logiciel). Muito mais idiomático do que avoir des difficultés à."
+  ],
+  "defi3u2-l1-v-06": [
+    "constrangido, sem graça, incomodado",
+    "Ele ficou um pouco sem graça por ter esquecido o nome da vizinha.",
+    "Vem do verbo gêner (incomodar, constranger). Muito útil para falar daquela sensação de ficar sem graça em situações sociais."
+  ],
+  "defi3u2-l2-v-01": [
+    "gerar polêmica, ser motivo de debate",
+    "A semana de quatro dias gera muito debate nas empresas.",
+    "Repare que não há artigo antes de débat nessa expressão fixa muito comum na imprensa."
+  ],
+  "defi3u2-l2-v-02": [
+    "uma criação de animais, pecuária",
+    "Esse queijo vem de uma pequena criação de cabras na Provença.",
+    "Armadilha para brasileiros: élever significa criar filhos ou animais, e não apenas elevar. Un éleveur é um criador de animais."
+  ],
+  "defi3u2-l2-v-03": [
+    "colocar tudo no mesmo saco",
+    "Não se deve colocar todos os turistas no mesmo saco.",
+    "Literalmente colocar na mesma cesta. O francês usa un panier onde em português dizemos o mesmo saco."
+  ],
+  "defi3u2-l2-v-04": [
+    "isso me enche o saco, isso me irrita muito (informal)",
+    "Engarrafamento toda manhã me enche o saco de verdade.",
+    "Muito comum na fala informal, do verbo saouler (no literal embebedar, no figurado encher a paciência). Pronuncia-se como ça me soule."
+  ],
+  "defi3u2-l2-v-05": [
+    "ficar com peso na consciência",
+    "Estou com peso na consciência porque não respondi à mensagem dela.",
+    "Não leva artigo antes de mauvaise conscience. O oposto é avoir bonne conscience (ficar de consciência tranquila)."
+  ],
+  "defi3u2-l2-v-06": [
+    "encantado, muito feliz",
+    "Estamos muito felizes em receber vocês na nossa casa neste fim de semana.",
+    "Usa-se sempre com de antes de substantivo ou infinitivo (être ravi de faire quelque chose). Soa mais caloroso e elegante do que content."
+  ],
+  "defi3u2-l3-v-01": [
+    "perceber que, dar-se conta de que",
+    "Eu não tinha me dado conta de que já era tão tarde.",
+    "Com substantivo usa-se se rendre compte de quelque chose. Atenção: no passé composé, rendu fica invariável (elle s'est rendu compte)."
+  ],
+  "defi3u2-l3-v-02": [
+    "o dia seguinte",
+    "Chegamos tarde da noite e, no dia seguinte, visitamos a cidade.",
+    "Usa-se em narrativas no passado ou futuro no lugar de demain (que só significa amanhã em relação a hoje). O par dele é la veille (a véspera, o dia anterior)."
+  ],
+  "defi3u2-l3-v-03": [
+    "o filho mais velho, o primogênito",
+    "Eu sou a mais velha de três filhos, tenho dois irmãos mais novos.",
+    "Faz par com le cadet ou la cadette (o irmão mais novo ou caçula, que também aparece no texto). O feminino é l'aînée."
+  ],
+  "defi3u2-l3-v-04": [
+    "recorrer a, chamar alguém para ajudar",
+    "Quando me mudo de casa, sempre recorro aos meus amigos.",
+    "Para pessoas, exige pronome tônico depois de à (faire appel à lui, à elle, à eux), e não o pronome indireto lui antes do verbo."
+  ],
+  "defi3u2-l3-v-05": [
+    "desabafar com, abrir-se com",
+    "Ela desabafa facilmente com a melhor amiga quando tem algum problema.",
+    "Contraste importante para brasileiros: se confier à quelqu'un é desabafar ou abrir-se com alguém, enquanto confiar em alguém é faire confiance à quelqu'un."
+  ],
+  "defi3u2-l3-v-06": [
+    "usar, utilizar, servir-se de",
+    "Eu uso esse aplicativo todo dia para revisar meu vocabulário.",
+    "Como pede a preposição de, o objeto é substituído pelo pronome en (je m'en sers). Ótimo sinônimo natural de utiliser."
+  ],
+  "defi3u3-l1-v-01": [
+    "um grande rio que deságua no mar",
+    "O Sena é um rio que atravessa Paris antes de desaguar no Canal da Mancha.",
+    "O francês diferencia un fleuve (rio que deságua direto no mar) de une rivière (rio que deságua em outro rio)."
+  ],
+  "defi3u3-l1-v-02": [
+    "de outro lugar, aliás, além disso",
+    "Eu adoro esse restaurante, aliás vamos voltar lá no sábado à noite.",
+    "Tem dois sentidos essenciais: literalmente de outro lugar (venir d'ailleurs) e como conector discursivo equivalente a aliás."
+  ],
+  "defi3u3-l1-v-03": [
+    "um erro de ortografia",
+    "Releia bem a sua carta para corrigir os erros de ortografia.",
+    "Falso cognato para brasileiros: une faute significa erro ou culpa, e não falta no sentido de ausência (que é un manque)."
+  ],
+  "defi3u3-l1-v-04": [
+    "apaixonar-se por, interessar-se muito por",
+    "Desde a viagem a Roma, ele se apaixonou por arqueologia.",
+    "Fique de olho no trio de preposições desta lição: se passionner pour, être passionné par e être un passionné de."
+  ],
+  "defi3u3-l1-v-05": [
+    "um panfleto, um folheto",
+    "Estudantes estavam distribuindo panfletos na frente da universidade hoje de manhã.",
+    "O ct final é pronunciado claramente. Usa-se para panfletos informativos, políticos ou promocionais."
+  ],
+  "defi3u3-l1-v-06": [
+    "não entender nada de um assunto",
+    "Não me peça para consertar o carro, eu não entendo nada de mecânica.",
+    "Expressão muito idiomática na fala. O oposto é s'y connaître en (il s'y connaît vraiment en vins significa ele entende muito de vinhos)."
+  ],
+  "defi3u3-l2-v-01": [
+    "sediar, acolher, receber",
+    "Nossa cidade vai sediar um grande festival de música neste verão.",
+    "Atenção à grafia cuei (e não ceui) para manter o som de k. Conjuga-se como ouvrir no presente: j'accueille, nous accueillons."
+  ],
+  "defi3u3-l2-v-02": [
+    "um encontro, uma reunião, uma concentração",
+    "Uma grande concentração pacífica aconteceu na praça central.",
+    "Vem do verbo rassembler (reunir, juntar). Bem diferente de reunião ou encontro em português."
+  ],
+  "defi3u3-l2-v-03": [
+    "que absurdo, nada a ver, qualquer coisa",
+    "Você fala cada besteira quando está cansado!",
+    "Sozinho como exclamação significa Que absurdo! ou Nada a ver! Dentro de uma frase também significa qualquer coisa (tu peux acheter n'importe quoi)."
+  ],
+  "defi3u3-l2-v-04": [
+    "enganar-se, estar errado, errar",
+    "Com licença, acho que liguei para o número errado.",
+    "Use se tromper de + substantivo (sem artigo) para indicar que pegou ou escolheu algo errado, como se tromper de rue ou se tromper de train."
+  ],
+  "defi3u3-l2-v-05": [
+    "concordar com alguém, ter a mesma opinião",
+    "Eu concordo totalmente com a opinião da Clara sobre essa questão.",
+    "Falso cognato clássico para brasileiros: un avis significa opinião (à mon avis = na minha opinião), e não aviso."
+  ],
+  "defi3u3-l2-v-06": [
+    "um senso comum, uma ideia pré-concebida, um estereótipo",
+    "Ainda existem muitos estereótipos sobre aprender idiomas na vida adulta.",
+    "Literalmente uma ideia recebida, ou seja, um clichê repetido sem questionamento. Muito usada com lutter contre les idées reçues."
+  ],
+  "defi3u3-l3-v-01": [
+    "um jeito de, uma maneira de",
+    "Eu gosto muito do jeito dela de explicar as coisas de forma simples.",
+    "Sinônimo cotidiano de une manière de. Também aparece no conector super frequente de toute façon (de qualquer forma)."
+  ],
+  "defi3u3-l3-v-02": [
+    "remeter a, fazer referência a",
+    "Esse símbolo remete diretamente a uma antiga lenda local.",
+    "Além de devolver ou demitir, renvoyer à significa remeter ou fazer referência a algo, exatamente como remeter a em português."
+  ],
+  "defi3u3-l3-v-03": [
+    "a maioria de, a maior parte de",
+    "A maioria dos estudantes da minha turma já fala três idiomas.",
+    "Leva sempre o verbo no plural quando seguido de plural ou usado sozinho (la plupart sont venus), diferente do português que permite o verbo no singular com a maioria."
+  ],
+  "defi3u3-l3-v-04": [
+    "nenhum, nenhuma",
+    "Não tenho nenhuma ideia da resposta para essa pergunta.",
+    "Usa-se com ne e substitui o pas (nunca diga ne... pas aucun). Em francês fica quase sempre no singular (aucun problème, aucune chance)."
+  ],
+  "defi3u3-l3-v-05": [
+    "educado, cortês",
+    "Na França, é muito importante ser educado e dar bom dia ao entrar em uma loja.",
+    "Palavra cotidiana para educado no sentido de cortês (oposto: impoli). Em francês, educado se traduz por poli ou bien élevé, e não éduqué."
+  ],
+  "defi3u3-l4-v-01": [
+    "igual, do mesmo jeito",
+    "Para mim, terça ou quinta dá na mesma, estou livre nos dois dias.",
+    "Super comum na fala tanto como advérbio (penser pareil) quanto como adjetivo (c'est pareil, une situation pareille)."
+  ],
+  "defi3u3-l4-v-02": [
+    "compartilhar, dividir",
+    "Dividimos um apartamento com outros dois estudantes perto do centro.",
+    "Atenção à grafia em nous partageons e no imparfait (ils partageaient): mantém-se o e antes de a e o para preservar o som de j."
+  ],
+  "defi3u3-l4-v-03": [
+    "o último ano do ensino médio na França",
+    "No último ano do ensino médio, todos os alunos franceses estudam filosofia antes do bac.",
+    "O ensino médio francês (le lycée) tem três anos: seconde, première e terminale, terminando com a prova do baccalauréat."
+  ],
+  "defi3u3-l4-v-04": [
+    "jogar cara ou coroa",
+    "Como não conseguíamos escolher o filme, jogamos cara ou coroa.",
+    "Pile é coroa e face é cara. Repare no verbo tirer (sortear), como em tirer au sort."
+  ],
+  "defi3u3-l4-v-05": [
+    "engordar, aumentar de tamanho",
+    "Eu engordei um pouco durante as férias de fim de ano.",
+    "Verbo regular em -ir (como finir: je grossis, nous grossissons). O oposto é maigrir (emagrecer)."
+  ],
+  "defi3u4-l1-v-01": [
+    "há opções para todos os gostos",
+    "Neste festival de verão, há opções para todos os gostos, do jazz ao teatro de rua.",
+    "O pronome en retoma as opções disponíveis. A expressão fica sempre no singular com il y en a."
+  ],
+  "defi3u4-l1-v-02": [
+    "apresentar-se (no palco), ocorrer",
+    "Esta companhia de dança contemporânea vai se apresentar no teatro municipal no sábado à noite.",
+    "Atenção ao falso cognato. Para artistas, se produire significa apresentar-se no palco, e não se produzir ou se arrumar."
+  ],
+  "defi3u4-l1-v-03": [
+    "a dois passos de, bem pertinho de",
+    "Reservamos um hotel pequeno a dois passos da casa de espetáculos.",
+    "Usa-se sempre com a preposição de antes do lugar. Muito frequente no francês falado para indicar proximidade."
+  ],
+  "defi3u4-l1-v-04": [
+    "ficar deslumbrado, encher os olhos",
+    "Com os figurinos luminosos e as acrobacias, os espectadores ficaram deslumbrados.",
+    "Expressão muito usada para espetáculos ou paisagens impressionantes. O pronome en vem sempre antes de prendre."
+  ],
+  "defi3u4-l1-v-05": [
+    "imperdível, indispensável",
+    "Esse espetáculo de marionetes se tornou um programa imperdível para as famílias.",
+    "Literalmente algo que não se pode contornar (contourner). Usa-se para lugares, livros, artistas e eventos imperdíveis."
+  ],
+  "defi3u4-l1-v-06": [
+    "perder (uma chance), falhar, errar",
+    "Anda logo, senão vamos perder o começo da apresentação!",
+    "Sinônimo muito comum de manquer para perder um trem, um show ou reprovar em uma prova. Guarde a expressão à ne pas rater."
+  ],
+  "defi3u4-l2-v-01": [
+    "admitir, confessar",
+    "Preciso admitir que fiquei agradavelmente surpreso com a encenação desta ópera.",
+    "Usado tanto para confissões sérias quanto no dia a dia com j'avoue que. Não tem nenhuma semelhança visual com admitir ou confessar."
+  ],
+  "defi3u4-l2-v-02": [
+    "inclinar-se, debruçar-se",
+    "Da sacada, os espectadores se inclinam para enxergar melhor a orquestra.",
+    "Indica o movimento físico de se inclinar. No sentido figurado, se pencher sur un problème significa analisar um assunto de perto."
+  ],
+  "defi3u4-l2-v-03": [
+    "sacudir, derrubar (ideias), empurrar",
+    "Este jovem diretor gosta de sacudir os padrões do teatro clássico.",
+    "No sentido literal, significa esbarrar ou empurrar alguém. No sentido figurado, quer dizer romper hábitos ou estereótipos."
+  ],
+  "defi3u4-l2-v-04": [
+    "de morrer de rir, hilário",
+    "O último espetáculo desse humorista é realmente de morrer de rir.",
+    "Pode qualificar um substantivo diretamente (un film à mourir de rire) ou vir depois de être (c'est à mourir de rire)."
+  ],
+  "defi3u4-l2-v-05": [
+    "um animal de palco, um artista com enorme presença de palco",
+    "Mesmo aos setenta anos, essa cantora continua sendo um verdadeiro animal de palco.",
+    "É sempre um grande elogio, mesmo que bête signifique fera ou bobo em outros contextos. Destaca a presença magnética no palco."
+  ],
+  "defi3u4-l3-v-01": [
+    "zombar de, tirar sarro de, não se importar com",
+    "Não é legal tirar sarro de alguém que está se esforçando.",
+    "Exige sempre a preposição de. Na fala informal, je m'en moque significa não estou nem aí."
+  ],
+  "defi3u4-l3-v-02": [
+    "um filme péssimo, uma bomba (literalmente um nabo)",
+    "Saímos do cinema antes do fim de tão péssimo que era o filme.",
+    "Literalmente significa nabo, mas no cinema francês é o termo clássico para chamar um filme de péssimo ou entediante."
+  ],
+  "defi3u4-l3-v-03": [
+    "o boca a boca",
+    "Esta pequena peça de teatro fez um sucesso enorme graças ao boca a boca.",
+    "Substantivo masculino singular, embora bouche e oreille sejam femininos. Literalmente boca-a-orelha."
+  ],
+  "defi3u4-l3-v-04": [
+    "não se cansar de",
+    "É uma comédia cult que eu nunca me canso de rever em família.",
+    "Repare como se lasser de combina perfeitamente com o pronome dont, como em des scènes dont on ne se lasse pas."
+  ],
+  "defi3u4-l3-v-05": [
+    "anteriormente, antes disso",
+    "Ela se tornou diretora depois de ter trabalhado anteriormente como atriz.",
+    "Combina muito bem com o plus-que-parfait para marcar uma ação anterior no passado. Mais preciso e elegante do que avant."
+  ],
+  "defi3u4-l3-v-06": [
+    "fingir (que)",
+    "Ele fingiu que não entendeu a piada para evitar rir.",
+    "Seguida de de mais infinitivo. Diferente de fingir que em português, o francês usa o infinitivo quando o sujeito é o mesmo."
+  ],
+  "defi3u4-l4-v-01": [
+    "emendar, fazer em sequência",
+    "A atriz emendou três peças de teatro sem tirar férias.",
+    "No trabalho, cinema ou rotina, enchaîner equivale ao nosso emendar uma atividade na outra sem pausa."
+  ],
+  "defi3u4-l4-v-02": [
+    "de madrugada, ao amanhecer",
+    "A equipe de filmagem se encontrou na praia bem cedo ao amanhecer para aproveitar a luz.",
+    "Forma natural e expressiva de se referir à madrugada ou ao raiar do dia, por volta das quatro às seis da manhã."
+  ],
+  "defi3u4-l4-v-03": [
+    "em cartaz",
+    "O que está em cartaz esta semana no cinema do bairro?",
+    "Vem de une affiche (cartaz). Usa-se para filmes no cinema e peças ou shows que estão em cartaz."
+  ],
+  "defi3u4-l4-v-04": [
+    "dar origem a, resultar em",
+    "Este romance policial deu origem a uma série de televisão muito popular.",
+    "Expressão muito útil no nível B1. Note que lieu não leva artigo aqui e vem sempre seguida da preposição à."
+  ],
+  "defi3u4-l4-v-05": [
+    "de camarote, na primeira fila",
+    "Trabalhando nos bastidores do festival, estávamos de camarote para ver os artistas.",
+    "Literalmente nos camarotes da frente. No sentido figurado, equivale exatamente à expressão brasileira ver de camarote."
+  ],
+  "defi3u4-l4-v-06": [
+    "sentir, experimentar (uma emoção)",
+    "Antes de entrar no palco, até os atores experientes sentem um pouco de nervosismo.",
+    "Cuidado com o falso cognato. Éprouver não significa provar nem aprovar (prouver, approuver), mas sim sentir uma emoção."
+  ],
+  "defi3u5-l1-v-01": [
+    "estar no vermelho",
+    "Desde que começou a usar um aplicativo de orçamento, ele nunca mais ficou no vermelho.",
+    "Mesma metáfora de cor do português para indicar saldo negativo na conta bancária."
+  ],
+  "defi3u5-l1-v-02": [
+    "se virar, dar um jeito",
+    "Meu avô está começando a se virar bem com o tablet novo dele.",
+    "Um dos verbos mais úteis do francês cotidiano. Corresponde diretamente ao nosso se virar no Brasil."
+  ],
+  "defi3u5-l1-v-03": [
+    "sentir-se à vontade, ter facilidade",
+    "Mesmo usando computador no escritório, ela não se sente à vontade com as redes sociais.",
+    "Serve tanto para conforto social quanto para habilidade prática com algo (être à l'aise avec un outil)."
+  ],
+  "defi3u5-l1-v-04": [
+    "um trâmite, um procedimento, uma iniciativa",
+    "Hoje em dia, quase todos os trâmites para renovar um passaporte são feitos pela internet.",
+    "Palavra essencial para lidar com a burocracia na França. Costuma aparecer com faire ou réaliser em les démarches administratives."
+  ],
+  "defi3u5-l1-v-05": [
+    "se orientar, se localizar",
+    "Este site administrativo é mal organizado, tenho dificuldade para me orientar nele.",
+    "Funciona tanto para lugares físicos (cidades, prédios) quanto para ambientes digitais (sites, menus)."
+  ],
+  "defi3u5-l1-v-06": [
+    "uma dica, um truque, um macete",
+    "Você tem algum truque para economizar a bateria do celular?",
+    "Nuance de falso cognato. Diferente de astúcia em português, une astuce em francês costuma significar dica prática ou macete."
+  ],
+  "defi3u5-l2-v-01": [
+    "viciado, dependente",
+    "Muitos jovens são viciados no celular e checam as mensagens a cada cinco minutos.",
+    "Abreviação de accroché. Usa-se com a preposição à (être accro à quelque chose) e também pode virar substantivo (un accro)."
+  ],
+  "defi3u5-l2-v-02": [
+    "começar a fazer, aderir à moda, pegar firme",
+    "Eu nunca tinha usado este aplicativo, mas meus amigos me convenceram a começar a usar.",
+    "Vem de se mettre à quelque chose. O pronome y substitui à mais a atividade que já foi citada."
+  ],
+  "defi3u5-l2-v-03": [
+    "desencadear, provocar, disparar",
+    "Essa foto inusitada desencadeou milhares de comentários em poucas horas.",
+    "Muito usado em notícias e redes sociais para falar de provocar reações, debates, alarmes ou ondas de apoio."
+  ],
+  "defi3u5-l2-v-04": [
+    "ao acaso, aleatoriamente",
+    "Cliquei ao acaso em um vídeo e descobri um canal fascinante.",
+    "Falso cognato clássico. Le hasard significa acaso ou coincidência, nunca má sorte como azar em português."
+  ],
+  "defi3u5-l2-v-05": [
+    "uma piscadela, uma referência bem-humorada",
+    "Esse diretor sempre coloca uma pequena referência bem-humorada aos filmes antigos dele.",
+    "Literalmente uma piscada de olho. No sentido figurado, indica uma homenagem discreta ou uma referência simpática."
+  ],
+  "defi3u5-l2-v-06": [
+    "perder o fôlego, enfraquecer, ficar sem ar",
+    "Depois de um começo muito forte, essa tendência nas redes sociais está começando a perder o fôlego.",
+    "Vem de le souffle (fôlego). Usa-se tanto no sentido físico de ficar sem fôlego quanto para modas que perdem força."
+  ],
+  "defi3u5-l3-v-01": [
+    "inscrever-se (em um canal), assinar",
+    "Eu me inscrevi em vários canais de divulgação científica no YouTube.",
+    "Usa-se sempre com à (s'abonner à une chaîne, à un journal). O inscrito ou assinante é un abonné ou une abonnée."
+  ],
+  "defi3u5-l3-v-02": [
+    "bombar, fazer um enorme sucesso",
+    "O vídeo novo dela sobre mitologia grega está bombando desde hoje de manhã.",
+    "Verbo informal muito usado na França para tudo que faz grande sucesso, exatamente como bombar no Brasil."
+  ],
+  "defi3u5-l3-v-03": [
+    "despertar a curiosidade, aguçar a curiosidade",
+    "O título misterioso desse artigo despertou minha curiosidade na hora.",
+    "Equivalente direto de despertar ou aguçar a curiosidade. Usa-se piquer la curiosité de quelqu'un."
+  ],
+  "defi3u5-l3-v-04": [
+    "um pesadelo",
+    "Sem esses tutoriais on-line, se preparar para essa prova teria sido um verdadeiro pesadelo.",
+    "Totalmente diferente de pesadelo em português. Atenção à grafia: cauchemar termina em r, sem d no final."
+  ],
+  "defi3u5-l3-v-05": [
+    "não acreditar no que vê, ficar pasmo",
+    "Ela aprendeu a programar sozinha em três meses, eu nem acredito!",
+    "Sempre usada na forma negativa para expressar grande espanto. O pronome en fica colado antes de revenir."
+  ],
+  "defi3u5-l3-v-06": [
+    "render muito dinheiro, dar um bom lucro",
+    "Um canal do YouTube com muitos seguidores pode render muito dinheiro graças aos patrocinadores.",
+    "Aqui rapporter significa render financeiramente, e gros funciona como advérbio invariável com sentido de muito."
+  ],
+  "defi3u5-l4-v-01": [
+    "deixar maluco, tirar do sério",
+    "Isso me tira do sério, o trem foi cancelado de novo sem explicação.",
+    "Expressão informal de indignação que exige o subjuntivo quando seguida de que, assim como ça me rend fou."
+  ],
+  "defi3u5-l4-v-02": [
+    "comover, emocionar",
+    "O depoimento desses cidadãos comoveu profundamente toda a sala.",
+    "Verbo irregular com particípio passado ému ou émue. Muito frequente em notícias e reações emocionais (être ému)."
+  ],
+  "defi3u5-l4-v-03": [
+    "uma onda (de solidariedade), um impulso",
+    "Depois da tempestade, uma linda onda de generosidade ajudou as famílias atingidas.",
+    "Muito usado na combinação un élan de solidarité. No sentido físico, prendre son élan significa pegar impulso."
+  ],
+  "defi3u5-l4-v-04": [
+    "em relação a, para com",
+    "Esta campanha incentiva mais respeito em relação às pessoas idosas.",
+    "Locução formal muito comum no jornalismo e em redações. Lembre-se das contrações à l'égard du e à l'égard des."
+  ],
+  "defi3u5-l4-v-05": [
+    "fazer manutenção de, conservar, manter",
+    "É essencial que a cidade faça a manutenção regular das ciclovias.",
+    "Grande falso cognato para falantes de português. Entretenir significa conservar ou fazer manutenção, e não entreter (divertir)."
+  ],
+  "defi3u5-l4-v-06": [
+    "doravante, a partir de agora",
+    "Graças a essa nova lei, os cidadãos podem a partir de agora assinar petições on-line.",
+    "Muito usado em notícias e textos formais para indicar uma mudança duradoura a partir de agora ou de um marco."
+  ],
+  "defi3u6-l1-v-01": [
+    "confiável",
+    "Antes de compartilhar um artigo, verifique sempre se a fonte é confiável.",
+    "Adjetivo essencial para falar de notícias, dados, sites ou pessoas confiáveis. O oposto é peu fiable ou non fiable."
+  ],
+  "defi3u6-l1-v-02": [
+    "notícias policiais e acontecimentos cotidianos variados",
+    "Este jornal diário regional dedica várias páginas às notícias policiais e casos curiosos da semana.",
+    "Seção clássica do jornalismo francês que reúne acidentes, crimes locais e casos inusitados do dia a dia."
+  ],
+  "defi3u6-l1-v-03": [
+    "passar os olhos, ler por cima",
+    "De manhã no metrô, eu costumo ler os jornais por cima.",
+    "Literalmente ler na diagonal. Expressão super natural para ler rápido, passando os olhos sem ler cada palavra."
+  ],
+  "defi3u6-l1-v-04": [
+    "cair numa armadilha, ser enganado",
+    "Até jornalistas experientes podem às vezes cair na armadilha de uma imagem fora de contexto.",
+    "Usa a estrutura de sentido passivo se faire mais infinitivo, trabalhada nesta lição, a partir de un piège (armadilha)."
+  ],
+  "defi3u6-l1-v-05": [
+    "uma mãozinha, um empurrãozinho",
+    "Obrigado pela mãozinha, finalmente entendi como verificar essa fonte.",
+    "Literalmente um toque de polegar. Muito usada com donner (donner un coup de pouce) com o sentido de dar uma mãozinha."
+  ],
+  "defi3u6-l1-v-06": [
+    "um trote, uma pegadinha, uma notícia falsa de brincadeira",
+    "A matéria publicada no dia primeiro de abril era na verdade apenas uma pegadinha.",
+    "Refere-se especificamente a uma brincadeira ou pegadinha feita para divertir, diferente de uma fake news mal-intencionada (une infox)."
+  ],
+  "defi3u6-l2-v-01": [
+    "ser manchete, estampar a primeira página",
+    "Essa descoberta científica estampou a primeira página de todos os jornais hoje de manhã.",
+    "La une significa a primeira página de um jornal. Repare que não há elisão antes de une: diz-se la une, nunca l'une."
+  ],
+  "defi3u6-l2-v-02": [
+    "comida lixo, junk food, má alimentação",
+    "Os médicos lembram regularmente os riscos ligados à má alimentação e à comida ultraprocessada.",
+    "Junção de mal e la bouffe (gíria para comida). Hoje é termo corrente na imprensa e em debates de saúde na França."
+  ],
+  "defi3u6-l2-v-03": [
+    "entupir, encher demais, (informal) encher o saco",
+    "Todas essas notificações inúteis estão realmente começando a me encher o saco.",
+    "Literalmente empanturrar ou entupir de comida. Na fala cotidiana, ça me gave significa isso me enche o saco."
+  ],
+  "defi3u6-l2-v-04": [
+    "desconfiar (que é verdade), imaginar, suspeitar",
+    "Eu bem imagino que ele não leu o artigo inteiro antes de comentar.",
+    "Pegadinha clássica do B1. Douter que significa duvidar e pede subjuntivo, já se douter que significa desconfiar que é verdade e pede indicativo."
+  ],
+  "defi3u6-l2-v-05": [
+    "contudo, no entanto, todavia",
+    "Este artigo é interessante, contudo é preciso verificar os números citados.",
+    "Conector elegante de contraste, muito próximo de cependant e néanmoins. Totalmente diferente de contudo ou porém."
+  ],
+  "defi3u6-l2-v-06": [
+    "em loop, sem parar, repetidamente",
+    "Os canais de notícias exibem as mesmas imagens sem parar o dia inteiro.",
+    "Literalmente em laço (une boucle). Muito usada para músicas, vídeos, pensamentos ou canais de notícias 24 horas."
+  ],
+  "defi3u6-l3-v-01": [
+    "bombardeio incessante, saturação (publicitária ou midiática)",
+    "Muitos telespectadores reclamam do bombardeio publicitário antes das festas de fim de ano.",
+    "Vem de une matraque (cassetete). No sentido figurado, descreve ser bombardeado sem pausa por anúncios ou mídia."
+  ],
+  "defi3u6-l3-v-02": [
+    "lançar um alerta, dar o sinal de alarme",
+    "As associações de consumidores lançaram um alerta diante da alta dos preços.",
+    "Expressão jornalística clássica para emitir um alerta urgente sobre um problema social ou de saúde."
+  ],
+  "defi3u6-l3-v-03": [
+    "uma faixa horária, um horário disponível, um nicho",
+    "Encontramos um horário livre na quinta-feira à tarde para gravar a entrevista.",
+    "Palavra super versátil na França para agendamentos (un créneau horaire), faixas de TV ou nichos de mercado."
+  ],
+  "defi3u6-l3-v-04": [
+    "de tanto, à força de",
+    "De tanto receber folhetos todos os dias, ela colou um adesivo na caixa de correio.",
+    "Seguida de infinitivo ou substantivo sem artigo (à force de patience). Equivale perfeitamente ao nosso de tanto."
+  ],
+  "defi3u6-l3-v-05": [
+    "contra a própria vontade, a contragosto",
+    "Ele foi inscrito contra a própria vontade em uma dezena de listas publicitárias.",
+    "Adapte o possessivo ao sujeito: contre mon gré, contre ton gré, contre leur gré. O oposto é de bon gré (de boa vontade)."
+  ],
+  "defi3u6-l3-v-06": [
+    "pôr fim a, encerrar",
+    "Esta nova regulamentação busca pôr fim ao desperdício de papel.",
+    "Equivalente formal de arrêter ou finir, ideal para cartas oficiais, reclamações e textos argumentativos."
+  ],
+  "defi3u7-l1-v-01": [
+    "quebra-cabeça, dor de cabeça",
+    "Encontrar um apartamento acessível em Paris virou uma verdadeira dor de cabeça.",
+    "Literalmente quebra-cabeça. É invariável no plural (des casse-tête) e serve tanto para o jogo quanto para problemas complicados do dia a dia."
+  ],
+  "defi3u7-l1-v-02": [
+    "lixo, resíduo",
+    "Tentamos produzir menos resíduos alimentares toda semana.",
+    "Quase sempre usado no plural (les déchets). Corresponde a lixo ou resíduos em geral, diferente de poubelle (lixeira)."
+  ],
+  "defi3u7-l1-v-03": [
+    "entupir, tampar",
+    "A pia da cozinha está completamente entupida desde ontem à noite.",
+    "Não confunda com boca. Boucher significa entupir ou tampar, e un bouchon pode ser tanto uma tampa quanto um engarrafamento."
+  ],
+  "defi3u7-l1-v-04": [
+    "canudo, palha",
+    "Eu gostaria de um suco de laranja bem gelado, mas sem canudo, por favor.",
+    "Diferente de palha em português, em francês la paille é a palavra padrão para canudo de bebida."
+  ],
+  "defi3u7-l1-v-05": [
+    "corredor, seção, prateleira (de loja)",
+    "Você vai encontrar o macarrão no segundo corredor, bem ao lado dos molhos.",
+    "Falso cognato parcial com raio. Em supermercados e lojas, un rayon significa seção, corredor ou prateleira."
+  ],
+  "defi3u7-l1-v-06": [
+    "abastecer-se com, comprar de (fornecedor)",
+    "Este restaurante se abastece apenas com produtores locais.",
+    "Usa a preposição auprès de antes do fornecedor (pessoa ou empresa) e en antes do produto adquirido."
+  ],
+  "defi3u7-l2-v-01": [
+    "seca, estiagem",
+    "A seca prolongada destruiu grande parte das colheitas neste verão.",
+    "Deriva do adjetivo sec (seco). Serve tanto para seca climática quanto para ressecamento da pele."
+  ],
+  "defi3u7-l2-v-02": [
+    "aquecimento global",
+    "As geleiras estão recuando rapidamente por causa do aquecimento global.",
+    "Vem de réchauffer (aquecer). Repare que o francês prefere climatique em vez de global."
+  ],
+  "defi3u7-l2-v-03": [
+    "desequilíbrio, desregulação",
+    "Os médicos atribuem o cansaço dela a um desequilíbrio hormonal.",
+    "Vem do verbo dérégler (desregular). Muito usado na expressão le dérèglement climatique para falar de desequilíbrio climático."
+  ],
+  "defi3u7-l2-v-04": [
+    "transtornar, virar de cabeça para baixo, abalar",
+    "Essa notícia inesperada virou completamente os planos deles de cabeça para baixo.",
+    "Bem mais forte que changer. Pode significar tanto desestabilizar um sistema quanto emocionar ou abalar profundamente alguém."
+  ],
+  "defi3u7-l2-v-05": [
+    "acarretar, provocar, levar a",
+    "O fechamento da fábrica vai acarretar o corte de cem empregos.",
+    "Falso cognato frequente. Embora s'entraîner signifique treinar, entraîner seguido de substantivo significa acarretar ou provocar."
+  ],
+  "defi3u7-l2-v-06": [
+    "sofrer, passar por, ser submetido a",
+    "A região sofreu graves inundações durante o outono.",
+    "Falso cognato clássico com o português subir (que em francês é monter). Em francês, subir significa sofrer ou ser submetido a algo."
+  ],
+  "defi3u7-l3-v-01": [
+    "temer, ter medo de",
+    "Os agricultores temem que a geada destrua os vinhedos.",
+    "Verbo irregular (je crains, nous craignons, particípio craint). Exige subjuntivo depois de craindre que."
+  ],
+  "defi3u7-l3-v-02": [
+    "comunicar, manifestar, compartilhar",
+    "Ela nos comunicou sua decisão de deixar a empresa.",
+    "Expressão formal construída como faire part de quelque chose à quelqu'un. Muito usada em cartas e e-mails formais."
+  ],
+  "defi3u7-l3-v-03": [
+    "alta, aumento",
+    "A alta dos preços do aluguel preocupa muito os estudantes.",
+    "Tem h aspirado, por isso dizemos la hausse e nunca l'hausse. O antônimo é la baisse (queda)."
+  ],
+  "defi3u7-l3-v-04": [
+    "mais cedo ou mais tarde",
+    "Mais cedo ou mais tarde, será preciso encontrar uma solução duradoura para esse problema.",
+    "Tôt (cedo) não tem cognato em português e, nessa expressão fixa, não se usa plus antes de tôt nem de tard."
+  ],
+  "defi3u7-l3-v-05": [
+    "preocupar-se, ficar preocupado",
+    "Não se preocupe com a sua prova, você revisou muito bem.",
+    "Sinônimo muito natural de s'inquiéter. Usa a preposição pour (se faire du souci pour alguém) e na negativa du vira de."
+  ],
+  "defi3u7-l3-v-06": [
+    "assustador",
+    "O barulho da tempestade no meio da montanha era realmente assustador.",
+    "Vem do verbo effrayer (assustar). Use effrayant para o que causa medo e effrayé para quem sente medo."
+  ],
+  "defi3u8-l1-v-01": [
+    "diferença, disparidade, distância",
+    "A disparidade entre os mais ricos e os mais pobres continua aumentando.",
+    "Palavra padrão para diferença mensurável (écart de salaire, écart d'âge). Também aparece em à l'écart (afastado)."
+  ],
+  "defi3u8-l1-v-02": [
+    "desemprego",
+    "Depois que a loja fechou, ele ficou desempregado por seis meses.",
+    "Diz-se être au chômage (estar desempregado) e un chômeur ou une chômeuse para a pessoa desempregada."
+  ],
+  "defi3u8-l1-v-03": [
+    "saco cheio, esgotamento, fartura",
+    "Essa greve expressa o esgotamento dos passageiros diante dos atrasos diários.",
+    "Vem da expressão coloquial en avoir ras le bol (estar de saco cheio). Substantivo invariável muito usado na imprensa."
+  ],
+  "defi3u8-l1-v-04": [
+    "fazer um desabafo indignado, soltar os cachorros",
+    "Irritado com o barulho, o vizinho fez um grande desabafo indignado na reunião.",
+    "Expressão informal, mas super comum na mídia francesa. Atenção ao verbo pousser usado com un coup de gueule."
+  ],
+  "defi3u8-l1-v-05": [
+    "não desistir, não abrir mão",
+    "Mesmo que a negociação seja difícil, não devemos desistir.",
+    "Lâcher significa soltar ou largar. Na negativa com rien, vira uma expressão muito usada para dizer não desistir."
+  ],
+  "defi3u8-l1-v-06": [
+    "desconfiar de, tomar cuidado com",
+    "Desconfie de ofertas boas demais para ser verdade na internet.",
+    "Sempre pede a preposição de, por isso combina com ce dont. O substantivo correspondente é la méfiance (desconfiança)."
+  ],
+  "defi3u8-l2-v-01": [
+    "obrigatório, rigoroso, restritivo",
+    "Este novo contrato impõe horários muito restritivos.",
+    "Grande falso cognato com constrangedor (que em francês é gênant). Contraignant significa restritivo, exigente ou com força obrigatória."
+  ],
+  "defi3u8-l2-v-02": [
+    "conquista, direito adquirido",
+    "As férias remuneradas são uma conquista social fundamental na França.",
+    "Vem de acquérir (adquirir). O s final é mudo e a grafia é igual no singular e no plural (des acquis)."
+  ],
+  "defi3u8-l2-v-03": [
+    "dentro de, no âmbito de",
+    "Há um bom ambiente dentro da nossa equipe de pesquisa.",
+    "Equivalente mais formal de dans, usado com instituições, equipes, empresas ou famílias, nunca para objetos físicos."
+  ],
+  "defi3u8-l2-v-04": [
+    "licença, folga, férias (do trabalho)",
+    "Ela pediu três dias de folga para visitar a família.",
+    "No singular indica licença (congé maladie, congé parental) e no plural designa férias remuneradas (les congés payés)."
+  ],
+  "defi3u8-l2-v-05": [
+    "implementação, criação, colocação em prática",
+    "A implementação do novo sistema de transporte está prevista para setembro.",
+    "Forma nominal de mettre en place (implementar). Muito frequente em notícias, política e ambiente profissional."
+  ],
+  "defi3u8-l3-v-01": [
+    "prejudicar, fazer mal a",
+    "A falta de sono prejudica seriamente a concentração.",
+    "Sempre exige a preposição à (nuire à alguém ou a algo). O particípio passado é nui, invariável."
+  ],
+  "defi3u8-l3-v-02": [
+    "prevalecer sobre, superar, vencer",
+    "No fim, a razão prevaleceu sobre a raiva.",
+    "Expressão fixa que sempre leva o pronome l'. No passé composé, o particípio emporté não varia."
+  ],
+  "defi3u8-l3-v-03": [
+    "perturbação do sossego noturno, barulho à noite",
+    "Os vizinhos chamaram a polícia por perturbação do sossego por volta das duas da manhã.",
+    "Termo jurídico e cotidiano na França para barulho excessivo à noite. Para o dia, usa-se tapage diurne."
+  ],
+  "defi3u8-l3-v-04": [
+    "barulheira, algazarra, estrondo",
+    "As obras na rua estão fazendo uma barulheira terrível desde as oito horas.",
+    "Bem mais intenso que le bruit (barulho). Indica um ruído alto, caótico e insuportável."
+  ],
+  "defi3u8-l3-v-05": [
+    "multa",
+    "Ele levou uma multa de sessenta e oito euros por estacionamento proibido.",
+    "Cuidado com a grafia para não confundir com une amande (amêndoa). A pronúncia é igual, mas une amende significa multa."
+  ],
+  "defi3u8-l3-v-06": [
+    "não aguentar mais",
+    "Depois de dez horas de trabalho sem pausa, eu não aguento mais.",
+    "Sempre leva o pronome en antes de pouvoir. Serve tanto para cansaço físico extremo quanto para falta de paciência."
+  ],
+  "defi3u8-l4-v-01": [
+    "reclamar, resmungar",
+    "Ele reclama o tempo todo quando o metrô atrasa dois minutos.",
+    "Verbo coloquial super comum para reclamar ou resmungar. Quem faz isso sempre é chamado de râleur ou râleuse."
+  ],
+  "defi3u8-l4-v-02": [
+    "engarrafamento, congestionamento",
+    "Ficamos presos em um engarrafamento por mais de uma hora.",
+    "Assim como engarrafamento vem de garrafa, embouteillage vem de bouteille. Na fala informal, também se usa muito les bouchons."
+  ],
+  "defi3u8-l4-v-03": [
+    "mudança de humor, oscilação de humor",
+    "As mudanças de humor dele tornam o trabalho em equipe bem difícil.",
+    "Repare que saute aqui é feminino (diferente de le saut, salto). Quase sempre aparece no plural (des sautes d'humeur)."
+  ],
+  "defi3u8-l4-v-04": [
+    "a longo prazo, com o tempo",
+    "Esse barulho constante acaba ficando bem cansativo com o tempo.",
+    "Locução adverbial fixa, muito usada quando algo repetitivo acaba gerando desgaste ou consequências com o tempo."
+  ],
+  "defi3u8-l4-v-05": [
+    "deixar que pisem em você, ser feito de capacho",
+    "Aprenda a dizer não se não quiser que pisem em você no escritório.",
+    "Expressão informal com se faire + infinitivo + dessus. Também existe a variante se laisser marcher sur les pieds."
+  ],
+  "defi3u8-l4-v-06": [
+    "ficar deprimido, remoer pensamentos sombrios",
+    "Saia para tomar um ar com os amigos em vez de ficar sozinho remoendo pensamentos tristes.",
+    "Literalmente moer pigmento preto, expressão vinda da pintura antiga. No francês atual, é sempre figurada e significa ficar abatido."
+  ],
+  "defi3u9-l1-v-01": [
+    "inofensivo, banal, aparentemente sem importância",
+    "Esse pequeno comentário não é tão inofensivo quanto parece.",
+    "O feminino é anodine. Muito usado na negativa (ce n'est pas anodin) para destacar que algo tem peso real."
+  ],
+  "defi3u9-l1-v-02": [
+    "inadequado, inconveniente, desrespeitoso",
+    "Achei a piada dele completamente inconveniente durante a reunião.",
+    "Falso cognato sutil com deslocado. Quando usado para falas ou atitudes (propos déplacés), significa inadequado ou desrespeitoso."
+  ],
+  "defi3u9-l1-v-03": [
+    "tirar a mesa",
+    "Se você preparar o jantar, eu cuido de tirar a mesa e lavar a louça.",
+    "Antônimo de mettre la table (pôr a mesa). Na forma pronominal, se débarrasser de significa livrar-se de algo."
+  ],
+  "defi3u9-l1-v-04": [
+    "passar roupa",
+    "Eu odeio passar roupa no domingo à noite.",
+    "Vem de repasser (passar roupa a ferro), diferente de repassar em português. Usa-se faire le repassage."
+  ],
+  "defi3u9-l1-v-05": [
+    "canteiro de obras, obra",
+    "O uso de capacete é obrigatório em todo o canteiro de obras.",
+    "Usado tanto no sentido literal de obra na rua ou construção quanto no figurado para um grande projeto ou reforma."
+  ],
+  "defi3u9-l1-v-06": [
+    "fora de cogitação, nem pensar",
+    "Está fora de cogitação eu aceitar essas condições de trabalho.",
+    "Usa-se il est hors de question de + infinitivo ou que + subjuntivo para expressar recusa categórica."
+  ],
+  "defi3u9-l2-v-01": [
+    "um após o outro, em seguida",
+    "A equipe venceu três jogos importantes um atrás do outro.",
+    "Literalmente golpe sobre golpe. Muito usada em textos jornalísticos para eventos que acontecem logo em seguida."
+  ],
+  "defi3u9-l2-v-02": [
+    "seguir o exemplo, ir na mesma direção",
+    "Depois dessa reforma, várias empresas seguiram o exemplo e reduziram a semana de trabalho.",
+    "Pede a preposição à antes de quem serve de modelo (emboîter le pas à quelqu'un ou lui emboîter le pas)."
+  ],
+  "defi3u9-l2-v-03": [
+    "reforma ministerial, reestruturação",
+    "O presidente anunciou uma reforma ministerial antes do fim do mês.",
+    "Vem de remanier (reformular). Aparece quase sempre no noticiário político como remaniement ministériel ou gouvernemental."
+  ],
+  "defi3u9-l2-v-04": [
+    "supervisionar, chefiar, coordenar",
+    "É ela quem coordena o conjunto de projetos culturais da prefeitura.",
+    "Deriva de chapeau (chapéu), com a ideia de estar acima de vários setores coordenando ou supervisionando tudo."
+  ],
+  "defi3u9-l2-v-05": [
+    "resultar em, refletir-se em",
+    "Esta nova lei resultou em uma queda rápida dos acidentes.",
+    "Sempre seguido de par + substantivo (e não en) quando significa resultar ou se manifestar em algo concreto."
+  ],
+  "defi3u9-l2-v-06": [
+    "se virar, dar conta, sair de uma situação difícil",
+    "No começo foi difícil, mas ele está se virando muito bem em francês agora.",
+    "Verbo pronominal essencial com o pronome en fixo. Serve para dar conta de uma tarefa, se virar ou superar uma dificuldade."
+  ],
+  "defi3u9-l3-v-01": [
+    "demonstrar, dar provas de",
+    "Nessa situação tensa, ela demonstrou muita paciência.",
+    "Seguida diretamente de de + substantivo sem artigo (faire preuve de courage, faire preuve de patience)."
+  ],
+  "defi3u9-l3-v-02": [
+    "hospedar, abrigar",
+    "Meus amigos gentilmente me hospedaram durante a minha primeira semana em Lille.",
+    "É transitivo direto (héberger quelqu'un). O substantivo correspondente é un hébergement (hospedagem ou abrigo)."
+  ],
+  "defi3u9-l3-v-03": [
+    "voluntário",
+    "Todo sábado, ela trabalha como voluntária em um banco de alimentos.",
+    "Não confunda com benevolente. Em francês, un ou une bénévole é o termo exato para quem faz trabalho voluntário sem remuneração."
+  ],
+  "defi3u9-l3-v-04": [
+    "relaxar, descontrair",
+    "Gosto de ouvir música calma para relaxar depois do trabalho.",
+    "Antônimo de se tendre (ficar tenso). O substantivo correspondente é la détente (relaxamento)."
+  ],
+  "defi3u9-l3-v-05": [
+    "prestar queixa, fazer denúncia na polícia",
+    "Depois do roubo da bicicleta dele, ele foi à delegacia prestar queixa.",
+    "Expressão jurídica fixa sem artigo antes de plainte. Para indicar contra quem, usa-se porter plainte contre quelqu'un."
   ]
 }

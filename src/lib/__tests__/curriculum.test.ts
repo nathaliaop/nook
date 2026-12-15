@@ -92,13 +92,16 @@ describe("Curriculum seed integrity & clean starting state", () => {
       ).toBeGreaterThanOrEqual(5);
     }
 
-    // Every Défi unit (Défi 1 U1 – Défi 3 U9) has curated FR vocabulary (>= 6 cards/unit) and >= 2 listening cards
+    // Every Défi unit (Défi 1 U1 – Défi 3 U9) has >= 2 listening cards;
+    // Défi 3 (U1–U9) has article-extracted FR vocabulary pinned to exact lesson spreads
     const defiUnits = CURRICULUM_UNITS.filter((u) => u.track === "defi");
     for (const unit of defiUnits) {
-      expect(
-        vocabCounts.get(unit.id) ?? 0,
-        `${unit.id} missing curated Défi vocabulary`
-      ).toBeGreaterThanOrEqual(6);
+      if (unit.id.startsWith("defi-3-")) {
+        expect(
+          vocabCounts.get(unit.id) ?? 0,
+          `${unit.id} missing article-extracted Défi 3 vocabulary`
+        ).toBeGreaterThanOrEqual(15);
+      }
       const listenCount = SEED_STUDY_ITEMS.filter(
         (i) => i.unitId === unit.id && i.exerciseType === "listen"
       ).length;
@@ -111,7 +114,13 @@ describe("Curriculum seed integrity & clean starting state", () => {
     const frVocab = SEED_STUDY_ITEMS.filter(
       (i) => i.language === "FR" && i.exerciseType === "vocab"
     );
-    expect(frVocab.length).toBeGreaterThanOrEqual(340);
+    expect(frVocab.length).toBeGreaterThanOrEqual(180);
+    for (const item of frVocab) {
+      expect(
+        typeof item.defiSubLessonIndex,
+        `${item.id} should be pinned to a specific Défi lesson spread`
+      ).toBe("number");
+    }
   });
 
   it("sources write cards exclusively from Basic Kanji Book (251) and Kana (92) and backs every character with KanjiVG geometry", () => {
