@@ -3,6 +3,7 @@
 import { useNook } from "@/context/NookProvider";
 import {
   formatReadableDateKey,
+  formatStudyDuration,
   getOrderedDayIcons,
   isCalendarDayActive,
   splitBottomAnchoredIcons,
@@ -354,6 +355,7 @@ export function CalendarTooltipCard({
 }) {
   const isPt = locale === "pt";
   const active = isCalendarDayActive(day);
+  const hasStudyTime = Boolean(day && day.totalStudySeconds >= 1);
 
   return (
     <div
@@ -363,8 +365,17 @@ export function CalendarTooltipCard({
         top: `${position.y}px`,
       }}
     >
-      <div className="mb-1.5 font-semibold text-[var(--nook-ink)]">
-        {formatReadableDateKey(dateKey, locale, true)}
+      <div className="mb-1.5 space-y-0.5">
+        <div className="font-semibold text-[var(--nook-ink)]">
+          {formatReadableDateKey(dateKey, locale, true)}
+        </div>
+        {hasStudyTime && day && (
+          <div className="text-[11px] font-medium tabular-nums text-[var(--nook-accent)]">
+            {isPt
+              ? `${formatStudyDuration(day.totalStudySeconds)} estudados`
+              : `${formatStudyDuration(day.totalStudySeconds)} studied`}
+          </div>
+        )}
       </div>
 
       {!active ? (
