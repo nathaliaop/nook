@@ -22,7 +22,21 @@ import { SpecimenSvg, StageBotanicalSvg } from "@/components/garden/BotanicalSvg
 import { GardenCardStats } from "@/components/garden/GardenCardStats";
 import { GardenRhythmCard } from "@/components/garden/GardenRhythmCard";
 import { GardenWeekStrip } from "@/components/garden/GardenWeekStrip";
-import type { UiLocale } from "@/types/nook";
+import { OrchardPotSvg, OrchardSpecimenSvg } from "@/components/garden/OrchardArt";
+import {
+  condenseOrchardHarvests,
+  getEnabledOrchardLanguages,
+  getOrchardCountLabel,
+  getOrchardFact,
+  getOrchardPlant,
+  getOrchardSpeciesByLanguage,
+  getOrchardSpeciesName,
+  getOrchardStageLabel,
+  MAX_ORCHARD_STAGE,
+  ORCHARD_STAGE_EFFORT,
+  type CondensedOrchardSpecimen,
+} from "@/lib/orchard";
+import type { OrchardLanguage, UiLocale } from "@/types/nook";
 
 function localizeBloomReason(reason: string, locale: UiLocale): string {
   if (locale !== "pt") return reason;
@@ -49,11 +63,16 @@ export default function GardenPage() {
     cloudSyncReady,
     langFilter,
     studiedLanguages,
+    isAdmin,
+    harvestOrchardFruit,
     isBirthdayBoostActive,
     nowMs,
   } = useNook();
   const { t, locale } = useMessages();
   const [selectedSpeciesId, setSelectedSpeciesId] = useState<string | null>(null);
+  const [selectedOrchardSpecimen, setSelectedOrchardSpecimen] =
+    useState<CondensedOrchardSpecimen | null>(null);
+  const [harvestPickerLang, setHarvestPickerLang] = useState<OrchardLanguage | null>(null);
   const pushedSpecimenRef = useRef(false);
 
   const activePlants = getActiveGardenPlants(state.gardenActive, studiedLanguages);
@@ -63,6 +82,19 @@ export default function GardenPage() {
       : activePlants.filter((p) => p.language === langFilter);
   const stageLabels = getLocalizedStageLabels(locale);
   const specimens = condenseGardenBlooms(state.gardenBlooms, langFilter);
+
+  const orchardLanguages =
+    langFilter === "ALL"
+      ? getEnabledOrchardLanguages({
+          koreaderSync: state.settings.koreaderSync,
+          orchard: state.settings.orchard,
+          isAdmin,
+        })
+      : [];
+  const orchardSpecimens =
+    langFilter === "ALL"
+      ? condenseOrchardHarvests(state.settings.orchard?.harvests ?? [])
+      : [];
 
   useEffect(() => {
     const syncSpecimen = () => {
@@ -286,8 +318,90 @@ export default function GardenPage() {
         )}
       </section>
 
+      {/* Compact Orchard for PT & EN reading vocabulary */}
+      {orchardLanguages.length > 0 && (
+        <section className="space-y-3">
+          <h2 className="text-sm font-semibold text-[var(--nook-ink)]">
+            {locale === "pt" ? "Pomar" : "Orchard"}
+          </h2>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {orchardLanguages.map((lang) => {
+              const plant = getOrchardPlant(state.settings.orchard, lang);
+              const name = getOrchardSpeciesName(plant.speciesId, locale, 1);
+              const stageLabel = getOrchardStageLabel(plant.stage, locale);
+              const fact = getOrchardFact(plant.speciesId, plant.stage, locale);
+              const isReadyToHarvest = plant.stage >= MAX_ORCHARD_STAGE;
+              const progressPct = isReadyToHarvest
+                ? 100
+                : Math.round((plant.effortInStage / ORCHARD_STAGE_EFFORT) * 100);
+
+              return (
+                <div
+                  key={lang}
+                  className="flex flex-col justify-between gap-3 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-4"
+                >
+                  <div className="flex items-center gap-3.5">
+                    <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)]">
+                      <OrchardPotSvg
+                        speciesId={plant.speciesId}
+                        stage={plant.stage}
+                        className="h-12 w-12"
+                      />
+                    </div>
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="flex items-center gap-1.5">
+                        <span className="truncate text-sm font-semibold text-[var(--nook-ink)]">
+                          {name}
+                        </span>
+                        <span className="shrink-0 rounded border border-[var(--nook-border)] bg-[var(--nook-bg)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--nook-ink-muted)]">
+                          {lang}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between gap-2 text-xs text-[var(--nook-ink-muted)]">
+                        <span>{stageLabel}</span>
+                        <span className="font-mono text-[11px] tabular-nums text-[var(--nook-ink-subtle)]">
+                          {isReadyToHarvest
+                            ? locale === "pt"
+                              ? "Pronto"
+                              : "Ready"
+                            : `${plant.effortInStage} / ${ORCHARD_STAGE_EFFORT}`}
+                        </span>
+                      </div>
+                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--nook-surface-2)]">
+                        <div
+                          className="h-full rounded-full bg-[var(--nook-accent)] transition-all duration-300"
+                          style={{ width: `${progressPct}%` }}
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  {isReadyToHarvest && (
+                    <button
+                      type="button"
+                      onClick={() => setHarvestPickerLang(lang)}
+                      className="w-full rounded-xl bg-[var(--nook-accent)] px-3.5 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] transition-opacity hover:opacity-90"
+                    >
+                      {locale === "pt" ? "Colher e plantar próxima" : "Harvest and plant next"}
+                    </button>
+                  )}
+
+                  <p className="border-t border-[var(--nook-border)] pt-2.5 text-xs leading-relaxed text-[var(--nook-ink-muted)]">
+                    <span className="font-semibold text-[var(--nook-ink)]">
+                      {t.garden.didYouKnow}
+                    </span>{" "}
+                    {fact}
+                  </p>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
       {/* 4-Tier Condensing Botanical Collection */}
-      {specimens.length > 0 && (
+      {(specimens.length > 0 || orchardSpecimens.length > 0) && (
         <section className="space-y-3">
           <h2 className="text-sm font-semibold text-[var(--nook-ink)]">
             {t.garden.greenhouseTitle}
@@ -341,6 +455,71 @@ export default function GardenPage() {
                   >
                     <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)]">
                       <SpecimenSvg
+                        speciesId={spec.speciesId}
+                        tier={spec.tier}
+                        className="h-14 w-14"
+                      />
+                    </div>
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="truncate text-sm font-semibold text-[var(--nook-ink)]">
+                          {displayName}
+                        </div>
+                        <span className="shrink-0 rounded-full border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2 py-0.5 font-mono text-[11px] font-medium text-[var(--nook-ink-muted)]">
+                          ×{spec.count}
+                        </span>
+                      </div>
+                      <div className="text-xs text-[var(--nook-ink-muted)]">
+                        {countText}
+                      </div>
+                    </div>
+                  </button>
+                </div>
+              );
+            })}
+
+            {orchardSpecimens.map((spec) => {
+              const displayName = getOrchardSpeciesName(spec.speciesId, locale, spec.tier);
+              const countText = getOrchardCountLabel(spec.speciesId, spec.count, locale);
+              const latest = spec.history[0];
+              const latestDateText = latest
+                ? latest.plantedAt
+                  ? formatGrowWindow(latest.plantedAt, latest.harvestedAt, locale)
+                  : new Date(latest.harvestedAt).toLocaleDateString(
+                      locale === "pt" ? "pt-BR" : undefined,
+                      {
+                        month: "short",
+                        day: "numeric",
+                        year: "numeric",
+                      }
+                    )
+                : null;
+              const hoverTooltip = latestDateText
+                ? spec.count > 1
+                  ? locale === "pt"
+                    ? `Mais recente: ${latestDateText}, toque para ver todas as ${spec.count}`
+                    : `Latest: ${latestDateText}, tap for all ${spec.count}`
+                  : latestDateText
+                : undefined;
+
+              return (
+                <div key={`orchard-${spec.speciesId}`} className="group relative">
+                  {hoverTooltip && (
+                    <div
+                      role="tooltip"
+                      className="pointer-events-none absolute -top-9 left-1/2 z-20 hidden -translate-x-1/2 whitespace-nowrap rounded-lg border border-[var(--nook-border-strong)] bg-[var(--nook-surface)] px-2.5 py-1 text-xs font-medium text-[var(--nook-ink)] opacity-0 shadow-md transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 sm:block"
+                    >
+                      {hoverTooltip}
+                    </div>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setSelectedOrchardSpecimen(spec)}
+                    title={hoverTooltip}
+                    className="flex w-full items-center gap-4 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-4 text-left transition-colors hover:border-[var(--nook-accent-border)] hover:bg-[var(--nook-surface-2)]/40"
+                  >
+                    <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)]">
+                      <OrchardSpecimenSvg
                         speciesId={spec.speciesId}
                         tier={spec.tier}
                         className="h-14 w-14"
@@ -429,6 +608,153 @@ export default function GardenPage() {
                     {ev.plantedAt
                       ? formatGrowWindow(ev.plantedAt, ev.bloomedAt, locale)
                       : new Date(ev.bloomedAt).toLocaleDateString(
+                          locale === "pt" ? "pt-BR" : undefined,
+                          {
+                            month: "short",
+                            day: "numeric",
+                            year: "numeric",
+                          }
+                        )}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Orchard Harvest & Pick Next Fruit Modal */}
+      {harvestPickerLang && (() => {
+        const currentPlant = getOrchardPlant(state.settings.orchard, harvestPickerLang);
+        const currentName = getOrchardSpeciesName(currentPlant.speciesId, locale, 1);
+        const choices = getOrchardSpeciesByLanguage(harvestPickerLang);
+        return (
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
+            onClick={() => setHarvestPickerLang(null)}
+          >
+            <div
+              className="w-full max-w-md space-y-4 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-6 shadow-xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="space-y-1">
+                  <h4 className="text-sm font-semibold text-[var(--nook-ink)]">
+                    {locale === "pt"
+                      ? `Colher ${currentName}`
+                      : `Harvest ${currentName}`}
+                  </h4>
+                  <p className="text-xs text-[var(--nook-ink-muted)]">
+                    {locale === "pt"
+                      ? "Escolha qual fruta plantar em seguida no seu Pomar."
+                      : "Pick which fruit to plant next in your Orchard."}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setHarvestPickerLang(null)}
+                  aria-label={t.common.close}
+                  className="rounded-lg border border-[var(--nook-border)] px-2.5 py-1 text-xs text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
+                >
+                  {t.common.close}
+                </button>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5">
+                {choices.map((species) => {
+                  const label = getOrchardSpeciesName(species.id, locale, 1);
+                  return (
+                    <button
+                      key={species.id}
+                      type="button"
+                      onClick={() => {
+                        harvestOrchardFruit(harvestPickerLang, species.id);
+                        setHarvestPickerLang(null);
+                      }}
+                      className="flex flex-col items-center gap-2 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-3.5 text-center transition-colors hover:border-[var(--nook-accent-border)] hover:bg-[var(--nook-accent-soft)]/40"
+                    >
+                      <OrchardPotSvg
+                        speciesId={species.id}
+                        stage={4}
+                        className="h-12 w-12"
+                      />
+                      <span className="text-xs font-medium text-[var(--nook-ink)]">
+                        {label}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* Orchard Specimen History Modal */}
+      {selectedOrchardSpecimen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
+          onClick={() => setSelectedOrchardSpecimen(null)}
+        >
+          <div
+            className="w-full max-w-md space-y-4 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-6 shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)]">
+                  <OrchardSpecimenSvg
+                    speciesId={selectedOrchardSpecimen.speciesId}
+                    tier={selectedOrchardSpecimen.tier}
+                    className="h-10 w-10"
+                  />
+                </div>
+                <div>
+                  <h4 className="text-sm font-semibold text-[var(--nook-ink)]">
+                    {getOrchardSpeciesName(
+                      selectedOrchardSpecimen.speciesId,
+                      locale,
+                      selectedOrchardSpecimen.tier
+                    )}
+                  </h4>
+                  <p className="text-xs text-[var(--nook-ink-muted)]">
+                    {locale === "pt"
+                      ? `Nível ${selectedOrchardSpecimen.tier} de 4`
+                      : `Tier ${selectedOrchardSpecimen.tier} of 4`}
+                    ,{" "}
+                    {getOrchardCountLabel(
+                      selectedOrchardSpecimen.speciesId,
+                      selectedOrchardSpecimen.count,
+                      locale
+                    )}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedOrchardSpecimen(null)}
+                aria-label={t.common.close}
+                className="rounded-lg border border-[var(--nook-border)] px-2.5 py-1 text-xs text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
+              >
+                {t.common.close}
+              </button>
+            </div>
+
+            <div className="max-h-64 divide-y divide-[var(--nook-border)] overflow-y-auto rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)]">
+              {selectedOrchardSpecimen.history.map((ev) => (
+                <div
+                  key={ev.id}
+                  className="flex items-center justify-between gap-3 px-4 py-3 text-xs"
+                >
+                  <span className="font-medium text-[var(--nook-ink)]">
+                    {locale === "pt"
+                      ? `Colhido (${ev.language})`
+                      : `Harvested (${ev.language})`}
+                  </span>
+                  <span className="shrink-0 text-[var(--nook-ink-subtle)]">
+                    {ev.plantedAt
+                      ? formatGrowWindow(ev.plantedAt, ev.harvestedAt, locale)
+                      : new Date(ev.harvestedAt).toLocaleDateString(
                           locale === "pt" ? "pt-BR" : undefined,
                           {
                             month: "short",

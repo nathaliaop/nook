@@ -28,6 +28,7 @@ import {
   sanitizeKoreaderSyncSettings,
   sanitizeStudyLanguages,
 } from "@/lib/language-settings";
+import { mergeOrchardStates, sanitizeOrchardState } from "@/lib/orchard";
 import { mergeDeskDrafts } from "@/lib/desk-drafts";
 import {
   decodeSavedForLaterFromDb,
@@ -808,6 +809,17 @@ export async function loadOrBootstrapCloudState(
           "koreader_sync_settings" in settingsRes.data
             ? sanitizeKoreaderSyncSettings(settingsRes.data.koreader_sync_settings)
             : (localState.settings.koreaderSync ?? DEFAULT_KOREADER_SYNC_SETTINGS),
+        orchard: (() => {
+          const rawKs = settingsRes.data.koreader_sync_settings;
+          const remoteOrchard =
+            rawKs && typeof rawKs === "object" && !Array.isArray(rawKs) && "_orchard" in rawKs
+              ? sanitizeOrchardState((rawKs as { _orchard?: unknown })._orchard)
+              : undefined;
+          const merged = mergeOrchardStates(localState.settings.orchard, remoteOrchard);
+          return Object.keys(merged.active).length > 0 || merged.harvests.length > 0
+            ? merged
+            : undefined;
+        })(),
         autoGuidedKanji: Boolean(settingsRes.data.auto_guided_kanji),
         autoPlayAudio:
           "auto_play_audio" in settingsRes.data
@@ -1319,7 +1331,17 @@ export async function upsertUserSettings(
     theme: settings.theme,
     study_languages: sanitizeStudyLanguages(settings.studyLanguages),
     show_all_lang: settings.showAllLang,
-    koreader_sync_settings: sanitizeKoreaderSyncSettings(settings.koreaderSync),
+    koreader_sync_settings: (() => {
+      const base = sanitizeKoreaderSyncSettings(settings.koreaderSync);
+      const orchard = settings.orchard ? sanitizeOrchardState(settings.orchard) : null;
+      if (
+        orchard &&
+        (Object.keys(orchard.active).length > 0 || orchard.harvests.length > 0)
+      ) {
+        return { ...base, _orchard: orchard };
+      }
+      return base;
+    })(),
     auto_guided_kanji: settings.autoGuidedKanji,
     auto_play_audio: Boolean(settings.autoPlayAudio),
     trip_mode_started_at: settings.tripModeStartedAt,
@@ -2522,6 +2544,16 @@ export async function fetchCloudBackupPayload(
       settingsRes.data && "koreader_sync_settings" in settingsRes.data
         ? sanitizeKoreaderSyncSettings(settingsRes.data.koreader_sync_settings)
         : DEFAULT_KOREADER_SYNC_SETTINGS,
+    ...(() => {
+      const rawKs = settingsRes.data?.koreader_sync_settings;
+      if (rawKs && typeof rawKs === "object" && !Array.isArray(rawKs) && "_orchard" in rawKs) {
+        const orchard = sanitizeOrchardState((rawKs as { _orchard?: unknown })._orchard);
+        if (Object.keys(orchard.active).length > 0 || orchard.harvests.length > 0) {
+          return { orchard };
+        }
+      }
+      return {};
+    })(),
     autoGuidedKanji: Boolean(settingsRes.data?.auto_guided_kanji),
     autoPlayAudio: Boolean(settingsRes.data?.auto_play_audio),
     tripModeStartedAt: (settingsRes.data?.trip_mode_started_at as string | null) ?? null,

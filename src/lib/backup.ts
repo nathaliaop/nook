@@ -10,6 +10,7 @@ import {
   sanitizeKoreaderSyncSettings,
   sanitizeStudyLanguages,
 } from "@/lib/language-settings";
+import { sanitizeOrchardState } from "@/lib/orchard";
 import { sanitizeDeskDrafts } from "@/lib/desk-drafts";
 import {
   sanitizeDeletedItemIds,
@@ -379,6 +380,9 @@ export function parseBackupPayload(
         : fallbackDefaults.settings.showAllLang,
     ...(rawSettings.koreaderSync !== undefined
       ? { koreaderSync: sanitizeKoreaderSyncSettings(rawSettings.koreaderSync) }
+      : {}),
+    ...(rawSettings.orchard !== undefined
+      ? { orchard: sanitizeOrchardState(rawSettings.orchard) }
       : {}),
     autoGuidedKanji:
       typeof rawSettings.autoGuidedKanji === "boolean"

@@ -137,6 +137,11 @@ import {
   localizeUnit,
 } from "@/i18n/localize";
 import {
+  applyOrchardRightAnswer,
+  harvestAndPlantOrchardFruit,
+  resolveOrchardLanguageFromTag,
+} from "@/lib/orchard";
+import {
   DEFAULT_KOREADER_SYNC_SETTINGS,
   DEFAULT_STUDY_LANGUAGES,
   sanitizeKoreaderSyncSettings,
@@ -168,6 +173,8 @@ import type {
   Language,
   LanguageFilter,
   NookStoreState,
+  OrchardLanguage,
+  OrchardSpeciesId,
   ReviewState,
   StudyLanguageMode,
   UnitStatus,
@@ -397,6 +404,7 @@ interface NookContextValue {
   setStudyLanguages: (mode: StudyLanguageMode) => void;
   setShowAllLang: (v: boolean) => void;
   setKoreaderSync: (next: KoreaderSyncSettings) => void;
+  harvestOrchardFruit: (language: OrchardLanguage, nextSpeciesId: OrchardSpeciesId) => void;
   setAutoGuidedKanji: (v: boolean) => void;
   setAutoPlayAudio: (v: boolean) => void;
   saveAskLogs: (logs: AskLogEntry[]) => void;
@@ -2088,6 +2096,21 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       }
     }
 
+    const matchedKoreaderCard =
+      isRight && isKoreader
+        ? koreaderCards.find((card) => card.external_id === item.id)
+        : undefined;
+    const orchardLang = resolveOrchardLanguageFromTag(matchedKoreaderCard?.language);
+    let orchardChanged = false;
+    if (orchardLang) {
+      const orchardRes = applyOrchardRightAnswer(nextSettings.orchard, orchardLang, now);
+      nextSettings = {
+        ...nextSettings,
+        orchard: orchardRes.orchard,
+      };
+      orchardChanged = true;
+    }
+
     const effortMatchesToday = effortRes.dailyEffort.studyDate === today;
     const settingsWithCalendar: UserSettings = {
       ...nextSettings,
@@ -2150,6 +2173,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       "study_calendar",
       ...(defiSprintChanged ? ["defi_unlocked_lessons", "defi_vocab_prep_lessons"] : []),
       ...(savedForLaterFields.length > 0 ? ["saved_for_later"] : []),
+      ...(orchardChanged ? ["koreader_sync_settings"] : []),
     ];
     const mutations: OfflineMutation[] = [
       ...(!isKoreader
@@ -3672,6 +3696,37 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     ]);
   };
 
+  const harvestOrchardFruit = (
+    language: OrchardLanguage,
+    nextSpeciesId: OrchardSpeciesId
+  ) => {
+    const now = new Date();
+    const prev = stateRef.current;
+    const { orchard: nextOrchard } = harvestAndPlantOrchardFruit(
+      prev.settings.orchard,
+      language,
+      nextSpeciesId,
+      now
+    );
+    const nextSettings: UserSettings = {
+      ...prev.settings,
+      orchard: nextOrchard,
+    };
+    const nextState: NookStoreState = { ...prev, settings: nextSettings };
+    stateRef.current = nextState;
+    setState(nextState);
+
+    persistCloudMutations([
+      {
+        id: createUuid(),
+        createdAt: now.toISOString(),
+        kind: "upsert_settings",
+        settings: nextSettings,
+        columns: ["koreader_sync_settings"],
+      },
+    ]);
+  };
+
   const setAutoGuidedKanji = (v: boolean) => {
     const prev = stateRef.current;
     const nextSettings = { ...prev.settings, autoGuidedKanji: v };
@@ -4916,6 +4971,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         setStudyLanguages,
         setShowAllLang,
         setKoreaderSync,
+        harvestOrchardFruit,
         setAutoGuidedKanji,
         setAutoPlayAudio,
         saveAskLogs,

@@ -292,6 +292,45 @@ export interface GardenBloomEvent {
   plantedAt?: string;
 }
 
+export type OrchardLanguage = "PT" | "EN";
+
+export type OrchardSpeciesId =
+  // Portuguese Orchard (PT: 4 species)
+  | "jabuticaba"
+  | "maracuja"
+  | "caju"
+  | "pitanga"
+  // English Orchard (EN: 4 species)
+  | "blackberry"
+  | "apple"
+  | "pear"
+  | "strawberry";
+
+export type OrchardStage = 0 | 1 | 2 | 3 | 4;
+
+export interface OrchardPlantState {
+  speciesId: OrchardSpeciesId;
+  language: OrchardLanguage;
+  stage: OrchardStage; // 0=Seed, 1=Sprout, 2=Flowering, 3=Ripening, 4=Harvest
+  /** Right answers accumulated toward the next stage (0..ORCHARD_STAGE_EFFORT-1). */
+  effortInStage: number;
+  /** ISO timestamp when this fruit was planted. */
+  plantedAt?: string;
+}
+
+export interface OrchardHarvestEvent {
+  id: string;
+  speciesId: OrchardSpeciesId;
+  language: OrchardLanguage;
+  harvestedAt: string; // ISO date
+  plantedAt?: string;
+}
+
+export interface OrchardState {
+  active: Partial<Record<OrchardLanguage, OrchardPlantState>>;
+  harvests: OrchardHarvestEvent[];
+}
+
 export type EssayCorrectionCategory =
   | "accent"
   | "spelling"
@@ -411,6 +450,8 @@ export interface UserSettings {
   showAllLang: boolean;
   /** Admin-only Kindle / KOReader vocabulary inclusion settings. */
   koreaderSync?: KoreaderSyncSettings;
+  /** Orchard fruit progress and harvests for PT & EN reading vocabulary. */
+  orchard?: OrchardState;
   autoGuidedKanji: boolean;
   /** When false (default), Study stays quiet until you tap Listen once in a session. */
   autoPlayAudio?: boolean;
