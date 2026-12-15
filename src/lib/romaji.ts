@@ -7,6 +7,7 @@ import { toKana, toRomaji } from "wanakana";
  * - Keeps cursor position intact when editing in the middle of a sentence or paragraph.
  */
 const WANAKANA_CHUNK_SIZE = 512;
+const SMALL_KANA_RE = /[ゃゅょぁぃぅぇぉャュョァィゥェォ]/;
 const SMALL_KANA_OR_CHOON_RE = /[ゃゅょぁぃぅぇぉャュョァィゥェォー・ヵヶ]/;
 const KANA_CARRY_BEFORE_RE = /[っッんンー]/;
 const KATAKANA_LETTER_RE = /[\u30A1-\u30FA]/;
@@ -121,13 +122,24 @@ function safeToRomaji(text: string): string {
         (SMALL_KANA_OR_CHOON_RE.test(text[cut]) || KANA_CARRY_BEFORE_RE.test(text[cut - 1]))
       ) {
         end = start + WANAKANA_CHUNK_SIZE;
+        if (
+          SMALL_KANA_RE.test(text[end]) &&
+          end - 1 > start &&
+          !SMALL_KANA_RE.test(text[end - 1])
+        ) {
+          end -= 1;
+        }
       } else {
         end = cut;
       }
     }
     const chunk = text.slice(start, end);
     const prefix =
-      lastKatakana && KATAKANA_CARRY_RE.test(chunk[0]) ? lastKatakana : trailingCarry;
+      lastKatakana && KATAKANA_CARRY_RE.test(chunk[0])
+        ? !trailingCarry && (lastKatakana === "ッ" || lastKatakana === "ン")
+          ? `${lastKatakana}・`
+          : lastKatakana
+        : trailingCarry;
     if (prefix) {
       const prefixRomaji = toRomaji(prefix);
       out += toRomaji(prefix + chunk).slice(prefixRomaji.length);
