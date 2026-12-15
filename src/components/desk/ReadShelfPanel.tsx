@@ -30,15 +30,73 @@ import { buildPastedReadingItem } from "@/lib/custom-readings";
 import { inferWatchVideoLanguage } from "@/lib/custom-videos";
 import { summarizeUnlockedCurriculum } from "@/lib/furigana";
 import { isNewStudyItem } from "@/lib/fsrs";
-import { isReaderVocabStudyItem } from "@/lib/koreader-study";
+import {
+  isReaderVocabStudyItem,
+  koreaderCardMatchesCoreLanguage,
+} from "@/lib/koreader-study";
+import {
+  canonicalizeBcp47Tag,
+  sanitizeKoreaderSyncSettings,
+} from "@/lib/language-settings";
 import {
   getReadingSourceBadgeClass,
   getReadingSourceKind,
   getReadingSourceLabel,
 } from "@/lib/reading-source";
-import type { Language, VocabPayload } from "@/types/nook";
+import type { Language, StudyItem, VocabPayload } from "@/types/nook";
 import { GradedReaderView } from "./GradedReaderView";
 import { TadokuBookView } from "./TadokuBookView";
+
+type WordSource = "stories" | "external" | "notes";
+
+interface UnifiedWordRow {
+  id: string;
+  source: WordSource;
+  languageTag: string;
+  front: string;
+  reading?: string;
+  meaning: string;
+  subtitle: string;
+  reviewed: boolean;
+  canEdit: boolean;
+}
+
+function isClassNotesStudyItem(item: StudyItem): boolean {
+  if (isReaderVocabStudyItem(item)) return false;
+  const ref = item.sourceRef?.trim() ?? "";
+  return ref.startsWith("Google Docs") || /\bNotes\b/i.test(ref);
+}
+
+function extractItemFrontAndMeaning(item: StudyItem): {
+  front: string;
+  reading?: string;
+  meaning: string;
+  canEdit: boolean;
+} {
+  if (item.exerciseType === "vocab" || item.exerciseType === "kanji_read") {
+    const p = item.payload as VocabPayload;
+    return {
+      front: p.word,
+      reading: p.reading,
+      meaning: p.meaning,
+      canEdit: true,
+    };
+  }
+  const p = item.payload as unknown as Record<string, unknown>;
+  const front =
+    (typeof p.sentence === "string" && p.sentence) ||
+    (typeof p.prompt === "string" && p.prompt) ||
+    (typeof p.sourceSentence === "string" && p.sourceSentence) ||
+    (typeof p.word === "string" && p.word) ||
+    item.id;
+  const meaning =
+    (typeof p.translation === "string" && p.translation) ||
+    (typeof p.meaning === "string" && p.meaning) ||
+    (typeof p.explanation === "string" && p.explanation) ||
+    (typeof p.answer === "string" && p.answer) ||
+    "";
+  return { front, meaning, canEdit: false };
+}
 
 const STORY_GENRES = [
   { id: "cozy mystery", en: "Cozy mystery", pt: "Mistério leve" },
@@ -59,7 +117,10 @@ export function ReadShelfPanel() {
     addCustomReading,
     deleteCustomReading,
     editItem,
+    deleteItem,
     removeCustomVocabItem,
+    koreaderCards,
+    isAdmin,
     aiAllowed,
     aiStatusLoaded,
     cloudUser,
@@ -69,6 +130,8 @@ export function ReadShelfPanel() {
   const isPt = locale === "pt";
 
   const [shelfTab, setShelfTab] = useState<"unread" | "read" | "words">("unread");
+  const [wordSourceFilter, setWordSourceFilter] = useState<"all" | WordSource>("all");
+  const [wordSearch, setWordSearch] = useState("");
   const [editingWordId, setEditingWordId] = useState<string | null>(null);
   const [editFront, setEditFront] = useState("");
   const [editMeaning, setEditMeaning] = useState("");
@@ -87,15 +150,135 @@ export function ReadShelfPanel() {
     areGradedReadingPtOverlaysLoaded()
   );
 
-  const savedWords = useMemo(
-    () =>
-      allItems.filter(
-        (item) =>
-          isReaderVocabStudyItem(item) &&
-          (langFilter === "ALL" || item.language === langFilter)
-      ),
-    [allItems, langFilter]
+  const koreaderSync = useMemo(
+    () => sanitizeKoreaderSyncSettings(state.settings.koreaderSync),
+    [state.settings.koreaderSync]
   );
+
+  const savedWords = useMemo<UnifiedWordRow[]>(() => {
+    const rows: UnifiedWordRow[] = [];
+
+    // 1. Story-mined words (Desk -> Read)
+    for (const item of allItems) {
+      if (!isReaderVocabStudyItem(item)) continue;
+      if (langFilter !== "ALL" && item.language !== langFilter) continue;
+      const payload = item.payload as VocabPayload;
+      const rev = state.reviewStates[item.id];
+      const overrides = rev?.customOverrides;
+      const subtitle =
+        item.sourceRef && item.sourceRef !== "Reader"
+          ? item.sourceRef
+          : payload.askHint?.replace(/^Saved from reading:\s*/i, "").trim() || "";
+      rows.push({
+        id: item.id,
+        source: "stories",
+        languageTag: item.language,
+        front: overrides?.front?.trim() || payload.word,
+        reading: payload.reading,
+        meaning: overrides?.meaning?.trim() || payload.meaning,
+        subtitle,
+        reviewed: !isNewStudyItem(rev),
+        canEdit: true,
+      });
+    }
+
+    // 2. External (KOReader / Kindle) cards (admin-only when enabled)
+    if (isAdmin && koreaderSync.enabled) {
+      const enabledLangs = new Set(koreaderSync.languages);
+      for (const card of koreaderCards) {
+        const canonical = canonicalizeBcp47Tag(card.language) ?? card.language;
+        if (enabledLangs.size > 0 && !enabledLangs.has(canonical)) continue;
+        const coreLang = koreaderCardMatchesCoreLanguage(canonical);
+        if (langFilter === "JP" && coreLang !== "JP") continue;
+        if (langFilter === "FR" && coreLang !== "FR") continue;
+        const rev = state.reviewStates[card.external_id];
+        const overrides = rev?.customOverrides;
+        const defs = Array.isArray(card.definitions) ? card.definitions : [];
+        const meaningBase =
+          card.definition?.trim() || defs[0]?.text?.trim() || "";
+        rows.push({
+          id: card.external_id,
+          source: "external",
+          languageTag: coreLang ?? canonical.toUpperCase(),
+          front: overrides?.front?.trim() || card.word,
+          reading: card.phonetic?.trim() || undefined,
+          meaning: overrides?.meaning?.trim() || meaningBase,
+          subtitle: card.book?.trim() || "Kindle",
+          reviewed: !isNewStudyItem(rev),
+          canEdit: true,
+        });
+      }
+    }
+
+    // 3. Google Docs class notes cards (admin/synced notes)
+    for (const item of allItems) {
+      if (!isClassNotesStudyItem(item)) continue;
+      if (langFilter !== "ALL" && item.language !== langFilter) continue;
+      const rev = state.reviewStates[item.id];
+      const overrides = rev?.customOverrides;
+      const extracted = extractItemFrontAndMeaning(item);
+      rows.push({
+        id: item.id,
+        source: "notes",
+        languageTag: item.language,
+        front: overrides?.front?.trim() || extracted.front,
+        reading: extracted.reading,
+        meaning: overrides?.meaning?.trim() || extracted.meaning,
+        subtitle: item.sourceRef?.trim() || (isPt ? "Notas" : "Class notes"),
+        reviewed: !isNewStudyItem(rev),
+        canEdit: extracted.canEdit,
+      });
+    }
+
+    return rows;
+  }, [
+    allItems,
+    isAdmin,
+    isPt,
+    koreaderCards,
+    koreaderSync.enabled,
+    koreaderSync.languages,
+    langFilter,
+    state.reviewStates,
+  ]);
+
+  const wordSourceCounts = useMemo(() => {
+    let stories = 0;
+    let external = 0;
+    let notes = 0;
+    for (const row of savedWords) {
+      if (row.source === "stories") stories += 1;
+      else if (row.source === "external") external += 1;
+      else notes += 1;
+    }
+    return { stories, external, notes };
+  }, [savedWords]);
+
+  const activeWordSourceCount =
+    (wordSourceCounts.stories > 0 ? 1 : 0) +
+    (wordSourceCounts.external > 0 ? 1 : 0) +
+    (wordSourceCounts.notes > 0 ? 1 : 0);
+
+  const effectiveWordSourceFilter: "all" | WordSource =
+    wordSourceFilter !== "all" && wordSourceCounts[wordSourceFilter] === 0
+      ? "all"
+      : wordSourceFilter;
+
+  const filteredSavedWords = useMemo(() => {
+    const q = wordSearch.trim().toLowerCase();
+    return savedWords.filter((row) => {
+      if (effectiveWordSourceFilter !== "all" && row.source !== effectiveWordSourceFilter) {
+        return false;
+      }
+      if (!q) return true;
+      return (
+        row.front.toLowerCase().includes(q) ||
+        (row.reading?.toLowerCase().includes(q) ?? false) ||
+        row.meaning.toLowerCase().includes(q) ||
+        row.subtitle.toLowerCase().includes(q)
+      );
+    });
+  }, [effectiveWordSourceFilter, savedWords, wordSearch]);
 
   // Sync open story (?story=<id>) and shelf tab (?view=read|words) with URL so refresh and back work cleanly
   useEffect(() => {
@@ -1347,132 +1530,230 @@ export function ReadShelfPanel() {
         savedWords.length === 0 ? (
           <div className="rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-8 text-center text-xs text-[var(--nook-ink-muted)]">
             {isPt
-              ? "Nenhuma palavra salva ainda. Toque em qualquer palavra durante uma leitura e escolha + Adicionar ao Estudo."
-              : "No saved story words yet. Tap any word while reading and choose + Add to Study."}
+              ? "Nenhuma palavra salva ainda. Palavras salvas de histórias, leitura externa ou notas de aula aparecerão aqui."
+              : "No saved words yet. Words saved from stories, external reading, or class notes will appear here."}
           </div>
         ) : (
-          <div className="divide-y divide-[var(--nook-border)] rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)]">
-            {savedWords.map((item) => {
-              const payload = item.payload as VocabPayload;
-              const rev = state.reviewStates[item.id];
-              const overrides = rev?.customOverrides;
-              const displayWord = overrides?.front?.trim() || payload.word;
-              const displayMeaning = overrides?.meaning?.trim() || payload.meaning;
-              const reviewed = !isNewStudyItem(rev);
-              const storyTitle =
-                item.sourceRef && item.sourceRef !== "Reader"
-                  ? item.sourceRef
-                  : payload.askHint?.replace(/^Saved from reading:\s*/i, "").trim() || "";
-              const isEditing = editingWordId === item.id;
-
-              return (
-                <div key={item.id} className="px-4 py-3">
-                  {isEditing ? (
-                    <div className="space-y-2.5">
-                      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                        <input
-                          type="text"
-                          value={editFront}
-                          onChange={(e) => setEditFront(e.target.value)}
-                          placeholder={isPt ? "Palavra" : "Word"}
-                          className="rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2.5 py-1.5 text-xs text-[var(--nook-ink)] focus:border-[var(--nook-accent-border)] focus:outline-none"
-                        />
-                        <input
-                          type="text"
-                          value={editMeaning}
-                          onChange={(e) => setEditMeaning(e.target.value)}
-                          placeholder={isPt ? "Significado" : "Meaning"}
-                          className="rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2.5 py-1.5 text-xs text-[var(--nook-ink)] focus:border-[var(--nook-accent-border)] focus:outline-none"
-                        />
-                      </div>
-                      <div className="flex items-center justify-end gap-1.5 text-xs">
-                        <button
-                          type="button"
-                          onClick={() => setEditingWordId(null)}
-                          className="rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2.5 py-1 text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
-                        >
-                          {isPt ? "Cancelar" : "Cancel"}
-                        </button>
-                        <button
-                          type="button"
-                          disabled={!editFront.trim() || !editMeaning.trim()}
-                          onClick={() => {
-                            editItem(item.id, editFront.trim(), editMeaning.trim());
-                            setEditingWordId(null);
-                          }}
-                          className="rounded-lg bg-[var(--nook-accent)] px-3 py-1 font-semibold text-[var(--nook-accent-ink)] disabled:opacity-40"
-                        >
-                          {isPt ? "Salvar" : "Save"}
-                        </button>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0 space-y-0.5">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="text-sm font-semibold text-[var(--nook-ink)]">
-                            {displayWord}
-                          </span>
-                          {payload.reading && payload.reading !== displayWord && (
-                            <span className="text-xs text-[var(--nook-accent)]">
-                              {payload.reading}
-                            </span>
-                          )}
-                          <span className="rounded border border-[var(--nook-border)] bg-[var(--nook-bg)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--nook-ink-muted)]">
-                            {item.language}
-                          </span>
-                          <span
-                            className={`text-[11px] ${
-                              reviewed
-                                ? "text-[var(--nook-accent)]"
-                                : "text-[var(--nook-ink-subtle)]"
+          <div className="space-y-3">
+            {(activeWordSourceCount > 1 || savedWords.length > 5) && (
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                {activeWordSourceCount > 1 && (
+                  <div className="flex flex-nowrap items-center gap-1 overflow-x-auto">
+                    {(
+                      [
+                        {
+                          id: "all" as const,
+                          label: isPt ? "Todos" : "All",
+                          count: savedWords.length,
+                          show: true,
+                        },
+                        {
+                          id: "stories" as const,
+                          label: isPt ? "Histórias" : "Stories",
+                          count: wordSourceCounts.stories,
+                          show: wordSourceCounts.stories > 0,
+                        },
+                        {
+                          id: "external" as const,
+                          label: isPt ? "Externo" : "External",
+                          count: wordSourceCounts.external,
+                          show: wordSourceCounts.external > 0,
+                        },
+                        {
+                          id: "notes" as const,
+                          label: isPt ? "Notas" : "Notes",
+                          count: wordSourceCounts.notes,
+                          show: wordSourceCounts.notes > 0,
+                        },
+                      ] as const
+                    )
+                      .filter((chip) => chip.show)
+                      .map((chip) => {
+                        const active = effectiveWordSourceFilter === chip.id;
+                        return (
+                          <button
+                            key={chip.id}
+                            type="button"
+                            onClick={() => {
+                              setWordSourceFilter(chip.id);
+                              setEditingWordId(null);
+                            }}
+                            className={`shrink-0 whitespace-nowrap rounded-lg border px-2 py-1 text-[11px] font-medium transition-colors sm:px-2.5 sm:text-xs ${
+                              active
+                                ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
+                                : "border-[var(--nook-border)] bg-[var(--nook-surface)] text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
                             }`}
                           >
-                            {reviewed
-                              ? isPt
-                                ? "Revisado"
-                                : "Reviewed"
-                              : isPt
-                                ? "Novo"
-                                : "Unreviewed"}
-                          </span>
+                            {chip.label}
+                            <span className="ml-1 hidden opacity-75 sm:inline">
+                              ({chip.count})
+                            </span>
+                          </button>
+                        );
+                      })}
+                  </div>
+                )}
+
+                {savedWords.length > 5 && (
+                  <input
+                    type="search"
+                    value={wordSearch}
+                    onChange={(e) => setWordSearch(e.target.value)}
+                    placeholder={isPt ? "Buscar palavras..." : "Search words..."}
+                    aria-label={isPt ? "Buscar palavras" : "Search words"}
+                    className="w-full rounded-lg border border-[var(--nook-border)] bg-[var(--nook-surface)] px-2.5 py-1 text-xs text-[var(--nook-ink)] placeholder:text-[var(--nook-ink-subtle)] focus:border-[var(--nook-accent-border)] focus:outline-none sm:w-52"
+                  />
+                )}
+              </div>
+            )}
+
+            {filteredSavedWords.length === 0 ? (
+              <div className="rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-6 text-center text-xs text-[var(--nook-ink-muted)]">
+                {isPt ? "Nenhuma palavra encontrada." : "No matching words."}
+              </div>
+            ) : (
+              <div className="divide-y divide-[var(--nook-border)] rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)]">
+                {filteredSavedWords.map((row) => {
+                  const isEditing = editingWordId === row.id;
+                  const sourceLabel =
+                    row.source === "stories"
+                      ? isPt
+                        ? "Histórias"
+                        : "Stories"
+                      : row.source === "external"
+                        ? isPt
+                          ? "Externo"
+                          : "External"
+                        : isPt
+                          ? "Notas"
+                          : "Notes";
+
+                  return (
+                    <div key={`${row.source}-${row.id}`} className="px-4 py-3">
+                      {isEditing ? (
+                        <div className="space-y-2.5">
+                          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                            <input
+                              type="text"
+                              value={editFront}
+                              onChange={(e) => setEditFront(e.target.value)}
+                              placeholder={isPt ? "Palavra" : "Word"}
+                              className="rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2.5 py-1.5 text-xs text-[var(--nook-ink)] focus:border-[var(--nook-accent-border)] focus:outline-none"
+                            />
+                            <input
+                              type="text"
+                              value={editMeaning}
+                              onChange={(e) => setEditMeaning(e.target.value)}
+                              placeholder={isPt ? "Significado" : "Meaning"}
+                              className="rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2.5 py-1.5 text-xs text-[var(--nook-ink)] focus:border-[var(--nook-accent-border)] focus:outline-none"
+                            />
+                          </div>
+                          <div className="flex items-center justify-end gap-1.5 text-xs">
+                            <button
+                              type="button"
+                              onClick={() => setEditingWordId(null)}
+                              className="rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2.5 py-1 text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
+                            >
+                              {isPt ? "Cancelar" : "Cancel"}
+                            </button>
+                            <button
+                              type="button"
+                              disabled={!editFront.trim() || !editMeaning.trim()}
+                              onClick={() => {
+                                editItem(row.id, editFront.trim(), editMeaning.trim());
+                                setEditingWordId(null);
+                              }}
+                              className="rounded-lg bg-[var(--nook-accent)] px-3 py-1 font-semibold text-[var(--nook-accent-ink)] disabled:opacity-40"
+                            >
+                              {isPt ? "Salvar" : "Save"}
+                            </button>
+                          </div>
                         </div>
-                        <p className="text-xs text-[var(--nook-ink-muted)]">
-                          {displayMeaning}
-                        </p>
-                        {storyTitle && (
-                          <p className="text-[11px] text-[var(--nook-ink-subtle)]">
-                            {storyTitle}
-                          </p>
-                        )}
-                      </div>
-                      <div className="flex shrink-0 items-center gap-1">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setEditingWordId(item.id);
-                            setEditFront(displayWord);
-                            setEditMeaning(displayMeaning);
-                          }}
-                          className="rounded-md border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2 py-1 text-[11px] text-[var(--nook-ink-muted)] transition-colors hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-ink)]"
-                        >
-                          {isPt ? "Editar" : "Edit"}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => removeCustomVocabItem(item.id)}
-                          title={isPt ? "Remover do Estudo" : "Remove from Study"}
-                          aria-label={isPt ? "Remover do Estudo" : "Remove from Study"}
-                          className="rounded-md border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2 py-1 text-[11px] text-[var(--nook-ink-muted)] transition-colors hover:border-[var(--nook-danger)]/40 hover:text-[var(--nook-danger)]"
-                        >
-                          ×
-                        </button>
-                      </div>
+                      ) : (
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="min-w-0 space-y-0.5">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className="text-sm font-semibold text-[var(--nook-ink)]">
+                                {row.front}
+                              </span>
+                              {row.reading && row.reading !== row.front && (
+                                <span className="text-xs text-[var(--nook-accent)]">
+                                  {row.reading}
+                                </span>
+                              )}
+                              <span className="rounded border border-[var(--nook-border)] bg-[var(--nook-bg)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--nook-ink-muted)]">
+                                {row.languageTag}
+                              </span>
+                              {effectiveWordSourceFilter === "all" &&
+                                activeWordSourceCount > 1 && (
+                                  <span className="rounded border border-[var(--nook-border)] bg-[var(--nook-bg)] px-1.5 py-0.5 text-[10px] text-[var(--nook-ink-muted)]">
+                                    {sourceLabel}
+                                  </span>
+                                )}
+                              <span
+                                className={`text-[11px] ${
+                                  row.reviewed
+                                    ? "text-[var(--nook-accent)]"
+                                    : "text-[var(--nook-ink-subtle)]"
+                                }`}
+                              >
+                                {row.reviewed
+                                  ? isPt
+                                    ? "Revisado"
+                                    : "Reviewed"
+                                  : isPt
+                                    ? "Novo"
+                                    : "Unreviewed"}
+                              </span>
+                            </div>
+                            {row.meaning && (
+                              <p className="text-xs text-[var(--nook-ink-muted)]">
+                                {row.meaning}
+                              </p>
+                            )}
+                            {row.subtitle && (
+                              <p className="text-[11px] text-[var(--nook-ink-subtle)]">
+                                {row.subtitle}
+                              </p>
+                            )}
+                          </div>
+                          <div className="flex shrink-0 items-center gap-1">
+                            {row.canEdit && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setEditingWordId(row.id);
+                                  setEditFront(row.front);
+                                  setEditMeaning(row.meaning);
+                                }}
+                                className="rounded-md border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2 py-1 text-[11px] text-[var(--nook-ink-muted)] transition-colors hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-ink)]"
+                              >
+                                {isPt ? "Editar" : "Edit"}
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (row.source === "stories") {
+                                  removeCustomVocabItem(row.id);
+                                } else {
+                                  deleteItem(row.id);
+                                }
+                              }}
+                              title={isPt ? "Remover do Estudo" : "Remove from Study"}
+                              aria-label={isPt ? "Remover do Estudo" : "Remove from Study"}
+                              className="rounded-md border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2 py-1 text-[11px] text-[var(--nook-ink-muted)] transition-colors hover:border-[var(--nook-danger)]/40 hover:text-[var(--nook-danger)]"
+                            >
+                              ×
+                            </button>
+                          </div>
+                        </div>
+                      )}
                     </div>
-                  )}
-                </div>
-              );
-            })}
+                  );
+                })}
+              </div>
+            )}
           </div>
         )
       ) : inProgressItems.length === 0 && libraryItems.length === 0 && visibleTadokuBooks.length === 0 ? (
