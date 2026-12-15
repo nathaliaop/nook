@@ -36,6 +36,7 @@ import {
 
 type CalendarViewMode = "month" | "year";
 
+const MIN_CALENDAR_YEAR = 2000;
 const DOW_EN = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const DOW_PT = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 
@@ -151,7 +152,13 @@ export function StudyCalendarView() {
     }
   };
 
+  const atMinPeriod =
+    viewMode === "year"
+      ? cursorYear <= MIN_CALENDAR_YEAR
+      : cursorYear < MIN_CALENDAR_YEAR || (cursorYear === MIN_CALENDAR_YEAR && cursorMonth <= 0);
+
   const stepPrev = () => {
+    if (atMinPeriod) return;
     setHovered(null);
     if (viewMode === "year") {
       const nextYear = cursorYear - 1;
@@ -316,9 +323,10 @@ export function StudyCalendarView() {
           <div className="flex items-center gap-2">
             <button
               type="button"
+              disabled={atMinPeriod}
               onClick={stepPrev}
               aria-label={isPt ? "Período anterior" : "Previous period"}
-              className="flex h-7 w-7 items-center justify-center rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] text-xs text-[var(--nook-ink-muted)] transition-colors hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-ink)] sm:h-8 sm:w-8"
+              className="flex h-7 w-7 items-center justify-center rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] text-xs text-[var(--nook-ink-muted)] transition-colors hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-ink)] disabled:cursor-not-allowed disabled:opacity-35 sm:h-8 sm:w-8"
             >
               ‹
             </button>
@@ -499,14 +507,21 @@ export function StudyCalendarView() {
           </h2>
 
           {(() => {
-            const periodGainLabel =
-              viewMode === "month"
+            const periodGainLabel = isViewingCurrentPeriod
+              ? viewMode === "month"
                 ? isPt
                   ? "este mês"
                   : "this month"
                 : isPt
                   ? "este ano"
-                  : "this year";
+                  : "this year"
+              : viewMode === "month"
+                ? isPt
+                  ? `em ${formatAbbrevMonthName(cursorMonth, locale)}`
+                  : `in ${formatAbbrevMonthName(cursorMonth, locale)}`
+                : isPt
+                  ? `em ${cursorYear}`
+                  : `in ${cursorYear}`;
             return (
               <div
                 className={`grid gap-1.5 text-xs sm:gap-2 ${
@@ -629,7 +644,13 @@ export function StudyCalendarView() {
 
           {!selectedActive ? (
             <p className="text-xs text-[var(--nook-ink-muted)]">
-              {isPt ? "Nenhum estudo registrado." : "No study logged."}
+              {hasStudyTime
+                ? isPt
+                  ? "Tempo de estudo registrado."
+                  : "Study time logged."
+                : isPt
+                  ? "Nenhum estudo registrado."
+                  : "No study logged."}
             </p>
           ) : selectedDay && selectedDay.items.length > 0 ? (
             <ul className="divide-y divide-[var(--nook-border)] rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)]">

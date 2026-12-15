@@ -354,14 +354,18 @@ export function sanitizeOrchardState(raw: unknown): OrchardState {
           : Number.isFinite(rawEffort)
             ? Math.max(0, Math.min(ORCHARD_STAGE_EFFORT - 1, Math.floor(rawEffort)))
             : 0;
+      const plantedAt =
+        typeof e.plantedAt === "string" &&
+        e.plantedAt.trim() &&
+        Number.isFinite(Date.parse(e.plantedAt.trim()))
+          ? e.plantedAt.trim()
+          : undefined;
       active[lang] = {
         speciesId,
         language: lang,
         stage,
         effortInStage,
-        ...(typeof e.plantedAt === "string" && e.plantedAt.trim()
-          ? { plantedAt: e.plantedAt.trim() }
-          : {}),
+        ...(plantedAt ? { plantedAt } : {}),
       };
     }
   }
@@ -377,18 +381,25 @@ export function sanitizeOrchardState(raw: unknown): OrchardState {
       if (!isOrchardSpeciesId(h.speciesId)) continue;
       const language = ORCHARD_SPECIES[h.speciesId].language;
       const harvestedAt =
-        typeof h.harvestedAt === "string" && h.harvestedAt.trim()
+        typeof h.harvestedAt === "string" &&
+        h.harvestedAt.trim() &&
+        Number.isFinite(Date.parse(h.harvestedAt.trim()))
           ? h.harvestedAt.trim()
-          : new Date().toISOString();
+          : null;
+      if (!harvestedAt) continue;
+      const plantedAt =
+        typeof h.plantedAt === "string" &&
+        h.plantedAt.trim() &&
+        Number.isFinite(Date.parse(h.plantedAt.trim()))
+          ? h.plantedAt.trim()
+          : undefined;
       seen.add(id);
       harvests.push({
         id,
         speciesId: h.speciesId,
         language,
         harvestedAt,
-        ...(typeof h.plantedAt === "string" && h.plantedAt.trim()
-          ? { plantedAt: h.plantedAt.trim() }
-          : {}),
+        ...(plantedAt ? { plantedAt } : {}),
       });
     }
   }
@@ -651,6 +662,24 @@ export function mergeOrchardStates(
   const remote = sanitizeOrchardState(remoteRaw);
   const active: Partial<Record<OrchardLanguage, OrchardPlantState>> = {};
 
+  const byId = new Map<string, OrchardHarvestEvent>();
+  for (const h of [...remote.harvests, ...local.harvests]) {
+    byId.set(h.id, h);
+  }
+  const harvests = [...byId.values()].sort(
+    (a, b) => Date.parse(b.harvestedAt) - Date.parse(a.harvestedAt)
+  );
+
+  const latestHarvestByLang: Partial<Record<OrchardLanguage, number>> = {};
+  for (const h of harvests) {
+    const ts = Date.parse(h.harvestedAt);
+    if (!Number.isFinite(ts)) continue;
+    const prev = latestHarvestByLang[h.language];
+    if (prev === undefined || ts > prev) {
+      latestHarvestByLang[h.language] = ts;
+    }
+  }
+
   for (const lang of ["PT", "EN"] as const) {
     const l = local.active[lang];
     const r = remote.active[lang];
@@ -659,10 +688,18 @@ export function mergeOrchardStates(
     } else if (!l && r) {
       active[lang] = r;
     } else if (l && r) {
-      const lPlanted = l.plantedAt ? new Date(l.plantedAt).getTime() : 0;
-      const rPlanted = r.plantedAt ? new Date(r.plantedAt).getTime() : 0;
-      // If one was planted more recently (e.g. after a harvest), prefer the newer planting
-      if (lPlanted !== rPlanted && Math.abs(lPlanted - rPlanted) > 5000) {
+      const lPlanted = l.plantedAt ? Date.parse(l.plantedAt) : 0;
+      const rPlanted = r.plantedAt ? Date.parse(r.plantedAt) : 0;
+      const latestHarvest = latestHarvestByLang[lang];
+      const newerPlanted = Math.max(lPlanted, rPlanted);
+      const olderPlanted = Math.min(lPlanted, rPlanted);
+      // Only prefer a newer planting over higher progress when a merged harvest occurred between them
+      if (
+        lPlanted !== rPlanted &&
+        latestHarvest !== undefined &&
+        newerPlanted >= latestHarvest &&
+        olderPlanted < latestHarvest
+      ) {
         active[lang] = lPlanted > rPlanted ? l : r;
       } else {
         const lScore = l.stage * ORCHARD_STAGE_EFFORT + l.effortInStage;
@@ -671,14 +708,6 @@ export function mergeOrchardStates(
       }
     }
   }
-
-  const byId = new Map<string, OrchardHarvestEvent>();
-  for (const h of [...remote.harvests, ...local.harvests]) {
-    byId.set(h.id, h);
-  }
-  const harvests = [...byId.values()].sort(
-    (a, b) => new Date(b.harvestedAt).getTime() - new Date(a.harvestedAt).getTime()
-  );
 
   return { active, harvests };
 }

@@ -360,9 +360,16 @@ function CalendarDayPreviewBody({
   const active = isCalendarDayActive(day);
 
   if (!active) {
+    const hasStudyTime = Boolean(day && day.totalStudySeconds >= 1);
     return (
       <p className="text-[var(--nook-ink-muted)]">
-        {isPt ? "Nenhum estudo registrado." : "No study logged."}
+        {hasStudyTime
+          ? isPt
+            ? "Tempo de estudo registrado."
+            : "Study time logged."
+          : isPt
+            ? "Nenhum estudo registrado."
+            : "No study logged."}
       </p>
     );
   }

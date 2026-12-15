@@ -114,14 +114,23 @@ export function KoreaderSettingsCard({
               : "Could not generate examples right now."
           );
         }
-        const data = (await res.json()) as { updated?: number; remaining?: number };
+        const data = (await res.json().catch(() => ({}))) as { updated?: number; remaining?: number };
         if (controller.signal.aborted) break;
         const batchUpdated = data.updated ?? 0;
         remaining = data.remaining ?? 0;
         done += batchUpdated;
         setMissingExamples(remaining);
         setBackfillProgress({ done: Math.min(initialTotal, done), total: initialTotal });
-        if (batchUpdated === 0) break;
+        if (batchUpdated === 0) {
+          if (remaining > 0) {
+            setBackfillError(
+              isPt
+                ? "Não foi possível gerar mais exemplos agora. Tente novamente mais tarde."
+                : "Could not generate any more examples right now. Please try again later."
+            );
+          }
+          break;
+        }
       }
     } catch (err) {
       if (controller.signal.aborted) return;
@@ -166,6 +175,11 @@ export function KoreaderSettingsCard({
   }, [availableLangs, settings.languages, query, uiLocale]);
 
   const handleToggleEnabled = (enabled: boolean) => {
+    if (!enabled) {
+      backfillAbortRef.current?.abort();
+      backfillAbortRef.current = null;
+      setBackfilling(false);
+    }
     onChange({
       ...settings,
       enabled,
@@ -247,7 +261,14 @@ export function KoreaderSettingsCard({
                 : "No KOReader cards synced yet."}
             </p>
           ) : (
-            <div className="relative">
+            <div
+              className="relative"
+              onBlur={(e) => {
+                if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                  setOpen(false);
+                }
+              }}
+            >
               <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2.5 py-2 focus-within:border-[var(--nook-accent)]">
                 {activeAvailableChips.map((code) => {
                   const label = formatBcp47LanguageLabel(code, uiLocale);
@@ -281,7 +302,6 @@ export function KoreaderSettingsCard({
                     type="text"
                     value={query}
                     onFocus={() => setOpen(true)}
-                    onBlur={() => setOpen(false)}
                     onChange={(e) => {
                       setQuery(e.target.value);
                       setOpen(true);
@@ -313,10 +333,8 @@ export function KoreaderSettingsCard({
                       <button
                         key={item.code}
                         type="button"
-                        onMouseDown={(e) => {
-                          e.preventDefault();
-                          handleAddLanguage(item.code);
-                        }}
+                        onMouseDown={(e) => e.preventDefault()}
+                        onClick={() => handleAddLanguage(item.code)}
                         className="flex w-full items-center justify-between px-3 py-2 text-left text-xs transition-colors hover:bg-[var(--nook-surface-2)]"
                       >
                         <span className="flex items-center gap-2">

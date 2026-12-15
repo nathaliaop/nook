@@ -52,13 +52,15 @@ export const LESSON_RECAPS: Record<string, LessonRecap> = {
 };
 
 export function getLessonRecap(unitId: string): LessonRecap | null {
-  const base = LESSON_RECAPS[unitId];
+  const base = Object.hasOwn(LESSON_RECAPS, unitId) ? LESSON_RECAPS[unitId] : undefined;
   if (!base) return null;
   return {
     unitId: base.unitId,
     grammarPoints: base.grammarPoints.map((pt, idx) => {
       if (!pt.formation) return pt;
-      const drills = pt.formation.drills ?? FORMATION_DRILLS[`${unitId}:${idx}`];
+      const drillKey = `${unitId}:${idx}`;
+      const drills =
+        pt.formation.drills ?? (Object.hasOwn(FORMATION_DRILLS, drillKey) ? FORMATION_DRILLS[drillKey] : undefined);
       return drills
         ? { ...pt, formation: { ...pt.formation, drills } }
         : pt;

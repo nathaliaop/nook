@@ -722,7 +722,7 @@ export const JP_COUNTER_GUIDES: Record<string, JpCounterGuide> = {
 const COUNTER_CLOZE_PROGRESS_KEY = "nook_counter_cloze_progress_v1";
 
 export function isCounterClozeItem(itemId: string | undefined): boolean {
-  return Boolean(itemId && itemId in JP_COUNTER_GUIDES);
+  return Boolean(itemId && Object.hasOwn(JP_COUNTER_GUIDES, itemId));
 }
 
 /**
