@@ -849,7 +849,7 @@ export function StudyStream() {
         });
         const nextProgress = advanceCounterClozeProgress(currentItem.id, revState);
         if (!nextProgress.cycledOnce) {
-          capMaxIntervalDays = 2;
+          capMaxIntervalDays = 1;
         }
       } else {
         setLastCounterUndo(null);

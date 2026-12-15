@@ -86,16 +86,16 @@ describe("JP Counter Cloze progression", () => {
     expect(ko10Step?.acceptedAnswers).toContain("じっこ");
   });
 
-  it("caps FSRS due interval when capMaxIntervalDays is passed while cycling", () => {
+  it("caps FSRS due interval to 1 day when capMaxIntervalDays is passed while cycling", () => {
     const now = new Date("2026-12-12T12:00:00Z");
     const rev = gradeBinaryReview(undefined, "mnn-34-v-counter-ko-2ed", true, {
       isBacklogTrickle: true,
       unitStatus: "maintenance",
       now,
-      capMaxIntervalDays: 2,
+      capMaxIntervalDays: 1,
     });
     const daysOut = (new Date(rev.fsrsCard.due).getTime() - now.getTime()) / 86_400_000;
-    expect(daysOut).toBeLessThanOrEqual(2.01);
+    expect(daysOut).toBeLessThanOrEqual(1.01);
   });
 
   it("derives counter cloze step from synced reviewState so switching devices never repeats step 0", () => {
