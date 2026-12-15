@@ -337,11 +337,13 @@ export default function ExtraCardsPage() {
                             <span className="text-sm font-semibold text-[var(--nook-ink)]">
                               {row.front}
                             </span>
-                            {row.reading && row.reading !== row.front && (
-                              <span className="text-xs text-[var(--nook-accent)]">
-                                {row.reading}
-                              </span>
-                            )}
+                            {row.front.trim() === row.baseFront.trim() &&
+                              row.reading &&
+                              row.reading !== row.front && (
+                                <span className="text-xs text-[var(--nook-accent)]">
+                                  {row.reading}
+                                </span>
+                              )}
                             <span className="rounded border border-[var(--nook-border)] bg-[var(--nook-bg)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--nook-ink-muted)]">
                               {row.languageTag}
                             </span>

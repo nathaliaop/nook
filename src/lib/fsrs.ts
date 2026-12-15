@@ -626,10 +626,14 @@ export function getUnitMasteryStats(
   if (total === 0) return { mastered: 0, rooted: 0, total: 0, isComplete: false };
 
   const mastered = unitItems.filter(
-    (item) => (reviewStates[item.id]?.sprintRightCount ?? 0) >= SPRINT_MASTERY_THRESHOLD
+    (item) =>
+      ((Object.hasOwn(reviewStates, item.id) ? reviewStates[item.id] : undefined)
+        ?.sprintRightCount ?? 0) >= SPRINT_MASTERY_THRESHOLD
   ).length;
   const rooted = unitItems.filter(
-    (item) => (reviewStates[item.id]?.sprintRightCount ?? 0) >= LESSON_ROOTED_THRESHOLD
+    (item) =>
+      ((Object.hasOwn(reviewStates, item.id) ? reviewStates[item.id] : undefined)
+        ?.sprintRightCount ?? 0) >= LESSON_ROOTED_THRESHOLD
   ).length;
 
   const allSubLessonsUnlocked =
@@ -665,7 +669,9 @@ export function getDefiSubLessonMasteryStats(
   const total = eligible.length;
   if (total === 0) return { mastered: 0, total: 0, isComplete: false };
   const mastered = eligible.filter(
-    (item) => (reviewStates[item.id]?.sprintRightCount ?? 0) >= SPRINT_MASTERY_THRESHOLD
+    (item) =>
+      ((Object.hasOwn(reviewStates, item.id) ? reviewStates[item.id] : undefined)
+        ?.sprintRightCount ?? 0) >= SPRINT_MASTERY_THRESHOLD
   ).length;
   return { mastered, total, isComplete: mastered >= total };
 }
@@ -701,7 +707,9 @@ export function isMaintenanceLessonMastered(
   );
   if (eligible.length === 0) return false;
   return eligible.every(
-    (item) => (reviewStates[item.id]?.fsrsCard?.scheduled_days ?? 0) >= MASTERED_INTERVAL_DAYS
+    (item) =>
+      ((Object.hasOwn(reviewStates, item.id) ? reviewStates[item.id] : undefined)?.fsrsCard
+        ?.scheduled_days ?? 0) >= MASTERED_INTERVAL_DAYS
   );
 }
 
@@ -1167,8 +1175,11 @@ export function buildStudyQueueDetailed(params: BuildStudyQueueParams): StudyQue
     params.defiSprintLessons,
     params.defiVocabPrepLessons
   );
+  const getReview = (id: string): ReviewState | undefined =>
+    Object.hasOwn(params.reviewStates, id) ? params.reviewStates[id] : undefined;
   const getItemStatus = (item: StudyItem): UnitStatus =>
-    defiStatusMap.get(item.id) ?? params.unitStates[item.unitId] ?? "locked";
+    defiStatusMap.get(item.id) ??
+    (Object.hasOwn(params.unitStates, item.unitId) ? params.unitStates[item.unitId] : "locked");
 
   const eligible = params.items.filter((item) => {
     if (isStudyStreamExcludedType(item.exerciseType)) {
@@ -1194,7 +1205,7 @@ export function buildStudyQueueDetailed(params: BuildStudyQueueParams): StudyQue
     if (status === "locked") return false;
     if (status === "vocab_prep" && item.exerciseType !== "vocab") return false;
 
-    const rev = params.reviewStates[item.id];
+    const rev = getReview(item.id);
     if (rev?.deferredUntil && rev.deferredUntil > today) {
       return false;
     }
@@ -1203,9 +1214,7 @@ export function buildStudyQueueDetailed(params: BuildStudyQueueParams): StudyQue
 
   if (params.focusUnitId) {
     const sorted = [...eligible].sort(
-      (a, b) =>
-        (params.reviewStates[a.id]?.sprintRightCount ?? 0) -
-        (params.reviewStates[b.id]?.sprintRightCount ?? 0)
+      (a, b) => (getReview(a.id)?.sprintRightCount ?? 0) - (getReview(b.id)?.sprintRightCount ?? 0)
     );
     return { queue: interleaveTier(sorted), waitingLearnAhead: [] };
   }
@@ -1241,7 +1250,7 @@ export function buildStudyQueueDetailed(params: BuildStudyQueueParams): StudyQue
 
   for (const item of eligible) {
     const status = getItemStatus(item);
-    const rev = params.reviewStates[item.id];
+    const rev = getReview(item.id);
     if (status === "sprint" || status === "vocab_prep") {
       if ((rev?.sprintRightCount ?? 0) >= SPRINT_MASTERY_THRESHOLD) {
         if (rev) {
@@ -1277,7 +1286,13 @@ export function buildStudyQueueDetailed(params: BuildStudyQueueParams): StudyQue
           maybeQueueLearnAhead(item, rev, card, evalNowMs);
         }
       }
-    } else if (!rev || rev.isBacklogTrickle) {
+    } else if (
+      !rev ||
+      rev.isBacklogTrickle ||
+      (Boolean(rev.customOverrides) &&
+        isNewStudyItem(rev) &&
+        (rev.fsrsCard?.scheduled_days ?? 0) === 0)
+    ) {
       trickle.push(item);
     } else {
       const card = hydrateCard(rev.fsrsCard);
@@ -1292,8 +1307,8 @@ export function buildStudyQueueDetailed(params: BuildStudyQueueParams): StudyQue
 
   // Recently missed active-tier items stay at the front of their due review bucket
   const sortLapsedFirst = (a: StudyItem, b: StudyItem) => {
-    const lapseA = params.reviewStates[a.id]?.lapseCount ?? 0;
-    const lapseB = params.reviewStates[b.id]?.lapseCount ?? 0;
+    const lapseA = getReview(a.id)?.lapseCount ?? 0;
+    const lapseB = getReview(b.id)?.lapseCount ?? 0;
     if ((lapseA > 0) !== (lapseB > 0)) return lapseA > 0 ? -1 : 1;
     return 0;
   };
@@ -1479,11 +1494,13 @@ export function getWeakSpots(
     if (langFilter !== "ALL" && item.language !== langFilter) continue;
     if (!aiEnabled && isAiOnlyExerciseType(item.exerciseType)) continue;
 
-    const status = defiStatusMap.get(item.id) ?? unitStates[item.unitId] ?? "locked";
+    const status =
+      defiStatusMap.get(item.id) ??
+      (Object.hasOwn(unitStates, item.unitId) ? unitStates[item.unitId] : "locked");
     if (status === "locked") continue;
     if (status === "vocab_prep" && item.exerciseType !== "vocab") continue;
 
-    const rev = reviewStates[item.id];
+    const rev = Object.hasOwn(reviewStates, item.id) ? reviewStates[item.id] : undefined;
     const { isRecent, isRecurring } = resolveWeakSpotFlags(rev, status);
     if (!rev || (!isRecent && !isRecurring)) continue;
 
@@ -1557,11 +1574,15 @@ export function computeCardLifecycleStats(params: {
     if (params.langFilter !== "ALL" && item.language !== params.langFilter) continue;
     if (!aiEnabled && isAiOnlyExerciseType(item.exerciseType)) continue;
 
-    const status = defiStatusMap.get(item.id) ?? params.unitStates[item.unitId] ?? "locked";
+    const status =
+      defiStatusMap.get(item.id) ??
+      (Object.hasOwn(params.unitStates, item.unitId) ? params.unitStates[item.unitId] : "locked");
     if (status === "locked") continue;
     if (status === "vocab_prep" && item.exerciseType !== "vocab") continue;
 
-    const rev = params.reviewStates[item.id];
+    const rev = Object.hasOwn(params.reviewStates, item.id)
+      ? params.reviewStates[item.id]
+      : undefined;
     const rightCount = Math.max(0, rev?.sprintRightCount ?? 0);
     if (status === "vocab_prep" && rightCount < SPRINT_MASTERY_THRESHOLD) {
       vocabPrep += 1;
@@ -1577,7 +1598,14 @@ export function computeCardLifecycleStats(params: {
       } else {
         sprintSteps[rightCount] += 1;
       }
-    } else if (status === "maintenance" && (!rev || rev.isBacklogTrickle)) {
+    } else if (
+      status === "maintenance" &&
+      (!rev ||
+        rev.isBacklogTrickle ||
+        (Boolean(rev.customOverrides) &&
+          isNewStudyItem(rev) &&
+          (rev.fsrsCard?.scheduled_days ?? 0) === 0))
+    ) {
       unreviewed += 1;
     } else {
       const { isRecent, isRecurring } = resolveWeakSpotFlags(rev, status);

@@ -170,8 +170,9 @@ export function KanjiCanvas({
     return () => window.removeEventListener("keydown", onKeyDown, true);
   }, [askOpen]);
 
-  const getPos = (e: React.PointerEvent<HTMLCanvasElement>): Point => {
+  const getPos = (e: React.PointerEvent<HTMLCanvasElement>): Point | null => {
     const rect = e.currentTarget.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return null;
     return {
       x: ((e.clientX - rect.left) / rect.width) * CANVAS_SIZE,
       y: ((e.clientY - rect.top) / rect.height) * CANVAS_SIZE,
@@ -182,13 +183,14 @@ export function KanjiCanvas({
     if (e.pointerType === "mouse" && e.button !== 0) return;
     // Ignore secondary touches / palm rests while an active stroke is in progress
     if (activePointerIdRef.current !== null) return;
+    const p = getPos(e);
+    if (!p) return;
     activePointerIdRef.current = e.pointerId;
     try {
       e.currentTarget.setPointerCapture(e.pointerId);
     } catch {
       // Ignore synthetic events without pointer capture
     }
-    const p = getPos(e);
     setDrawing(true);
     setFeedback(null);
     setFreestyleChecked(false);
@@ -198,6 +200,7 @@ export function KanjiCanvas({
   const handlePointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
     if (!drawing || activePointerIdRef.current !== e.pointerId) return;
     const p = getPos(e);
+    if (!p) return;
     setStrokes((prev) => {
       if (prev.length === 0) return prev;
       const copy = [...prev];
@@ -238,6 +241,7 @@ export function KanjiCanvas({
   };
 
   const checkFreestyle = () => {
+    if (strokes.length === 0) return;
     const res = validateKanjiFreestyle(payload.targetKanji, strokes, CANVAS_SIZE);
     setFreestyleChecked(true);
     if (res.passed) {
@@ -417,8 +421,9 @@ export function KanjiCanvas({
             ) : (
               <button
                 type="button"
+                disabled={strokes.length === 0}
                 onClick={checkFreestyle}
-                className="rounded-xl bg-[var(--nook-accent)] px-5 py-2 text-xs font-semibold text-[var(--nook-accent-ink)]"
+                className="rounded-xl bg-[var(--nook-accent)] px-5 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] disabled:cursor-not-allowed disabled:opacity-40"
               >
                 {t.common.check}
               </button>

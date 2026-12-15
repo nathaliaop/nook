@@ -114,10 +114,25 @@ export function KoreaderSettingsCard({
               : "Could not generate examples right now."
           );
         }
-        const data = (await res.json().catch(() => ({}))) as { updated?: number; remaining?: number };
+        const data = (await res.json().catch(() => null)) as {
+          updated?: unknown;
+          remaining?: unknown;
+        } | null;
         if (controller.signal.aborted) break;
-        const batchUpdated = data.updated ?? 0;
-        remaining = data.remaining ?? 0;
+        if (
+          typeof data?.updated !== "number" ||
+          !Number.isFinite(data.updated) ||
+          typeof data?.remaining !== "number" ||
+          !Number.isFinite(data.remaining)
+        ) {
+          throw new Error(
+            isPt
+              ? "Não foi possível gerar os exemplos agora."
+              : "Could not generate examples right now."
+          );
+        }
+        const batchUpdated = data.updated;
+        remaining = data.remaining;
         done += batchUpdated;
         setMissingExamples(remaining);
         setBackfillProgress({ done: Math.min(initialTotal, done), total: initialTotal });

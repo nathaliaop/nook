@@ -489,7 +489,7 @@ function getNextTierThreshold(tier: CondenseTier): number | null {
   return null;
 }
 
-function pluralizeUnit(noun: string, count: number): string {
+export function pluralizeUnit(noun: string, count: number): string {
   if (count === 1) return noun;
   if (noun === "leaf") return "leaves";
   if (noun.endsWith("ch") || noun.endsWith("sh") || noun.endsWith("s")) {

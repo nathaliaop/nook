@@ -207,8 +207,10 @@ export function LessonPracticeDeck({
   // Reconcile deck order when incoming item IDs change (e.g. async aiAllowed hydration or canListen toggle)
   const itemsSig = useMemo(() => items.map((i) => i.id).join("|"), [items]);
   const prevItemsSigRef = useRef(itemsSig);
+  const deckOrderIdsRef = useRef<string[]>(deckOrderIds);
   const prevDeckIdsRef = useRef<Set<string>>(new Set(deckOrderIds));
   useEffect(() => {
+    deckOrderIdsRef.current = deckOrderIds;
     prevDeckIdsRef.current = new Set(deckOrderIds);
   }, [deckOrderIds]);
 
@@ -227,16 +229,16 @@ export function LessonPracticeDeck({
       if (effectiveFilter !== filter) {
         setFilter(effectiveFilter);
       }
-      setDeckOrderIds((prevIds) => {
-        const kept = prevIds.filter((id) => allowedIdSet.has(id));
-        const keptSet = new Set(kept);
-        const added = allowed.map((i) => i.id).filter((id) => !keptSet.has(id));
-        return [...kept, ...added];
-      });
+      const prevIds = deckOrderIdsRef.current;
+      const kept = prevIds.filter((id) => allowedIdSet.has(id));
+      const keptSet = new Set(kept);
+      const added = Array.from(allowedIdSet).filter((id) => !keptSet.has(id));
+      const nextIds = [...kept, ...added];
+      setDeckOrderIds(nextIds);
       if (hasNewItems) {
         setCompleted(false);
       }
-      setIndex((prevIdx) => (allowed.length === 0 ? 0 : Math.min(prevIdx, allowed.length - 1)));
+      setIndex((prevIdx) => (nextIds.length === 0 ? 0 : Math.min(prevIdx, nextIds.length - 1)));
     });
     return () => {
       cancelled = true;
@@ -429,7 +431,7 @@ export function LessonPracticeDeck({
   const handleTypedInputChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
   ) => {
-    if (revealed) return;
+    if (revealed || evaluating) return;
     const raw = e.target.value.slice(0, AI_INPUT_LIMITS.exerciseAnswerChars);
     if (evalError) setEvalError(null);
     if (particleHint) setParticleHint(null);
@@ -538,7 +540,7 @@ export function LessonPracticeDeck({
           error?: string;
         };
         if (controller.signal.aborted) return;
-        if (!res.ok) {
+        if (!res.ok || typeof data.passed !== "boolean") {
           setEvalError(
             data.error ??
               (isPt
@@ -1253,7 +1255,7 @@ export function LessonPracticeDeck({
                         autoCorrect="off"
                         autoCapitalize="none"
                         spellCheck={false}
-                        readOnly={revealed}
+                        readOnly={revealed || evaluating}
                         value={textInput}
                         onChange={handleTypedInputChange}
                         onPaste={answerLimitWarning.handlePaste}

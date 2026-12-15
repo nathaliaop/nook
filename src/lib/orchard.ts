@@ -530,10 +530,15 @@ export function harvestAndPlantOrchardFruit(
     ORCHARD_SPECIES[nextSpeciesId]?.language === language
       ? nextSpeciesId
       : getDefaultOrchardSpecies(language);
-  const nowIso = now.toISOString();
+  const prevPlantedMs = current.plantedAt ? Date.parse(current.plantedAt) : null;
+  const harvestMs =
+    prevPlantedMs !== null && Number.isFinite(prevPlantedMs)
+      ? Math.max(now.getTime(), prevPlantedMs + 1)
+      : now.getTime();
+  const nowIso = new Date(harvestMs).toISOString();
 
   const harvestEvent: OrchardHarvestEvent = {
-    id: `orchard-${language.toLowerCase()}-${current.speciesId}-${now.getTime()}-${Math.random()
+    id: `orchard-${language.toLowerCase()}-${current.speciesId}-${harvestMs}-${Math.random()
       .toString(36)
       .slice(2, 7)}`,
     speciesId: current.speciesId,
@@ -688,13 +693,27 @@ export function mergeOrchardStates(
     } else if (!l && r) {
       active[lang] = r;
     } else if (l && r) {
+      const isAlreadyHarvested = (plant: OrchardPlantState): boolean =>
+        Boolean(
+          plant.plantedAt &&
+            harvests.some(
+              (h) =>
+                h.language === lang &&
+                h.speciesId === plant.speciesId &&
+                h.plantedAt === plant.plantedAt
+            )
+        );
+      const lHarvested = isAlreadyHarvested(l);
+      const rHarvested = isAlreadyHarvested(r);
       const lPlanted = l.plantedAt ? Date.parse(l.plantedAt) : 0;
       const rPlanted = r.plantedAt ? Date.parse(r.plantedAt) : 0;
       const latestHarvest = latestHarvestByLang[lang];
       const newerPlanted = Math.max(lPlanted, rPlanted);
       const olderPlanted = Math.min(lPlanted, rPlanted);
-      // Only prefer a newer planting over higher progress when a merged harvest occurred between them
-      if (
+      if (lHarvested !== rHarvested) {
+        active[lang] = lHarvested ? r : l;
+      } else if (
+        // Only prefer a newer planting over higher progress when a merged harvest occurred between them
         lPlanted !== rPlanted &&
         latestHarvest !== undefined &&
         newerPlanted >= latestHarvest &&

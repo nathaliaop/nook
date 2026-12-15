@@ -10,9 +10,11 @@ import { useSyncExternalStore } from "react";
 const STORAGE_KEY = "nook_study_time_paused";
 const CHANGE_EVENT = "nook:study-time-paused";
 let memoryPaused = false;
+let storageWriteFailed = false;
 
 export function isStudyTimePaused(): boolean {
   if (typeof window === "undefined") return false;
+  if (storageWriteFailed) return memoryPaused;
   try {
     const stored = window.localStorage.getItem(STORAGE_KEY) === "1";
     memoryPaused = stored;
@@ -28,15 +30,20 @@ export function setStudyTimePaused(paused: boolean): void {
   try {
     if (paused) window.localStorage.setItem(STORAGE_KEY, "1");
     else window.localStorage.removeItem(STORAGE_KEY);
+    storageWriteFailed = false;
   } catch {
-    // Storage unavailable (private mode): still keep in-memory flag and notify listeners.
+    // Storage unavailable or full (e.g. QuotaExceededError): keep in-memory flag authoritative.
+    storageWriteFailed = true;
   }
   window.dispatchEvent(new CustomEvent(CHANGE_EVENT, { detail: { paused } }));
 }
 
 function subscribe(onChange: () => void): () => void {
   const onStorage = (event: StorageEvent) => {
-    if (event.key === null || event.key === STORAGE_KEY) onChange();
+    if (event.key === null || event.key === STORAGE_KEY) {
+      storageWriteFailed = false;
+      onChange();
+    }
   };
   window.addEventListener(CHANGE_EVENT, onChange);
   window.addEventListener("storage", onStorage);

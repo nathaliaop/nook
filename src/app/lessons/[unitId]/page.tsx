@@ -1004,6 +1004,7 @@ function LessonRecapContent() {
   if (practicing) {
     return (
       <LessonPracticeDeck
+        key={`${unit.id}-${isDefi && activeDefiSub ? activeDefiSub.index : "all"}`}
         unit={practiceUnit}
         items={practiceItems}
         studiedKanji={studiedKanji}

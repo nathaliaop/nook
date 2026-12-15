@@ -163,7 +163,7 @@ export function buildUnifiedSavedWords(params: {
     if (!isReaderVocabStudyItem(item)) continue;
     if (langFilter !== "ALL" && item.language !== langFilter) continue;
     const payload = item.payload as VocabPayload;
-    const rev = reviewStates[item.id];
+    const rev = Object.hasOwn(reviewStates, item.id) ? reviewStates[item.id] : undefined;
     const overrides = rev?.customOverrides;
     const subtitle =
       item.sourceRef && item.sourceRef !== "Reader"
@@ -193,7 +193,9 @@ export function buildUnifiedSavedWords(params: {
       const coreLang = koreaderCardMatchesCoreLanguage(canonical);
       if (langFilter === "JP" && coreLang !== "JP") continue;
       if (langFilter === "FR" && coreLang !== "FR") continue;
-      const rev = reviewStates[card.external_id];
+      const rev = Object.hasOwn(reviewStates, card.external_id)
+        ? reviewStates[card.external_id]
+        : undefined;
       const overrides = rev?.customOverrides;
       const defs = Array.isArray(card.definitions) ? card.definitions : [];
       const meaningBase =
@@ -218,7 +220,7 @@ export function buildUnifiedSavedWords(params: {
   for (const item of allItems) {
     if (!isClassNotesStudyItem(item)) continue;
     if (langFilter !== "ALL" && item.language !== langFilter) continue;
-    const rev = reviewStates[item.id];
+    const rev = Object.hasOwn(reviewStates, item.id) ? reviewStates[item.id] : undefined;
     const overrides = rev?.customOverrides;
     const extracted = extractItemFrontAndMeaning(item);
     rows.push({

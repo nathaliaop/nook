@@ -37,6 +37,7 @@ import {
 type CalendarViewMode = "month" | "year";
 
 const MIN_CALENDAR_YEAR = 2000;
+const MAX_CALENDAR_YEAR = 9999;
 const DOW_EN = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const DOW_PT = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 
@@ -64,10 +65,14 @@ export function StudyCalendarView() {
 
   const urlViewParam = searchParams.get("view");
   const urlDateParam = searchParams.get("date");
-  const urlDateParsed = useMemo(
-    () => (urlDateParam ? parseDateKey(urlDateParam) : null),
-    [urlDateParam]
-  );
+  const urlDateParsed = useMemo(() => {
+    if (!urlDateParam) return null;
+    const parsed = parseDateKey(urlDateParam);
+    if (!parsed || parsed.year < MIN_CALENDAR_YEAR || parsed.year > MAX_CALENDAR_YEAR) {
+      return null;
+    }
+    return parsed;
+  }, [urlDateParam]);
 
   const [manualViewMode, setManualViewMode] = useState<CalendarViewMode | null>(null);
   const [manualCursor, setManualCursor] = useState<{
@@ -156,6 +161,10 @@ export function StudyCalendarView() {
     viewMode === "year"
       ? cursorYear <= MIN_CALENDAR_YEAR
       : cursorYear < MIN_CALENDAR_YEAR || (cursorYear === MIN_CALENDAR_YEAR && cursorMonth <= 0);
+  const atMaxPeriod =
+    viewMode === "year"
+      ? cursorYear >= MAX_CALENDAR_YEAR
+      : cursorYear > MAX_CALENDAR_YEAR || (cursorYear === MAX_CALENDAR_YEAR && cursorMonth >= 11);
 
   const stepPrev = () => {
     if (atMinPeriod) return;
@@ -181,6 +190,7 @@ export function StudyCalendarView() {
   };
 
   const stepNext = () => {
+    if (atMaxPeriod) return;
     setHovered(null);
     if (viewMode === "year") {
       const nextYear = cursorYear + 1;
@@ -338,8 +348,9 @@ export function StudyCalendarView() {
             <button
               type="button"
               onClick={stepNext}
+              disabled={atMaxPeriod}
               aria-label={isPt ? "Próximo período" : "Next period"}
-              className="flex h-7 w-7 items-center justify-center rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] text-xs text-[var(--nook-ink-muted)] transition-colors hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-ink)] sm:h-8 sm:w-8"
+              className="flex h-7 w-7 items-center justify-center rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] text-xs text-[var(--nook-ink-muted)] transition-colors hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-ink)] disabled:cursor-not-allowed disabled:opacity-35 sm:h-8 sm:w-8"
             >
               ›
             </button>

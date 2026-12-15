@@ -96,6 +96,7 @@ export function checkClozeAnswer(params: {
     const normInput = normalizeJapanese(cleaned);
     if (!normInput) return { passed: false };
     const kanaInput = toHiragana(normInput);
+    const kanaInputKeepChoon = toHiragana(normInput, { convertLongVowelMark: false });
 
     const candidates: string[] = [...params.acceptedAnswers];
     if (hasSentenceFrame) {
@@ -107,7 +108,11 @@ export function checkClozeAnswer(params: {
     const passed = candidates.some((cand) => {
       const normCand = normalizeJapanese(cand);
       if (!normCand) return false;
-      return normCand === normInput || toHiragana(normCand) === kanaInput;
+      return (
+        normCand === normInput ||
+        toHiragana(normCand) === kanaInput ||
+        toHiragana(normCand, { convertLongVowelMark: false }) === kanaInputKeepChoon
+      );
     });
     if (passed) return { passed: true };
 
