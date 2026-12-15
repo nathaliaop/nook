@@ -309,6 +309,13 @@ export function buildDefaultState(
   };
 }
 
+export interface PendingWeeklyGardenBoost {
+  kind: "read" | "watch" | "chat";
+  language: Language;
+  speciesId: BotanicalSpeciesId;
+  stage: number;
+}
+
 interface NookContextValue {
   state: NookStoreState;
   hydrated: boolean;
@@ -333,6 +340,8 @@ interface NookContextValue {
   setDayCompleteVisible: (visible: boolean) => void;
   pendingSpecialBlooms: GardenBloomEvent[];
   dismissSpecialBloom: () => void;
+  pendingWeeklyBoost: PendingWeeklyGardenBoost | null;
+  dismissWeeklyBoost: () => void;
   todayPlantGrowths: DailyPlantGrowths;
   dismissDayCompleteAndPlant: (
     choice?: BotanicalSpeciesId,
@@ -527,6 +536,30 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   const dismissSpecialBloom = useCallback(() => {
     setPendingSpecialBlooms((prev) => prev.slice(1));
   }, []);
+  const [pendingWeeklyBoost, setPendingWeeklyBoost] =
+    useState<PendingWeeklyGardenBoost | null>(null);
+  const dismissWeeklyBoost = useCallback(() => {
+    setPendingWeeklyBoost(null);
+  }, []);
+  const maybeEnqueueWeeklyBoost = useCallback(
+    (
+      kind: "read" | "watch" | "chat",
+      language: Language,
+      nextGardenActive: GardenActiveState
+    ) => {
+      const plant = getActiveGardenPlants(nextGardenActive, [language]).find(
+        (p) => p.language === language
+      );
+      if (!plant || plant.stage >= MAX_PLANT_STAGE) return;
+      setPendingWeeklyBoost({
+        kind,
+        language,
+        speciesId: plant.speciesId,
+        stage: plant.stage,
+      });
+    },
+    []
+  );
   const [dailyPlantGrowthRecord, setDailyPlantGrowthRecord] = useState<{
     date: string;
     growths: DailyPlantGrowths;
@@ -3832,6 +3865,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     setState(nextState);
     if (chatEffortRes) {
       setClientNow(now);
+      maybeEnqueueWeeklyBoost("chat", entry.language, chatEffortRes.gardenActive);
     }
     if (bloom) {
       setPendingSpecialBlooms((prevQueue) => [...prevQueue, bloom]);
@@ -4065,6 +4099,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       stateRef.current = nextState;
       setState(nextState);
       setClientNow(now);
+      maybeEnqueueWeeklyBoost("watch", language, effortRes.gardenActive);
 
       persistCloudMutations([
         {
@@ -4238,6 +4273,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       stateRef.current = nextState;
       setState(nextState);
       setClientNow(now);
+      maybeEnqueueWeeklyBoost("read", rewardLanguage, effortRes.gardenActive);
 
       persistCloudMutations([
         {
@@ -4387,6 +4423,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       stateRef.current = nextState;
       setState(nextState);
       setClientNow(now);
+      maybeEnqueueWeeklyBoost("read", language, effortRes.gardenActive);
 
       persistCloudMutations([
         {
@@ -4520,6 +4557,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       stateRef.current = nextState;
       setState(nextState);
       setClientNow(now);
+      maybeEnqueueWeeklyBoost("read", reading.language, effortRes.gardenActive);
 
       persistCloudMutations([
         {
@@ -4841,6 +4879,8 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         setDayCompleteVisible,
         pendingSpecialBlooms,
         dismissSpecialBloom,
+        pendingWeeklyBoost,
+        dismissWeeklyBoost,
         todayPlantGrowths:
           dailyPlantGrowthRecord.date === todayKey ? dailyPlantGrowthRecord.growths : {},
         dismissDayCompleteAndPlant,
