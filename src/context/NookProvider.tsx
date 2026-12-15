@@ -1982,7 +1982,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
               : cardCountsForRatio
         )
       : 1;
-    const effortRes = !isKoreader
+    const effortRes = isRight && !isKoreader
       ? applyStudyEffort(
           prev.dailyEffort,
           prev.gardenActive,

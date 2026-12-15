@@ -215,7 +215,9 @@ export default function AboutPage() {
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2.5">
             <span className="text-xs text-[var(--nook-ink-muted)]">
-              {locale === "pt" ? "Cartões de reconhecimento" : "Recall cards"}
+              {locale === "pt"
+                ? "Cartões de reconhecimento (acerto)"
+                : "Recall cards (right)"}
             </span>
             <span className="shrink-0 whitespace-nowrap font-mono text-xs font-medium text-[var(--nook-ink)]">
               5 pts
@@ -224,7 +226,9 @@ export default function AboutPage() {
 
           <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2.5">
             <span className="text-xs text-[var(--nook-ink-muted)]">
-              {locale === "pt" ? "Cartões de produção" : "Production cards"}
+              {locale === "pt"
+                ? "Cartões de produção (acerto)"
+                : "Production cards (right)"}
             </span>
             <span className="shrink-0 whitespace-nowrap font-mono text-xs font-medium text-[var(--nook-ink)]">
               10 pts
