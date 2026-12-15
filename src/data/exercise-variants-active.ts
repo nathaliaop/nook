@@ -707,27 +707,25 @@ export const ACTIVE_UNIT_EXERCISE_VARIANTS: ExerciseVariantsRegistry = {
   },
 
   "defi36-conj-pouvoir-discours": {
-    exerciseType: "cloze",
+    exerciseType: "transform",
     variants: [
       {
-        cue: "Shift pouvoir into the imparfait for past reported speech (nous)",
-        before: "La responsable a confirmé que nous",
-        baseVerb: "pouvoir",
-        after: "échanger l’article sous trente jours.",
-        acceptedAnswers: ["pouvions"],
-        answerDisplay: "pouvions",
+        cue: "Report this in past reported speech using confirmer.",
+        sourceSentence: "La responsable : « Vous pouvez échanger l’article sous trente jours. »",
+        placeholder: "Type the rewritten French sentence...",
+        sampleAnswer: "La responsable a confirmé que nous pouvions échanger l’article sous trente jours.",
+        requiredKeywords: ["confirmé qu", "pouvions"],
         explanation:
-          "After a past reporting verb (a confirmé que), présent shifts to imparfait: nous pouvons → que nous pouvions.",
+          "After a past reporting verb (a confirmé que), présent shifts to imparfait: vous pouvez → que nous pouvions.",
       },
       {
-        cue: "Shift pouvoir into the imparfait for past reported speech (ils)",
-        before: "Ils m’ont assuré qu’ils",
-        baseVerb: "pouvoir",
-        after: "livrer le colis avant vendredi.",
-        acceptedAnswers: ["pouvaient"],
-        answerDisplay: "pouvaient",
+        cue: "Report this in past reported speech using assurer.",
+        sourceSentence: "Les livreurs : « Nous pouvons livrer le colis avant vendredi. »",
+        placeholder: "Type the rewritten French sentence...",
+        sampleAnswer: "Les livreurs ont assuré qu’ils pouvaient livrer le colis avant vendredi.",
+        requiredKeywords: ["assuré qu", "pouvaient"],
         explanation:
-          "After ont assuré que, présent shifts to imparfait: ils peuvent → qu’ils pouvaient.",
+          "After ont assuré que, présent shifts to imparfait: nous pouvons → qu’ils pouvaient.",
       },
     ],
   },
@@ -866,8 +864,8 @@ export const ACTIVE_UNIT_EXERCISE_VARIANTS: ExerciseVariantsRegistry = {
     exerciseType: "transform",
     variants: [
       {
-        cue: "Convert this direct quote into past reported speech (shift futur simple to conditionnel présent)",
-        sourceSentence: "Le maire a annoncé : « Nous ouvrirons une nouvelle médiathèque en septembre. »",
+        cue: "Report this in past reported speech using annoncer.",
+        sourceSentence: "Le maire : « Nous ouvrirons une nouvelle médiathèque en septembre. »",
         placeholder: "Type the rewritten French sentence...",
         sampleAnswer: "Le maire a annoncé qu’ils ouvriraient une nouvelle médiathèque en septembre.",
         requiredKeywords: ["annoncé qu", "ouvriraient"],
@@ -875,13 +873,85 @@ export const ACTIVE_UNIT_EXERCISE_VARIANTS: ExerciseVariantsRegistry = {
           "After a past reporting verb (a annoncé), futur simple (ouvrirons) shifts to conditionnel présent (ouvriraient).",
       },
       {
-        cue: "Convert this direct quote into past reported speech (shift futur simple to conditionnel présent)",
-        sourceSentence: "Elle m’a promis : « Je t’enverrai le lien ce soir. »",
+        cue: "Report this in past reported speech using promettre (à moi).",
+        sourceSentence: "Mon amie : « Je t’enverrai le lien ce soir. »",
         placeholder: "Type the rewritten French sentence...",
-        sampleAnswer: "Elle m’a promis qu’elle m’enverrait le lien ce soir-là.",
+        sampleAnswer: "Mon amie m’a promis qu’elle m’enverrait le lien ce soir-là.",
         requiredKeywords: ["promis qu", "enverrait"],
         explanation:
           "Futur simple (enverrai) shifts to conditionnel présent (enverrait), and pronouns adjust (je → elle, te → me).",
+      },
+    ],
+  },
+
+  "defi36-transform-2": {
+    exerciseType: "transform",
+    variants: [
+      {
+        cue: "Report this in past reported speech using expliquer.",
+        sourceSentence: "Le boulanger : « J’ai réduit mes prix pour éviter les invendus. »",
+        placeholder: "Type the rewritten French sentence...",
+        sampleAnswer: "Le boulanger a expliqué qu’il avait réduit ses prix pour éviter les invendus.",
+        requiredKeywords: ["expliqué qu", "avait réduit"],
+        explanation:
+          "After a past reporting verb (a expliqué que), passé composé (ai réduit) shifts back to plus-que-parfait (avait réduit), and mes becomes ses.",
+      },
+      {
+        cue: "Report this in past reported speech using raconter.",
+        sourceSentence: "Mes voisins : « Nous avons acheté tous nos meubles d’occasion. »",
+        placeholder: "Type the rewritten French sentence...",
+        sampleAnswer: "Mes voisins ont raconté qu’ils avaient acheté tous leurs meubles d’occasion.",
+        requiredKeywords: ["raconté qu", "avaient acheté"],
+        explanation:
+          "Passé composé (avons acheté) shifts back to plus-que-parfait (avaient acheté), and nous / nos shift to ils / leurs.",
+      },
+    ],
+  },
+
+  "defi36-transform-3": {
+    exerciseType: "transform",
+    variants: [
+      {
+        cue: "Report this in past reported speech using demander (aux clients).",
+        sourceSentence: "La caissière : « Apportez vos propres sacs réutilisables ! »",
+        placeholder: "Type the rewritten French sentence...",
+        sampleAnswer: "La caissière a demandé aux clients d’apporter leurs propres sacs réutilisables.",
+        requiredKeywords: ["demandé", "d’apporter", "d'apporter"],
+        explanation:
+          "In reported speech, an imperative (Apportez !) becomes de + infinitif (d’apporter), and vos shifts to leurs.",
+      },
+      {
+        cue: "Report this in past reported speech using proposer (à ses amis).",
+        sourceSentence: "Clara : « Empruntons les livres à la bibliothèque ! »",
+        placeholder: "Type the rewritten French sentence...",
+        sampleAnswer: "Clara a proposé à ses amis d’emprunter les livres à la bibliothèque.",
+        requiredKeywords: ["proposé", "d’emprunter", "d'emprunter"],
+        explanation:
+          "An imperative suggestion (Empruntons !) becomes proposer à quelqu’un de + infinitif (d’emprunter).",
+      },
+    ],
+  },
+
+  "defi36-transform-4": {
+    exerciseType: "transform",
+    variants: [
+      {
+        cue: "Report this question in past reported speech using demander (à la vendeuse).",
+        sourceSentence: "Le client : « Est-ce que cet appareil est encore sous garantie ? »",
+        placeholder: "Type the rewritten French sentence...",
+        sampleAnswer: "Le client a demandé à la vendeuse si cet appareil était encore sous garantie.",
+        requiredKeywords: ["demandé", "si", "était"],
+        explanation:
+          "A yes/no question (est-ce que) becomes demander si, and présent (est) shifts to imparfait (était).",
+      },
+      {
+        cue: "Report this question in past reported speech using demander (au responsable).",
+        sourceSentence: "La journaliste : « Avez-vous déjà testé ce système de recyclage ? »",
+        placeholder: "Type the rewritten French sentence...",
+        sampleAnswer: "La journaliste a demandé au responsable s’il avait déjà testé ce système de recyclage.",
+        requiredKeywords: ["demandé", "avait"],
+        explanation:
+          "A closed question uses si (s’il before il), and passé composé (avez testé) shifts back to plus-que-parfait (avait testé).",
       },
     ],
   },

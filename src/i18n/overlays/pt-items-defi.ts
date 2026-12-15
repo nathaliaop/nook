@@ -1623,8 +1623,10 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     askHint: "Atenção à grafia de tu aies (com s!) + particípio vu.",
   },
   "defi36-conj-pouvoir-discours": {
-    cue: "Passe pouvoir para o imparfait no discurso indireto no passado (on)",
-    explanation: "No discurso indireto após verbo no passado (a expliqué que...), o presente passa ao imparfait: on peut → qu’on pouvait (“que dava para / podíamos”).",
+    cue: "Passe para o discurso indireto no passado usando expliquer.",
+    placeholder: TRANSFORM_PLACEHOLDER_PT,
+    explanation:
+      "No discurso indireto após verbo no passado (a expliqué que), o presente passa ao imparfait: on peut → qu’on pouvait.",
     askHint: "Concordância de tempos no discurso indireto no passado: présent → imparfait.",
   },
   "defi37-conj-aller-subj": {
@@ -2133,12 +2135,36 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Certeza (il est évident / certain que) → indicatif. Dúvida (il est peu probable / je doute que) → subjonctif.",
   },
   "defi36-transform-1": {
-    cue: "Passe esta fala direta para o discurso indireto no passado (troque futur simple por conditionnel présent)",
+    cue: "Passe para o discurso indireto no passado usando promettre.",
     placeholder: TRANSFORM_PLACEHOLDER_PT,
     explanation:
       "Com um verbo introdutor no passado (a promis), o futur simple (réduirons) passa para o conditionnel présent (réduirait), e os pronomes se ajustam (nous → elle, nos → ses).",
     askHint:
       "Concordância de tempos: futur simple → conditionnel présent (réduirons → elle réduirait).",
+  },
+  "defi36-transform-2": {
+    cue: "Passe para o discurso indireto no passado usando affirmer.",
+    placeholder: TRANSFORM_PLACEHOLDER_PT,
+    explanation:
+      "Após um verbo introdutor no passado (a affirmé que), o passé composé (ai ouvert) passa para o plus-que-parfait (avait ouvert), e je vira elle.",
+    askHint:
+      "Concordância de tempos: passé composé → plus-que-parfait (j’ai ouvert → qu’elle avait ouvert).",
+  },
+  "defi36-transform-3": {
+    cue: "Passe para o discurso indireto no passado usando conseiller (à ses clients).",
+    placeholder: TRANSFORM_PLACEHOLDER_PT,
+    explanation:
+      "No discurso indireto, o imperativo (Éteignez !) vira de + infinitif (d’éteindre), e vos passa para leurs.",
+    askHint:
+      "Imperativo no discurso indireto sempre vira de + infinitivo: conseiller à quelqu’un de + infinitif.",
+  },
+  "defi36-transform-4": {
+    cue: "Passe esta pergunta para o discurso indireto no passado usando demander (au vendeur).",
+    placeholder: TRANSFORM_PLACEHOLDER_PT,
+    explanation:
+      "Uma pergunta de sim/não (est-ce que) é introduzida por demander si, e o présent (est) passa para o imparfait (était).",
+    askHint:
+      "Perguntas fechadas usam si (nunca est-ce que) no discurso indireto, além de présent → imparfait.",
   },
   "defi36-produce-2": {
     cue: "Esta oficina de consertos do bairro foi criada por voluntários e é apreciada por todos.",
