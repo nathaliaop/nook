@@ -61,7 +61,7 @@ describe("Défi grammar-point lesson structure", () => {
       expect(seen.size).toBe(unitItems.length);
     }
     expect(allLessonNumbers).toEqual(Array.from({ length: allLessonNumbers.length }, (_, i) => i + 1));
-    expect(allLessonNumbers).toHaveLength(99);
+    expect(allLessonNumbers).toHaveLength(96);
   });
 
   it("preserves full unlock for existing studied Défi units and clamps out-of-range indices cleanly", () => {
@@ -195,7 +195,7 @@ describe("Défi grammar-point lesson structure", () => {
       (i) => i.unitId === unitId && !isStudyStreamExcludedType(i.exerciseType)
     );
     const subLessons = getDefiSubLessons(unitId, unitItems);
-    expect(subLessons[3].code).toBe("L84");
+    expect(subLessons[3].code).toBe("L83");
 
     // Put ONLY L52 (index 3) in Sprint; L49-L51 stay in Maintenance with reviewed due dates in the future
     const unitStates: Record<string, UnitStatus> = { [unitId]: "sprint" };

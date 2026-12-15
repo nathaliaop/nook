@@ -46,13 +46,13 @@ describe("parseGrammarConceptSegments", () => {
         type: "link",
         text: "plus-que-parfait",
         href: "/lessons/defi-3-4?lesson=2",
-        label: "Défi 3 U4 L79",
+        label: "Défi 3 U4 L78",
       },
       {
         type: "link",
         text: "conditionnel passé",
         href: "/lessons/defi-3-9?lesson=0",
-        label: "Défi 3 U9 L97",
+        label: "Défi 3 U9 L94",
       },
     ]);
   });
@@ -83,7 +83,7 @@ describe("parseGrammarConceptSegments", () => {
         type: "link",
         text: "passive voice",
         href: "/lessons/defi-3-6?lesson=0",
-        label: "Défi 3 U6 L85",
+        label: "Défi 3 U6 L84",
       },
       {
         type: "link",

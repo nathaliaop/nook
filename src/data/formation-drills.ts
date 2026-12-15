@@ -365,8 +365,6 @@ export const FORMATION_DRILLS: Record<string, FormationDrillItem[]> = {
     { prompt: "faire (conditionnel passé, vous)", hint: "auriez + fait", accepted: ["auriez fait", "vous auriez fait"], displayAnswer: "vous auriez fait" },
     { prompt: "naître (conditionnel passé, elle)", hint: "serait + née", accepted: ["serait née", "elle serait née"], displayAnswer: "elle serait née" },
     { prompt: "aimer (conditionnel passé, nous)", hint: "aurions + aimé", accepted: ["aurions aimé", "nous aurions aimé"], displayAnswer: "nous aurions aimé" },
-  ],
-  "defi-3-9:1": [
     { prompt: "Si j'___ le temps, je serais venu (avoir)", hint: "si + plus-que-parfait", accepted: ["avais eu"], displayAnswer: "avais eu" },
     { prompt: "Si elle avait réussi, l'entreprise l'___ (embaucher)", hint: "conditionnel passé (agrees)", accepted: ["aurait embauchée"], displayAnswer: "aurait embauchée" },
     { prompt: "Si nous ___ plus tôt, nous aurions vu le début (partir)", hint: "si + plus-que-parfait (être)", accepted: ["étions partis"], displayAnswer: "étions partis" },
@@ -378,7 +376,7 @@ export const FORMATION_DRILLS: Record<string, FormationDrillItem[]> = {
     { prompt: "Si elles ___ plus vite, elles auraient pris le train (courir)", hint: "si + plus-que-parfait", accepted: ["avaient couru"], displayAnswer: "avaient couru" },
     { prompt: "Si tu m'avais prévenue, je t'___ (aider)", hint: "conditionnel passé", accepted: ["aurais aidé", "aurais aidée"], displayAnswer: "aurais aidé(e)" },
   ],
-  "defi-3-9:2": [
+  "defi-3-9:1": [
     { prompt: "Il est essentiel ___ autonome (être)", hint: "general → de + infinitif", accepted: ["d'être"], displayAnswer: "d’être" },
     { prompt: "Il est important que les élus ___ leurs promesses (tenir)", hint: "que + subjonctif", accepted: ["tiennent"], displayAnswer: "tiennent" },
     { prompt: "Il est indispensable que nous ___ contre le racisme (agir)", hint: "que + subjonctif", accepted: ["agissions"], displayAnswer: "agissions" },
@@ -390,7 +388,7 @@ export const FORMATION_DRILLS: Record<string, FormationDrillItem[]> = {
     { prompt: "Il est essentiel que chacun ___ sa part (faire)", hint: "que + subjonctif irregular", accepted: ["fasse"], displayAnswer: "fasse" },
     { prompt: "Il est indispensable que tout le monde ___ accès aux soins (avoir)", hint: "que + subjonctif irregular", accepted: ["ait"], displayAnswer: "ait" },
   ],
-  "defi-3-9:3": [
+  "defi-3-9:2": [
     { prompt: "Avant que la loi ___ votée (être)", hint: "avant que + subjonctif", accepted: ["soit"], displayAnswer: "soit" },
     { prompt: "Après que la guerre ___ (éclater, passé composé)", hint: "après que + indicatif!", accepted: ["a éclaté"], displayAnswer: "a éclaté" },
     { prompt: "Avant que les espèces ___ (disparaître)", hint: "avant que + subjonctif", accepted: ["disparaissent"], displayAnswer: "disparaissent" },

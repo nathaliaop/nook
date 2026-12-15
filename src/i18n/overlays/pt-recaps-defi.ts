@@ -399,19 +399,12 @@ export const PT_DEFI_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
       },
       {
         summary:
-          "Mantenha a narrativa fluida sem repetir personagens ou lugares: COD (le/la/les), COI (lui/leur), y (lugares/à) e en (de/quantidades).",
+          "Mantenha a narrativa fluida sem repetir personagens ou lugares: COD (le/la/les), COI (lui/leur), y, en e pronomes tônicos (moi, toi, lui, elle, nous, vous, eux, elles) após preposições ou para ênfase.",
         exampleTranslations: [
           "O griô conhece esses contos de cor: ele os conta às crianças e lhes explica o sentido deles.",
-        ],
-        tip: "Na ordem dupla de pronomes: me/te/nous/vous → le/la/les → lui/leur → y → en.",
-      },
-      {
-        summary:
-          "Use os pronomes tônicos (moi, toi, lui, elle, nous, vous, eux, elles) após preposições (avec eux, chez moi, sans elle), para ênfase ou depois de c’est.",
-        exampleTranslations: [
           "Ele adora lendas antigas. Sem elas, esqueceríamos nossa história.",
         ],
-        tip: "Nunca diga *avec il* ou *pour ils*: depois de preposição, use sempre lui (masc. sing.) e eux (masc. pl.).",
+        tip: "Na ordem dupla: me/te/nous/vous → le/la/les → lui/leur → y → en. Depois de preposição, nunca use il/ils: use sempre lui (masc. sing.) e eux (masc. pl.).",
       },
     ],
   },
@@ -584,20 +577,13 @@ export const PT_DEFI_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
     grammarPoints: [
       {
         summary:
-          "Vá além do si simples para indicar condições rigorosas ou precauções: à condition que / à moins que + subjonctif. Au cas où + conditionnel.",
+          "Indique condições rigorosas e precauções (à condition que / à moins que + subjonctif, au cas où + conditionnel) junto de exceções e inclusões (sauf / excepté / à l’exception de vs. y compris / inclus).",
         exampleTranslations: [
           "Reduziremos nosso lixo contanto que cada um mude seus hábitos.",
           "Leve uma garrafa para o caso de fazer calor.",
-        ],
-        tip: "Com o mesmo sujeito, prefira à condition de + infinitivo.",
-      },
-      {
-        summary:
-          "Expresse regras de reciclagem e exceções com precisão: sauf / excepté / à l’exception de (exclusão) vs. y compris / inclus (inclusão).",
-        exampleTranslations: [
           "Todas as embalagens vão na lixeira amarela, incluindo caixas de papelão, exceto vidro.",
         ],
-        tip: "Y compris é invariável antes do substantivo (y compris les boîtes).",
+        tip: "Com o mesmo sujeito, prefira à condition de + infinitivo. Y compris é invariável antes do substantivo (y compris les boîtes).",
       },
       {
         summary:
@@ -673,25 +659,16 @@ export const PT_DEFI_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
     grammarPoints: [
       {
         summary:
-          "Expresse arrependimentos (j’aurais adoré), críticas ou cobranças (tu aurais dû) ou fatos passados não confirmados no jornalismo.",
+          "Expresse arrependimentos (j’aurais adoré), cobranças (tu aurais dû), fatos passados não confirmados ou hipóteses irreais no passado com si + plus-que-parfait → conditionnel passé. Nunca coloque conditionnel logo após si.",
         formation:
-          "Auxiliar (avoir ou être no conditionnel présent: j’aurais / je serais) + participe passé.",
+          "Auxiliar (j’aurais / je serais) + participe passé. Hipótese no passado: Si + plus-que-parfait → conditionnel passé.",
         exampleTranslations: [
           "Eu teria adorado fazer essa reportagem!",
           "Você deveria ter dado o alarme mais cedo.",
-        ],
-        tip: "Tu aurais dû equivale exatamente a “você deveria ter...”.",
-      },
-      {
-        summary:
-          "Reimagine um desfecho passado que não aconteceu (“Se ela tivesse obtido..., a empresa a teria contratado”). Nunca coloque conditionnel logo após si.",
-        formation:
-          "Si + plus-que-parfait (avais / étais + PP) → conditionnel passé (aurais / serais + PP).",
-        exampleTranslations: [
           "Se ela tivesse obtido seu mestrado, a empresa a teria contratado.",
           "Se eu tivesse feito teatro no ensino médio, talvez tivesse entrado no conservatório.",
         ],
-        tip: "Contraste com a hipótese no presente (Défi 3 U3): si + imparfait → conditionnel présent.",
+        tip: "Tu aurais dû equivale a “você deveria ter...”. Contraste com a hipótese no presente (Défi 3 U3): si + imparfait → conditionnel présent.",
       },
       {
         summary:

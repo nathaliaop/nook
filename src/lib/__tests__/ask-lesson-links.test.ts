@@ -25,15 +25,15 @@ describe("extractAskLessonPills", () => {
       "The subjonctif passé is covered in Défi 3 Unit 5. It is used to express past emotions, surprises, or opinions when the action happened before the main verb.";
     const pills = extractAskLessonPills(reply, CURRICULUM_UNITS);
     expect(pills).toHaveLength(1);
-    expect(pills[0]?.code).toBe("Défi 3 U5 L84");
+    expect(pills[0]?.code).toBe("Défi 3 U5 L83");
     expect(pills[0]?.href).toBe("/lessons/defi-3-5?lesson=3");
   });
 
-  it("supports explicit Défi sub-lesson codes like Défi 3 U5 L81", () => {
-    const reply = "Concession with bien que is taught in Défi 3 U5 L81.";
+  it("supports explicit Défi sub-lesson codes like Défi 3 U5 L80", () => {
+    const reply = "Concession with bien que is taught in Défi 3 U5 L80.";
     const pills = extractAskLessonPills(reply, CURRICULUM_UNITS);
     expect(pills).toHaveLength(1);
-    expect(pills[0]?.code).toBe("Défi 3 U5 L81");
+    expect(pills[0]?.code).toBe("Défi 3 U5 L80");
     expect(pills[0]?.href).toBe("/lessons/defi-3-5?lesson=0");
   });
 

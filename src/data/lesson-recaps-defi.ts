@@ -687,21 +687,15 @@ export const DEFI_LESSON_RECAPS: Record<string, LessonRecap> = {
         relatedLessons: [{ label: "Mise en relief (2) : ce qui / ce que", unitId: "defi-3-8", unitCode: "Défi 3 U8" }],
       },
       {
-        pattern: "Les pronoms COD, COI, EN et Y (rappel et ordre)",
-        summary: "Keep stories fluid without repeating characters or places: COD (le/la/les), COI (lui/leur), y (places/à), and en (de/quantities).",
+        pattern: "Les pronoms COD, COI, EN, Y et les pronoms toniques",
+        summary: "Keep stories fluid without repeating characters or places: COD (le/la/les), COI (lui/leur), y (places/à), en (de/quantities), and stressed pronouns (moi, toi, lui, elle, nous, vous, eux, elles) after prepositions (avec eux, chez moi, sans elle) or for emphasis.",
         examples: [
           { text: "Le griot connaît ces contes par cœur : il les raconte aux enfants et leur en explique le sens.", translation: "The griot knows these tales by heart: he tells them to the children and explains their meaning to them." },
+          { text: "Lui, il aime les légendes anciennes. Sans elles, on oublierait notre histoire.", translation: "As for him, he loves ancient legends. Without them, we would forget our history." },
         ],
         relatedLessons: [
           { label: "Pronoms COI", unitId: "defi-2-2", unitCode: "Défi 2 U2" },
           { label: "Pronoms Y et EN", unitId: "defi-2-8", unitCode: "Défi 2 U8" },
-        ],
-      },
-      {
-        pattern: "Les pronoms toniques (moi, toi, lui, elle, nous, vous, eux, elles)",
-        summary: "Use stressed pronouns after prepositions (avec eux, chez moi, sans elle), for emphasis (moi, j’adore les contes), or after c’est.",
-        examples: [
-          { text: "Lui, il aime les légendes anciennes. Sans elles, on oublierait notre histoire.", translation: "As for him, he loves ancient legends. Without them, we would forget our history." },
         ],
       },
     ],
@@ -913,22 +907,16 @@ export const DEFI_LESSON_RECAPS: Record<string, LessonRecap> = {
     unitId: "defi-3-7",
     grammarPoints: [
       {
-        pattern: "Exprimer la condition (à condition que / à moins que + subjonctif, en cas de, au cas où)",
-        summary: "Go beyond plain si to specify strict environmental conditions or precautions (à condition que / à moins que + subjonctif, au cas où + conditionnel).",
+        pattern: "Exprimer la condition, l’exclusion et l’inclusion",
+        summary: "Specify strict conditions or precautions (à condition que / à moins que + subjonctif, au cas où + conditionnel) alongside clear exceptions and inclusions (sauf / excepté / à l’exception de vs y compris / inclus).",
         examples: [
           { text: "Nous réduirons nos déchets à condition que chacun change ses habitudes.", translation: "We'll reduce our waste provided everyone changes their habits." },
           { text: "Prends une gourde au cas où il ferait chaud.", translation: "Bring a water bottle in case it gets hot." },
+          { text: "Tous les emballages vont dans le bac jaune, y compris les boîtes en carton, sauf le verre.", translation: "All packaging goes in the yellow bin, including cardboard boxes, except glass." },
         ],
         relatedLessons: [
           { label: "Subjonctif présent", unitId: "defi-3-2", unitCode: "Défi 3 U2" },
           { label: "Conditionnel présent", unitId: "defi-2-4", unitCode: "Défi 2 U4" },
-        ],
-      },
-      {
-        pattern: "Exprimer l’exclusion (sauf, excepté) et l’inclusion (y compris, inclus)",
-        summary: "Give precise recycling rules or exceptions: sauf / excepté / à l’exception de (excluding) vs y compris / inclus (including).",
-        examples: [
-          { text: "Tous les emballages vont dans le bac jaune, y compris les boîtes en carton, sauf le verre.", translation: "All packaging goes in the yellow bin, including cardboard boxes, except glass." },
         ],
       },
       {
@@ -1025,14 +1013,16 @@ export const DEFI_LESSON_RECAPS: Record<string, LessonRecap> = {
     unitId: "defi-3-9",
     grammarPoints: [
       {
-        pattern: "Le conditionnel passé (regret, reproche, information non confirmée)",
-        summary: "Express past regrets (j’aurais adoré), reproaches (tu aurais dû), or unconfirmed past news in journalism (le patron l’aurait embauchée).",
+        pattern: "Le conditionnel passé et l’hypothèse imaginaire au passé",
+        summary: "Express past regrets (j’aurais adoré), reproaches (tu aurais dû), unconfirmed past news, or unrealized past hypotheses with si + plus-que-parfait → conditionnel passé. Never place conditionnel directly after si.",
         examples: [
           { text: "J’aurais tellement adoré réaliser ce reportage !", translation: "I would have loved so much to shoot that report!" },
           { text: "Tu aurais dû tirer le signal d’alarme plus tôt.", translation: "You should have sounded the alarm earlier." },
+          { text: "Si elle avait obtenu son master, l’entreprise l’aurait embauchée.", translation: "If she had earned her master’s degree, the company would have hired her." },
+          { text: "Si j’avais fait du théâtre au lycée, je serais peut-être entrée au conservatoire.", translation: "If I had done theater in high school, I might have entered the conservatory." },
         ],
         formation: {
-          rule: "Auxiliary (avoir or être in the conditionnel présent) + participe passé:",
+          rule: "Auxiliary (avoir or être in the conditionnel présent) + participe passé, paired with si + plus-que-parfait for past hypotheses:",
           exampleVerb: "aimer → aurait aimé | partir → serait parti(e) (agrees with être)",
           rows: [
             { label: "je / j’", value: "aurais aimé / serais parti(e)" },
@@ -1041,30 +1031,12 @@ export const DEFI_LESSON_RECAPS: Record<string, LessonRecap> = {
             { label: "nous", value: "aurions aimé / serions parti(e)s" },
             { label: "vous", value: "auriez aimé / seriez parti(e)(s)" },
             { label: "ils / elles", value: "auraient aimé / seraient parti(e)s" },
+            { label: "Hypothèse au passé", value: "Si + plus-que-parfait → conditionnel passé" },
           ],
-          irregulars: "Most frequent regret/reproach pairs: j’aurais voulu, j’aurais aimé, tu aurais dû, vous auriez pu.",
+          irregulars: "Most frequent regret/reproach pairs: j’aurais voulu, j’aurais aimé, tu aurais dû, vous auriez pu. Contrast with present hypothesis (Défi 3 U3): Si + imparfait → conditionnel présent.",
         },
         relatedLessons: [
           { label: "Conditionnel présent", unitId: "defi-2-4", unitCode: "Défi 2 U4" },
-          { label: "Accords du participe passé", unitId: "defi-2-1", unitCode: "Défi 2 U1" },
-        ],
-      },
-      {
-        pattern: "L’hypothèse imaginaire au passé (si + plus-que-parfait → conditionnel passé)",
-        summary: "Reimagine a past outcome that never happened (“If I had..., I would have...”). Never place conditionnel directly after si.",
-        examples: [
-          { text: "Si elle avait obtenu son master, l’entreprise l’aurait embauchée.", translation: "If she had earned her master’s degree, the company would have hired her." },
-          { text: "Si j’avais fait du théâtre au lycée, je serais peut-être entrée au conservatoire.", translation: "If I had done theater in high school, I might have entered the conservatory." },
-        ],
-        formation: {
-          rule: "Fixed tense pairing for unrealized past hypotheses:",
-          rows: [
-            { label: "Condition clause", value: "Si + plus-que-parfait (avais / étais + PP)" },
-            { label: "Result clause", value: "Conditionnel passé (aurais / serais + PP)" },
-          ],
-          irregulars: "Contrast with present hypothesis (Défi 3 U3): Si + imparfait → conditionnel présent.",
-        },
-        relatedLessons: [
           { label: "Hypothèse au présent", unitId: "defi-3-3", unitCode: "Défi 3 U3" },
           { label: "Plus-que-parfait", unitId: "defi-3-4", unitCode: "Défi 3 U4" },
         ],

@@ -29,7 +29,7 @@ const FR_GRAMMAR_RULES: GrammarConceptRule[] = [
   {
     aliases: ["conditionnel passé", "condicional passado"],
     href: "/lessons/defi-3-9?lesson=0",
-    label: "Défi 3 U9 L97",
+    label: "Défi 3 U9 L94",
   },
   {
     aliases: ["conditionnel présent", "condicional presente", "conditionnel"],
@@ -39,7 +39,7 @@ const FR_GRAMMAR_RULES: GrammarConceptRule[] = [
   {
     aliases: ["plus-que-parfait", "mais-que-perfeito"],
     href: "/lessons/defi-3-4?lesson=2",
-    label: "Défi 3 U4 L79",
+    label: "Défi 3 U4 L78",
   },
   {
     aliases: ["passé composé"],
@@ -74,7 +74,7 @@ const FR_GRAMMAR_RULES: GrammarConceptRule[] = [
   {
     aliases: ["forme passive", "voix passive", "voz passiva", "passive voice"],
     href: "/lessons/defi-3-6?lesson=0",
-    label: "Défi 3 U6 L85",
+    label: "Défi 3 U6 L84",
   },
   {
     aliases: [
@@ -83,22 +83,22 @@ const FR_GRAMMAR_RULES: GrammarConceptRule[] = [
       "past reported speech",
     ],
     href: "/lessons/defi-3-6?lesson=2",
-    label: "Défi 3 U6 L87",
+    label: "Défi 3 U6 L86",
   },
   {
     aliases: ["participe présent composé", "particípio presente composto"],
     href: "/lessons/defi-3-8?lesson=2",
-    label: "Défi 3 U8 L94",
+    label: "Défi 3 U8 L92",
   },
   {
     aliases: ["mise en relief"],
     href: "/lessons/defi-3-8?lesson=0",
-    label: "Défi 3 U8 L92",
+    label: "Défi 3 U8 L90",
   },
   {
     aliases: ["pronoms relatifs composés", "pronom relatif composé"],
     href: "/lessons/defi-3-3?lesson=0",
-    label: "Défi 3 U3 L73",
+    label: "Défi 3 U3 L72",
   },
   {
     aliases: ["adverbes en -ment", "advérbios em -ment"],
