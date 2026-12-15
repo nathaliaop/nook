@@ -16,6 +16,7 @@ const schema = z.object({
 
 interface JishoResponse {
   data?: Array<{
+    jlpt?: string[];
     japanese?: Array<{ word?: string; reading?: string }>;
     senses?: Array<{ english_definitions?: string[] }>;
   }>;
@@ -31,7 +32,7 @@ function isPhraseOrSentence(text: string): boolean {
 
 async function lookupJisho(
   word: string
-): Promise<{ reading?: string; meaning: string } | null> {
+): Promise<{ reading?: string; meaning: string; level?: string } | null> {
   try {
     const url = `https://jisho.org/api/v1/search/words?keyword=${encodeURIComponent(word)}`;
     const res = await fetch(url, {
@@ -45,6 +46,8 @@ async function lookupJisho(
     if (!first) return null;
 
     const reading = first.japanese?.[0]?.reading?.trim() || undefined;
+    const jlptRaw = first.jlpt?.find((tag) => /^jlpt-n[1-5]$/i.test(tag));
+    const level = jlptRaw ? jlptRaw.replace(/^jlpt-/i, "").toUpperCase() : undefined;
     const defs = (first.senses ?? [])
       .slice(0, 2)
       .flatMap((s) => (s.english_definitions ?? []).slice(0, 2))
@@ -52,7 +55,7 @@ async function lookupJisho(
       .slice(0, 3);
 
     if (defs.length === 0) return null;
-    return { reading, meaning: defs.join(", ") };
+    return { reading, meaning: defs.join(", "), ...(level ? { level } : {}) };
   } catch {
     return null;
   }
@@ -134,6 +137,7 @@ export async function POST(req: Request) {
               baseWord: def.baseWord || cleanWord,
               reading: def.reading || undefined,
               meaning: cleanedMeaning,
+              ...(def.level ? { level: def.level } : {}),
             });
           }
         } else {
@@ -167,6 +171,7 @@ export async function POST(req: Request) {
           word: cleanWord,
           reading: jisho.reading,
           meaning: jisho.meaning,
+          ...(jisho.level ? { level: jisho.level } : {}),
         });
       }
     }
@@ -210,6 +215,7 @@ export async function POST(req: Request) {
           word: cleanWord,
           reading: jisho.reading,
           meaning: jisho.meaning,
+          ...(jisho.level ? { level: jisho.level } : {}),
         });
       }
     }

@@ -79,7 +79,7 @@ interface SelectionAction {
   left: number;
 }
 
-const READING_LOOKUP_CACHE_KEY = "nook_reading_lookup_cache_v2";
+const READING_LOOKUP_CACHE_KEY = "nook_reading_lookup_cache_v3";
 const MAX_STORED_LOOKUPS = 250;
 
 function readStoredWordLookup(cacheKey: string): WordDefinitionEntry | null {
@@ -1102,6 +1102,7 @@ export function GradedReaderView({
         baseWord?: string;
         reading?: string;
         meaning?: string;
+        level?: string;
         error?: string;
       };
       if (lookupReqIdRef.current !== reqId) return;
@@ -1127,6 +1128,7 @@ export function GradedReaderView({
         return;
       }
       const cleanBaseWord = data.baseWord?.trim() || undefined;
+      const cleanLevel = data.level?.trim() || undefined;
       const surfaceWord = data.word || word;
       const entry: WordDefinitionEntry = {
         key: cacheKey,
@@ -1136,6 +1138,7 @@ export function GradedReaderView({
           data.reading ||
           (cleanBaseWord && cleanBaseWord !== surfaceWord ? undefined : readingHint),
         meaning: data.meaning,
+        ...(cleanLevel ? { level: cleanLevel } : {}),
         fromGlossary: false,
       };
       wordLookupCacheRef.current.set(cacheKey, entry);
@@ -1933,8 +1936,25 @@ export function GradedReaderView({
               </div>
               {!activePopover.loading &&
                 !activePopover.failed &&
-                isEligibleVocabHighlight(activePopover.entry.word) &&
                 (() => {
+                  const canAdd = isEligibleVocabHighlight(activePopover.entry.word);
+                  const levelTag = activePopover.entry.level;
+                  if (!canAdd && !levelTag) return null;
+
+                  const levelBadge = levelTag ? (
+                    <span className="shrink-0 rounded-[5px] border border-[var(--nook-border)] bg-[var(--nook-bg)] px-1.5 py-0.5 font-mono text-[10.5px] font-semibold leading-tight text-[var(--nook-ink-muted)]">
+                      {levelTag}
+                    </span>
+                  ) : null;
+
+                  if (!canAdd) {
+                    return (
+                      <div className="mt-2 flex items-center justify-end border-t border-[var(--nook-border)] pt-2">
+                        {levelBadge}
+                      </div>
+                    );
+                  }
+
                   const studyWord =
                     activePopover.entry.baseWord || activePopover.entry.word;
                   const hasDistinctLemma =
@@ -1957,40 +1977,46 @@ export function GradedReaderView({
                   if (activePopover.addedVocabId) {
                     const createdId = activePopover.addedVocabId;
                     return (
-                      <div className="mt-2 flex items-center justify-between border-t border-[var(--nook-border)] pt-2 text-[11px]">
-                        <span className="font-medium text-[var(--nook-accent)]">
-                          {locale === "pt"
-                            ? "Adicionado ao Estudo ✓"
-                            : "Added to Study ✓"}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            removeCustomVocabItem(createdId);
-                            setActivePopover((prev) =>
-                              prev ? { ...prev, addedVocabId: null } : null
-                            );
-                          }}
-                          className="text-[var(--nook-ink-subtle)] transition-colors hover:text-[var(--nook-ink)]"
-                        >
-                          {locale === "pt" ? "Desfazer" : "Undo"}
-                        </button>
+                      <div className="mt-2 flex items-center justify-between gap-2 border-t border-[var(--nook-border)] pt-2 text-[11px]">
+                        <div className="flex items-center gap-2">
+                          <span className="font-medium text-[var(--nook-accent)]">
+                            {locale === "pt"
+                              ? "Adicionado ao Estudo ✓"
+                              : "Added to Study ✓"}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              removeCustomVocabItem(createdId);
+                              setActivePopover((prev) =>
+                                prev ? { ...prev, addedVocabId: null } : null
+                              );
+                            }}
+                            className="text-[var(--nook-ink-subtle)] transition-colors hover:text-[var(--nook-ink)]"
+                          >
+                            {locale === "pt" ? "Desfazer" : "Undo"}
+                          </button>
+                        </div>
+                        {levelBadge}
                       </div>
                     );
                   }
 
                   if (alreadyInStudy) {
                     return (
-                      <div className="mt-2 border-t border-[var(--nook-border)] pt-2 text-[11px] text-[var(--nook-ink-subtle)]">
-                        {locale === "pt"
-                          ? "Já está no Estudo ✓"
-                          : "Already in Study ✓"}
+                      <div className="mt-2 flex items-center justify-between gap-2 border-t border-[var(--nook-border)] pt-2 text-[11px] text-[var(--nook-ink-subtle)]">
+                        <span>
+                          {locale === "pt"
+                            ? "Já está no Estudo ✓"
+                            : "Already in Study ✓"}
+                        </span>
+                        {levelBadge}
                       </div>
                     );
                   }
 
                   return (
-                    <div className="mt-2 border-t border-[var(--nook-border)] pt-2">
+                    <div className="mt-2 flex items-center justify-between gap-2 border-t border-[var(--nook-border)] pt-2">
                       <button
                         type="button"
                         onClick={() => {
@@ -2018,6 +2044,7 @@ export function GradedReaderView({
                               : "+ Add to Study"}
                         </span>
                       </button>
+                      {levelBadge}
                     </div>
                   );
                 })()}

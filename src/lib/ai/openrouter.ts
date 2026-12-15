@@ -1716,7 +1716,7 @@ export async function defineWordInContext(params: {
   word: string;
   sentence: string;
   uiLocale?: UiLocale;
-}): Promise<{ baseWord: string; reading: string; meaning: string }> {
+}): Promise<{ baseWord: string; reading: string; meaning: string; level?: string }> {
   const isPt = params.uiLocale === "pt";
   if (!isOpenRouterConfigured()) {
     throw new Error(
@@ -1741,9 +1741,9 @@ export async function defineWordInContext(params: {
       "Translate ONLY the tapped word in its sentence context, never the entire sentence.",
       CLEAN_TYPOGRAPHY_RULE,
       params.language === "JP"
-        ? "For Japanese, put the dictionary form in baseWord (e.g. 計画 or 食べる) and its hiragana reading in reading (e.g. けいかく or たべる, or empty string if already kana-only)."
-        : "For French, put the lemma in baseWord (include un/une for nouns, e.g. un renard, or infinitive for verbs, e.g. prévoir) and leave reading as an empty string.",
-      'Return strict JSON: {"baseWord": string, "reading": string, "meaning": string}.',
+        ? 'For Japanese, put the dictionary form in baseWord (e.g. 計画 or 食べる), its hiragana reading in reading (e.g. けいかく or たべる, or empty string if already kana-only), and its approximate JLPT level in level ("N5", "N4", "N3", "N2", "N1", or "" if a proper noun or unclear).'
+        : 'For French, put the lemma in baseWord (include un/une for nouns, e.g. un renard, or infinitive for verbs, e.g. prévoir), leave reading as an empty string, and put its approximate CEFR level in level ("A1", "A2", "B1", "B2", "C1", "C2", or "" if a proper noun or unclear).',
+      'Return strict JSON: {"baseWord": string, "reading": string, "meaning": string, "level": string}.',
     ].join(" "),
     user: JSON.stringify({
       word: params.word,
@@ -1755,7 +1755,18 @@ export async function defineWordInContext(params: {
     baseWord?: string;
     reading?: string;
     meaning?: string;
+    level?: string;
   }>(raw);
+
+  const rawLevel = typeof parsed.level === "string" ? parsed.level.trim().toUpperCase() : "";
+  const validLevel =
+    params.language === "JP"
+      ? /^N[1-5]$/.test(rawLevel)
+        ? rawLevel
+        : undefined
+      : /^[ABC][12]$/.test(rawLevel)
+        ? rawLevel
+        : undefined;
 
   return {
     baseWord: (parsed.baseWord ?? params.word).trim() || params.word,
@@ -1766,6 +1777,7 @@ export async function defineWordInContext(params: {
         : isPt
           ? "Sem definição encontrada."
           : "No definition found.",
+    ...(validLevel ? { level: validLevel } : {}),
   };
 }
 

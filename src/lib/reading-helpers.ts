@@ -15,6 +15,8 @@ export interface WordDefinitionEntry {
   baseWord?: string;
   reading?: string;
   meaning: string;
+  /** Optional JLPT (N5–N1) or CEFR (A1–C2) proficiency tag for single-word lookups */
+  level?: string;
   /** Lowercased / normalized lookup key */
   key: string;
   /** True when the entry comes from the chapter's curated glossary */
