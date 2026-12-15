@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { ExerciseExampleCard } from "@/components/about/ExerciseExampleCard";
+import { useNook } from "@/context/NookProvider";
 import { useMessages } from "@/i18n/useMessages";
 import type { ExerciseType, UiLocale } from "@/types/nook";
 
@@ -140,6 +141,7 @@ function getExercisePreviews(locale: UiLocale): ExercisePreview[] {
 }
 
 export default function AboutPage() {
+  const { isAdmin } = useNook();
   const { t, locale } = useMessages();
   const [activeType, setActiveType] = useState<ExerciseType>("vocab");
   const previews = getExercisePreviews(locale);
@@ -300,6 +302,21 @@ export default function AboutPage() {
               {locale === "pt" ? "+1 flor especial" : "+1 special bloom"}
             </span>
           </div>
+
+          {isAdmin && (
+            <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2.5 sm:col-span-2">
+              <span className="text-xs text-[var(--nook-ink-muted)]">
+                {locale === "pt"
+                  ? "Pomar (leitura PT / EN, acerto)"
+                  : "Orchard (PT / EN reading, right)"}
+              </span>
+              <span className="shrink-0 whitespace-nowrap font-mono text-xs font-medium text-[var(--nook-ink)]">
+                {locale === "pt"
+                  ? "10 / estágio (40 para colher)"
+                  : "10 / stage (40 to harvest)"}
+              </span>
+            </div>
+          )}
         </div>
       </section>
 

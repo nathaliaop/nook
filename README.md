@@ -23,16 +23,16 @@ A calm, local-first Japanese and French spaced-repetition study PWA built around
 
 ## What’s Included
 
-- **107 curriculum units and 4,669 curated cards** (*Minna no Nihongo* L1–L50, *Basic Kanji Book Vol. 1* L1–L22, *Kana* K1–K5 Katakana & H1–H5 Hiragana, and *Défi 1–3* grammar-point lessons) plus **75 lesson recaps** with interactive formation quick drills.
+- **107 curriculum units and 4,493 curated cards** (*Minna no Nihongo* L1–L50, *Basic Kanji Book Vol. 1* L1–L22, *Kana* K1–K5 Katakana & H1–H5 Hiragana, and *Défi 1–3* grammar-point lessons with 185 article-extracted Défi 3 idioms, non-cognates, and false friends pinned to exact lesson spreads) plus **75 lesson recaps** with interactive formation quick drills.
 - **Direct JP→PT and FR→PT localization**: Built-in **Brazilian Portuguese** (default) and **English** switcher in Settings (`BR | EN`), with 100% direct overlays lazy-loaded on demand (zero runtime translation cost).
-- **Binary FSRS + language-tailored cadence**: Powered by `ts-fsrs` with simple **Wrong / Right** grading. Japanese runs 40% Vocab / 40% Kanji / 20% active Grammar (with smart furigana hiding based on unlocked BKB kanji); French prioritizes Cloze conjugation + active Transform/Nuance alongside curated Défi 1–3 vocabulary and Listening.
+- **Binary FSRS + language-tailored cadence**: Powered by `ts-fsrs` with simple **Wrong / Right** grading. Japanese runs 40% Vocab / 40% Kanji / 20% active Grammar (with smart furigana hiding based on unlocked BKB kanji and cross-device synced counter cloze cycling); French prioritizes Cloze conjugation + active Transform/Nuance alongside article-extracted Défi 3 vocabulary and Listening.
 - **KanjiVG stroke-order canvas**: 251 BKB kanji + 92 Kana characters backed by KanjiVG stroke geometries with Freestyle, Guided, and Paper modes.
 - **Desk → Read, Watch, Essays, and Chat**:
-  - **56 built-in graded readings** (120 chapters: 26 Mini-Books + 30 Short Reads, including 12 public-domain classics from Aozora Bunko and French literature) with **270 JLPT/DELF-style comprehension questions**, Continue reading strip, saved Words tab, **Paste your own text** offline reader, and optional AI story generator.
+  - **56 built-in graded readings** (120 chapters: 26 Mini-Books + 30 Short Reads, including 12 public-domain classics from Aozora Bunko and French literature) with **270 JLPT/DELF-style comprehension questions**, Continue reading strip, Completed shelf, **Paste your own text** offline reader, and optional AI story generator.
   - **Watch**: YouTube comprehension shelf with curated videos, custom URL import, automatic captions via Supadata (or manual transcript paste), and interactive comprehension quizzes.
   - **Cached neural `.mp3` audio** from Supabase Storage with `0.8×` / `1×` speed control, scrubber, free Microsoft Edge Neural TTS (`ja-JP-NanamiNeural` / `fr-FR-DeniseNeural`), and automatic browser TTS fallback offline.
-  - Optional AI-powered **Weekly Essays**, **Spoken Chat**, and **Ask nook** tutor (strictly fail-closed behind `ALLOWED_AI_EMAILS`).
-- **Living Garden, Backups, and PWA offline shell**: Dual JP/FR companion plants (never wilt on rest days), rare Greenhouse milestones (Lesson graduation & 80+ Essay), Almanac study calendar, KOReader Kindle sync, Trip Mode pause, 3-layer backups (30-day cloud snapshots, Sunday email with auto-compact/gzip fallback + `.json.gz` restore, 7-day local snapshots, and manual Export/Restore), IndexedDB offline sync queue, and a static-shell Service Worker.
+  - Optional AI-powered **Weekly Essays**, **Spoken Chat**, **Ask nook** tutor (strictly fail-closed behind `ALLOWED_AI_EMAILS`), and admin-only **Extra cards** (`/extra-cards`) aggregating Desk Read saves, KOReader Kindle cards, and Google Docs Class Notes (with romaji search).
+- **Living Garden, Orchard, Backups, and PWA offline shell**: Potting bench with dual JP/FR companion flowers (right-only watering, never wilt on rest days) and admin PT/EN reading fruit pots (10 right/stage, 4 stages), Greenhouse (harvested flowers + rare Lesson mastery, Backlog mastery, and 80+ Essay milestones), Orchard (harvested fruits with global harvest picker), Almanac calendar with expandable per-category study-time breakdown, KOReader Kindle sync, Trip Mode pause, 3-layer backups (30-day cloud snapshots, Sunday email with auto-compact/gzip fallback + `.json.gz` restore, 7-day local snapshots, and manual Export/Restore), IndexedDB offline sync queue, and a static-shell Service Worker.
 
 ---
 
@@ -49,7 +49,7 @@ pnpm install
 pnpm dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000). All 107 units, 4,669 cards, 56 graded readings, KanjiVG stroke canvas, FSRS scheduling, Living Garden, browser TTS, JSON/`.gz` backup/restore, and PT-BR/EN localization work out of the box using `localStorage`.
+Open [http://localhost:3000](http://localhost:3000). All 107 units, 4,493 cards, 56 graded readings, KanjiVG stroke canvas, FSRS scheduling, Living Garden, browser TTS, JSON/`.gz` backup/restore, and PT-BR/EN localization work out of the box using `localStorage`.
 
 ---
 
@@ -107,7 +107,7 @@ See [`SETUP.md`](./SETUP.md) for full step-by-step Supabase, Google OAuth, and V
 | `pnpm start` | Run production server |
 | `pnpm typecheck` | Run strict TypeScript check (`tsc --noEmit`) |
 | `pnpm lint` | Run ESLint |
-| `pnpm test` | Run Vitest unit test suite (54 files · 359 tests) |
+| `pnpm test` | Run Vitest unit test suite (55 files · 369 tests) |
 | `pnpm test:e2e` | Run Playwright browser E2E smoke tests (requires `pnpm build` first) |
 | `pnpm audio:generate --dry-run` | Preview all 300 neural `.mp3` listening and reading audio jobs |
 | `pnpm env:check` | Check which optional environment variables are configured |
