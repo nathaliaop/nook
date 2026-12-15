@@ -702,7 +702,10 @@ export async function loadOrBootstrapCloudState(
 
   const effortRows = (effortRes.data ?? []) as DbDailyEffortRow[];
   // Resolve non-destructively in memory without zeroing cloud rows on read (protects against out-of-order offline sync).
-  const dailyEffort: DailyEffortState = selectCloudDailyEffort(effortRows, now);
+  const dailyEffort: DailyEffortState =
+    isPartialBootstrap && effortRows.length === 0
+      ? localState.dailyEffort
+      : selectCloudDailyEffort(effortRows, now);
 
   const rawActiveRow = activeRes.data as {
     species_id?: string | null;
@@ -798,10 +801,18 @@ export async function loadOrBootstrapCloudState(
         ...(plantedAt ? { plantedAt } : {}),
       };
     });
-  const gardenBlooms: GardenBloomEvent[] =
-    isPartialBootstrap && remoteBlooms.length === 0 && localState.gardenBlooms.length > 0
-      ? localState.gardenBlooms
-      : remoteBlooms;
+  let gardenBlooms: GardenBloomEvent[] = remoteBlooms;
+  if (isPartialBootstrap && localState.gardenBlooms.length > 0) {
+    const seenBloomIds = new Set(remoteBlooms.map((b) => b.id));
+    const seenBloomSigs = new Set(
+      remoteBlooms.map((b) => `${b.speciesId}|${b.language}|${b.bloomedAt}|${b.reason}`)
+    );
+    const missingLocalBlooms = localState.gardenBlooms.filter((b) => {
+      if (seenBloomIds.has(b.id)) return false;
+      return !seenBloomSigs.has(`${b.speciesId}|${b.language}|${b.bloomedAt}|${b.reason}`);
+    });
+    gardenBlooms = [...remoteBlooms, ...missingLocalBlooms];
+  }
 
   const remoteCompositions: CompositionEntry[] = allCompRows.map((r) => ({
     id: r.id as string,
@@ -811,10 +822,18 @@ export async function loadOrBootstrapCloudState(
     grading: r.grading as EssayGradingResult,
     createdAt: r.created_at as string,
   }));
-  const compositions: CompositionEntry[] =
-    isPartialBootstrap && remoteCompositions.length === 0 && localState.compositions.length > 0
-      ? localState.compositions
-      : remoteCompositions;
+  let compositions: CompositionEntry[] = remoteCompositions;
+  if (isPartialBootstrap && localState.compositions.length > 0) {
+    const seenCompIds = new Set(remoteCompositions.map((c) => c.id));
+    const seenCompSigs = new Set(
+      remoteCompositions.map((c) => `${c.language}|${c.createdAt}|${c.prompt}`)
+    );
+    const missingLocalComps = localState.compositions.filter((c) => {
+      if (seenCompIds.has(c.id)) return false;
+      return !seenCompSigs.has(`${c.language}|${c.createdAt}|${c.prompt}`);
+    });
+    compositions = [...remoteCompositions, ...missingLocalComps];
+  }
 
   const decodedDefi =
     settingsRes.data?.defi_unlocked_lessons &&
@@ -933,7 +952,7 @@ export async function loadOrBootstrapCloudState(
   const cloudReaderVocab: StudyItem[] = [];
   const cloudCustomReadings: GradedReadingItem[] = [];
   const cloudCustomVideos: WatchVideoItem[] = [];
-  let firstReadingMigration = false;
+  let mergedReaderVocab: StudyItem[] = [];
 
   if (readingProgressOutcome.available || customReadingsOutcome.available) {
     const cloudHasReadingRow = Boolean(readingProgressOutcome.row);
@@ -950,29 +969,76 @@ export async function loadOrBootstrapCloudState(
       }
     }
 
-    firstReadingMigration =
+    const cloudReadingIds = new Set(cloudCustomReadings.map((r) => r.id));
+    const cloudVideoIds = new Set(cloudCustomVideos.map((v) => v.id));
+    const cloudVocabIds = new Set(cloudReaderVocab.map((i) => i.id));
+
+    const unsyncedCustomReadings: GradedReadingItem[] = [];
+    const unsyncedCustomVideos: WatchVideoItem[] = [];
+    const unsyncedLocalReaderVocab: StudyItem[] = [];
+
+    if (!cloudHasReadingRow && customReadingsOutcome.available) {
+      const seenReadingIds = new Set<string>();
+      for (const r of localReading?.customReadings ?? []) {
+        if (!r.id || cloudReadingIds.has(r.id) || seenReadingIds.has(r.id)) continue;
+        seenReadingIds.add(r.id);
+        unsyncedCustomReadings.push(r);
+      }
+      const seenVideoIds = new Set<string>();
+      for (const v of localReading?.customVideos ?? []) {
+        if (!v.id || cloudVideoIds.has(v.id) || seenVideoIds.has(v.id)) continue;
+        seenVideoIds.add(v.id);
+        unsyncedCustomVideos.push(v);
+      }
+      const allowVocabMigration =
+        readingProgressOutcome.available ||
+        (cloudReaderVocab.length === 0 &&
+          cloudCustomReadings.length === 0 &&
+          cloudCustomVideos.length === 0);
+      if (allowVocabMigration) {
+        const seenVocabIds = new Set<string>();
+        for (const item of localState.extraItems) {
+          const clean = sanitizeReaderVocabItem({ __kind: "reader_vocab", item });
+          if (!clean || cloudVocabIds.has(clean.id) || seenVocabIds.has(clean.id)) continue;
+          seenVocabIds.add(clean.id);
+          unsyncedLocalReaderVocab.push(clean);
+        }
+      }
+    }
+
+    const hasLocalReadingToMigrate =
       readingProgressOutcome.available &&
       !cloudHasReadingRow &&
-      cloudCustomReadings.length === 0 &&
-      cloudCustomVideos.length === 0 &&
-      Boolean(
-        localReading &&
-          (hasAnyReadingProgress(localReading.readingProgress) ||
-            localReading.customReadings.length > 0 ||
-            (localReading.customVideos?.length ?? 0) > 0)
-      );
+      (Boolean(localReading && hasAnyReadingProgress(localReading.readingProgress)) ||
+        unsyncedCustomReadings.length > 0 ||
+        unsyncedCustomVideos.length > 0 ||
+        unsyncedLocalReaderVocab.length > 0);
 
-    if (firstReadingMigration && localReading) {
-      // First sync after running migration 0012: push existing custom stories/videos first,
-      // then write the reading progress marker row last so an interrupted migration stays resumable.
-      await Promise.all([
-        upsertCustomReadingsBatch(supabase, userId, localReading.customReadings),
-        upsertCustomVideosBatch(supabase, userId, localReading.customVideos ?? []),
-      ]);
-      await upsertReadingProgress(supabase, userId, localReading.readingProgress);
-      readingProgress = localReading.readingProgress;
-      customReadings = localReading.customReadings;
-      customVideos = localReading.customVideos ?? [];
+    if (hasLocalReadingToMigrate) {
+      const targetProgress = localReading?.readingProgress ?? sanitizeReadingProgress(null);
+      if (!isPartialBootstrap) {
+        // Resumable first sync after migration 0012: push all unsynced custom stories,
+        // custom videos, and reader vocab BEFORE writing the user_reading_progress marker row last.
+        // Propagate errors so an interrupted migration retries completely on the next sync.
+        await Promise.all([
+          unsyncedCustomReadings.length > 0
+            ? upsertCustomReadingsBatch(supabase, userId, unsyncedCustomReadings)
+            : Promise.resolve(),
+          unsyncedCustomVideos.length > 0
+            ? upsertCustomVideosBatch(supabase, userId, unsyncedCustomVideos)
+            : Promise.resolve(),
+          unsyncedLocalReaderVocab.length > 0
+            ? upsertReaderVocabBatch(supabase, userId, unsyncedLocalReaderVocab)
+            : Promise.resolve(),
+        ]);
+        await upsertReadingProgress(supabase, userId, targetProgress);
+      }
+      readingProgress = targetProgress;
+      if (customReadingsOutcome.available) {
+        customReadings = [...unsyncedCustomReadings, ...cloudCustomReadings];
+        customVideos = [...unsyncedCustomVideos, ...cloudCustomVideos];
+      }
+      mergedReaderVocab = [...unsyncedLocalReaderVocab, ...cloudReaderVocab];
     } else {
       if (readingProgressOutcome.available) {
         readingProgress = readingProgressOutcome.row
@@ -987,60 +1053,67 @@ export async function loadOrBootstrapCloudState(
         customReadings = cloudCustomReadings;
         customVideos = cloudCustomVideos;
       }
+      if (!readingProgressOutcome.available && unsyncedLocalReaderVocab.length > 0) {
+        if (!isPartialBootstrap) {
+          await upsertReaderVocabBatch(supabase, userId, unsyncedLocalReaderVocab).catch(() => {});
+        }
+        mergedReaderVocab = [...unsyncedLocalReaderVocab, ...cloudReaderVocab];
+      } else {
+        mergedReaderVocab = cloudReaderVocab;
+      }
+      if (
+        !isPartialBootstrap &&
+        readingProgressOutcome.available &&
+        !cloudHasReadingRow &&
+        (cloudReaderVocab.length > 0 ||
+          cloudCustomReadings.length > 0 ||
+          cloudCustomVideos.length > 0)
+      ) {
+        const emptyProgress = sanitizeReadingProgress(null);
+        await Promise.resolve(
+          supabase.from("user_reading_progress").upsert(
+            {
+              user_id: userId,
+              completed_ids: emptyProgress.completedIds,
+              chapter_progress: emptyProgress.chapterProgress,
+              completed_chapters: emptyProgress.completedChapters,
+              updated_at: new Date().toISOString(),
+            },
+            { onConflict: "user_id", ignoreDuplicates: true }
+          )
+        ).catch(() => {});
+      }
     }
   }
 
-  // Only backfill device-local Reader saved words on initial migration when the cloud
-  // table has no reader vocab rows yet and no reading progress exists in cloud;
-  // afterwards cloud is authoritative so deletions on another device propagate cleanly.
-  const cloudVocabIds = new Set(cloudReaderVocab.map((i) => i.id));
-  const shouldBackfillLocalReaderVocab =
-    customReadingsOutcome.available &&
-    !readingProgressOutcome.row &&
-    cloudReaderVocab.length === 0 &&
-    (firstReadingMigration ||
-      (cloudCustomReadings.length === 0 && cloudCustomVideos.length === 0));
-  const unsyncedLocalReaderVocab: StudyItem[] = [];
-  if (shouldBackfillLocalReaderVocab) {
-    const seen = new Set<string>();
-    for (const item of localState.extraItems) {
-      const clean = sanitizeReaderVocabItem({ __kind: "reader_vocab", item });
-      if (!clean || cloudVocabIds.has(clean.id) || seen.has(clean.id)) continue;
-      seen.add(clean.id);
-      unsyncedLocalReaderVocab.push(clean);
-    }
+  const mergedExtraItems = [...mergedReaderVocab, ...extraItemsFromDocs];
+
+  // If a prior bootstrap was interrupted before writing user_settings, finish uploading the
+  // merged cloud+local snapshot now so every missing table and user_settings are persisted.
+  if (isPartialBootstrap) {
+    await bootstrapNewCloudUser(
+      supabase,
+      userId,
+      {
+        unitStates,
+        reviewStates,
+        dailyEffort,
+        gardenActive,
+        gardenBlooms,
+        compositions,
+        extraItems: mergedExtraItems,
+        settings,
+      },
+      readingProgress || customReadings || customVideos
+        ? {
+            readingProgress:
+              readingProgress ?? localReading?.readingProgress ?? sanitizeReadingProgress(null),
+            customReadings: customReadings ?? localReading?.customReadings ?? [],
+            customVideos: customVideos ?? localReading?.customVideos ?? [],
+          }
+        : localReading
+    );
   }
-  let readerVocabBackfillOk = true;
-  if (unsyncedLocalReaderVocab.length > 0) {
-    await upsertReaderVocabBatch(supabase, userId, unsyncedLocalReaderVocab).catch(() => {
-      readerVocabBackfillOk = false;
-    });
-  }
-  if (
-    readerVocabBackfillOk &&
-    readingProgressOutcome.available &&
-    !readingProgressOutcome.row &&
-    !firstReadingMigration &&
-    (cloudReaderVocab.length > 0 ||
-      cloudCustomReadings.length > 0 ||
-      cloudCustomVideos.length > 0 ||
-      unsyncedLocalReaderVocab.length > 0)
-  ) {
-    const emptyProgress = sanitizeReadingProgress(null);
-    await Promise.resolve(
-      supabase.from("user_reading_progress").upsert(
-        {
-          user_id: userId,
-          completed_ids: emptyProgress.completedIds,
-          chapter_progress: emptyProgress.chapterProgress,
-          completed_chapters: emptyProgress.completedChapters,
-          updated_at: new Date().toISOString(),
-        },
-        { onConflict: "user_id", ignoreDuplicates: true }
-      )
-    ).catch(() => {});
-  }
-  const mergedReaderVocab = [...unsyncedLocalReaderVocab, ...cloudReaderVocab];
 
   return {
     catalogUnits,
@@ -1053,7 +1126,7 @@ export async function loadOrBootstrapCloudState(
       gardenBlooms,
       compositions,
       settings,
-      extraItems: [...mergedReaderVocab, ...extraItemsFromDocs],
+      extraItems: mergedExtraItems,
     },
     ...(readingProgress ? { readingProgress } : {}),
     ...(customReadings ? { customReadings } : {}),
@@ -1635,10 +1708,13 @@ export async function upsertUserSettings(
           let cloudCal = sanitizeStudyCalendarLog(calCol.value);
           const localCal = sanitizeStudyCalendarLog(settings.studyCalendar);
           const delta = options?.studyCalendarDelta;
+          let skipAlreadyRevertedDelta = false;
           if (delta?.revertRep) {
             const revertId = options?.studyCalendarMutationId?.trim();
             const alreadyReverted = Boolean(revertId && nextRevertedIds.includes(revertId));
-            if (!alreadyReverted) {
+            if (alreadyReverted) {
+              skipAlreadyRevertedDelta = true;
+            } else {
               cloudCal = applyStudyCalendarDelta(cloudCal, {
                 date: delta.date,
                 revertRep: delta.revertRep,
@@ -1649,7 +1725,11 @@ export async function upsertUserSettings(
             }
           }
           let mergedCal = mergeStudyCalendarLogs(cloudCal, localCal);
-          if (delta && (delta.removeActivityId || delta.setDailyGoalReached !== undefined)) {
+          if (
+            !skipAlreadyRevertedDelta &&
+            delta &&
+            (delta.removeActivityId || delta.setDailyGoalReached !== undefined)
+          ) {
             mergedCal = applyStudyCalendarDelta(mergedCal, {
               date: delta.date,
               ...(delta.removeActivityId ? { removeActivityId: delta.removeActivityId } : {}),

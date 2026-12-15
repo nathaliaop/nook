@@ -491,15 +491,24 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
         oldestId = entry.id;
       }
     }
-    if (!oldestUpdatedAt) {
-      setHasMoreOlderLogs(false);
-      return;
-    }
-
     const epoch = ++olderLogsEpochRef.current;
     loadingOlderLogsRef.current = true;
     setLoadingOlderLogs(true);
     try {
+      if (!oldestUpdatedAt) {
+        const res = await fetchInitialAskLogs(client, userId, LOCAL_CACHE_RECENT_ASK_LOGS);
+        if (activeAskUserIdRef.current !== userId || olderLogsEpochRef.current !== epoch) return;
+        const existingIds = new Set(askLogsRef.current.map((l) => l.id));
+        const unstarredFetched = res.logs.filter((l) => !l.starred && !existingIds.has(l.id));
+        if (unstarredFetched.length > 0) {
+          const nextOlder = mergeAskLogs(olderRemoteLogsRef.current, unstarredFetched);
+          olderRemoteLogsRef.current = nextOlder;
+          setOlderRemoteLogs(nextOlder);
+        }
+        setHasMoreOlderLogs(res.hasMoreOlder);
+        return;
+      }
+
       const res = await fetchOlderAskLogs(
         client,
         userId,

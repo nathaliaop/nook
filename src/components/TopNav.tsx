@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useNook } from "@/context/NookProvider";
@@ -48,10 +48,11 @@ function TabIcon({ href }: { href: string }) {
 
 export function TopNav() {
   const pathname = usePathname();
-  const { state, langFilter, setLangFilter, toggleTheme, setTripMode, aiAllowed, isAdmin } = useNook();
+  const { state, langFilter, setLangFilter, toggleTheme, setTripMode, aiAllowed, isAdmin, cloudUser } = useNook();
   const { askOpen, toggleAsk } = useAsk();
   const { t, locale } = useMessages();
   const [lastLessonPath, setLastLessonPath] = useState<string | null>(null);
+  const prevCloudUserIdRef = useRef<string | null>(cloudUser?.id ?? null);
   const [aiCreditsLow, setAiCreditsLow] = useState(false);
   const isDark = state.settings.theme === "dark";
   const tripActive = Boolean(state.settings.tripModeStartedAt);
@@ -129,9 +130,19 @@ export function TopNav() {
 
   useEffect(() => {
     let cancelled = false;
+    const nextUserId = cloudUser?.id ?? null;
+    const prevUserId = prevCloudUserIdRef.current;
+    prevCloudUserIdRef.current = nextUserId;
+    const switchedOrSignedOut = prevUserId !== null && prevUserId !== nextUserId;
+
     const syncLastLesson = () => {
       if (cancelled) return;
       try {
+        if (switchedOrSignedOut && !pathname.startsWith("/lessons/")) {
+          window.sessionStorage.removeItem(LAST_LESSON_STORAGE_KEY);
+          setLastLessonPath(null);
+          return;
+        }
         if (pathname.startsWith("/lessons/")) {
           const params = new URLSearchParams(window.location.search);
           const lessonParam = params.get("lesson");
@@ -166,7 +177,7 @@ export function TopNav() {
       window.removeEventListener("popstate", syncLastLesson);
       window.removeEventListener("nook:lesson-path-change", onLessonPathChange);
     };
-  }, [pathname]);
+  }, [pathname, cloudUser?.id]);
 
   const studyLanguages = state.settings.studyLanguages ?? "BOTH";
   const langOptions: LanguageFilter[] =

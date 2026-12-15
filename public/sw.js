@@ -243,8 +243,26 @@ async function deleteQueuedOfflineMutations(ids) {
   }
 }
 
+const SW_MAX_MUTATIONS_PER_BATCH = 200;
+const SW_MAX_BATCH_BYTES = 1_000_000;
+
+function selectOfflineReplayBatch(mutations) {
+  const encoder = typeof TextEncoder !== "undefined" ? new TextEncoder() : null;
+  const batch = [];
+  let bytes = 32;
+  for (const mut of mutations) {
+    if (batch.length >= SW_MAX_MUTATIONS_PER_BATCH) break;
+    const serialized = JSON.stringify(mut);
+    const mutBytes = encoder ? encoder.encode(serialized).length : serialized.length * 2;
+    if (batch.length > 0 && bytes + mutBytes + 1 > SW_MAX_BATCH_BYTES) break;
+    batch.push(mut);
+    bytes += mutBytes + 1;
+  }
+  return batch;
+}
+
 async function runOfflineQueueFlushInSw() {
-  const maxBatches = 20;
+  const maxBatches = 50;
 
   for (let batch = 0; batch < maxBatches; batch += 1) {
     // If a foreground tab is visible, let NookProvider own the queue flush to avoid racing replays.
@@ -256,11 +274,12 @@ async function runOfflineQueueFlushInSw() {
     const mutations = await listQueuedOfflineMutations();
     if (mutations.length === 0) break;
 
+    const batchMutations = selectOfflineReplayBatch(mutations);
     const res = await fetch("/api/sync/offline-replay", {
       method: "POST",
       credentials: "include",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ mutations }),
+      body: JSON.stringify({ mutations: batchMutations }),
     });
 
     if (res.status === 401 || res.status === 400) {
@@ -279,8 +298,8 @@ async function runOfflineQueueFlushInSw() {
 
     const remaining = typeof data?.remaining === "number" ? data.remaining : 0;
     if (replayedIds.length === 0) {
-      if (remaining <= 0) break;
-      throw new Error(`Background sync left ${remaining} mutations pending`);
+      if (remaining <= 0 && mutations.length <= batchMutations.length) break;
+      throw new Error(`Background sync left ${Math.max(remaining, mutations.length)} mutations pending`);
     }
   }
 }

@@ -130,21 +130,24 @@ export function ActiveStudyTimeTracker() {
     category: StudyTimeCategory | null;
     seconds: number;
     studyDate: string;
+    userId: string | null;
   }>({
     category: null,
     seconds: 0,
     studyDate: todayKey,
+    userId: cloudUser?.id ?? null,
   });
 
   useEffect(() => {
     const nextUserId = cloudUser?.id ?? null;
     const prevUserId = prevCloudUserIdRef.current;
     prevCloudUserIdRef.current = nextUserId;
-    if (prevUserId !== null && prevUserId !== nextUserId) {
+    if (prevUserId !== nextUserId) {
       pendingRef.current = {
         category: categoryRef.current,
         seconds: 0,
         studyDate: resolveEffectiveStudyDate(dailyEffortRef.current, new Date()),
+        userId: nextUserId,
       };
       lastInteractionRef.current = 0;
       lastTickRef.current = Date.now();
@@ -172,14 +175,28 @@ export function ActiveStudyTimeTracker() {
   const flushPending = () => {
     const pending = pendingRef.current;
     const nextDate = resolveEffectiveStudyDate(dailyEffortRef.current, new Date());
+    const ownerUserId = pending.userId;
+    const activeUserId = prevCloudUserIdRef.current;
     if (pending.category && pending.seconds >= 1) {
       const secs = Math.round(pending.seconds);
       const cat = pending.category;
       const dateKey = pending.studyDate || nextDate;
-      pendingRef.current = { category: categoryRef.current, seconds: 0, studyDate: nextDate };
-      recordRef.current(cat, secs, dateKey);
+      pendingRef.current = {
+        category: categoryRef.current,
+        seconds: 0,
+        studyDate: nextDate,
+        userId: activeUserId,
+      };
+      if (ownerUserId === activeUserId) {
+        recordRef.current(cat, secs, dateKey, ownerUserId);
+      }
     } else {
-      pendingRef.current = { category: categoryRef.current, seconds: 0, studyDate: nextDate };
+      pendingRef.current = {
+        category: categoryRef.current,
+        seconds: 0,
+        studyDate: nextDate,
+        userId: activeUserId,
+      };
     }
   };
   const flushPendingRef = useRef(flushPending);
@@ -202,12 +219,19 @@ export function ActiveStudyTimeTracker() {
         if (document.visibilityState === "visible" && categoryRef.current === "watch") {
           const elapsedSec = Math.min(30, Math.max(0, (t - lastTickRef.current) / 1000));
           const currentDate = resolveEffectiveStudyDate(dailyEffortRef.current, new Date(t));
+          const activeUserId = prevCloudUserIdRef.current;
           if (
             pendingRef.current.category !== "watch" ||
-            pendingRef.current.studyDate !== currentDate
+            pendingRef.current.studyDate !== currentDate ||
+            pendingRef.current.userId !== activeUserId
           ) {
             flushPendingRef.current();
-            pendingRef.current = { category: "watch", seconds: 0, studyDate: currentDate };
+            pendingRef.current = {
+              category: "watch",
+              seconds: 0,
+              studyDate: currentDate,
+              userId: activeUserId,
+            };
           }
           pendingRef.current.seconds += elapsedSec;
         }
@@ -311,12 +335,19 @@ export function ActiveStudyTimeTracker() {
       if (!isPlayingVideo && !isActivelyEngaged) return;
 
       const currentDate = resolveEffectiveStudyDate(dailyEffortRef.current, new Date(t));
+      const activeUserId = prevCloudUserIdRef.current;
       if (
         pendingRef.current.category !== activeCat ||
-        pendingRef.current.studyDate !== currentDate
+        pendingRef.current.studyDate !== currentDate ||
+        pendingRef.current.userId !== activeUserId
       ) {
         flushPendingRef.current();
-        pendingRef.current = { category: activeCat, seconds: 0, studyDate: currentDate };
+        pendingRef.current = {
+          category: activeCat,
+          seconds: 0,
+          studyDate: currentDate,
+          userId: activeUserId,
+        };
       }
       pendingRef.current.seconds += elapsedSec;
 

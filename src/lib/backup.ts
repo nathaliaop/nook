@@ -141,6 +141,7 @@ function clampNonNegInt(value: unknown, fallback = 0): number {
 
 function parseValidIsoDate(value: unknown): string | null {
   if (typeof value !== "string" || !ISO_DATE_RE.test(value)) return null;
+  if (value.startsWith("0000-")) return null;
   const parsed = new Date(`${value}T00:00:00Z`);
   return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value
     ? value
@@ -157,9 +158,13 @@ function parseValidTimestamp(value: unknown): string | null {
   const mm = Number(mmStr);
   const ss = ssStr !== undefined ? Number(ssStr) : 0;
   if (hh > 23 || mm > 59 || ss > 59) return null;
-  if (tzHhStr !== undefined && Number(tzHhStr) > 23) return null;
+  if (tzHhStr !== undefined && Number(tzHhStr) > 15) return null;
   if (tzMmStr !== undefined && Number(tzMmStr) > 59) return null;
-  return Number.isNaN(Date.parse(value)) ? null : value;
+  const normalizedForParse = value
+    .replace(" ", "T")
+    .replace(/([+-]\d{2})$/, "$1:00")
+    .replace(/([+-]\d{2})(\d{2})$/, "$1:$2");
+  return Number.isNaN(Date.parse(normalizedForParse)) ? null : value;
 }
 
 export function parseBackupPayload(
@@ -188,10 +193,7 @@ export function parseBackupPayload(
   }
 
   const rawState = isRecord(parsed.state) ? parsed.state : parsed;
-  const exportedAt =
-    typeof parsed.exportedAt === "string" && !Number.isNaN(Date.parse(parsed.exportedAt))
-      ? parsed.exportedAt
-      : new Date().toISOString();
+  const exportedAt = parseValidTimestamp(parsed.exportedAt) ?? new Date().toISOString();
 
   if (
     !isRecord(rawState.unitStates) ||
@@ -526,27 +528,35 @@ export function parseBackupPayload(
               text: d.text as string,
             }))
         : [];
-      const rawCtx =
-        isRecord(row.context) && typeof row.context.sentence === "string"
-          ? {
-              before: typeof row.context.before === "string" ? row.context.before : null,
-              highlight:
-                typeof row.context.highlight === "string" ? row.context.highlight : null,
-              after: typeof row.context.after === "string" ? row.context.after : null,
-              sentence: row.context.sentence,
-              ...(typeof row.context.example === "string" || row.context.example === null
-                ? { example: row.context.example as string | null }
-                : {}),
-              ...(typeof row.context.native_definition === "string" ||
-              row.context.native_definition === null
-                ? { native_definition: row.context.native_definition as string | null }
-                : {}),
-              ...(typeof row.context.surface_word === "string" ||
-              row.context.surface_word === null
-                ? { surface_word: row.context.surface_word as string | null }
-                : {}),
-            }
-          : null;
+      const hasContextData =
+        isRecord(row.context) &&
+        (typeof row.context.sentence === "string" ||
+          typeof row.context.example === "string" ||
+          typeof row.context.native_definition === "string" ||
+          typeof row.context.surface_word === "string" ||
+          typeof row.context.before === "string" ||
+          typeof row.context.highlight === "string" ||
+          typeof row.context.after === "string");
+      const rawCtx = hasContextData && isRecord(row.context)
+        ? {
+            before: typeof row.context.before === "string" ? row.context.before : null,
+            highlight:
+              typeof row.context.highlight === "string" ? row.context.highlight : null,
+            after: typeof row.context.after === "string" ? row.context.after : null,
+            sentence: typeof row.context.sentence === "string" ? row.context.sentence : "",
+            ...(typeof row.context.example === "string" || row.context.example === null
+              ? { example: row.context.example as string | null }
+              : {}),
+            ...(typeof row.context.native_definition === "string" ||
+            row.context.native_definition === null
+              ? { native_definition: row.context.native_definition as string | null }
+              : {}),
+            ...(typeof row.context.surface_word === "string" ||
+            row.context.surface_word === null
+              ? { surface_word: row.context.surface_word as string | null }
+              : {}),
+          }
+        : null;
       byExternalId.set(row.external_id, {
         id: typeof row.id === "string" && row.id.trim() ? row.id : row.external_id,
         external_id: row.external_id,

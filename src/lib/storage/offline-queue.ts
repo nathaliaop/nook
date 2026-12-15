@@ -138,81 +138,121 @@ function requestBackgroundSync(): void {
     });
 }
 
+function putInMemoryQueue(ordered: OfflineMutation): void {
+  memoryQueue = [...memoryQueue.filter((m) => m.id !== ordered.id), ordered];
+}
+
 export async function enqueueOfflineMutation(mutation: OfflineMutation): Promise<void> {
   const ordered: OfflineMutation =
     mutation.seq !== undefined ? mutation : { ...mutation, seq: nextMutationSeq() };
   if (!hasIndexedDb()) {
-    memoryQueue = [...memoryQueue.filter((m) => m.id !== ordered.id), ordered];
+    putInMemoryQueue(ordered);
     return;
   }
-  const db = await openDb();
+  let db: IDBDatabase | null = null;
   try {
+    db = await openDb();
     await new Promise<void>((resolve, reject) => {
-      const tx = db.transaction(STORE_NAME, "readwrite");
+      const tx = db!.transaction(STORE_NAME, "readwrite");
       tx.objectStore(STORE_NAME).put(ordered);
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error ?? new Error("IndexedDB write failed"));
       tx.onabort = () => reject(tx.error ?? new Error("IndexedDB transaction aborted"));
     });
+    // Ensure stale fallback copy for this ID is removed once IDB write succeeds
+    memoryQueue = memoryQueue.filter((m) => m.id !== ordered.id);
+    requestBackgroundSync();
+  } catch {
+    putInMemoryQueue(ordered);
   } finally {
-    db.close();
+    db?.close();
   }
-  requestBackgroundSync();
 }
 
 export async function listOfflineMutations(): Promise<OfflineMutation[]> {
   if (!hasIndexedDb()) {
     return [...memoryQueue].sort(compareOfflineMutations);
   }
-  const db = await openDb();
+  let db: IDBDatabase | null = null;
   try {
+    db = await openDb();
     const rows = await new Promise<OfflineMutation[]>((resolve, reject) => {
-      const tx = db.transaction(STORE_NAME, "readonly");
+      const tx = db!.transaction(STORE_NAME, "readonly");
       const req = tx.objectStore(STORE_NAME).getAll();
       req.onsuccess = () => resolve((req.result as OfflineMutation[]) ?? []);
       req.onerror = () => reject(req.error ?? new Error("IndexedDB read failed"));
       tx.onabort = () => reject(tx.error ?? new Error("IndexedDB transaction aborted"));
     });
-    return rows.sort(compareOfflineMutations);
+    if (memoryQueue.length === 0) {
+      return rows.sort(compareOfflineMutations);
+    }
+    const byId = new Map<string, OfflineMutation>();
+    for (const row of rows) {
+      byId.set(row.id, row);
+    }
+    for (const mem of memoryQueue) {
+      byId.set(mem.id, mem);
+    }
+    return Array.from(byId.values()).sort(compareOfflineMutations);
+  } catch {
+    return [...memoryQueue].sort(compareOfflineMutations);
   } finally {
-    db.close();
+    db?.close();
   }
 }
 
 export async function removeOfflineMutation(id: string): Promise<void> {
-  if (!hasIndexedDb()) {
+  const wasInMemory = memoryQueue.some((m) => m.id === id);
+  if (wasInMemory) {
     memoryQueue = memoryQueue.filter((m) => m.id !== id);
+  }
+  if (!hasIndexedDb()) {
     return;
   }
-  const db = await openDb();
+  let db: IDBDatabase | null = null;
+  try {
+    db = await openDb();
+  } catch {
+    // IndexedDB is unavailable/blocked; listOfflineMutations will also read memoryQueue
+    return;
+  }
   try {
     await new Promise<void>((resolve, reject) => {
-      const tx = db.transaction(STORE_NAME, "readwrite");
+      const tx = db!.transaction(STORE_NAME, "readwrite");
       tx.objectStore(STORE_NAME).delete(id);
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error ?? new Error("IndexedDB delete failed"));
       tx.onabort = () => reject(tx.error ?? new Error("IndexedDB transaction aborted"));
     });
+  } catch (err) {
+    // If the item existed in IndexedDB (not solely in memory fallback), propagate the error
+    // so flushOfflineQueue stops instead of re-reading and replaying the same row in a loop.
+    if (!wasInMemory) {
+      throw err;
+    }
   } finally {
     db.close();
   }
 }
 
 export async function clearOfflineMutations(): Promise<void> {
+  memoryQueue = [];
   if (!hasIndexedDb()) {
-    memoryQueue = [];
     return;
   }
-  const db = await openDb();
+  let db: IDBDatabase | null = null;
   try {
+    db = await openDb();
     await new Promise<void>((resolve, reject) => {
-      const tx = db.transaction(STORE_NAME, "readwrite");
+      const tx = db!.transaction(STORE_NAME, "readwrite");
       tx.objectStore(STORE_NAME).clear();
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error ?? new Error("IndexedDB clear failed"));
       tx.onabort = () => reject(tx.error ?? new Error("IndexedDB transaction aborted"));
     });
+  } catch {
+    // Ignore IndexedDB unavailability/quota errors after clearing the in-memory queue
   } finally {
-    db.close();
+    db?.close();
   }
 }

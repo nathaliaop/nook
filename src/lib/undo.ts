@@ -125,3 +125,124 @@ export function applyRepUndo(
     gardenBlooms: [...snapshot.prevGardenBlooms],
   };
 }
+
+function areTimestampsEqual(
+  a: Date | string | null | undefined,
+  b: Date | string | null | undefined
+): boolean {
+  if (a == null && b == null) return true;
+  if (a == null || b == null) return false;
+  const aMs = a instanceof Date ? a.getTime() : Date.parse(a);
+  const bMs = b instanceof Date ? b.getTime() : Date.parse(b);
+  if (Number.isFinite(aMs) && Number.isFinite(bMs)) {
+    return aMs === bMs;
+  }
+  return String(a) === String(b);
+}
+
+function areDailyEffortsEqual(a: DailyEffortState, b: DailyEffortState): boolean {
+  return (
+    a.studyDate === b.studyDate &&
+    a.effortPoints === b.effortPoints &&
+    a.dailyStageAwarded === b.dailyStageAwarded
+  );
+}
+
+function areGardenActivesEqual(a: GardenActiveState, b: GardenActiveState): boolean {
+  if (
+    a.speciesId !== b.speciesId ||
+    a.language !== b.language ||
+    a.stage !== b.stage ||
+    (a.effortInStage ?? 0) !== (b.effortInStage ?? 0) ||
+    !areTimestampsEqual(a.plantedAt, b.plantedAt)
+  ) {
+    return false;
+  }
+  const aSec = a.secondarySpeciesId ?? undefined;
+  const bSec = b.secondarySpeciesId ?? undefined;
+  if (aSec !== bSec) return false;
+  if (!aSec) return true;
+  return (
+    (a.secondaryStage ?? 0) === (b.secondaryStage ?? 0) &&
+    (a.secondaryEffortInStage ?? 0) === (b.secondaryEffortInStage ?? 0) &&
+    areTimestampsEqual(a.secondaryPlantedAt, b.secondaryPlantedAt)
+  );
+}
+
+function areReviewStatesEqual(a: ReviewState | undefined, b: ReviewState | undefined): boolean {
+  if (!a && !b) return true;
+  if (!a || !b) return false;
+  if (
+    a.itemId !== b.itemId ||
+    a.sprintRightCount !== b.sprintRightCount ||
+    a.isBacklogTrickle !== b.isBacklogTrickle ||
+    (a.deferredUntil ?? null) !== (b.deferredUntil ?? null) ||
+    a.lapseCount !== b.lapseCount ||
+    !areTimestampsEqual(a.lastMissedAt, b.lastMissedAt) ||
+    (a.masteredAt ?? null) !== (b.masteredAt ?? null)
+  ) {
+    return false;
+  }
+  const ac = a.fsrsCard;
+  const bc = b.fsrsCard;
+  if (
+    !areTimestampsEqual(ac.due, bc.due) ||
+    !areTimestampsEqual(ac.last_review, bc.last_review) ||
+    ac.stability !== bc.stability ||
+    ac.difficulty !== bc.difficulty ||
+    (ac.scheduled_days ?? 0) !== (bc.scheduled_days ?? 0) ||
+    (ac.reps ?? 0) !== (bc.reps ?? 0) ||
+    (ac.lapses ?? 0) !== (bc.lapses ?? 0) ||
+    (ac.learning_steps ?? 0) !== (bc.learning_steps ?? 0) ||
+    ac.state !== bc.state
+  ) {
+    return false;
+  }
+  const aw = a.weakSpot;
+  const bw = b.weakSpot;
+  if (Boolean(aw) !== Boolean(bw)) return false;
+  if (aw && bw) {
+    if (
+      aw.active !== bw.active ||
+      aw.recurring !== bw.recurring ||
+      aw.missCount !== bw.missCount ||
+      aw.entryCount !== bw.entryCount ||
+      aw.rightStreak !== bw.rightStreak ||
+      !areTimestampsEqual(aw.enteredAt, bw.enteredAt)
+    ) {
+      return false;
+    }
+  }
+  const ao = a.customOverrides;
+  const bo = b.customOverrides;
+  if (
+    (ao?.front ?? undefined) !== (bo?.front ?? undefined) ||
+    (ao?.meaning ?? undefined) !== (bo?.meaning ?? undefined)
+  ) {
+    return false;
+  }
+  return true;
+}
+
+/**
+ * Returns true if a cloud sync snapshot materially changed any slice covered by an
+ * active rep undo snapshot, using order-insensitive structural comparisons so Postgres
+ * jsonb key reordering or timestamptz formatting differences never wipe a valid undo.
+ */
+export function shouldClearRepUndoAfterSync(
+  prev: NookStoreState,
+  next: NookStoreState,
+  itemId: string
+): boolean {
+  if (!areDailyEffortsEqual(prev.dailyEffort, next.dailyEffort)) return true;
+  if (!areGardenActivesEqual(prev.gardenActive, next.gardenActive)) return true;
+  if (
+    prev.gardenBlooms.length !== next.gardenBlooms.length ||
+    prev.gardenBlooms.some((b, i) => b.id !== next.gardenBlooms[i]?.id)
+  ) {
+    return true;
+  }
+  const prevRev = Object.hasOwn(prev.reviewStates, itemId) ? prev.reviewStates[itemId] : undefined;
+  const nextRev = Object.hasOwn(next.reviewStates, itemId) ? next.reviewStates[itemId] : undefined;
+  return !areReviewStatesEqual(prevRev, nextRev);
+}
