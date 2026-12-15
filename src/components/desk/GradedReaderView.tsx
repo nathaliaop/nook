@@ -143,7 +143,7 @@ interface HighlightSpan {
 }
 
 const PHRASE_GLOW_CLASS =
-  "rounded bg-[var(--nook-accent)]/20 px-0.5 py-0.5 font-medium text-[var(--nook-ink)] ring-1 ring-[var(--nook-accent)]/40 transition-colors";
+  "rounded-none bg-[var(--nook-accent)]/22 py-0.5 text-[var(--nook-ink)] transition-colors";
 
 const FR_TAPPABLE_WORD_RE =
   /([A-Za-zÀ-ÖØ-öø-ÿŒœ]{2,}(?:-[A-Za-zÀ-ÖØ-öø-ÿŒœ]+)*|[A-Za-zÀ-ÖØ-öø-ÿŒœ]+-[A-Za-zÀ-ÖØ-öø-ÿŒœ]+)/g;
@@ -257,12 +257,12 @@ function renderTappablePlainText(params: {
         onClick={(e) =>
           onLookupWord(wordKey, word, undefined, contextSentence, e.currentTarget)
         }
-        className={`cursor-pointer rounded px-0.5 text-left transition-colors ${
+        className={`cursor-pointer px-0.5 text-left transition-colors ${
           isGlow
             ? PHRASE_GLOW_CLASS
             : isOpen
-              ? "bg-[var(--nook-accent-soft)] text-[var(--nook-ink)]"
-              : "hover:bg-[var(--nook-accent-soft)]/50"
+              ? "rounded bg-[var(--nook-accent-soft)] text-[var(--nook-ink)]"
+              : "rounded hover:bg-[var(--nook-accent-soft)]/50"
         }`}
       >
         {word}
@@ -392,12 +392,12 @@ function InteractiveReadingParagraph({
               onClick={(e) =>
                 onSelectWord(wordKey, tok.entry!, plainContext, e.currentTarget)
               }
-              className={`nook-glossary-word cursor-pointer rounded-sm px-0.5 text-left transition-colors ${
+              className={`nook-glossary-word cursor-pointer px-0.5 text-left transition-colors ${
                 isGlow
                   ? PHRASE_GLOW_CLASS
                   : isOpen
-                    ? "bg-[var(--nook-accent-soft)] text-[var(--nook-ink)]"
-                    : "hover:bg-[var(--nook-accent-soft)]"
+                    ? "rounded-sm bg-[var(--nook-accent-soft)] text-[var(--nook-ink)]"
+                    : "rounded-sm hover:bg-[var(--nook-accent-soft)]"
               }`}
             >
               {tok.text}
@@ -473,12 +473,12 @@ function InteractiveReadingParagraph({
                     onClick={(e) =>
                       onSelectWord(wordKey, tok.entry!, plainContext, e.currentTarget)
                     }
-                    className={`${tok.entry.fromGlossary ? "nook-glossary-word " : ""}cursor-pointer rounded-sm px-0.5 transition-colors ${
+                    className={`${tok.entry.fromGlossary ? "nook-glossary-word " : ""}cursor-pointer px-0.5 transition-colors ${
                       isGlow
                         ? PHRASE_GLOW_CLASS
                         : isOpen
-                          ? "bg-[var(--nook-accent-soft)] text-[var(--nook-ink)]"
-                          : "hover:bg-[var(--nook-accent-soft)]/50"
+                          ? "rounded-sm bg-[var(--nook-accent-soft)] text-[var(--nook-ink)]"
+                          : "rounded-sm hover:bg-[var(--nook-accent-soft)]/50"
                     }`}
                   >
                     {tok.text}
