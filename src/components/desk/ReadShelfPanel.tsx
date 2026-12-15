@@ -350,13 +350,18 @@ export function ReadShelfPanel() {
     const rest: GradedReadingItem[] = [];
     for (const item of filtered) {
       const totalChapters = item.chapters.length;
-      const rawSaved = readingProgress.chapterProgress[item.id] ?? 0;
+      const rawSaved = Object.hasOwn(readingProgress.chapterProgress, item.id)
+        ? readingProgress.chapterProgress[item.id]
+        : 0;
       const clampedSaved =
         totalChapters > 0 && Number.isFinite(rawSaved)
           ? Math.min(Math.max(0, Math.floor(rawSaved)), totalChapters - 1)
           : 0;
       const validDoneCount = new Set(
-        (readingProgress.completedChapters[item.id] ?? []).filter(
+        (Object.hasOwn(readingProgress.completedChapters, item.id)
+          ? readingProgress.completedChapters[item.id]
+          : []
+        ).filter(
           (idx) => Number.isInteger(idx) && idx >= 0 && idx < totalChapters
         )
       ).size;
@@ -479,7 +484,14 @@ export function ReadShelfPanel() {
     const sourceBody = translatedPreview
       ? (extractedSource?.body ?? pasteBody.trim())
       : pasteBody.trim();
-    if (!sourceBody) return;
+    if (sourceBody.length < 20) {
+      setComposerError(
+        isPt
+          ? "Adicione pelo menos 20 caracteres para traduzir o artigo."
+          : "Add at least 20 characters before translating."
+      );
+      return;
+    }
 
     composerAbortRef.current?.abort();
     const controller = new AbortController();
@@ -640,7 +652,8 @@ export function ReadShelfPanel() {
               ? w.item.payload.baseVerb
               : ""
         )
-        .filter(Boolean);
+        .filter(Boolean)
+        .map((w) => w.slice(0, 60));
 
       const res = await fetch("/api/ai/generate-reading", {
         method: "POST",
@@ -768,11 +781,16 @@ export function ReadShelfPanel() {
   if (openReading) {
     const chapterCount = openReading.chapters?.length ?? 0;
     const doneChapters = new Set(
-      (readingProgress.completedChapters[openReading.id] ?? []).filter(
+      (Object.hasOwn(readingProgress.completedChapters, openReading.id)
+        ? readingProgress.completedChapters[openReading.id]
+        : []
+      ).filter(
         (idx) => Number.isInteger(idx) && idx >= 0 && idx < chapterCount
       )
     );
-    const rawSavedChapter = readingProgress.chapterProgress[openReading.id];
+    const rawSavedChapter = Object.hasOwn(readingProgress.chapterProgress, openReading.id)
+      ? readingProgress.chapterProgress[openReading.id]
+      : undefined;
     const savedChapter =
       chapterCount > 0 && typeof rawSavedChapter === "number" && Number.isFinite(rawSavedChapter)
         ? Math.min(Math.max(0, Math.floor(rawSavedChapter)), chapterCount - 1)
@@ -822,7 +840,10 @@ export function ReadShelfPanel() {
     if (item.format === "book") {
       const totalChapters = item.chapters.length;
       const doneCount = new Set(
-        (readingProgress.completedChapters[item.id] ?? []).filter(
+        (Object.hasOwn(readingProgress.completedChapters, item.id)
+          ? readingProgress.completedChapters[item.id]
+          : []
+        ).filter(
           (idx) => Number.isInteger(idx) && idx >= 0 && idx < totalChapters
         )
       ).size;
@@ -831,7 +852,9 @@ export function ReadShelfPanel() {
           ? `${doneCount}/${totalChapters} lidos`
           : `${doneCount}/${totalChapters} read`;
       }
-      const rawSaved = readingProgress.chapterProgress[item.id] ?? 0;
+      const rawSaved = Object.hasOwn(readingProgress.chapterProgress, item.id)
+        ? readingProgress.chapterProgress[item.id]
+        : 0;
       const savedChapter =
         totalChapters > 0 && Number.isFinite(rawSaved)
           ? Math.min(Math.max(0, Math.floor(rawSaved)), totalChapters - 1)
@@ -1105,7 +1128,7 @@ export function ReadShelfPanel() {
                       <div className="flex flex-wrap gap-2">
                         <button
                           type="button"
-                          disabled={Boolean(translatingTo)}
+                          disabled={Boolean(translatingTo) || fetchingUrl || pasteBody.trim().length < 20}
                           onClick={() => void handleTranslateExtracted("JP")}
                           className="rounded-lg border border-[var(--nook-accent-border)] bg-[var(--nook-surface)] px-3 py-1.5 font-medium text-[var(--nook-accent)] transition-colors hover:bg-[var(--nook-accent-row)] disabled:opacity-50"
                         >
@@ -1119,7 +1142,7 @@ export function ReadShelfPanel() {
                         </button>
                         <button
                           type="button"
-                          disabled={Boolean(translatingTo)}
+                          disabled={Boolean(translatingTo) || fetchingUrl || pasteBody.trim().length < 20}
                           onClick={() => void handleTranslateExtracted("FR")}
                           className="rounded-lg border border-[var(--nook-accent-border)] bg-[var(--nook-surface)] px-3 py-1.5 font-medium text-[var(--nook-accent)] transition-colors hover:bg-[var(--nook-accent-row)] disabled:opacity-50"
                         >
@@ -1158,7 +1181,7 @@ export function ReadShelfPanel() {
                     {aiAllowed && (
                       <button
                         type="button"
-                        disabled={Boolean(translatingTo)}
+                        disabled={Boolean(translatingTo) || fetchingUrl}
                         onClick={() =>
                           void handleTranslateExtracted(
                             translatedPreview.targetLanguage === "JP" ? "FR" : "JP"
@@ -1212,6 +1235,7 @@ export function ReadShelfPanel() {
                   <input
                     type="text"
                     value={pasteTitle}
+                    disabled={fetchingUrl || Boolean(translatingTo)}
                     onChange={(e) => {
                       const next = e.target.value;
                       setPasteTitle(next);
@@ -1226,11 +1250,12 @@ export function ReadShelfPanel() {
                     placeholder={
                       isPt ? "Título (opcional)..." : "Title (optional)..."
                     }
-                    className="w-full rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2 text-xs text-[var(--nook-ink)] placeholder:text-[var(--nook-ink-subtle)] focus:border-[var(--nook-accent-border)] focus:outline-none"
+                    className="w-full rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2 text-xs text-[var(--nook-ink)] placeholder:text-[var(--nook-ink-subtle)] focus:border-[var(--nook-accent-border)] focus:outline-none disabled:opacity-60"
                   />
                   <textarea
                     rows={5}
                     value={pasteBody}
+                    disabled={fetchingUrl || Boolean(translatingTo)}
                     onChange={(e) => {
                       const next = e.target.value;
                       setPasteBody(next);
@@ -1420,11 +1445,16 @@ export function ReadShelfPanel() {
                     : `${t.desk.miniBook}, ${item.chapters.length} ${isPt ? "cap." : "ch."}`;
                   const chapterCount = item.chapters.length;
                   const doneCount = new Set(
-                    (readingProgress.completedChapters[item.id] ?? []).filter(
+                    (Object.hasOwn(readingProgress.completedChapters, item.id)
+                      ? readingProgress.completedChapters[item.id]
+                      : []
+                    ).filter(
                       (idx) => Number.isInteger(idx) && idx >= 0 && idx < chapterCount
                     )
                   ).size;
-                  const rawSaved = readingProgress.chapterProgress[item.id] ?? 0;
+                  const rawSaved = Object.hasOwn(readingProgress.chapterProgress, item.id)
+                    ? readingProgress.chapterProgress[item.id]
+                    : 0;
                   const savedChapter =
                     chapterCount > 0 && Number.isFinite(rawSaved)
                       ? Math.min(Math.max(0, Math.floor(rawSaved)), chapterCount - 1)

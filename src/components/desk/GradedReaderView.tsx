@@ -683,7 +683,10 @@ export function GradedReaderView({
   const completedChapterSet = useMemo(
     () =>
       new Set(
-        (readingProgress.completedChapters[reading.id] ?? []).filter(
+        (Object.hasOwn(readingProgress.completedChapters, reading.id)
+          ? readingProgress.completedChapters[reading.id]
+          : []
+        ).filter(
           (idx) => Number.isInteger(idx) && idx >= 0 && idx < totalChapters
         )
       ),
@@ -756,6 +759,13 @@ export function GradedReaderView({
   const speakFromChunk = useCallback(
     (startIdx: number, mode: "normal" | "slow") => {
       if (audioChunks.length === 0) return;
+      if (mp3AudioRef.current) {
+        try {
+          mp3AudioRef.current.pause();
+        } catch {
+          // Ignore pause errors
+        }
+      }
       const clamped = Math.min(Math.max(0, startIdx), audioChunks.length - 1);
       const gen = ++playbackGenRef.current;
       speedRef.current = mode;
@@ -890,7 +900,10 @@ export function GradedReaderView({
       audio.onerror = () => {
         if (playbackGenRef.current !== gen) return;
         if (!startedPlaying) {
-          fallbackToTts(true);
+          const isMissingSource =
+            (typeof navigator === "undefined" || navigator.onLine) &&
+            audio.error?.code === 4;
+          fallbackToTts(isMissingSource);
         } else {
           setIsPlaying(false);
         }
@@ -908,7 +921,7 @@ export function GradedReaderView({
             return;
           }
           if (!startedPlaying) {
-            fallbackToTts(errName !== "NotAllowedError");
+            fallbackToTts(false);
           }
         });
       }
@@ -978,7 +991,8 @@ export function GradedReaderView({
   };
 
   const handleScrub = (nextValue: number) => {
-    if (audioEngine === "mp3" && mp3Duration > 0) {
+    if (audioEngine === "mp3") {
+      if (mp3Duration <= 0) return;
       const clamped = Math.min(Math.max(0, nextValue), mp3Duration);
       setMp3Time(clamped);
       if (mp3AudioRef.current) {
@@ -1034,18 +1048,19 @@ export function GradedReaderView({
       window.clearTimeout(longPressRef.current.timer);
       longPressRef.current = null;
     }
-    clearLongPressListeners();
-  }, [clearLongPressListeners]);
+  }, []);
 
   useEffect(() => {
     return () => {
       cancelLongPress();
+      clearLongPressListeners();
+      suppressNextClickRef.current = false;
       if (copiedTimerRef.current !== null) {
         window.clearTimeout(copiedTimerRef.current);
         copiedTimerRef.current = null;
       }
     };
-  }, [cancelLongPress]);
+  }, [cancelLongPress, clearLongPressListeners]);
 
   const computePopoverPos = (el: HTMLElement) => {
     const container = storyContainerRef.current;
@@ -1212,6 +1227,8 @@ export function GradedReaderView({
   ) => {
     if (e.button !== 0 && e.pointerType === "mouse") return;
     cancelLongPress();
+    clearLongPressListeners();
+    suppressNextClickRef.current = false;
     const startX = e.clientX;
     const startY = e.clientY;
       const timer = window.setTimeout(() => {

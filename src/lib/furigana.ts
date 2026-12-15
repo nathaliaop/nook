@@ -104,8 +104,9 @@ export function filterKanaFlagsToStudiedKanji(params: {
   const kept: Array<{ kana: string; kanji: string; unitCode: string }> = [];
 
   for (const raw of params.flags) {
-    const kana = (raw.kana ?? "").trim();
-    const kanji = (raw.kanji ?? "").trim();
+    if (!raw || typeof raw !== "object") continue;
+    const kana = typeof raw.kana === "string" ? raw.kana.trim() : "";
+    const kanji = typeof raw.kanji === "string" ? raw.kanji.trim() : "";
     if (!kana || !kanji || seen.has(kanji)) continue;
     if (!params.essayText.includes(kana) || params.essayText.includes(kanji)) continue;
 
@@ -116,8 +117,7 @@ export function filterKanaFlagsToStudiedKanji(params: {
     seen.add(kanji);
     const derivedUnit =
       kanjiChars.map((ch) => codeMap.get(ch)).find(Boolean) ??
-      raw.unitCode?.trim() ??
-      "BKB";
+      ((typeof raw.unitCode === "string" ? raw.unitCode.trim() : "") || "BKB");
     kept.push({ kana, kanji, unitCode: derivedUnit });
   }
 
@@ -1420,7 +1420,7 @@ const SENTENCE_FURIGANA_ENTRIES: ReadonlyArray<readonly [string, string, string]
   ["久しぶり", "久", "ひさ"],
   ["少々", "少々", "しょうしょう"],
   ["辺り", "辺", "あた"],
-  ["真っ白", "真", "ま"],
+  ["真っ白", "真っ白", "まっしろ"],
   ["年末", "年末", "ねんまつ"],
   ["目標", "目標", "もくひょう"],
   ["費用", "費用", "ひよう"],

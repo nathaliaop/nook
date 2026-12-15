@@ -115,6 +115,8 @@ function sanitizeComprehension(raw: unknown): ReadingComprehensionQuestion[] | u
   return out.length > 0 ? out : undefined;
 }
 
+const UNSAFE_READING_IDS = new Set(["__proto__", "constructor", "prototype"]);
+
 export function sanitizeCustomReadingItem(item: unknown): GradedReadingItem | null {
   if (!item || typeof item !== "object" || Array.isArray(item)) return null;
   const obj = item as Record<string, unknown>;
@@ -123,7 +125,7 @@ export function sanitizeCustomReadingItem(item: unknown): GradedReadingItem | nu
   const title = typeof obj.title === "string" ? obj.title.trim() : "";
   const englishTitle = typeof obj.englishTitle === "string" ? obj.englishTitle.trim() : "";
   const chaptersRaw = Array.isArray(obj.chapters) ? obj.chapters : [];
-  if (!id || !language || !title || chaptersRaw.length === 0) return null;
+  if (!id || UNSAFE_READING_IDS.has(id) || !language || !title || chaptersRaw.length === 0) return null;
 
   const chapters = chaptersRaw
     .map((ch) => {

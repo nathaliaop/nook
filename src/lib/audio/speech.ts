@@ -75,6 +75,8 @@ export function normalizeSpokenText(text: string, language: Language): string {
   }
   return trimmed
     .toLowerCase()
+    .replace(/œ/g, "oe")
+    .replace(/æ/g, "ae")
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .replace(/[’'`]/g, "'")

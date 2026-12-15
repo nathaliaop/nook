@@ -81,6 +81,7 @@ export function WatchShelfPanel() {
     { autoClearMs: 7_000 }
   );
   const [savingMode, setSavingMode] = useState<"quiz" | "plain" | null>(null);
+  const savingRef = useRef(false);
   const savingCustom = savingMode !== null;
   const [composerError, setComposerError] = useState<string | null>(null);
 
@@ -490,6 +491,7 @@ export function WatchShelfPanel() {
   }, []);
 
   const handleSaveCustomVideo = async (options?: { skipQuiz?: boolean }) => {
+    if (savingRef.current) return;
     if (duplicateVideo) {
       resetComposer();
       openVideo(duplicateVideo.id);
@@ -507,111 +509,127 @@ export function WatchShelfPanel() {
     }
 
     const skipQuiz = Boolean(options?.skipQuiz);
+    savingRef.current = true;
     saveAbortRef.current?.abort();
     const controller = new AbortController();
     saveAbortRef.current = controller;
     setSavingMode(skipQuiz ? "plain" : "quiz");
     setComposerError(null);
 
-    let resolvedTitle =
-      previewMeta?.videoId === youtubeId && previewMeta.title
-        ? previewMeta.title
-        : "";
-    let resolvedChannel =
-      previewMeta?.videoId === youtubeId && previewMeta.authorName
-        ? previewMeta.authorName
-        : "YouTube";
-    let resolvedCaptionLanguage =
-      previewMeta?.videoId === youtubeId ? previewMeta.captionLanguage : null;
+    try {
+      let resolvedTitle =
+        previewMeta?.videoId === youtubeId && previewMeta.title
+          ? previewMeta.title
+          : "";
+      let resolvedChannel =
+        previewMeta?.videoId === youtubeId && previewMeta.authorName
+          ? previewMeta.authorName
+          : "YouTube";
+      let resolvedCaptionLanguage =
+        previewMeta?.videoId === youtubeId ? previewMeta.captionLanguage : null;
 
-    if (!resolvedTitle) {
-      try {
-        const res = await fetch(
-          `/api/watch/oembed?videoId=${encodeURIComponent(youtubeId)}`,
-          { signal: controller.signal }
-        );
-        if (controller.signal.aborted || !mountedRef.current) return;
-        if (res.ok) {
-          const meta = (await res.json().catch(() => ({}))) as {
-            title?: string | null;
-            authorName?: string | null;
-            captionLanguage?: string | null;
-          };
+      if (!resolvedTitle) {
+        try {
+          const res = await fetch(
+            `/api/watch/oembed?videoId=${encodeURIComponent(youtubeId)}`,
+            { signal: controller.signal }
+          );
           if (controller.signal.aborted || !mountedRef.current) return;
-          if (meta.title) {
-            resolvedTitle = meta.title;
+          if (res.ok) {
+            const meta = (await res.json().catch(() => ({}))) as {
+              title?: string | null;
+              authorName?: string | null;
+              captionLanguage?: string | null;
+            };
+            if (controller.signal.aborted || !mountedRef.current) return;
+            if (meta.title) {
+              resolvedTitle = meta.title;
+            }
+            if (meta.authorName) {
+              resolvedChannel = meta.authorName;
+            }
+            if (meta.captionLanguage) {
+              resolvedCaptionLanguage = meta.captionLanguage;
+            }
           }
-          if (meta.authorName) {
-            resolvedChannel = meta.authorName;
-          }
-          if (meta.captionLanguage) {
-            resolvedCaptionLanguage = meta.captionLanguage;
-          }
+        } catch {
+          if (controller.signal.aborted || !mountedRef.current) return;
+          // Offline or oEmbed unavailable: fall back cleanly to default title
         }
-      } catch {
-        if (controller.signal.aborted || !mountedRef.current) return;
-        // Offline or oEmbed unavailable: fall back cleanly to default title
       }
-    }
 
-    if (controller.signal.aborted || !mountedRef.current) return;
-    if (saveAbortRef.current === controller) {
-      saveAbortRef.current = null;
-    }
+      if (controller.signal.aborted || !mountedRef.current) return;
 
-    const finalLanguage: Language | null =
-      manualComposerLang ??
-      inferWatchVideoLanguage({
-        title: resolvedTitle,
-        authorName: resolvedChannel === "YouTube" ? null : resolvedChannel,
-        captionLanguage: resolvedCaptionLanguage,
-        transcript: pastedTranscript,
-      }) ??
-      (langFilter !== "ALL" ? langFilter : null);
+      const latestDuplicate =
+        customVideosRef.current.find((v) => v.youtubeId === youtubeId) ??
+        CURATED_WATCH_VIDEOS.find((v) => v.youtubeId === youtubeId) ??
+        null;
+      if (latestDuplicate) {
+        setSavingMode(null);
+        resetComposer();
+        openVideo(latestDuplicate.id);
+        return;
+      }
 
-    setSavingMode(null);
-
-    if (!finalLanguage) {
-      if (activeLookupKey && !activePreviewMeta) {
-        setPreviewMeta({
-          lookupKey: activeLookupKey,
-          videoId: youtubeId,
-          title: resolvedTitle || null,
+      const finalLanguage: Language | null =
+        manualComposerLang ??
+        inferWatchVideoLanguage({
+          title: resolvedTitle,
           authorName: resolvedChannel === "YouTube" ? null : resolvedChannel,
           captionLanguage: resolvedCaptionLanguage,
-          captionState: aiAllowed ? "checking" : "idle",
-          captionSource: null,
+          transcript: pastedTranscript,
+        }) ??
+        (langFilter !== "ALL" ? langFilter : null);
+
+      setSavingMode(null);
+
+      if (!finalLanguage) {
+        if (activeLookupKey && !activePreviewMeta) {
+          setPreviewMeta({
+            lookupKey: activeLookupKey,
+            videoId: youtubeId,
+            title: resolvedTitle || null,
+            authorName: resolvedChannel === "YouTube" ? null : resolvedChannel,
+            captionLanguage: resolvedCaptionLanguage,
+            captionState: aiAllowed ? "checking" : "idle",
+            captionSource: null,
+          });
+        }
+        setComposerError(
+          isPt
+            ? "Não deu para identificar o idioma pelo título. Escolha JP ou FR abaixo."
+            : "Couldn't tell the language from the title. Pick JP or FR below."
+        );
+        return;
+      }
+
+      const manualTranscript = pastedTranscript.trim();
+      const shouldGenerateQuiz =
+        !skipQuiz &&
+        aiAllowed &&
+        (manualTranscript.length >= 40 || captionCheckState !== "warning");
+
+      const created = buildCustomWatchVideo({
+        language: finalLanguage,
+        youtubeId,
+        title: resolvedTitle,
+        channel: resolvedChannel,
+      });
+      addCustomVideo(created);
+      resetComposer();
+      handleSelectShelfTab("unwatched");
+      openVideo(created.id);
+
+      if (shouldGenerateQuiz) {
+        void triggerBackgroundQuiz(created, {
+          ...(manualTranscript.length >= 40 ? { manualTranscript } : {}),
         });
       }
-      setComposerError(
-        isPt
-          ? "Não deu para identificar o idioma pelo título. Escolha JP ou FR abaixo."
-          : "Couldn't tell the language from the title. Pick JP or FR below."
-      );
-      return;
-    }
-
-    const manualTranscript = pastedTranscript.trim();
-    const shouldGenerateQuiz =
-      !skipQuiz &&
-      aiAllowed &&
-      (manualTranscript.length >= 40 || captionCheckState !== "warning");
-
-    const created = buildCustomWatchVideo({
-      language: finalLanguage,
-      youtubeId,
-      title: resolvedTitle,
-      channel: resolvedChannel,
-    });
-    addCustomVideo(created);
-    resetComposer();
-    handleSelectShelfTab("unwatched");
-    openVideo(created.id);
-
-    if (shouldGenerateQuiz) {
-      void triggerBackgroundQuiz(created, {
-        ...(manualTranscript.length >= 40 ? { manualTranscript } : {}),
-      });
+    } finally {
+      if (saveAbortRef.current === controller) {
+        saveAbortRef.current = null;
+        savingRef.current = false;
+      }
     }
   };
 
@@ -732,6 +750,7 @@ export function WatchShelfPanel() {
             } else {
               saveAbortRef.current?.abort();
               saveAbortRef.current = null;
+              savingRef.current = false;
               setSavingMode(null);
             }
           }}

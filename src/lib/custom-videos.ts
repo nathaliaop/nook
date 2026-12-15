@@ -280,6 +280,8 @@ function sanitizeComprehension(raw: unknown): WatchVideoItem["comprehension"] {
   return out.length > 0 ? out : undefined;
 }
 
+const UNSAFE_VIDEO_IDS = new Set(["__proto__", "constructor", "prototype"]);
+
 export function sanitizeCustomWatchVideo(raw: unknown): WatchVideoItem | null {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
   const obj = raw as Record<string, unknown>;
@@ -289,7 +291,7 @@ export function sanitizeCustomWatchVideo(raw: unknown): WatchVideoItem | null {
     typeof obj.youtubeId === "string" ? extractYoutubeVideoId(obj.youtubeId) : null;
   const title = typeof obj.title === "string" ? obj.title.trim() : "";
 
-  if (!id || !language || !youtubeId || !title) return null;
+  if (!id || UNSAFE_VIDEO_IDS.has(id) || !language || !youtubeId || !title) return null;
 
   const channel =
     typeof obj.channel === "string" && obj.channel.trim()
