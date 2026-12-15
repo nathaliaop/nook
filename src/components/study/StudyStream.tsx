@@ -683,6 +683,7 @@ export function StudyStream() {
   }, [focusUnitId, getLessonKaiwaAudioUrl]);
 
   // Keep global Ask drawer aware of the current Study card (without spoiling unrevealed answers unless asked)
+  const revealedUserAnswer = revealed ? textInput.trim() : "";
   useEffect(() => {
     if (!currentItem) {
       setPageContext(null);
@@ -707,11 +708,24 @@ export function StudyStream() {
           : t.exerciseTypes[currentItem.exerciseType];
     const isPt = locale === "pt";
     const baseRevealNote = revealed
-      ? "Card is already revealed. Explain freely."
+      ? "Card is already revealed. Explain freely. If learnerEvaluation is present, align with the exact correctedSentence and graderFeedback shown on screen (noting when the card's stored sampleAnswer uses a different valid phrasing)."
       : "Card is NOT revealed yet. Give helpful hints without directly spoiling the answer unless the learner explicitly asks for it.";
     const instructionNote = isNonCoreKoreader
       ? `${baseRevealNote} This is a Kindle vocabulary card in language '${koreaderMeta!.bcp47}'. Explain it in the context of that language and do NOT translate it into French or Japanese unless the learner explicitly asks.`
       : baseRevealNote;
+    const learnerEvaluation =
+      revealed && (revealedUserAnswer || evalResult)
+        ? {
+            ...(revealedUserAnswer ? { userAnswer: revealedUserAnswer } : {}),
+            ...(evalResult
+              ? {
+                  passed: evalResult.passed,
+                  ...(evalResult.modelAnswer ? { correctedSentence: evalResult.modelAnswer } : {}),
+                  ...(evalResult.feedback ? { graderFeedback: evalResult.feedback } : {}),
+                }
+              : {}),
+          }
+        : undefined;
     setPageContext({
       label: `${t.nav.study}: ${unitCode} (${shortHead})`,
       threadKey: getStudyThreadKey(currentItem.id),
@@ -726,6 +740,7 @@ export function StudyStream() {
         revealed,
         instructionNote,
         card: payload,
+        ...(learnerEvaluation ? { learnerEvaluation } : {}),
       }),
       language: isNonCoreKoreader ? "ALL" : currentItem.language,
       defaultHint,
@@ -738,7 +753,17 @@ export function StudyStream() {
           : ["Give me a hint without spoiling it", "Explain the grammar pattern", "How is this used in context?"],
     });
     return () => setPageContext(null);
-  }, [currentItem, locale, revealed, setPageContext, t.exerciseTypes, t.nav.study, unitMap]);
+  }, [
+    currentItem,
+    evalResult,
+    locale,
+    revealed,
+    revealedUserAnswer,
+    setPageContext,
+    t.exerciseTypes,
+    t.nav.study,
+    unitMap,
+  ]);
 
   const evalAbortRef = useRef<AbortController | null>(null);
   useEffect(() => {
