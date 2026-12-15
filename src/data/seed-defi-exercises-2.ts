@@ -951,7 +951,7 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "Défi 3 U6 - Produce",
     payload: {
-      cue: "My friend explained to me that she now buys her clothes secondhand.",
+      cue: "My friend (feminine) explained to me that she now buys her clothes secondhand.",
       patternHint:
         "Pattern: Il / Elle m’a dit / a expliqué que + [imparfait / plus-que-parfait / conditionnel présent]",
       placeholder: "Write your own French sentence...",

@@ -424,7 +424,7 @@ export const DEFI_EXERCISES_1: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "Défi 2 U2 - Production",
     payload: {
-      cue: "My friend has a sore throat and a fever, so the doctor prescribed her some rest.",
+      cue: "My friend (feminine) has a sore throat and a fever, so the doctor prescribed her some rest.",
       patternHint: "Pattern: [Personne] a mal au / à la / aux [partie du corps], alors le médecin lui prescrit / lui conseille ...",
       placeholder: "Write your own French sentence...",
       sampleAnswer: "Mon amie a mal à la gorge et de la fièvre, alors le médecin lui a prescrit du repos.",

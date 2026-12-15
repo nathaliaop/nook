@@ -9,6 +9,22 @@ interface LinkedCueTextProps {
   language: Language;
 }
 
+const GENDER_CUE_RE = /(\((?:feminine|masculine|fem\.|masc\.|f\.|m\.)\))/gi;
+
+function renderCueTextWithGenderEmphasis(text: string, keyPrefix: string) {
+  const parts = text.split(GENDER_CUE_RE);
+  if (parts.length === 1) return text;
+  return parts.map((part, i) =>
+    i % 2 === 1 ? (
+      <strong key={`${keyPrefix}-g-${i}`} className="font-bold text-[var(--nook-ink)]">
+        {part}
+      </strong>
+    ) : (
+      <span key={`${keyPrefix}-t-${i}`}>{part}</span>
+    )
+  );
+}
+
 /**
  * Renders a Study card cue where any mentioned formation-backed grammar concept
  * (such as "subjonctif présent", "subjonctif passé", or "potential form")
@@ -32,7 +48,7 @@ export function LinkedCueText({ text, language }: LinkedCueTextProps) {
             {seg.text}
           </Link>
         ) : (
-          <span key={idx}>{seg.text}</span>
+          <span key={idx}>{renderCueTextWithGenderEmphasis(seg.text, `seg-${idx}`)}</span>
         )
       )}
     </>

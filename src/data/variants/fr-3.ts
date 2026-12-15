@@ -523,7 +523,7 @@ export const FR_VARIANTS_3: ExerciseVariantsRegistry = {
           "Use stressed pronouns at the start for emphasis (Moi, j’adore) and after prepositions (avec eux).",
       },
       {
-        cue: "As for them (f.), they preserve these songs, and without them the tradition would fade.",
+        cue: "As for them (feminine), they preserve these songs, and without them the tradition would fade.",
         patternHint:
           "Pattern: Elles / Eux, ... + sans elles / avec elles / grâce à elles ...",
         placeholder: "Write your own French sentence...",
