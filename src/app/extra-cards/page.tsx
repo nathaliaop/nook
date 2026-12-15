@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNook } from "@/context/NookProvider";
 import { useMessages } from "@/i18n/useMessages";
 import { finalizeJapaneseRomaji, japaneseKanaToRomaji } from "@/lib/romaji";
@@ -15,6 +15,7 @@ export default function ExtraCardsPage() {
     state,
     hydrated,
     hasLocalCache,
+    cloudUser,
     cloudSyncReady,
     allItems,
     langFilter,
@@ -33,6 +34,26 @@ export default function ExtraCardsPage() {
   const [openWordMenuKey, setOpenWordMenuKey] = useState<string | null>(null);
   const [editFront, setEditFront] = useState("");
   const [editMeaning, setEditMeaning] = useState("");
+  const prevCloudUserIdRef = useRef<string | null>(cloudUser?.id ?? null);
+
+  useEffect(() => {
+    const nextUserId = cloudUser?.id ?? null;
+    if (prevCloudUserIdRef.current === nextUserId) return;
+    prevCloudUserIdRef.current = nextUserId;
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (cancelled) return;
+      setEditingWordId(null);
+      setOpenWordMenuKey(null);
+      setEditFront("");
+      setEditMeaning("");
+      setWordSearch("");
+      setWordSourceFilter("all");
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [cloudUser?.id]);
 
   const savedWords = useMemo(
     () =>

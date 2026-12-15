@@ -224,6 +224,78 @@ function areReviewStatesEqual(a: ReviewState | undefined, b: ReviewState | undef
   return true;
 }
 
+function areOrchardStatesEqual(
+  a: OrchardState | undefined,
+  b: OrchardState | undefined
+): boolean {
+  if (!a && !b) return true;
+  if (!a || !b) return false;
+  for (const lang of ["PT", "EN"] as const) {
+    const ap = a.active?.[lang];
+    const bp = b.active?.[lang];
+    if (Boolean(ap) !== Boolean(bp)) return false;
+    if (ap && bp) {
+      if (
+        ap.speciesId !== bp.speciesId ||
+        ap.language !== bp.language ||
+        ap.stage !== bp.stage ||
+        ap.effortInStage !== bp.effortInStage ||
+        !areTimestampsEqual(ap.plantedAt, bp.plantedAt)
+      ) {
+        return false;
+      }
+    }
+  }
+  const ah = a.harvests ?? [];
+  const bh = b.harvests ?? [];
+  if (ah.length !== bh.length) return false;
+  for (let i = 0; i < ah.length; i += 1) {
+    if (
+      ah[i].id !== bh[i].id ||
+      ah[i].speciesId !== bh[i].speciesId ||
+      ah[i].language !== bh[i].language ||
+      !areTimestampsEqual(ah[i].harvestedAt, bh[i].harvestedAt) ||
+      !areTimestampsEqual(ah[i].plantedAt, bh[i].plantedAt)
+    ) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function areNumberListMapsEqual(
+  a: Record<string, number[]> | undefined,
+  b: Record<string, number[]> | undefined
+): boolean {
+  const aKeys = a ? Object.keys(a) : [];
+  const bKeys = b ? Object.keys(b) : [];
+  if (aKeys.length !== bKeys.length) return false;
+  for (const key of aKeys) {
+    if (!b || !Object.hasOwn(b, key)) return false;
+    const al = a![key] ?? [];
+    const bl = b[key] ?? [];
+    if (al.length !== bl.length) return false;
+    for (let i = 0; i < al.length; i += 1) {
+      if (al[i] !== bl[i]) return false;
+    }
+  }
+  return true;
+}
+
+function areStreamLocksEqual(
+  a: StudyStreamLockState | undefined,
+  b: StudyStreamLockState | undefined
+): boolean {
+  if (!a && !b) return true;
+  if (!a || !b) return false;
+  return (
+    a.date === b.date &&
+    (a.ALL ?? undefined) === (b.ALL ?? undefined) &&
+    (a.JP ?? undefined) === (b.JP ?? undefined) &&
+    (a.FR ?? undefined) === (b.FR ?? undefined)
+  );
+}
+
 /**
  * Returns true if a cloud sync snapshot materially changed any slice covered by an
  * active rep undo snapshot, using order-insensitive structural comparisons so Postgres
@@ -232,7 +304,17 @@ function areReviewStatesEqual(a: ReviewState | undefined, b: ReviewState | undef
 export function shouldClearRepUndoAfterSync(
   prev: NookStoreState,
   next: NookStoreState,
-  itemId: string
+  itemId: string,
+  snapshot?: Pick<
+    RepUndoSnapshot,
+    | "unitId"
+    | "prevUnitStatus"
+    | "prevOrchard"
+    | "prevDefiSprintLessons"
+    | "prevDefiVocabPrepLessons"
+    | "prevPriorityLessonId"
+    | "prevStreamLock"
+  >
 ): boolean {
   if (!areDailyEffortsEqual(prev.dailyEffort, next.dailyEffort)) return true;
   if (!areGardenActivesEqual(prev.gardenActive, next.gardenActive)) return true;
@@ -244,5 +326,52 @@ export function shouldClearRepUndoAfterSync(
   }
   const prevRev = Object.hasOwn(prev.reviewStates, itemId) ? prev.reviewStates[itemId] : undefined;
   const nextRev = Object.hasOwn(next.reviewStates, itemId) ? next.reviewStates[itemId] : undefined;
-  return !areReviewStatesEqual(prevRev, nextRev);
+  if (!areReviewStatesEqual(prevRev, nextRev)) return true;
+
+  if (snapshot) {
+    if (
+      snapshot.prevOrchard !== undefined &&
+      !areOrchardStatesEqual(prev.settings.orchard, next.settings.orchard)
+    ) {
+      return true;
+    }
+    if (snapshot.prevUnitStatus !== undefined) {
+      const prevUnit = Object.hasOwn(prev.unitStates, snapshot.unitId)
+        ? prev.unitStates[snapshot.unitId]
+        : undefined;
+      const nextUnit = Object.hasOwn(next.unitStates, snapshot.unitId)
+        ? next.unitStates[snapshot.unitId]
+        : undefined;
+      if (prevUnit !== nextUnit) return true;
+    }
+    if (
+      snapshot.prevDefiSprintLessons !== undefined &&
+      !areNumberListMapsEqual(prev.settings.defiSprintLessons, next.settings.defiSprintLessons)
+    ) {
+      return true;
+    }
+    if (
+      snapshot.prevDefiVocabPrepLessons !== undefined &&
+      !areNumberListMapsEqual(
+        prev.settings.defiVocabPrepLessons,
+        next.settings.defiVocabPrepLessons
+      )
+    ) {
+      return true;
+    }
+    if (
+      snapshot.prevPriorityLessonId !== undefined &&
+      (prev.settings.priorityLessonId ?? null) !== (next.settings.priorityLessonId ?? null)
+    ) {
+      return true;
+    }
+    if (
+      snapshot.prevStreamLock !== undefined &&
+      !areStreamLocksEqual(prev.settings.studyStreamLock, next.settings.studyStreamLock)
+    ) {
+      return true;
+    }
+  }
+
+  return false;
 }

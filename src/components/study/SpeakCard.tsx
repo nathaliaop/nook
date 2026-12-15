@@ -123,6 +123,7 @@ export function SpeakCard({
       setResult(null);
       setErrorMsg(null);
       setLastAudioBase64(null);
+      setMicUnsupported(false);
     });
     return () => {
       cancelled = true;
@@ -318,6 +319,7 @@ export function SpeakCard({
     const gen = ++browserRecGenRef.current;
     evalAbortRef.current?.abort();
     evalAbortRef.current = null;
+    setMicUnsupported(false);
     setTranscript("");
     setResult(null);
     setErrorMsg(null);
@@ -379,6 +381,7 @@ export function SpeakCard({
 
     const gen = ++browserRecGenRef.current;
     browserRecRef.current = rec;
+    setMicUnsupported(false);
     setTranscript("");
     setResult(null);
     setErrorMsg(null);

@@ -358,18 +358,25 @@ export function hydrateCard(raw: Card): Card {
     : 0;
   const rawStability = Number(safeRaw.stability);
   const rawDifficulty = Number(safeRaw.difficulty);
+  const FSRS6_S_MIN = 0.001;
   const allowFreshZeroMemory =
     state === State.New ||
     (state === State.Learning && reps === 0 && rawStability === 0 && rawDifficulty === 0);
+  const hasValidMemory =
+    Number.isFinite(rawStability) &&
+    rawStability >= FSRS6_S_MIN &&
+    Number.isFinite(rawDifficulty) &&
+    rawDifficulty >= 1 &&
+    rawDifficulty <= 10;
   const stability = allowFreshZeroMemory
-    ? Number.isFinite(rawStability) && rawStability >= 0
+    ? hasValidMemory
       ? rawStability
       : 0
-    : Number.isFinite(rawStability) && rawStability > 0
+    : Number.isFinite(rawStability) && rawStability >= FSRS6_S_MIN
       ? rawStability
       : Math.max(1, scheduledDays);
   const difficulty = allowFreshZeroMemory
-    ? Number.isFinite(rawDifficulty) && rawDifficulty >= 0 && rawDifficulty <= 10
+    ? hasValidMemory
       ? rawDifficulty
       : 0
     : Number.isFinite(rawDifficulty) && rawDifficulty >= 1 && rawDifficulty <= 10
@@ -544,8 +551,12 @@ export function gradeBinaryReview(
     });
 
   const hydrated = hydrateCard(base.fsrsCard);
+  const cardForSchedule: Card =
+    hydrated.last_review && hydrated.last_review.getTime() > now.getTime()
+      ? { ...hydrated, last_review: now }
+      : hydrated;
   const rating = isRight ? Rating.Good : Rating.Again;
-  const result = scheduler.repeat(hydrated, now);
+  const result = scheduler.repeat(cardForSchedule, now);
   const nextCard: Card = { ...result[rating].card };
 
   const isEffectiveBacklogTrickle =

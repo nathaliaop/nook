@@ -7,8 +7,30 @@ import { toKana, toRomaji } from "wanakana";
  * - Keeps cursor position intact when editing in the middle of a sentence or paragraph.
  */
 const WANAKANA_CHUNK_SIZE = 512;
-const SMALL_KANA_OR_CHOON_RE = /[ゃゅょぁぃぅぇぉャュョァィゥェォー]/;
-const KANA_CARRY_BEFORE_RE = /[っッんン]/;
+const SMALL_KANA_OR_CHOON_RE = /[ゃゅょぁぃぅぇぉャュョァィゥェォー・ヵヶ]/;
+const KANA_CARRY_BEFORE_RE = /[っッんンー]/;
+const KATAKANA_LETTER_RE = /[\u30A1-\u30FA]/;
+const KATAKANA_CARRY_RE = /[ー・ヵヶ]/;
+
+const ROMAJI_CONS_PREFIX_2 = new Set([
+  "kk", "ss", "tt", "hh", "mm", "rr", "gg", "zz", "dd", "bb", "pp", "vv", "qq", "ff", "cc", "yy",
+  "ww", "jj",
+  "ky", "sy", "ty", "ny", "hy", "my", "ry", "gy", "zy", "dy", "by", "py", "vy", "qy", "fy", "cy",
+  "jy", "ly", "xy",
+  "sh", "ch", "wh", "th", "dh",
+  "kw", "qw", "gw", "sw", "tw", "dw", "fw", "lw", "xw", "cw",
+  "ts", "lt", "xt", "lk", "xk", "lc", "xc", "xn",
+]);
+
+const ROMAJI_CONS_PREFIX_3 = new Set([
+  "shy", "chy", "lts", "xts", "tts",
+  "kky", "ssy", "tty", "hhy", "mmy", "rry", "ggy", "zzy", "ddy", "bby", "ppy", "vvy", "qqy", "ffy",
+  "ccy", "jjy",
+  "ssh", "cch", "wwh", "tth", "ddh",
+  "kkw", "qqw", "ggw", "ssw", "ttw", "ddw", "ffw", "ccw",
+]);
+
+const ROMAJI_CONS_PREFIX_4 = new Set(["sshy", "cchy"]);
 
 function isHardRomajiResetChar(ch: string): boolean {
   const code = ch.charCodeAt(0);
@@ -18,6 +40,17 @@ function isHardRomajiResetChar(ch: string): boolean {
   if (!isUpper && !isLower) return true;
   const lower = isUpper ? code + 32 : code;
   return lower === 97 || lower === 101 || lower === 105 || lower === 111 || lower === 117;
+}
+
+function advanceConsonantToken(lower: string, pos: number, limit: number, imeMode: boolean): number {
+  const rem = limit - pos;
+  if (rem >= 4 && ROMAJI_CONS_PREFIX_4.has(lower.slice(pos, pos + 4))) return 4;
+  if (rem >= 3 && ROMAJI_CONS_PREFIX_3.has(lower.slice(pos, pos + 3))) return 3;
+  if (rem >= 2) {
+    const two = lower.slice(pos, pos + 2);
+    if (ROMAJI_CONS_PREFIX_2.has(two) || (imeMode && two === "nn")) return 2;
+  }
+  return 1;
 }
 
 function safeToKana(text: string, imeMode: boolean): string {
@@ -40,28 +73,24 @@ function safeToKana(text: string, imeMode: boolean): string {
         break;
       }
     }
-    if (cut === -1) {
-      // Entire window is pure ASCII consonants. Back off by 4 chars so any
-      // up-to-4-char kana onset (e.g. ltsu, ccha, ssha) before a vowel at maxCut stays whole,
-      // and keep 'n' or identical doubled-consonant runs on even offsets from run start.
-      cut = Math.max(start + 1, maxCut - 4);
-      while (cut > start + 1) {
-        const prev = text[cut - 1].toLowerCase();
-        const next = text[cut].toLowerCase();
-        if (prev === "n" || prev === next) {
-          let runStart = cut - 1;
-          while (runStart > start && text[runStart - 1].toLowerCase() === prev) {
-            runStart -= 1;
-          }
-          if ((cut - runStart) % 2 === 1) {
-            cut -= 1;
-            continue;
-          }
-        }
-        break;
-      }
+    if (cut !== -1) {
+      out += toKana(text.slice(start, cut), { IMEMode: imeMode });
+      start = cut;
+      continue;
     }
-    out += toKana(text.slice(start, cut), { IMEMode: imeMode });
+    // Pure ASCII consonant window: advance token-by-token using wanakana's consonant trie up to
+    // maxCut - 4 so up-to-5-char onsets (cchya, sshya) before a vowel at maxCut stay whole,
+    // and flush the non-final chunk with a sentinel so IMEMode lowercases non-terminal consonants.
+    const stopRel = Math.max(1, WANAKANA_CHUNK_SIZE - 4);
+    const lowerWin = text.slice(start, maxCut).toLowerCase();
+    let rel = 0;
+    while (rel < stopRel) {
+      const step = advanceConsonantToken(lowerWin, rel, lowerWin.length, imeMode);
+      if (rel + step > stopRel && rel > 0) break;
+      rel += step;
+    }
+    cut = start + Math.max(1, rel);
+    out += toKana(`${text.slice(start, cut)}\uFFFF`, { IMEMode: imeMode }).slice(0, -1);
     start = cut;
   }
   return out;
@@ -73,21 +102,55 @@ function safeToRomaji(text: string): string {
   }
   let out = "";
   let start = 0;
+  let lastKatakana = "";
+  let trailingCarry = "";
   while (start < text.length) {
+    let end: number;
     if (text.length - start <= WANAKANA_CHUNK_SIZE) {
-      out += toRomaji(text.slice(start));
-      break;
+      end = text.length;
+    } else {
+      let cut = start + WANAKANA_CHUNK_SIZE;
+      while (
+        cut > start + 1 &&
+        (SMALL_KANA_OR_CHOON_RE.test(text[cut]) || KANA_CARRY_BEFORE_RE.test(text[cut - 1]))
+      ) {
+        cut -= 1;
+      }
+      if (
+        cut === start + 1 &&
+        (SMALL_KANA_OR_CHOON_RE.test(text[cut]) || KANA_CARRY_BEFORE_RE.test(text[cut - 1]))
+      ) {
+        end = start + WANAKANA_CHUNK_SIZE;
+      } else {
+        end = cut;
+      }
     }
-    let cut = start + WANAKANA_CHUNK_SIZE;
-    const minCut = Math.max(start + 1, cut - 16);
-    while (
-      cut > minCut &&
-      (SMALL_KANA_OR_CHOON_RE.test(text[cut]) || KANA_CARRY_BEFORE_RE.test(text[cut - 1]))
-    ) {
-      cut -= 1;
+    const chunk = text.slice(start, end);
+    const prefix =
+      lastKatakana && KATAKANA_CARRY_RE.test(chunk[0]) ? lastKatakana : trailingCarry;
+    if (prefix) {
+      const prefixRomaji = toRomaji(prefix);
+      out += toRomaji(prefix + chunk).slice(prefixRomaji.length);
+    } else {
+      out += toRomaji(chunk);
     }
-    out += toRomaji(text.slice(start, cut));
-    start = cut;
+    for (let i = start; i < end; i += 1) {
+      const ch = text[i];
+      if (KATAKANA_CARRY_RE.test(ch)) {
+        if (ch !== "ー" || (lastKatakana !== "ッ" && lastKatakana !== "ン")) {
+          trailingCarry = "";
+        }
+        continue;
+      }
+      if (KATAKANA_LETTER_RE.test(ch)) {
+        lastKatakana = ch;
+        trailingCarry = ch === "ッ" ? "ッ" : ch === "ン" ? "ン" : "";
+      } else {
+        lastKatakana = "";
+        trailingCarry = ch === "っ" ? "っ" : ch === "ん" ? "ん" : "";
+      }
+    }
+    start = end;
   }
   return out;
 }

@@ -56,7 +56,7 @@ export function getStudiedBkbKanjiSet(
   const studied = new Set<string>();
   for (const item of items) {
     if (item.exerciseType !== "kanji") continue;
-    const status = unitStates[item.unitId] ?? "locked";
+    const status = Object.hasOwn(unitStates, item.unitId) ? unitStates[item.unitId] : "locked";
     if (status === "locked") continue;
     const payload = item.payload as KanjiPayload;
     if (payload.targetKanji) {
@@ -135,7 +135,9 @@ export function summarizeUnlockedCurriculum(
 ): string {
   const unlocked = units
     .filter(
-      (u) => u.language === language && (unitStates[u.id] ?? "locked") !== "locked"
+      (u) =>
+        u.language === language &&
+        (Object.hasOwn(unitStates, u.id) ? unitStates[u.id] : "locked") !== "locked"
     )
     .sort((a, b) => a.sortOrder - b.sortOrder);
 
@@ -175,7 +177,9 @@ export function summarizeUnlockedCurriculum(
     parts.push(alreadyPrefixed ? range : `${label} ${range}`);
   }
 
-  const sprintUnits = unlocked.filter((u) => unitStates[u.id] === "sprint");
+  const sprintUnits = unlocked.filter(
+    (u) => Object.hasOwn(unitStates, u.id) && unitStates[u.id] === "sprint"
+  );
   const rangeSummary = parts.join(", ");
   if (sprintUnits.length > 0 && sprintUnits.length < unlocked.length) {
     const sprintSummary = sprintUnits.slice(-3).map(formatCode).join(", ");

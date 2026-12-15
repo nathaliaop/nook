@@ -206,15 +206,21 @@ export function LessonPracticeDeck({
     [deckOrderIds, itemsById]
   );
 
-  // Reconcile deck order when incoming item IDs change (e.g. async aiAllowed hydration or canListen toggle)
+  // Reconcile deck order when incoming item IDs change (e.g. async aiAllowed hydration or canSpeak/canListen toggle)
   const itemsSig = useMemo(() => items.map((i) => i.id).join("|"), [items]);
   const prevItemsSigRef = useRef(itemsSig);
   const deckOrderIdsRef = useRef<string[]>(deckOrderIds);
-  const prevDeckIdsRef = useRef<Set<string>>(new Set(deckOrderIds));
+  const indexRef = useRef<number>(index);
+  const completedRef = useRef<boolean>(completed);
   useEffect(() => {
     deckOrderIdsRef.current = deckOrderIds;
-    prevDeckIdsRef.current = new Set(deckOrderIds);
   }, [deckOrderIds]);
+  useEffect(() => {
+    indexRef.current = index;
+  }, [index]);
+  useEffect(() => {
+    completedRef.current = completed;
+  }, [completed]);
 
   useEffect(() => {
     if (prevItemsSigRef.current === itemsSig) return;
@@ -224,7 +230,6 @@ export function LessonPracticeDeck({
     const allowed =
       effectiveFilter === "all" ? items : items.filter((i) => classifyItem(i) === effectiveFilter);
     const allowedIdSet = new Set(allowed.map((i) => i.id));
-    const hasNewItems = allowed.some((i) => !prevDeckIdsRef.current.has(i.id));
     let cancelled = false;
     queueMicrotask(() => {
       if (cancelled) return;
@@ -232,15 +237,32 @@ export function LessonPracticeDeck({
         setFilter(effectiveFilter);
       }
       const prevIds = deckOrderIdsRef.current;
+      const prevIdx = indexRef.current;
+      const wasCompleted = completedRef.current;
       const kept = prevIds.filter((id) => allowedIdSet.has(id));
       const keptSet = new Set(kept);
       const added = Array.from(allowedIdSet).filter((id) => !keptSet.has(id));
       const nextIds = [...kept, ...added];
+      const completedKeptCount = prevIds
+        .slice(0, prevIdx)
+        .filter((id) => allowedIdSet.has(id)).length;
       setDeckOrderIds(nextIds);
-      if (hasNewItems) {
+      if (nextIds.length === 0) {
         setCompleted(false);
+        setIndex(0);
+      } else if (wasCompleted) {
+        if (added.length > 0) {
+          setCompleted(false);
+          setIndex(kept.length);
+        } else {
+          setIndex(nextIds.length - 1);
+        }
+      } else if (completedKeptCount >= nextIds.length) {
+        setCompleted(true);
+        setIndex(nextIds.length - 1);
+      } else {
+        setIndex(completedKeptCount);
       }
-      setIndex((prevIdx) => (nextIds.length === 0 ? 0 : Math.min(prevIdx, nextIds.length - 1)));
     });
     return () => {
       cancelled = true;
