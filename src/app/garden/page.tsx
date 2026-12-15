@@ -287,16 +287,12 @@ export default function GardenPage() {
       </section>
 
       {/* 4-Tier Condensing Botanical Collection */}
-      <section className="space-y-3">
-        <h2 className="text-sm font-semibold text-[var(--nook-ink)]">
-          {t.garden.greenhouseTitle}
-        </h2>
+      {specimens.length > 0 && (
+        <section className="space-y-3">
+          <h2 className="text-sm font-semibold text-[var(--nook-ink)]">
+            {t.garden.greenhouseTitle}
+          </h2>
 
-        {specimens.length === 0 ? (
-          <div className="rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-8 text-center text-xs text-[var(--nook-ink-muted)]">
-            {t.garden.greenhouseEmpty}
-          </div>
-        ) : (
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {specimens.map((spec) => {
               const displayName = getLocalizedSpeciesName(spec.speciesId, locale, spec.tier);
@@ -368,8 +364,8 @@ export default function GardenPage() {
               );
             })}
           </div>
-        )}
-      </section>
+        </section>
+      )}
 
       {/* Specimen History Modal */}
       {selectedSpecimen && (
