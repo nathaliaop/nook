@@ -233,15 +233,6 @@ export default function AboutPage() {
 
           <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2.5">
             <span className="text-xs text-[var(--nook-ink-muted)]">
-              {locale === "pt" ? "Meta diária de cartões" : "Daily card goal"}
-            </span>
-            <span className="shrink-0 whitespace-nowrap font-mono text-xs font-medium text-[var(--nook-ink)]">
-              {locale === "pt" ? "Todos os cartões do dia" : "All due and new cards"}
-            </span>
-          </div>
-
-          <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2.5">
-            <span className="text-xs text-[var(--nook-ink-muted)]">
               {locale === "pt"
                 ? "Leitura ou capítulo (até 2× / semana)"
                 : "Reading or chapter (up to 2× / week)"}
