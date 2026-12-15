@@ -51,10 +51,13 @@ export function SpeakCard({
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const recordSecondsRef = useRef(0);
   const startingMicRef = useRef(false);
+  const stoppingRef = useRef(false);
+  const evalAbortRef = useRef<AbortController | null>(null);
   const mountedRef = useRef(true);
   const hasPlayedRef = useRef(false);
 
   const [listening, setListening] = useState(false);
+  const [activeMicMode, setActiveMicMode] = useState<"ai" | "browser" | null>(null);
   const [recordSeconds, setRecordSeconds] = useState(0);
   const [checking, setChecking] = useState(false);
   const [transcript, setTranscript] = useState("");
@@ -82,6 +85,9 @@ export function SpeakCard({
     return () => {
       mountedRef.current = false;
       browserRecGenRef.current += 1;
+      stoppingRef.current = false;
+      evalAbortRef.current?.abort();
+      evalAbortRef.current = null;
       if (autoTimer !== null) window.clearTimeout(autoTimer);
       stopSpeaking();
       if (timerRef.current) clearInterval(timerRef.current);
@@ -107,22 +113,38 @@ export function SpeakCard({
   };
 
   const handleCancelRecording = () => {
+    browserRecGenRef.current += 1;
+    stoppingRef.current = false;
+    evalAbortRef.current?.abort();
+    evalAbortRef.current = null;
     if (timerRef.current) clearInterval(timerRef.current);
     timerRef.current = null;
     recordSecondsRef.current = 0;
     voiceRecRef.current?.cancel();
     voiceRecRef.current = null;
+    try {
+      browserRecRef.current?.stop();
+    } catch {
+      // Ignore stop errors on cancel
+    }
+    browserRecRef.current = null;
     setListening(false);
+    setActiveMicMode(null);
+    setChecking(false);
     setRecordSeconds(0);
   };
 
   const evaluateRecordedAudio = async (base64Wav: string) => {
+    evalAbortRef.current?.abort();
+    const controller = new AbortController();
+    evalAbortRef.current = controller;
     setChecking(true);
     setErrorMsg(null);
     try {
       const res = await fetch("/api/ai/evaluate-speech", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
         body: JSON.stringify({
           language,
           targetText: payload.targetText,
@@ -132,7 +154,9 @@ export function SpeakCard({
           uiLocale: locale,
         }),
       });
+      if (controller.signal.aborted || !mountedRef.current) return;
       const rawText = await res.text();
+      if (controller.signal.aborted || !mountedRef.current) return;
       let data: {
         transcript?: string;
         passed?: boolean;
@@ -145,7 +169,7 @@ export function SpeakCard({
       } catch {
         data = {};
       }
-      if (!mountedRef.current) return;
+      if (controller.signal.aborted || !mountedRef.current) return;
       if (!res.ok) {
         throw new Error(
           data.error ??
@@ -173,7 +197,7 @@ export function SpeakCard({
         pronunciationTip: data.pronunciationTip,
       });
     } catch (err) {
-      if (!mountedRef.current) return;
+      if (controller.signal.aborted || !mountedRef.current) return;
       setErrorMsg(
         err instanceof Error
           ? err.message
@@ -182,7 +206,10 @@ export function SpeakCard({
             : "Could not check your recording right now. Please try again."
       );
     } finally {
-      if (mountedRef.current) {
+      if (evalAbortRef.current === controller) {
+        evalAbortRef.current = null;
+      }
+      if (mountedRef.current && !controller.signal.aborted) {
         setChecking(false);
         setRecordSeconds(0);
       }
@@ -190,25 +217,35 @@ export function SpeakCard({
   };
 
   const stopAndEvaluateAiRecording = async () => {
-    if (!voiceRecRef.current) return;
+    const handle = voiceRecRef.current;
+    if (!handle || stoppingRef.current) return;
+    stoppingRef.current = true;
+    const gen = browserRecGenRef.current;
     if (timerRef.current) {
       clearInterval(timerRef.current);
       timerRef.current = null;
     }
     recordSecondsRef.current = 0;
     setListening(false);
-    const handle = voiceRecRef.current;
-    voiceRecRef.current = null;
+    setActiveMicMode(null);
     setChecking(true);
     setErrorMsg(null);
 
     try {
       const { base64Wav } = await handle.stop();
-      if (!mountedRef.current) return;
+      if (voiceRecRef.current === handle) {
+        voiceRecRef.current = null;
+      }
+      stoppingRef.current = false;
+      if (!mountedRef.current || browserRecGenRef.current !== gen) return;
       setLastAudioBase64(base64Wav);
       await evaluateRecordedAudio(base64Wav);
     } catch (err) {
-      if (!mountedRef.current) return;
+      if (voiceRecRef.current === handle) {
+        voiceRecRef.current = null;
+      }
+      stoppingRef.current = false;
+      if (!mountedRef.current || browserRecGenRef.current !== gen) return;
       setErrorMsg(
         err instanceof Error
           ? err.message
@@ -222,7 +259,7 @@ export function SpeakCard({
   };
 
   const handleToggleAiMic = async () => {
-    if (checking || startingMicRef.current) return;
+    if (checking || startingMicRef.current || stoppingRef.current) return;
 
     if (listening && voiceRecRef.current) {
       await stopAndEvaluateAiRecording();
@@ -234,6 +271,9 @@ export function SpeakCard({
       return;
     }
 
+    const gen = ++browserRecGenRef.current;
+    evalAbortRef.current?.abort();
+    evalAbortRef.current = null;
     setTranscript("");
     setResult(null);
     setErrorMsg(null);
@@ -242,11 +282,12 @@ export function SpeakCard({
 
     try {
       const handle = await startVoiceRecording();
-      if (!mountedRef.current) {
+      if (!mountedRef.current || browserRecGenRef.current !== gen) {
         handle.cancel();
         return;
       }
       voiceRecRef.current = handle;
+      setActiveMicMode("ai");
       setListening(true);
       recordSecondsRef.current = 0;
       setRecordSeconds(0);
@@ -258,7 +299,7 @@ export function SpeakCard({
         }
       }, 1000);
     } catch (err) {
-      if (!mountedRef.current) return;
+      if (!mountedRef.current || browserRecGenRef.current !== gen) return;
       setErrorMsg(
         err instanceof Error
           ? err.message
@@ -275,8 +316,14 @@ export function SpeakCard({
     if (listening && browserRecRef.current) {
       const active = browserRecRef.current;
       browserRecRef.current = null;
-      active.stop();
-      setListening(false);
+      try {
+        active.stop();
+      } catch {
+        // Ignore stop errors
+      } finally {
+        setListening(false);
+        setActiveMicMode(null);
+      }
       return;
     }
 
@@ -291,6 +338,7 @@ export function SpeakCard({
     setTranscript("");
     setResult(null);
     setErrorMsg(null);
+    setActiveMicMode("browser");
     setListening(true);
 
     let latestAlternatives: string[] = [];
@@ -323,6 +371,7 @@ export function SpeakCard({
       }
       if (browserRecGenRef.current !== gen || !mountedRef.current) return;
       setListening(false);
+      setActiveMicMode(null);
     };
 
     rec.onend = () => {
@@ -331,6 +380,7 @@ export function SpeakCard({
       }
       if (browserRecGenRef.current !== gen || !mountedRef.current) return;
       setListening(false);
+      setActiveMicMode(null);
       if (latestAlternatives.length > 0) {
         const best = pickBestSpokenAlternative({
           alternatives: latestAlternatives,
@@ -352,11 +402,13 @@ export function SpeakCard({
       }
       if (mountedRef.current) {
         setListening(false);
+        setActiveMicMode(null);
       }
     }
   };
 
   const handleToggleMic = () => {
+    if (checking || startingMicRef.current || stoppingRef.current) return;
     stopSpeaking();
     setSpeakingTts(false);
 
@@ -368,8 +420,14 @@ export function SpeakCard({
     if (browserRecRef.current) {
       const active = browserRecRef.current;
       browserRecRef.current = null;
-      active.stop();
-      setListening(false);
+      try {
+        active.stop();
+      } catch {
+        // Ignore stop errors
+      } finally {
+        setListening(false);
+        setActiveMicMode(null);
+      }
       return;
     }
 
@@ -423,7 +481,7 @@ export function SpeakCard({
             {checking
               ? t.common.checking
               : listening
-                ? aiAllowed
+                ? activeMicMode === "ai"
                   ? locale === "pt"
                     ? `Parar e verificar (${formatSeconds(recordSeconds)})`
                     : `Stop and check (${formatSeconds(recordSeconds)})`
@@ -437,7 +495,7 @@ export function SpeakCard({
                     : "Tap to speak"}
           </button>
 
-          {listening && aiAllowed ? (
+          {listening && activeMicMode === "ai" ? (
             <button
               type="button"
               onClick={handleCancelRecording}

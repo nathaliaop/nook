@@ -14,7 +14,6 @@ import {
   isCounterClozeItem,
   JP_COUNTER_GUIDES,
   resolveCounterClozeProgress,
-  writeCounterClozeProgress,
   type CounterClozeProgress,
 } from "@/data/jp-counters";
 import { AI_INPUT_LIMITS } from "@/lib/ai/input-limits";
@@ -318,10 +317,6 @@ export function StudyStream() {
   const [editMeaning, setEditMeaning] = useState("");
   const cardMenuRef = useRef<HTMLDivElement | null>(null);
   const [lastSavedUndoId, setLastSavedUndoId] = useState<string | null>(null);
-  const [lastCounterUndo, setLastCounterUndo] = useState<{
-    itemId: string;
-    prev: CounterClozeProgress;
-  } | null>(null);
   const [speakSnoozeToastOpen, setSpeakSnoozeToastOpen] = useState(false);
   const [listenSnoozeToastOpen, setListenSnoozeToastOpen] = useState(false);
   const todayKey = resolveEffectiveStudyDate(state.dailyEffort, new Date(nowMs));
@@ -347,10 +342,6 @@ export function StudyStream() {
     itemId: string;
     lockedSkippedIds?: string[];
     prevStreamLockUndo?: { prev: StudyStreamLockState | undefined };
-  } | null>(null);
-  const [lastRepLockedSkippedIds, setLastRepLockedSkippedIds] = useState<string[] | null>(null);
-  const [lastRepStreamLockUndo, setLastRepStreamLockUndo] = useState<{
-    prev: StudyStreamLockState | undefined;
   } | null>(null);
 
   const unlockSkippedForDay = useCallback(
@@ -407,7 +398,11 @@ export function StudyStream() {
   const [evaluating, setEvaluating] = useState(false);
   const [shownFurigana, setShownFurigana] = useState<Record<number, boolean>>({});
   const [toastMsg, setToastMsg] = useState<string | null>(null);
-  const [pendingAdvance, setPendingAdvance] = useState<{ incrementCursor: boolean } | null>(null);
+  const [pendingAdvance, setPendingAdvance] = useState<{
+    incrementCursor: boolean;
+    frozenItem?: StudyItem;
+    frozenCounterStep?: ReturnType<typeof getCounterClozeStep> | null;
+  } | null>(null);
   const [kaiwaAudio, setKaiwaAudio] = useState<{ unitId: string; url: string } | null>(null);
 
   useEffect(() => {
@@ -442,10 +437,13 @@ export function StudyStream() {
   );
   const collectLockedSkippedUpsert = useCallback(
     (scope: LanguageFilter): { lockedIds: string[]; upsert: Record<string, SkippedEntry> } => {
+      const liveNow = new Date();
+      const liveNowMs = liveNow.getTime();
+      const liveToday = resolveEffectiveStudyDate(state.dailyEffort, liveNow);
       const lockedIds: string[] = [];
       const upsert: Record<string, SkippedEntry> = {};
       for (const [id, entry] of Object.entries(skippedUntilMap)) {
-        if (entry.studyDate !== todayKey || entry.lockedForDay || entry.until <= nowMs) continue;
+        if (entry.studyDate !== liveToday || entry.lockedForDay || entry.until <= liveNowMs) continue;
         if (scope !== "ALL") {
           const item = savedLookupItemById.get(id);
           if (!item || !studyItemMatchesLangFilter(item, scope)) continue;
@@ -455,17 +453,19 @@ export function StudyStream() {
       }
       return { lockedIds, upsert };
     },
-    [nowMs, savedLookupItemById, skippedUntilMap, todayKey]
+    [savedLookupItemById, skippedUntilMap, state.dailyEffort]
   );
   const lockStreamOnFinish = useCallback(
     (scope: LanguageFilter): { prev: StudyStreamLockState | undefined } | undefined => {
+      const liveNow = new Date();
+      const liveToday = resolveEffectiveStudyDate(state.dailyEffort, liveNow);
       const prevLock = state.settings.studyStreamLock;
-      const nextLock = applyStudyStreamLock(prevLock, todayKey, scope, nowMs);
+      const nextLock = applyStudyStreamLock(prevLock, liveToday, scope, liveNow.getTime());
       if (areStudyStreamLocksEqual(prevLock, nextLock)) return undefined;
       setStudyStreamLock(nextLock);
       return { prev: prevLock };
     },
-    [nowMs, setStudyStreamLock, state.settings.studyStreamLock, todayKey]
+    [setStudyStreamLock, state.dailyEffort, state.settings.studyStreamLock]
   );
   const savedItems = useMemo(
     () =>
@@ -500,22 +500,23 @@ export function StudyStream() {
       }),
     [savedItems, skippedIdSet, canSpeak, canListen, aiAllowed]
   );
+  const isDualStudyMode = (state.settings.studyLanguages ?? "BOTH") === "BOTH";
   const otherLangHasRegularPending =
-    langFilter !== "ALL" && studiedLanguages.length > 1 && otherLanguageQueue.length > 0;
+    langFilter !== "ALL" && otherLanguageQueue.length > 0;
   const otherLangHasPending = useMemo(() => {
-    if (langFilter === "ALL" || studiedLanguages.length <= 1) return false;
+    if (langFilter === "ALL" || !isDualStudyMode) return false;
     if (otherLangHasRegularPending) return true;
-    const otherLang = langFilter === "JP" ? "FR" : "JP";
-    const otherSaved = filterUnlockedSavedItems({
+    const allSaved = filterUnlockedSavedItems({
       savedIds: savedForLaterIds,
       allItems: savedLookupItems,
       unitStates: state.unitStates,
       defiUnlockedLessons: state.settings.defiUnlockedLessons,
       defiSprintLessons: state.settings.defiSprintLessons,
       defiVocabPrepLessons: state.settings.defiVocabPrepLessons,
-      langFilter: otherLang,
+      langFilter: "ALL",
     });
-    return otherSaved.some((item) => {
+    return allSaved.some((item) => {
+      if (studyItemMatchesLangFilter(item, langFilter)) return false;
       if (skippedIdSet.has(item.id)) return false;
       if (!canSpeak && item.exerciseType === "speak") return false;
       if (!canListen && item.exerciseType === "listen") return false;
@@ -526,6 +527,7 @@ export function StudyStream() {
     aiAllowed,
     canListen,
     canSpeak,
+    isDualStudyMode,
     langFilter,
     otherLangHasRegularPending,
     savedForLaterIds,
@@ -535,10 +537,17 @@ export function StudyStream() {
     state.settings.defiUnlockedLessons,
     state.settings.defiVocabPrepLessons,
     state.unitStates,
-    studiedLanguages.length,
   ]);
   const allLanguagesRegularClear = !otherLangHasRegularPending;
   const allLanguagesClear = !otherLangHasPending;
+  const [savedModeLang, setSavedModeLang] = useState<LanguageFilter>(langFilter);
+  if (savedModeLang !== langFilter) {
+    setSavedModeLang(langFilter);
+    if (savedMode) setSavedMode(false);
+  }
+  if (savedMode && visibleSavedItems.length === 0) {
+    setSavedMode(false);
+  }
   const effectiveSavedMode = savedMode && visibleSavedItems.length > 0;
   const streamStructureKey = useMemo(
     () =>
@@ -650,14 +659,18 @@ export function StudyStream() {
     cursor,
   ]);
   const rawCurrentItem = activeQueue.length > 0 ? activeQueue[activeIndex] : null;
-  const currentItem = useMemo(
+  const liveResolvedItem = useMemo(
     () =>
       rawCurrentItem
         ? resolveExerciseVariant(rawCurrentItem, state.reviewStates[rawCurrentItem.id])
         : null,
     [rawCurrentItem, state.reviewStates]
   );
-  const counterClozeStep = useMemo(() => {
+  const currentItem =
+    pendingAdvance?.frozenItem && pendingAdvance.frozenItem.id === rawCurrentItem?.id
+      ? pendingAdvance.frozenItem
+      : liveResolvedItem;
+  const liveCounterClozeStep = useMemo(() => {
     if (!currentItem || !isCounterClozeItem(currentItem.id)) return null;
     const progress = resolveCounterClozeProgress(
       currentItem.id,
@@ -667,6 +680,10 @@ export function StudyStream() {
     // Re-read progress whenever cardStep or synced reviewState advances
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentItem?.id, cardStep, state.reviewStates]);
+  const counterClozeStep =
+    pendingAdvance?.frozenItem && pendingAdvance.frozenItem.id === currentItem?.id
+      ? (pendingAdvance.frozenCounterStep ?? null)
+      : liveCounterClozeStep;
   const isCounterCloze = Boolean(counterClozeStep);
   const focusUnit = focusUnitId ? unitMap.get(focusUnitId) : null;
   const awaitingPinnedKoreader =
@@ -867,6 +884,8 @@ export function StudyStream() {
     queueMicrotask(() => {
       if (cancelled) return;
       if (itemChanged) {
+        setPendingAdvance(null);
+        setToastMsg(null);
         resetLocalCard();
         if (savedDraft) {
           setTextInput(savedDraft);
@@ -891,46 +910,15 @@ export function StudyStream() {
       setLastDeletedUndo(null);
       setLastSavedActionUndo(null);
       let capMaxIntervalDays: number | undefined;
+      let prevCounterProgress: CounterClozeProgress | undefined;
       if (isCounterClozeItem(currentItem.id) && isRight) {
         const revState = state.reviewStates[currentItem.id];
-        setLastCounterUndo({
-          itemId: currentItem.id,
-          prev: resolveCounterClozeProgress(currentItem.id, revState),
-        });
+        prevCounterProgress = resolveCounterClozeProgress(currentItem.id, revState);
         const nextProgress = advanceCounterClozeProgress(currentItem.id, revState);
         if (!nextProgress.cycledOnce) {
           capMaxIntervalDays = 1;
         }
-      } else {
-        setLastCounterUndo(null);
       }
-      const { unitGraduated } = recordRep(
-        currentItem,
-        isRight,
-        capMaxIntervalDays ? { capMaxIntervalDays } : undefined
-      );
-
-      if (effectiveSavedMode) {
-        setLastSavedUndoId(currentItem.id);
-        if (visibleSavedItems.length <= 1) {
-          setSavedMode(false);
-        }
-      } else {
-        setLastSavedUndoId(null);
-      }
-
-      // In the default stream, both Right and Wrong answers schedule the card into the future
-      // (days out or 1m/10m spacing) so it leaves activeQueue immediately; only focus-lesson
-      // practice keeps graded cards in activeQueue.
-      const itemStaysInQueue = !effectiveSavedMode && Boolean(focusUnitId);
-
-      const msg =
-        customMsg ??
-        (unitGraduated
-          ? locale === "pt"
-            ? `${unitGraduated} passou para a Manutenção e uma nova espécie floresceu.`
-            : `${unitGraduated} graduated to Maintenance and bloomed a specimen.`
-          : null);
 
       // If this completes the regular or saved stream for today, lock active skipped cards
       // in scope and freeze intraday due checks at the completion timestamp so newly due
@@ -955,17 +943,45 @@ export function StudyStream() {
             ? "ALL"
             : langFilter
           : null;
+      let lockedSkippedIds: string[] | undefined;
+      let prevStreamLock: { prev: StudyStreamLockState | undefined } | undefined;
       if (isRight && lockScope !== null) {
         const { lockedIds, upsert: lockedUpsert } = collectLockedSkippedUpsert(lockScope);
-        setLastRepLockedSkippedIds(lockedIds.length > 0 ? lockedIds : null);
         if (lockedIds.length > 0) {
+          lockedSkippedIds = lockedIds;
           mutateSkippedStudyCards({ upsert: lockedUpsert });
         }
-        setLastRepStreamLockUndo(lockStreamOnFinish(lockScope) ?? null);
-      } else {
-        setLastRepLockedSkippedIds(null);
-        setLastRepStreamLockUndo(null);
+        prevStreamLock = lockStreamOnFinish(lockScope);
       }
+
+      const { unitGraduated } = recordRep(currentItem, isRight, {
+        ...(capMaxIntervalDays ? { capMaxIntervalDays } : {}),
+        ...(prevCounterProgress ? { prevCounterProgress } : {}),
+        ...(lockedSkippedIds ? { lockedSkippedIds } : {}),
+        ...(prevStreamLock ? { prevStreamLock } : {}),
+      });
+
+      if (effectiveSavedMode) {
+        setLastSavedUndoId(currentItem.id);
+        if (visibleSavedItems.length <= 1) {
+          setSavedMode(false);
+        }
+      } else {
+        setLastSavedUndoId(null);
+      }
+
+      // In the default stream, both Right and Wrong answers schedule the card into the future
+      // (days out or 1m/10m spacing) so it leaves activeQueue immediately; only focus-lesson
+      // practice keeps graded cards in activeQueue.
+      const itemStaysInQueue = !effectiveSavedMode && Boolean(focusUnitId);
+
+      const msg =
+        customMsg ??
+        (unitGraduated
+          ? locale === "pt"
+            ? `${unitGraduated} passou para a Manutenção e uma nova espécie floresceu.`
+            : `${unitGraduated} graduated to Maintenance and bloomed a specimen.`
+          : null);
 
       if (!msg) {
         advance(itemStaysInQueue);
@@ -974,7 +990,11 @@ export function StudyStream() {
 
       setToastMsg(msg);
       if (itemStaysInQueue) {
-        setPendingAdvance({ incrementCursor: true });
+        setPendingAdvance({
+          incrementCursor: true,
+          frozenItem: currentItem,
+          frozenCounterStep: counterClozeStep,
+        });
       } else {
         advance(false);
       }
@@ -986,6 +1006,7 @@ export function StudyStream() {
       captureSessionQueueOrder,
       clearThread,
       collectLockedSkippedUpsert,
+      counterClozeStep,
       currentItem,
       effectiveSavedMode,
       focusUnitId,
@@ -1010,8 +1031,6 @@ export function StudyStream() {
     setToastMsg(null);
     setLastSkippedUndo(null);
     setLastDeletedUndo(null);
-    setLastRepLockedSkippedIds(null);
-    setLastRepStreamLockUndo(null);
     const finishingRegularToday =
       !effectiveSavedMode &&
       !focusUnitId &&
@@ -1063,7 +1082,9 @@ export function StudyStream() {
     setPendingAdvance(null);
     setToastMsg(null);
     const skippedId = currentItem.id;
-    const expiresAt = Date.now() + SKIP_SNOOZE_MS;
+    const liveNow = new Date();
+    const liveToday = resolveEffectiveStudyDate(state.dailyEffort, liveNow);
+    const expiresAt = liveNow.getTime() + SKIP_SNOOZE_MS;
     const finishingRegularToday =
       !effectiveSavedMode &&
       !focusUnitId &&
@@ -1096,7 +1117,7 @@ export function StudyStream() {
     }
     upsert[skippedId] = {
       until: expiresAt,
-      studyDate: todayKey,
+      studyDate: liveToday,
       ...(lockingForToday ? { lockedForDay: true } : {}),
     };
     mutateSkippedStudyCards({ upsert });
@@ -1105,11 +1126,9 @@ export function StudyStream() {
     const willTriggerDayComplete =
       emptiesAllQueues &&
       allLanguagesClear &&
-      !(state.dailyEffort.studyDate === todayKey && state.dailyEffort.dailyStageAwarded);
+      !(state.dailyEffort.studyDate === liveToday && state.dailyEffort.dailyStageAwarded);
     setLastDeletedUndo(null);
     setLastSavedActionUndo(null);
-    setLastRepLockedSkippedIds(null);
-    setLastRepStreamLockUndo(null);
     setLastSkippedUndo({
       itemId: skippedId,
       wasSavedMode: effectiveSavedMode,
@@ -1134,9 +1153,7 @@ export function StudyStream() {
     lockStreamOnFinish,
     mutateSkippedStudyCards,
     regularQueue.length,
-    state.dailyEffort.dailyStageAwarded,
-    state.dailyEffort.studyDate,
-    todayKey,
+    state.dailyEffort,
     visibleSavedItems.length,
     waitingLearnAheadQueue.length,
   ]);
@@ -1233,8 +1250,6 @@ export function StudyStream() {
     setPendingUndoItemId(null);
     setLastSkippedUndo(null);
     setLastSavedActionUndo(null);
-    setLastRepLockedSkippedIds(null);
-    setLastRepStreamLockUndo(null);
     deleteItem(deletedId);
     setLastDeletedUndo({
       itemId: deletedId,
@@ -1404,8 +1419,6 @@ export function StudyStream() {
     setLastSkippedUndo(null);
     setLastDeletedUndo(null);
     setLastSavedActionUndo(null);
-    setLastRepLockedSkippedIds(null);
-    setLastRepStreamLockUndo(null);
     const unsavedId = currentItem.id;
     setPinnedStudyCard(streamCardStorageKey, unsavedId);
     removeFromSavedForLater(unsavedId);
@@ -1460,26 +1473,16 @@ export function StudyStream() {
     setCardStep((s) => s + 1);
     setPendingAdvance(null);
     setToastMsg(null);
+    const prevUndo = lastRepUndo;
     const undoneId = undoLastRep();
     if (!undoneId) return;
-    if (lastRepLockedSkippedIds?.length) {
-      unlockSkippedForDay(lastRepLockedSkippedIds);
-      setLastRepLockedSkippedIds(null);
-    }
-    if (lastRepStreamLockUndo) {
-      setStudyStreamLock(lastRepStreamLockUndo.prev);
-      setLastRepStreamLockUndo(null);
-    }
-    if (lastCounterUndo?.itemId === undoneId) {
-      writeCounterClozeProgress(undoneId, lastCounterUndo.prev);
-      setLastCounterUndo(null);
-    }
-    const restoredToSaved = lastSavedUndoId === undoneId;
+    const restoredToSaved =
+      lastSavedUndoId === undoneId ||
+      Boolean(prevUndo?.itemId === undoneId && prevUndo.wasSavedForLater);
     if (restoredToSaved) {
-      saveForLater(undoneId);
       setSavedMode(true);
-      setLastSavedUndoId(null);
     }
+    setLastSavedUndoId(null);
     const targetSlot = restoredToSaved
       ? `${langFilter}:${focusUnitId ?? "all"}:saved`
       : streamCardStorageKey;
@@ -1493,20 +1496,15 @@ export function StudyStream() {
     handleUndoSaveForLater,
     handleUndoSkip,
     langFilter,
-    lastCounterUndo,
     lastDeletedUndo,
-    lastRepLockedSkippedIds,
-    lastRepStreamLockUndo,
+    lastRepUndo,
     lastSavedActionUndo,
     lastSavedUndoId,
     lastSkippedUndo,
     resetLocalCard,
-    saveForLater,
     setPinnedStudyCard,
-    setStudyStreamLock,
     streamCardStorageKey,
     undoLastRep,
-    unlockSkippedForDay,
   ]);
 
   // Pre-load browser speechSynthesis voices on mount so the first card reveal
@@ -1536,17 +1534,20 @@ export function StudyStream() {
     const cardKey = `${currentItem.id}:${cardStep}`;
     if (lastVocabAutoPlayedRef.current === cardKey) return;
     const p = currentItem.payload as VocabPayload;
-    if (!p.word) return;
-    lastVocabAutoPlayedRef.current = cardKey;
+    const overrideFront = state.reviewStates[currentItem.id]?.customOverrides?.front?.trim();
+    const spokenWord = overrideFront || p.word;
+    const spokenReading = overrideFront ? undefined : p.reading;
+    if (!spokenWord) return;
     const koreaderBcp47 = isKoreaderStudyItem(currentItem)
       ? currentItem.koreaderMeta?.bcp47
       : undefined;
     const spoken = resolveVocabSpeechText(
-      p.word,
-      p.reading,
+      spokenWord,
+      spokenReading,
       currentItem.language
     );
     const timer = window.setTimeout(() => {
+      lastVocabAutoPlayedRef.current = cardKey;
       speakText(spoken, currentItem.language, koreaderBcp47 ? { bcp47: koreaderBcp47 } : undefined);
     }, 120);
     return () => {
@@ -1560,6 +1561,7 @@ export function StudyStream() {
     hydrated,
     isCounterCloze,
     revealed,
+    state.reviewStates,
   ]);
 
   // Subtle desktop keyboard shortcuts: Space to reveal, Left/Right arrows for Wrong/Right, Enter to continue, Z to undo
@@ -1680,7 +1682,7 @@ export function StudyStream() {
   const handleTypedInputChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
   ) => {
-    if (revealed) return;
+    if (revealed || evaluating) return;
     const raw = e.target.value.slice(0, AI_INPUT_LIMITS.exerciseAnswerChars);
     if (evalError) setEvalError(null);
     if (particleHint) setParticleHint(null);
@@ -1860,6 +1862,9 @@ export function StudyStream() {
     }
   };
 
+  const hasAnyUnlockedUnit = units.some(
+    (u) => (state.unitStates[u.id] ?? "locked") !== "locked"
+  );
   const hasUnlockedUnits = units.some((u) => {
     if (langFilter !== "ALL" && u.language !== langFilter) return false;
     const st = state.unitStates[u.id] ?? "locked";
@@ -1932,9 +1937,17 @@ export function StudyStream() {
         gardenActive={state.gardenActive}
         studiedLanguages={studiedLanguages}
         todayPlantGrowths={todayPlantGrowths}
-        onSelectNextSeed={dismissDayCompleteAndPlant}
+        onSelectNextSeed={(choice, secondaryChoice) => {
+          setLastSkippedUndo(null);
+          setLastDeletedUndo(null);
+          setLastSavedActionUndo(null);
+          dismissDayCompleteAndPlant(choice, secondaryChoice);
+        }}
         canStartTomorrow={canStartTomorrow && queuePhaseCounts.total === 0}
         onStartTomorrow={() => {
+          setLastSkippedUndo(null);
+          setLastDeletedUndo(null);
+          setLastSavedActionUndo(null);
           startTomorrowEarly({ queueEmpty: queueGenuinelyEmpty });
         }}
         canUndo={Boolean(lastDeletedUndo || lastSavedActionUndo || lastSkippedUndo || lastRepUndo)}
@@ -2000,6 +2013,8 @@ export function StudyStream() {
   const handleCantSpeakNow = () => {
     stopAllAudio();
     snoozeSpeakOneHour();
+    setPendingAdvance(null);
+    setToastMsg(null);
     if (
       effectiveSavedMode &&
       !visibleSavedItems.some((item) => item.exerciseType !== "speak")
@@ -2015,6 +2030,8 @@ export function StudyStream() {
   const handleCantListenNow = () => {
     stopAllAudio();
     snoozeListenOneHour();
+    setPendingAdvance(null);
+    setToastMsg(null);
     if (
       effectiveSavedMode &&
       !visibleSavedItems.some((item) => item.exerciseType !== "listen")
@@ -2037,6 +2054,8 @@ export function StudyStream() {
               type="button"
               onClick={() => {
                 stopAllAudio();
+                setPendingAdvance(null);
+                setToastMsg(null);
                 setSavedMode(false);
                 setCursor(0);
                 setCardStep((s) => s + 1);
@@ -2152,6 +2171,8 @@ export function StudyStream() {
                 type="button"
                 onClick={() => {
                   stopAllAudio();
+                  setPendingAdvance(null);
+                  setToastMsg(null);
                   setSavedMode(true);
                   setCursor(0);
                   setCardStep((s) => s + 1);
@@ -2184,6 +2205,9 @@ export function StudyStream() {
               <button
                 type="button"
                 onClick={() => {
+                  stopAllAudio();
+                  setPendingAdvance(null);
+                  setToastMsg(null);
                   setFocusUnitId(null);
                   setCursor(0);
                   setCardStep((s) => s + 1);
@@ -2422,7 +2446,7 @@ export function StudyStream() {
                 {t.study.studyAllUnlocked}
               </button>
             </>
-          ) : !hasUnlockedUnits ? (
+          ) : !hasAnyUnlockedUnit ? (
             <div className="mx-auto max-w-sm space-y-4 text-center">
               <div className="space-y-1">
                 <div className="text-xs font-medium text-[var(--nook-accent)]">
@@ -2522,6 +2546,20 @@ export function StudyStream() {
                 )}
               </div>
             </div>
+          ) : !hasUnlockedUnits ? (
+            <div className="mx-auto max-w-sm space-y-3 text-center">
+              <div className="text-sm font-medium text-[var(--nook-ink)]">
+                {locale === "pt"
+                  ? "Nenhuma lição liberada para este idioma ainda."
+                  : "No lessons unlocked for this language yet."}
+              </div>
+              <Link
+                href="/lessons"
+                className="inline-flex items-center rounded-xl border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-4 py-2 text-xs font-medium text-[var(--nook-accent)] hover:opacity-90"
+              >
+                {locale === "pt" ? "Abrir Lições" : "Open Lessons"}
+              </Link>
+            </div>
           ) : visibleSavedItems.length > 0 ? (() => {
             const allActivePlants = getActiveGardenPlants(state.gardenActive, studiedLanguages);
             const caughtUpPlants =
@@ -2601,6 +2639,9 @@ export function StudyStream() {
                   <button
                     type="button"
                     onClick={() => {
+                      stopAllAudio();
+                      setPendingAdvance(null);
+                      setToastMsg(null);
                       setSavedMode(true);
                       setCursor(0);
                       resetLocalCard();
@@ -2692,6 +2733,9 @@ export function StudyStream() {
                     <button
                       type="button"
                       onClick={() => {
+                        setLastSkippedUndo(null);
+                        setLastDeletedUndo(null);
+                        setLastSavedActionUndo(null);
                         startTomorrowEarly({ queueEmpty: queueGenuinelyEmpty });
                       }}
                       className="inline-flex items-center rounded-xl bg-[var(--nook-accent)] px-4 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] transition-opacity hover:opacity-90"
@@ -2958,7 +3002,7 @@ export function StudyStream() {
             <>
               {currentItem.exerciseType === "listen" && (
                 <ListenCard
-                  key={`${currentItem.id}-${cardStep}-${state.reviewStates[currentItem.id]?.fsrsCard.reps ?? 0}-${locale}`}
+                  key={`${currentItem.id}-${cardStep}-${locale}`}
                   itemId={currentItem.id}
                   payload={currentItem.payload as ListenPayload}
                   language={currentItem.language}
@@ -2968,6 +3012,7 @@ export function StudyStream() {
                   autoPlay={false}
                   onCantListenNow={handleCantListenNow}
                   onAnswered={(isRight) => {
+                    if (revealed) return;
                     setEvalResult({ passed: isRight, feedback: "" });
                     setRevealed(true);
                   }}
@@ -3008,7 +3053,7 @@ export function StudyStream() {
                         ) : (
                           <input
                             type="text"
-                            readOnly={revealed}
+                            readOnly={revealed || evaluating}
                             maxLength={AI_INPUT_LIMITS.exerciseAnswerChars}
                             autoComplete="off"
                             autoCorrect="off"
@@ -3474,7 +3519,7 @@ export function StudyStream() {
                         ) : (
                           <input
                             type="text"
-                            readOnly={revealed}
+                            readOnly={revealed || evaluating}
                             maxLength={AI_INPUT_LIMITS.exerciseAnswerChars}
                             autoComplete="off"
                             autoCorrect="off"
@@ -3635,7 +3680,7 @@ export function StudyStream() {
                     ) : (
                       <textarea
                         rows={4}
-                        readOnly={revealed}
+                        readOnly={revealed || evaluating}
                         maxLength={AI_INPUT_LIMITS.exerciseAnswerChars}
                         autoComplete="off"
                         autoCorrect="off"
@@ -3803,7 +3848,9 @@ export function StudyStream() {
             if (e.target === e.currentTarget) setEditModalOpen(false);
           }}
           onKeyDown={(e) => {
-            if (e.key === "Escape") setEditModalOpen(false);
+            if (e.key === "Escape" && !e.nativeEvent.isComposing && e.keyCode !== 229) {
+              setEditModalOpen(false);
+            }
           }}
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs"
         >

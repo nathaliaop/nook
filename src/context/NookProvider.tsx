@@ -12,6 +12,10 @@ import React, {
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { trimAskLogsForLocalCache } from "@/lib/ask-logs";
 import { retireCompetingActiveUnits } from "@/lib/unit-limits";
+import {
+  writeCounterClozeProgress,
+  type CounterClozeProgress,
+} from "@/data/jp-counters";
 import { BUNDLED_READER_VOCAB_ITEMS } from "@/data/bundled-reader-vocab";
 import {
   CURRICULUM_UNITS,
@@ -24,6 +28,8 @@ import {
   canStartTomorrowEarly,
   createInitialReviewState,
   DAILY_NEW_CARDS_CAP,
+  DAY_GRACE_CUTOFF_HOUR_BRT,
+  getBrasiliaHour,
   getDefiSubLessonMasteryStats,
   getUnitMasteryStats,
   getWeakSpots,
@@ -54,6 +60,7 @@ import {
   isCompletedChatEntry,
   MAX_PLANT_STAGE,
   shouldAwardCompositionMilestoneBloom,
+  startOfIsoWeekIsoDate,
   WEEKLY_CHAT_GOAL,
   WEEKLY_READ_GOAL,
   WEEKLY_WATCH_GOAL,
@@ -68,17 +75,23 @@ import {
   clearOfflineMutations,
   enqueueOfflineMutation,
   listOfflineMutations,
+  nextMutationSeq,
+  OFFLINE_SYNC_LOCK_NAME,
   removeOfflineMutation,
   type OfflineMutation,
   type SavedForLaterPackedField,
 } from "@/lib/storage/offline-queue";
 import type { DocSyncCursorBackup } from "@/lib/backup";
-import { saveDailyBackupSnapshot } from "@/lib/storage/daily-backups";
+import {
+  clearDailyBackupSnapshots,
+  saveDailyBackupSnapshot,
+} from "@/lib/storage/daily-backups";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import {
   createUuid,
   fetchAllAskLogsForBackup,
   fetchDocSyncCursors,
+  isPermanentSyncError,
   loadOrBootstrapCloudState,
   mergeCatalogItems,
   mergeCatalogUnits,
@@ -116,6 +129,7 @@ import {
   type SkippedStudyCardsDelta,
 } from "@/lib/saved-for-later";
 import {
+  buildDefiItemStatusMap,
   buildLockedDefiItemIdSet,
   computeDefiSubLessonModeChange,
   computeDefiSubLessonToggle,
@@ -158,6 +172,7 @@ import {
   DAILY_KOREADER_NEW_CARDS_CAP,
   isKoreaderStudyItem,
   isReaderVocabStudyItem,
+  koreaderCardMatchesCoreLanguage,
   partitionKoreaderStudyItems,
   partitionReaderVocabStudyItems,
   READER_VOCAB_UNIT_ID,
@@ -200,7 +215,125 @@ const DAILY_NEW_CARDS_KEY = "nook_daily_new_cards_v1";
 const LAST_REP_UNDO_KEY = "nook_last_rep_undo_v1";
 const KOREADER_CARDS_CACHE_KEY = "nook_koreader_cards_v1";
 const LAST_CLOUD_USER_KEY = "nook_cloud_user_v1";
+const WEEKLY_AWARDED_ACTIVITIES_KEY = "nook_weekly_awarded_activities_v1";
 const STATIC_SEED_ISO = "2026-11-28T12:00:00Z";
+
+const PER_USER_LOCAL_STORAGE_KEYS = [
+  "nook_ai_status_cache_v1",
+  KOREADER_CARDS_CACHE_KEY,
+  STORAGE_KEY,
+  DAILY_PLANT_GROWTH_KEY,
+  DAILY_NEW_CARDS_KEY,
+  LAST_REP_UNDO_KEY,
+  WEEKLY_AWARDED_ACTIVITIES_KEY,
+  "nook_pinned_study_cards_v1",
+  "nook_reading_progress_v1",
+  "nook_custom_readings_v1",
+  "nook_custom_videos_v1",
+  "nook_skipped_until_v1",
+  "nook_essay_draft_JP",
+  "nook_essay_draft_FR",
+  "nook_essay_draft_JP_updated_at",
+  "nook_essay_draft_FR_updated_at",
+  "nook_chat_draft_JP",
+  "nook_chat_draft_FR",
+  "nook_study_input_drafts_v1",
+  "nook_reading_lookup_cache_v3",
+  "nook_counter_cloze_progress_v1",
+] as const;
+
+function readWeeklyAwardedSet(weekStart: string): Set<string> {
+  if (typeof window === "undefined") return new Set();
+  try {
+    const raw = window.localStorage.getItem(WEEKLY_AWARDED_ACTIVITIES_KEY);
+    if (!raw) return new Set();
+    const parsed = JSON.parse(raw) as { weekStart?: unknown; ids?: unknown };
+    if (parsed?.weekStart !== weekStart || !Array.isArray(parsed.ids)) return new Set();
+    return new Set(parsed.ids.filter((id): id is string => typeof id === "string"));
+  } catch {
+    return new Set();
+  }
+}
+
+function writeWeeklyAwardedSet(weekStart: string, ids: Set<string>): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(
+      WEEKLY_AWARDED_ACTIVITIES_KEY,
+      JSON.stringify({ weekStart, ids: Array.from(ids) })
+    );
+  } catch {
+    // Ignore storage write errors
+  }
+}
+
+function persistStateToLocalStorage(snapshot: NookStoreState): void {
+  if (typeof window === "undefined") return;
+  try {
+    const stateForCache: NookStoreState = snapshot.settings.askLogs
+      ? {
+          ...snapshot,
+          settings: {
+            ...snapshot.settings,
+            askLogs: trimAskLogsForLocalCache(snapshot.settings.askLogs),
+          },
+        }
+      : snapshot;
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(stateForCache));
+  } catch {
+    // Ignore quota errors
+  }
+}
+
+function seedInactiveWeakSpotsForMaintenance(
+  reviewStates: Record<string, ReviewState>,
+  items: StudyItem[],
+  prevUnitStates: Record<string, UnitStatus>,
+  nextUnitStates: Record<string, UnitStatus>,
+  prevSettings: UserSettings,
+  nextSettings: UserSettings
+): { reviewStates: Record<string, ReviewState>; updated: ReviewState[] } {
+  const prevDefiMap = buildDefiItemStatusMap(
+    items,
+    prevUnitStates,
+    prevSettings.defiUnlockedLessons,
+    prevSettings.defiSprintLessons,
+    prevSettings.defiVocabPrepLessons
+  );
+  const nextDefiMap = buildDefiItemStatusMap(
+    items,
+    nextUnitStates,
+    nextSettings.defiUnlockedLessons,
+    nextSettings.defiSprintLessons,
+    nextSettings.defiVocabPrepLessons
+  );
+  let nextReviews: Record<string, ReviewState> | null = null;
+  const updated: ReviewState[] = [];
+  for (const item of items) {
+    if (isKoreaderStudyItem(item) || isReaderVocabStudyItem(item)) continue;
+    const rev = reviewStates[item.id];
+    if (!rev || rev.weakSpot !== undefined || rev.lapseCount <= 0) continue;
+    const prevStatus = prevDefiMap.get(item.id) ?? prevUnitStates[item.unitId] ?? "locked";
+    const nextStatus = nextDefiMap.get(item.id) ?? nextUnitStates[item.unitId] ?? "locked";
+    if ((prevStatus === "sprint" || prevStatus === "vocab_prep") && nextStatus === "maintenance") {
+      if (!nextReviews) nextReviews = { ...reviewStates };
+      const seeded: ReviewState = {
+        ...rev,
+        weakSpot: {
+          active: false,
+          recurring: false,
+          missCount: 0,
+          entryCount: 0,
+          rightStreak: 0,
+          enteredAt: null,
+        },
+      };
+      nextReviews[item.id] = seeded;
+      updated.push(seeded);
+    }
+  }
+  return { reviewStates: nextReviews ?? reviewStates, updated };
+}
 
 function readCachedCloudUser(): CloudUserInfo | null {
   if (typeof window === "undefined") return null;
@@ -370,7 +503,11 @@ interface NookContextValue {
     jpSpecies: BotanicalSpeciesId,
     frSpecies: BotanicalSpeciesId
   ) => void;
-  recordStudyTime: (category: StudyTimeCategory, secondsDelta: number) => void;
+  recordStudyTime: (
+    category: StudyTimeCategory,
+    secondsDelta: number,
+    dateKey?: string
+  ) => void;
   studyQueue: StudyItem[];
   waitingLearnAheadQueue: StudyItem[];
   otherLanguageQueue: StudyItem[];
@@ -378,9 +515,14 @@ interface NookContextValue {
   recordRep: (
     item: StudyItem,
     isRight: boolean,
-    options?: { capMaxIntervalDays?: number }
+    options?: {
+      capMaxIntervalDays?: number;
+      prevCounterProgress?: CounterClozeProgress;
+      lockedSkippedIds?: string[];
+      prevStreamLock?: { prev: StudyStreamLockState | undefined };
+    }
   ) => { unitGraduated?: string };
-  lastRepUndo: { itemId: string; isRight: boolean } | null;
+  lastRepUndo: { itemId: string; isRight: boolean; wasSavedForLater?: boolean } | null;
   undoLastRep: () => string | null;
   savedForLaterIds: string[];
   saveForLater: (itemId: string) => void;
@@ -657,6 +799,24 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
 
   const isAdminRef = useRef(isAdmin);
   const adminBirthdayRef = useRef<BirthdayMonthDay | null>(adminBirthday);
+  const signingOutRef = useRef(false);
+  const weeklyAwardedRef = useRef<{ weekStart: string; ids: Set<string> } | null>(null);
+
+  const hasWeeklyActivityAwarded = useCallback((weekStart: string, entryId: string): boolean => {
+    if (!weeklyAwardedRef.current || weeklyAwardedRef.current.weekStart !== weekStart) {
+      weeklyAwardedRef.current = { weekStart, ids: readWeeklyAwardedSet(weekStart) };
+    }
+    return weeklyAwardedRef.current.ids.has(entryId);
+  }, []);
+
+  const recordWeeklyActivityAwarded = useCallback((weekStart: string, entryId: string): void => {
+    if (!weeklyAwardedRef.current || weeklyAwardedRef.current.weekStart !== weekStart) {
+      weeklyAwardedRef.current = { weekStart, ids: readWeeklyAwardedSet(weekStart) };
+    }
+    if (weeklyAwardedRef.current.ids.has(entryId)) return;
+    weeklyAwardedRef.current.ids.add(entryId);
+    writeWeeklyAwardedSet(weekStart, weeklyAwardedRef.current.ids);
+  }, []);
 
   useEffect(() => {
     cloudUserRef.current = cloudUser;
@@ -681,34 +841,37 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   // then re-verify authoritatively with /api/ai/status in the background.
   useEffect(() => {
     let cancelled = false;
-    queueMicrotask(() => {
-      if (cancelled) return;
-      try {
-        const cachedRaw = window.localStorage.getItem("nook_ai_status_cache_v1");
-        if (cachedRaw) {
-          const cached = JSON.parse(cachedRaw) as {
-            allowed?: boolean;
-            isAdmin?: boolean;
-            docsSyncAvailable?: boolean;
-            weeklyDocSyncEligible?: boolean;
-            birthday?: { month?: unknown; day?: unknown } | null;
-          };
-          if (typeof cached.allowed === "boolean") {
-            setAiAllowed(cached.allowed);
-            setIsAdmin(Boolean(cached.isAdmin));
-            setAdminBirthday(
-              cached.isAdmin && cached.birthday
-                ? sanitizeBirthdayMonthDay(cached.birthday.month, cached.birthday.day)
-                : null
-            );
-            setDocsSyncAvailable(Boolean(cached.docsSyncAvailable));
-            setWeeklyDocSyncEligible(Boolean(cached.weeklyDocSyncEligible));
+    const expectedUserId = cloudUser?.id ?? null;
+    if (expectedUserId) {
+      queueMicrotask(() => {
+        if (cancelled || cloudUserRef.current?.id !== expectedUserId) return;
+        try {
+          const cachedRaw = window.localStorage.getItem("nook_ai_status_cache_v1");
+          if (cachedRaw) {
+            const cached = JSON.parse(cachedRaw) as {
+              allowed?: boolean;
+              isAdmin?: boolean;
+              docsSyncAvailable?: boolean;
+              weeklyDocSyncEligible?: boolean;
+              birthday?: { month?: unknown; day?: unknown } | null;
+            };
+            if (typeof cached.allowed === "boolean") {
+              setAiAllowed(cached.allowed);
+              setIsAdmin(Boolean(cached.isAdmin));
+              setAdminBirthday(
+                cached.isAdmin && cached.birthday
+                  ? sanitizeBirthdayMonthDay(cached.birthday.month, cached.birthday.day)
+                  : null
+              );
+              setDocsSyncAvailable(Boolean(cached.docsSyncAvailable));
+              setWeeklyDocSyncEligible(Boolean(cached.weeklyDocSyncEligible));
+            }
           }
+        } catch {
+          // Ignore storage read errors
         }
-      } catch {
-        // Ignore storage read errors
-      }
-    });
+      });
+    }
 
     void fetch("/api/ai/status", { cache: "no-store" })
       .then((res) =>
@@ -730,7 +893,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           weeklyDocSyncEligible?: boolean;
           birthday?: { month?: unknown; day?: unknown } | null;
         }) => {
-          if (cancelled) return;
+          if (cancelled || (cloudUserRef.current?.id ?? null) !== expectedUserId) return;
           const nextIsAdmin = Boolean(data.isAdmin);
           const nextBirthday =
             nextIsAdmin && data.birthday
@@ -750,7 +913,11 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           setWeeklyDocSyncEligible(next.weeklyDocSyncEligible);
           setAiStatusLoaded(true);
           try {
-            window.localStorage.setItem("nook_ai_status_cache_v1", JSON.stringify(next));
+            if (expectedUserId && cloudUserRef.current?.id === expectedUserId) {
+              window.localStorage.setItem("nook_ai_status_cache_v1", JSON.stringify(next));
+            } else if (!cloudUserRef.current?.id) {
+              window.localStorage.removeItem("nook_ai_status_cache_v1");
+            }
           } catch {
             // Ignore storage write errors
           }
@@ -765,33 +932,78 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     };
   }, [cloudUser?.id]);
 
-  const flushOfflineQueue = useCallback(async (client: SupabaseClient, userId: string) => {
-    if (cloudUserRef.current?.id !== userId) return;
-    const queued = await listOfflineMutations();
-    if (cloudUserRef.current?.id !== userId) return;
-    setPendingOfflineCount(queued.length);
-    if (queued.length === 0) return;
-
-    let remaining = queued.length;
-    for (const mut of queued) {
-      if (cloudUserRef.current?.id !== userId) return;
-      if (mut.userId && mut.userId !== userId) {
-        await removeOfflineMutation(mut.id);
-        remaining = Math.max(0, remaining - 1);
-        if (cloudUserRef.current?.id === userId) {
-          setPendingOfflineCount(remaining);
-        }
-        continue;
-      }
-      await replayOfflineMutation(client, userId, mut);
-      if (cloudUserRef.current?.id !== userId) return;
-      await removeOfflineMutation(mut.id);
-      remaining = Math.max(0, remaining - 1);
-      if (cloudUserRef.current?.id === userId) {
-        setPendingOfflineCount(remaining);
-      }
+  const safeListOfflineMutations = useCallback(async (): Promise<OfflineMutation[]> => {
+    try {
+      return await listOfflineMutations();
+    } catch {
+      return [];
     }
   }, []);
+
+  const flushOfflineQueue = useCallback(
+    async (client: SupabaseClient, userId: string) => {
+      const runFlush = async () => {
+        if (cloudUserRef.current?.id !== userId) return;
+        const queued = await safeListOfflineMutations();
+        if (cloudUserRef.current?.id !== userId) return;
+        setPendingOfflineCount(queued.length);
+        if (queued.length === 0) return;
+
+        let remaining = queued.length;
+        for (const mut of queued) {
+          if (cloudUserRef.current?.id !== userId) return;
+          if (mut.userId && mut.userId !== userId) {
+            await removeOfflineMutation(mut.id).catch(() => {});
+            remaining = Math.max(0, remaining - 1);
+            if (cloudUserRef.current?.id === userId) {
+              setPendingOfflineCount(remaining);
+            }
+            continue;
+          }
+          try {
+            await replayOfflineMutation(client, userId, mut);
+          } catch (err) {
+            if (isPermanentSyncError(err)) {
+              const nextAttempts = (mut.attempts ?? 0) + 1;
+              if (nextAttempts >= 2) {
+                console.error(
+                  "[nook] Dropping permanently failing offline mutation:",
+                  mut.kind,
+                  mut.id,
+                  err
+                );
+                await removeOfflineMutation(mut.id).catch(() => {});
+                remaining = Math.max(0, remaining - 1);
+                if (cloudUserRef.current?.id === userId) {
+                  setPendingOfflineCount(remaining);
+                }
+              } else {
+                await enqueueOfflineMutation({ ...mut, attempts: nextAttempts }).catch(() => {});
+              }
+              continue;
+            }
+            throw err;
+          }
+          if (cloudUserRef.current?.id !== userId) return;
+          await removeOfflineMutation(mut.id).catch(() => {});
+          remaining = Math.max(0, remaining - 1);
+          if (cloudUserRef.current?.id === userId) {
+            setPendingOfflineCount(remaining);
+          }
+        }
+      };
+
+      if (typeof navigator !== "undefined" && navigator.locks?.request) {
+        await navigator.locks.request(OFFLINE_SYNC_LOCK_NAME, { ifAvailable: true }, async (lock) => {
+          if (!lock) return;
+          await runFlush();
+        });
+      } else {
+        await runFlush();
+      }
+    },
+    [safeListOfflineMutations]
+  );
 
   const persistCloudMutations = useCallback(
     (mutations: OfflineMutation[]) => {
@@ -800,22 +1012,38 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       const user = cloudUserRef.current;
       if (!client || !user || mutations.length === 0) return;
 
-      // Write-ahead: enqueue into IndexedDB immediately before any network call so
-      // swipe-closing the PWA mid-request never drops an in-flight mutation.
+      // Write-ahead: assign monotonic sequence numbers synchronously and enqueue into
+      // IndexedDB immediately before any network call so swipe-closing never drops or reorders writes.
+      const sequenced = mutations.map((m) => ({
+        ...m,
+        userId: m.userId ?? user.id,
+        seq: m.seq ?? nextMutationSeq(),
+      }));
+      let enqueueFailed = false;
       const enqueuePromise = (async () => {
-        for (const m of mutations) {
-          await enqueueOfflineMutation({ ...m, userId: m.userId ?? user.id });
+        for (const m of sequenced) {
+          try {
+            await enqueueOfflineMutation(m);
+          } catch {
+            enqueueFailed = true;
+          }
         }
-      })();
+      })().catch(() => {
+        enqueueFailed = true;
+      });
 
       void enqueueCloudWork(async () => {
-        await enqueuePromise;
+        try {
+          await enqueuePromise;
+        } catch {
+          enqueueFailed = true;
+        }
         const activeClient = supabaseRef.current;
         const activeUser = cloudUserRef.current;
         if (!activeClient || !activeUser || activeUser.id !== user.id) return;
 
         if (typeof navigator !== "undefined" && !navigator.onLine) {
-          const remaining = await listOfflineMutations();
+          const remaining = await safeListOfflineMutations();
           if (cloudUserRef.current?.id !== activeUser.id) return;
           setPendingOfflineCount(remaining.length);
           setSyncStatus("offline");
@@ -827,10 +1055,15 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         try {
           await flushOfflineQueue(activeClient, activeUser.id);
           if (cloudUserRef.current?.id !== activeUser.id) return;
-          setSyncStatus("synced");
+          if (enqueueFailed) {
+            setSyncStatus("error");
+            setSyncError("Unable to queue change for cloud sync");
+          } else {
+            setSyncStatus("synced");
+          }
         } catch (err) {
           if (cloudUserRef.current?.id !== activeUser.id) return;
-          const remaining = await listOfflineMutations();
+          const remaining = await safeListOfflineMutations();
           if (cloudUserRef.current?.id !== activeUser.id) return;
           setPendingOfflineCount(remaining.length);
           setSyncStatus(
@@ -840,7 +1073,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         }
       });
     },
-    [enqueueCloudWork, flushOfflineQueue]
+    [enqueueCloudWork, flushOfflineQueue, safeListOfflineMutations]
   );
 
   const syncDownForUser = useCallback(
@@ -875,25 +1108,25 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           // Only apply cloud snapshot if no local rep/undo/backup/reading mutation occurred while the pull was in flight
           if (localMutationEpochRef.current === pullEpoch) {
             if (Object.keys(res.statePatch).length > 0) {
-              setState((prev) => {
-                const next = applyWeeklyCreditAccrual(
-                  {
-                    ...prev,
-                    ...res.statePatch,
-                    extraItems: res.statePatch.extraItems ?? prev.extraItems,
-                    settings: {
-                      ...prev.settings,
-                      ...(res.statePatch.settings ?? {}),
-                    },
+              const prev = stateRef.current;
+              const next = applyWeeklyCreditAccrual(
+                {
+                  ...prev,
+                  ...res.statePatch,
+                  extraItems: res.statePatch.extraItems ?? prev.extraItems,
+                  settings: {
+                    ...prev.settings,
+                    ...(res.statePatch.settings ?? {}),
+                    askLogs: prev.settings.askLogs,
                   },
-                  Date.now()
-                );
-                stateRef.current = next;
-                return next;
-              });
+                },
+                Date.now()
+              );
+              stateRef.current = next;
+              setState(next);
 
               const syncedCal = res.statePatch.settings?.studyCalendar;
-              const syncedEffort = res.statePatch.dailyEffort ?? stateRef.current.dailyEffort;
+              const syncedEffort = res.statePatch.dailyEffort ?? next.dailyEffort;
               if (syncedCal) {
                 const activeDate = resolveEffectiveStudyDate(syncedEffort, new Date());
                 const dayRec = syncedCal[activeDate];
@@ -922,7 +1155,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
               setReadingProgress(res.readingProgress);
             }
             if (res.customReadings) {
-              const queuedReadings = (await listOfflineMutations())
+              const queuedReadings = (await safeListOfflineMutations())
                 .filter(
                   (m): m is Extract<OfflineMutation, { kind: "upsert_custom_reading" }> =>
                     m.kind === "upsert_custom_reading"
@@ -960,7 +1193,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         }
       });
     },
-    [enqueueCloudWork, flushOfflineQueue]
+    [enqueueCloudWork, flushOfflineQueue, safeListOfflineMutations]
   );
 
   // Hydrate persisted state from localStorage & sync real wall-clock time on client mount
@@ -997,9 +1230,11 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           setState(merged);
           setHasLocalCache(true);
           if (merged.settings.uiLocale === "pt" && !areStudyItemPtOverlaysLoaded()) {
-            void loadStudyItemPtOverlays().then(() => {
-              if (!cancelled) setPtItemsReady(true);
-            });
+            void loadStudyItemPtOverlays()
+              .then(() => {
+                if (!cancelled) setPtItemsReady(true);
+              })
+              .catch(() => {});
           }
         } else {
           const fresh = buildDefaultState(liveNow);
@@ -1026,19 +1261,23 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           setState(fresh);
         }
       } catch {
-        // Ignore malformed storage
+        const fresh = buildDefaultState(liveNow);
+        stateRef.current = fresh;
+        setState(fresh);
       }
       const savedPrefs = readStudyTogglePrefs(undefined, liveNow.getTime());
       setCanSpeakState(savedPrefs.canSpeak);
       setSpeakSnoozedUntil(savedPrefs.speakSnoozedUntil);
       setCanListenState(savedPrefs.canListen);
       setListenSnoozedUntil(savedPrefs.listenSnoozedUntil);
+
+      const today = todayIsoDate(liveNow);
+      const yesterday = previousIsoDate(liveNow);
+      const activeStudyDate = resolveEffectiveStudyDate(stateRef.current.dailyEffort, liveNow);
+      const isCurrentLocalDate = (d?: string): d is string =>
+        Boolean(d && (d === today || d === yesterday || d === activeStudyDate));
+
       try {
-        const today = todayIsoDate(liveNow);
-        const yesterday = previousIsoDate(liveNow);
-        const activeStudyDate = resolveEffectiveStudyDate(stateRef.current.dailyEffort, liveNow);
-        const isCurrentLocalDate = (d?: string): d is string =>
-          Boolean(d && (d === today || d === yesterday || d === activeStudyDate));
         const rawNewCards = window.localStorage.getItem(DAILY_NEW_CARDS_KEY);
         if (rawNewCards) {
           const parsed = JSON.parse(rawNewCards) as {
@@ -1056,6 +1295,11 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
             setDailyNewCards(hydratedNewCards);
           }
         }
+      } catch {
+        // Ignore storage access errors
+      }
+
+      try {
         const rawLastUndo = window.localStorage.getItem(LAST_REP_UNDO_KEY);
         if (rawLastUndo) {
           const parsedUndo = JSON.parse(rawLastUndo) as {
@@ -1064,8 +1308,13 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
             incrementedNewCard?: { date: string; kind: "regular" | "koreader" } | null;
             prevPlantGrowth?: { date: string; growths: DailyPlantGrowths } | null;
           };
+          const inGraceYesterdayUndo =
+            parsedUndo?.date === yesterday &&
+            getBrasiliaHour(liveNow) < DAY_GRACE_CUTOFF_HOUR_BRT &&
+            stateRef.current.dailyEffort.studyDate === yesterday &&
+            Boolean(stateRef.current.dailyEffort.dailyStageAwarded);
           if (
-            parsedUndo?.date === activeStudyDate &&
+            (parsedUndo?.date === activeStudyDate || inGraceYesterdayUndo) &&
             parsedUndo.snapshot &&
             typeof parsedUndo.snapshot.itemId === "string"
           ) {
@@ -1086,6 +1335,11 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
             window.localStorage.removeItem(LAST_REP_UNDO_KEY);
           }
         }
+      } catch {
+        // Ignore storage access errors
+      }
+
+      try {
         const rawKoreaderCards = window.localStorage.getItem(KOREADER_CARDS_CACHE_KEY);
         if (rawKoreaderCards) {
           const parsed = JSON.parse(rawKoreaderCards) as unknown;
@@ -1093,6 +1347,11 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
             setKoreaderCards(parsed as KoreaderClientCard[]);
           }
         }
+      } catch {
+        // Ignore storage access errors
+      }
+
+      try {
         const rawGrowth = window.localStorage.getItem(DAILY_PLANT_GROWTH_KEY);
         if (rawGrowth) {
           const parsed = JSON.parse(rawGrowth) as {
@@ -1115,6 +1374,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       } catch {
         // Ignore storage access errors
       }
+
       const savedReading = readReadingProgress();
       readingProgressRef.current = savedReading;
       setReadingProgress(savedReading);
@@ -1124,9 +1384,11 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       const savedVideos = readCustomWatchVideos();
       customVideosRef.current = savedVideos;
       setCustomVideos(savedVideos);
-      void listOfflineMutations().then((rows) => {
-        if (!cancelled) setPendingOfflineCount(rows.length);
-      });
+      void safeListOfflineMutations()
+        .then((rows) => {
+          if (!cancelled) setPendingOfflineCount(rows.length);
+        })
+        .catch(() => {});
       const bootClient = supabaseRef.current ?? createSupabaseBrowserClient();
       if (bootClient) {
         supabaseRef.current = bootClient;
@@ -1141,7 +1403,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [safeListOfflineMutations]);
 
   // Keep clientNow fresh across midnight / overnight PWA sessions so daily goals and due queues roll over automatically
   useEffect(() => {
@@ -1149,14 +1411,11 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     const refreshClock = () => {
       const now = new Date();
       setClientNow(now);
-      setState((prev) => {
-        const accrued = applyWeeklyCreditAccrual(prev, now.getTime());
-        if (accrued !== prev) {
-          stateRef.current = accrued;
-          return accrued;
-        }
-        return prev;
-      });
+      const accrued = applyWeeklyCreditAccrual(stateRef.current, now.getTime());
+      if (accrued !== stateRef.current) {
+        stateRef.current = accrued;
+        setState(accrued);
+      }
     };
     const onVisibility = () => {
       if (document.visibilityState === "visible") refreshClock();
@@ -1270,15 +1529,17 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         });
       } else {
         const offline = typeof navigator !== "undefined" && !navigator.onLine;
-        if (event === "INITIAL_SESSION" && offline) {
-          const fallbackUser = cloudUserRef.current ?? readCachedCloudUser();
-          if (fallbackUser) {
-            setCloudUser(fallbackUser);
-            cloudUserRef.current = fallbackUser;
-            setSyncStatus("offline");
-            setCloudSyncReady(true);
-            return;
+        if (event === "INITIAL_SESSION") {
+          if (offline) {
+            const fallbackUser = cloudUserRef.current ?? readCachedCloudUser();
+            if (fallbackUser) {
+              setCloudUser(fallbackUser);
+              cloudUserRef.current = fallbackUser;
+              setSyncStatus("offline");
+              setCloudSyncReady(true);
+            }
           }
+          return;
         }
         authEpochRef.current += 1;
         localMutationEpochRef.current += 1;
@@ -1331,21 +1592,19 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   // (Ask logs are trimmed to newest 50 recent + all starred for local cache; full history lives in Supabase)
   useEffect(() => {
     if (!hydrated) return;
-    try {
-      const stateForCache: NookStoreState = state.settings.askLogs
-        ? {
-            ...state,
-            settings: {
-              ...state.settings,
-              askLogs: trimAskLogsForLocalCache(state.settings.askLogs),
-            },
-          }
-        : state;
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(stateForCache));
-    } catch {
-      // Ignore quota errors
-    }
+    persistStateToLocalStorage(state);
   }, [state, hydrated]);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    const onPageHide = () => {
+      persistStateToLocalStorage(stateRef.current);
+    };
+    window.addEventListener("pagehide", onPageHide);
+    return () => {
+      window.removeEventListener("pagehide", onPageHide);
+    };
+  }, [hydrated]);
 
   // Fetch docSyncCursors and full Ask nook threads once per signed-in session so
   // rolling 7-day local snapshots match Cloud snapshots and manual Exports with zero per-review overhead.
@@ -1358,32 +1617,35 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       return;
     }
     if (backupExtrasFetchedForUserRef.current === cloudUser.id) return;
-    const supabase = createSupabaseBrowserClient();
+    const supabase = supabaseRef.current ?? createSupabaseBrowserClient();
     if (!supabase) return;
 
-    let cancelled = false;
-    backupExtrasFetchedForUserRef.current = cloudUser.id;
+    const targetUserId = cloudUser.id;
+    backupExtrasFetchedForUserRef.current = targetUserId;
     void Promise.all([
-      fetchDocSyncCursors(supabase, cloudUser.id).catch(() => []),
-      fetchAllAskLogsForBackup(supabase, cloudUser.id).catch(() => []),
+      fetchDocSyncCursors(supabase, targetUserId).catch(() => null),
+      fetchAllAskLogsForBackup(supabase, targetUserId).catch(() => null),
     ]).then(([cursors, allLogs]) => {
-      if (cancelled) return;
-      cloudDocSyncCursorsRef.current = cursors;
-      cloudAllAskLogsRef.current = allLogs;
-      if (cursors.length > 0 || allLogs.length > 0) {
+      if (cloudUserRef.current?.id !== targetUserId) return;
+      if (cursors === null || allLogs === null) {
+        if (backupExtrasFetchedForUserRef.current === targetUserId) {
+          backupExtrasFetchedForUserRef.current = null;
+        }
+      }
+      if (cursors !== null) cloudDocSyncCursorsRef.current = cursors;
+      if (allLogs !== null) cloudAllAskLogsRef.current = allLogs;
+      if ((cursors && cursors.length > 0) || (allLogs && allLogs.length > 0)) {
         setBackupExtrasVersion((v) => v + 1);
       }
     });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [hydrated, cloudUser?.id]);
+  }, [hydrated, cloudUser?.id, syncStatus]);
 
   // Automatically maintain a rolling 7-day daily backup snapshot in IndexedDB
   useEffect(() => {
-    if (!hydrated) return;
+    if (!hydrated || signingOutRef.current || (!cloudUser?.id && !cloudSyncReady)) return;
+    const snapshotUserId = cloudUser?.id ?? null;
     const timer = window.setTimeout(() => {
+      if (signingOutRef.current) return;
       const cloudLogs = cloudAllAskLogsRef.current;
       let stateForBackup: NookStoreState = state;
       if (cloudLogs.length > 0) {
@@ -1419,7 +1681,8 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           koreaderCards,
           docSyncCursors,
         },
-        new Date()
+        new Date(),
+        snapshotUserId
       ).catch(() => {
         // Ignore IndexedDB quota or private-browsing errors
       });
@@ -1429,6 +1692,8 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     };
   }, [
     hydrated,
+    cloudUser?.id,
+    cloudSyncReady,
     state,
     readingProgress,
     customReadings,
@@ -1517,9 +1782,11 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!hydrated || uiLocale !== "pt" || ptItemsReady) return;
     let cancelled = false;
-    void loadStudyItemPtOverlays().then(() => {
-      if (!cancelled) setPtItemsReady(true);
-    });
+    void loadStudyItemPtOverlays()
+      .then(() => {
+        if (!cancelled) setPtItemsReady(true);
+      })
+      .catch(() => {});
     return () => {
       cancelled = true;
     };
@@ -1666,6 +1933,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         effectiveStudyDate: effectiveToday,
         now: clientNow,
         getLockedAtMs: focusUnitId ? undefined : getLockedAtMs,
+        promoteLearnAhead: false,
       });
 
       if (focusUnitId) {
@@ -1739,10 +2007,32 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     };
 
     const primary = buildForFilter(langFilter);
-    const otherQueue =
-      !focusUnitId && activeStudyLanguages === "BOTH" && langFilter !== "ALL"
-        ? buildForFilter(langFilter === "JP" ? "FR" : "JP").queue
-        : [];
+    const otherQueue = (() => {
+      if (focusUnitId || activeStudyLanguages !== "BOTH" || langFilter === "ALL") return [];
+      const coreOther = buildForFilter(langFilter === "JP" ? "FR" : "JP").queue;
+      if (!isAdmin) return coreOther;
+      const allKoreader = partitionKoreaderStudyItems({
+        cards: activeKoreaderCards,
+        koreaderSync: state.settings.koreaderSync,
+        langFilter: "ALL",
+        reviewStates: state.reviewStates,
+        now: clientNow,
+        effectiveStudyDate: effectiveToday,
+        uiLocale,
+        maxNewCards: remainingKoreaderNew,
+        getLockedAtMs,
+      });
+      const isNonCore = (item: StudyItem) =>
+        koreaderCardMatchesCoreLanguage(item.koreaderMeta?.bcp47 ?? "") === null;
+      const nonCoreReady = [
+        ...allKoreader.due.filter(isNonCore),
+        ...allKoreader.newItems.filter(isNonCore),
+      ];
+      const nonCoreLearnAhead = allKoreader.learnAhead.filter(isNonCore);
+      if (nonCoreReady.length === 0 && nonCoreLearnAhead.length === 0) return coreOther;
+      const nonCoreResolved = resolveActiveStudyQueue(nonCoreReady, nonCoreLearnAhead, hiddenIds);
+      return [...coreOther, ...nonCoreResolved.queue];
+    })();
 
     return {
       studyQueue: primary.queue,
@@ -1799,57 +2089,75 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   const signOutCloud = useCallback(async () => {
     const client = supabaseRef.current;
     if (!client) return;
-    authEpochRef.current += 1;
-    localMutationEpochRef.current += 1;
-    clearCachedCloudUser();
-    cloudUserRef.current = null;
-    setCloudUser(null);
-    setCloudSyncReady(true);
-    await client.auth.signOut();
-    await clearOfflineMutations().catch(() => {
-      // Ignore IndexedDB errors on sign-out
-    });
-    clearRepUndo();
-    const freshState = buildDefaultState(new Date());
-    const freshReading = { ...DEFAULT_READING_PROGRESS };
-    stateRef.current = freshState;
-    setState(freshState);
-    readingProgressRef.current = freshReading;
-    setReadingProgress(freshReading);
-    customReadingsRef.current = [];
-    setCustomReadings([]);
-    customVideosRef.current = [];
-    setCustomVideos([]);
-    setKoreaderCards([]);
-    setPendingOfflineCount(0);
-    dailyNewCardsRef.current = { date: "", regular: 0, koreader: 0 };
-    setDailyNewCards({ date: "", regular: 0, koreader: 0 });
-    dailyPlantGrowthRef.current = { date: "", growths: {} };
-    setDailyPlantGrowthRecord({ date: "", growths: {} });
-    setCloudUser(null);
-    cloudUserRef.current = null;
-    setAiAllowed(false);
-    setIsAdmin(false);
-    setAdminBirthday(null);
-    setDocsSyncAvailable(false);
-    setWeeklyDocSyncEligible(false);
-    setSyncStatus("local");
-    setSyncError(null);
+    signingOutRef.current = true;
     try {
-      window.localStorage.removeItem("nook_ai_status_cache_v1");
-      window.localStorage.removeItem(KOREADER_CARDS_CACHE_KEY);
-      window.localStorage.removeItem(STORAGE_KEY);
-      window.localStorage.removeItem(DAILY_PLANT_GROWTH_KEY);
-      window.localStorage.removeItem(DAILY_NEW_CARDS_KEY);
-      window.localStorage.removeItem(LAST_REP_UNDO_KEY);
-      window.localStorage.removeItem("nook_pinned_study_cards_v1");
-      window.localStorage.removeItem("nook_reading_progress_v1");
-      window.localStorage.removeItem("nook_custom_readings_v1");
-      window.localStorage.removeItem("nook_custom_videos_v1");
-    } catch {
-      // Ignore storage errors
+      authEpochRef.current += 1;
+      localMutationEpochRef.current += 1;
+      try {
+        window.localStorage.removeItem("nook_ai_status_cache_v1");
+      } catch {
+        // Ignore storage errors
+      }
+      clearCachedCloudUser();
+      const { error: signOutErr } = await client.auth
+        .signOut()
+        .catch((err: unknown) => ({ error: err }));
+      if (signOutErr) {
+        await client.auth.signOut({ scope: "local" }).catch(() => {});
+      }
+      cloudUserRef.current = null;
+      setCloudUser(null);
+      setCloudSyncReady(true);
+      await enqueueCloudWork(async () => {
+        await clearOfflineMutations().catch(() => {
+          // Ignore IndexedDB errors on sign-out
+        });
+        await clearDailyBackupSnapshots().catch(() => {
+          // Ignore IndexedDB errors on sign-out
+        });
+      });
+      clearRepUndo();
+      weeklyAwardedRef.current = null;
+      const freshState = buildDefaultState(new Date());
+      const freshReading = { ...DEFAULT_READING_PROGRESS };
+      stateRef.current = freshState;
+      setState(freshState);
+      readingProgressRef.current = freshReading;
+      setReadingProgress(freshReading);
+      customReadingsRef.current = [];
+      setCustomReadings([]);
+      customVideosRef.current = [];
+      setCustomVideos([]);
+      setKoreaderCards([]);
+      setRemoteUnits([]);
+      setRemoteItems([]);
+      setPendingSpecialBlooms([]);
+      setPendingWeeklyBoost(null);
+      setDayCompleteVisible(false);
+      setFocusUnitId(null);
+      setPendingOfflineCount(0);
+      dailyNewCardsRef.current = { date: "", regular: 0, koreader: 0 };
+      setDailyNewCards({ date: "", regular: 0, koreader: 0 });
+      dailyPlantGrowthRef.current = { date: "", growths: {} };
+      setDailyPlantGrowthRecord({ date: "", growths: {} });
+      setAiAllowed(false);
+      setIsAdmin(false);
+      setAdminBirthday(null);
+      setDocsSyncAvailable(false);
+      setWeeklyDocSyncEligible(false);
+      setSyncStatus("local");
+      setSyncError(null);
+      try {
+        for (const key of PER_USER_LOCAL_STORAGE_KEYS) {
+          window.localStorage.removeItem(key);
+        }
+      } catch {
+        // Ignore storage errors
+      }
+    } finally {
+      signingOutRef.current = false;
     }
-  }, [clearRepUndo]);
+  }, [clearRepUndo, enqueueCloudWork]);
 
   const getLessonKaiwaAudioUrl = useCallback(async (unitId: string) => {
     return getSignedMnnKaiwaUrl(supabaseRef.current, unitId);
@@ -1858,7 +2166,12 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   const recordRep = (
     item: StudyItem,
     isRight: boolean,
-    options?: { capMaxIntervalDays?: number }
+    options?: {
+      capMaxIntervalDays?: number;
+      prevCounterProgress?: CounterClozeProgress;
+      lockedSkippedIds?: string[];
+      prevStreamLock?: { prev: StudyStreamLockState | undefined };
+    }
   ) => {
     const prev = stateRef.current;
     const now = new Date();
@@ -1894,13 +2207,14 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       capMaxIntervalDays: options?.capMaxIntervalDays,
     });
 
-    const nextReviewStates = { ...prev.reviewStates, [item.id]: nextRev };
+    let nextReviewStates = { ...prev.reviewStates, [item.id]: nextRev };
     const nextUnitStates = { ...prev.unitStates };
     let nextSettings = prev.settings;
     let defiSprintChanged = false;
     const nextBlooms = [...prev.gardenBlooms];
     let unitGraduated: string | undefined;
     let graduationBloom: GardenBloomEvent | null = null;
+    let seededWeakSpotReviews: ReviewState[] = [];
 
     if (effectiveStatus === "sprint" && isRight) {
       if (defiSub) {
@@ -2015,6 +2329,19 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       }
     }
 
+    if (unitGraduated) {
+      const seeded = seedInactiveWeakSpotsForMaintenance(
+        nextReviewStates,
+        allItems,
+        prev.unitStates,
+        nextUnitStates,
+        prev.settings,
+        nextSettings
+      );
+      nextReviewStates = seeded.reviewStates;
+      seededWeakSpotReviews = seeded.updated;
+    }
+
     const today = resolveEffectiveStudyDate(prev.dailyEffort, now);
     const lockedDefiIds = prev.settings.defiUnlockedLessons
       ? buildLockedDefiItemIdSet(allItems, prev.unitStates, prev.settings.defiUnlockedLessons)
@@ -2103,30 +2430,10 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       }
     }
 
-    const priorityCleared =
-      prev.settings.priorityLessonId !== nextSettings.priorityLessonId;
-    const undoSnapshot: RepUndoSnapshot = {
-      itemId: item.id,
-      unitId: item.unitId,
-      isRight,
-      createdAtMs: now.getTime(),
-      prevReviewState: prev.reviewStates[item.id],
-      prevUnitStatus: isReadingPool ? undefined : rawUnitStatus,
-      prevDailyEffort: prev.dailyEffort,
-      prevGardenActive: prev.gardenActive,
-      prevGardenBlooms: prev.gardenBlooms,
-      createdGraduationBloomId: graduationBloom?.id ?? null,
-      prevDefiSprintLessons: defiSprintChanged
-        ? (prev.settings.defiSprintLessons ?? null)
-        : undefined,
-      prevDefiVocabPrepLessons: defiSprintChanged
-        ? (prev.settings.defiVocabPrepLessons ?? null)
-        : undefined,
-      prevPriorityLessonId: priorityCleared
-        ? (prev.settings.priorityLessonId ?? null)
-        : undefined,
-    };
-
+    const wasSavedForLater = Boolean(
+      nextSettings.savedForLater?.date === today &&
+        nextSettings.savedForLater.ids.includes(item.id)
+    );
     const cleanedSavedForLater = removeSavedForLaterForDate(
       nextSettings.savedForLater,
       item.id,
@@ -2169,13 +2476,45 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       orchardChanged = true;
     }
 
+    const priorityCleared =
+      prev.settings.priorityLessonId !== nextSettings.priorityLessonId;
+    const undoSnapshot: RepUndoSnapshot = {
+      itemId: item.id,
+      unitId: item.unitId,
+      isRight,
+      createdAtMs: now.getTime(),
+      prevReviewState: prev.reviewStates[item.id],
+      prevUnitStatus: isReadingPool ? undefined : rawUnitStatus,
+      prevDailyEffort: prev.dailyEffort,
+      prevGardenActive: prev.gardenActive,
+      prevGardenBlooms: prev.gardenBlooms,
+      createdGraduationBloomId: graduationBloom?.id ?? null,
+      prevDefiSprintLessons: defiSprintChanged
+        ? (prev.settings.defiSprintLessons ?? null)
+        : undefined,
+      prevDefiVocabPrepLessons: defiSprintChanged
+        ? (prev.settings.defiVocabPrepLessons ?? null)
+        : undefined,
+      prevPriorityLessonId: priorityCleared
+        ? (prev.settings.priorityLessonId ?? null)
+        : undefined,
+      prevOrchard: orchardChanged ? (prev.settings.orchard ?? null) : undefined,
+      wasSavedForLater: wasSavedForLater || undefined,
+      prevCounterProgress: options?.prevCounterProgress,
+      lockedSkippedIds: options?.lockedSkippedIds?.length ? options.lockedSkippedIds : undefined,
+      prevStreamLock: options?.prevStreamLock,
+    };
+
     const effortMatchesToday = effortRes.dailyEffort.studyDate === today;
+    const calendarLanguage: Language | undefined = isKoreader
+      ? (koreaderCardMatchesCoreLanguage(item.koreaderMeta?.bcp47 ?? "") ?? undefined)
+      : item.language;
     const settingsWithCalendar: UserSettings = {
       ...nextSettings,
       studyCalendar: recordStudyCalendarEffort(nextSettings.studyCalendar, today, {
         effortPoints: effortMatchesToday ? effortRes.dailyEffort.effortPoints : 0,
         cardsDelta: 1,
-        language: item.language,
+        language: calendarLanguage,
         dailyGoalReached: effortMatchesToday ? effortRes.dailyEffort.dailyStageAwarded : false,
         ...(unitGraduated ? { graduatedUnitId: item.unitId } : {}),
         newCards: { regular: nextNewCards.regular, koreader: nextNewCards.koreader },
@@ -2255,15 +2594,19 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
                 : {}),
             }
           : {}),
+        ...(orchardChanged ? { koreaderSettingsField: "orchard" as const } : {}),
       },
       {
         id: createUuid(),
         createdAt: nowIso,
         kind: "upsert_reviews",
-        reviews: [nextRev],
+        reviews: [
+          nextReviewStates[item.id],
+          ...seededWeakSpotReviews.filter((r) => r.itemId !== item.id),
+        ],
       },
     ];
-    if (unitGraduated && graduationBloom) {
+    if (graduationBloom) {
       setPendingSpecialBlooms((prevQueue) => [...prevQueue, graduationBloom]);
       if (nextUnitStates[item.unitId] !== rawUnitStatus) {
         mutations.push({
@@ -2293,6 +2636,10 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     const incrementedNewCard = lastIncrementedNewCardRef.current;
     const prevPlantGrowth = prevDailyPlantGrowthRef.current;
     clearRepUndo();
+
+    if (snap.prevCounterProgress !== undefined) {
+      writeCounterClozeProgress(snap.itemId, snap.prevCounterProgress);
+    }
 
     if (prevPlantGrowth !== null) {
       dailyPlantGrowthRef.current = prevPlantGrowth;
@@ -2349,7 +2696,10 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     const sameDayPrev = snap.prevDailyEffort.studyDate === snapDate;
     const prevCalDay = baseReverted.settings.studyCalendar?.[snapDate];
     let revertedState = baseReverted;
-    let calendarChanged = false;
+    let studyCalendarDelta: Extract<
+      OfflineMutation,
+      { kind: "upsert_settings" }
+    >["studyCalendarDelta"];
     if (prevCalDay) {
       const prevGoal = sameDayPrev ? Boolean(snap.prevDailyEffort.dailyStageAwarded) : false;
       const prevEffort = sameDayPrev ? snap.prevDailyEffort.effortPoints : 0;
@@ -2376,7 +2726,19 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         prevCalDay.effortPoints !== prevEffort ||
         newCardsChanged
       ) {
-        calendarChanged = true;
+        studyCalendarDelta = {
+          date: snapDate,
+          ...(Boolean(prevCalDay.dailyGoalReached) !== prevGoal
+            ? { setDailyGoalReached: prevGoal }
+            : {}),
+          revertRep: {
+            effortDelta: Math.max(0, (prevCalDay.effortPoints ?? 0) - prevEffort),
+            cardsDelta: 1,
+            ...(incrementedNewCard && incrementedNewCard.date === snapDate
+              ? { newCardKind: incrementedNewCard.kind }
+              : {}),
+          },
+        };
         const nextDayRecord = {
           ...prevCalDay,
           effortPoints: prevEffort,
@@ -2432,14 +2794,14 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         ? { id: createUuid(), createdAt: nowIso, kind: "upsert_reviews", reviews: [snap.prevReviewState] }
         : { id: createUuid(), createdAt: nowIso, kind: "delete_review", itemId: snap.itemId },
     ];
-    if (calendarChanged) {
+    if (studyCalendarDelta) {
       mutations.push({
         id: createUuid(),
         createdAt: nowIso,
         kind: "upsert_settings",
         settings: revertedState.settings,
         columns: ["study_calendar"],
-        replaceStudyCalendarDate: snapDate,
+        studyCalendarDelta,
       });
     }
     if (snap.createdGraduationBloomId) {
@@ -2479,6 +2841,59 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         settings: revertedState.settings,
         columns: ["saved_for_later"],
         savedForLaterField: "priorityLessonId",
+      });
+    }
+    if (snap.prevOrchard !== undefined) {
+      mutations.push({
+        id: createUuid(),
+        createdAt: nowIso,
+        kind: "upsert_settings",
+        settings: revertedState.settings,
+        columns: ["koreader_sync_settings"],
+        koreaderSettingsField: "orchard",
+        replaceOrchard: true,
+      });
+    }
+    if (snap.wasSavedForLater) {
+      mutations.push({
+        id: createUuid(),
+        createdAt: nowIso,
+        kind: "upsert_settings",
+        settings: revertedState.settings,
+        columns: ["saved_for_later"],
+        savedForLaterField: "savedForLater",
+        savedForLaterDelta: { date: snapDate, add: snap.itemId },
+      });
+    }
+    if (snap.lockedSkippedIds?.length && beforeUndo.settings.skippedStudyCards) {
+      const unlockedUpsert: Record<string, SkippedStudyCardEntry> = {};
+      for (const id of snap.lockedSkippedIds) {
+        const entry = beforeUndo.settings.skippedStudyCards[id];
+        if (entry?.lockedForDay) {
+          unlockedUpsert[id] = { until: entry.until, studyDate: entry.studyDate };
+        }
+      }
+      if (Object.keys(unlockedUpsert).length > 0) {
+        mutations.push({
+          id: createUuid(),
+          createdAt: nowIso,
+          kind: "upsert_settings",
+          settings: revertedState.settings,
+          columns: ["saved_for_later"],
+          savedForLaterField: "skippedStudyCards",
+          skippedStudyCardsDelta: { upsert: unlockedUpsert },
+        });
+      }
+    }
+    if (snap.prevStreamLock !== undefined) {
+      mutations.push({
+        id: createUuid(),
+        createdAt: nowIso,
+        kind: "upsert_settings",
+        settings: revertedState.settings,
+        columns: ["saved_for_later"],
+        savedForLaterField: "studyStreamLock",
+        replaceStudyStreamLock: true,
       });
     }
     persistCloudMutations(mutations);
@@ -2634,7 +3049,13 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     const prev = stateRef.current;
     const now = new Date();
     const today = resolveEffectiveStudyDate(prev.dailyEffort, now);
-    if (prev.dailyEffort.studyDate !== today || !prev.dailyEffort.dailyStageAwarded) {
+    const yesterday = previousIsoDate(now);
+    const inGraceYesterday =
+      getBrasiliaHour(now) < DAY_GRACE_CUTOFF_HOUR_BRT &&
+      prev.dailyEffort.studyDate === yesterday &&
+      Boolean(prev.dailyEffort.dailyStageAwarded);
+    const targetDate = inGraceYesterday ? yesterday : today;
+    if (prev.dailyEffort.studyDate !== targetDate || !prev.dailyEffort.dailyStageAwarded) {
       return;
     }
 
@@ -2643,13 +3064,13 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       ...prev.dailyEffort,
       dailyStageAwarded: false,
     };
-    const prevCalDay = prev.settings.studyCalendar?.[today];
+    const prevCalDay = prev.settings.studyCalendar?.[targetDate];
     const nextSettings: UserSettings = prevCalDay
       ? {
           ...prev.settings,
           studyCalendar: {
             ...prev.settings.studyCalendar,
-            [today]: {
+            [targetDate]: {
               ...prevCalDay,
               dailyGoalReached: false,
             },
@@ -2674,7 +3095,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         kind: "upsert_settings",
         settings: nextSettings,
         columns: ["study_calendar"],
-        replaceStudyCalendarDate: today,
+        studyCalendarDelta: { date: targetDate, setDailyGoalReached: false },
       });
     }
     persistCloudMutations(mutations);
@@ -2753,17 +3174,20 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   };
 
   const recordStudyTime = useCallback(
-    (category: StudyTimeCategory, secondsDelta: number) => {
+    (category: StudyTimeCategory, secondsDelta: number, dateKey?: string) => {
       if (!Number.isFinite(secondsDelta) || secondsDelta < 1) return;
       const prev = stateRef.current;
       const now = new Date();
       const nowIso = now.toISOString();
-      const today = resolveEffectiveStudyDate(prev.dailyEffort, now);
+      const targetDate =
+        dateKey && /^\d{4}-\d{2}-\d{2}$/.test(dateKey)
+          ? dateKey
+          : resolveEffectiveStudyDate(prev.dailyEffort, now);
       const nextSettings: UserSettings = {
         ...prev.settings,
         studyCalendar: recordStudyCalendarDuration(
           prev.settings.studyCalendar,
-          today,
+          targetDate,
           category,
           secondsDelta,
           getOrCreateStudyDeviceId()
@@ -3235,8 +3659,17 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       }
     }
 
+    const seeded = seedInactiveWeakSpotsForMaintenance(
+      prev.reviewStates,
+      allItems,
+      prev.unitStates,
+      nextUnitStates,
+      prev.settings,
+      nextSettings
+    );
     const nextState: NookStoreState = {
       ...prev,
+      reviewStates: seeded.reviewStates,
       unitStates: nextUnitStates,
       settings: nextSettings,
     };
@@ -3244,6 +3677,14 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     setState(nextState);
 
     const mutations: OfflineMutation[] = [];
+    if (seeded.updated.length > 0) {
+      mutations.push({
+        id: createUuid(),
+        createdAt: nowIso,
+        kind: "upsert_reviews",
+        reviews: seeded.updated,
+      });
+    }
     if (settingsChanged) {
       const defiUnlockedChanged =
         nextSettings.defiUnlockedLessons !== prev.settings.defiUnlockedLessons ||
@@ -3358,8 +3799,17 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
 
     if (currentStatus === mode && !settingsChanged && retiredUnitIds.length === 0) return;
 
+    const seeded = seedInactiveWeakSpotsForMaintenance(
+      prev.reviewStates,
+      allItems,
+      prev.unitStates,
+      nextUnitStates,
+      prev.settings,
+      nextSettings
+    );
     const nextState: NookStoreState = {
       ...prev,
+      reviewStates: seeded.reviewStates,
       unitStates: nextUnitStates,
       settings: nextSettings,
     };
@@ -3367,6 +3817,14 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     setState(nextState);
 
     const mutations: OfflineMutation[] = [];
+    if (seeded.updated.length > 0) {
+      mutations.push({
+        id: createUuid(),
+        createdAt: nowIso,
+        kind: "upsert_reviews",
+        reviews: seeded.updated,
+      });
+    }
     if (settingsChanged) {
       const defiUnlockedChanged =
         nextSettings.defiUnlockedLessons !== prev.settings.defiUnlockedLessons ||
@@ -3472,8 +3930,17 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       defiVocabPrepLessons: finalVocabPrepLessons,
       ...(shouldClearPriority ? { priorityLessonId: undefined } : {}),
     };
+    const seeded = seedInactiveWeakSpotsForMaintenance(
+      prev.reviewStates,
+      allItems,
+      prev.unitStates,
+      nextUnitStates,
+      prev.settings,
+      nextSettings
+    );
     const nextState: NookStoreState = {
       ...prev,
+      reviewStates: seeded.reviewStates,
       unitStates: nextUnitStates,
       settings: nextSettings,
     };
@@ -3486,6 +3953,9 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       ? ["defi_unlocked_lessons", "defi_vocab_prep_lessons", "saved_for_later"]
       : ["defi_unlocked_lessons", "defi_vocab_prep_lessons"];
     const mutations: OfflineMutation[] = [
+      ...(seeded.updated.length > 0
+        ? [{ id: createUuid(), createdAt: nowIso, kind: "upsert_reviews" as const, reviews: seeded.updated }]
+        : []),
       {
         id: createUuid(),
         createdAt: nowIso,
@@ -3571,8 +4041,17 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       defiVocabPrepLessons: finalVocabPrepLessons,
       ...(shouldClearPriority ? { priorityLessonId: undefined } : {}),
     };
+    const seeded = seedInactiveWeakSpotsForMaintenance(
+      prev.reviewStates,
+      allItems,
+      prev.unitStates,
+      nextUnitStates,
+      prev.settings,
+      nextSettings
+    );
     const nextState: NookStoreState = {
       ...prev,
+      reviewStates: seeded.reviewStates,
       unitStates: nextUnitStates,
       settings: nextSettings,
     };
@@ -3585,6 +4064,9 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       ? ["defi_unlocked_lessons", "defi_vocab_prep_lessons", "saved_for_later"]
       : ["defi_unlocked_lessons", "defi_vocab_prep_lessons"];
     const mutations: OfflineMutation[] = [
+      ...(seeded.updated.length > 0
+        ? [{ id: createUuid(), createdAt: nowIso, kind: "upsert_reviews" as const, reviews: seeded.updated }]
+        : []),
       {
         id: createUuid(),
         createdAt: nowIso,
@@ -3822,6 +4304,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         kind: "upsert_settings",
         settings: nextSettings,
         columns: ["koreader_sync_settings"],
+        koreaderSettingsField: "koreaderSync",
       },
     ]);
   };
@@ -3830,6 +4313,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     language: OrchardLanguage,
     nextSpeciesId: OrchardSpeciesId
   ) => {
+    clearRepUndo();
     const now = new Date();
     const prev = stateRef.current;
     const { orchard: nextOrchard } = harvestAndPlantOrchardFruit(
@@ -3853,6 +4337,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         kind: "upsert_settings",
         settings: nextSettings,
         columns: ["koreader_sync_settings"],
+        koreaderSettingsField: "orchard",
       },
     ]);
   };
@@ -4192,6 +4677,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
 
       const prevState = stateRef.current;
       const today = resolveEffectiveStudyDate(prevState.dailyEffort, now);
+      const weekStart = startOfIsoWeekIsoDate(today);
       const language = meta?.language;
       const entryId = `watch:${videoId}`;
       let nextCalendar = completed
@@ -4215,6 +4701,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         completed &&
         Boolean(language) &&
         !alreadyInTodayCalendar &&
+        !hasWeeklyActivityAwarded(weekStart, entryId) &&
         weeklyBefore.watches < WEEKLY_WATCH_GOAL;
 
       if (!canAwardDailyWatch || !language) {
@@ -4247,7 +4734,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
                   settings: nextSettings,
                   columns: ["study_calendar"],
                   ...(!completed && alreadyInTodayCalendar
-                    ? { replaceStudyCalendarDate: today }
+                    ? { studyCalendarDelta: { date: today, removeActivityId: entryId } }
                     : {}),
                 },
               ]
@@ -4256,6 +4743,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         return;
       }
 
+      recordWeeklyActivityAwarded(weekStart, entryId);
       const effortRes = applyStudyEffort(
         prevState.dailyEffort,
         prevState.gardenActive,
@@ -4304,7 +4792,13 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         },
       ]);
     },
-    [clearRepUndo, getActiveEffortMultiplier, persistCloudMutations]
+    [
+      clearRepUndo,
+      getActiveEffortMultiplier,
+      hasWeeklyActivityAwarded,
+      persistCloudMutations,
+      recordWeeklyActivityAwarded,
+    ]
   );
 
   const saveReadingChapter = useCallback(
@@ -4361,6 +4855,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
 
       const prevState = stateRef.current;
       const today = resolveEffectiveStudyDate(prevState.dailyEffort, now);
+      const weekStart = startOfIsoWeekIsoDate(today);
       const entryId = `read:${readingId}`;
       const rewardLanguage = meta?.language;
       const weeklyBefore = countWeeklyCalendarActivities(prevState.settings.studyCalendar, today);
@@ -4376,6 +4871,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         completed &&
         Boolean(rewardLanguage) &&
         !alreadyInTodayCalendar &&
+        !hasWeeklyActivityAwarded(weekStart, entryId) &&
         weeklyBefore.reads < WEEKLY_READ_GOAL;
 
       let nextCalendar = completed
@@ -4421,7 +4917,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
                   settings: nextSettings,
                   columns: ["study_calendar"],
                   ...(!completed && hasMatchingEntryInTodayCalendar
-                    ? { replaceStudyCalendarDate: today }
+                    ? { studyCalendarDelta: { date: today, removeActivityId: entryId } }
                     : {}),
                 },
               ]
@@ -4430,6 +4926,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         return;
       }
 
+      recordWeeklyActivityAwarded(weekStart, entryId);
       const effortRes = applyStudyEffort(
         prevState.dailyEffort,
         prevState.gardenActive,
@@ -4478,7 +4975,13 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         },
       ]);
     },
-    [clearRepUndo, getActiveEffortMultiplier, persistCloudMutations]
+    [
+      clearRepUndo,
+      getActiveEffortMultiplier,
+      hasWeeklyActivityAwarded,
+      persistCloudMutations,
+      recordWeeklyActivityAwarded,
+    ]
   );
 
   const toggleReadingChapterCompleted = useCallback(
@@ -4493,6 +4996,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       const nowIso = now.toISOString();
       const prevState = stateRef.current;
       const today = resolveEffectiveStudyDate(prevState.dailyEffort, now);
+      const weekStart = startOfIsoWeekIsoDate(today);
       const prev = readingProgressRef.current;
       const existing = new Set(prev.completedChapters[readingId] ?? []);
       const markingRead = !existing.has(chapterIndex);
@@ -4518,6 +5022,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         markingRead &&
         Boolean(language) &&
         !alreadyInTodayCalendar &&
+        !hasWeeklyActivityAwarded(weekStart, entryId) &&
         weeklyBefore.reads < WEEKLY_READ_GOAL;
 
       const next: ReadingProgressState = {
@@ -4571,7 +5076,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
                   settings: nextSettings,
                   columns: ["study_calendar"],
                   ...(!markingRead && alreadyInTodayCalendar
-                    ? { replaceStudyCalendarDate: today }
+                    ? { studyCalendarDelta: { date: today, removeActivityId: entryId } }
                     : {}),
                 },
               ]
@@ -4580,6 +5085,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         return;
       }
 
+      recordWeeklyActivityAwarded(weekStart, entryId);
       const effortRes = applyStudyEffort(
         prevState.dailyEffort,
         prevState.gardenActive,
@@ -4628,7 +5134,13 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         },
       ]);
     },
-    [clearRepUndo, getActiveEffortMultiplier, persistCloudMutations]
+    [
+      clearRepUndo,
+      getActiveEffortMultiplier,
+      hasWeeklyActivityAwarded,
+      persistCloudMutations,
+      recordWeeklyActivityAwarded,
+    ]
   );
 
   const completeGradedReading = useCallback(
@@ -4645,6 +5157,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       const prevProgress = readingProgressRef.current;
       const prevState = stateRef.current;
       const today = resolveEffectiveStudyDate(prevState.dailyEffort, now);
+      const weekStart = startOfIsoWeekIsoDate(today);
 
       const completedSet = new Set(prevProgress.completedIds);
       completedSet.add(reading.id);
@@ -4660,7 +5173,10 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       const alreadyInTodayCalendar = Boolean(
         prevState.settings.studyCalendar?.[today]?.activities?.some((a) => a.id === readEntryId)
       );
-      const canAwardDailyPip = !alreadyInTodayCalendar && weeklyBefore.reads < WEEKLY_READ_GOAL;
+      const canAwardDailyPip =
+        !alreadyInTodayCalendar &&
+        !hasWeeklyActivityAwarded(weekStart, readEntryId) &&
+        weeklyBefore.reads < WEEKLY_READ_GOAL;
       const nextProgress: ReadingProgressState = {
         ...prevProgress,
         completedIds: Array.from(completedSet),
@@ -4714,6 +5230,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         return;
       }
 
+      recordWeeklyActivityAwarded(weekStart, readEntryId);
       const effortRes = applyStudyEffort(
         prevState.dailyEffort,
         prevState.gardenActive,
@@ -4762,24 +5279,29 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         },
       ]);
     },
-    [clearRepUndo, getActiveEffortMultiplier, persistCloudMutations]
+    [
+      clearRepUndo,
+      getActiveEffortMultiplier,
+      hasWeeklyActivityAwarded,
+      persistCloudMutations,
+      recordWeeklyActivityAwarded,
+    ]
   );
 
   const mergeSyncedDocItems = (items: StudyItem[], syncedAt: string) => {
     localMutationEpochRef.current += 1;
-    setState((prev) => {
-      const existingIds = new Set(
-        [...SEED_STUDY_ITEMS, ...remoteItems, ...prev.extraItems].map((i) => i.id)
-      );
-      const fresh = items.filter((i) => !existingIds.has(i.id));
-      const nextState: NookStoreState = {
-        ...prev,
-        extraItems: [...prev.extraItems, ...fresh],
-        settings: { ...prev.settings, lastDocsSyncedAt: syncedAt },
-      };
-      stateRef.current = nextState;
-      return nextState;
-    });
+    const prev = stateRef.current;
+    const existingIds = new Set(
+      [...SEED_STUDY_ITEMS, ...remoteItems, ...prev.extraItems].map((i) => i.id)
+    );
+    const fresh = items.filter((i) => !existingIds.has(i.id));
+    const nextState: NookStoreState = {
+      ...prev,
+      extraItems: [...prev.extraItems, ...fresh],
+      settings: { ...prev.settings, lastDocsSyncedAt: syncedAt },
+    };
+    stateRef.current = nextState;
+    setState(nextState);
   };
 
   const addCustomVocabItem = useCallback(
@@ -4819,14 +5341,13 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         },
       };
 
-      setState((prev) => {
-        const nextState: NookStoreState = {
-          ...prev,
-          extraItems: [created, ...prev.extraItems],
-        };
-        stateRef.current = nextState;
-        return nextState;
-      });
+      const prev = stateRef.current;
+      const nextState: NookStoreState = {
+        ...prev,
+        extraItems: [created, ...prev.extraItems],
+      };
+      stateRef.current = nextState;
+      setState(nextState);
 
       persistCloudMutations([
         {
@@ -5088,7 +5609,11 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         weakSpots,
         recordRep,
         lastRepUndo: repUndoSnapshot
-          ? { itemId: repUndoSnapshot.itemId, isRight: repUndoSnapshot.isRight }
+          ? {
+              itemId: repUndoSnapshot.itemId,
+              isRight: repUndoSnapshot.isRight,
+              ...(repUndoSnapshot.wasSavedForLater ? { wasSavedForLater: true } : {}),
+            }
           : null,
         undoLastRep,
         savedForLaterIds,

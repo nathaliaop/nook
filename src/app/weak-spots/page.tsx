@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { LessonPracticeDeck } from "@/components/lessons/LessonPracticeDeck";
 import { RubyText } from "@/components/study/RubyText";
 import { useNook } from "@/context/NookProvider";
 import { useMessages } from "@/i18n/useMessages";
+import { isAiOnlyExerciseType } from "@/lib/fsrs";
 import { getMasteredJapaneseWords, getStudiedBkbKanjiSet } from "@/lib/furigana";
 import { groupWeakSpots } from "@/lib/weak-spots-grouping";
 import type { StudyItem } from "@/types/nook";
@@ -26,6 +27,7 @@ export default function WeakSpotsPage() {
     units,
     allItems,
     weakSpots,
+    canSpeak,
     canListen,
     aiAllowed,
   } = useNook();
@@ -94,12 +96,19 @@ export default function WeakSpotsPage() {
     { key: "recurring", label: isPt ? "Recorrentes" : "Recurring" },
   ];
 
+  const isItemDrillable = useCallback(
+    (item: StudyItem) => {
+      if (!canListen && item.exerciseType === "listen") return false;
+      if (!canSpeak && item.exerciseType === "speak") return false;
+      if (!aiAllowed && isAiOnlyExerciseType(item.exerciseType)) return false;
+      return true;
+    },
+    [aiAllowed, canListen, canSpeak]
+  );
+
   const drillableWeakSpots = useMemo(
-    () =>
-      canListen
-        ? filteredWeakSpots
-        : filteredWeakSpots.filter((w) => w.item.exerciseType !== "listen"),
-    [canListen, filteredWeakSpots]
+    () => filteredWeakSpots.filter((w) => isItemDrillable(w.item)),
+    [filteredWeakSpots, isItemDrillable]
   );
 
   const handleStartDrill = () => {
@@ -119,9 +128,7 @@ export default function WeakSpotsPage() {
   }
 
   if (drillItems) {
-    const visibleDrillItems = canListen
-      ? drillItems
-      : drillItems.filter((item) => item.exerciseType !== "listen");
+    const visibleDrillItems = drillItems.filter(isItemDrillable);
     return (
       <div className="space-y-4">
         <LessonPracticeDeck
