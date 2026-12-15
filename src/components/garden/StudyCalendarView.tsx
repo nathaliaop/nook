@@ -30,6 +30,7 @@ import {
   CalendarStatsCards,
   CalendarTooltipCard,
   getCalendarTilePalette,
+  getStudyTimeBreakdownEntries,
   useIsLightTheme,
 } from "./StudyCalendarIcons";
 
@@ -571,55 +572,7 @@ export function StudyCalendarView() {
 
       {/* Calm Day Journal Card below the Month grid */}
       {viewMode === "month" && (() => {
-        const lessonsSeconds = selectedDay
-          ? (selectedDay.timeSeconds.lesson_recap ?? 0) +
-            (selectedDay.timeSeconds.lesson_practice ?? 0) +
-            (selectedDay.timeSeconds.weak_spots ?? 0)
-          : 0;
-        const timeEntries: Array<{ key: string; label: string; seconds: number }> = selectedDay
-          ? [
-              {
-                key: "study",
-                label: isPt ? "Estudo" : "Study",
-                seconds: selectedDay.timeSeconds.study ?? 0,
-              },
-              {
-                key: "extra_study",
-                label: isPt ? "Estudo extra" : "Extra study",
-                seconds: selectedDay.timeSeconds.extra_study ?? 0,
-              },
-              {
-                key: "lessons",
-                label: isPt ? "Lições" : "Lessons",
-                seconds: lessonsSeconds,
-              },
-              {
-                key: "read",
-                label: isPt ? "Leitura" : "Read",
-                seconds: selectedDay.timeSeconds.read ?? 0,
-              },
-              {
-                key: "watch",
-                label: isPt ? "Assistir" : "Watch",
-                seconds: selectedDay.timeSeconds.watch ?? 0,
-              },
-              {
-                key: "chat",
-                label: isPt ? "Conversa" : "Chat",
-                seconds: selectedDay.timeSeconds.chat ?? 0,
-              },
-              {
-                key: "essay",
-                label: isPt ? "Redação" : "Essays",
-                seconds: selectedDay.timeSeconds.essay ?? 0,
-              },
-              {
-                key: "ask",
-                label: isPt ? "Perguntar ao nook" : "Ask nook",
-                seconds: selectedDay.timeSeconds.ask ?? 0,
-              },
-            ].filter((e) => e.seconds >= 1)
-          : [];
+        const timeEntries = getStudyTimeBreakdownEntries(selectedDay, locale);
         const hasStudyTime = Boolean(selectedDay && selectedDay.totalStudySeconds >= 1);
 
         return (

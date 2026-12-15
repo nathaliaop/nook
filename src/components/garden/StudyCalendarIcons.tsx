@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { useNook } from "@/context/NookProvider";
 import {
   formatReadableDateKey,
@@ -447,6 +448,61 @@ export function CalendarTooltipCard({
   );
 }
 
+export function getStudyTimeBreakdownEntries(
+  day: ResolvedCalendarDay | undefined,
+  locale: UiLocale
+): Array<{ key: string; label: string; seconds: number }> {
+  if (!day) return [];
+  const isPt = locale === "pt";
+  const lessonsSeconds =
+    (day.timeSeconds.lesson_recap ?? 0) +
+    (day.timeSeconds.lesson_practice ?? 0) +
+    (day.timeSeconds.weak_spots ?? 0);
+
+  return [
+    {
+      key: "study",
+      label: isPt ? "Estudo" : "Study",
+      seconds: day.timeSeconds.study ?? 0,
+    },
+    {
+      key: "extra_study",
+      label: isPt ? "Estudo extra" : "Extra study",
+      seconds: day.timeSeconds.extra_study ?? 0,
+    },
+    {
+      key: "lessons",
+      label: isPt ? "Lições" : "Lessons",
+      seconds: lessonsSeconds,
+    },
+    {
+      key: "read",
+      label: isPt ? "Leitura" : "Read",
+      seconds: day.timeSeconds.read ?? 0,
+    },
+    {
+      key: "watch",
+      label: isPt ? "Assistir" : "Watch",
+      seconds: day.timeSeconds.watch ?? 0,
+    },
+    {
+      key: "chat",
+      label: isPt ? "Conversa" : "Chat",
+      seconds: day.timeSeconds.chat ?? 0,
+    },
+    {
+      key: "essay",
+      label: isPt ? "Redação" : "Essays",
+      seconds: day.timeSeconds.essay ?? 0,
+    },
+    {
+      key: "ask",
+      label: isPt ? "Perguntar ao nook" : "Ask nook",
+      seconds: day.timeSeconds.ask ?? 0,
+    },
+  ].filter((e) => e.seconds >= 1);
+}
+
 /**
  * Inline tap-to-peek day summary shown below the Garden 7-day Almanac strip on touch devices.
  */
@@ -462,7 +518,12 @@ export function CalendarDayPeekCard({
   onClose: () => void;
 }) {
   const isPt = locale === "pt";
+  const [expandedDateKey, setExpandedDateKey] = useState<string | null>(null);
+  const timeBreakdownOpen = expandedDateKey === dateKey;
   const hasStudyTime = Boolean(day && day.totalStudySeconds >= 1);
+  const timeEntries = hasStudyTime
+    ? getStudyTimeBreakdownEntries(day, locale)
+    : [];
 
   return (
     <div className="mt-2.5 rounded-xl border border-[var(--nook-border-strong)] bg-[var(--nook-bg)] p-3 text-xs">
@@ -472,11 +533,29 @@ export function CalendarDayPeekCard({
             {formatReadableDateKey(dateKey, locale, true)}
           </div>
           {hasStudyTime && day && (
-            <div className="text-[11px] font-medium tabular-nums text-[var(--nook-accent)]">
-              {isPt
-                ? `${formatStudyDuration(day.totalStudySeconds)} estudados`
-                : `${formatStudyDuration(day.totalStudySeconds)} studied`}
-            </div>
+            timeEntries.length > 0 ? (
+              <button
+                type="button"
+                onClick={() =>
+                  setExpandedDateKey((prev) => (prev === dateKey ? null : dateKey))
+                }
+                aria-expanded={timeBreakdownOpen}
+                className="inline-flex items-center gap-1 text-[11px] font-medium tabular-nums text-[var(--nook-accent)] transition-opacity hover:opacity-80"
+              >
+                <span>
+                  {isPt
+                    ? `${formatStudyDuration(day.totalStudySeconds)} estudados`
+                    : `${formatStudyDuration(day.totalStudySeconds)} studied`}
+                </span>
+                <span aria-hidden="true">{timeBreakdownOpen ? "▴" : "▾"}</span>
+              </button>
+            ) : (
+              <div className="text-[11px] font-medium tabular-nums text-[var(--nook-accent)]">
+                {isPt
+                  ? `${formatStudyDuration(day.totalStudySeconds)} estudados`
+                  : `${formatStudyDuration(day.totalStudySeconds)} studied`}
+              </div>
+            )
           )}
         </div>
         <button
@@ -488,6 +567,19 @@ export function CalendarDayPeekCard({
           ×
         </button>
       </div>
+
+      {hasStudyTime && timeBreakdownOpen && timeEntries.length > 0 && (
+        <div className="mb-2 flex flex-wrap gap-x-3.5 gap-y-1 rounded-lg border border-[var(--nook-border)] bg-[var(--nook-surface)] px-2.5 py-1.5 text-[11px] tabular-nums text-[var(--nook-ink-muted)]">
+          {timeEntries.map((entry) => (
+            <span key={entry.key}>
+              {entry.label}{" "}
+              <strong className="font-medium text-[var(--nook-ink)]">
+                {formatStudyDuration(entry.seconds)}
+              </strong>
+            </span>
+          ))}
+        </div>
+      )}
 
       <CalendarDayPreviewBody day={day} locale={locale} />
     </div>
