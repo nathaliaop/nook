@@ -1580,7 +1580,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         canListen,
         aiEnabled: aiAllowed,
         focusUnitId,
-        priorityLessonId: state.settings.priorityLessonId,
         defiUnlockedLessons: state.settings.defiUnlockedLessons,
         defiSprintLessons: state.settings.defiSprintLessons,
         defiVocabPrepLessons: state.settings.defiVocabPrepLessons,

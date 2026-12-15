@@ -15,7 +15,6 @@ import {
   isAiOnlyExerciseType,
   isStudyStreamExcludedType,
   LESSON_ROOTED_THRESHOLD,
-  makeDefiPriorityLessonId,
   SPRINT_MASTERY_THRESHOLD,
 } from "@/lib/fsrs";
 import type { StudyItem, Track, UiLocale, UnitStatus } from "@/types/nook";
@@ -142,65 +141,6 @@ function LessonStatusCheckbox({
   );
 }
 
-function LessonPriorityStar({
-  isStarred,
-  label,
-  locale,
-  onToggle,
-}: {
-  isStarred: boolean;
-  label: string;
-  locale: UiLocale;
-  onToggle: () => void;
-}) {
-  const isPt = locale === "pt";
-  const title = isStarred
-    ? isPt
-      ? "Remover prioridade nas revisões"
-      : "Clear review priority"
-    : isPt
-      ? "Priorizar esta lição nas revisões (1 por vez)"
-      : "Prioritize this lesson in reviews (1 at a time)";
-  const ariaLabel = isStarred
-    ? isPt
-      ? `${label}: prioritária nas revisões. Remover prioridade`
-      : `${label}: prioritized in reviews. Clear priority`
-    : isPt
-      ? `Priorizar ${label} nas revisões`
-      : `Prioritize ${label} in reviews`;
-
-  return (
-    <button
-      type="button"
-      aria-pressed={isStarred}
-      aria-label={ariaLabel}
-      title={title}
-      onClick={(e) => {
-        e.stopPropagation();
-        onToggle();
-      }}
-      className={`-mr-1 flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-lg transition-colors ${
-        isStarred
-          ? "text-[var(--nook-accent)] hover:bg-[var(--nook-accent-soft)]"
-          : "text-[var(--nook-ink-muted)]/60 hover:bg-[var(--nook-surface-2)]/70 hover:text-[var(--nook-accent)]"
-      }`}
-    >
-      <svg
-        className="h-4 w-4"
-        viewBox="0 0 24 24"
-        fill={isStarred ? "currentColor" : "none"}
-        stroke="currentColor"
-        strokeWidth="1.9"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden="true"
-      >
-        <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
-      </svg>
-    </button>
-  );
-}
-
 export default function LessonsPage() {
   const {
     state,
@@ -217,12 +157,8 @@ export default function LessonsPage() {
     setUnitMode,
     toggleDefiLessonStudied,
     setDefiLessonMode,
-    setPriorityLesson,
   } = useNook();
   const { t, locale } = useMessages();
-  const handleTogglePriority = (lessonKey: string) => {
-    setPriorityLesson(state.settings.priorityLessonId === lessonKey ? null : lessonKey);
-  };
 
   const itemsByUnit = useMemo(() => {
     const map = new Map<string, StudyItem[]>();
@@ -271,7 +207,6 @@ export default function LessonsPage() {
   };
 
   const totalWeakSpotCount = weakSpots.length;
-  const priorityLessonId = state.settings.priorityLessonId;
   const isReady = hydrated && (hasLocalCache || cloudSyncReady);
   const restoredScrollRef = useRef(false);
 
@@ -423,8 +358,6 @@ export default function LessonsPage() {
                     const pct = subTotal > 0 ? Math.round((subDisplayCount / subTotal) * 100) : 0;
 
                     const lessonHref = buildDefiLessonHref(unit.id, sub.index);
-                    const defiPriorityKey = makeDefiPriorityLessonId(unit.id, sub.index);
-                    const isStarred = priorityLessonId === defiPriorityKey;
 
                     return (
                       <div
@@ -484,14 +417,6 @@ export default function LessonsPage() {
                             </div>
                           )}
                         </Link>
-                        {(isSprint || isVocabPrep) && (
-                          <LessonPriorityStar
-                            isStarred={isStarred}
-                            label={lessonCode}
-                            locale={locale}
-                            onToggle={() => handleTogglePriority(defiPriorityKey)}
-                          />
-                        )}
                       </div>
                     );
                   })}
@@ -523,7 +448,6 @@ export default function LessonsPage() {
                   const isStudied = status !== "locked";
                   const isVocabPrep = status === "vocab_prep";
                   const isSprint = status === "sprint";
-                  const isStarred = priorityLessonId === unit.id;
                   const stats = getUnitMasteryStats(
                     unit.id,
                     itemsByUnit.get(unit.id) ?? [],
@@ -593,14 +517,6 @@ export default function LessonsPage() {
                           </div>
                         )}
                       </Link>
-                      {(isSprint || isVocabPrep) && (
-                        <LessonPriorityStar
-                          isStarred={isStarred}
-                          label={unit.code}
-                          locale={locale}
-                          onToggle={() => handleTogglePriority(unit.id)}
-                        />
-                      )}
                     </div>
                   );
                 })}
