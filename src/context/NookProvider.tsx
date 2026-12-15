@@ -35,6 +35,7 @@ import {
   isStudyStreamExcludedType,
   makeDefiPriorityLessonId,
   previousIsoDate,
+  resolveActiveStudyQueue,
   resolveEffectiveStudyDate,
   shiftReviewsForTripResume,
   todayIsoDate,
@@ -101,13 +102,16 @@ import {
 import {
   addSavedForLaterForDate,
   applySkippedStudyCardsDelta,
+  areStudyStreamLocksEqual,
   clearLegacySavedForLaterIds,
   getActiveSavedForLaterIds,
   getActiveSkippedStudyCards,
+  getStudyStreamLockTimestamp,
   readLegacySavedForLaterIds,
   readLocalPinnedStudyCards,
   removeSavedForLaterForDate,
   sanitizePinnedStudyCards,
+  sanitizeStudyStreamLock,
   writeLocalPinnedStudyCards,
   type SkippedStudyCardsDelta,
 } from "@/lib/saved-for-later";
@@ -181,6 +185,7 @@ import type {
   ReviewState,
   SkippedStudyCardEntry,
   StudyLanguageMode,
+  StudyStreamLockState,
   UnitStatus,
   StudyItem,
   StudyTimeCategory,
@@ -382,6 +387,7 @@ interface NookContextValue {
   removeFromSavedForLater: (itemId: string) => void;
   skippedStudyCards: Record<string, SkippedStudyCardEntry>;
   mutateSkippedStudyCards: (delta: SkippedStudyCardsDelta) => void;
+  setStudyStreamLock: (lock: StudyStreamLockState | undefined) => void;
   setPinnedStudyCard: (slotKey: string, itemId: string) => void;
   editItem: (itemId: string, front: string, meaning: string) => void;
   deleteItem: (itemId: string) => void;
@@ -1600,8 +1606,20 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     };
   }, [hydrated, isAdmin, koreaderEnabled]);
 
+  const todayKey = resolveEffectiveStudyDate(state.dailyEffort, clientNow);
+
+  const savedForLaterIds = useMemo(
+    () => getActiveSavedForLaterIds(state.settings.savedForLater, todayKey),
+    [state.settings.savedForLater, todayKey]
+  );
+
+  const skippedStudyCards = useMemo(
+    () => getActiveSkippedStudyCards(state.settings.skippedStudyCards, clientNow.getTime(), todayKey),
+    [state.settings.skippedStudyCards, clientNow, todayKey]
+  );
+
   const { studyQueue, waitingLearnAheadQueue, otherLanguageQueue } = useMemo(() => {
-    const effectiveToday = resolveEffectiveStudyDate(state.dailyEffort, clientNow);
+    const effectiveToday = todayKey;
     const usedRegularNew =
       dailyNewCards.date === effectiveToday ? dailyNewCards.regular : 0;
     const usedKoreaderNew =
@@ -1611,6 +1629,20 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       0,
       DAILY_KOREADER_NEW_CARDS_CAP - usedKoreaderNew
     );
+
+    const hiddenIds = new Set<string>(savedForLaterIds);
+    for (const id of Object.keys(skippedStudyCards)) {
+      hiddenIds.add(id);
+    }
+
+    const activeStreamLock =
+      state.settings.studyStreamLock?.date === effectiveToday
+        ? state.settings.studyStreamLock
+        : undefined;
+    const getLockedAtMs = activeStreamLock
+      ? (coreLanguage: Language | null) =>
+          getStudyStreamLockTimestamp(activeStreamLock, effectiveToday, coreLanguage)
+      : undefined;
 
     const textbookItems = allItems.filter((item) => !isReaderVocabStudyItem(item));
 
@@ -1633,10 +1665,15 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         maxNewCards: focusUnitId ? undefined : remainingRegularNew,
         effectiveStudyDate: effectiveToday,
         now: clientNow,
+        getLockedAtMs: focusUnitId ? undefined : getLockedAtMs,
       });
 
       if (focusUnitId) {
-        return textbookResult;
+        return resolveActiveStudyQueue(
+          textbookResult.queue,
+          textbookResult.waitingLearnAhead,
+          hiddenIds
+        );
       }
 
       const koreaderBuckets = isAdmin
@@ -1649,6 +1686,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
             effectiveStudyDate: effectiveToday,
             uiLocale,
             maxNewCards: remainingKoreaderNew,
+            getLockedAtMs,
           })
         : { due: [], newItems: [], learnAhead: [] };
 
@@ -1659,6 +1697,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         now: clientNow,
         effectiveStudyDate: effectiveToday,
         maxNewCards: remainingKoreaderNew,
+        getLockedAtMs,
       });
 
       const readingDue = [...koreaderBuckets.due, ...readerBuckets.due];
@@ -1676,17 +1715,27 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       const readingLearnAhead = [...koreaderBuckets.learnAhead, ...readerBuckets.learnAhead];
 
       if (readingDue.length === 0 && readingNew.length === 0 && readingLearnAhead.length === 0) {
-        return textbookResult;
+        return resolveActiveStudyQueue(
+          textbookResult.queue,
+          textbookResult.waitingLearnAhead,
+          hiddenIds
+        );
       }
 
       const combined = sprinkleKoreaderItems(textbookResult.queue, [...readingDue, ...readingNew]);
-      if (combined.length === 0) {
-        return { queue: readingLearnAhead, waitingLearnAhead: [] };
-      }
-      return {
-        queue: combined,
-        waitingLearnAhead: [...textbookResult.waitingLearnAhead, ...readingLearnAhead],
-      };
+      const combinedLearnAhead =
+        textbookResult.waitingLearnAhead.length > 0 && readingLearnAhead.length > 0
+          ? [...textbookResult.waitingLearnAhead, ...readingLearnAhead].sort((a, b) => {
+              const dueA = state.reviewStates[a.id]?.fsrsCard?.due;
+              const dueB = state.reviewStates[b.id]?.fsrsCard?.due;
+              const msA = dueA ? new Date(dueA).getTime() : Number.POSITIVE_INFINITY;
+              const msB = dueB ? new Date(dueB).getTime() : Number.POSITIVE_INFINITY;
+              return msA - msB;
+            })
+          : textbookResult.waitingLearnAhead.length > 0
+            ? textbookResult.waitingLearnAhead
+            : readingLearnAhead;
+      return resolveActiveStudyQueue(combined, combinedLearnAhead, hiddenIds);
     };
 
     const primary = buildForFilter(langFilter);
@@ -1703,7 +1752,10 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   }, [
     units,
     state.unitStates,
-    state.dailyEffort,
+    todayKey,
+    savedForLaterIds,
+    skippedStudyCards,
+    state.settings.studyStreamLock,
     allItems,
     state.reviewStates,
     activeStudyLanguages,
@@ -2442,8 +2494,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     [activeStudyLanguages, units, state.unitStates, langFilter]
   );
 
-  const todayKey = resolveEffectiveStudyDate(state.dailyEffort, clientNow);
-
   const dismissDayCompleteAndPlant = (
     choice?: BotanicalSpeciesId,
     secondaryChoice?: BotanicalSpeciesId
@@ -2738,16 +2788,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     [persistCloudMutations]
   );
 
-  const savedForLaterIds = useMemo(
-    () => getActiveSavedForLaterIds(state.settings.savedForLater, todayKey),
-    [state.settings.savedForLater, todayKey]
-  );
-
-  const skippedStudyCards = useMemo(
-    () => getActiveSkippedStudyCards(state.settings.skippedStudyCards, clientNow.getTime(), todayKey),
-    [state.settings.skippedStudyCards, clientNow, todayKey]
-  );
-
   const saveForLater = useCallback(
     (itemId: string) => {
       const prev = stateRef.current;
@@ -2849,6 +2889,35 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           columns: ["saved_for_later"],
           savedForLaterField: "skippedStudyCards",
           skippedStudyCardsDelta: delta,
+        },
+      ]);
+    },
+    [persistCloudMutations]
+  );
+
+  const setStudyStreamLock = useCallback(
+    (lock: StudyStreamLockState | undefined) => {
+      const prev = stateRef.current;
+      const cleanNext = sanitizeStudyStreamLock(lock);
+      const cleanPrev = sanitizeStudyStreamLock(prev.settings.studyStreamLock);
+      if (areStudyStreamLocksEqual(cleanPrev, cleanNext)) return;
+      const nextSettings: UserSettings = { ...prev.settings };
+      if (cleanNext) {
+        nextSettings.studyStreamLock = cleanNext;
+      } else {
+        delete nextSettings.studyStreamLock;
+      }
+      const nextState: NookStoreState = { ...prev, settings: nextSettings };
+      stateRef.current = nextState;
+      setState(nextState);
+      persistCloudMutations([
+        {
+          id: createUuid(),
+          createdAt: new Date().toISOString(),
+          kind: "upsert_settings",
+          settings: nextSettings,
+          columns: ["saved_for_later"],
+          savedForLaterField: "studyStreamLock",
         },
       ]);
     },
@@ -5026,6 +5095,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         removeFromSavedForLater,
         skippedStudyCards,
         mutateSkippedStudyCards,
+        setStudyStreamLock,
         setPinnedStudyCard,
         editItem,
         deleteItem,

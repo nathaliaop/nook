@@ -51,7 +51,12 @@ import {
   koreaderCardMatchesCoreLanguage,
   mapKoreaderCardToStudyItem,
 } from "@/lib/koreader-study";
-import { filterUnlockedSavedItems } from "@/lib/saved-for-later";
+import {
+  applyStudyStreamLock,
+  areStudyStreamLocksEqual,
+  filterUnlockedSavedItems,
+  studyItemMatchesLangFilter,
+} from "@/lib/saved-for-later";
 import { useNook } from "@/context/NookProvider";
 import { useAsk } from "@/context/AskProvider";
 import { useMessages } from "@/i18n/useMessages";
@@ -91,12 +96,14 @@ import type {
   BotanicalSpeciesId,
   ClozePayload,
   KanjiPayload,
+  LanguageFilter,
   ListenPayload,
   NuancePayload,
   ProducePayload,
   ReadingPayload,
   SpeakPayload,
   StudyItem,
+  StudyStreamLockState,
   TransformPayload,
   VocabPayload,
 } from "@/types/nook";
@@ -284,6 +291,7 @@ export function StudyStream() {
     removeFromSavedForLater,
     skippedStudyCards,
     mutateSkippedStudyCards,
+    setStudyStreamLock,
     setPinnedStudyCard,
     koreaderCards,
     editItem,
@@ -325,6 +333,7 @@ export function StudyStream() {
     wasSavedMode: boolean;
     triggeredDayComplete?: boolean;
     lockedSkippedIds?: string[];
+    prevStreamLockUndo?: { prev: StudyStreamLockState | undefined };
   } | null>(null);
   const [lastDeletedUndo, setLastDeletedUndo] = useState<{
     itemId: string;
@@ -332,12 +341,17 @@ export function StudyStream() {
     wasInSavedForLater: boolean;
     triggeredDayComplete?: boolean;
     lockedSkippedIds?: string[];
+    prevStreamLockUndo?: { prev: StudyStreamLockState | undefined };
   } | null>(null);
   const [lastSavedActionUndo, setLastSavedActionUndo] = useState<{
     itemId: string;
     lockedSkippedIds?: string[];
+    prevStreamLockUndo?: { prev: StudyStreamLockState | undefined };
   } | null>(null);
   const [lastRepLockedSkippedIds, setLastRepLockedSkippedIds] = useState<string[] | null>(null);
+  const [lastRepStreamLockUndo, setLastRepStreamLockUndo] = useState<{
+    prev: StudyStreamLockState | undefined;
+  } | null>(null);
 
   const unlockSkippedForDay = useCallback(
     (ids?: string[] | null) => {
@@ -422,6 +436,37 @@ export function StudyStream() {
     );
     return [...allItems, ...mappedKoreader];
   }, [allItems, koreaderCards, locale]);
+  const savedLookupItemById = useMemo(
+    () => new Map(savedLookupItems.map((item) => [item.id, item])),
+    [savedLookupItems]
+  );
+  const collectLockedSkippedUpsert = useCallback(
+    (scope: LanguageFilter): { lockedIds: string[]; upsert: Record<string, SkippedEntry> } => {
+      const lockedIds: string[] = [];
+      const upsert: Record<string, SkippedEntry> = {};
+      for (const [id, entry] of Object.entries(skippedUntilMap)) {
+        if (entry.studyDate !== todayKey || entry.lockedForDay || entry.until <= nowMs) continue;
+        if (scope !== "ALL") {
+          const item = savedLookupItemById.get(id);
+          if (!item || !studyItemMatchesLangFilter(item, scope)) continue;
+        }
+        lockedIds.push(id);
+        upsert[id] = { ...entry, lockedForDay: true };
+      }
+      return { lockedIds, upsert };
+    },
+    [nowMs, savedLookupItemById, skippedUntilMap, todayKey]
+  );
+  const lockStreamOnFinish = useCallback(
+    (scope: LanguageFilter): { prev: StudyStreamLockState | undefined } | undefined => {
+      const prevLock = state.settings.studyStreamLock;
+      const nextLock = applyStudyStreamLock(prevLock, todayKey, scope, nowMs);
+      if (areStudyStreamLocksEqual(prevLock, nextLock)) return undefined;
+      setStudyStreamLock(nextLock);
+      return { prev: prevLock };
+    },
+    [nowMs, setStudyStreamLock, state.settings.studyStreamLock, todayKey]
+  );
   const savedItems = useMemo(
     () =>
       filterUnlockedSavedItems({
@@ -443,7 +488,6 @@ export function StudyStream() {
       langFilter,
     ]
   );
-  const savedIdSet = useMemo(() => new Set(savedForLaterIds), [savedForLaterIds]);
   const skippedIdSet = useMemo(() => new Set(skippedIds), [skippedIds]);
   const visibleSavedItems = useMemo(
     () =>
@@ -456,12 +500,11 @@ export function StudyStream() {
       }),
     [savedItems, skippedIdSet, canSpeak, canListen, aiAllowed]
   );
+  const otherLangHasRegularPending =
+    langFilter !== "ALL" && studiedLanguages.length > 1 && otherLanguageQueue.length > 0;
   const otherLangHasPending = useMemo(() => {
     if (langFilter === "ALL" || studiedLanguages.length <= 1) return false;
-    const hasOtherRegular = otherLanguageQueue.some(
-      (item) => !savedIdSet.has(item.id) && !skippedIdSet.has(item.id)
-    );
-    if (hasOtherRegular) return true;
+    if (otherLangHasRegularPending) return true;
     const otherLang = langFilter === "JP" ? "FR" : "JP";
     const otherSaved = filterUnlockedSavedItems({
       savedIds: savedForLaterIds,
@@ -484,9 +527,8 @@ export function StudyStream() {
     canListen,
     canSpeak,
     langFilter,
-    otherLanguageQueue,
+    otherLangHasRegularPending,
     savedForLaterIds,
-    savedIdSet,
     savedLookupItems,
     skippedIdSet,
     state.settings.defiSprintLessons,
@@ -495,8 +537,8 @@ export function StudyStream() {
     state.unitStates,
     studiedLanguages.length,
   ]);
-  const allLanguagesClear =
-    langFilter === "ALL" || studiedLanguages.length <= 1 || !otherLangHasPending;
+  const allLanguagesRegularClear = !otherLangHasRegularPending;
+  const allLanguagesClear = !otherLangHasPending;
   const effectiveSavedMode = savedMode && visibleSavedItems.length > 0;
   const streamStructureKey = useMemo(
     () =>
@@ -540,13 +582,10 @@ export function StudyStream() {
   }, [streamStructureKey, studyQueue]);
 
   const regularQueue = useMemo(() => {
-    const filtered = studyQueue.filter(
-      (item) => !savedIdSet.has(item.id) && !skippedIdSet.has(item.id)
-    );
     return sessionQueueOrder.key !== streamStructureKey || sessionQueueOrder.ids.length === 0
-      ? filtered
-      : stabilizeStudyQueueOrder(filtered, sessionQueueOrder.ids);
-  }, [studyQueue, savedIdSet, skippedIdSet, sessionQueueOrder, streamStructureKey]);
+      ? studyQueue
+      : stabilizeStudyQueueOrder(studyQueue, sessionQueueOrder.ids);
+  }, [studyQueue, sessionQueueOrder, streamStructureKey]);
   const activeQueue = effectiveSavedMode ? visibleSavedItems : regularQueue;
   const queuePhaseCounts = useMemo(() => {
     let due = 0;
@@ -562,17 +601,13 @@ export function StudyStream() {
     }
     if (regularQueue.length > 0) {
       for (const item of waitingLearnAheadQueue) {
-        if (
-          !regularIds.has(item.id) &&
-          !savedIdSet.has(item.id) &&
-          !skippedIdSet.has(item.id)
-        ) {
+        if (!regularIds.has(item.id)) {
           due += 1;
         }
       }
     }
     return { due, newCards, total: due + newCards };
-  }, [regularQueue, waitingLearnAheadQueue, savedIdSet, skippedIdSet, state.reviewStates]);
+  }, [regularQueue, waitingLearnAheadQueue, state.reviewStates]);
 
   const studiedBkbKanji = useMemo(
     () => getStudiedBkbKanjiSet(state.unitStates, allItems),
@@ -897,31 +932,39 @@ export function StudyStream() {
             : `${unitGraduated} graduated to Maintenance and bloomed a specimen.`
           : null);
 
-      // If this completes the regular or saved stream for today, lock any active skipped
-      // cards for the rest of today so they do not reappear after 1 hour.
+      // If this completes the regular or saved stream for today, lock active skipped cards
+      // in scope and freeze intraday due checks at the completion timestamp so newly due
+      // cards do not reappear later today (even when saved-for-later cards remain).
       const finishingRegularToday =
-        !effectiveSavedMode && !focusUnitId && regularQueue.length <= 1 && allLanguagesClear;
+        !effectiveSavedMode &&
+        !focusUnitId &&
+        regularQueue.length <= 1 &&
+        waitingLearnAheadQueue.length === 0;
       const finishingSavedToday =
         effectiveSavedMode &&
         !focusUnitId &&
         visibleSavedItems.length <= 1 &&
         regularQueue.length === 0 &&
-        allLanguagesClear;
-      if (isRight && (finishingRegularToday || finishingSavedToday)) {
-        const lockedIds: string[] = [];
-        const lockedUpsert: Record<string, SkippedEntry> = {};
-        for (const [id, entry] of Object.entries(skippedUntilMap)) {
-          if (entry.studyDate === todayKey && !entry.lockedForDay && entry.until > nowMs) {
-            lockedIds.push(id);
-            lockedUpsert[id] = { ...entry, lockedForDay: true };
-          }
-        }
+        waitingLearnAheadQueue.length === 0;
+      const lockScope: LanguageFilter | null = finishingRegularToday
+        ? allLanguagesRegularClear
+          ? "ALL"
+          : langFilter
+        : finishingSavedToday
+          ? allLanguagesClear
+            ? "ALL"
+            : langFilter
+          : null;
+      if (isRight && lockScope !== null) {
+        const { lockedIds, upsert: lockedUpsert } = collectLockedSkippedUpsert(lockScope);
         setLastRepLockedSkippedIds(lockedIds.length > 0 ? lockedIds : null);
         if (lockedIds.length > 0) {
           mutateSkippedStudyCards({ upsert: lockedUpsert });
         }
+        setLastRepStreamLockUndo(lockStreamOnFinish(lockScope) ?? null);
       } else {
         setLastRepLockedSkippedIds(null);
+        setLastRepStreamLockUndo(null);
       }
 
       if (!msg) {
@@ -939,20 +982,22 @@ export function StudyStream() {
     [
       advance,
       allLanguagesClear,
+      allLanguagesRegularClear,
       captureSessionQueueOrder,
       clearThread,
+      collectLockedSkippedUpsert,
       currentItem,
       effectiveSavedMode,
       focusUnitId,
+      langFilter,
       locale,
+      lockStreamOnFinish,
       mutateSkippedStudyCards,
-      nowMs,
       pendingAdvance,
       recordRep,
       regularQueue.length,
-      skippedUntilMap,
       visibleSavedItems.length,
-      todayKey,
+      waitingLearnAheadQueue.length,
     ]
   );
 
@@ -966,40 +1011,48 @@ export function StudyStream() {
     setLastSkippedUndo(null);
     setLastDeletedUndo(null);
     setLastRepLockedSkippedIds(null);
-    const lockingForToday =
-      !effectiveSavedMode && !focusUnitId && regularQueue.length <= 1 && allLanguagesClear;
-    const lockedSkippedIds: string[] = [];
-    if (lockingForToday) {
-      const lockedUpsert: Record<string, SkippedEntry> = {};
-      for (const [id, entry] of Object.entries(skippedUntilMap)) {
-        if (entry.studyDate === todayKey && !entry.lockedForDay && entry.until > nowMs) {
-          lockedSkippedIds.push(id);
-          lockedUpsert[id] = { ...entry, lockedForDay: true };
-        }
-      }
+    setLastRepStreamLockUndo(null);
+    const finishingRegularToday =
+      !effectiveSavedMode &&
+      !focusUnitId &&
+      regularQueue.length <= 1 &&
+      waitingLearnAheadQueue.length === 0;
+    const lockScope: LanguageFilter | null = finishingRegularToday
+      ? allLanguagesRegularClear
+        ? "ALL"
+        : langFilter
+      : null;
+    let lockedSkippedIds: string[] = [];
+    let prevStreamLockUndo: { prev: StudyStreamLockState | undefined } | undefined;
+    if (lockScope !== null) {
+      const { lockedIds, upsert: lockedUpsert } = collectLockedSkippedUpsert(lockScope);
+      lockedSkippedIds = lockedIds;
       if (lockedSkippedIds.length > 0) {
         mutateSkippedStudyCards({ upsert: lockedUpsert });
       }
+      prevStreamLockUndo = lockStreamOnFinish(lockScope);
     }
     setLastSavedActionUndo({
       itemId: currentItem.id,
       ...(lockedSkippedIds.length > 0 ? { lockedSkippedIds } : {}),
+      ...(prevStreamLockUndo ? { prevStreamLockUndo } : {}),
     });
     saveForLater(currentItem.id);
     advance(false);
   }, [
     advance,
-    allLanguagesClear,
+    allLanguagesRegularClear,
     clearThread,
+    collectLockedSkippedUpsert,
     currentItem,
     effectiveSavedMode,
     focusUnitId,
+    langFilter,
+    lockStreamOnFinish,
     mutateSkippedStudyCards,
-    nowMs,
     regularQueue.length,
     saveForLater,
-    skippedUntilMap,
-    todayKey,
+    waitingLearnAheadQueue.length,
   ]);
 
   const handleSkipCurrent = useCallback(() => {
@@ -1012,23 +1065,34 @@ export function StudyStream() {
     const skippedId = currentItem.id;
     const expiresAt = Date.now() + SKIP_SNOOZE_MS;
     const finishingRegularToday =
-      !effectiveSavedMode && !focusUnitId && regularQueue.length <= 1 && allLanguagesClear;
+      !effectiveSavedMode &&
+      !focusUnitId &&
+      regularQueue.length <= 1 &&
+      waitingLearnAheadQueue.length === 0;
     const finishingSavedToday =
       effectiveSavedMode &&
       !focusUnitId &&
       visibleSavedItems.length <= 1 &&
       regularQueue.length === 0 &&
-      allLanguagesClear;
-    const lockingForToday = finishingRegularToday || finishingSavedToday;
-    const lockedSkippedIds: string[] = [];
-    const upsert: Record<string, SkippedEntry> = {};
-    if (lockingForToday) {
-      for (const [id, entry] of Object.entries(skippedUntilMap)) {
-        if (entry.studyDate === todayKey && !entry.lockedForDay && entry.until > nowMs) {
-          lockedSkippedIds.push(id);
-          upsert[id] = { ...entry, lockedForDay: true };
-        }
-      }
+      waitingLearnAheadQueue.length === 0;
+    const lockScope: LanguageFilter | null = finishingRegularToday
+      ? allLanguagesRegularClear
+        ? "ALL"
+        : langFilter
+      : finishingSavedToday
+        ? allLanguagesClear
+          ? "ALL"
+          : langFilter
+        : null;
+    const lockingForToday = lockScope !== null;
+    let lockedSkippedIds: string[] = [];
+    let upsert: Record<string, SkippedEntry> = {};
+    let prevStreamLockUndo: { prev: StudyStreamLockState | undefined } | undefined;
+    if (lockScope !== null) {
+      const collected = collectLockedSkippedUpsert(lockScope);
+      lockedSkippedIds = collected.lockedIds;
+      upsert = collected.upsert;
+      prevStreamLockUndo = lockStreamOnFinish(lockScope);
     }
     upsert[skippedId] = {
       until: expiresAt,
@@ -1045,11 +1109,13 @@ export function StudyStream() {
     setLastDeletedUndo(null);
     setLastSavedActionUndo(null);
     setLastRepLockedSkippedIds(null);
+    setLastRepStreamLockUndo(null);
     setLastSkippedUndo({
       itemId: skippedId,
       wasSavedMode: effectiveSavedMode,
       triggeredDayComplete: willTriggerDayComplete,
       ...(lockedSkippedIds.length > 0 ? { lockedSkippedIds } : {}),
+      ...(prevStreamLockUndo ? { prevStreamLockUndo } : {}),
     });
     if (effectiveSavedMode && visibleSavedItems.length <= 1) {
       setSavedMode(false);
@@ -1058,18 +1124,21 @@ export function StudyStream() {
   }, [
     advance,
     allLanguagesClear,
+    allLanguagesRegularClear,
     clearThread,
+    collectLockedSkippedUpsert,
     currentItem,
     effectiveSavedMode,
     focusUnitId,
+    langFilter,
+    lockStreamOnFinish,
     mutateSkippedStudyCards,
-    nowMs,
     regularQueue.length,
-    skippedUntilMap,
     state.dailyEffort.dailyStageAwarded,
     state.dailyEffort.studyDate,
     todayKey,
     visibleSavedItems.length,
+    waitingLearnAheadQueue.length,
   ]);
 
   const isEditableVocabCard = (item: StudyItem | null | undefined): boolean =>
@@ -1123,25 +1192,34 @@ export function StudyStream() {
     const deletedId = currentItem.id;
     const wasInSavedForLater = savedForLaterIds.includes(deletedId);
     const finishingRegularToday =
-      !effectiveSavedMode && !focusUnitId && regularQueue.length <= 1 && allLanguagesClear;
+      !effectiveSavedMode &&
+      !focusUnitId &&
+      regularQueue.length <= 1 &&
+      waitingLearnAheadQueue.length === 0;
     const finishingSavedToday =
       effectiveSavedMode &&
       !focusUnitId &&
       visibleSavedItems.length <= 1 &&
       regularQueue.length === 0 &&
-      allLanguagesClear;
-    const lockedSkippedIds: string[] = [];
-    if (finishingRegularToday || finishingSavedToday) {
-      const lockedUpsert: Record<string, SkippedEntry> = {};
-      for (const [id, entry] of Object.entries(skippedUntilMap)) {
-        if (entry.studyDate === todayKey && !entry.lockedForDay && entry.until > nowMs) {
-          lockedSkippedIds.push(id);
-          lockedUpsert[id] = { ...entry, lockedForDay: true };
-        }
-      }
+      waitingLearnAheadQueue.length === 0;
+    const lockScope: LanguageFilter | null = finishingRegularToday
+      ? allLanguagesRegularClear
+        ? "ALL"
+        : langFilter
+      : finishingSavedToday
+        ? allLanguagesClear
+          ? "ALL"
+          : langFilter
+        : null;
+    let lockedSkippedIds: string[] = [];
+    let prevStreamLockUndo: { prev: StudyStreamLockState | undefined } | undefined;
+    if (lockScope !== null) {
+      const { lockedIds, upsert: lockedUpsert } = collectLockedSkippedUpsert(lockScope);
+      lockedSkippedIds = lockedIds;
       if (lockedSkippedIds.length > 0) {
         mutateSkippedStudyCards({ upsert: lockedUpsert });
       }
+      prevStreamLockUndo = lockStreamOnFinish(lockScope);
     }
     const emptiesAllQueues =
       (finishingRegularToday && visibleSavedItems.length === 0) || finishingSavedToday;
@@ -1156,6 +1234,7 @@ export function StudyStream() {
     setLastSkippedUndo(null);
     setLastSavedActionUndo(null);
     setLastRepLockedSkippedIds(null);
+    setLastRepStreamLockUndo(null);
     deleteItem(deletedId);
     setLastDeletedUndo({
       itemId: deletedId,
@@ -1163,6 +1242,7 @@ export function StudyStream() {
       wasInSavedForLater,
       triggeredDayComplete: willTriggerDayComplete,
       ...(lockedSkippedIds.length > 0 ? { lockedSkippedIds } : {}),
+      ...(prevStreamLockUndo ? { prevStreamLockUndo } : {}),
     });
     if (effectiveSavedMode && visibleSavedItems.length <= 1) {
       setSavedMode(false);
@@ -1171,21 +1251,24 @@ export function StudyStream() {
   }, [
     advance,
     allLanguagesClear,
+    allLanguagesRegularClear,
     clearThread,
+    collectLockedSkippedUpsert,
     currentItem,
     deleteItem,
     effectiveSavedMode,
     focusUnitId,
     isAdmin,
+    langFilter,
+    lockStreamOnFinish,
     mutateSkippedStudyCards,
-    nowMs,
     regularQueue.length,
     savedForLaterIds,
-    skippedUntilMap,
     state.dailyEffort.dailyStageAwarded,
     state.dailyEffort.studyDate,
     todayKey,
     visibleSavedItems.length,
+    waitingLearnAheadQueue.length,
   ]);
 
   const handleUndoDelete = useCallback(() => {
@@ -1197,6 +1280,9 @@ export function StudyStream() {
     setToastMsg(null);
     const restoreId = lastDeletedUndo.itemId;
     unlockSkippedForDay(lastDeletedUndo.lockedSkippedIds);
+    if (lastDeletedUndo.prevStreamLockUndo) {
+      setStudyStreamLock(lastDeletedUndo.prevStreamLockUndo.prev);
+    }
     restoreDeletedItem(restoreId);
     if (lastDeletedUndo.wasInSavedForLater) {
       saveForLater(restoreId);
@@ -1224,6 +1310,7 @@ export function StudyStream() {
     revertDailyQueueComplete,
     saveForLater,
     setPinnedStudyCard,
+    setStudyStreamLock,
     streamCardStorageKey,
     unlockSkippedForDay,
   ]);
@@ -1250,6 +1337,9 @@ export function StudyStream() {
       remove: [restoreId],
       ...(Object.keys(unlockedUpsert).length > 0 ? { upsert: unlockedUpsert } : {}),
     });
+    if (lastSkippedUndo.prevStreamLockUndo) {
+      setStudyStreamLock(lastSkippedUndo.prevStreamLockUndo.prev);
+    }
     const targetSlot = lastSkippedUndo.wasSavedMode
       ? `${langFilter}:${focusUnitId ?? "all"}:saved`
       : streamCardStorageKey;
@@ -1272,6 +1362,7 @@ export function StudyStream() {
     resetLocalCard,
     revertDailyQueueComplete,
     setPinnedStudyCard,
+    setStudyStreamLock,
     skippedUntilMap,
     streamCardStorageKey,
   ]);
@@ -1285,6 +1376,9 @@ export function StudyStream() {
     setToastMsg(null);
     const restoreId = lastSavedActionUndo.itemId;
     unlockSkippedForDay(lastSavedActionUndo.lockedSkippedIds);
+    if (lastSavedActionUndo.prevStreamLockUndo) {
+      setStudyStreamLock(lastSavedActionUndo.prevStreamLockUndo.prev);
+    }
     removeFromSavedForLater(restoreId);
     setSavedMode(false);
     resetLocalCard();
@@ -1297,6 +1391,7 @@ export function StudyStream() {
     removeFromSavedForLater,
     resetLocalCard,
     setPinnedStudyCard,
+    setStudyStreamLock,
     streamCardStorageKey,
     unlockSkippedForDay,
   ]);
@@ -1310,6 +1405,7 @@ export function StudyStream() {
     setLastDeletedUndo(null);
     setLastSavedActionUndo(null);
     setLastRepLockedSkippedIds(null);
+    setLastRepStreamLockUndo(null);
     const unsavedId = currentItem.id;
     setPinnedStudyCard(streamCardStorageKey, unsavedId);
     removeFromSavedForLater(unsavedId);
@@ -1370,6 +1466,10 @@ export function StudyStream() {
       unlockSkippedForDay(lastRepLockedSkippedIds);
       setLastRepLockedSkippedIds(null);
     }
+    if (lastRepStreamLockUndo) {
+      setStudyStreamLock(lastRepStreamLockUndo.prev);
+      setLastRepStreamLockUndo(null);
+    }
     if (lastCounterUndo?.itemId === undoneId) {
       writeCounterClozeProgress(undoneId, lastCounterUndo.prev);
       setLastCounterUndo(null);
@@ -1396,12 +1496,14 @@ export function StudyStream() {
     lastCounterUndo,
     lastDeletedUndo,
     lastRepLockedSkippedIds,
+    lastRepStreamLockUndo,
     lastSavedActionUndo,
     lastSavedUndoId,
     lastSkippedUndo,
     resetLocalCard,
     saveForLater,
     setPinnedStudyCard,
+    setStudyStreamLock,
     streamCardStorageKey,
     undoLastRep,
     unlockSkippedForDay,

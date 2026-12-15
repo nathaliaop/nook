@@ -8,16 +8,21 @@ import {
   addSavedForLaterId,
   applySavedForLaterDelta,
   applySkippedStudyCardsDelta,
+  applyStudyStreamLock,
+  areStudyStreamLocksEqual,
   decodeSavedForLaterFromDb,
   encodeSavedForLaterForDb,
   filterUnlockedSavedItems,
   getActiveSavedForLaterIds,
   getActiveSkippedStudyCards,
+  getStudyStreamLockTimestamp,
   parseSavedForLaterIds,
   removeSavedForLaterForDate,
   removeSavedForLaterId,
   sanitizePinnedStudyCards,
   sanitizeSavedForLaterState,
+  sanitizeStudyStreamLock,
+  studyItemMatchesLangFilter,
 } from "@/lib/saved-for-later";
 
 describe("Saved for later queue helpers", () => {
@@ -296,5 +301,79 @@ describe("Saved for later queue helpers", () => {
     expect(applySkippedStudyCardsDelta(afterSkipDelta, { remove: ["card-x"] })).toEqual({
       "card-y": { until: 6000, studyDate: "2026-12-15", lockedForDay: true },
     });
+  });
+
+  it("sanitizes, scopes, merges, encodes, and expires studyStreamLock cleanly", () => {
+    expect(sanitizeStudyStreamLock(null)).toBeUndefined();
+    expect(sanitizeStudyStreamLock({ date: "2026-12-15" })).toBeUndefined();
+    expect(sanitizeStudyStreamLock({ date: "bad", ALL: 1000 })).toBeUndefined();
+    expect(sanitizeStudyStreamLock({ date: "2026-12-15", JP: 1500.9, FR: -5 })).toEqual({
+      date: "2026-12-15",
+      JP: 1500,
+    });
+
+    const jpLocked = applyStudyStreamLock(undefined, "2026-12-15", "JP", 2000);
+    expect(jpLocked).toEqual({ date: "2026-12-15", JP: 2000 });
+    // Later lock on the same scope is a no-op
+    expect(applyStudyStreamLock(jpLocked, "2026-12-15", "JP", 5000)).toBe(jpLocked);
+    expect(getStudyStreamLockTimestamp(jpLocked, "2026-12-15", "JP")).toBe(2000);
+    expect(getStudyStreamLockTimestamp(jpLocked, "2026-12-15", "FR")).toBeNull();
+    expect(getStudyStreamLockTimestamp(jpLocked, "2026-12-15", null)).toBeNull();
+
+    // Locking ALL later preserves the earlier JP cutoff
+    const allLockedLater = applyStudyStreamLock(jpLocked, "2026-12-15", "ALL", 4000);
+    expect(allLockedLater).toEqual({ date: "2026-12-15", JP: 2000, ALL: 4000 });
+    expect(getStudyStreamLockTimestamp(allLockedLater, "2026-12-15", "JP")).toBe(2000);
+    expect(getStudyStreamLockTimestamp(allLockedLater, "2026-12-15", "FR")).toBe(4000);
+    expect(getStudyStreamLockTimestamp(allLockedLater, "2026-12-15", null)).toBe(4000);
+    // Locking ALL earlier supersedes redundant later per-language cutoff
+    const allLockedEarlier = applyStudyStreamLock(jpLocked, "2026-12-15", "ALL", 1000);
+    expect(allLockedEarlier).toEqual({ date: "2026-12-15", ALL: 1000 });
+    expect(areStudyStreamLocksEqual(allLockedEarlier, { date: "2026-12-15", ALL: 1000 })).toBe(true);
+
+    // Expires on next study date
+    expect(getStudyStreamLockTimestamp(allLockedLater, "2026-12-16", "JP")).toBeNull();
+    expect(getStudyStreamLockTimestamp(allLockedLater, "2026-12-16", "FR")).toBeNull();
+    expect(getStudyStreamLockTimestamp(allLockedLater, "2026-12-16", null)).toBeNull();
+    expect(applyStudyStreamLock(allLockedLater, "2026-12-16", "FR", 9000)).toEqual({
+      date: "2026-12-16",
+      FR: 9000,
+    });
+
+    // Backward-compatible DB JSONB packing
+    const encoded = encodeSavedForLaterForDb(
+      { date: "2026-12-15", ids: ["saved-1"] },
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      allLockedLater
+    );
+    expect(decodeSavedForLaterFromDb(encoded)).toEqual({
+      savedForLater: { date: "2026-12-15", ids: ["saved-1"] },
+      pinnedStudyCards: undefined,
+      studyStreamLock: { date: "2026-12-15", JP: 2000, ALL: 4000 },
+    });
+
+    const esKo = {
+      id: "koreader:es-1",
+      unitId: KOREADER_UNIT_ID,
+      language: "FR" as const,
+      exerciseType: "vocab" as const,
+      isQuickEligible: true,
+      payload: {
+        word: "hola",
+        reading: "",
+        meaning: "hello",
+        contextSentence: "",
+        exampleSentence: "",
+        exampleEnglish: "",
+      },
+      koreaderMeta: { bcp47: "es", book: null, lookedUpAt: "2026-12-15T00:00:00Z", definitions: [] },
+    };
+    expect(studyItemMatchesLangFilter(esKo, "ALL")).toBe(true);
+    expect(studyItemMatchesLangFilter(esKo, "FR")).toBe(false);
+    expect(studyItemMatchesLangFilter(esKo, "JP")).toBe(false);
   });
 });

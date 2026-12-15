@@ -366,4 +366,144 @@ describe("koreader-study queue integration", () => {
     expect(frBuckets.newItems.map((i) => i.id)).toEqual(["read-vocab-fr-2000-b"]);
     expect(frBuckets.learnAhead).toEqual([]);
   });
+
+  it("freezes intraday due checks on KOReader and Reader vocab cards at the stream lock cutoff while keeping post-lock reviews active", () => {
+    const lockedAt = new Date("2026-12-15T15:00:00Z");
+    const later = new Date("2026-12-15T15:05:00Z");
+
+    const koCards = [
+      mkKoreaderCard({ external_id: "koreader:en-later", language: "en" }),
+      mkKoreaderCard({ external_id: "koreader:fr-later", language: "fr" }),
+    ];
+    const readerItem: StudyItem = {
+      id: "read-vocab-jp-1000-x",
+      unitId: READER_VOCAB_UNIT_ID,
+      language: "JP",
+      exerciseType: "vocab",
+      isQuickEligible: true,
+      payload: {
+        word: "歩く",
+        reading: "あるく",
+        meaning: "to walk",
+        contextSentence: "",
+        exampleSentence: "",
+        exampleEnglish: "",
+      },
+    };
+    const readerPostLock: StudyItem = {
+      id: "read-vocab-jp-2000-y",
+      unitId: READER_VOCAB_UNIT_ID,
+      language: "JP",
+      exerciseType: "vocab",
+      isQuickEligible: true,
+      payload: {
+        word: "走る",
+        reading: "はしる",
+        meaning: "to run",
+        contextSentence: "",
+        exampleSentence: "",
+        exampleEnglish: "",
+      },
+    };
+
+    const reviewStates: Record<string, ReviewState> = {
+      "koreader:en-later": {
+        itemId: "koreader:en-later",
+        fsrsCard: {
+          ...createEmptyCard(lockedAt),
+          state: State.Relearning,
+          due: new Date(lockedAt.getTime() + 12 * 60_000),
+          last_review: new Date(lockedAt.getTime() - 60_000),
+          reps: 2,
+        },
+        sprintRightCount: 0,
+        isBacklogTrickle: false,
+        deferredUntil: null,
+        lapseCount: 1,
+        lastMissedAt: new Date(lockedAt.getTime() - 60_000).toISOString(),
+      },
+      "koreader:fr-later": {
+        itemId: "koreader:fr-later",
+        fsrsCard: {
+          ...createEmptyCard(lockedAt),
+          state: State.Learning,
+          due: new Date(lockedAt.getTime() + 2 * 60_000),
+          last_review: new Date(lockedAt.getTime() - 60_000),
+          reps: 1,
+        },
+        sprintRightCount: 1,
+        isBacklogTrickle: false,
+        deferredUntil: null,
+        lapseCount: 0,
+        lastMissedAt: null,
+      },
+      "read-vocab-jp-1000-x": {
+        itemId: "read-vocab-jp-1000-x",
+        fsrsCard: {
+          ...createEmptyCard(lockedAt),
+          state: State.Learning,
+          due: new Date(lockedAt.getTime() + 2 * 60_000),
+          last_review: new Date(lockedAt.getTime() - 60_000),
+          reps: 1,
+        },
+        sprintRightCount: 1,
+        isBacklogTrickle: false,
+        deferredUntil: null,
+        lapseCount: 0,
+        lastMissedAt: null,
+      },
+      "read-vocab-jp-2000-y": {
+        itemId: "read-vocab-jp-2000-y",
+        fsrsCard: {
+          ...createEmptyCard(later),
+          state: State.Relearning,
+          due: new Date(later.getTime() + 10 * 60_000),
+          last_review: later,
+          reps: 2,
+        },
+        sprintRightCount: 0,
+        isBacklogTrickle: false,
+        deferredUntil: null,
+        lapseCount: 1,
+        lastMissedAt: later.toISOString(),
+      },
+    };
+
+    const lockedKo = partitionKoreaderStudyItems({
+      cards: koCards,
+      koreaderSync: { enabled: true, languages: ["en", "fr"] },
+      langFilter: "ALL",
+      reviewStates,
+      now: later,
+      uiLocale: "en",
+      maxNewCards: 0,
+      getLockedAtMs: () => lockedAt.getTime(),
+    });
+    expect(lockedKo).toEqual({ due: [], newItems: [], learnAhead: [] });
+
+    // Locking only JP leaves FR and non-core English unlocked
+    const jpOnlyKo = partitionKoreaderStudyItems({
+      cards: koCards,
+      koreaderSync: { enabled: true, languages: ["en", "fr"] },
+      langFilter: "ALL",
+      reviewStates,
+      now: later,
+      uiLocale: "en",
+      maxNewCards: 0,
+      getLockedAtMs: (lang) => (lang === "JP" ? lockedAt.getTime() : null),
+    });
+    expect(jpOnlyKo.due.map((i) => i.id)).toEqual(["koreader:fr-later"]);
+    expect(jpOnlyKo.learnAhead.map((i) => i.id)).toEqual(["koreader:en-later"]);
+
+    const lockedReader = partitionReaderVocabStudyItems({
+      items: [readerItem, readerPostLock],
+      langFilter: "JP",
+      reviewStates,
+      now: later,
+      maxNewCards: 0,
+      getLockedAtMs: () => lockedAt.getTime(),
+    });
+    expect(lockedReader.due).toEqual([]);
+    expect(lockedReader.learnAhead.map((i) => i.id)).toEqual(["read-vocab-jp-2000-y"]);
+  });
 });

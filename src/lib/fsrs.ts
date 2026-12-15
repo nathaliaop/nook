@@ -9,6 +9,7 @@ import {
 } from "./defi-lessons";
 import type {
   CurriculumUnit,
+  Language,
   LanguageFilter,
   ReviewState,
   StudyItem,
@@ -1066,6 +1067,30 @@ export function isLearnAheadCandidate(rev: ReviewState, card: Card, nowMs: numbe
   return card.state === State.Learning && rev.sprintRightCount === 0;
 }
 
+/**
+ * Resolve the effective timestamp used for intraday due and learn-ahead checks on a single card.
+ * Once the regular stream finishes for the day (`lockedAtMs`), older cards stay evaluated at
+ * `lockedAtMs` so cards becoming due minutes later do not pop back in until the next study day.
+ * Cards explicitly reviewed after `lockedAtMs` (for instance, missing a saved-for-later card)
+ * continue to use live `nowMs` so they are not silently dropped.
+ */
+export function resolveCardEvaluationNowMs(
+  rev: ReviewState | undefined,
+  card: Card,
+  nowMs: number,
+  lockedAtMs: number | null | undefined
+): number {
+  if (typeof lockedAtMs !== "number" || !Number.isFinite(lockedAtMs) || nowMs <= lockedAtMs) {
+    return nowMs;
+  }
+  const lastReviewMs =
+    card.last_review?.getTime() ?? (rev?.lastMissedAt ? Date.parse(rev.lastMissedAt) : Number.NaN);
+  if (Number.isFinite(lastReviewMs) && lastReviewMs > lockedAtMs) {
+    return nowMs;
+  }
+  return lockedAtMs;
+}
+
 export interface BuildStudyQueueParams {
   units: CurriculumUnit[];
   unitStates: Record<string, UnitStatus>;
@@ -1083,6 +1108,8 @@ export interface BuildStudyQueueParams {
   maxNewCards?: number;
   effectiveStudyDate?: string;
   now?: Date;
+  /** Optional same-day stream completion cutoff (epoch ms) per core language (or null for non-core reading cards). */
+  getLockedAtMs?: (language: Language | null) => number | null;
 }
 
 export interface StudyQueueDetailed {
@@ -1176,9 +1203,15 @@ export function buildStudyQueueDetailed(params: BuildStudyQueueParams): StudyQue
   const trickle: StudyItem[] = [];
   const learnAhead: Array<{ item: StudyItem; dueMs: number }> = [];
   const nowMs = now.getTime();
+  const getLockedAtMs = params.getLockedAtMs;
 
-  const maybeQueueLearnAhead = (item: StudyItem, rev: ReviewState, card: Card) => {
-    if (isLearnAheadCandidate(rev, card, nowMs)) {
+  const getEvalNowMs = (item: StudyItem, rev: ReviewState, card: Card) =>
+    getLockedAtMs
+      ? resolveCardEvaluationNowMs(rev, card, nowMs, getLockedAtMs(item.language))
+      : nowMs;
+
+  const maybeQueueLearnAhead = (item: StudyItem, rev: ReviewState, card: Card, evalNowMs: number) => {
+    if (isLearnAheadCandidate(rev, card, evalNowMs)) {
       learnAhead.push({ item, dueMs: card.due.getTime() });
     }
   };
@@ -1190,10 +1223,11 @@ export function buildStudyQueueDetailed(params: BuildStudyQueueParams): StudyQue
       if ((rev?.sprintRightCount ?? 0) >= SPRINT_MASTERY_THRESHOLD) {
         if (rev) {
           const card = hydrateCard(rev.fsrsCard);
-          if (isCardDueNow(card, nowMs, today)) {
+          const evalNowMs = getEvalNowMs(item, rev, card);
+          if (isCardDueNow(card, evalNowMs, today)) {
             dueMaint.push(item);
           } else {
-            maybeQueueLearnAhead(item, rev, card);
+            maybeQueueLearnAhead(item, rev, card, evalNowMs);
           }
         }
         continue;
@@ -1213,20 +1247,22 @@ export function buildStudyQueueDetailed(params: BuildStudyQueueParams): StudyQue
         newBucket.push(item);
       } else {
         const card = hydrateCard(rev.fsrsCard);
-        if (isCardDueNow(card, nowMs, today)) {
+        const evalNowMs = getEvalNowMs(item, rev, card);
+        if (isCardDueNow(card, evalNowMs, today)) {
           reviewBucket.push(item);
         } else {
-          maybeQueueLearnAhead(item, rev, card);
+          maybeQueueLearnAhead(item, rev, card, evalNowMs);
         }
       }
     } else if (!rev || rev.isBacklogTrickle) {
       trickle.push(item);
     } else {
       const card = hydrateCard(rev.fsrsCard);
-      if (isCardDueNow(card, nowMs, today)) {
+      const evalNowMs = getEvalNowMs(item, rev, card);
+      if (isCardDueNow(card, evalNowMs, today)) {
         dueMaint.push(item);
       } else {
-        maybeQueueLearnAhead(item, rev, card);
+        maybeQueueLearnAhead(item, rev, card, evalNowMs);
       }
     }
   }
@@ -1280,6 +1316,29 @@ export function buildStudyQueueDetailed(params: BuildStudyQueueParams): StudyQue
     queue: weaveNewIntoReviews(dueQueue, cappedNewQueue),
     waitingLearnAhead: sortedLearnAhead,
   };
+}
+
+/**
+ * Filter saved/skipped items out of a capped study queue and promote any visible
+ * waiting learn-ahead cards once no visible regular cards remain. Applying this after
+ * `maxNewCards` slicing prevents saving or skipping a new card from drawing an extra unseen
+ * card, while preventing saved/skipped cards from masking missed `<10m` cards until later.
+ */
+export function resolveActiveStudyQueue(
+  queue: readonly StudyItem[],
+  waitingLearnAhead: readonly StudyItem[],
+  hiddenIds: ReadonlySet<string>
+): StudyQueueDetailed {
+  const visibleQueue =
+    hiddenIds.size > 0 ? queue.filter((item) => !hiddenIds.has(item.id)) : [...queue];
+  const visibleLearnAhead =
+    hiddenIds.size > 0
+      ? waitingLearnAhead.filter((item) => !hiddenIds.has(item.id))
+      : [...waitingLearnAhead];
+  if (visibleQueue.length === 0 && visibleLearnAhead.length > 0) {
+    return { queue: visibleLearnAhead, waitingLearnAhead: [] };
+  }
+  return { queue: visibleQueue, waitingLearnAhead: visibleLearnAhead };
 }
 
 const WARMUP_DUE_CARDS = 3;

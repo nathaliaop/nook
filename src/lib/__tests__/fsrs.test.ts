@@ -1,4 +1,4 @@
-import { State } from "ts-fsrs";
+import { createEmptyCard, State } from "ts-fsrs";
 import { describe, expect, it } from "vitest";
 import {
   buildStudyQueue,
@@ -14,6 +14,7 @@ import {
   isCardDueNow,
   LESSON_ROOTED_THRESHOLD,
   previousIsoDate,
+  resolveActiveStudyQueue,
   resolveEffectiveStudyDate,
   shiftReviewsForTripResume,
   SPRINT_MASTERY_THRESHOLD,
@@ -1989,5 +1990,217 @@ describe("FSRS binary scheduler & queue", () => {
     expect(afterPassB.queue.map((i) => i.id)).toEqual(["card-a"]);
     expect(afterPassB.waitingLearnAhead).toEqual([]);
     expect(afterPassB.queue.length + afterPassB.waitingLearnAhead.length).toBe(1);
+  });
+
+  it("promotes waiting learn-ahead cards immediately when only saved or skipped cards remain without pulling extra new cards past maxNewCards", () => {
+    const now = new Date("2026-12-15T15:00:00Z");
+    const unit: CurriculumUnit = {
+      id: "mnn-33",
+      code: "MNN 33",
+      language: "JP",
+      track: "mnn",
+      title: "Lesson 33",
+      sortOrder: 33,
+    };
+    const mkCard = (id: string): StudyItem => ({
+      id,
+      unitId: "mnn-33",
+      language: "JP",
+      exerciseType: "vocab",
+      isQuickEligible: true,
+      payload: {
+        word: id,
+        reading: id,
+        meaning: id,
+        contextSentence: "",
+        exampleSentence: "",
+        exampleEnglish: "",
+      },
+    });
+    const missed = mkCard("missed");
+    const savedNew = mkCard("saved-new");
+    const extraNew = mkCard("extra-new");
+    const reviewStates: Record<string, ReviewState> = {
+      missed: gradeBinaryReview(undefined, "missed", false, { unitStatus: "sprint", now }),
+    };
+
+    const raw = buildStudyQueueDetailed({
+      units: [unit],
+      unitStates: { "mnn-33": "sprint" },
+      items: [missed, savedNew, extraNew],
+      reviewStates,
+      langFilter: "JP",
+      maxNewCards: 1,
+      now,
+    });
+    expect(raw.queue.map((i) => i.id)).toEqual(["saved-new"]);
+    expect(raw.waitingLearnAhead.map((i) => i.id)).toEqual(["missed"]);
+
+    const resolved = resolveActiveStudyQueue(raw.queue, raw.waitingLearnAhead, new Set(["saved-new"]));
+    expect(resolved.queue.map((i) => i.id)).toEqual(["missed"]);
+    expect(resolved.waitingLearnAhead).toEqual([]);
+    // extra-new stays excluded because saved-new still occupies the 1-card daily new cap
+    expect(resolved.queue.some((i) => i.id === "extra-new")).toBe(false);
+
+    // If the missed card itself is skipped/saved, both queues clear cleanly
+    const allHidden = resolveActiveStudyQueue(
+      raw.queue,
+      raw.waitingLearnAhead,
+      new Set(["saved-new", "missed"])
+    );
+    expect(allHidden).toEqual({ queue: [], waitingLearnAhead: [] });
+  });
+
+  it("freezes intraday due and learn-ahead cards at getLockedAtMs while respecting per-language scope, post-lock reviews, and next-day rollover", () => {
+    const lockedAt = new Date("2026-12-15T15:00:00Z");
+    const fiveMinLater = new Date("2026-12-15T15:05:00Z");
+    const jpUnit: CurriculumUnit = {
+      id: "mnn-33",
+      code: "MNN 33",
+      language: "JP",
+      track: "mnn",
+      title: "Lesson 33",
+      sortOrder: 33,
+    };
+    const frUnit: CurriculumUnit = {
+      id: "defi-1",
+      code: "Défi 1",
+      language: "FR",
+      track: "defi",
+      title: "Dossier 1",
+      sortOrder: 1,
+    };
+    const mkCard = (id: string, unitId: string, language: "JP" | "FR"): StudyItem => ({
+      id,
+      unitId,
+      language,
+      exerciseType: "vocab",
+      isQuickEligible: true,
+      payload: {
+        word: id,
+        reading: id,
+        meaning: id,
+        contextSentence: "",
+        exampleSentence: "",
+        exampleEnglish: "",
+      },
+    });
+    const jpDueSoon = mkCard("jp-due-2m", "mnn-33", "JP");
+    const jpRelearn12m = mkCard("jp-relearn-12m", "mnn-33", "JP");
+    const frDueSoon = mkCard("fr-due-2m", "defi-1", "FR");
+    const jpSavedMissedAfterLock = mkCard("jp-saved-missed", "mnn-33", "JP");
+
+    const reviewStates: Record<string, ReviewState> = {
+      "jp-due-2m": {
+        itemId: "jp-due-2m",
+        fsrsCard: {
+          ...createEmptyCard(lockedAt),
+          state: State.Learning,
+          due: new Date(lockedAt.getTime() + 2 * 60_000),
+          last_review: new Date(lockedAt.getTime() - 60_000),
+          reps: 1,
+        },
+        sprintRightCount: 1,
+        isBacklogTrickle: false,
+        deferredUntil: null,
+        lapseCount: 0,
+        lastMissedAt: null,
+      },
+      "jp-relearn-12m": {
+        itemId: "jp-relearn-12m",
+        fsrsCard: {
+          ...createEmptyCard(lockedAt),
+          state: State.Relearning,
+          due: new Date(lockedAt.getTime() + 12 * 60_000),
+          last_review: new Date(lockedAt.getTime() - 60_000),
+          reps: 2,
+        },
+        sprintRightCount: 0,
+        isBacklogTrickle: false,
+        deferredUntil: null,
+        lapseCount: 1,
+        lastMissedAt: new Date(lockedAt.getTime() - 60_000).toISOString(),
+      },
+      "fr-due-2m": {
+        itemId: "fr-due-2m",
+        fsrsCard: {
+          ...createEmptyCard(lockedAt),
+          state: State.Learning,
+          due: new Date(lockedAt.getTime() + 2 * 60_000),
+          last_review: new Date(lockedAt.getTime() - 60_000),
+          reps: 1,
+        },
+        sprintRightCount: 1,
+        isBacklogTrickle: false,
+        deferredUntil: null,
+        lapseCount: 0,
+        lastMissedAt: null,
+      },
+      "jp-saved-missed": {
+        itemId: "jp-saved-missed",
+        fsrsCard: {
+          ...createEmptyCard(fiveMinLater),
+          state: State.Relearning,
+          due: new Date(fiveMinLater.getTime() + 10 * 60_000),
+          last_review: fiveMinLater,
+          reps: 2,
+        },
+        sprintRightCount: 0,
+        isBacklogTrickle: false,
+        deferredUntil: null,
+        lapseCount: 1,
+        lastMissedAt: fiveMinLater.toISOString(),
+      },
+    };
+
+    // Full lock at 15:00 keeps jp-due-2m, jp-relearn-12m, and fr-due-2m out at 15:05,
+    // while jp-saved-missed (reviewed at 15:05 > 15:00) still re-queues via learn-ahead.
+    const allLocked = buildStudyQueueDetailed({
+      units: [jpUnit, frUnit],
+      unitStates: { "mnn-33": "maintenance", "defi-1": "maintenance" },
+      items: [jpDueSoon, jpRelearn12m, frDueSoon, jpSavedMissedAfterLock],
+      reviewStates,
+      langFilter: "ALL",
+      maxNewCards: 0,
+      effectiveStudyDate: "2026-12-15",
+      now: fiveMinLater,
+      getLockedAtMs: () => lockedAt.getTime(),
+    });
+    expect(allLocked.queue.map((i) => i.id)).toEqual(["jp-saved-missed"]);
+    expect(allLocked.waitingLearnAhead).toEqual([]);
+
+    // Locking only JP still lets fr-due-2m enter FR/ALL queues when due.
+    const jpOnlyLocked = buildStudyQueueDetailed({
+      units: [jpUnit, frUnit],
+      unitStates: { "mnn-33": "maintenance", "defi-1": "maintenance" },
+      items: [jpDueSoon, jpRelearn12m, frDueSoon],
+      reviewStates,
+      langFilter: "ALL",
+      maxNewCards: 0,
+      effectiveStudyDate: "2026-12-15",
+      now: fiveMinLater,
+      getLockedAtMs: (lang) => (lang === "JP" ? lockedAt.getTime() : null),
+    });
+    expect(jpOnlyLocked.queue.map((i) => i.id)).toEqual(["fr-due-2m"]);
+    expect(jpOnlyLocked.waitingLearnAhead).toEqual([]);
+
+    // Next study day clears the lock cutoff so previously held intraday cards resurface.
+    const nextDay = new Date("2026-12-16T12:00:00Z");
+    const unlockedNextDay = buildStudyQueueDetailed({
+      units: [jpUnit, frUnit],
+      unitStates: { "mnn-33": "maintenance", "defi-1": "maintenance" },
+      items: [jpDueSoon, jpRelearn12m, frDueSoon],
+      reviewStates,
+      langFilter: "ALL",
+      maxNewCards: 0,
+      effectiveStudyDate: "2026-12-16",
+      now: nextDay,
+      getLockedAtMs: () => null,
+    });
+    expect(unlockedNextDay.queue.map((i) => i.id).sort()).toEqual([
+      "fr-due-2m",
+      "jp-due-2m",
+      "jp-relearn-12m",
+    ]);
   });
 });

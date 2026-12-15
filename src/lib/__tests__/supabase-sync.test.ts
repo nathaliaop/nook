@@ -492,6 +492,51 @@ describe("Supabase cloud sync mappers", () => {
     expect(skippedCol.skippedCards).toEqual({
       "card-skip-1": { until: 1_900_000_000_000, studyDate: "2026-12-10" },
     });
+
+    // 5) Locking the study stream preserves savedForLater and priorityLessonId, and clearing removes streamLock
+    await upsertUserSettings(
+      fakeSupabase,
+      "user-1",
+      {
+        theme: "dark",
+        uiLocale: "en",
+        showAllLang: true,
+        autoGuidedKanji: true,
+        tripModeStartedAt: null,
+        essayCredits: 1,
+        essayNextCreditAt: "2026-12-17T00:00:00Z",
+        lastDocsSyncedAt: null,
+        studyStreamLock: { date: "2026-12-10", ALL: 1_800_000_000_000 },
+      },
+      ["saved_for_later"],
+      { savedForLaterField: "studyStreamLock" }
+    );
+    expect(updatePayloads).toHaveLength(5);
+    const lockedCol = updatePayloads[4].saved_for_later as Record<string, unknown>;
+    expect(lockedCol.ids).toEqual(["card-a"]);
+    expect(lockedCol.priorityLessonId).toBe("mnn-33");
+    expect(lockedCol.streamLock).toEqual({ date: "2026-12-10", ALL: 1_800_000_000_000 });
+
+    await upsertUserSettings(
+      fakeSupabase,
+      "user-1",
+      {
+        theme: "dark",
+        uiLocale: "en",
+        showAllLang: true,
+        autoGuidedKanji: true,
+        tripModeStartedAt: null,
+        essayCredits: 1,
+        essayNextCreditAt: "2026-12-17T00:00:00Z",
+        lastDocsSyncedAt: null,
+      },
+      ["saved_for_later"],
+      { savedForLaterField: "studyStreamLock" }
+    );
+    expect(updatePayloads).toHaveLength(6);
+    const unlockedCol = updatePayloads[5].saved_for_later as Record<string, unknown>;
+    expect(unlockedCol.ids).toEqual(["card-a"]);
+    expect("streamLock" in unlockedCol).toBe(false);
   });
 
   it("resolves cloud daily_effort rows with the conditional 00:00–04:00 BRT grace buffer and heals misfiled pre-grace rows", async () => {

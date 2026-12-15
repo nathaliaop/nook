@@ -19,7 +19,8 @@ export type SavedForLaterPackedField =
   | "priorityLessonId"
   | "deskDrafts"
   | "deletedItemIds"
-  | "skippedStudyCards";
+  | "skippedStudyCards"
+  | "studyStreamLock";
 
 type OfflineMutationPayload =
   | { kind: "upsert_reviews"; reviews: ReviewState[] }

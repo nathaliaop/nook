@@ -851,6 +851,9 @@ export async function loadOrBootstrapCloudState(
         skippedStudyCards: decodedSaved
           ? decodedSaved.skippedStudyCards
           : localState.settings.skippedStudyCards,
+        studyStreamLock: decodedSaved
+          ? decodedSaved.studyStreamLock
+          : localState.settings.studyStreamLock,
         pinnedStudyCards: preferLocalPinned
           ? localPinned!.cards
           : decodedSaved
@@ -1323,6 +1326,7 @@ export async function upsertUserSettings(
       | "deskDrafts"
       | "deletedItemIds"
       | "skippedStudyCards"
+      | "studyStreamLock"
       | Array<
           | "savedForLater"
           | "pinnedStudyCards"
@@ -1330,6 +1334,7 @@ export async function upsertUserSettings(
           | "deskDrafts"
           | "deletedItemIds"
           | "skippedStudyCards"
+          | "studyStreamLock"
         >;
     savedForLaterDelta?: SavedForLaterDelta;
     skippedStudyCardsDelta?: SkippedStudyCardsDelta;
@@ -1371,7 +1376,8 @@ export async function upsertUserSettings(
       settings.priorityLessonId,
       settings.deskDrafts,
       settings.deletedItemIds,
-      settings.skippedStudyCards
+      settings.skippedStudyCards,
+      settings.studyStreamLock
     ),
     weekly_doc_sync: settings.weeklyDocSync ?? {},
     study_calendar: settings.studyCalendar ?? {},
@@ -1399,7 +1405,7 @@ export async function upsertUserSettings(
 
     // Merge-safe JSONB writes: read latest cloud study_calendar / saved_for_later
     // before updating so an unsynced second device never clobbers same-day entries
-    // or sibling packed keys (savedForLater vs skippedStudyCards vs pinnedStudyCards vs priorityLessonId vs deskDrafts vs deletedItemIds).
+    // or sibling packed keys (savedForLater vs skippedStudyCards vs studyStreamLock vs pinnedStudyCards vs priorityLessonId vs deskDrafts vs deletedItemIds).
     const needCalendarMerge = "study_calendar" in partialRow;
     const needSavedMerge =
       "saved_for_later" in partialRow && Boolean(options?.savedForLaterField);
@@ -1458,6 +1464,9 @@ export async function upsertUserSettings(
                     )
                   : settings.skippedStudyCards
                 : cloudDecoded.skippedStudyCards;
+              const nextStreamLock = fields.has("studyStreamLock")
+                ? settings.studyStreamLock
+                : cloudDecoded.studyStreamLock;
               const nextPinned = fields.has("pinnedStudyCards")
                 ? settings.pinnedStudyCards
                 : cloudDecoded.pinnedStudyCards;
@@ -1490,7 +1499,8 @@ export async function upsertUserSettings(
                 nextPriority,
                 nextDrafts,
                 nextDeleted,
-                nextSkipped
+                nextSkipped,
+                nextStreamLock
               );
             }
           }
@@ -2611,6 +2621,7 @@ export async function fetchCloudBackupPayload(
       ? {
           savedForLater: decodedSaved.savedForLater,
           skippedStudyCards: decodedSaved.skippedStudyCards,
+          studyStreamLock: decodedSaved.studyStreamLock,
           pinnedStudyCards: decodedSaved.pinnedStudyCards,
           priorityLessonId: decodedSaved.priorityLessonId,
           deskDrafts: decodedSaved.deskDrafts,
