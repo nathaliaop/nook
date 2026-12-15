@@ -204,7 +204,8 @@ export function CalendarGlyph({
 /**
  * Responsive day icon stack:
  * - Mobile (< sm): 9px icons in a compact 2-row bottom-right stack (up to 3 on bottom, 1 to 2 above) so 5 icons fit inside 50px tiles without clipping.
- * - Desktop (sm+): 1 to 3 icons sit on the bottom row, with 4 to 5 placing 1 to 2 right-aligned above.
+ * - Narrow tablet (sm to < md): 2-row bottom-right stack (up to 3 across).
+ * - Desktop (md+): all up to 5 icons sit cleanly on a single bottom-right row.
  */
 export function CalendarDayIconStack({
   day,
@@ -218,6 +219,7 @@ export function CalendarDayIconStack({
   const icons = getOrderedDayIcons(day);
   if (icons.length === 0) return null;
   const { topRow, bottomRow } = splitBottomAnchoredIcons(icons);
+  const desktopSize = Math.min(size, 12);
 
   return (
     <div style={{ color: iconColor }}>
@@ -237,8 +239,8 @@ export function CalendarDayIconStack({
         </div>
       </div>
 
-      {/* Desktop: bottom-anchored 3-across right-aligned stack */}
-      <div className="hidden flex-col items-end gap-0.5 sm:flex">
+      {/* Narrow tablet (sm to < md): bottom-anchored 3-across right-aligned stack */}
+      <div className="hidden flex-col items-end gap-0.5 sm:flex md:hidden">
         {topRow.length > 0 && (
           <div className="flex items-center justify-end gap-1">
             {topRow.map((type) => (
@@ -251,6 +253,13 @@ export function CalendarDayIconStack({
             <CalendarGlyph key={type} type={type} size={size} />
           ))}
         </div>
+      </div>
+
+      {/* Desktop (md+): all up to 5 icons in a single right-aligned bottom row */}
+      <div className="hidden items-center justify-end gap-[3px] md:flex">
+        {icons.map((type) => (
+          <CalendarGlyph key={type} type={type} size={desktopSize} />
+        ))}
       </div>
     </div>
   );
