@@ -34,6 +34,8 @@ import {
   getOrchardStageLabel,
   MAX_ORCHARD_STAGE,
   ORCHARD_STAGE_EFFORT,
+  ORCHARD_STAGE_LABELS_EN,
+  ORCHARD_STAGE_LABELS_PT,
   type CondensedOrchardSpecimen,
 } from "@/lib/orchard";
 import type { OrchardLanguage, UiLocale } from "@/types/nook";
@@ -316,15 +318,8 @@ export default function GardenPage() {
               .join(locale === "pt" ? " e " : " and ")}
           </div>
         )}
-      </section>
-
-      {/* Compact Orchard for PT & EN reading vocabulary */}
-      {orchardLanguages.length > 0 && (
-        <section className="space-y-3">
-          <h2 className="text-sm font-semibold text-[var(--nook-ink)]">
-            {locale === "pt" ? "Pomar" : "Orchard"}
-          </h2>
-
+        {/* Active PT & EN fruit pots on the Potting bench */}
+        {orchardLanguages.length > 0 && (
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {orchardLanguages.map((lang) => {
               const plant = getOrchardPlant(state.settings.orchard, lang);
@@ -332,62 +327,84 @@ export default function GardenPage() {
               const stageLabel = getOrchardStageLabel(plant.stage, locale);
               const fact = getOrchardFact(plant.speciesId, plant.stage, locale);
               const isReadyToHarvest = plant.stage >= MAX_ORCHARD_STAGE;
-              const progressPct = isReadyToHarvest
-                ? 100
-                : Math.round((plant.effortInStage / ORCHARD_STAGE_EFFORT) * 100);
+              const wateringNext = plant.effortInStage > 0 && !isReadyToHarvest;
+              const orchardStageLabels =
+                locale === "pt" ? ORCHARD_STAGE_LABELS_PT : ORCHARD_STAGE_LABELS_EN;
 
               return (
                 <div
                   key={lang}
-                  className="flex flex-col justify-between gap-3 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-4"
+                  className="flex flex-col justify-between gap-3.5 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-4 sm:p-5"
                 >
-                  <div className="flex items-center gap-3.5">
-                    <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)]">
-                      <OrchardPotSvg
-                        speciesId={plant.speciesId}
-                        stage={plant.stage}
-                        className="h-12 w-12"
-                      />
-                    </div>
-                    <div className="min-w-0 flex-1 space-y-1">
-                      <div className="flex items-center gap-1.5">
-                        <span className="truncate text-sm font-semibold text-[var(--nook-ink)]">
-                          {name}
-                        </span>
-                        <span className="shrink-0 rounded border border-[var(--nook-border)] bg-[var(--nook-bg)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--nook-ink-muted)]">
-                          {lang}
-                        </span>
-                      </div>
-                      <div className="flex items-center justify-between gap-2 text-xs text-[var(--nook-ink-muted)]">
-                        <span>{stageLabel}</span>
-                        <span className="font-mono text-[11px] tabular-nums text-[var(--nook-ink-subtle)]">
-                          {isReadyToHarvest
-                            ? locale === "pt"
-                              ? "Pronto"
-                              : "Ready"
-                            : `${plant.effortInStage} / ${ORCHARD_STAGE_EFFORT}`}
-                        </span>
-                      </div>
-                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--nook-surface-2)]">
-                        <div
-                          className="h-full rounded-full bg-[var(--nook-accent)] transition-all duration-300"
-                          style={{ width: `${progressPct}%` }}
+                  <div className="space-y-3">
+                    <div className="flex items-center gap-3.5">
+                      <div className="flex h-12 w-12 shrink-0 items-center justify-center">
+                        <OrchardPotSvg
+                          speciesId={plant.speciesId}
+                          stage={plant.stage}
+                          className="h-12 w-12"
                         />
                       </div>
+
+                      <div className="min-w-0 flex-1 space-y-0.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <h3 className="truncate text-sm font-semibold text-[var(--nook-ink)]">
+                            {name}
+                          </h3>
+                          <span className="shrink-0 font-mono text-xs text-[var(--nook-ink-subtle)]">
+                            {lang}
+                          </span>
+                        </div>
+                        <div className="flex items-baseline justify-between gap-2 text-xs text-[var(--nook-ink-muted)]">
+                          <span>{stageLabel}</span>
+                          <span className="font-mono text-[11px] tabular-nums text-[var(--nook-ink-subtle)]">
+                            {isReadyToHarvest
+                              ? locale === "pt"
+                                ? "Pronto"
+                                : "Ready"
+                              : `${plant.effortInStage} / ${ORCHARD_STAGE_EFFORT}`}
+                          </span>
+                        </div>
+                      </div>
                     </div>
+
+                    {/* Calm 5-segment growth bar matching JP/FR plants */}
+                    <div
+                      className="flex items-center gap-1.5"
+                      role="img"
+                      aria-label={`${name}: ${stageLabel}`}
+                    >
+                      {orchardStageLabels.map((label, idx) => {
+                        const reached = idx <= plant.stage;
+                        const growingNext = idx === plant.stage + 1 && wateringNext;
+                        return (
+                          <span
+                            key={label}
+                            title={label}
+                            className={`h-1.5 flex-1 rounded-full transition-colors ${
+                              reached
+                                ? "bg-[var(--nook-accent)]"
+                                : growingNext
+                                  ? "nook-pip-growing bg-[var(--nook-accent)] ring-2 ring-[var(--nook-accent-border)]"
+                                  : "border border-[var(--nook-border-strong)] bg-transparent"
+                            }`}
+                          />
+                        );
+                      })}
+                    </div>
+
+                    {isReadyToHarvest && (
+                      <button
+                        type="button"
+                        onClick={() => setHarvestPickerLang(lang)}
+                        className="w-full rounded-xl bg-[var(--nook-accent)] py-2 text-xs font-semibold text-[var(--nook-accent-ink)] transition-opacity hover:opacity-90"
+                      >
+                        {locale === "pt" ? "Colher e plantar próxima" : "Harvest and plant next"}
+                      </button>
+                    )}
                   </div>
 
-                  {isReadyToHarvest && (
-                    <button
-                      type="button"
-                      onClick={() => setHarvestPickerLang(lang)}
-                      className="w-full rounded-xl bg-[var(--nook-accent)] px-3.5 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] transition-opacity hover:opacity-90"
-                    >
-                      {locale === "pt" ? "Colher e plantar próxima" : "Harvest and plant next"}
-                    </button>
-                  )}
-
-                  <p className="border-t border-[var(--nook-border)] pt-2.5 text-xs leading-relaxed text-[var(--nook-ink-muted)]">
+                  <p className="border-t border-[var(--nook-border)] pt-3 text-xs leading-relaxed text-[var(--nook-ink-muted)]">
                     <span className="font-semibold text-[var(--nook-ink)]">
                       {t.garden.didYouKnow}
                     </span>{" "}
@@ -397,11 +414,11 @@ export default function GardenPage() {
               );
             })}
           </div>
-        </section>
-      )}
+        )}
+      </section>
 
-      {/* 4-Tier Condensing Botanical Collection */}
-      {(specimens.length > 0 || orchardSpecimens.length > 0) && (
+      {/* Greenhouse — 4-Tier Condensing Botanical Collection (JP & FR flowers) */}
+      {specimens.length > 0 && (
         <section className="space-y-3">
           <h2 className="text-sm font-semibold text-[var(--nook-ink)]">
             {t.garden.greenhouseTitle}
@@ -477,7 +494,18 @@ export default function GardenPage() {
                 </div>
               );
             })}
+          </div>
+        </section>
+      )}
 
+      {/* Orchard — 4-Tier Condensing Fruit Collection (PT & EN reading vocabulary) */}
+      {orchardSpecimens.length > 0 && (
+        <section className="space-y-3">
+          <h2 className="text-sm font-semibold text-[var(--nook-ink)]">
+            {locale === "pt" ? "Pomar" : "Orchard"}
+          </h2>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {orchardSpecimens.map((spec) => {
               const displayName = getOrchardSpeciesName(spec.speciesId, locale, spec.tier);
               const countText = getOrchardCountLabel(spec.speciesId, spec.count, locale);
