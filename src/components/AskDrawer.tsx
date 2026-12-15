@@ -524,7 +524,10 @@ export function AskDrawer() {
   } | null>(null);
   const limitWarning = useInputLimitWarning(AI_INPUT_LIMITS.askQuestionChars);
 
+  const [startingMic, setStartingMic] = useState(false);
   const startingMicRef = useRef(false);
+  const stoppingRef = useRef(false);
+  const recordingGenRef = useRef(0);
   const askOpenRef = useRef(askOpen);
   const mountedRef = useRef(true);
   useEffect(() => {
@@ -538,11 +541,14 @@ export function AskDrawer() {
   }, []);
 
   const cancelActiveRecording = useCallback(() => {
+    recordingGenRef.current += 1;
     if (recorderRef.current) {
-      recorderRef.current.cancel();
+      const handle = recorderRef.current;
       recorderRef.current = null;
+      handle.cancel();
     }
     autoStoppingRef.current = false;
+    stoppingRef.current = false;
     setRecording(false);
     setRecordingSec(0);
     setEncodingAudio(false);
@@ -550,25 +556,27 @@ export function AskDrawer() {
 
   const stopAndSendRecording = useCallback(async () => {
     const handle = recorderRef.current;
-    if (!handle || autoStoppingRef.current) return;
+    if (!handle || autoStoppingRef.current || stoppingRef.current) return;
+    const gen = recordingGenRef.current;
     autoStoppingRef.current = true;
-    recorderRef.current = null;
+    stoppingRef.current = true;
     setRecording(false);
     setRecordingSec(0);
     setEncodingAudio(true);
     setMicError(null);
+    let base64Wav: string;
     try {
-      const { base64Wav } = await handle.stop();
-      if (!mountedRef.current || !askOpenRef.current) {
-        autoStoppingRef.current = false;
-        return;
-      }
-      setEncodingAudio(false);
-      autoStoppingRef.current = false;
-      await sendVoiceQuestion(base64Wav);
+      const result = await handle.stop();
+      base64Wav = result.base64Wav;
     } catch (err) {
-      autoStoppingRef.current = false;
-      if (!mountedRef.current || !askOpenRef.current) return;
+      if (recorderRef.current === handle) {
+        recorderRef.current = null;
+      }
+      if (recordingGenRef.current === gen) {
+        autoStoppingRef.current = false;
+        stoppingRef.current = false;
+      }
+      if (!mountedRef.current || !askOpenRef.current || recordingGenRef.current !== gen) return;
       setEncodingAudio(false);
       setMicError(
         err instanceof Error
@@ -577,11 +585,27 @@ export function AskDrawer() {
             ? "Não foi possível gravar o áudio. Tente novamente."
             : "Could not capture audio. Please try again."
       );
+      return;
+    } finally {
+      if (recorderRef.current === handle) {
+        recorderRef.current = null;
+      }
     }
+    if (recordingGenRef.current === gen) {
+      autoStoppingRef.current = false;
+      stoppingRef.current = false;
+    }
+    if (!mountedRef.current || !askOpenRef.current || recordingGenRef.current !== gen) {
+      return;
+    }
+    setEncodingAudio(false);
+    await sendVoiceQuestion(base64Wav);
   }, [isPt, sendVoiceQuestion]);
 
   const startRecording = useCallback(async () => {
-    if (loading || recording || encodingAudio || startingMicRef.current) return;
+    if (loading || recording || encodingAudio || startingMicRef.current || stoppingRef.current) {
+      return;
+    }
     setMicError(null);
     if (!isVoiceRecordingSupported()) {
       setMicError(
@@ -591,10 +615,21 @@ export function AskDrawer() {
       );
       return;
     }
+    const gen = ++recordingGenRef.current;
     startingMicRef.current = true;
+    setStartingMic(true);
     try {
-      const handle = await startVoiceRecording();
-      if (!mountedRef.current || !askOpenRef.current) {
+      const handle = await startVoiceRecording({
+        onError: (err) => {
+          if (recordingGenRef.current !== gen) return;
+          if (recorderRef.current === handle) recorderRef.current = null;
+          if (!mountedRef.current || !askOpenRef.current) return;
+          setRecording(false);
+          setRecordingSec(0);
+          setMicError(err.message);
+        },
+      });
+      if (!mountedRef.current || !askOpenRef.current || recordingGenRef.current !== gen) {
         handle.cancel();
         return;
       }
@@ -602,10 +637,11 @@ export function AskDrawer() {
       recorderRef.current = handle;
       recordStartRef.current = Date.now();
       autoStoppingRef.current = false;
+      stoppingRef.current = false;
       setRecordingSec(0);
       setRecording(true);
     } catch (err) {
-      if (!mountedRef.current || !askOpenRef.current) return;
+      if (!mountedRef.current || !askOpenRef.current || recordingGenRef.current !== gen) return;
       setMicError(
         err instanceof Error
           ? err.message
@@ -615,6 +651,9 @@ export function AskDrawer() {
       );
     } finally {
       startingMicRef.current = false;
+      if (mountedRef.current) {
+        setStartingMic(false);
+      }
     }
   }, [encodingAudio, isPt, loading, recording]);
 
@@ -635,17 +674,21 @@ export function AskDrawer() {
   // Ensure mic is released and history view resets if the drawer closes or unmounts
   useEffect(() => {
     if (!askOpen) {
+      recordingGenRef.current += 1;
       if (recorderRef.current) {
-        recorderRef.current.cancel();
+        const handle = recorderRef.current;
         recorderRef.current = null;
-        autoStoppingRef.current = false;
+        handle.cancel();
       }
+      autoStoppingRef.current = false;
+      stoppingRef.current = false;
       sheetDragRef.current = null;
       mobileHeightRef.current = DEFAULT_MOBILE_HEIGHT_DVH;
       queueMicrotask(() => {
         setRecording(false);
         setRecordingSec(0);
         setEncodingAudio(false);
+        setStartingMic(false);
         setMicError(null);
         setDraggingSheet(false);
         setMobileHeightDvh(DEFAULT_MOBILE_HEIGHT_DVH);
@@ -658,9 +701,11 @@ export function AskDrawer() {
       });
     }
     return () => {
+      recordingGenRef.current += 1;
       if (recorderRef.current) {
-        recorderRef.current.cancel();
+        const handle = recorderRef.current;
         recorderRef.current = null;
+        handle.cancel();
       }
     };
   }, [askOpen]);
@@ -780,7 +825,7 @@ export function AskDrawer() {
   useEffect(() => {
     if (!askOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
+      if (e.key !== "Escape" || e.isComposing || e.keyCode === 229) return;
       if (renamingLogId !== null) {
         e.preventDefault();
         setRenamingLogId(null);
@@ -882,7 +927,7 @@ export function AskDrawer() {
 
   const handleSubmit = () => {
     const q = draft.trim().slice(0, AI_INPUT_LIMITS.askQuestionChars);
-    if ((!q && !quotedText) || loading || recording || encodingAudio) return;
+    if ((!q && !quotedText) || loading || recording || encodingAudio || startingMic) return;
     isNearBottomRef.current = true;
     setDraft("");
     setMicError(null);
@@ -907,7 +952,7 @@ export function AskDrawer() {
 
   const isNearCap = recordingSec >= MAX_ASK_VOICE_SECONDS - 5;
   const recordingPct = Math.min(100, (recordingSec / MAX_ASK_VOICE_SECONDS) * 100);
-  const busy = loading || encodingAudio;
+  const busy = loading || encodingAudio || startingMic;
 
   return (
     <div
@@ -953,6 +998,7 @@ export function AskDrawer() {
                   <button
                     type="button"
                     onClick={() => {
+                      cancelActiveRecording();
                       setMenuLogId(null);
                       setRenamingLogId(null);
                       setShowLogs(false);
@@ -984,6 +1030,7 @@ export function AskDrawer() {
                   <button
                     type="button"
                     onClick={() => {
+                      cancelActiveRecording();
                       setMenuLogId(null);
                       setRenamingLogId(null);
                       setShowLogs(true);
@@ -1065,6 +1112,7 @@ export function AskDrawer() {
                 <button
                   type="button"
                   onClick={() => {
+                    cancelActiveRecording();
                     setOpenedHistoryLogId(null);
                     setHistoryContextExpanded(false);
                     startNewChat();
@@ -1082,6 +1130,7 @@ export function AskDrawer() {
                 <button
                   type="button"
                   onClick={() => {
+                    cancelActiveRecording();
                     setLogTab("recent");
                     setMenuLogId(null);
                     setRenamingLogId(null);
@@ -1384,6 +1433,7 @@ export function AskDrawer() {
                                 value={renameDraft}
                                 onChange={(e) => setRenameDraft(e.target.value)}
                                 onKeyDown={(e) => {
+                                  if (e.nativeEvent.isComposing || e.keyCode === 229) return;
                                   if (e.key === "Escape") {
                                     e.stopPropagation();
                                     setRenamingLogId(null);
@@ -1416,6 +1466,7 @@ export function AskDrawer() {
                               <button
                                 type="button"
                                 onClick={() => {
+                                  cancelActiveRecording();
                                   setMenuLogId(null);
                                   setOpenedHistoryLogId(entry.id);
                                   setHistoryContextExpanded(false);
@@ -1624,7 +1675,11 @@ export function AskDrawer() {
                     key={prompt}
                     type="button"
                     disabled={busy || recording}
-                    onClick={() => void sendQuestion(prompt)}
+                    onClick={() => {
+                      if (busy || recording) return;
+                      isNearBottomRef.current = true;
+                      void sendQuestion(prompt);
+                    }}
                     className="rounded-full border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3 py-1.5 text-xs text-[var(--nook-ink-muted)] transition-colors hover:border-[var(--nook-accent-border)] hover:text-[var(--nook-accent)] disabled:opacity-50"
                   >
                     {prompt}
@@ -1756,10 +1811,14 @@ export function AskDrawer() {
                 {error && !micError && canRetry && !loading && (
                   <button
                     type="button"
-                    onClick={() => void retryLastQuestion()}
+                    disabled={busy || recording}
+                    onClick={() => {
+                      if (busy || recording) return;
+                      void retryLastQuestion();
+                    }}
                     title={isPt ? "Tentar novamente" : "Retry"}
                     aria-label={isPt ? "Tentar novamente" : "Retry"}
-                    className="inline-flex h-6 w-6 -mb-1.5 shrink-0 items-center justify-center rounded-lg text-[var(--nook-ink-muted)] transition-colors hover:bg-[var(--nook-surface-2)] hover:text-[var(--nook-ink)]"
+                    className="inline-flex h-6 w-6 -mb-1.5 shrink-0 items-center justify-center rounded-lg text-[var(--nook-ink-muted)] transition-colors hover:bg-[var(--nook-surface-2)] hover:text-[var(--nook-ink)] disabled:opacity-50"
                   >
                     <svg
                       width="14"

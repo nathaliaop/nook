@@ -64,6 +64,7 @@ type FailedAskRequest =
       promptQuestion: string;
       userMsg: AskMessage;
       baseMessages: AskMessage[];
+      activeQuote: string | null;
     }
   | {
       kind: "voice";
@@ -267,10 +268,13 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
       : pathname;
 
   const [threadsByKey, setThreadsByKey] = useState<AskThreadStore>({});
+  const threadsByKeyRef = useRef<AskThreadStore>(threadsByKey);
   const [loadingByKey, setLoadingByKey] = useState<Record<string, boolean>>({});
   const [errorByKey, setErrorByKey] = useState<Record<string, AskErrorState | null>>({});
   const [lastFailedByKey, setLastFailedByKey] = useState<Record<string, FailedAskRequest | null>>({});
   const [activeLogIdByKey, setActiveLogIdByKey] = useState<Record<string, string>>({});
+  const activeLogIdByKeyRef = useRef<Record<string, string>>(activeLogIdByKey);
+  const inFlightByKeyRef = useRef<Set<string>>(new Set());
   const [draft, setDraft] = useState("");
   const [quotedText, setQuotedText] = useState<string | null>(null);
   const [quotedPath, setQuotedPath] = useState<string>(pathname);
@@ -308,6 +312,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
   // Hydrate Ask logs from dedicated Supabase `user_ask_logs` table on sign-in,
   // when opening the Ask drawer, and when returning to the tab/PWA.
   const askLogsSyncInFlightRef = useRef(false);
+  const askLogsSyncReqIdRef = useRef(0);
   const lastAskLogsSyncMsRef = useRef(0);
   const activeAskUserIdRef = useRef<string | null>(null);
   const localAskMutationEpochRef = useRef(0);
@@ -316,17 +321,19 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
     async (userId: string, options?: { force?: boolean }) => {
       if (!isSupabaseConfigured()) return;
       const nowMs = Date.now();
-      if (askLogsSyncInFlightRef.current) return;
+      if (askLogsSyncInFlightRef.current && !options?.force) return;
       if (!options?.force && nowMs - lastAskLogsSyncMsRef.current < 15_000) return;
 
       const client = createSupabaseBrowserClient();
       if (!client) return;
 
+      const syncReqId = ++askLogsSyncReqIdRef.current;
       askLogsSyncInFlightRef.current = true;
       const pullEpoch = localAskMutationEpochRef.current;
       try {
         const res = await fetchInitialAskLogs(client, userId, LOCAL_CACHE_RECENT_ASK_LOGS);
         if (
+          askLogsSyncReqIdRef.current !== syncReqId ||
           activeAskUserIdRef.current !== userId ||
           !res.tableAvailable ||
           localAskMutationEpochRef.current !== pullEpoch
@@ -349,9 +356,11 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
 
         const remoteIds = new Set(res.logs.map((l) => l.id));
         const hasLoadedOlder = olderRemoteLogsRef.current.length > 0;
-        setOlderRemoteLogs((prev) =>
-          res.hasMoreOlder ? prev.filter((l) => !remoteIds.has(l.id)) : []
-        );
+        setOlderRemoteLogs((prev) => {
+          const next = res.hasMoreOlder ? prev.filter((l) => !remoteIds.has(l.id)) : [];
+          olderRemoteLogsRef.current = next;
+          return next;
+        });
         if (!res.hasMoreOlder) {
           setHasMoreOlderLogs(false);
         } else if (!hasLoadedOlder) {
@@ -363,7 +372,9 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
       } catch (err) {
         console.error("[ask-logs] sync failed:", err);
       } finally {
-        askLogsSyncInFlightRef.current = false;
+        if (askLogsSyncReqIdRef.current === syncReqId) {
+          askLogsSyncInFlightRef.current = false;
+        }
       }
     },
     [saveAskLogs]
@@ -371,12 +382,45 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
 
   React.useEffect(() => {
     const userId = cloudUser?.id ?? null;
-    activeAskUserIdRef.current = userId;
+    const prevUserId = activeAskUserIdRef.current;
+    let cancelled = false;
+    if (prevUserId !== userId) {
+      activeAskUserIdRef.current = userId;
+      askLogsSyncReqIdRef.current += 1;
+      askLogsSyncInFlightRef.current = false;
+      lastAskLogsSyncMsRef.current = 0;
+      const allKeys = new Set([
+        ...Object.keys(threadGenRef.current),
+        ...Object.keys(threadsByKeyRef.current),
+        ...Object.keys(activeLogIdByKeyRef.current),
+        ...inFlightByKeyRef.current,
+      ]);
+      for (const key of allKeys) {
+        threadGenRef.current[key] = (threadGenRef.current[key] ?? 0) + 1;
+      }
+      inFlightByKeyRef.current.clear();
+      threadsByKeyRef.current = {};
+      activeLogIdByKeyRef.current = {};
+      olderRemoteLogsRef.current = [];
+      queueMicrotask(() => {
+        if (cancelled) return;
+        setThreadsByKey({});
+        setLoadingByKey({});
+        setErrorByKey({});
+        setLastFailedByKey({});
+        setActiveLogIdByKey({});
+        setDraft("");
+        setQuotedText(null);
+        setLoadingOlderLogs(false);
+        setOlderRemoteLogs([]);
+        setHasMoreOlderLogs(false);
+      });
+    }
     if (!userId || !isSupabaseConfigured()) {
       lastAskLogsSyncMsRef.current = 0;
-      setOlderRemoteLogs([]);
-      setHasMoreOlderLogs(false);
-      return;
+      return () => {
+        cancelled = true;
+      };
     }
 
     void syncAskLogsFromCloud(userId, { force: true });
@@ -388,6 +432,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
     };
     document.addEventListener("visibilitychange", onVisibility);
     return () => {
+      cancelled = true;
       document.removeEventListener("visibilitychange", onVisibility);
     };
   }, [cloudUser?.id, syncAskLogsFromCloud]);
@@ -406,9 +451,15 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
 
     const unstarred = askLogsRef.current.filter((l) => !l.starred);
     let oldestUpdatedAt: string | null = null;
+    let oldestId: string | undefined;
     for (const entry of unstarred) {
-      if (oldestUpdatedAt === null || entry.updatedAt < oldestUpdatedAt) {
+      if (
+        oldestUpdatedAt === null ||
+        entry.updatedAt < oldestUpdatedAt ||
+        (entry.updatedAt === oldestUpdatedAt && (oldestId === undefined || entry.id < oldestId))
+      ) {
         oldestUpdatedAt = entry.updatedAt;
+        oldestId = entry.id;
       }
     }
     if (!oldestUpdatedAt) {
@@ -422,11 +473,16 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
         client,
         userId,
         oldestUpdatedAt,
-        LOCAL_CACHE_RECENT_ASK_LOGS
+        LOCAL_CACHE_RECENT_ASK_LOGS,
+        oldestId
       );
       if (activeAskUserIdRef.current !== userId) return;
       if (res.logs.length > 0) {
-        setOlderRemoteLogs((prev) => mergeAskLogs(prev, res.logs));
+        setOlderRemoteLogs((prev) => {
+          const next = mergeAskLogs(prev, res.logs);
+          olderRemoteLogsRef.current = next;
+          return next;
+        });
       }
       setHasMoreOlderLogs(res.hasMoreOlder);
     } catch (err) {
@@ -466,7 +522,14 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
 
   const clearThread = useCallback((threadKey: string) => {
     threadGenRef.current[threadKey] = (threadGenRef.current[threadKey] ?? 0) + 1;
+    inFlightByKeyRef.current.delete(threadKey);
+    threadsByKeyRef.current = clearThreadFromStore(threadsByKeyRef.current, threadKey);
     setThreadsByKey((prev) => clearThreadFromStore(prev, threadKey));
+    if (threadKey in activeLogIdByKeyRef.current) {
+      const nextIds = { ...activeLogIdByKeyRef.current };
+      delete nextIds[threadKey];
+      activeLogIdByKeyRef.current = nextIds;
+    }
     setActiveLogIdByKey((prev) => {
       if (!(threadKey in prev)) return prev;
       const next = { ...prev };
@@ -493,6 +556,42 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
+  const commitAskLogs = useCallback(
+    (nextLogs: AskLogEntry[]) => {
+      const trimmed = trimAskLogsForLocalCache(nextLogs);
+      const trimmedIds = new Set(trimmed.map((l) => l.id));
+      const evicted = nextLogs.filter((l) => !trimmedIds.has(l.id));
+      askLogsRef.current = nextLogs;
+      localAskLogsRef.current = trimmed;
+      if (evicted.length > 0) {
+        if (olderRemoteLogsRef.current.length > 0) {
+          const nextIds = new Set(nextLogs.map((l) => l.id));
+          const mergedOlder = mergeAskLogs(
+            olderRemoteLogsRef.current.filter((l) => !trimmedIds.has(l.id) && nextIds.has(l.id)),
+            evicted
+          );
+          olderRemoteLogsRef.current = mergedOlder;
+          setOlderRemoteLogs(mergedOlder);
+        } else if (activeAskUserIdRef.current && isSupabaseConfigured()) {
+          setHasMoreOlderLogs(true);
+        } else {
+          olderRemoteLogsRef.current = evicted;
+          setOlderRemoteLogs(evicted);
+        }
+      } else if (olderRemoteLogsRef.current.length > 0) {
+        const nextIds = new Set(nextLogs.map((l) => l.id));
+        const nextOlder = olderRemoteLogsRef.current.filter(
+          (l) => !trimmedIds.has(l.id) && nextIds.has(l.id)
+        );
+        olderRemoteLogsRef.current = nextOlder;
+        setOlderRemoteLogs(nextOlder);
+      }
+      localAskMutationEpochRef.current += 1;
+      saveAskLogs(trimmed);
+    },
+    [saveAskLogs]
+  );
+
   const persistThreadToLog = useCallback(
     (
       requestKey: string,
@@ -506,11 +605,12 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
       const hasAssistant = cleanMessages.some((m) => m.role === "assistant");
       if (!firstUser || !hasAssistant) return;
 
-      const existingId = activeLogIdByKey[requestKey];
+      const existingId = activeLogIdByKeyRef.current[requestKey];
       const logId =
         existingId ?? `ask-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
       if (!existingId) {
-        setActiveLogIdByKey((prev) => ({ ...prev, [requestKey]: logId }));
+        activeLogIdByKeyRef.current = { ...activeLogIdByKeyRef.current, [requestKey]: logId };
+        setActiveLogIdByKey(activeLogIdByKeyRef.current);
       }
       const nextLogs = upsertAskLogEntry(askLogsRef.current, {
         id: logId,
@@ -520,9 +620,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
         contextLabel: meta.contextLabel,
         messages: cleanMessages,
       });
-      askLogsRef.current = nextLogs;
-      localAskMutationEpochRef.current += 1;
-      saveAskLogs(trimAskLogsForLocalCache(nextLogs));
+      commitAskLogs(nextLogs);
 
       const savedEntry = nextLogs.find((l) => l.id === logId);
       const userId = cloudUser?.id;
@@ -535,18 +633,13 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
         }
       }
     },
-    [activeLogIdByKey, cloudUser?.id, saveAskLogs]
+    [cloudUser?.id, commitAskLogs]
   );
 
   const toggleStarLog = useCallback(
     (logId: string) => {
       const nextLogs = toggleAskLogStar(askLogsRef.current, logId);
-      askLogsRef.current = nextLogs;
-      setOlderRemoteLogs((prev) =>
-        prev.some((l) => l.id === logId) ? toggleAskLogStar(prev, logId) : prev
-      );
-      localAskMutationEpochRef.current += 1;
-      saveAskLogs(trimAskLogsForLocalCache(nextLogs));
+      commitAskLogs(nextLogs);
 
       const updated = nextLogs.find((l) => l.id === logId);
       const userId = cloudUser?.id;
@@ -559,21 +652,14 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
         }
       }
     },
-    [cloudUser?.id, saveAskLogs]
+    [cloudUser?.id, commitAskLogs]
   );
 
   const renameLog = useCallback(
     (logId: string, newTitle: string) => {
       const nextLogs = renameAskLogEntry(askLogsRef.current, logId, newTitle);
       if (nextLogs === askLogsRef.current) return;
-      askLogsRef.current = nextLogs;
-      setOlderRemoteLogs((prev) =>
-        prev.some((l) => l.id === logId) ? renameAskLogEntry(prev, logId, newTitle) : prev
-      );
-      const trimmed = trimAskLogsForLocalCache(nextLogs);
-      localAskLogsRef.current = trimmed;
-      localAskMutationEpochRef.current += 1;
-      saveAskLogs(trimmed);
+      commitAskLogs(nextLogs);
 
       const updated = nextLogs.find((l) => l.id === logId);
       const userId = cloudUser?.id;
@@ -586,18 +672,13 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
         }
       }
     },
-    [cloudUser?.id, saveAskLogs]
+    [cloudUser?.id, commitAskLogs]
   );
 
   const deleteLog = useCallback(
     (logId: string) => {
       const nextLogs = deleteAskLogEntry(askLogsRef.current, logId);
-      askLogsRef.current = nextLogs;
-      setOlderRemoteLogs((prev) =>
-        prev.some((l) => l.id === logId) ? deleteAskLogEntry(prev, logId) : prev
-      );
-      localAskMutationEpochRef.current += 1;
-      saveAskLogs(trimAskLogsForLocalCache(nextLogs));
+      commitAskLogs(nextLogs);
 
       const userId = cloudUser?.id;
       if (userId && isSupabaseConfigured()) {
@@ -608,11 +689,13 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
           });
         }
       }
-      if (activeLogIdByKey[activeThreadKey] === logId) {
-        clearThread(activeThreadKey);
+      for (const [key, mappedLogId] of Object.entries(activeLogIdByKeyRef.current)) {
+        if (mappedLogId === logId) {
+          clearThread(key);
+        }
       }
     },
-    [activeLogIdByKey, activeThreadKey, clearThread, cloudUser?.id, saveAskLogs]
+    [clearThread, cloudUser?.id, commitAskLogs]
   );
 
   const openLogEntry = useCallback(
@@ -620,11 +703,15 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
       const entry = askLogsRef.current.find((l) => l.id === logId);
       if (!entry) return;
       threadGenRef.current[activeThreadKey] = (threadGenRef.current[activeThreadKey] ?? 0) + 1;
-      setThreadsByKey((prev) => ({
-        ...prev,
+      inFlightByKeyRef.current.delete(activeThreadKey);
+      const nextThreads = {
+        ...threadsByKeyRef.current,
         [activeThreadKey]: entry.messages.map((m) => ({ ...m })),
-      }));
-      setActiveLogIdByKey((prev) => ({ ...prev, [activeThreadKey]: entry.id }));
+      };
+      threadsByKeyRef.current = nextThreads;
+      setThreadsByKey(nextThreads);
+      activeLogIdByKeyRef.current = { ...activeLogIdByKeyRef.current, [activeThreadKey]: entry.id };
+      setActiveLogIdByKey(activeLogIdByKeyRef.current);
       setErrorByKey((prev) => ({ ...prev, [activeThreadKey]: null }));
       setLoadingByKey((prev) => {
         if (!prev[activeThreadKey]) return prev;
@@ -692,11 +779,14 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
     async (rawQuestion: string) => {
       const trimmed = rawQuestion.trim();
       const activeQuote = quotedText?.trim() || null;
-      if ((!trimmed && !activeQuote) || loading || !aiAllowed) return;
-
       const requestKey = activeThreadKey;
+      if ((!trimmed && !activeQuote) || inFlightByKeyRef.current.has(requestKey) || !aiAllowed) {
+        return;
+      }
+
       const requestGen = threadGenRef.current[requestKey] ?? 0;
-      const currentMessages = threadsByKey[requestKey] ?? EMPTY_MESSAGES;
+      inFlightByKeyRef.current.add(requestKey);
+      const currentMessages = threadsByKeyRef.current[requestKey] ?? EMPTY_MESSAGES;
       const historyPayload = currentMessages
         .filter((m) => !m.transcribing)
         .slice(-14)
@@ -709,13 +799,13 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
           ? `> ${activeQuote}\n\n${trimmed}`
           : `> ${activeQuote}`
         : trimmed;
-      const promptQuestion = activeQuote
+      const promptQuestion = trimmed
         ? trimmed
-          ? `Regarding this excerpt: "${activeQuote}"\n\n${trimmed}`
-          : isPt
-            ? `Explique brevemente este trecho: "${activeQuote}"`
-            : `Briefly explain this excerpt: "${activeQuote}"`
-        : trimmed;
+        : activeQuote
+          ? isPt
+            ? "Explique brevemente este trecho."
+            : "Briefly explain this excerpt."
+          : "";
       const userMsg: AskMessage = {
         id: `u-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
         role: "user",
@@ -727,7 +817,12 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
       }
       setErrorByKey((prev) => ({ ...prev, [requestKey]: null }));
       setLastFailedByKey((prev) => ({ ...prev, [requestKey]: null }));
-      setThreadsByKey((prev) => appendMessageToThread(prev, requestKey, userMsg));
+      threadsByKeyRef.current = appendMessageToThread(
+        threadsByKeyRef.current,
+        requestKey,
+        userMsg
+      );
+      setThreadsByKey(threadsByKeyRef.current);
       setLoadingByKey((prev) => ({ ...prev, [requestKey]: true }));
 
       try {
@@ -742,6 +837,10 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
           effectiveLang === "ALL"
             ? `${summarizeUnlockedCurriculum(units, state.unitStates, "JP")}, ${summarizeUnlockedCurriculum(units, state.unitStates, "FR")}`
             : summarizeUnlockedCurriculum(units, state.unitStates, effectiveLang);
+        const baseContext = pageContext.contextText || pageContext.label || "General study";
+        const requestContext = activeQuote
+          ? `Quoted excerpt: "${activeQuote}"\n${baseContext}`
+          : baseContext;
 
         if (typeof navigator !== "undefined" && !navigator.onLine) {
           throw new TypeError("offline");
@@ -752,7 +851,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             language: effectiveLang,
-            cardContext: (pageContext.contextText || pageContext.label || "General study").slice(0, 7800),
+            cardContext: requestContext.slice(0, 7800),
             question: promptQuestion.slice(0, AI_INPUT_LIMITS.askQuestionChars),
             history: historyPayload
               .filter((m) => m.text.trim().length > 0)
@@ -786,7 +885,9 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
         const nextThreadMessages = [...currentMessages, userMsg, assistantMsg];
         setThreadsByKey((prev) => {
           if ((threadGenRef.current[requestKey] ?? 0) !== requestGen) return prev;
-          return appendMessageToThread(prev, requestKey, assistantMsg);
+          const next = appendMessageToThread(prev, requestKey, assistantMsg);
+          threadsByKeyRef.current = next;
+          return next;
         });
         persistThreadToLog(requestKey, nextThreadMessages, {
           language: effectiveLang,
@@ -799,6 +900,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
           [requestKey]: {
             kind: "text",
             promptQuestion,
+            activeQuote,
             userMsg,
             baseMessages: currentMessages,
           },
@@ -809,6 +911,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
         }));
       } finally {
         if ((threadGenRef.current[requestKey] ?? 0) === requestGen) {
+          inFlightByKeyRef.current.delete(requestKey);
           setLoadingByKey((prev) => {
             if (!prev[requestKey]) return prev;
             const next = { ...prev };
@@ -823,13 +926,11 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
       aiAllowed,
       isPt,
       langFilter,
-      loading,
       locale,
       pageContext,
       persistThreadToLog,
       quotedText,
       state.unitStates,
-      threadsByKey,
       units,
       weakSpots,
     ]
@@ -837,7 +938,8 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
 
   const sendVoiceQuestion = useCallback(
     async (audioBase64Wav: string, overrideQuote?: string | null) => {
-      if (!audioBase64Wav || loading || !aiAllowed) return;
+      const requestKey = activeThreadKey;
+      if (!audioBase64Wav || inFlightByKeyRef.current.has(requestKey) || !aiAllowed) return;
 
       const activeQuote =
         overrideQuote !== undefined ? overrideQuote?.trim() || null : quotedText?.trim() || null;
@@ -845,9 +947,9 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
         setQuotedText(null);
       }
 
-      const requestKey = activeThreadKey;
       const requestGen = threadGenRef.current[requestKey] ?? 0;
-      const currentMessages = threadsByKey[requestKey] ?? EMPTY_MESSAGES;
+      inFlightByKeyRef.current.add(requestKey);
+      const currentMessages = threadsByKeyRef.current[requestKey] ?? EMPTY_MESSAGES;
       const historyPayload = currentMessages
         .filter((m) => !m.transcribing)
         .slice(-14)
@@ -865,7 +967,12 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
 
       setErrorByKey((prev) => ({ ...prev, [requestKey]: null }));
       setLastFailedByKey((prev) => ({ ...prev, [requestKey]: null }));
-      setThreadsByKey((prev) => appendMessageToThread(prev, requestKey, placeholderMsg));
+      threadsByKeyRef.current = appendMessageToThread(
+        threadsByKeyRef.current,
+        requestKey,
+        placeholderMsg
+      );
+      setThreadsByKey(threadsByKeyRef.current);
       setLoadingByKey((prev) => ({ ...prev, [requestKey]: true }));
 
       try {
@@ -948,7 +1055,9 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
             text: resolvedTranscript,
             transcribing: false,
           });
-          return appendMessageToThread(withTranscript, requestKey, assistantMsg);
+          const next = appendMessageToThread(withTranscript, requestKey, assistantMsg);
+          threadsByKeyRef.current = next;
+          return next;
         });
         persistThreadToLog(requestKey, nextThreadMessages, {
           language: effectiveLang,
@@ -956,7 +1065,11 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
         });
       } catch (err) {
         if ((threadGenRef.current[requestKey] ?? 0) !== requestGen) return;
-        setThreadsByKey((prev) => removeMessageFromThread(prev, requestKey, placeholderId));
+        setThreadsByKey((prev) => {
+          const next = removeMessageFromThread(prev, requestKey, placeholderId);
+          threadsByKeyRef.current = next;
+          return next;
+        });
         setLastFailedByKey((prev) => ({
           ...prev,
           [requestKey]: {
@@ -971,6 +1084,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
         }));
       } finally {
         if ((threadGenRef.current[requestKey] ?? 0) === requestGen) {
+          inFlightByKeyRef.current.delete(requestKey);
           setLoadingByKey((prev) => {
             if (!prev[requestKey]) return prev;
             const next = { ...prev };
@@ -985,13 +1099,11 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
       aiAllowed,
       isPt,
       langFilter,
-      loading,
       locale,
       pageContext,
       persistThreadToLog,
       quotedText,
       state.unitStates,
-      threadsByKey,
       units,
       weakSpots,
     ]
@@ -1000,7 +1112,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
   const retryLastQuestion = useCallback(async () => {
     const requestKey = activeThreadKey;
     const failed = lastFailedByKey[requestKey];
-    if (!failed || loading || !aiAllowed) return;
+    if (!failed || inFlightByKeyRef.current.has(requestKey) || !aiAllowed) return;
 
     if (failed.kind === "voice") {
       await sendVoiceQuestion(failed.audioBase64Wav, failed.activeQuote);
@@ -1008,6 +1120,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
     }
 
     const requestGen = threadGenRef.current[requestKey] ?? 0;
+    inFlightByKeyRef.current.add(requestKey);
     const historyPayload = failed.baseMessages
       .filter((m) => !m.transcribing)
       .slice(-14)
@@ -1032,6 +1145,10 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
         effectiveLang === "ALL"
           ? `${summarizeUnlockedCurriculum(units, state.unitStates, "JP")}, ${summarizeUnlockedCurriculum(units, state.unitStates, "FR")}`
           : summarizeUnlockedCurriculum(units, state.unitStates, effectiveLang);
+      const baseContext = pageContext.contextText || pageContext.label || "General study";
+      const requestContext = failed.activeQuote
+        ? `Quoted excerpt: "${failed.activeQuote}"\n${baseContext}`
+        : baseContext;
 
       if (typeof navigator !== "undefined" && !navigator.onLine) {
         throw new TypeError("offline");
@@ -1042,7 +1159,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           language: effectiveLang,
-          cardContext: (pageContext.contextText || pageContext.label || "General study").slice(0, 7800),
+          cardContext: requestContext.slice(0, 7800),
           question: failed.promptQuestion.slice(0, AI_INPUT_LIMITS.askQuestionChars),
           history: historyPayload
             .filter((m) => m.text.trim().length > 0)
@@ -1076,7 +1193,9 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
       const nextThreadMessages = [...failed.baseMessages, failed.userMsg, assistantMsg];
       setThreadsByKey((prev) => {
         if ((threadGenRef.current[requestKey] ?? 0) !== requestGen) return prev;
-        return appendMessageToThread(prev, requestKey, assistantMsg);
+        const next = appendMessageToThread(prev, requestKey, assistantMsg);
+        threadsByKeyRef.current = next;
+        return next;
       });
       persistThreadToLog(requestKey, nextThreadMessages, {
         language: effectiveLang,
@@ -1091,6 +1210,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
       }));
     } finally {
       if ((threadGenRef.current[requestKey] ?? 0) === requestGen) {
+        inFlightByKeyRef.current.delete(requestKey);
         setLoadingByKey((prev) => {
           if (!prev[requestKey]) return prev;
           const next = { ...prev };
@@ -1105,7 +1225,6 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
     isPt,
     langFilter,
     lastFailedByKey,
-    loading,
     locale,
     pageContext,
     persistThreadToLog,

@@ -64,29 +64,39 @@ function sanitizeComprehension(raw: unknown): ReadingComprehensionQuestion[] | u
     if (!entry || typeof entry !== "object") continue;
     const obj = entry as Record<string, unknown>;
     const question = typeof obj.question === "string" ? obj.question.trim() : "";
-    const options = Array.isArray(obj.options)
-      ? obj.options
-          .filter((o): o is string => typeof o === "string" && o.trim().length > 0)
-          .map((o) => o.trim())
-      : [];
-    const correctIndex =
+    const rawOptions = Array.isArray(obj.options) ? obj.options : [];
+    const rawCorrectIndex =
       typeof obj.correctIndex === "number" && Number.isInteger(obj.correctIndex)
         ? obj.correctIndex
         : -1;
-    if (!question || options.length < 2 || correctIndex < 0 || correctIndex >= options.length) {
+    const options: string[] = [];
+    const keptIndices: number[] = [];
+    let correctIndex = -1;
+    for (let i = 0; i < rawOptions.length; i += 1) {
+      const o = rawOptions[i];
+      if (typeof o === "string" && o.trim().length > 0) {
+        if (i === rawCorrectIndex) correctIndex = options.length;
+        options.push(o.trim());
+        keptIndices.push(i);
+      }
+    }
+    if (!question || options.length < 2 || correctIndex < 0) {
       continue;
     }
     const questionPt =
       typeof obj.questionPt === "string" && obj.questionPt.trim()
         ? obj.questionPt.trim()
         : undefined;
-    const optionsPtRaw = Array.isArray(obj.optionsPt)
-      ? obj.optionsPt
-          .filter((o): o is string => typeof o === "string" && o.trim().length > 0)
-          .map((o) => o.trim())
-      : undefined;
-    const optionsPt =
-      optionsPtRaw && optionsPtRaw.length === options.length ? optionsPtRaw : undefined;
+    let optionsPt: string[] | undefined;
+    if (Array.isArray(obj.optionsPt) && obj.optionsPt.length === rawOptions.length) {
+      const mappedPt = keptIndices.map((i) => {
+        const val = (obj.optionsPt as unknown[])[i];
+        return typeof val === "string" ? val.trim() : "";
+      });
+      if (mappedPt.every((s) => s.length > 0)) {
+        optionsPt = mappedPt;
+      }
+    }
     const explanation = typeof obj.explanation === "string" ? obj.explanation.trim() : "";
     const explanationPt =
       typeof obj.explanationPt === "string" && obj.explanationPt.trim()

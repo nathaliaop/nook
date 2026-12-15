@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { useAsk } from "@/context/AskProvider";
 import { useNook } from "@/context/NookProvider";
 import { useMessages } from "@/i18n/useMessages";
@@ -21,6 +22,8 @@ import type { Language } from "@/types/nook";
 export function ChatTabPanel() {
   const { t, locale } = useMessages();
   const isPt = locale === "pt";
+  const searchParams = useSearchParams();
+  const searchKey = searchParams.toString();
   const { setPageContext } = useAsk();
   const {
     state,
@@ -51,7 +54,7 @@ export function ChatTabPanel() {
       cancelled = true;
       window.removeEventListener("popstate", syncView);
     };
-  }, []);
+  }, [searchKey]);
 
   const handleSelectMode = (mode: "practice" | "archive") => {
     if (mode === tab) return;

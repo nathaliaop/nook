@@ -245,28 +245,27 @@ function sanitizeComprehension(raw: unknown): WatchVideoItem["comprehension"] {
     if (!item || typeof item !== "object") continue;
     const obj = item as Record<string, unknown>;
     const question = typeof obj.question === "string" ? obj.question.trim() : "";
-    const options = Array.isArray(obj.options)
-      ? obj.options
-          .filter((o): o is string => typeof o === "string" && o.trim().length > 0)
-          .map((o) => o.trim())
-      : [];
-    const correctIndex =
+    const rawOptions = Array.isArray(obj.options) ? obj.options : [];
+    const rawCorrectIndex =
       typeof obj.correctIndex === "number" && Number.isInteger(obj.correctIndex)
         ? obj.correctIndex
         : -1;
+    const options: string[] = [];
+    let correctIndex = -1;
+    for (let i = 0; i < rawOptions.length; i += 1) {
+      const o = rawOptions[i];
+      if (typeof o === "string" && o.trim().length > 0) {
+        if (i === rawCorrectIndex) correctIndex = options.length;
+        options.push(o.trim());
+      }
+    }
     const explanation =
       typeof obj.explanation === "string" ? obj.explanation.trim() : "";
     const explanationPt =
       typeof obj.explanationPt === "string" && obj.explanationPt.trim()
         ? obj.explanationPt.trim()
         : undefined;
-    if (
-      !question ||
-      options.length < 2 ||
-      correctIndex < 0 ||
-      correctIndex >= options.length ||
-      !explanation
-    ) {
+    if (!question || options.length < 2 || correctIndex < 0 || !explanation) {
       continue;
     }
     out.push({

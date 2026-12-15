@@ -165,20 +165,23 @@ export function playCachedAudioOrTts(params: {
   let fellBack = false;
 
   const fallbackOnce = (markMissing: boolean) => {
+    if (fellBack || activePlaybackToken !== token) return;
+    fellBack = true;
     if (markMissing) {
       missingAudioUrls.add(url);
     }
-    if (fellBack || activePlaybackToken !== token) return;
-    fellBack = true;
     audio.onplaying = null;
     audio.onended = null;
+    audio.onerror = null;
     if (activeHtmlAudio === audio) {
       activeHtmlAudio = null;
     }
     try {
       audio.pause();
+      audio.removeAttribute("src");
+      audio.load();
     } catch {
-      // Ignore pause errors
+      // Ignore media teardown errors
     }
     playFallbackTts();
   };
@@ -198,12 +201,13 @@ export function playCachedAudioOrTts(params: {
   };
 
   audio.onerror = () => {
+    if (activePlaybackToken !== token) return;
     if (!startedPlaying) {
-      missingAudioUrls.add(url);
-      if (activePlaybackToken === token) {
-        fallbackOnce(true);
-      }
-    } else if (activePlaybackToken === token) {
+      const isMissingSource =
+        (typeof navigator === "undefined" || navigator.onLine) &&
+        audio.error?.code === 4;
+      fallbackOnce(isMissingSource);
+    } else {
       if (activeHtmlAudio === audio) activeHtmlAudio = null;
       onEnd?.();
     }

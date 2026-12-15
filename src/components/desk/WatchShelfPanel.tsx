@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { dispatchDeskActivity } from "@/components/ActiveStudyTimeTracker";
 import { useAsk } from "@/context/AskProvider";
 import { useNook } from "@/context/NookProvider";
@@ -94,6 +95,9 @@ export function WatchShelfPanel() {
     [urlInput]
   );
 
+  const searchParams = useSearchParams();
+  const searchKey = searchParams.toString();
+
   // Sync open video (?video=<id>) and shelf tab (?view=watched) with URL so refresh and back work cleanly
   useEffect(() => {
     let cancelled = false;
@@ -115,7 +119,7 @@ export function WatchShelfPanel() {
       cancelled = true;
       window.removeEventListener("popstate", syncFromUrl);
     };
-  }, []);
+  }, [searchKey]);
 
   const handleSelectShelfTab = useCallback((nextTab: "unwatched" | "watched") => {
     setShelfTab(nextTab);
@@ -150,11 +154,6 @@ export function WatchShelfPanel() {
   useEffect(() => {
     if (!openVideoId) return;
     window.scrollTo(0, 0);
-  }, [openVideoId]);
-
-  useEffect(() => {
-    dispatchDeskActivity(openVideoId ? "watch" : null);
-    return () => dispatchDeskActivity(null);
   }, [openVideoId]);
 
   const closeVideo = useCallback(() => {
@@ -323,6 +322,11 @@ export function WatchShelfPanel() {
     [allVideos, openVideoId]
   );
 
+  useEffect(() => {
+    dispatchDeskActivity(openVideoItem ? "watch" : null);
+    return () => dispatchDeskActivity(null);
+  }, [openVideoItem]);
+
   // Register shelf-level Ask context when no video is currently open
   useEffect(() => {
     if (openVideoItem) return;
@@ -394,7 +398,7 @@ export function WatchShelfPanel() {
     async (
       video: WatchVideoItem,
       options?: { manualTranscript?: string }
-    ) => {
+    ): Promise<boolean> => {
       quizAbortMapRef.current.get(video.id)?.abort();
       const controller = new AbortController();
       quizAbortMapRef.current.set(video.id, controller);
@@ -420,10 +424,10 @@ export function WatchShelfPanel() {
             uiLocale: locale,
           }),
         });
-        if (controller.signal.aborted || !mountedRef.current) return;
+        if (controller.signal.aborted || !mountedRef.current) return false;
         if (!res.ok) {
           setQuizStatusByVideoId((prev) => ({ ...prev, [video.id]: "error" }));
-          return;
+          return false;
         }
         const data = (await res.json().catch(() => ({}))) as {
           status?: "ready" | "no_captions";
@@ -431,7 +435,7 @@ export function WatchShelfPanel() {
           comprehension?: WatchVideoItem["comprehension"];
           keyPhrases?: WatchVideoItem["keyPhrases"];
         };
-        if (controller.signal.aborted || !mountedRef.current) return;
+        if (controller.signal.aborted || !mountedRef.current) return false;
 
         if (
           data.status === "ready" &&
@@ -450,17 +454,23 @@ export function WatchShelfPanel() {
             });
           }
           setQuizStatusByVideoId((prev) => ({ ...prev, [video.id]: "idle" }));
-          return;
+          return Boolean(current);
         }
 
         setQuizStatusByVideoId((prev) => ({
           ...prev,
           [video.id]:
-            data.reason === "quota_exceeded" ? "quota_exceeded" : "no_captions",
+            data.reason === "quota_exceeded"
+              ? "quota_exceeded"
+              : data.status === "no_captions" && data.reason !== "unavailable"
+                ? "no_captions"
+                : "error",
         }));
+        return false;
       } catch {
-        if (controller.signal.aborted || !mountedRef.current) return;
+        if (controller.signal.aborted || !mountedRef.current) return false;
         setQuizStatusByVideoId((prev) => ({ ...prev, [video.id]: "error" }));
+        return false;
       } finally {
         if (quizAbortMapRef.current.get(video.id) === controller) {
           quizAbortMapRef.current.delete(video.id);
@@ -569,7 +579,7 @@ export function WatchShelfPanel() {
           title: resolvedTitle || null,
           authorName: resolvedChannel === "YouTube" ? null : resolvedChannel,
           captionLanguage: resolvedCaptionLanguage,
-          captionState: aiAllowed ? "warning" : "idle",
+          captionState: aiAllowed ? "checking" : "idle",
           captionSource: null,
         });
       }
@@ -661,11 +671,10 @@ export function WatchShelfPanel() {
         }
         onGenerateFromTranscript={
           aiAllowed && openVideoItem.origin === "custom"
-            ? (transcript) => {
-                void triggerBackgroundQuiz(openVideoItem, {
+            ? (transcript) =>
+                triggerBackgroundQuiz(openVideoItem, {
                   manualTranscript: transcript,
-                });
-              }
+                })
             : undefined
         }
       />
@@ -716,17 +725,15 @@ export function WatchShelfPanel() {
         <button
           type="button"
           onClick={() => {
-            setAddOpen((v) => {
-              const next = !v;
-              if (next) {
-                setComposerError(null);
-              } else {
-                saveAbortRef.current?.abort();
-                saveAbortRef.current = null;
-                setSavingMode(null);
-              }
-              return next;
-            });
+            const next = !addOpen;
+            setAddOpen(next);
+            if (next) {
+              setComposerError(null);
+            } else {
+              saveAbortRef.current?.abort();
+              saveAbortRef.current = null;
+              setSavingMode(null);
+            }
           }}
           className={`rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors ${
             addOpen
@@ -999,7 +1006,7 @@ export function WatchShelfPanel() {
             {canOfferSkipQuiz && (
               <button
                 type="button"
-                disabled={!urlInput.trim() || savingCustom || needsLanguagePick}
+                disabled={!urlInput.trim() || savingCustom || needsLanguagePick || (loadingPreview && !duplicateVideo)}
                 onClick={() => void handleSaveCustomVideo({ skipQuiz: true })}
                 className="shrink-0 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2 text-xs font-medium text-[var(--nook-ink-muted)] transition-colors hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-ink)] disabled:opacity-40"
               >
@@ -1014,7 +1021,7 @@ export function WatchShelfPanel() {
             )}
             <button
               type="button"
-              disabled={!urlInput.trim() || savingCustom || needsLanguagePick}
+              disabled={!urlInput.trim() || savingCustom || needsLanguagePick || (loadingPreview && !duplicateVideo)}
               onClick={() => void handleSaveCustomVideo()}
               className="shrink-0 rounded-xl bg-[var(--nook-accent)] px-4 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] transition-opacity hover:opacity-90 disabled:opacity-40"
             >

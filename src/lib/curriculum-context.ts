@@ -200,7 +200,7 @@ export function buildUnlockedChatGrammarTopics(params: {
             ? `Conversa do dia a dia usando os padrões de ${displayCode}`
             : `Everyday chat using your ${displayCode} patterns`
           : `Échange naturel autour de ${displayCode}`,
-      targetGrammar: `${displayCode}: ${patterns}`,
+      targetGrammar: `${displayCode}: ${patterns}`.slice(0, 160),
       unitIds: [unit.id],
     });
     if (out.length >= maxCount) break;

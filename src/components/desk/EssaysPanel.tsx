@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { dispatchDeskActivity } from "@/components/ActiveStudyTimeTracker";
 import { useAsk } from "@/context/AskProvider";
 import { useNook } from "@/context/NookProvider";
@@ -211,6 +212,9 @@ export function EssaysPanel() {
   const [tab, setTab] = useState<"write" | "archive">("write");
   const [urlSynced, setUrlSynced] = useState(false);
 
+  const searchParams = useSearchParams();
+  const searchKey = searchParams.toString();
+
   useEffect(() => {
     let cancelled = false;
     const syncView = () => {
@@ -226,7 +230,7 @@ export function EssaysPanel() {
       cancelled = true;
       window.removeEventListener("popstate", syncView);
     };
-  }, []);
+  }, [searchKey]);
 
   const handleSelectMode = (mode: "write" | "archive") => {
     if (mode === tab) return;
@@ -248,6 +252,7 @@ export function EssaysPanel() {
   const [essayEngaged, setEssayEngaged] = useState(false);
   const [promptIdx, setPromptIdx] = useState(0);
   const [drafts, setDrafts] = useState<Record<Language, string>>({ JP: "", FR: "" });
+  const draftsRef = useRef<Record<Language, string>>(drafts);
   const [draftsLoaded, setDraftsLoaded] = useState(false);
   const [submittingByLang, setSubmittingByLang] = useState<Record<Language, boolean>>({
     JP: false,
@@ -320,6 +325,7 @@ export function EssaysPanel() {
             draftUpdatedAtRef.current[lang] = localTs;
           }
         }
+        draftsRef.current = nextDrafts;
         setDrafts(nextDrafts);
 
         const rawSession = window.sessionStorage.getItem(ESSAY_SESSION_KEY);
@@ -362,6 +368,7 @@ export function EssaysPanel() {
       }
     }
     if (changed) {
+      draftsRef.current = { ...draftsRef.current, ...updates };
       setDrafts((prev) => ({ ...prev, ...updates }));
     }
   }, [cloudEssays, draftsLoaded]);
@@ -393,27 +400,34 @@ export function EssaysPanel() {
   const isComposingRef = useRef(false);
   const essayLimitWarning = useInputLimitWarning(AI_INPUT_LIMITS.essayChars);
 
-  const updateEssayText = (value: string, options?: { immediate?: boolean }) => {
+  const updateEssayText = (
+    value: string,
+    options?: { immediate?: boolean; lang?: Language }
+  ) => {
+    const targetLang = options?.lang ?? activeLang;
     const clamped = clampToCharLimit(value, AI_INPUT_LIMITS.essayChars);
     const nowIso = new Date().toISOString();
     const nowMs = Date.parse(nowIso);
-    draftUpdatedAtRef.current[activeLang] = nowMs;
-    setDrafts((prev) => ({ ...prev, [activeLang]: clamped.text }));
-    essayLimitWarning.notifyValueLength(clamped.text.length);
+    draftUpdatedAtRef.current[targetLang] = nowMs;
+    draftsRef.current = { ...draftsRef.current, [targetLang]: clamped.text };
+    setDrafts((prev) => ({ ...prev, [targetLang]: clamped.text }));
+    if (targetLang === activeLang) {
+      essayLimitWarning.notifyValueLength(clamped.text.length);
+    }
     try {
-      window.localStorage.setItem(`${DRAFT_KEY_PREFIX}${activeLang}`, clamped.text);
-      window.localStorage.setItem(`${DRAFT_KEY_PREFIX}${activeLang}_updated_at`, nowIso);
+      window.localStorage.setItem(`${DRAFT_KEY_PREFIX}${targetLang}`, clamped.text);
+      window.localStorage.setItem(`${DRAFT_KEY_PREFIX}${targetLang}_updated_at`, nowIso);
     } catch {
       // Ignore quota errors
     }
 
     if (options?.immediate) {
-      delete pendingCloudDraftsRef.current[activeLang];
-      saveEssayDraft(activeLang, clamped.text, nowIso);
+      delete pendingCloudDraftsRef.current[targetLang];
+      saveEssayDraft(targetLang, clamped.text, nowIso);
       return;
     }
 
-    pendingCloudDraftsRef.current[activeLang] = { text: clamped.text, updatedAt: nowIso };
+    pendingCloudDraftsRef.current[targetLang] = { text: clamped.text, updatedAt: nowIso };
     if (cloudSaveTimerRef.current !== null) {
       window.clearTimeout(cloudSaveTimerRef.current);
     }
@@ -587,6 +601,8 @@ export function EssaysPanel() {
   const handleSubmit = async () => {
     if (!canSubmit) return;
     const submitLang = activeLang;
+    const submitPrompt = currentPromptText;
+    const draftSnapshot = essayText;
     const submittedText =
       submitLang === "JP" ? finalizeJapaneseRomaji(essayText.trim()) : essayText.trim();
     setSubmittingByLang((prev) => ({ ...prev, [submitLang]: true }));
@@ -603,7 +619,7 @@ export function EssaysPanel() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           language: submitLang,
-          prompt: currentPromptText,
+          prompt: submitPrompt,
           essayText: submittedText,
           ...(submitLang === "JP"
             ? {
@@ -627,7 +643,7 @@ export function EssaysPanel() {
       const grading = (await res.json()) as EssayGradingResult;
       saveComposition({
         language: submitLang,
-        prompt: currentPromptText,
+        prompt: submitPrompt,
         essayText: submittedText,
         grading,
       });
@@ -636,7 +652,9 @@ export function EssaysPanel() {
         essayText: submittedText,
         grading,
       });
-      updateEssayText("", { immediate: true });
+      if (draftsRef.current[submitLang] === draftSnapshot) {
+        updateEssayText("", { immediate: true, lang: submitLang });
+      }
     } catch (err) {
       setErrorByLang((prev) => ({
         ...prev,

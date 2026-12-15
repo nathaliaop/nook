@@ -38,7 +38,7 @@ interface WatchVideoViewProps {
   quizGenStatus?: WatchQuizGenStatus;
   onRetryQuiz?: () => void;
   onGenerateQuiz?: () => void;
-  onGenerateFromTranscript?: (transcript: string) => void;
+  onGenerateFromTranscript?: (transcript: string) => Promise<boolean> | void;
 }
 
 const YOUTUBE_EMBED_ORIGINS = new Set([
@@ -77,9 +77,17 @@ export function WatchVideoView({
   );
 
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
+  const mountedRef = useRef(true);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
   const [readAlongOpen, setReadAlongOpen] = useState(false);
   const [latePasteOverride, setLatePasteOverride] = useState<boolean | null>(null);
   const [lateTranscript, setLateTranscript] = useState("");
+  const [submittingLate, setSubmittingLate] = useState(false);
   const transcriptLimitWarning = useInputLimitWarning(
     AI_INPUT_LIMITS.watchRawTranscriptChars,
     { autoClearMs: 7_000 }
@@ -504,14 +512,22 @@ export function WatchVideoView({
                       <div className="flex justify-end">
                         <button
                           type="button"
-                          disabled={lateTranscript.trim().length < 40}
-                          onClick={() => {
+                          disabled={submittingLate || lateTranscript.trim().length < 40}
+                          onClick={async () => {
                             const cleaned = lateTranscript.trim();
-                            if (cleaned.length < 40) return;
-                            setLatePasteOverride(false);
-                            setLateTranscript("");
-                            transcriptLimitWarning.clear();
-                            onGenerateFromTranscript(cleaned);
+                            if (submittingLate || cleaned.length < 40) return;
+                            setSubmittingLate(true);
+                            try {
+                              const ok = await onGenerateFromTranscript(cleaned);
+                              if (!mountedRef.current) return;
+                              if (ok !== false) {
+                                setLateTranscript("");
+                                transcriptLimitWarning.clear();
+                                setLatePasteOverride(null);
+                              }
+                            } finally {
+                              if (mountedRef.current) setSubmittingLate(false);
+                            }
                           }}
                           className="rounded-lg bg-[var(--nook-accent)] px-3 py-1.5 text-xs font-semibold text-[var(--nook-accent-ink)] transition-opacity hover:opacity-90 disabled:opacity-40"
                         >
