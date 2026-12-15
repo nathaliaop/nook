@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { AI_INPUT_LIMITS } from "@/lib/ai/input-limits";
-import { generateWatchVideoQuiz } from "@/lib/ai/openrouter";
+import { AiUpstreamError, generateWatchVideoQuiz } from "@/lib/ai/openrouter";
 import { extractYoutubeVideoId } from "@/lib/custom-videos";
 import { extractUiLocale, requireAllowedAiUser } from "@/lib/supabase/ai-auth";
 import {
@@ -114,7 +114,7 @@ export async function POST(req: Request) {
     return NextResponse.json(
       {
         error:
-          err instanceof Error
+          err instanceof AiUpstreamError
             ? err.message
             : isPt
               ? "Não foi possível gerar perguntas de compreensão agora."

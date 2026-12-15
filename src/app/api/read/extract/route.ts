@@ -1,4 +1,9 @@
 import { lookup as dnsLookup } from "node:dns/promises";
+import http, { type IncomingMessage } from "node:http";
+import https from "node:https";
+import { isIP } from "node:net";
+import type { Readable, Transform } from "node:stream";
+import { createBrotliDecompress, createGunzip, createInflate } from "node:zlib";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import {
@@ -15,50 +20,164 @@ const schema = z.object({
 
 const MAX_HTML_BYTES = 1_500_000;
 const MAX_REDIRECTS = 5;
+const REQUEST_TIMEOUT_MS = 10_000;
 
-async function resolvesToPublicIpsOnly(url: URL): Promise<boolean> {
+interface PinnedAddress {
+  address: string;
+  family: 4 | 6;
+}
+
+async function resolvePinnedPublicIp(url: URL): Promise<PinnedAddress | null> {
   const host = url.hostname.toLowerCase().replace(/\.+$/, "").replace(/^\[|\]$/g, "");
-  if (!host) return false;
+  if (!host) return null;
+  const literalFamily = isIP(host);
+  if (literalFamily === 4 || literalFamily === 6) {
+    return isBlockedIpAddress(host) ? null : { address: host, family: literalFamily };
+  }
   try {
     const records = await dnsLookup(host, { all: true, verbatim: true });
-    if (!Array.isArray(records) || records.length === 0) return false;
-    return records.every((rec) => !isBlockedIpAddress(rec.address));
+    if (!Array.isArray(records) || records.length === 0) return null;
+    if (!records.every((rec) => !isBlockedIpAddress(rec.address))) return null;
+    const first = records[0];
+    return {
+      address: first.address,
+      family: first.family === 6 ? 6 : 4,
+    };
   } catch {
-    return false;
+    return null;
   }
 }
 
-async function readBoundedText(res: Response, maxBytes: number): Promise<string> {
-  if (!res.body) {
-    return (await res.text()).slice(0, maxBytes);
-  }
-  const reader = res.body.getReader();
-  const chunks: Uint8Array[] = [];
-  let totalBytes = 0;
-  try {
-    while (totalBytes < maxBytes) {
-      const { done, value } = await reader.read();
-      if (done || !value) break;
-      const remaining = maxBytes - totalBytes;
-      if (value.byteLength > remaining) {
-        chunks.push(value.subarray(0, remaining));
-        totalBytes += remaining;
-        await reader.cancel().catch(() => {});
-        break;
+function getHeaderString(res: IncomingMessage, name: string): string {
+  const val = res.headers[name.toLowerCase()];
+  if (Array.isArray(val)) return val[0] ?? "";
+  return typeof val === "string" ? val : "";
+}
+
+function requestWithPinnedIp(
+  url: URL,
+  pinned: PinnedAddress,
+  signal: AbortSignal
+): Promise<IncomingMessage> {
+  return new Promise((resolve, reject) => {
+    const isHttps = url.protocol === "https:";
+    const transport = isHttps ? https : http;
+    const rawHost = url.hostname.replace(/^\[|\]$/g, "");
+    const pinnedLookup: http.ClientRequestArgs["lookup"] = (_hostname, options, cb) => {
+      if (typeof options === "object" && options?.all) {
+        cb(null, [{ address: pinned.address, family: pinned.family }]);
+      } else {
+        cb(null, pinned.address, pinned.family);
       }
-      chunks.push(value);
-      totalBytes += value.byteLength;
+    };
+    const req = transport.request(
+      {
+        protocol: url.protocol,
+        hostname: rawHost,
+        port: url.port ? Number(url.port) : isHttps ? 443 : 80,
+        path: `${url.pathname}${url.search}`,
+        method: "GET",
+        lookup: pinnedLookup,
+        ...(isHttps && isIP(rawHost) === 0 ? { servername: rawHost } : {}),
+        signal,
+        headers: {
+          Host: url.host,
+          "User-Agent":
+            "Mozilla/5.0 (compatible; nook-reader/1.0; +https://nook-garden.vercel.app)",
+          Accept: "text/html,application/xhtml+xml,text/plain;q=0.9,*/*;q=0.1",
+          "Accept-Encoding": "gzip, deflate, br",
+        },
+      },
+      (res) => {
+        resolve(res);
+      }
+    );
+    req.on("error", reject);
+    req.end();
+  });
+}
+
+async function readBoundedNodeText(
+  res: IncomingMessage,
+  maxBytes: number,
+  signal: AbortSignal
+): Promise<string> {
+  const encoding = getHeaderString(res, "content-encoding").trim().toLowerCase();
+  let decoder: Transform | null = null;
+  if (encoding === "gzip" || encoding === "x-gzip") {
+    decoder = createGunzip();
+  } else if (encoding === "deflate") {
+    decoder = createInflate();
+  } else if (encoding === "br") {
+    decoder = createBrotliDecompress();
+  }
+
+  return new Promise((resolve, reject) => {
+    const chunks: Uint8Array[] = [];
+    let totalBytes = 0;
+    let rawBytes = 0;
+    let settled = false;
+    const output: Readable = decoder ? res.pipe(decoder) : res;
+
+    const cleanup = () => {
+      signal.removeEventListener("abort", onAbort);
+    };
+
+    const finishOk = () => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      if (decoder) decoder.destroy();
+      res.destroy();
+      const merged = Buffer.concat(chunks, totalBytes);
+      resolve(new TextDecoder("utf-8", { fatal: false }).decode(merged));
+    };
+
+    const finishErr = (err: unknown) => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      if (decoder) decoder.destroy();
+      res.destroy();
+      reject(err);
+    };
+
+    const onAbort = () => finishErr(signal.reason ?? new Error("Request aborted"));
+    if (signal.aborted) {
+      onAbort();
+      return;
     }
-  } finally {
-    reader.releaseLock();
-  }
-  const merged = new Uint8Array(totalBytes);
-  let offset = 0;
-  for (const chunk of chunks) {
-    merged.set(chunk, offset);
-    offset += chunk.byteLength;
-  }
-  return new TextDecoder("utf-8", { fatal: false }).decode(merged);
+    signal.addEventListener("abort", onAbort, { once: true });
+
+    if (decoder) {
+      res.on("data", (rawChunk: Buffer | Uint8Array) => {
+        if (settled) return;
+        rawBytes += rawChunk.byteLength;
+        if (rawBytes > maxBytes) {
+          finishOk();
+        }
+      });
+      res.on("error", finishErr);
+    }
+
+    output.on("data", (chunk: Buffer | Uint8Array) => {
+      if (settled) return;
+      const buf = chunk instanceof Uint8Array ? chunk : Buffer.from(chunk);
+      const remaining = maxBytes - totalBytes;
+      if (buf.byteLength >= remaining) {
+        if (remaining > 0) {
+          chunks.push(buf.subarray(0, remaining));
+          totalBytes += remaining;
+        }
+        finishOk();
+        return;
+      }
+      chunks.push(buf);
+      totalBytes += buf.byteLength;
+    });
+    output.on("end", finishOk);
+    output.on("error", finishErr);
+  });
 }
 
 export async function POST(req: Request) {
@@ -104,10 +223,12 @@ export async function POST(req: Request) {
 
   try {
     let currentUrl = safeUrl;
-    let res: Response | null = null;
+    let res: IncomingMessage | null = null;
+    let resSignal: AbortSignal | null = null;
 
     for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
-      if (!(await resolvesToPublicIpsOnly(currentUrl))) {
+      const pinned = await resolvePinnedPublicIp(currentUrl);
+      if (!pinned) {
         return NextResponse.json(
           {
             error: isPt
@@ -117,20 +238,13 @@ export async function POST(req: Request) {
           { status: 400 }
         );
       }
-      const attempt = await fetch(currentUrl.toString(), {
-        method: "GET",
-        redirect: "manual",
-        signal: AbortSignal.timeout(10_000),
-        headers: {
-          "User-Agent":
-            "Mozilla/5.0 (compatible; nook-reader/1.0; +https://nook-garden.vercel.app)",
-          Accept: "text/html,application/xhtml+xml,text/plain;q=0.9,*/*;q=0.1",
-        },
-      });
+      const hopSignal = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
+      const attempt = await requestWithPinnedIp(currentUrl, pinned, hopSignal);
+      const status = attempt.statusCode ?? 0;
 
-      if (attempt.status >= 300 && attempt.status < 400) {
-        const location = attempt.headers.get("location");
-        await attempt.body?.cancel().catch(() => {});
+      if (status >= 300 && status < 400) {
+        const location = getHeaderString(attempt, "location");
+        attempt.destroy();
         if (!location || hop === MAX_REDIRECTS) {
           return NextResponse.json(
             {
@@ -170,11 +284,13 @@ export async function POST(req: Request) {
       }
 
       res = attempt;
+      resSignal = hopSignal;
       break;
     }
 
-    if (!res || !res.ok) {
-      await res?.body?.cancel().catch(() => {});
+    const finalStatus = res?.statusCode ?? 0;
+    if (!res || !resSignal || finalStatus < 200 || finalStatus >= 300) {
+      res?.destroy();
       return NextResponse.json(
         {
           error: isPt
@@ -185,14 +301,14 @@ export async function POST(req: Request) {
       );
     }
 
-    const contentType = (res.headers.get("content-type") ?? "").toLowerCase();
+    const contentType = getHeaderString(res, "content-type").toLowerCase();
     if (
       contentType &&
       !contentType.includes("text/html") &&
       !contentType.includes("application/xhtml") &&
       !contentType.includes("text/plain")
     ) {
-      await res.body?.cancel().catch(() => {});
+      res.destroy();
       return NextResponse.json(
         {
           error: isPt
@@ -203,7 +319,7 @@ export async function POST(req: Request) {
       );
     }
 
-    const rawText = await readBoundedText(res, MAX_HTML_BYTES);
+    const rawText = await readBoundedNodeText(res, MAX_HTML_BYTES, resSignal);
     const extracted = contentType.includes("text/plain")
       ? extractArticleFromPlainText(rawText, currentUrl.toString())
       : extractArticleFromHtml(rawText, currentUrl.toString());

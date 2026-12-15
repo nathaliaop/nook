@@ -1,7 +1,9 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { INITIAL_UNIT_STATES } from "@/data/curriculum-units";
 import type { GradedReadingItem } from "@/data/graded-reading-types";
 import type { WatchVideoItem } from "@/data/watch-videos";
 import type { KoreaderClientCard } from "@/lib/koreader-study";
+import type { StudyCalendarSyncDelta } from "@/lib/storage/offline-queue";
 import {
   createBackupPayload,
   type BackupSummary,
@@ -35,6 +37,7 @@ import {
   applySkippedStudyCardsDelta,
   decodeSavedForLaterFromDb,
   encodeSavedForLaterForDb,
+  mergeStudyStreamLocks,
   readLocalPinnedStudyCards,
   writeLocalPinnedStudyCards,
   type SavedForLaterDelta,
@@ -63,6 +66,7 @@ import {
   type ReadingProgressState,
 } from "@/lib/reading-progress";
 import {
+  applyStudyCalendarDelta,
   mergeStudyCalendarLogs,
   sanitizeStudyCalendarLog,
 } from "@/lib/study-calendar";
@@ -91,13 +95,48 @@ import type {
   WeakSpotMemory,
 } from "@/types/nook";
 
+const PERMANENT_SYNC_ERROR_CODES = new Set([
+  "22P02",
+  "23502",
+  "23514",
+  "22001",
+  "22003",
+  "22007",
+  "22008",
+  "23503",
+]);
+
+export function isPermanentSyncError(error: unknown): boolean {
+  if (!error || typeof error !== "object") return false;
+  const code = (error as { code?: unknown }).code;
+  return typeof code === "string" && PERMANENT_SYNC_ERROR_CODES.has(code);
+}
+
+export function isMissingColumnError(error: unknown, column: string): boolean {
+  if (!error || typeof error !== "object") return false;
+  const err = error as { code?: unknown; message?: unknown; details?: unknown };
+  const code = typeof err.code === "string" ? err.code : "";
+  const msg = `${typeof err.message === "string" ? err.message : ""} ${typeof err.details === "string" ? err.details : ""}`.toLowerCase();
+  const isMissingShape =
+    code === "42703" ||
+    code === "PGRST204" ||
+    msg.includes("does not exist") ||
+    msg.includes("could not find the");
+  if (!isMissingShape) return false;
+  const escaped = column.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, (ch) => "\\" + ch);
+  return new RegExp(`(?:^|[^a-z0-9_])${escaped}(?:$|[^a-z0-9_])`).test(msg);
+}
+
 export function isMissingRelationError(error: unknown): boolean {
   if (!error || typeof error !== "object") return false;
   const err = error as { code?: unknown; message?: unknown; details?: unknown };
   const code = typeof err.code === "string" ? err.code : "";
   if (code === "42P01" || code === "PGRST205") return true;
   const msg = `${typeof err.message === "string" ? err.message : ""} ${typeof err.details === "string" ? err.details : ""}`.toLowerCase();
-  return msg.includes("does not exist") || msg.includes("could not find the table");
+  return (
+    /(?:^\s*|:\s*)relation\s+["']?[^"'\s]+["']?\s+does not exist/.test(msg) ||
+    msg.includes("could not find the table")
+  );
 }
 
 const UUID_REGEX =
@@ -542,6 +581,7 @@ export async function loadOrBootstrapCloudState(
         .select("*")
         .eq("user_id", userId)
         .order("bloomed_at", { ascending: false })
+        .order("id", { ascending: false })
         .range(from, to)
     ),
     fetchAllPagedRows<Record<string, unknown>>((from, to) =>
@@ -550,6 +590,7 @@ export async function loadOrBootstrapCloudState(
         .select("*")
         .eq("user_id", userId)
         .order("created_at", { ascending: false })
+        .order("id", { ascending: false })
         .range(from, to)
     ),
     supabase.from("user_settings").select("*").eq("user_id", userId).maybeSingle(),
@@ -580,6 +621,7 @@ export async function loadOrBootstrapCloudState(
         .select("id, payload, created_at")
         .eq("user_id", userId)
         .order("created_at", { ascending: false })
+        .order("id", { ascending: false })
         .range(from, to)
     )
       .then((rows) => ({ available: true as const, rows }))
@@ -635,7 +677,7 @@ export async function loadOrBootstrapCloudState(
   }
 
   // Hydrate cloud state for returning user (cross-device sync)
-  const unitStates: Record<string, UnitStatus> = { ...localState.unitStates };
+  const unitStates: Record<string, UnitStatus> = { ...INITIAL_UNIT_STATES };
   for (const row of unitStatesRes.data ?? []) {
     unitStates[row.unit_id as string] = row.status as UnitStatus;
   }
@@ -646,32 +688,8 @@ export async function loadOrBootstrapCloudState(
   }
 
   const effortRows = (effortRes.data ?? []) as DbDailyEffortRow[];
+  // Resolve non-destructively in memory without zeroing cloud rows on read (protects against out-of-order offline sync).
   const dailyEffort: DailyEffortState = selectCloudDailyEffort(effortRows, now);
-  const rawTodayEffortRow = effortRows.find((r) => r.study_date === today);
-  const rawYesterdayEffortRow = effortRows.find((r) => r.study_date === yesterday);
-  if (isMisfiledPreGraceEffortRow(rawTodayEffortRow, rawYesterdayEffortRow, today) && rawTodayEffortRow) {
-    const healedYesterday: DailyEffortState = {
-      studyDate: yesterday,
-      effortPoints: Math.max(
-        Number(rawYesterdayEffortRow?.effort_points ?? 0),
-        Number(rawTodayEffortRow.effort_points ?? 0)
-      ),
-      dailyStageAwarded: Boolean(
-        rawYesterdayEffortRow?.daily_stage_awarded || rawTodayEffortRow.daily_stage_awarded
-      ),
-    };
-    const clearedToday: DailyEffortState = {
-      studyDate: today,
-      effortPoints: 0,
-      dailyStageAwarded: false,
-    };
-    void Promise.all([
-      upsertDailyEffort(supabase, userId, healedYesterday),
-      upsertDailyEffort(supabase, userId, clearedToday),
-    ]).catch(() => {
-      // Best-effort cleanup; selectCloudDailyEffort already returns the healed state
-    });
-  }
 
   const rawActiveRow = activeRes.data as {
     species_id?: string | null;
@@ -699,11 +717,13 @@ export async function loadOrBootstrapCloudState(
       ? localSecondary
       : undefined;
   const resolvedSecondarySpecies =
-    rawSecondarySpecies &&
-    isBotanicalSpeciesId(rawSecondarySpecies) &&
-    BOTANICAL_SPECIES[rawSecondarySpecies].language !==
-      BOTANICAL_SPECIES[resolvedPrimarySpecies].language
-      ? rawSecondarySpecies
+    rawActiveRow && "secondary_species_id" in rawActiveRow
+      ? rawSecondarySpecies &&
+        isBotanicalSpeciesId(rawSecondarySpecies) &&
+        BOTANICAL_SPECIES[rawSecondarySpecies].language !==
+          BOTANICAL_SPECIES[resolvedPrimarySpecies].language
+        ? rawSecondarySpecies
+        : undefined
       : validLocalSecondary;
 
   const gardenActive: GardenActiveState = rawActiveRow
@@ -713,28 +733,31 @@ export async function loadOrBootstrapCloudState(
         stage: clampPlantStage(Number(rawActiveRow.stage ?? 0)),
         ...(typeof rawActiveRow.effort_in_stage === "number"
           ? { effortInStage: Math.max(0, rawActiveRow.effort_in_stage) }
-          : localState.gardenActive.effortInStage
+          : !("effort_in_stage" in rawActiveRow) && localState.gardenActive.effortInStage
             ? { effortInStage: localState.gardenActive.effortInStage }
             : {}),
         ...(typeof rawActiveRow.planted_at === "string"
           ? { plantedAt: rawActiveRow.planted_at }
-          : localState.gardenActive.plantedAt
+          : !("planted_at" in rawActiveRow) && localState.gardenActive.plantedAt
             ? { plantedAt: localState.gardenActive.plantedAt }
             : {}),
         ...(resolvedSecondarySpecies ? { secondarySpeciesId: resolvedSecondarySpecies } : {}),
         ...(typeof rawActiveRow.secondary_stage === "number"
           ? { secondaryStage: clampPlantStage(rawActiveRow.secondary_stage) }
-          : localState.gardenActive.secondaryStage !== undefined
+          : !("secondary_stage" in rawActiveRow) &&
+              localState.gardenActive.secondaryStage !== undefined
             ? { secondaryStage: localState.gardenActive.secondaryStage }
             : {}),
         ...(typeof rawActiveRow.secondary_effort_in_stage === "number"
           ? { secondaryEffortInStage: Math.max(0, rawActiveRow.secondary_effort_in_stage) }
-          : localState.gardenActive.secondaryEffortInStage
+          : !("secondary_effort_in_stage" in rawActiveRow) &&
+              localState.gardenActive.secondaryEffortInStage
             ? { secondaryEffortInStage: localState.gardenActive.secondaryEffortInStage }
             : {}),
         ...(typeof rawActiveRow.secondary_planted_at === "string"
           ? { secondaryPlantedAt: rawActiveRow.secondary_planted_at }
-          : localState.gardenActive.secondaryPlantedAt
+          : !("secondary_planted_at" in rawActiveRow) &&
+              localState.gardenActive.secondaryPlantedAt
             ? { secondaryPlantedAt: localState.gardenActive.secondaryPlantedAt }
             : {}),
       }
@@ -1101,11 +1124,12 @@ async function pruneStaleUserRows(
     | "compositions"
     | "user_unit_states"
     | "user_custom_readings"
-    | "user_ask_logs",
-  keyColumn: "item_id" | "id" | "unit_id",
+    | "user_ask_logs"
+    | "daily_effort",
+  keyColumn: "item_id" | "id" | "unit_id" | "study_date",
   userId: string,
   keepKeys: Set<string>,
-  options?: { ignoreMissingRelation?: boolean }
+  options?: { ignoreMissingRelation?: boolean; predicate?: (key: string) => boolean }
 ): Promise<void> {
   let rows: Array<Record<string, unknown>>;
   try {
@@ -1123,9 +1147,12 @@ async function pruneStaleUserRows(
     throw err;
   }
 
+  const predicate = options?.predicate;
   const existingKeys = rows
     .map((row) => row[keyColumn])
-    .filter((v): v is string => typeof v === "string" && !keepKeys.has(v));
+    .filter(
+      (v): v is string => typeof v === "string" && (!predicate || predicate(v)) && !keepKeys.has(v)
+    );
 
   for (let i = 0; i < existingKeys.length; i += REVIEW_BATCH_SIZE) {
     const chunk = existingKeys.slice(i, i + REVIEW_BATCH_SIZE);
@@ -1220,6 +1247,7 @@ export async function syncRestoredBackupToCloud(
 
   // Prune any post-backup cloud rows not present in the restored snapshot so
   // deleted/newer rows cannot reappear on the next cloud pull.
+  const restoredStudyDate = restoredState.dailyEffort.studyDate;
   await Promise.all([
     pruneStaleUserRows(
       supabase,
@@ -1249,6 +1277,19 @@ export async function syncRestoredBackupToCloud(
       userId,
       new Set(unitRows.map((u) => u.unit_id))
     ),
+    pruneStaleUserRows(
+      supabase,
+      "user_ask_logs",
+      "id",
+      userId,
+      new Set((restoredState.settings.askLogs ?? []).map((a) => a.id)),
+      { ignoreMissingRelation: true }
+    ),
+    /^\d{4}-\d{2}-\d{2}$/.test(restoredStudyDate)
+      ? pruneStaleUserRows(supabase, "daily_effort", "study_date", userId, new Set(), {
+          predicate: (dateKey) => dateKey > restoredStudyDate,
+        })
+      : Promise.resolve(),
     restoredReading
       ? pruneStaleUserRows(
           supabase,
@@ -1262,7 +1303,17 @@ export async function syncRestoredBackupToCloud(
           ]),
           { ignoreMissingRelation: true }
         )
-      : Promise.resolve(),
+      : pruneStaleUserRows(
+          supabase,
+          "user_custom_readings",
+          "id",
+          userId,
+          new Set(restoredReaderVocab.map((item) => item.id)),
+          {
+            ignoreMissingRelation: true,
+            predicate: (id) => id.startsWith("read-vocab-"),
+          }
+        ),
   ]);
 
   if (restoredReading?.koreaderCards && restoredReading.koreaderCards.length > 0) {
@@ -1340,6 +1391,10 @@ export async function upsertUserSettings(
     skippedStudyCardsDelta?: SkippedStudyCardsDelta;
     deletedItemDelta?: { add?: string; remove?: string };
     replaceStudyCalendarDate?: string;
+    studyCalendarDelta?: StudyCalendarSyncDelta;
+    koreaderSettingsField?: "koreaderSync" | "orchard";
+    replaceOrchard?: boolean;
+    replaceStudyStreamLock?: boolean;
   }
 ) {
   const row: Record<string, unknown> = {
@@ -1403,110 +1458,175 @@ export async function upsertUserSettings(
       }
     }
 
-    // Merge-safe JSONB writes: read latest cloud study_calendar / saved_for_later
-    // before updating so an unsynced second device never clobbers same-day entries
-    // or sibling packed keys (savedForLater vs skippedStudyCards vs studyStreamLock vs pinnedStudyCards vs priorityLessonId vs deskDrafts vs deletedItemIds).
+    // Merge-safe JSONB writes: read latest cloud study_calendar / saved_for_later / koreader_sync_settings
+    // independently before updating so an unsynced second device never clobbers same-day entries
+    // or sibling packed keys. Rethrow transient errors instead of overwriting unmerged JSONB.
     const needCalendarMerge = "study_calendar" in partialRow;
     const needSavedMerge =
       "saved_for_later" in partialRow && Boolean(options?.savedForLaterField);
-    if (needCalendarMerge || needSavedMerge) {
-      try {
-        const mergeCols = [
-          ...(needCalendarMerge ? ["study_calendar"] : []),
-          ...(needSavedMerge ? ["saved_for_later"] : []),
-        ];
-        const tableRef = supabase.from("user_settings") as unknown as {
-          select?: (cols: string) => {
-            eq: (col: string, val: string) => {
-              maybeSingle: () => Promise<{ data?: Record<string, unknown> | null; error?: unknown }>;
-            };
+    const needKoreaderMerge =
+      "koreader_sync_settings" in partialRow && Boolean(options?.koreaderSettingsField);
+    if (needCalendarMerge || needSavedMerge || needKoreaderMerge) {
+      const tableRef = supabase.from("user_settings") as unknown as {
+        select?: (cols: string) => {
+          eq: (col: string, val: string) => {
+            maybeSingle: () => Promise<{ data?: Record<string, unknown> | null; error?: unknown }>;
           };
         };
-        if (typeof tableRef.select === "function") {
-          const { data: cloudRow, error: readErr } = await tableRef
-            .select(mergeCols.join(","))
+      };
+      if (typeof tableRef.select === "function") {
+        const readColumn = async (
+          col: string
+        ): Promise<{ missing: boolean; present: boolean; value: unknown }> => {
+          const { data, error: readErr } = await tableRef
+            .select!(col)
             .eq("user_id", userId)
             .maybeSingle();
-          if (!readErr && cloudRow) {
-            if (needCalendarMerge && cloudRow.study_calendar) {
-              const localCal = sanitizeStudyCalendarLog(settings.studyCalendar);
-              const mergedCal = mergeStudyCalendarLogs(
-                sanitizeStudyCalendarLog(cloudRow.study_calendar),
-                localCal
-              );
-              const replaceDate = options?.replaceStudyCalendarDate;
-              if (replaceDate) {
-                if (localCal[replaceDate]) {
-                  mergedCal[replaceDate] = localCal[replaceDate];
-                } else {
-                  delete mergedCal[replaceDate];
-                }
-              }
-              partialRow.study_calendar = mergedCal;
+          if (readErr) {
+            if (isMissingColumnError(readErr, col)) {
+              return { missing: true, present: false, value: undefined };
             }
-            if (needSavedMerge && options?.savedForLaterField && "saved_for_later" in cloudRow) {
-              const fields = new Set(
-                Array.isArray(options.savedForLaterField)
-                  ? options.savedForLaterField
-                  : [options.savedForLaterField]
-              );
-              const cloudDecoded = decodeSavedForLaterFromDb(cloudRow.saved_for_later);
-              const nextSaved = fields.has("savedForLater")
-                ? options?.savedForLaterDelta
-                  ? applySavedForLaterDelta(cloudDecoded.savedForLater, options.savedForLaterDelta)
-                  : settings.savedForLater
-                : cloudDecoded.savedForLater;
-              const nextSkipped = fields.has("skippedStudyCards")
-                ? options?.skippedStudyCardsDelta
-                  ? applySkippedStudyCardsDelta(
-                      cloudDecoded.skippedStudyCards,
-                      options.skippedStudyCardsDelta
-                    )
-                  : settings.skippedStudyCards
-                : cloudDecoded.skippedStudyCards;
-              const nextStreamLock = fields.has("studyStreamLock")
-                ? settings.studyStreamLock
-                : cloudDecoded.studyStreamLock;
-              const nextPinned = fields.has("pinnedStudyCards")
-                ? settings.pinnedStudyCards
-                : cloudDecoded.pinnedStudyCards;
-              const nextPriority = fields.has("priorityLessonId")
-                ? settings.priorityLessonId
-                : cloudDecoded.priorityLessonId;
-              const nextDrafts = fields.has("deskDrafts")
-                ? mergeDeskDrafts(cloudDecoded.deskDrafts, settings.deskDrafts)
-                : cloudDecoded.deskDrafts;
-              let nextDeleted: string[] | undefined;
-              if (fields.has("deletedItemIds")) {
-                if (options?.deletedItemDelta) {
-                  const base = new Set(cloudDecoded.deletedItemIds ?? []);
-                  if (options.deletedItemDelta.add) {
-                    base.add(options.deletedItemDelta.add);
-                  }
-                  if (options.deletedItemDelta.remove) {
-                    base.delete(options.deletedItemDelta.remove);
-                  }
-                  nextDeleted = base.size > 0 ? Array.from(base) : undefined;
-                } else {
-                  nextDeleted = settings.deletedItemIds;
-                }
-              } else {
-                nextDeleted = cloudDecoded.deletedItemIds;
-              }
-              partialRow.saved_for_later = encodeSavedForLaterForDb(
-                nextSaved,
-                nextPinned,
-                nextPriority,
-                nextDrafts,
-                nextDeleted,
-                nextSkipped,
-                nextStreamLock
-              );
+            throw readErr;
+          }
+          if (!data || !(col in data)) {
+            return { missing: false, present: false, value: undefined };
+          }
+          return { missing: false, present: true, value: data[col] };
+        };
+
+        const [calCol, savedCol, koCol] = await Promise.all([
+          needCalendarMerge ? readColumn("study_calendar") : Promise.resolve(null),
+          needSavedMerge ? readColumn("saved_for_later") : Promise.resolve(null),
+          needKoreaderMerge ? readColumn("koreader_sync_settings") : Promise.resolve(null),
+        ]);
+
+        if (calCol?.missing) {
+          delete partialRow.study_calendar;
+        } else if (calCol?.present && calCol.value) {
+          const localCal = sanitizeStudyCalendarLog(settings.studyCalendar);
+          let mergedCal = mergeStudyCalendarLogs(
+            sanitizeStudyCalendarLog(calCol.value),
+            localCal
+          );
+          if (options?.studyCalendarDelta) {
+            mergedCal = applyStudyCalendarDelta(mergedCal, options.studyCalendarDelta);
+          } else if (options?.replaceStudyCalendarDate) {
+            const replaceDate = options.replaceStudyCalendarDate;
+            const mergedDay = mergedCal[replaceDate];
+            const localDay = localCal[replaceDate];
+            if (localDay) {
+              mergedCal[replaceDate] = {
+                ...localDay,
+                ...(mergedDay?.timeSeconds ? { timeSeconds: mergedDay.timeSeconds } : {}),
+                ...(mergedDay?.timeByDevice ? { timeByDevice: mergedDay.timeByDevice } : {}),
+              };
+            } else if (mergedDay?.timeSeconds || mergedDay?.timeByDevice) {
+              mergedCal[replaceDate] = {
+                effortPoints: 0,
+                cardsReviewed: 0,
+                ...(mergedDay.timeSeconds ? { timeSeconds: mergedDay.timeSeconds } : {}),
+                ...(mergedDay.timeByDevice ? { timeByDevice: mergedDay.timeByDevice } : {}),
+              };
+            } else {
+              delete mergedCal[replaceDate];
             }
           }
+          partialRow.study_calendar = mergedCal;
         }
-      } catch {
-        // Proceed with local partialRow if pre-merge read fails
+
+        if (savedCol?.missing) {
+          delete partialRow.saved_for_later;
+        } else if (savedCol?.present && options?.savedForLaterField) {
+          const fields = new Set(
+            Array.isArray(options.savedForLaterField)
+              ? options.savedForLaterField
+              : [options.savedForLaterField]
+          );
+          const cloudDecoded = decodeSavedForLaterFromDb(savedCol.value);
+          const nextSaved = fields.has("savedForLater")
+            ? options?.savedForLaterDelta
+              ? applySavedForLaterDelta(cloudDecoded.savedForLater, options.savedForLaterDelta)
+              : settings.savedForLater
+            : cloudDecoded.savedForLater;
+          const nextSkipped = fields.has("skippedStudyCards")
+            ? options?.skippedStudyCardsDelta
+              ? applySkippedStudyCardsDelta(
+                  cloudDecoded.skippedStudyCards,
+                  options.skippedStudyCardsDelta
+                )
+              : settings.skippedStudyCards
+            : cloudDecoded.skippedStudyCards;
+          const nextStreamLock = fields.has("studyStreamLock")
+            ? options?.replaceStudyStreamLock
+              ? settings.studyStreamLock
+              : mergeStudyStreamLocks(cloudDecoded.studyStreamLock, settings.studyStreamLock)
+            : cloudDecoded.studyStreamLock;
+          const nextPinned = fields.has("pinnedStudyCards")
+            ? settings.pinnedStudyCards
+            : cloudDecoded.pinnedStudyCards;
+          const nextPriority = fields.has("priorityLessonId")
+            ? settings.priorityLessonId
+            : cloudDecoded.priorityLessonId;
+          const nextDrafts = fields.has("deskDrafts")
+            ? mergeDeskDrafts(cloudDecoded.deskDrafts, settings.deskDrafts)
+            : cloudDecoded.deskDrafts;
+          let nextDeleted: string[] | undefined;
+          if (fields.has("deletedItemIds")) {
+            if (options?.deletedItemDelta) {
+              const base = new Set(cloudDecoded.deletedItemIds ?? []);
+              if (options.deletedItemDelta.add) {
+                base.add(options.deletedItemDelta.add);
+              }
+              if (options.deletedItemDelta.remove) {
+                base.delete(options.deletedItemDelta.remove);
+              }
+              nextDeleted = base.size > 0 ? Array.from(base) : undefined;
+            } else {
+              nextDeleted = settings.deletedItemIds;
+            }
+          } else {
+            nextDeleted = cloudDecoded.deletedItemIds;
+          }
+          partialRow.saved_for_later = encodeSavedForLaterForDb(
+            nextSaved,
+            nextPinned,
+            nextPriority,
+            nextDrafts,
+            nextDeleted,
+            nextSkipped,
+            nextStreamLock
+          );
+        }
+
+        if (koCol?.missing) {
+          delete partialRow.koreader_sync_settings;
+        } else if (koCol?.present && options?.koreaderSettingsField) {
+          const rawCloudKs = koCol.value;
+          const cloudOrchard =
+            rawCloudKs &&
+            typeof rawCloudKs === "object" &&
+            !Array.isArray(rawCloudKs) &&
+            "_orchard" in rawCloudKs
+              ? sanitizeOrchardState((rawCloudKs as { _orchard?: unknown })._orchard)
+              : undefined;
+          const nextBase =
+            options.koreaderSettingsField === "koreaderSync"
+              ? sanitizeKoreaderSyncSettings(settings.koreaderSync)
+              : sanitizeKoreaderSyncSettings(rawCloudKs);
+          const nextOrchard =
+            options.koreaderSettingsField === "orchard"
+              ? options.replaceOrchard
+                ? settings.orchard
+                  ? sanitizeOrchardState(settings.orchard)
+                  : undefined
+                : mergeOrchardStates(cloudOrchard, settings.orchard)
+              : cloudOrchard;
+          partialRow.koreader_sync_settings =
+            nextOrchard &&
+            (Object.keys(nextOrchard.active).length > 0 || nextOrchard.harvests.length > 0)
+              ? { ...nextBase, _orchard: nextOrchard }
+              : nextBase;
+        }
       }
     }
 
@@ -1522,10 +1642,9 @@ export async function upsertUserSettings(
           break; // Row does not exist yet -> fall through to full upsert
         }
 
-        const msg = `${error.message ?? ""} ${error.details ?? ""}`.toLowerCase();
         let stripped = false;
         for (const col of optionalCols) {
-          if (col in partialRow && msg.includes(col)) {
+          if (col in partialRow && isMissingColumnError(error, col)) {
             delete partialRow[col];
             stripped = true;
           }
@@ -1540,10 +1659,9 @@ export async function upsertUserSettings(
     const { error } = await supabase.from("user_settings").upsert({ ...row }, { onConflict: "user_id" });
     if (!error) return;
 
-    const msg = `${error.message ?? ""} ${error.details ?? ""}`.toLowerCase();
     let stripped = false;
     for (const col of optionalCols) {
-      if (col in row && msg.includes(col)) {
+      if (col in row && isMissingColumnError(error, col)) {
         delete row[col];
         stripped = true;
       }
@@ -1665,10 +1783,9 @@ export async function upsertGardenActive(
       .upsert({ ...fullRow }, { onConflict: "user_id" });
     if (!error) return;
 
-    const msg = `${error.message ?? ""} ${error.details ?? ""}`.toLowerCase();
     let stripped = false;
     for (const col of optionalCols) {
-      if (col in fullRow && msg.includes(col)) {
+      if (col in fullRow && isMissingColumnError(error, col)) {
         delete fullRow[col];
         stripped = true;
       }
@@ -1695,8 +1812,7 @@ export async function insertGardenBloom(
     .from("garden_blooms")
     .upsert(row, { onConflict: "id", ignoreDuplicates: true });
   if (error) {
-    const msg = `${error.message ?? ""} ${error.details ?? ""}`.toLowerCase();
-    if (bloom.plantedAt && msg.includes("planted_at")) {
+    if (bloom.plantedAt && isMissingColumnError(error, "planted_at")) {
       const fallback = await supabase
         .from("garden_blooms")
         .upsert(baseRow, { onConflict: "id", ignoreDuplicates: true });
@@ -1918,6 +2034,9 @@ export async function replayOfflineMutation(
   userId: string,
   mutation: import("@/lib/storage/offline-queue").OfflineMutation
 ): Promise<void> {
+  if (mutation.userId !== undefined && mutation.userId !== userId) {
+    return;
+  }
   switch (mutation.kind) {
     case "upsert_reviews":
       await upsertReviewStates(supabase, userId, mutation.reviews);
@@ -1953,7 +2072,11 @@ export async function replayOfflineMutation(
           mutation.savedForLaterDelta ||
           mutation.skippedStudyCardsDelta ||
           mutation.deletedItemDelta ||
-          mutation.replaceStudyCalendarDate
+          mutation.replaceStudyCalendarDate ||
+          mutation.studyCalendarDelta ||
+          mutation.koreaderSettingsField ||
+          mutation.replaceOrchard ||
+          mutation.replaceStudyStreamLock
           ? {
               ...(mutation.savedForLaterField
                 ? { savedForLaterField: mutation.savedForLaterField }
@@ -1969,6 +2092,16 @@ export async function replayOfflineMutation(
                 : {}),
               ...(mutation.replaceStudyCalendarDate
                 ? { replaceStudyCalendarDate: mutation.replaceStudyCalendarDate }
+                : {}),
+              ...(mutation.studyCalendarDelta
+                ? { studyCalendarDelta: mutation.studyCalendarDelta }
+                : {}),
+              ...(mutation.koreaderSettingsField
+                ? { koreaderSettingsField: mutation.koreaderSettingsField }
+                : {}),
+              ...(mutation.replaceOrchard ? { replaceOrchard: mutation.replaceOrchard } : {}),
+              ...(mutation.replaceStudyStreamLock
+                ? { replaceStudyStreamLock: mutation.replaceStudyStreamLock }
                 : {}),
             }
           : undefined
@@ -1995,6 +2128,10 @@ export async function replayOfflineMutation(
     case "delete_reader_vocab":
       await deleteReaderVocabItem(supabase, userId, mutation.itemId);
       return;
+    default: {
+      const unknownKind = (mutation as { kind?: unknown }).kind;
+      throw new Error(`Unknown offline mutation kind: ${String(unknownKind)}`);
+    }
   }
 }
 
@@ -2175,6 +2312,7 @@ export async function fetchInitialAskLogs(
         .eq("user_id", userId)
         .eq("starred", false)
         .order("updated_at", { ascending: false })
+        .order("id", { ascending: false })
         .limit(recentLimit + 1),
     ]);
   } catch (err) {
@@ -2216,15 +2354,32 @@ export async function fetchOlderAskLogs(
   supabase: SupabaseClient,
   userId: string,
   beforeUpdatedAtIso: string,
-  limit = LOCAL_CACHE_RECENT_ASK_LOGS
+  limit = LOCAL_CACHE_RECENT_ASK_LOGS,
+  beforeId?: string
 ): Promise<{ logs: AskLogEntry[]; hasMoreOlder: boolean }> {
-  const { data, error } = await supabase
+  const parsedMs = Date.parse(beforeUpdatedAtIso);
+  const normalizedIso = Number.isFinite(parsedMs)
+    ? new Date(parsedMs).toISOString()
+    : beforeUpdatedAtIso.trim();
+  const hasValidBeforeId =
+    typeof beforeId === "string" && /^[a-zA-Z0-9_.:-]{1,128}$/.test(beforeId);
+
+  let query = supabase
     .from("user_ask_logs")
     .select("*")
     .eq("user_id", userId)
-    .eq("starred", false)
-    .lt("updated_at", beforeUpdatedAtIso)
+    .eq("starred", false);
+  if (hasValidBeforeId && !normalizedIso.includes(",")) {
+    query = query.or(
+      `updated_at.lt.${normalizedIso},and(updated_at.eq.${normalizedIso},id.lt.${beforeId})`
+    );
+  } else {
+    query = query.lt("updated_at", normalizedIso);
+  }
+
+  const { data, error } = await query
     .order("updated_at", { ascending: false })
+    .order("id", { ascending: false })
     .limit(limit + 1);
 
   if (error) {
@@ -2346,6 +2501,7 @@ export async function fetchCloudBackupPayload(
         .select("*")
         .eq("user_id", userId)
         .order("bloomed_at", { ascending: false })
+        .order("id", { ascending: false })
         .range(from, to)
     ),
     fetchAllPagedRows<Record<string, unknown>>((from, to) =>
@@ -2354,6 +2510,7 @@ export async function fetchCloudBackupPayload(
         .select("*")
         .eq("user_id", userId)
         .order("created_at", { ascending: false })
+        .order("id", { ascending: false })
         .range(from, to)
     ),
     supabase.from("user_settings").select("*").eq("user_id", userId).maybeSingle(),
@@ -2382,6 +2539,7 @@ export async function fetchCloudBackupPayload(
         .select("id, payload, created_at")
         .eq("user_id", userId)
         .order("created_at", { ascending: false })
+        .order("id", { ascending: false })
         .range(from, to)
     )
       .then((rows) => ({ available: true as const, rows }))
@@ -2397,6 +2555,7 @@ export async function fetchCloudBackupPayload(
         .select("id, thread_key, title, language, context_label, starred, created_at, updated_at, messages")
         .eq("user_id", userId)
         .order("updated_at", { ascending: false })
+        .order("id", { ascending: false })
         .range(from, to)
     )
       .then((rows) => ({ available: true as const, rows }))
@@ -2540,8 +2699,8 @@ export async function fetchCloudBackupPayload(
         if (clean) readings.push(clean);
       }
     }
-    if (readings.length > 0) customReadings = readings;
-    if (videos.length > 0) customVideos = videos;
+    customReadings = readings;
+    customVideos = videos;
   }
 
   const askLogs: AskLogEntry[] | undefined =
@@ -2663,6 +2822,7 @@ export async function fetchCloudBackupPayload(
       .eq("user_id", userId)
       .is("deleted_at", null)
       .order("looked_up_at", { ascending: false })
+      .order("external_id", { ascending: true })
       .range(from, to)
   )
     .then((rows) =>
@@ -2760,6 +2920,7 @@ export async function fetchAllAskLogsForBackup(
         )
         .eq("user_id", userId)
         .order("updated_at", { ascending: false })
+        .order("id", { ascending: false })
         .range(from, to)
     );
     if (rows.length === 0) return [];

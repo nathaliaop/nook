@@ -7,6 +7,7 @@ import { sanitizeCustomWatchVideos } from "@/lib/custom-videos";
 import { hydrateCard, sanitizeWeakSpotMemory, todayIsoDate } from "@/lib/fsrs";
 import { sanitizeWeeklyDocSyncSchedule } from "@/lib/doc-sync-schedule";
 import {
+  canonicalizeBcp47Tag,
   sanitizeKoreaderSyncSettings,
   sanitizeStudyLanguages,
 } from "@/lib/language-settings";
@@ -125,6 +126,27 @@ const VALID_UNIT_STATUSES = new Set<UnitStatus>([
   "sprint",
   "maintenance",
 ]);
+const UNSAFE_OBJECT_KEYS = new Set(["__proto__", "constructor", "prototype"]);
+const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const MAX_PG_INT = 2_147_483_647;
+
+function clampNonNegInt(value: unknown, fallback = 0): number {
+  const n = Number(value ?? fallback);
+  return Number.isFinite(n) ? Math.min(MAX_PG_INT, Math.max(0, Math.round(n))) : fallback;
+}
+
+function parseValidIsoDate(value: unknown): string | null {
+  if (typeof value !== "string" || !ISO_DATE_RE.test(value)) return null;
+  const parsed = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value
+    ? value
+    : null;
+}
+
+function parseValidTimestamp(value: unknown): string | null {
+  if (typeof value !== "string" || !value.trim()) return null;
+  return Number.isNaN(Date.parse(value)) ? null : value;
+}
 
 export function parseBackupPayload(
   rawJson: string,
@@ -173,6 +195,7 @@ export function parseBackupPayload(
   // Sanitize unitStates
   const unitStates: Record<string, UnitStatus> = { ...fallbackDefaults.unitStates };
   for (const [unitId, status] of Object.entries(rawState.unitStates)) {
+    if (UNSAFE_OBJECT_KEYS.has(unitId)) continue;
     if (typeof status === "string" && VALID_UNIT_STATUSES.has(status as UnitStatus)) {
       unitStates[unitId] = status as UnitStatus;
     }
@@ -181,17 +204,19 @@ export function parseBackupPayload(
   // Hydrate & sanitize reviewStates
   const reviewStates: Record<string, ReviewState> = {};
   for (const [itemId, val] of Object.entries(rawState.reviewStates)) {
+    if (UNSAFE_OBJECT_KEYS.has(itemId) || !itemId.trim()) continue;
     if (!isRecord(val) || !isRecord(val.fsrsCard)) continue;
     const weakSpot = sanitizeWeakSpotMemory(val.weakSpot);
+    const masteredAt = parseValidTimestamp(val.masteredAt);
     reviewStates[itemId] = {
-      itemId: typeof val.itemId === "string" ? val.itemId : itemId,
+      itemId,
       fsrsCard: hydrateCard(val.fsrsCard as unknown as ReviewState["fsrsCard"]),
-      sprintRightCount: Math.max(0, Number(val.sprintRightCount ?? 0) || 0),
+      sprintRightCount: clampNonNegInt(val.sprintRightCount),
       isBacklogTrickle: Boolean(val.isBacklogTrickle),
-      deferredUntil: typeof val.deferredUntil === "string" ? val.deferredUntil : null,
-      lapseCount: Math.max(0, Number(val.lapseCount ?? 0) || 0),
-      lastMissedAt: typeof val.lastMissedAt === "string" ? val.lastMissedAt : null,
-      ...(typeof val.masteredAt === "string" ? { masteredAt: val.masteredAt } : {}),
+      deferredUntil: parseValidIsoDate(val.deferredUntil),
+      lapseCount: clampNonNegInt(val.lapseCount),
+      lastMissedAt: parseValidTimestamp(val.lastMissedAt),
+      ...(masteredAt ? { masteredAt } : {}),
       ...(weakSpot ? { weakSpot } : {}),
       customOverrides: isRecord(val.customOverrides)
         ? {
@@ -213,10 +238,8 @@ export function parseBackupPayload(
   const dailyEffort: DailyEffortState = rawDaily
     ? {
         studyDate:
-          typeof rawDaily.studyDate === "string"
-            ? rawDaily.studyDate
-            : fallbackDefaults.dailyEffort.studyDate,
-        effortPoints: Math.max(0, Number(rawDaily.effortPoints ?? 0) || 0),
+          parseValidIsoDate(rawDaily.studyDate) ?? fallbackDefaults.dailyEffort.studyDate,
+        effortPoints: clampNonNegInt(rawDaily.effortPoints),
         dailyStageAwarded: Boolean(rawDaily.dailyStageAwarded),
       }
     : { ...fallbackDefaults.dailyEffort };
@@ -237,26 +260,25 @@ export function parseBackupPayload(
     BOTANICAL_SPECIES[secondarySpeciesStr].language !== BOTANICAL_SPECIES[activeSpecies].language
       ? secondarySpeciesStr
       : undefined;
+  const activePlantedAt = parseValidTimestamp(rawActive?.plantedAt);
+  const secondaryPlantedAt = parseValidTimestamp(rawActive?.secondaryPlantedAt);
   const gardenActive: GardenActiveState = {
     speciesId: activeSpecies,
     language: BOTANICAL_SPECIES[activeSpecies].language,
     stage: clampPlantStage(Number(rawActive?.stage ?? 0)),
-    ...(typeof rawActive?.effortInStage === "number"
-      ? { effortInStage: Math.max(0, rawActive.effortInStage) }
+    ...(typeof rawActive?.effortInStage === "number" && Number.isFinite(rawActive.effortInStage)
+      ? { effortInStage: clampNonNegInt(rawActive.effortInStage) }
       : {}),
-    ...(typeof rawActive?.plantedAt === "string" && rawActive.plantedAt.trim()
-      ? { plantedAt: rawActive.plantedAt }
-      : {}),
+    ...(activePlantedAt ? { plantedAt: activePlantedAt } : {}),
     ...(secondarySpecies ? { secondarySpeciesId: secondarySpecies } : {}),
     ...(typeof rawActive?.secondaryStage === "number"
       ? { secondaryStage: clampPlantStage(rawActive.secondaryStage) }
       : {}),
-    ...(typeof rawActive?.secondaryEffortInStage === "number"
-      ? { secondaryEffortInStage: Math.max(0, rawActive.secondaryEffortInStage) }
+    ...(typeof rawActive?.secondaryEffortInStage === "number" &&
+    Number.isFinite(rawActive.secondaryEffortInStage)
+      ? { secondaryEffortInStage: clampNonNegInt(rawActive.secondaryEffortInStage) }
       : {}),
-    ...(typeof rawActive?.secondaryPlantedAt === "string" && rawActive.secondaryPlantedAt.trim()
-      ? { secondaryPlantedAt: rawActive.secondaryPlantedAt }
-      : {}),
+    ...(secondaryPlantedAt ? { secondaryPlantedAt } : {}),
   };
 
   // Sanitize gardenBlooms
@@ -265,16 +287,14 @@ export function parseBackupPayload(
     if (!isRecord(b)) continue;
     const sp = typeof b.speciesId === "string" ? b.speciesId : "";
     if (!isBotanicalSpeciesId(sp)) continue;
+    const bloomPlantedAt = parseValidTimestamp(b.plantedAt);
     gardenBlooms.push({
-      id: typeof b.id === "string" ? b.id : `restored-${gardenBlooms.length}`,
+      id: typeof b.id === "string" && b.id.trim() ? b.id : `restored-${gardenBlooms.length}`,
       speciesId: sp,
       language: BOTANICAL_SPECIES[sp].language,
       reason: typeof b.reason === "string" ? b.reason : "Garden bloom",
-      bloomedAt:
-        typeof b.bloomedAt === "string" ? b.bloomedAt : new Date().toISOString(),
-      ...(typeof b.plantedAt === "string" && b.plantedAt.trim()
-        ? { plantedAt: b.plantedAt }
-        : {}),
+      bloomedAt: parseValidTimestamp(b.bloomedAt) ?? exportedAt,
+      ...(bloomPlantedAt ? { plantedAt: bloomPlantedAt } : {}),
     });
   }
 
@@ -285,8 +305,10 @@ export function parseBackupPayload(
           isRecord(c) &&
           typeof c.id === "string" &&
           (c.language === "JP" || c.language === "FR") &&
+          typeof c.prompt === "string" &&
           typeof c.essayText === "string" &&
-          isRecord(c.grading)
+          isRecord(c.grading) &&
+          parseValidTimestamp(c.createdAt) !== null
       ) as unknown as CompositionEntry[])
     : [];
 
@@ -396,22 +418,15 @@ export function parseBackupPayload(
       typeof rawSettings.autoPlayAudio === "boolean"
         ? rawSettings.autoPlayAudio
         : Boolean(fallbackDefaults.settings.autoPlayAudio),
-    tripModeStartedAt:
-      typeof rawSettings.tripModeStartedAt === "string"
-        ? rawSettings.tripModeStartedAt
-        : null,
-    essayCredits: Math.max(
-      0,
-      Number(rawSettings.essayCredits ?? fallbackDefaults.settings.essayCredits) || 0
+    tripModeStartedAt: parseValidTimestamp(rawSettings.tripModeStartedAt),
+    essayCredits: clampNonNegInt(
+      rawSettings.essayCredits,
+      fallbackDefaults.settings.essayCredits
     ),
     essayNextCreditAt:
-      typeof rawSettings.essayNextCreditAt === "string"
-        ? rawSettings.essayNextCreditAt
-        : fallbackDefaults.settings.essayNextCreditAt,
-    lastDocsSyncedAt:
-      typeof rawSettings.lastDocsSyncedAt === "string"
-        ? rawSettings.lastDocsSyncedAt
-        : null,
+      parseValidTimestamp(rawSettings.essayNextCreditAt) ??
+      fallbackDefaults.settings.essayNextCreditAt,
+    lastDocsSyncedAt: parseValidTimestamp(rawSettings.lastDocsSyncedAt),
     ...(defiUnlockedLessons ? { defiUnlockedLessons } : {}),
     ...(defiSprintLessons ? { defiSprintLessons } : {}),
     ...(defiVocabPrepLessons ? { defiVocabPrepLessons } : {}),
@@ -434,7 +449,10 @@ export function parseBackupPayload(
         (item) =>
           isRecord(item) &&
           typeof item.id === "string" &&
+          item.id.trim().length > 0 &&
           typeof item.unitId === "string" &&
+          typeof item.exerciseType === "string" &&
+          (!item.id.startsWith("read-vocab-") || item.language === "JP" || item.language === "FR") &&
           isRecord(item.payload)
       ) as unknown as StudyItem[])
     : [];
@@ -448,66 +466,73 @@ export function parseBackupPayload(
   const customVideos = Array.isArray(parsed.customVideos)
     ? sanitizeCustomWatchVideos(parsed.customVideos)
     : undefined;
-  const koreaderCards: KoreaderClientCard[] | undefined = Array.isArray(parsed.koreaderCards)
-    ? parsed.koreaderCards
-        .filter(
-          (row): row is Record<string, unknown> =>
-            isRecord(row) &&
-            typeof row.external_id === "string" &&
-            row.external_id.trim().length > 0 &&
-            typeof row.word === "string" &&
-            row.word.trim().length > 0 &&
-            typeof row.language === "string" &&
-            row.language.trim().length > 0
-        )
-        .map((row) => {
-          const rawDefs = Array.isArray(row.definitions)
-            ? row.definitions
-                .filter((d): d is Record<string, unknown> => isRecord(d) && typeof d.text === "string")
-                .map((d) => ({
-                  part_of_speech:
-                    typeof d.part_of_speech === "string" ? d.part_of_speech : null,
-                  text: d.text as string,
-                }))
-            : [];
-          const rawCtx = isRecord(row.context) && typeof row.context.sentence === "string"
-            ? {
-                before: typeof row.context.before === "string" ? row.context.before : null,
-                highlight:
-                  typeof row.context.highlight === "string" ? row.context.highlight : null,
-                after: typeof row.context.after === "string" ? row.context.after : null,
-                sentence: row.context.sentence,
-                ...(typeof row.context.example === "string" || row.context.example === null
-                  ? { example: row.context.example as string | null }
-                  : {}),
-                ...(typeof row.context.native_definition === "string" ||
-                row.context.native_definition === null
-                  ? { native_definition: row.context.native_definition as string | null }
-                  : {}),
-              }
-            : null;
-          return {
-            id: typeof row.id === "string" && row.id.trim() ? row.id : (row.external_id as string),
-            external_id: row.external_id as string,
-            word: row.word as string,
-            language: row.language as string,
-            ...(typeof row.language_locked === "boolean"
-              ? { language_locked: row.language_locked }
-              : {}),
-            definition: typeof row.definition === "string" ? row.definition : null,
-            definitions: rawDefs,
-            phonetic: typeof row.phonetic === "string" ? row.phonetic : null,
-            context: rawCtx,
-            book: typeof row.book === "string" ? row.book : null,
-            looked_up_at:
-              typeof row.looked_up_at === "string" && !Number.isNaN(Date.parse(row.looked_up_at))
-                ? row.looked_up_at
-                : exportedAt,
-            source:
-              typeof row.source === "string" && row.source.trim() ? row.source : "koreader",
-          };
-        })
-    : undefined;
+  let koreaderCards: KoreaderClientCard[] | undefined;
+  if (Array.isArray(parsed.koreaderCards)) {
+    const byExternalId = new Map<string, KoreaderClientCard>();
+    for (const row of parsed.koreaderCards) {
+      if (
+        !isRecord(row) ||
+        typeof row.external_id !== "string" ||
+        row.external_id.trim().length === 0 ||
+        typeof row.word !== "string" ||
+        row.word.trim().length === 0 ||
+        typeof row.language !== "string" ||
+        row.language.trim().length === 0
+      ) {
+        continue;
+      }
+      const canonicalLang = canonicalizeBcp47Tag(row.language);
+      if (!canonicalLang) continue;
+      const rawDefs = Array.isArray(row.definitions)
+        ? row.definitions
+            .filter((d): d is Record<string, unknown> => isRecord(d) && typeof d.text === "string")
+            .map((d) => ({
+              part_of_speech:
+                typeof d.part_of_speech === "string" ? d.part_of_speech : null,
+              text: d.text as string,
+            }))
+        : [];
+      const rawCtx =
+        isRecord(row.context) && typeof row.context.sentence === "string"
+          ? {
+              before: typeof row.context.before === "string" ? row.context.before : null,
+              highlight:
+                typeof row.context.highlight === "string" ? row.context.highlight : null,
+              after: typeof row.context.after === "string" ? row.context.after : null,
+              sentence: row.context.sentence,
+              ...(typeof row.context.example === "string" || row.context.example === null
+                ? { example: row.context.example as string | null }
+                : {}),
+              ...(typeof row.context.native_definition === "string" ||
+              row.context.native_definition === null
+                ? { native_definition: row.context.native_definition as string | null }
+                : {}),
+              ...(typeof row.context.surface_word === "string" ||
+              row.context.surface_word === null
+                ? { surface_word: row.context.surface_word as string | null }
+                : {}),
+            }
+          : null;
+      byExternalId.set(row.external_id, {
+        id: typeof row.id === "string" && row.id.trim() ? row.id : row.external_id,
+        external_id: row.external_id,
+        word: row.word,
+        language: canonicalLang,
+        ...(typeof row.language_locked === "boolean"
+          ? { language_locked: row.language_locked }
+          : {}),
+        definition: typeof row.definition === "string" ? row.definition : null,
+        definitions: rawDefs,
+        phonetic: typeof row.phonetic === "string" ? row.phonetic : null,
+        context: rawCtx,
+        book: typeof row.book === "string" ? row.book : null,
+        looked_up_at: parseValidTimestamp(row.looked_up_at) ?? exportedAt,
+        source:
+          typeof row.source === "string" && row.source.trim() ? row.source : "koreader",
+      });
+    }
+    koreaderCards = Array.from(byExternalId.values());
+  }
 
   const VALID_DOC_KINDS = new Set<DocSyncCursorKind>([
     "fr_teacher",
@@ -516,28 +541,30 @@ export function parseBackupPayload(
     "fr_personal",
     "jp_archived",
   ]);
-  const docSyncCursors: DocSyncCursorBackup[] | undefined = Array.isArray(parsed.docSyncCursors)
-    ? parsed.docSyncCursors
-        .filter(
-          (row): row is Record<string, unknown> =>
-            isRecord(row) &&
-            typeof row.doc_id === "string" &&
-            row.doc_id.trim().length > 0 &&
-            typeof row.doc_kind === "string" &&
-            VALID_DOC_KINDS.has(row.doc_kind as DocSyncCursorKind) &&
-            (Array.isArray(row.synced_block_hashes) || isRecord(row.synced_block_hashes))
-        )
-        .map((row) => ({
-          doc_id: (row.doc_id as string).trim(),
-          doc_kind: row.doc_kind as DocSyncCursorKind,
-          synced_block_hashes: row.synced_block_hashes,
-          last_synced_at:
-            typeof row.last_synced_at === "string" &&
-            !Number.isNaN(Date.parse(row.last_synced_at))
-              ? row.last_synced_at
-              : null,
-        }))
-    : undefined;
+  let docSyncCursors: DocSyncCursorBackup[] | undefined;
+  if (Array.isArray(parsed.docSyncCursors)) {
+    const byDocId = new Map<string, DocSyncCursorBackup>();
+    for (const row of parsed.docSyncCursors) {
+      if (
+        !isRecord(row) ||
+        typeof row.doc_id !== "string" ||
+        row.doc_id.trim().length === 0 ||
+        typeof row.doc_kind !== "string" ||
+        !VALID_DOC_KINDS.has(row.doc_kind as DocSyncCursorKind) ||
+        !(Array.isArray(row.synced_block_hashes) || isRecord(row.synced_block_hashes))
+      ) {
+        continue;
+      }
+      const docId = row.doc_id.trim();
+      byDocId.set(docId, {
+        doc_id: docId,
+        doc_kind: row.doc_kind as DocSyncCursorKind,
+        synced_block_hashes: row.synced_block_hashes,
+        last_synced_at: parseValidTimestamp(row.last_synced_at),
+      });
+    }
+    docSyncCursors = Array.from(byDocId.values());
+  }
 
   const studiedUnitCount = Object.values(unitStates).filter((s) => s !== "locked").length;
 

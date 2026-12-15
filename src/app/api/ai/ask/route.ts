@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { AI_INPUT_LIMITS } from "@/lib/ai/input-limits";
-import { askNookTutor, askNookTutorWithAudio } from "@/lib/ai/openrouter";
+import { AiUpstreamError, askNookTutor, askNookTutorWithAudio } from "@/lib/ai/openrouter";
 import { extractUiLocale, requireAllowedAiUser } from "@/lib/supabase/ai-auth";
 
 // 30s of 16 kHz mono 16-bit PCM WAV is ~1.28 MB base64; allow small tail grace buffer.
@@ -69,7 +69,7 @@ export async function POST(req: Request) {
     return NextResponse.json(
       {
         error:
-          err instanceof Error
+          err instanceof AiUpstreamError
             ? err.message
             : isPt
               ? "O tutor de IA não conseguiu responder agora. Tente novamente em instantes."

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { AI_INPUT_LIMITS } from "@/lib/ai/input-limits";
-import { generateCustomReading } from "@/lib/ai/openrouter";
+import { AiUpstreamError, generateCustomReading } from "@/lib/ai/openrouter";
 import { extractUiLocale, requireAllowedAiUser } from "@/lib/supabase/ai-auth";
 
 const schema = z.object({
@@ -47,7 +47,7 @@ export async function POST(req: Request) {
     return NextResponse.json(
       {
         error:
-          err instanceof Error
+          err instanceof AiUpstreamError
             ? err.message
             : isPt
               ? "Não foi possível gerar uma leitura agora. Tente novamente em instantes."

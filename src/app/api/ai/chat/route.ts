@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { AI_INPUT_LIMITS } from "@/lib/ai/input-limits";
 import {
+  AiUpstreamError,
   defineWordInContext,
   runConversationTurn,
   summarizeConversationFeedback,
@@ -119,7 +120,7 @@ export async function POST(req: Request) {
     return NextResponse.json(
       {
         error:
-          err instanceof Error
+          err instanceof AiUpstreamError
             ? err.message
             : isPt
               ? "Não foi possível continuar a conversa agora. Tente novamente."

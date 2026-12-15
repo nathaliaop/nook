@@ -16,6 +16,7 @@ import {
   getActiveSavedForLaterIds,
   getActiveSkippedStudyCards,
   getStudyStreamLockTimestamp,
+  mergeStudyStreamLocks,
   parseSavedForLaterIds,
   removeSavedForLaterForDate,
   removeSavedForLaterId,
@@ -375,5 +376,23 @@ describe("Saved for later queue helpers", () => {
     expect(studyItemMatchesLangFilter(esKo, "ALL")).toBe(true);
     expect(studyItemMatchesLangFilter(esKo, "FR")).toBe(false);
     expect(studyItemMatchesLangFilter(esKo, "JP")).toBe(false);
+
+    // Stale-date mutations must not wipe newer saved-for-later or stream-lock state
+    const newerSaved = { date: "2026-12-16", ids: ["today-card"] };
+    expect(addSavedForLaterForDate(newerSaved, "old-card", "2026-12-15")).toBe(newerSaved);
+    expect(removeSavedForLaterForDate(newerSaved, "today-card", "2026-12-15")).toBe(newerSaved);
+    expect(
+      applySavedForLaterDelta(newerSaved, { date: "2026-12-15", add: "old", remove: "today-card" })
+    ).toBe(newerSaved);
+
+    const newerLock = { date: "2026-12-16", JP: 3000 };
+    expect(applyStudyStreamLock(newerLock, "2026-12-15", "ALL", 1000)).toEqual(newerLock);
+    expect(mergeStudyStreamLocks(newerLock, { date: "2026-12-15", ALL: 1000 })).toEqual(newerLock);
+    expect(
+      mergeStudyStreamLocks(
+        { date: "2026-12-16", JP: 3000 },
+        { date: "2026-12-16", FR: 2500, JP: 4000 }
+      )
+    ).toEqual({ date: "2026-12-16", JP: 3000, FR: 2500 });
   });
 });

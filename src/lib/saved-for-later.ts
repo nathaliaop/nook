@@ -158,6 +158,7 @@ export function applySavedForLaterDelta(
   cloudSaved: SavedForLaterState | undefined,
   delta: SavedForLaterDelta
 ): SavedForLaterState | undefined {
+  if (cloudSaved && cloudSaved.date > delta.date) return cloudSaved;
   let next = cloudSaved;
   if (delta.add) {
     next = addSavedForLaterForDate(next, delta.add, delta.date);
@@ -233,6 +234,7 @@ export function applyStudyStreamLock(
 ): StudyStreamLockState | undefined {
   const ts = Number.isFinite(lockedAtMs) && lockedAtMs > 0 ? Math.floor(lockedAtMs) : 0;
   if (ts <= 0 || !ISO_DATE_RE.test(activeStudyDate)) return sanitizeStudyStreamLock(current);
+  if (current && current.date > activeStudyDate) return sanitizeStudyStreamLock(current);
   const base =
     current && current.date === activeStudyDate ? sanitizeStudyStreamLock(current) : undefined;
   if (scope === "ALL") {
@@ -248,6 +250,29 @@ export function applyStudyStreamLock(
     ...(base ?? { date: activeStudyDate }),
     [scope]: ts,
   };
+}
+
+export function mergeStudyStreamLocks(
+  cloud: StudyStreamLockState | undefined,
+  local: StudyStreamLockState | undefined
+): StudyStreamLockState | undefined {
+  const cleanCloud = sanitizeStudyStreamLock(cloud);
+  const cleanLocal = sanitizeStudyStreamLock(local);
+  if (!cleanCloud) return cleanLocal;
+  if (!cleanLocal) return cleanCloud;
+  if (cleanCloud.date > cleanLocal.date) return cleanCloud;
+  if (cleanLocal.date > cleanCloud.date) return cleanLocal;
+  let merged: StudyStreamLockState | undefined = cleanCloud;
+  if (cleanLocal.JP !== undefined) {
+    merged = applyStudyStreamLock(merged, cleanLocal.date, "JP", cleanLocal.JP);
+  }
+  if (cleanLocal.FR !== undefined) {
+    merged = applyStudyStreamLock(merged, cleanLocal.date, "FR", cleanLocal.FR);
+  }
+  if (cleanLocal.ALL !== undefined) {
+    merged = applyStudyStreamLock(merged, cleanLocal.date, "ALL", cleanLocal.ALL);
+  }
+  return merged;
 }
 
 export function areStudyStreamLocksEqual(
@@ -426,6 +451,7 @@ export function addSavedForLaterForDate(
   itemId: string,
   activeStudyDate: string
 ): SavedForLaterState {
+  if (current && current.date > activeStudyDate) return current;
   const baseIds = current && current.date === activeStudyDate ? current.ids : [];
   return {
     date: activeStudyDate,
@@ -438,7 +464,9 @@ export function removeSavedForLaterForDate(
   itemId: string,
   activeStudyDate: string
 ): SavedForLaterState | undefined {
-  if (!current || current.date !== activeStudyDate) return undefined;
+  if (!current) return undefined;
+  if (current.date > activeStudyDate) return current;
+  if (current.date !== activeStudyDate) return undefined;
   const nextIds = removeSavedForLaterId(current.ids, itemId);
   return nextIds.length > 0 ? { date: activeStudyDate, ids: nextIds } : undefined;
 }

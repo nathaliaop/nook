@@ -161,13 +161,16 @@ export async function GET(req: Request) {
     }
   }
 
-  return NextResponse.json({
-    ok: errors.length === 0,
-    ranAt: now.toISOString(),
-    backupDate,
-    isSundayEmailDay: shouldEmailAdmins,
-    backedUpCount,
-    emailedCount,
-    ...(errors.length > 0 ? { errors } : {}),
-  });
+  return NextResponse.json(
+    {
+      ok: errors.length === 0,
+      ranAt: now.toISOString(),
+      backupDate,
+      isSundayEmailDay: shouldEmailAdmins,
+      backedUpCount,
+      emailedCount,
+      ...(errors.length > 0 ? { errors } : {}),
+    },
+    { status: errors.length > 0 ? 500 : 200 }
+  );
 }

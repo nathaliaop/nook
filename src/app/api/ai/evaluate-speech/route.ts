@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { evaluateSpokenAudio } from "@/lib/ai/openrouter";
+import { AiUpstreamError, evaluateSpokenAudio } from "@/lib/ai/openrouter";
 import { extractUiLocale, requireAllowedAiUser } from "@/lib/supabase/ai-auth";
 
 const payloadSchema = z.object({
@@ -53,7 +53,7 @@ export async function POST(req: Request) {
     return NextResponse.json(
       {
         error:
-          err instanceof Error
+          err instanceof AiUpstreamError
             ? err.message
             : isPt
               ? "Não foi possível avaliar sua fala agora. Tente novamente."

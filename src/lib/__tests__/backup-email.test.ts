@@ -120,6 +120,41 @@ describe("backup-email helpers", () => {
       reads: 2,
       watches: 1,
     });
+
+    const withChatAndWatch = createBackupPayload(
+      {
+        ...state,
+        compositions: [
+          {
+            id: "chat-1",
+            language: "JP",
+            prompt: "[Chat] Café ordering",
+            essayText: "...",
+            grading: { score: 8, summary: "", corrections: [], praise: "" } as never,
+            createdAt: "2026-12-14T00:00:00Z",
+          },
+          {
+            id: "essay-1",
+            language: "FR",
+            prompt: "Mon week-end",
+            essayText: "...",
+            grading: { score: 9, summary: "", corrections: [], praise: "" } as never,
+            createdAt: "2026-12-14T00:00:00Z",
+          },
+        ],
+      },
+      new Date("2026-12-14T06:00:00Z"),
+      {
+        readingProgress: {
+          completedIds: ["r1", "watch:abc123def45"],
+          chapterProgress: {},
+          completedChapters: {},
+        },
+      }
+    );
+    const filteredSummary = computeBackupEmailSummary(withChatAndWatch);
+    expect(filteredSummary.essays).toBe(1);
+    expect(filteredSummary.reads).toBe(1);
   });
 
   it("keeps raw JSON under limit, compacts when pretty JSON exceeds limit, and gzips when compact still exceeds limit", () => {

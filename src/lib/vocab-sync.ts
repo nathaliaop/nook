@@ -423,6 +423,10 @@ export async function resolveAdminUserId(
     };
   }
 
+  const orderedAdmins = Array.from(adminEmails);
+  const primaryAdmin = orderedAdmins[0];
+  const matchedByEmail = new Map<string, string>();
+
   let page = 1;
   const perPage = 200;
   while (page <= 25) {
@@ -437,12 +441,22 @@ export async function resolveAdminUserId(
     const users = data?.users ?? [];
     for (const user of users) {
       const email = user.email?.trim().toLowerCase();
-      if (email && adminEmails.has(email)) {
-        return { ok: true, userId: user.id };
+      if (email && adminEmails.has(email) && !matchedByEmail.has(email)) {
+        if (email === primaryAdmin) {
+          return { ok: true, userId: user.id };
+        }
+        matchedByEmail.set(email, user.id);
       }
     }
     if (users.length < perPage) break;
     page += 1;
+  }
+
+  for (const email of orderedAdmins) {
+    const userId = matchedByEmail.get(email);
+    if (userId) {
+      return { ok: true, userId };
+    }
   }
 
   return {

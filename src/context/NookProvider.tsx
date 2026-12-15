@@ -2918,6 +2918,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           settings: nextSettings,
           columns: ["saved_for_later"],
           savedForLaterField: "studyStreamLock",
+          ...(!cleanNext ? { replaceStudyStreamLock: true } : {}),
         },
       ]);
     },

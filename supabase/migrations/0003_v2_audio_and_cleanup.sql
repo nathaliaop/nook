@@ -1,6 +1,6 @@
 -- nook v2 — Private Audio Bucket (`mnn-audio`), Speak Exercise Support & Clean Start Reset
 -- Run in Supabase SQL Editor after 0001_init.sql and 0002_seed_curriculum.sql.
--- Safe to run multiple times (idempotent).
+-- WARNING: NOT idempotent / NOT safe to re-run on live data. Section 3 destructively wipes user tables below.
 
 -- 1. Ensure `study_items.exercise_type` allows v2 'speak' voice drills
 alter table public.study_items
