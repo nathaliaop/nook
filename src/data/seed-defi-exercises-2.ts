@@ -556,7 +556,7 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "Défi 3 U3 - Transform",
     payload: {
-      cue: "Combine these two sentences using a compound relative pronoun (avec lequel)",
+      cue: "Combine these two sentences using a compound relative pronoun.",
       sourceSentence: "C’est un dictionnaire étymologique. Je travaille souvent avec ce dictionnaire.",
       placeholder: "Type the rewritten French sentence...",
       sampleAnswer: "C’est un dictionnaire étymologique avec lequel je travaille souvent.",
@@ -1554,7 +1554,7 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "Défi 3 U8 - Transform",
     payload: {
-      cue: "Rewrite the cause clause using the participe présent composé (ayant + participe passé)",
+      cue: "Rewrite the cause clause using the participe présent composé.",
       sourceSentence: "Comme il n’a reçu aucune réponse à sa lettre, il a relancé la mairie.",
       placeholder: "Type the rewritten French sentence...",
       sampleAnswer: "N’ayant reçu aucune réponse à sa lettre, il a relancé la mairie.",

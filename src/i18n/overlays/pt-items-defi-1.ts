@@ -256,7 +256,7 @@ export const PT_DEFI_1_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Outros padrões importantes de feminino: -ien → -ienne (canadienne), -eux → -euse (généreuse), -f → -ve (sportive).",
   },
   "defi1u3-transform-1": {
-    cue: "Reescreva toda a frase no feminino (cousin → cousine)",
+    cue: "Reescreva toda a frase no feminino.",
     placeholder: TRANSFORM_PLACEHOLDER_PT,
     explanation:
       "Atualize o possessivo (mon → ma), o substantivo (cousin → cousine) e os adjetivos (italien → italienne, gentil → gentille). Calme já termina em -e.",
@@ -343,7 +343,7 @@ export const PT_DEFI_1_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Tanto devoir + infinitivo quanto il faut + infinitivo expressam obrigação.",
   },
   "defi1u4-transform-1": {
-    cue: "Passe a primeira oração para a negativa (il n’y a pas de) e troque “tu dois” por “il faut”",
+    cue: "Passe a primeira oração para a negativa e troque “tu dois” por “il faut”.",
     placeholder: TRANSFORM_PLACEHOLDER_PT,
     explanation:
       "Troque il y a une → il n’y a pas de, e substitua tu dois + infinitivo pela estrutura impessoal il faut + infinitivo.",
@@ -607,7 +607,7 @@ export const PT_DEFI_1_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Compare: Tourne à gauche ! (sem -s para verbo em -er) vs. Prends cette rue ! (mantém o -s para verbo em -re).",
   },
   "defi1u7-transform-1": {
-    cue: "Passe os dois verbos para o futur proche (aller + infinitivo) e substitua “ces cartes postales” pelo pronome COD “les”",
+    cue: "Passe os dois verbos para o futur proche e substitua “ces cartes postales” por um pronome COD.",
     placeholder: TRANSFORM_PLACEHOLDER_PT,
     explanation:
       "No futur proche, o pronome COD (le, la, l’, les) fica diretamente antes do infinitivo: je vais les acheter.",

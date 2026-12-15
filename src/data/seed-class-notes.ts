@@ -420,9 +420,9 @@ export const CLASS_NOTES_STUDY_ITEMS: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "FR Class Notes - Défi 3 U3",
     payload: {
-      cue: "Rewrite as a past unreal hypothesis (si + plus-que-parfait → conditionnel passé)",
+      cue: "Rewrite as a past unreal hypothesis.",
       sourceSentence: "Je n’ai pas connu cet ami, donc je n’ai pas participé au concours.",
-      placeholder: "Si j’avais connu...",
+      placeholder: "Type the rewritten French sentence...",
       sampleAnswer: "Si j’avais connu cet ami, j’aurais participé au concours.",
       requiredKeywords: ["avais connu", "aurais participé"],
       explanation: "Unreal past conditions always follow: Si + plus-que-parfait, conditionnel passé.",

@@ -414,7 +414,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Atenção ao acento circunflexo em dû (masculino singular de devoir).",
   },
   "defi39-transform-hypothese-passe": {
-    cue: "Transforme esses fatos passados em uma hipótese irreal no passado (si + plus-que-parfait → conditionnel passé)",
+    cue: "Transforme esses fatos passados em uma hipótese irreal no passado.",
     explanation:
       "Hipóteses não realizadas no passado sempre combinam si + plus-que-parfait com conditionnel passé (em português: “Se ela tivesse obtido..., a empresa a teria contratado”). Nunca use conditionnel logo após si!",
     askHint:
@@ -469,7 +469,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Todos os verbos de vontade ou exigência (vouloir, souhaiter, réclamer, exiger, ordonner) + que pedem subjuntivo.",
   },
   "defi38-transform-participe-compose": {
-    cue: "Reescreva em registro formal usando o participe présent composé (ayant / étant + particípio passado) para indicar causa anterior",
+    cue: "Reescreva em registro formal usando o participe présent composé para indicar causa anterior.",
     explanation:
       "O participe présent composé (ayant/étant + particípio passado) expressa formalmente uma causa anterior à ação principal quando as duas orações têm o mesmo sujeito (“Não tendo constatado...”).",
     askHint:
@@ -716,7 +716,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Com dois verbos (aller + infinitif), o pronome objeto fica imediatamente antes do infinitivo: je vais lui offrir.",
   },
   "defi22-transform-1": {
-    cue: "Substitua os substantivos repetidos pelos pronomes COD (les) e COI (leur) corretos",
+    cue: "Substitua os substantivos repetidos pelos pronomes COD e COI corretos.",
     placeholder: TRANSFORM_PLACEHOLDER_PT,
     explanation:
       "voir quelqu’un é transitivo direto (COD → les), enquanto parler À quelqu’un é indireto (COI → leur).",
@@ -942,7 +942,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Imperativo afirmativo: Verbo + -moi/-toi/-le/-la! / Imperativo negativo: Ne + me/te/le/la + Verbo + pas!",
   },
   "defi26-transform-1": {
-    cue: "Suavize esta ordem direta transformando-a em conselho com “tu devrais” (conditionnel présent)",
+    cue: "Suavize esta ordem direta transformando-a em um conselho gentil.",
     placeholder: TRANSFORM_PLACEHOLDER_PT,
     explanation:
       "tu devrais + infinitivo (faire, boire) transforma uma ordem seca em um conselho acolhedor e natural (“você deveria fazer... e beber...”).",
@@ -1055,7 +1055,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Verifique sempre a preposição do verbo: à → y, de → en.",
   },
   "defi28-transform-1": {
-    cue: "Una estas duas ações simultâneas usando o gérondif (en + participe présent de marcher)",
+    cue: "Una estas duas ações simultâneas usando o gérondif.",
     placeholder: TRANSFORM_PLACEHOLDER_PT,
     explanation:
       "Forme o gérondif a partir de nous marchons → tire -ons → acrescente -ant com en: en marchant (“caminhando”).",
@@ -1766,7 +1766,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Divisão rápida: grâce à + substantivo positivo, parce que + oração completa, pour / afin de + infinitivo.",
   },
   "defi24-transform-2": {
-    cue: "Reescreva usando a negação ne... plus (“não mais”) e um conselho suave com tu devrais (conditionnel présent)",
+    cue: "Reescreva usando a negação complexa (“não mais”) e um conselho suave.",
     placeholder: TRANSFORM_PLACEHOLDER_PT,
     explanation:
       "Troque encore por ne... plus para abandonar um hábito antigo e suavize a ordem usando tu devrais + infinitivo (marcher).",
@@ -2012,7 +2012,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Preposição + coisa → lequel / laquelle / lesquels / lesquelles (concordando em gênero e número).",
   },
   "defi33-transform-1": {
-    cue: "Una as duas frases usando um pronome relativo composto (avec lequel)",
+    cue: "Una as duas frases usando um pronome relativo composto.",
     placeholder: TRANSFORM_PLACEHOLDER_PT,
     explanation:
       "Substitua « avec ce dictionnaire » (coisa no masculino singular) por avec lequel para ligar as duas frases de forma fluida.",
@@ -2227,7 +2227,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Confira a preposição do verbo: verbo + de (avoir besoin de, être fier de, parler de) → ce dont ... c’est de.",
   },
   "defi38-transform-2": {
-    cue: "Reescreva a oração de causa usando o participe présent composé (ayant + participe passé)",
+    cue: "Reescreva a oração de causa usando o participe présent composé.",
     placeholder: TRANSFORM_PLACEHOLDER_PT,
     explanation:
       "O participe présent composé (ayant + particípio passado) expressa formalmente uma causa anterior quando as duas orações têm o mesmo sujeito. A negação envolve ayant (n’ayant reçu aucune).",

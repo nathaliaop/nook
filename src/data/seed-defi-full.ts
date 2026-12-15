@@ -45,9 +45,9 @@ export const DEFI_EXTRA_AND_SPEAK_ITEMS: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "Défi 3 U9 Grammaire",
     payload: {
-      cue: "Turn these past facts into an imaginary past hypothesis (si + plus-que-parfait → conditionnel passé)",
+      cue: "Turn these past facts into an imaginary past hypothesis.",
       sourceSentence: "Elle n’a pas obtenu son master, donc l’entreprise ne l’a pas embauchée.",
-      placeholder: "Si elle avait obtenu...",
+      placeholder: "Type the rewritten French sentence...",
       sampleAnswer: "Si elle avait obtenu son master, l’entreprise l’aurait embauchée.",
       requiredKeywords: ["avait obtenu", "aurait embauchée"],
       explanation: "Unrealized past hypotheses always pair si + plus-que-parfait with the conditionnel passé (never si + conditionnel!).",
@@ -180,9 +180,9 @@ export const DEFI_EXTRA_AND_SPEAK_ITEMS: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "Défi 3 U8 Grammaire",
     payload: {
-      cue: "Rewrite formally using the participe présent composé (ayant / étant + PP) for a prior cause",
+      cue: "Rewrite formally using the participe présent composé for a prior cause.",
       sourceSentence: "Comme je n’ai constaté aucune diminution du bruit, je renouvelle ma demande.",
-      placeholder: "N’ayant constaté...",
+      placeholder: "Type the rewritten French sentence...",
       sampleAnswer: "N’ayant constaté aucune diminution du bruit, je renouvelle ma demande.",
       requiredKeywords: ["ayant constaté"],
       explanation: "The compound present participle (ayant/étant + PP) formally expresses a cause completed before the main action when both clauses share the same subject.",

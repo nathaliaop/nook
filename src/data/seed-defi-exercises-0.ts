@@ -503,7 +503,7 @@ export const DEFI_1_EXERCISES: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "Défi 1 U3 - Transform",
     payload: {
-      cue: "Rewrite the entire sentence in the feminine (cousin -> cousine)",
+      cue: "Rewrite the entire sentence in the feminine.",
       sourceSentence: "Mon cousin est italien, calme et très gentil.",
       placeholder: "Type the rewritten French sentence...",
       sampleAnswer: "Ma cousine est italienne, calme et très gentille.",
@@ -678,7 +678,7 @@ export const DEFI_1_EXERCISES: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "Défi 1 U4 - Transform",
     payload: {
-      cue: "Make the first clause negative (il n’y a pas de) and replace “tu dois” with “il faut”",
+      cue: "Make the first clause negative and replace “tu dois” with “il faut”.",
       sourceSentence: "Il y a une machine à laver et tu dois fermer la porte à clé.",
       placeholder: "Type the rewritten French sentence...",
       sampleAnswer: "Il n’y a pas de machine à laver et il faut fermer la porte à clé.",
@@ -1203,7 +1203,7 @@ export const DEFI_1_EXERCISES: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "Défi 1 U7 - Transform",
     payload: {
-      cue: "Put both verbs into the futur proche (aller + infinitive) and replace “ces cartes postales” with the COD pronoun “les”",
+      cue: "Put both verbs into the futur proche and replace “ces cartes postales” with a COD pronoun.",
       sourceSentence: "Je visite ce quartier demain et j’achète ces cartes postales.",
       placeholder: "Type the rewritten French sentence...",
       sampleAnswer: "Je vais visiter ce quartier demain et je vais les acheter.",

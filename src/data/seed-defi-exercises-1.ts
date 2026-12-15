@@ -326,7 +326,7 @@ export const DEFI_EXERCISES_1: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "Défi 2 U2 - Transform",
     payload: {
-      cue: "Replace the repeated nouns with the right COD (les) and COI (leur) pronouns",
+      cue: "Replace the repeated nouns with the right COD and COI pronouns.",
       sourceSentence: "Je vois souvent mes amis et je parle à mes amis de mes projets.",
       placeholder: "Type the rewritten French sentence...",
       sampleAnswer: "Je les vois souvent et je leur parle de mes projets.",
@@ -797,7 +797,7 @@ export const DEFI_EXERCISES_1: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "Défi 2 U4 - Transform",
     payload: {
-      cue: "Rewrite using complex negation ne... plus (no longer) and soft advice with tu devrais (conditionnel présent)",
+      cue: "Rewrite using complex negation (no longer) and soft advice.",
       sourceSentence: "Tu prends encore l’ascenseur tous les jours. Marche vingt minutes par jour.",
       placeholder: "Type the rewritten French sentence...",
       sampleAnswer: "Ne prends plus l’ascenseur tous les jours : tu devrais marcher vingt minutes par jour.",
@@ -1117,7 +1117,7 @@ export const DEFI_EXERCISES_1: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "Défi 2 U6 - Transform",
     payload: {
-      cue: "Soften this direct command into gentle advice using “tu devrais” (conditionnel présent)",
+      cue: "Soften this direct command into gentle advice.",
       sourceSentence: "Fais une vraie pause et bois plus d’eau pendant la journée !",
       placeholder: "Type the rewritten French sentence...",
       sampleAnswer: "Tu devrais faire une vraie pause et boire plus d’eau pendant la journée.",
@@ -1519,7 +1519,7 @@ export const DEFI_EXERCISES_1: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "Défi 2 U8 - Transform",
     payload: {
-      cue: "Combine these two simultaneous actions using the gérondif (en + participe présent of marcher)",
+      cue: "Combine these two simultaneous actions using the gérondif.",
       sourceSentence: "Nous marchons lentement dans les ruelles et nous admirons les maisons anciennes.",
       placeholder: "Type the rewritten French sentence...",
       sampleAnswer: "Nous admirons les maisons anciennes en marchant lentement dans les ruelles.",
