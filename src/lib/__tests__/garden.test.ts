@@ -761,4 +761,69 @@ describe("Living Garden effort, 7-stage growth, 18-species catalog & 4-tier cond
     expect(ptPlanted).toContain("Plantada em");
     expect(ptPlanted).toContain("Dia 2");
   });
+
+  it("detects when weekly Garden Desk actions are still pending vs all finished", async () => {
+    const { hasPendingWeeklyDeskActions } = await import("@/lib/garden");
+    const completedChat = (iso: string) => ({
+      prompt: "[Chat] Café",
+      essayText: "You: a\nTutor: b\nYou: c\nTutor: d\nYou: e\nTutor: f\nYou: g\nTutor: h\nYou: i\nTutor: j",
+      createdAt: iso,
+    });
+    const essay = (iso: string) => ({
+      prompt: "Describe your weekend",
+      essayText: "J'ai lu un livre.",
+      createdAt: iso,
+    });
+
+    const fullCalendar = {
+      "2026-12-14": {
+        activities: [
+          { kind: "read" as const },
+          { kind: "read" as const },
+          { kind: "watch" as const },
+          { kind: "watch" as const },
+        ],
+      },
+    };
+    const fullCompositions = [
+      completedChat("2026-12-14T12:00:00Z"),
+      completedChat("2026-12-14T14:00:00Z"),
+      essay("2026-12-14T16:00:00Z"),
+    ];
+
+    // Everything finished -> false (no Open Desk button needed)
+    expect(
+      hasPendingWeeklyDeskActions({
+        studyCalendar: fullCalendar,
+        compositions: fullCompositions,
+        todayIso: "2026-12-15",
+      })
+    ).toBe(false);
+
+    // Missing 1 essay -> true
+    expect(
+      hasPendingWeeklyDeskActions({
+        studyCalendar: fullCalendar,
+        compositions: fullCompositions.slice(0, 2),
+        todayIso: "2026-12-15",
+      })
+    ).toBe(true);
+
+    // Missing 1 watch -> true
+    expect(
+      hasPendingWeeklyDeskActions({
+        studyCalendar: {
+          "2026-12-14": {
+            activities: [
+              { kind: "read" as const },
+              { kind: "read" as const },
+              { kind: "watch" as const },
+            ],
+          },
+        },
+        compositions: fullCompositions,
+        todayIso: "2026-12-15",
+      })
+    ).toBe(true);
+  });
 });

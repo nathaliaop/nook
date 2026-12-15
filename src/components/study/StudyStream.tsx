@@ -42,6 +42,7 @@ import {
   clampPlantStage,
   DAILY_EFFORT_TARGET,
   getActiveGardenPlants,
+  hasPendingWeeklyDeskActions,
   MAX_PLANT_STAGE,
 } from "@/lib/garden";
 import { resolveExerciseVariant } from "@/lib/exercise-variants";
@@ -2592,26 +2593,40 @@ export function StudyStream() {
                   </div>
                 )}
 
-                <div className="flex items-center justify-center pt-1">
-                  {canStartTomorrow ? (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        startTomorrowEarly({ queueEmpty: queueGenuinelyEmpty });
-                      }}
-                      className="inline-flex items-center rounded-xl bg-[var(--nook-accent)] px-4 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] transition-opacity hover:opacity-90"
-                    >
-                      {locale === "pt" ? "Começar amanhã" : "Start tomorrow early"}
-                    </button>
-                  ) : (
-                    <Link
-                      href="/desk"
-                      className="inline-flex items-center rounded-xl bg-[var(--nook-accent)] px-4 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] transition-opacity hover:opacity-90"
-                    >
-                      {locale === "pt" ? "Abrir Mesa" : "Open Desk"}
-                    </Link>
-                  )}
-                </div>
+                {(() => {
+                  const effectiveTodayKey = resolveEffectiveStudyDate(
+                    state.dailyEffort,
+                    new Date(nowMs)
+                  );
+                  const hasPendingDeskActions = hasPendingWeeklyDeskActions({
+                    studyCalendar: state.settings.studyCalendar,
+                    compositions: state.compositions,
+                    todayIso: effectiveTodayKey,
+                  });
+                  if (!canStartTomorrow && !hasPendingDeskActions) return null;
+                  return (
+                    <div className="flex items-center justify-center pt-1">
+                      {canStartTomorrow ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            startTomorrowEarly({ queueEmpty: queueGenuinelyEmpty });
+                          }}
+                          className="inline-flex items-center rounded-xl bg-[var(--nook-accent)] px-4 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] transition-opacity hover:opacity-90"
+                        >
+                          {locale === "pt" ? "Começar amanhã" : "Start tomorrow early"}
+                        </button>
+                      ) : (
+                        <Link
+                          href="/desk"
+                          className="inline-flex items-center rounded-xl bg-[var(--nook-accent)] px-4 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] transition-opacity hover:opacity-90"
+                        >
+                          {locale === "pt" ? "Abrir Mesa" : "Open Desk"}
+                        </Link>
+                      )}
+                    </div>
+                  );
+                })()}
               </div>
             );
           })()}

@@ -942,6 +942,33 @@ export function countWeeklyCompletedChats(
   return count;
 }
 
+/**
+ * Returns true when at least one weekly Garden Desk action (2 reads, 2 watches,
+ * 2 voice chats, or 1 essay) is still open for the current ISO week.
+ */
+export function hasPendingWeeklyDeskActions(params: {
+  studyCalendar: Record<string, { activities?: Array<{ kind: "read" | "watch" }> }> | undefined;
+  compositions: Array<{ prompt: string; essayText: string; createdAt: string }>;
+  todayIso: string;
+}): boolean {
+  const { reads, watches } = countWeeklyCalendarActivities(
+    params.studyCalendar,
+    params.todayIso
+  );
+  if (reads < WEEKLY_READ_GOAL || watches < WEEKLY_WATCH_GOAL) return true;
+
+  const chats = countWeeklyCompletedChats(params.compositions, params.todayIso);
+  if (chats < WEEKLY_CHAT_GOAL) return true;
+
+  const weekStartIso = startOfIsoWeekIsoDate(params.todayIso);
+  const hasWeeklyEssay = params.compositions.some((comp) => {
+    if (!isEssayEntry(comp)) return false;
+    const compDate = todayIsoDate(new Date(comp.createdAt));
+    return compDate >= weekStartIso && compDate <= params.todayIso;
+  });
+  return !hasWeeklyEssay;
+}
+
 export function getMilestoneSpecies(
   language: Language,
   kind: "lesson" | "backlog" | "essay" | "chat"
