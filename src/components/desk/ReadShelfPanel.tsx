@@ -1566,38 +1566,48 @@ export function ReadShelfPanel() {
           <div className="space-y-3">
             {(activeWordSourceCount > 1 || savedWords.length > 5) && (
               <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                {activeWordSourceCount > 1 && (
-                  <div className="flex flex-nowrap items-center gap-1 overflow-x-auto">
-                    {(
-                      [
-                        {
-                          id: "all" as const,
-                          label: isPt ? "Todos" : "All",
-                          count: savedWords.length,
-                          show: true,
-                        },
-                        {
-                          id: "stories" as const,
-                          label: isPt ? "Histórias" : "Stories",
-                          count: wordSourceCounts.stories,
-                          show: wordSourceCounts.stories > 0,
-                        },
-                        {
-                          id: "external" as const,
-                          label: isPt ? "Externo" : "External",
-                          count: wordSourceCounts.external,
-                          show: wordSourceCounts.external > 0,
-                        },
-                        {
-                          id: "notes" as const,
-                          label: isPt ? "Notas" : "Notes",
-                          count: wordSourceCounts.notes,
-                          show: wordSourceCounts.notes > 0,
-                        },
-                      ] as const
-                    )
-                      .filter((chip) => chip.show)
-                      .map((chip) => {
+                {activeWordSourceCount > 1 && (() => {
+                  const visibleChips = (
+                    [
+                      {
+                        id: "all" as const,
+                        label: isPt ? "Todos" : "All",
+                        count: savedWords.length,
+                        show: true,
+                      },
+                      {
+                        id: "stories" as const,
+                        label: isPt ? "Histórias" : "Stories",
+                        count: wordSourceCounts.stories,
+                        show: wordSourceCounts.stories > 0,
+                      },
+                      {
+                        id: "external" as const,
+                        label: isPt ? "Externo" : "External",
+                        count: wordSourceCounts.external,
+                        show: wordSourceCounts.external > 0,
+                      },
+                      {
+                        id: "notes" as const,
+                        label: isPt ? "Notas" : "Notes",
+                        count: wordSourceCounts.notes,
+                        show: wordSourceCounts.notes > 0,
+                      },
+                    ] as const
+                  ).filter((chip) => chip.show);
+
+                  const gridColsClass =
+                    visibleChips.length === 4
+                      ? "grid-cols-4"
+                      : visibleChips.length === 3
+                        ? "grid-cols-3"
+                        : "grid-cols-2";
+
+                  return (
+                    <div
+                      className={`grid ${gridColsClass} gap-0.5 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-1 sm:inline-flex sm:w-auto`}
+                    >
+                      {visibleChips.map((chip) => {
                         const active = effectiveWordSourceFilter === chip.id;
                         return (
                           <button
@@ -1606,11 +1616,12 @@ export function ReadShelfPanel() {
                             onClick={() => {
                               setWordSourceFilter(chip.id);
                               setEditingWordId(null);
+                              setOpenWordMenuKey(null);
                             }}
-                            className={`shrink-0 whitespace-nowrap rounded-lg border px-2 py-1 text-[11px] font-medium transition-colors sm:px-2.5 sm:text-xs ${
+                            className={`whitespace-nowrap rounded-lg px-2 py-1.5 text-center text-[11.5px] transition-colors sm:px-2.5 sm:py-1 sm:text-xs ${
                               active
-                                ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
-                                : "border-[var(--nook-border)] bg-[var(--nook-surface)] text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
+                                ? "bg-[var(--nook-accent-soft)] font-semibold text-[var(--nook-accent)]"
+                                : "font-medium text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
                             }`}
                           >
                             {chip.label}
@@ -1620,8 +1631,9 @@ export function ReadShelfPanel() {
                           </button>
                         );
                       })}
-                  </div>
-                )}
+                    </div>
+                  );
+                })()}
 
                 {savedWords.length > 5 && (
                   <input
@@ -1630,7 +1642,7 @@ export function ReadShelfPanel() {
                     onChange={(e) => setWordSearch(e.target.value)}
                     placeholder={isPt ? "Buscar palavras..." : "Search words..."}
                     aria-label={isPt ? "Buscar palavras" : "Search words"}
-                    className="w-full rounded-lg border border-[var(--nook-border)] bg-[var(--nook-surface)] px-2.5 py-1 text-xs text-[var(--nook-ink)] placeholder:text-[var(--nook-ink-subtle)] focus:border-[var(--nook-accent-border)] focus:outline-none sm:w-52"
+                    className="w-full rounded-xl border border-[var(--nook-border)] bg-[var(--nook-surface)] px-3 py-1.5 text-xs text-[var(--nook-ink)] placeholder:text-[var(--nook-ink-subtle)] focus:border-[var(--nook-accent-border)] focus:outline-none sm:w-52"
                   />
                 )}
               </div>
