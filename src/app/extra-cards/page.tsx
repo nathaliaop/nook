@@ -10,7 +10,7 @@ import {
   type WordSource,
 } from "@/lib/saved-words";
 
-export default function WordsPage() {
+export default function ExtraCardsPage() {
   const {
     state,
     hydrated,
@@ -138,6 +138,22 @@ export default function WordsPage() {
     );
   }
 
+  const subtitleText = isAdmin
+    ? isPt
+      ? "Cartões salvos de leituras no Desk, KOReader e notas de aula."
+      : "Cards saved from Desk reading, KOReader, and class notes."
+    : isPt
+      ? "Cartões salvos das suas leituras no Desk."
+      : "Cards saved from your Desk reading.";
+
+  const emptyText = isAdmin
+    ? isPt
+      ? "Nenhum cartão extra ainda. Cartões salvos de leituras no Desk, KOReader ou notas de aula aparecerão aqui."
+      : "No extra cards yet. Cards saved from Desk reading, KOReader, or class notes will appear here."
+    : isPt
+      ? "Nenhum cartão extra ainda. Cartões salvos das suas leituras no Desk aparecerão aqui."
+      : "No extra cards yet. Cards saved from your Desk reading will appear here.";
+
   return (
     <div className="space-y-4">
       <div>
@@ -149,15 +165,16 @@ export default function WordsPage() {
         </Link>
       </div>
 
-      <h1 className="text-lg font-semibold text-[var(--nook-ink)]">
-        {isPt ? "Palavras" : "Words"}
-      </h1>
+      <div className="space-y-1">
+        <h1 className="text-lg font-semibold text-[var(--nook-ink)]">
+          {isPt ? "Cartões extras" : "Extra cards"}
+        </h1>
+        <p className="text-xs text-[var(--nook-ink-muted)]">{subtitleText}</p>
+      </div>
 
       {savedWords.length === 0 ? (
         <div className="rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-8 text-center text-xs text-[var(--nook-ink-muted)]">
-          {isPt
-            ? "Nenhuma palavra salva ainda. Palavras salvas de histórias, leitura externa ou notas de aula aparecerão aqui."
-            : "No saved words yet. Words saved from stories, external reading, or class notes will appear here."}
+          {emptyText}
         </div>
       ) : (
         <div className="space-y-3">
@@ -237,8 +254,8 @@ export default function WordsPage() {
                   type="search"
                   value={wordSearch}
                   onChange={(e) => setWordSearch(e.target.value)}
-                  placeholder={isPt ? "Buscar palavras..." : "Search words..."}
-                  aria-label={isPt ? "Buscar palavras" : "Search words"}
+                  placeholder={isPt ? "Buscar cartões extras..." : "Search extra cards..."}
+                  aria-label={isPt ? "Buscar cartões extras" : "Search extra cards"}
                   className="w-full rounded-xl border border-[var(--nook-border)] bg-[var(--nook-surface)] px-3 py-1.5 text-xs text-[var(--nook-ink)] placeholder:text-[var(--nook-ink-subtle)] focus:border-[var(--nook-accent-border)] focus:outline-none sm:w-52"
                 />
               )}
@@ -247,7 +264,7 @@ export default function WordsPage() {
 
           {filteredSavedWords.length === 0 ? (
             <div className="rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-6 text-center text-xs text-[var(--nook-ink-muted)]">
-              {isPt ? "Nenhuma palavra encontrada." : "No matching words."}
+              {isPt ? "Nenhum cartão encontrado." : "No matching cards."}
             </div>
           ) : (
             <div className="divide-y divide-[var(--nook-border)] rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)]">
@@ -275,7 +292,7 @@ export default function WordsPage() {
                             type="text"
                             value={editFront}
                             onChange={(e) => setEditFront(e.target.value)}
-                            placeholder={isPt ? "Palavra" : "Word"}
+                            placeholder={isPt ? "Frente" : "Front"}
                             className="rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2.5 py-1.5 text-xs text-[var(--nook-ink)] focus:border-[var(--nook-accent-border)] focus:outline-none"
                           />
                           <input
@@ -366,7 +383,7 @@ export default function WordsPage() {
                             type="button"
                             aria-haspopup="menu"
                             aria-expanded={openWordMenuKey === `${row.source}-${row.id}`}
-                            aria-label={isPt ? "Ações da palavra" : "Word actions"}
+                            aria-label={isPt ? "Ações do cartão" : "Card actions"}
                             onClick={() => {
                               const rowKey = `${row.source}-${row.id}`;
                               setOpenWordMenuKey((prev) =>
