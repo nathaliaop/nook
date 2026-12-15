@@ -5,9 +5,27 @@ import {
   isReaderVocabStudyItem,
   koreaderCardMatchesCoreLanguage,
 } from "@/lib/koreader-study";
-import type { DeskDraftsState, Language, SavedForLaterState, StudyItem, UnitStatus } from "@/types/nook";
+import type {
+  DeskDraftsState,
+  Language,
+  SavedForLaterState,
+  SkippedStudyCardEntry,
+  StudyItem,
+  UnitStatus,
+} from "@/types/nook";
 
 export const SAVED_FOR_LATER_KEY = "nook_saved_for_later_v1";
+
+export interface SavedForLaterDelta {
+  date: string;
+  add?: string;
+  remove?: string;
+}
+
+export interface SkippedStudyCardsDelta {
+  upsert?: Record<string, SkippedStudyCardEntry>;
+  remove?: string[];
+}
 
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -83,17 +101,109 @@ export function sanitizeDeletedItemIds(raw: unknown): string[] | undefined {
   return ids.length > 0 ? ids : undefined;
 }
 
+const MAX_SKIPPED_STUDY_CARDS = 120;
+
+export function sanitizeSkippedStudyCards(
+  raw: unknown
+): Record<string, SkippedStudyCardEntry> | undefined {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return undefined;
+  const out: Record<string, SkippedStudyCardEntry> = {};
+  for (const [id, val] of Object.entries(raw as Record<string, unknown>)) {
+    const cleanId = id.trim();
+    if (!cleanId || cleanId.length > 160) continue;
+    if (!val || typeof val !== "object" || Array.isArray(val)) continue;
+    const obj = val as { until?: unknown; studyDate?: unknown; lockedForDay?: unknown };
+    if (typeof obj.studyDate !== "string" || !ISO_DATE_RE.test(obj.studyDate)) continue;
+    const until =
+      typeof obj.until === "number" && Number.isFinite(obj.until) ? Math.floor(obj.until) : 0;
+    const lockedForDay = obj.lockedForDay === true;
+    if (!lockedForDay && until <= 0) continue;
+    out[cleanId] = {
+      until,
+      studyDate: obj.studyDate,
+      ...(lockedForDay ? { lockedForDay: true } : {}),
+    };
+  }
+  const keys = Object.keys(out);
+  if (keys.length === 0) return undefined;
+  if (keys.length > MAX_SKIPPED_STUDY_CARDS) {
+    const trimmed: Record<string, SkippedStudyCardEntry> = {};
+    for (const key of keys.slice(keys.length - MAX_SKIPPED_STUDY_CARDS)) {
+      trimmed[key] = out[key];
+    }
+    return trimmed;
+  }
+  return out;
+}
+
+export function getActiveSkippedStudyCards(
+  skipped: Record<string, SkippedStudyCardEntry> | undefined,
+  nowMs: number,
+  activeStudyDate: string
+): Record<string, SkippedStudyCardEntry> {
+  if (!skipped) return {};
+  const active: Record<string, SkippedStudyCardEntry> = {};
+  for (const [id, entry] of Object.entries(skipped)) {
+    if (entry.studyDate !== activeStudyDate) continue;
+    if (entry.lockedForDay || entry.until > nowMs) {
+      active[id] = entry;
+    }
+  }
+  return active;
+}
+
+export function applySavedForLaterDelta(
+  cloudSaved: SavedForLaterState | undefined,
+  delta: SavedForLaterDelta
+): SavedForLaterState | undefined {
+  let next = cloudSaved;
+  if (delta.add) {
+    next = addSavedForLaterForDate(next, delta.add, delta.date);
+  }
+  if (delta.remove) {
+    next = removeSavedForLaterForDate(next, delta.remove, delta.date);
+  }
+  return next;
+}
+
+export function applySkippedStudyCardsDelta(
+  cloudSkipped: Record<string, SkippedStudyCardEntry> | undefined,
+  delta: SkippedStudyCardsDelta
+): Record<string, SkippedStudyCardEntry> | undefined {
+  const next: Record<string, SkippedStudyCardEntry> = { ...(cloudSkipped ?? {}) };
+  if (delta.remove) {
+    for (const id of delta.remove) {
+      delete next[id];
+    }
+  }
+  if (delta.upsert) {
+    for (const [id, entry] of Object.entries(delta.upsert)) {
+      const cleanId = id.trim();
+      if (!cleanId || cleanId.length > 160) continue;
+      if (!ISO_DATE_RE.test(entry.studyDate)) continue;
+      next[cleanId] = {
+        until: Math.floor(entry.until),
+        studyDate: entry.studyDate,
+        ...(entry.lockedForDay ? { lockedForDay: true } : {}),
+      };
+    }
+  }
+  return sanitizeSkippedStudyCards(next);
+}
+
 /**
  * Encode `savedForLater`, `pinnedStudyCards`, optional `priorityLessonId`, optional `deskDrafts`,
- * and optional `deletedItemIds` inside the existing `user_settings.saved_for_later` JSONB column
- * without requiring a DB migration. Remains 100% backward compatible with `{ date, ids }` payloads.
+ * optional `deletedItemIds`, and optional `skippedStudyCards` inside the existing
+ * `user_settings.saved_for_later` JSONB column without requiring a DB migration.
+ * Remains 100% backward compatible with `{ date, ids }` payloads.
  */
 export function encodeSavedForLaterForDb(
   savedForLater?: SavedForLaterState,
   pinnedStudyCards?: Record<string, string>,
   priorityLessonId?: string,
   deskDrafts?: DeskDraftsState,
-  deletedItemIds?: string[]
+  deletedItemIds?: string[],
+  skippedStudyCards?: Record<string, SkippedStudyCardEntry>
 ): Record<string, unknown> {
   const payload: Record<string, unknown> = {};
   if (savedForLater && savedForLater.ids.length > 0) {
@@ -116,6 +226,10 @@ export function encodeSavedForLaterForDb(
   if (cleanDeleted) {
     payload.deletedItemIds = cleanDeleted;
   }
+  const cleanSkipped = sanitizeSkippedStudyCards(skippedStudyCards);
+  if (cleanSkipped) {
+    payload.skippedCards = cleanSkipped;
+  }
   return payload;
 }
 
@@ -125,6 +239,7 @@ export function decodeSavedForLaterFromDb(raw: unknown): {
   priorityLessonId?: string;
   deskDrafts?: DeskDraftsState;
   deletedItemIds?: string[];
+  skippedStudyCards?: Record<string, SkippedStudyCardEntry>;
 } {
   const savedForLater = sanitizeSavedForLaterState(raw);
   const pinnedStudyCards =
@@ -143,12 +258,17 @@ export function decodeSavedForLaterFromDb(raw: unknown): {
     raw && typeof raw === "object" && !Array.isArray(raw)
       ? sanitizeDeletedItemIds((raw as { deletedItemIds?: unknown }).deletedItemIds)
       : undefined;
+  const skippedStudyCards =
+    raw && typeof raw === "object" && !Array.isArray(raw)
+      ? sanitizeSkippedStudyCards((raw as { skippedCards?: unknown }).skippedCards)
+      : undefined;
   return {
     savedForLater,
     pinnedStudyCards,
     ...(priorityLessonId ? { priorityLessonId } : {}),
     ...(deskDrafts ? { deskDrafts } : {}),
     ...(deletedItemIds ? { deletedItemIds } : {}),
+    ...(skippedStudyCards ? { skippedStudyCards } : {}),
   };
 }
 

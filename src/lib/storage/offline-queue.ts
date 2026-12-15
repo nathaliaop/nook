@@ -1,6 +1,7 @@
 import type { GradedReadingItem } from "@/data/graded-reading-types";
 import type { WatchVideoItem } from "@/data/watch-videos";
 import type { ReadingProgressState } from "@/lib/reading-progress";
+import type { SavedForLaterDelta, SkippedStudyCardsDelta } from "@/lib/saved-for-later";
 import type {
   CompositionEntry,
   DailyEffortState,
@@ -17,7 +18,8 @@ export type SavedForLaterPackedField =
   | "pinnedStudyCards"
   | "priorityLessonId"
   | "deskDrafts"
-  | "deletedItemIds";
+  | "deletedItemIds"
+  | "skippedStudyCards";
 
 type OfflineMutationPayload =
   | { kind: "upsert_reviews"; reviews: ReviewState[] }
@@ -33,6 +35,8 @@ type OfflineMutationPayload =
       settings: UserSettings;
       columns?: string[];
       savedForLaterField?: SavedForLaterPackedField | SavedForLaterPackedField[];
+      savedForLaterDelta?: SavedForLaterDelta;
+      skippedStudyCardsDelta?: SkippedStudyCardsDelta;
       deletedItemDelta?: { add?: string; remove?: string };
       replaceStudyCalendarDate?: string;
     }

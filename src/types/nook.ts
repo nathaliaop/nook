@@ -444,6 +444,12 @@ export interface KoreaderSyncSettings {
   languages: string[];
 }
 
+export interface SkippedStudyCardEntry {
+  until: number;
+  studyDate: string;
+  lockedForDay?: boolean;
+}
+
 export interface UserSettings {
   theme: "dark" | "light";
   uiLocale?: UiLocale;
@@ -469,6 +475,8 @@ export interface UserSettings {
   defiVocabPrepLessons?: Record<string, number[]>;
   /** Cards stashed for later during the current study day (synced across devices; auto-resets on the next study day). */
   savedForLater?: SavedForLaterState;
+  /** Cards snoozed/skipped during the current study day (synced across devices; auto-expires after snooze or on next study day). */
+  skippedStudyCards?: Record<string, SkippedStudyCardEntry>;
   /** Currently active Study card ID per stream slot (synced across devices so refresh/device switch resumes on the same card). */
   pinnedStudyCards?: Record<string, string>;
   /** Optional single active lesson (unitId or "defi-X:subIndex") starred for 2:1 priority in Study. */

@@ -31,10 +31,14 @@ import {
 import { mergeOrchardStates, sanitizeOrchardState } from "@/lib/orchard";
 import { mergeDeskDrafts } from "@/lib/desk-drafts";
 import {
+  applySavedForLaterDelta,
+  applySkippedStudyCardsDelta,
   decodeSavedForLaterFromDb,
   encodeSavedForLaterForDb,
   readLocalPinnedStudyCards,
   writeLocalPinnedStudyCards,
+  type SavedForLaterDelta,
+  type SkippedStudyCardsDelta,
 } from "@/lib/saved-for-later";
 import {
   DAY_GRACE_CUTOFF_HOUR_BRT,
@@ -844,6 +848,9 @@ export async function loadOrBootstrapCloudState(
         savedForLater: decodedSaved
           ? decodedSaved.savedForLater
           : localState.settings.savedForLater,
+        skippedStudyCards: decodedSaved
+          ? decodedSaved.skippedStudyCards
+          : localState.settings.skippedStudyCards,
         pinnedStudyCards: preferLocalPinned
           ? localPinned!.cards
           : decodedSaved
@@ -1315,13 +1322,17 @@ export async function upsertUserSettings(
       | "priorityLessonId"
       | "deskDrafts"
       | "deletedItemIds"
+      | "skippedStudyCards"
       | Array<
           | "savedForLater"
           | "pinnedStudyCards"
           | "priorityLessonId"
           | "deskDrafts"
           | "deletedItemIds"
+          | "skippedStudyCards"
         >;
+    savedForLaterDelta?: SavedForLaterDelta;
+    skippedStudyCardsDelta?: SkippedStudyCardsDelta;
     deletedItemDelta?: { add?: string; remove?: string };
     replaceStudyCalendarDate?: string;
   }
@@ -1359,7 +1370,8 @@ export async function upsertUserSettings(
       settings.pinnedStudyCards,
       settings.priorityLessonId,
       settings.deskDrafts,
-      settings.deletedItemIds
+      settings.deletedItemIds,
+      settings.skippedStudyCards
     ),
     weekly_doc_sync: settings.weeklyDocSync ?? {},
     study_calendar: settings.studyCalendar ?? {},
@@ -1387,7 +1399,7 @@ export async function upsertUserSettings(
 
     // Merge-safe JSONB writes: read latest cloud study_calendar / saved_for_later
     // before updating so an unsynced second device never clobbers same-day entries
-    // or sibling packed keys (savedForLater vs pinnedStudyCards vs priorityLessonId vs deskDrafts vs deletedItemIds).
+    // or sibling packed keys (savedForLater vs skippedStudyCards vs pinnedStudyCards vs priorityLessonId vs deskDrafts vs deletedItemIds).
     const needCalendarMerge = "study_calendar" in partialRow;
     const needSavedMerge =
       "saved_for_later" in partialRow && Boolean(options?.savedForLaterField);
@@ -1434,8 +1446,18 @@ export async function upsertUserSettings(
               );
               const cloudDecoded = decodeSavedForLaterFromDb(cloudRow.saved_for_later);
               const nextSaved = fields.has("savedForLater")
-                ? settings.savedForLater
+                ? options?.savedForLaterDelta
+                  ? applySavedForLaterDelta(cloudDecoded.savedForLater, options.savedForLaterDelta)
+                  : settings.savedForLater
                 : cloudDecoded.savedForLater;
+              const nextSkipped = fields.has("skippedStudyCards")
+                ? options?.skippedStudyCardsDelta
+                  ? applySkippedStudyCardsDelta(
+                      cloudDecoded.skippedStudyCards,
+                      options.skippedStudyCardsDelta
+                    )
+                  : settings.skippedStudyCards
+                : cloudDecoded.skippedStudyCards;
               const nextPinned = fields.has("pinnedStudyCards")
                 ? settings.pinnedStudyCards
                 : cloudDecoded.pinnedStudyCards;
@@ -1467,7 +1489,8 @@ export async function upsertUserSettings(
                 nextPinned,
                 nextPriority,
                 nextDrafts,
-                nextDeleted
+                nextDeleted,
+                nextSkipped
               );
             }
           }
@@ -1916,10 +1939,20 @@ export async function replayOfflineMutation(
         userId,
         mutation.settings,
         mutation.columns,
-        mutation.savedForLaterField || mutation.deletedItemDelta || mutation.replaceStudyCalendarDate
+        mutation.savedForLaterField ||
+          mutation.savedForLaterDelta ||
+          mutation.skippedStudyCardsDelta ||
+          mutation.deletedItemDelta ||
+          mutation.replaceStudyCalendarDate
           ? {
               ...(mutation.savedForLaterField
                 ? { savedForLaterField: mutation.savedForLaterField }
+                : {}),
+              ...(mutation.savedForLaterDelta
+                ? { savedForLaterDelta: mutation.savedForLaterDelta }
+                : {}),
+              ...(mutation.skippedStudyCardsDelta
+                ? { skippedStudyCardsDelta: mutation.skippedStudyCardsDelta }
                 : {}),
               ...(mutation.deletedItemDelta
                 ? { deletedItemDelta: mutation.deletedItemDelta }
@@ -2577,6 +2610,7 @@ export async function fetchCloudBackupPayload(
     ...(decodedSaved
       ? {
           savedForLater: decodedSaved.savedForLater,
+          skippedStudyCards: decodedSaved.skippedStudyCards,
           pinnedStudyCards: decodedSaved.pinnedStudyCards,
           priorityLessonId: decodedSaved.priorityLessonId,
           deskDrafts: decodedSaved.deskDrafts,

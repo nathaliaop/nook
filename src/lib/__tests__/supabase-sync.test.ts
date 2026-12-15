@@ -432,6 +432,66 @@ describe("Supabase cloud sync mappers", () => {
     expect(cal["2026-12-10"].effortPoints).toBe(120);
     expect(cal["2026-12-10"].newCards).toEqual({ regular: 6, koreader: 2 });
     expect(cal["2026-12-10"].activities?.map((a) => a.id)).toEqual(["read:story-1"]);
+
+    // 3) Saving card-b on Device B (delta) must merge with Device A's cloud card-a without dropping card-a
+    await upsertUserSettings(
+      fakeSupabase,
+      "user-1",
+      {
+        theme: "dark",
+        uiLocale: "en",
+        showAllLang: true,
+        autoGuidedKanji: true,
+        tripModeStartedAt: null,
+        essayCredits: 1,
+        essayNextCreditAt: "2026-12-17T00:00:00Z",
+        lastDocsSyncedAt: null,
+        savedForLater: { date: "2026-12-10", ids: ["card-b"] },
+      },
+      ["saved_for_later"],
+      {
+        savedForLaterField: "savedForLater",
+        savedForLaterDelta: { date: "2026-12-10", add: "card-b" },
+      }
+    );
+    expect(updatePayloads).toHaveLength(3);
+    const mergedSavedCol = updatePayloads[2].saved_for_later as Record<string, unknown>;
+    expect(mergedSavedCol.ids).toEqual(["card-a", "card-b"]);
+    expect(mergedSavedCol.priorityLessonId).toBe("mnn-33");
+
+    // 4) Skipping a card on Device B (delta) packs skippedCards while preserving savedForLater
+    await upsertUserSettings(
+      fakeSupabase,
+      "user-1",
+      {
+        theme: "dark",
+        uiLocale: "en",
+        showAllLang: true,
+        autoGuidedKanji: true,
+        tripModeStartedAt: null,
+        essayCredits: 1,
+        essayNextCreditAt: "2026-12-17T00:00:00Z",
+        lastDocsSyncedAt: null,
+        skippedStudyCards: {
+          "card-skip-1": { until: 1_900_000_000_000, studyDate: "2026-12-10" },
+        },
+      },
+      ["saved_for_later"],
+      {
+        savedForLaterField: "skippedStudyCards",
+        skippedStudyCardsDelta: {
+          upsert: {
+            "card-skip-1": { until: 1_900_000_000_000, studyDate: "2026-12-10" },
+          },
+        },
+      }
+    );
+    expect(updatePayloads).toHaveLength(4);
+    const skippedCol = updatePayloads[3].saved_for_later as Record<string, unknown>;
+    expect(skippedCol.ids).toEqual(["card-a"]);
+    expect(skippedCol.skippedCards).toEqual({
+      "card-skip-1": { until: 1_900_000_000_000, studyDate: "2026-12-10" },
+    });
   });
 
   it("resolves cloud daily_effort rows with the conditional 00:00–04:00 BRT grace buffer and heals misfiled pre-grace rows", async () => {

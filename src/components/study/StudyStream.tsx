@@ -282,6 +282,8 @@ export function StudyStream() {
     savedForLaterIds,
     saveForLater,
     removeFromSavedForLater,
+    skippedStudyCards,
+    mutateSkippedStudyCards,
     setPinnedStudyCard,
     koreaderCards,
     editItem,
@@ -315,15 +317,9 @@ export function StudyStream() {
   const [speakSnoozeToastOpen, setSpeakSnoozeToastOpen] = useState(false);
   const [listenSnoozeToastOpen, setListenSnoozeToastOpen] = useState(false);
   const todayKey = resolveEffectiveStudyDate(state.dailyEffort, new Date(nowMs));
-  const [skippedUntilMap, setSkippedUntilMap] = useState<Record<string, SkippedEntry>>({});
-  const [skippedLoaded, setSkippedLoaded] = useState(false);
-  const skippedIds = useMemo(
-    () =>
-      Object.entries(skippedUntilMap)
-        .filter(([, entry]) => entry.studyDate === todayKey && (entry.lockedForDay || entry.until > nowMs))
-        .map(([id]) => id),
-    [skippedUntilMap, nowMs, todayKey]
-  );
+  const skippedUntilMap = skippedStudyCards;
+  const skippedLoaded = hydrated;
+  const skippedIds = useMemo(() => Object.keys(skippedUntilMap), [skippedUntilMap]);
   const [lastSkippedUndo, setLastSkippedUndo] = useState<{
     itemId: string;
     wasSavedMode: boolean;
@@ -343,46 +339,39 @@ export function StudyStream() {
   } | null>(null);
   const [lastRepLockedSkippedIds, setLastRepLockedSkippedIds] = useState<string[] | null>(null);
 
-  const unlockSkippedForDay = useCallback((ids?: string[] | null) => {
-    if (!ids?.length) return;
-    const unlockSet = new Set(ids);
-    setSkippedUntilMap((prev) => {
-      let changed = false;
-      const next: Record<string, SkippedEntry> = { ...prev };
-      for (const id of unlockSet) {
-        const entry = next[id];
+  const unlockSkippedForDay = useCallback(
+    (ids?: string[] | null) => {
+      if (!ids?.length) return;
+      const upsert: Record<string, SkippedEntry> = {};
+      for (const id of ids) {
+        const entry = skippedUntilMap[id];
         if (entry?.lockedForDay) {
-          next[id] = { until: entry.until, studyDate: entry.studyDate };
-          changed = true;
+          upsert[id] = { until: entry.until, studyDate: entry.studyDate };
         }
       }
-      return changed ? next : prev;
-    });
-  }, []);
+      if (Object.keys(upsert).length > 0) {
+        mutateSkippedStudyCards({ upsert });
+      }
+    },
+    [mutateSkippedStudyCards, skippedUntilMap]
+  );
 
+  const legacySkippedMigratedRef = useRef(false);
   useEffect(() => {
-    if (!hydrated || skippedLoaded) return;
-    let cancelled = false;
-    queueMicrotask(() => {
-      if (cancelled) return;
-      setSkippedUntilMap(readActiveSkippedMap(nowMs, todayKey));
-      setSkippedLoaded(true);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [hydrated, skippedLoaded, nowMs, todayKey]);
-
-  useEffect(() => {
-    if (!hydrated || !skippedLoaded) return;
-    const active: Record<string, SkippedEntry> = {};
-    for (const [id, entry] of Object.entries(skippedUntilMap)) {
-      if (entry.studyDate === todayKey && (entry.lockedForDay || entry.until > nowMs)) {
-        active[id] = entry;
+    if (!hydrated || legacySkippedMigratedRef.current) return;
+    legacySkippedMigratedRef.current = true;
+    const legacy = readActiveSkippedMap(nowMs, todayKey);
+    const toMigrate: Record<string, SkippedEntry> = {};
+    for (const [id, entry] of Object.entries(legacy)) {
+      if (!skippedUntilMap[id]) {
+        toMigrate[id] = entry;
       }
     }
-    writeSkippedMap(active);
-  }, [hydrated, skippedLoaded, skippedUntilMap, nowMs, todayKey]);
+    if (Object.keys(toMigrate).length > 0) {
+      mutateSkippedStudyCards({ upsert: toMigrate });
+    }
+    writeSkippedMap({});
+  }, [hydrated, mutateSkippedStudyCards, nowMs, skippedUntilMap, todayKey]);
   const [pendingUndoItemId, setPendingUndoItemId] = useState<string | null>(null);
   const [dismissedPin, setDismissedPin] = useState<{ slot: string; id: string } | null>(null);
   const [hasNavigated, setHasNavigated] = useState(false);
@@ -919,26 +908,17 @@ export function StudyStream() {
         allLanguagesClear;
       if (isRight && (finishingRegularToday || finishingSavedToday)) {
         const lockedIds: string[] = [];
+        const lockedUpsert: Record<string, SkippedEntry> = {};
         for (const [id, entry] of Object.entries(skippedUntilMap)) {
           if (entry.studyDate === todayKey && !entry.lockedForDay && entry.until > nowMs) {
             lockedIds.push(id);
+            lockedUpsert[id] = { ...entry, lockedForDay: true };
           }
         }
         setLastRepLockedSkippedIds(lockedIds.length > 0 ? lockedIds : null);
-        setSkippedUntilMap((prev) => {
-          let changed = false;
-          const next: Record<string, SkippedEntry> = {};
-          for (const [id, entry] of Object.entries(prev)) {
-            if (entry.studyDate !== todayKey) continue;
-            if (!entry.lockedForDay && entry.until > nowMs) {
-              next[id] = { ...entry, lockedForDay: true };
-              changed = true;
-            } else if (entry.lockedForDay) {
-              next[id] = entry;
-            }
-          }
-          return changed ? next : prev;
-        });
+        if (lockedIds.length > 0) {
+          mutateSkippedStudyCards({ upsert: lockedUpsert });
+        }
       } else {
         setLastRepLockedSkippedIds(null);
       }
@@ -964,6 +944,7 @@ export function StudyStream() {
       effectiveSavedMode,
       focusUnitId,
       locale,
+      mutateSkippedStudyCards,
       nowMs,
       pendingAdvance,
       recordRep,
@@ -988,25 +969,16 @@ export function StudyStream() {
       !effectiveSavedMode && !focusUnitId && regularQueue.length <= 1 && allLanguagesClear;
     const lockedSkippedIds: string[] = [];
     if (lockingForToday) {
+      const lockedUpsert: Record<string, SkippedEntry> = {};
       for (const [id, entry] of Object.entries(skippedUntilMap)) {
         if (entry.studyDate === todayKey && !entry.lockedForDay && entry.until > nowMs) {
           lockedSkippedIds.push(id);
+          lockedUpsert[id] = { ...entry, lockedForDay: true };
         }
       }
-      setSkippedUntilMap((prev) => {
-        let changed = false;
-        const next: Record<string, SkippedEntry> = {};
-        for (const [id, entry] of Object.entries(prev)) {
-          if (entry.studyDate !== todayKey) continue;
-          if (!entry.lockedForDay && entry.until > nowMs) {
-            next[id] = { ...entry, lockedForDay: true };
-            changed = true;
-          } else if (entry.lockedForDay) {
-            next[id] = entry;
-          }
-        }
-        return changed ? next : prev;
-      });
+      if (lockedSkippedIds.length > 0) {
+        mutateSkippedStudyCards({ upsert: lockedUpsert });
+      }
     }
     setLastSavedActionUndo({
       itemId: currentItem.id,
@@ -1021,6 +993,7 @@ export function StudyStream() {
     currentItem,
     effectiveSavedMode,
     focusUnitId,
+    mutateSkippedStudyCards,
     nowMs,
     regularQueue.length,
     saveForLater,
@@ -1047,28 +1020,21 @@ export function StudyStream() {
       allLanguagesClear;
     const lockingForToday = finishingRegularToday || finishingSavedToday;
     const lockedSkippedIds: string[] = [];
+    const upsert: Record<string, SkippedEntry> = {};
     if (lockingForToday) {
       for (const [id, entry] of Object.entries(skippedUntilMap)) {
         if (entry.studyDate === todayKey && !entry.lockedForDay && entry.until > nowMs) {
           lockedSkippedIds.push(id);
+          upsert[id] = { ...entry, lockedForDay: true };
         }
       }
     }
-    setSkippedUntilMap((prev) => {
-      const next: Record<string, SkippedEntry> = {};
-      for (const [id, entry] of Object.entries(prev)) {
-        if (entry.studyDate !== todayKey) continue;
-        if (entry.lockedForDay || entry.until > nowMs) {
-          next[id] = lockingForToday ? { ...entry, lockedForDay: true } : entry;
-        }
-      }
-      next[skippedId] = {
-        until: expiresAt,
-        studyDate: todayKey,
-        ...(lockingForToday ? { lockedForDay: true } : {}),
-      };
-      return next;
-    });
+    upsert[skippedId] = {
+      until: expiresAt,
+      studyDate: todayKey,
+      ...(lockingForToday ? { lockedForDay: true } : {}),
+    };
+    mutateSkippedStudyCards({ upsert });
     const emptiesAllQueues =
       (finishingRegularToday && visibleSavedItems.length === 0) || finishingSavedToday;
     const willTriggerDayComplete =
@@ -1095,6 +1061,7 @@ export function StudyStream() {
     currentItem,
     effectiveSavedMode,
     focusUnitId,
+    mutateSkippedStudyCards,
     nowMs,
     regularQueue.length,
     skippedUntilMap,
@@ -1164,25 +1131,16 @@ export function StudyStream() {
       allLanguagesClear;
     const lockedSkippedIds: string[] = [];
     if (finishingRegularToday || finishingSavedToday) {
+      const lockedUpsert: Record<string, SkippedEntry> = {};
       for (const [id, entry] of Object.entries(skippedUntilMap)) {
         if (entry.studyDate === todayKey && !entry.lockedForDay && entry.until > nowMs) {
           lockedSkippedIds.push(id);
+          lockedUpsert[id] = { ...entry, lockedForDay: true };
         }
       }
-      setSkippedUntilMap((prev) => {
-        let changed = false;
-        const next: Record<string, SkippedEntry> = {};
-        for (const [id, entry] of Object.entries(prev)) {
-          if (entry.studyDate !== todayKey) continue;
-          if (!entry.lockedForDay && entry.until > nowMs) {
-            next[id] = { ...entry, lockedForDay: true };
-            changed = true;
-          } else if (entry.lockedForDay) {
-            next[id] = entry;
-          }
-        }
-        return changed ? next : prev;
-      });
+      if (lockedSkippedIds.length > 0) {
+        mutateSkippedStudyCards({ upsert: lockedUpsert });
+      }
     }
     const emptiesAllQueues =
       (finishingRegularToday && visibleSavedItems.length === 0) || finishingSavedToday;
@@ -1218,6 +1176,7 @@ export function StudyStream() {
     effectiveSavedMode,
     focusUnitId,
     isAdmin,
+    mutateSkippedStudyCards,
     nowMs,
     regularQueue.length,
     savedForLaterIds,
@@ -1276,18 +1235,19 @@ export function StudyStream() {
     setPendingAdvance(null);
     setToastMsg(null);
     const restoreId = lastSkippedUndo.itemId;
-    setSkippedUntilMap((prev) => {
-      const next = { ...prev };
-      delete next[restoreId];
-      if (lastSkippedUndo.lockedSkippedIds?.length) {
-        for (const id of lastSkippedUndo.lockedSkippedIds) {
-          const entry = next[id];
-          if (entry?.lockedForDay) {
-            next[id] = { until: entry.until, studyDate: entry.studyDate };
-          }
+    const unlockedUpsert: Record<string, SkippedEntry> = {};
+    if (lastSkippedUndo.lockedSkippedIds?.length) {
+      for (const id of lastSkippedUndo.lockedSkippedIds) {
+        if (id === restoreId) continue;
+        const entry = skippedUntilMap[id];
+        if (entry?.lockedForDay) {
+          unlockedUpsert[id] = { until: entry.until, studyDate: entry.studyDate };
         }
       }
-      return next;
+    }
+    mutateSkippedStudyCards({
+      remove: [restoreId],
+      ...(Object.keys(unlockedUpsert).length > 0 ? { upsert: unlockedUpsert } : {}),
     });
     const targetSlot = lastSkippedUndo.wasSavedMode
       ? `${langFilter}:${focusUnitId ?? "all"}:saved`
@@ -1307,9 +1267,11 @@ export function StudyStream() {
     focusUnitId,
     langFilter,
     lastSkippedUndo,
+    mutateSkippedStudyCards,
     resetLocalCard,
     revertDailyQueueComplete,
     setPinnedStudyCard,
+    skippedUntilMap,
     streamCardStorageKey,
   ]);
 

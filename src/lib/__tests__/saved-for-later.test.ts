@@ -6,10 +6,13 @@ import { KOREADER_UNIT_ID, READER_VOCAB_UNIT_ID } from "@/lib/koreader-study";
 import {
   addSavedForLaterForDate,
   addSavedForLaterId,
+  applySavedForLaterDelta,
+  applySkippedStudyCardsDelta,
   decodeSavedForLaterFromDb,
   encodeSavedForLaterForDb,
   filterUnlockedSavedItems,
   getActiveSavedForLaterIds,
+  getActiveSkippedStudyCards,
   parseSavedForLaterIds,
   removeSavedForLaterForDate,
   removeSavedForLaterId,
@@ -236,5 +239,62 @@ describe("Saved for later queue helpers", () => {
       langFilter: "JP",
     });
     expect(jpOnly.map((i) => i.id)).toEqual([readerItem.id]);
+  });
+
+  it("encodes, decodes, expires, and delta-merges skippedStudyCards and savedForLater", () => {
+    const encoded = encodeSavedForLaterForDb(
+      { date: "2026-12-15", ids: ["jp-1"] },
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      {
+        "jp-2": { until: 2000, studyDate: "2026-12-15" },
+        "fr-3": { until: 500, studyDate: "2026-12-15", lockedForDay: true },
+        "old-4": { until: 9999, studyDate: "2026-12-14", lockedForDay: true },
+      }
+    );
+    const decoded = decodeSavedForLaterFromDb(encoded);
+    expect(decoded.skippedStudyCards).toEqual({
+      "jp-2": { until: 2000, studyDate: "2026-12-15" },
+      "fr-3": { until: 500, studyDate: "2026-12-15", lockedForDay: true },
+      "old-4": { until: 9999, studyDate: "2026-12-14", lockedForDay: true },
+    });
+
+    // At nowMs=1000 on 2026-12-15: jp-2 is active (until>1000), fr-3 is active (lockedForDay), old-4 expired (prior date)
+    expect(
+      Object.keys(getActiveSkippedStudyCards(decoded.skippedStudyCards, 1000, "2026-12-15"))
+    ).toEqual(["jp-2", "fr-3"]);
+    // At nowMs=3000 on 2026-12-15: jp-2 snooze elapsed, only lockedForDay fr-3 stays skipped
+    expect(
+      Object.keys(getActiveSkippedStudyCards(decoded.skippedStudyCards, 3000, "2026-12-15"))
+    ).toEqual(["fr-3"]);
+
+    // Delta-merge savedForLater adds without dropping existing cloud IDs, and removes cleanly
+    const afterAdd = applySavedForLaterDelta(
+      { date: "2026-12-15", ids: ["card-a"] },
+      { date: "2026-12-15", add: "card-b" }
+    );
+    expect(afterAdd).toEqual({ date: "2026-12-15", ids: ["card-a", "card-b"] });
+    const afterRemove = applySavedForLaterDelta(afterAdd, {
+      date: "2026-12-15",
+      remove: "card-a",
+    });
+    expect(afterRemove).toEqual({ date: "2026-12-15", ids: ["card-b"] });
+
+    // Delta-merge skippedStudyCards upserts and removes without clobbering sibling skipped cards
+    const afterSkipDelta = applySkippedStudyCardsDelta(
+      { "card-x": { until: 5000, studyDate: "2026-12-15" } },
+      {
+        upsert: { "card-y": { until: 6000, studyDate: "2026-12-15", lockedForDay: true } },
+      }
+    );
+    expect(afterSkipDelta).toEqual({
+      "card-x": { until: 5000, studyDate: "2026-12-15" },
+      "card-y": { until: 6000, studyDate: "2026-12-15", lockedForDay: true },
+    });
+    expect(applySkippedStudyCardsDelta(afterSkipDelta, { remove: ["card-x"] })).toEqual({
+      "card-y": { until: 6000, studyDate: "2026-12-15", lockedForDay: true },
+    });
   });
 });

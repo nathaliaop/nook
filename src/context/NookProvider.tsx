@@ -100,13 +100,16 @@ import {
 } from "@/lib/study-calendar";
 import {
   addSavedForLaterForDate,
+  applySkippedStudyCardsDelta,
   clearLegacySavedForLaterIds,
   getActiveSavedForLaterIds,
+  getActiveSkippedStudyCards,
   readLegacySavedForLaterIds,
   readLocalPinnedStudyCards,
   removeSavedForLaterForDate,
   sanitizePinnedStudyCards,
   writeLocalPinnedStudyCards,
+  type SkippedStudyCardsDelta,
 } from "@/lib/saved-for-later";
 import {
   buildLockedDefiItemIdSet,
@@ -176,6 +179,7 @@ import type {
   OrchardLanguage,
   OrchardSpeciesId,
   ReviewState,
+  SkippedStudyCardEntry,
   StudyLanguageMode,
   UnitStatus,
   StudyItem,
@@ -376,6 +380,8 @@ interface NookContextValue {
   savedForLaterIds: string[];
   saveForLater: (itemId: string) => void;
   removeFromSavedForLater: (itemId: string) => void;
+  skippedStudyCards: Record<string, SkippedStudyCardEntry>;
+  mutateSkippedStudyCards: (delta: SkippedStudyCardsDelta) => void;
   setPinnedStudyCard: (slotKey: string, itemId: string) => void;
   editItem: (itemId: string, front: string, meaning: string) => void;
   deleteItem: (itemId: string) => void;
@@ -2734,6 +2740,11 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     [state.settings.savedForLater, todayKey]
   );
 
+  const skippedStudyCards = useMemo(
+    () => getActiveSkippedStudyCards(state.settings.skippedStudyCards, clientNow.getTime(), todayKey),
+    [state.settings.skippedStudyCards, clientNow, todayKey]
+  );
+
   const saveForLater = useCallback(
     (itemId: string) => {
       const prev = stateRef.current;
@@ -2756,6 +2767,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           settings: nextSettings,
           columns: ["saved_for_later"],
           savedForLaterField: "savedForLater",
+          savedForLaterDelta: { date: activeDate, add: itemId },
         },
       ]);
     },
@@ -2790,6 +2802,50 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           settings: nextSettings,
           columns: ["saved_for_later"],
           savedForLaterField: "savedForLater",
+          savedForLaterDelta: { date: activeDate, remove: itemId },
+        },
+      ]);
+    },
+    [persistCloudMutations]
+  );
+
+  const mutateSkippedStudyCards = useCallback(
+    (delta: SkippedStudyCardsDelta) => {
+      const hasRemove = Boolean(delta.remove && delta.remove.length > 0);
+      const hasUpsert = Boolean(delta.upsert && Object.keys(delta.upsert).length > 0);
+      if (!hasRemove && !hasUpsert) return;
+      const prev = stateRef.current;
+      const now = new Date();
+      const activeDate = resolveEffectiveStudyDate(prev.dailyEffort, now);
+      // Prune stale dates/expired snoozes locally while applying the delta
+      const prunedBase = getActiveSkippedStudyCards(
+        prev.settings.skippedStudyCards,
+        now.getTime(),
+        activeDate
+      );
+      const nextSkipped = applySkippedStudyCardsDelta(
+        Object.keys(prunedBase).length > 0 ? prunedBase : undefined,
+        delta
+      );
+      const nextSettings: UserSettings = { ...prev.settings };
+      if (nextSkipped) {
+        nextSettings.skippedStudyCards = nextSkipped;
+      } else {
+        delete nextSettings.skippedStudyCards;
+      }
+      const nextState: NookStoreState = { ...prev, settings: nextSettings };
+      stateRef.current = nextState;
+      setState(nextState);
+      setClientNow(now);
+      persistCloudMutations([
+        {
+          id: createUuid(),
+          createdAt: now.toISOString(),
+          kind: "upsert_settings",
+          settings: nextSettings,
+          columns: ["saved_for_later"],
+          savedForLaterField: "skippedStudyCards",
+          skippedStudyCardsDelta: delta,
         },
       ]);
     },
@@ -2977,6 +3033,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         settings: nextSettings,
         columns: ["saved_for_later"],
         savedForLaterField: packedFields.length === 1 ? packedFields[0] : packedFields,
+        ...(savedChanged ? { savedForLaterDelta: { date: activeDate, remove: cleanId } } : {}),
         deletedItemDelta: { add: cleanId },
       },
     ]);
@@ -4796,6 +4853,14 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
                 columns: ["saved_for_later"],
                 savedForLaterField:
                   packedFields.length === 1 ? packedFields[0] : packedFields,
+                ...(savedChanged
+                  ? {
+                      savedForLaterDelta: {
+                        date: resolveEffectiveStudyDate(prev.dailyEffort, new Date()),
+                        remove: itemId,
+                      },
+                    }
+                  : {}),
                 deletedItemDelta: { add: itemId },
               },
             ]
@@ -4956,6 +5021,8 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         savedForLaterIds,
         saveForLater,
         removeFromSavedForLater,
+        skippedStudyCards,
+        mutateSkippedStudyCards,
         setPinnedStudyCard,
         editItem,
         deleteItem,
