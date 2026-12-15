@@ -249,7 +249,8 @@ describe("backup-email helpers", () => {
       reason: "Resend (502): temporary error",
     });
     expect(emailAlert.html).toContain("cid:nook-icon");
-    expect(emailAlert.html).toContain("RESEND_API_KEY");
+    expect(emailAlert.html).toContain("Vercel function logs");
+    expect(emailAlert.html).not.toContain("RESEND_API_KEY");
     expect(emailAlert.html.toLowerCase()).not.toContain("later today");
 
     const cloudAlert = buildBackupFailureAlertContent({

@@ -536,11 +536,11 @@ export function buildBackupFailureAlertContent(params: {
     steps = isPt
       ? [
           "Tente enviar manualmente em nook -> Configurações -> Backup -> E-mail.",
-          "Se isso se repetir no próximo domingo, verifique sua RESEND_API_KEY e os logs da Vercel.",
+          "Se isso se repetir no próximo domingo, verifique os logs da Vercel.",
         ]
       : [
           "Try sending it manually via nook -> Settings -> Backup -> Email.",
-          "If this repeats next Sunday, check your RESEND_API_KEY and Vercel function logs.",
+          "If this repeats next Sunday, check your Vercel function logs.",
         ];
     statusNote = isPt
       ? "Seu backup diário na nuvem foi salvo normalmente hoje."
