@@ -244,6 +244,7 @@ export type BotanicalSpeciesId =
   // Japanese Flora (JP)
   | "camellia"
   | "bamboo"
+  | "ginkgo"
   | "moss"
   | "sakura"
   | "maple"
@@ -253,6 +254,7 @@ export type BotanicalSpeciesId =
   // French Flora (FR)
   | "lavender"
   | "olive"
+  | "oak"
   | "fig"
   | "poppy"
   | "grapevine"

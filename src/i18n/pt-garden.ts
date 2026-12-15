@@ -363,6 +363,46 @@ export const PT_BOTANICAL_SPECIES: Record<BotanicalSpeciesId, PtBotanicalSpecies
       "Na França, um buquê de mimosa é apelidado de “o sol de inverno” por explodir em dourado nas semanas mais cinzentas de fevereiro.",
     ],
   },
+  ginkgo: {
+    singleName: "Ginkgo",
+    tierNames: [
+      "Ginkgo",
+      "Ramo de ginkgo",
+      "Bosque de ginkgos dourados",
+      "Alameda de ginkgos",
+    ],
+    unitNoun: ["folha", "folhas"],
+    facts: [
+      "O ginkgo é um fóssil vivo cujas folhas em formato de leque permaneceram quase idênticas por mais de 200 milhões de anos, sobrevivendo até aos dinossauros.",
+      "A famosa alameda de Meiji Jingu Gaien, em Tóquio, vira um túnel dourado todo mês de novembro quando os ginkgos soltam suas folhas.",
+      "Uma única árvore de ginkgo pode viver mais de mil anos, e vários ginkgos antigos em templos japoneses são protegidos como monumentos naturais.",
+      "A folha de ginkgo (ichou) é o símbolo oficial de Tóquio, escolhida por representar resiliência, longevidade e equilíbrio.",
+      "Os ginkgos resistem de forma impressionante à poluição, pragas e fogo. Seis árvores sobreviveram em Hiroshima e brotam até hoje toda primavera.",
+      "No outono, o ginkgo costuma derrubar quase todas as suas folhas douradas em apenas uma ou duas manhãs frias, cobrindo o chão de ouro.",
+      "Diferente da maioria das árvores modernas, as nervuras da folha de ginkgo se dividem em pares sem formar rede, uma herança das samambaias antigas.",
+      "As sementes assadas de ginkgo (ginnan) são uma iguaria clássica de outono no Japão, servidas com sal leve ou dentro do chawanmushi.",
+    ],
+  },
+  oak: {
+    singleName: "Carvalho",
+    tierNames: [
+      "Carvalho",
+      "Carvalho jovem",
+      "Bosque de carvalhos",
+      "Floresta de carvalhos",
+    ],
+    unitNoun: ["árvore", "árvores"],
+    facts: [
+      "Florestas francesas de carvalho como Tronçais e Fontainebleau são cuidadas desde o século XVII, originalmente plantadas para marcenaria e tanoaria.",
+      "Um único carvalho maduro pode produzir milhares de bolotas em anos fartos e abrigar centenas de espécies de aves, insetos e fungos.",
+      "O rei Luís IX da França ficou famoso por ouvir o povo à sombra de um grande carvalho na floresta de Vincennes, tornando a árvore símbolo de sabedoria.",
+      "Os barris de carvalho francês (fûts de chêne) são valorizados no mundo inteiro porque seu crescimento lento cria fibras finas que arredondam o vinho.",
+      "A raiz principal do carvalho desce fundo na terra antes que a copa se abra, firmando a árvore contra séculos de tempestades.",
+      "O antigo Chêne d’Allouville, na Normandia, tem mais de 800 anos estimados e abriga até duas pequenas capelas dentro do tronco oco.",
+      "Folhas secas de carvalho jovem costumam permanecer presas nos galhos durante o inverno, protegendo os novos brotos da primavera contra o gelo.",
+      "Na tradição botânica europeia, o carvalho representa raízes profundas e memória duradoura, exatamente como o conhecimento que se firma com o tempo.",
+    ],
+  },
 };
 
 export function getLocalizedSpeciesName(
@@ -446,6 +486,12 @@ export function formatSpecialBloomReason(
     return isPt
       ? `Conquistada ao concluir ${label}.`
       : `Earned for graduating ${label}.`;
+  }
+  if (bloom.reason.startsWith("Mastered ")) {
+    const label = bloom.reason.slice("Mastered ".length).trim();
+    return isPt
+      ? `Conquistada ao dominar ${label}.`
+      : `Earned for mastering ${label}.`;
   }
   if (bloom.reason.toLowerCase().includes("book")) {
     return isPt

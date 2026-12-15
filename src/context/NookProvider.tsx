@@ -30,6 +30,7 @@ import {
   gradeBinaryReview,
   hydrateCard,
   isAiOnlyExerciseType,
+  isMaintenanceLessonMastered,
   isNewStudyItem,
   isStudyStreamExcludedType,
   makeDefiPriorityLessonId,
@@ -1792,6 +1793,43 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
             speciesId,
             language: item.language,
             reason: `Graduated ${unitObj?.code ?? item.unitId}`,
+            bloomedAt: nowIso,
+          };
+          nextBlooms.unshift(graduationBloom);
+        }
+      }
+    } else if (effectiveStatus === "maintenance" && isRight && !isReadingPool) {
+      const wasMastered = isMaintenanceLessonMastered(
+        item.unitId,
+        allItems,
+        prev.reviewStates,
+        { aiEnabled: aiAllowed, defiLessonIndex: defiSub?.index }
+      );
+      if (
+        !wasMastered &&
+        isMaintenanceLessonMastered(item.unitId, allItems, nextReviewStates, {
+          aiEnabled: aiAllowed,
+          defiLessonIndex: defiSub?.index,
+        })
+      ) {
+        const unitObj = units.find((u) => u.id === item.unitId);
+        const lessonLabel = defiSub
+          ? unitObj
+            ? `${unitObj.code} ${defiSub.code}`
+            : defiSub.code
+          : (unitObj?.code ?? item.unitId);
+        const masteredReason = `Mastered ${lessonLabel}`;
+        const graduatedReason = `Graduated ${lessonLabel}`;
+        const alreadyAwarded = prev.gardenBlooms.some(
+          (b) => b.reason === masteredReason || b.reason === graduatedReason
+        );
+        if (!alreadyAwarded) {
+          const speciesId = getMilestoneSpecies(item.language, "backlog");
+          graduationBloom = {
+            id: createUuid(),
+            speciesId,
+            language: item.language,
+            reason: masteredReason,
             bloomedAt: nowIso,
           };
           nextBlooms.unshift(graduationBloom);

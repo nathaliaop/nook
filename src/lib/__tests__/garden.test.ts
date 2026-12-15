@@ -57,12 +57,12 @@ function makeBlooms(
   }));
 }
 
-describe("Living Garden effort, 7-stage growth, 16-species catalog & 4-tier condensing", () => {
-  it("contains 16 botanical species split evenly between 8 Japanese and 8 French plants", () => {
-    expect(ALL_SPECIES_IDS).toHaveLength(16);
-    expect(getSpeciesByLanguage("JP")).toHaveLength(8);
-    expect(getSpeciesByLanguage("FR")).toHaveLength(8);
-    expect(getSpeciesByLanguage("ALL")).toHaveLength(16);
+describe("Living Garden effort, 7-stage growth, 18-species catalog & 4-tier condensing", () => {
+  it("contains 18 botanical species split evenly between 9 Japanese and 9 French plants", () => {
+    expect(ALL_SPECIES_IDS).toHaveLength(18);
+    expect(getSpeciesByLanguage("JP")).toHaveLength(9);
+    expect(getSpeciesByLanguage("FR")).toHaveLength(9);
+    expect(getSpeciesByLanguage("ALL")).toHaveLength(18);
 
     for (const id of ALL_SPECIES_IDS) {
       const meta = BOTANICAL_SPECIES[id];
@@ -331,11 +331,15 @@ describe("Living Garden effort, 7-stage growth, 16-species catalog & 4-tier cond
   it("maps distinct milestone species for lessons, essays, and weekly chats and aligns Monday week start", () => {
     expect(WEEKLY_CHAT_GOAL).toBe(2);
     expect(getMilestoneSpecies("JP", "lesson")).toBe("bamboo");
+    expect(getMilestoneSpecies("JP", "backlog")).toBe("ginkgo");
     expect(getMilestoneSpecies("JP", "essay")).toBe("moss");
     expect(getMilestoneSpecies("JP", "chat")).toBe("hydrangea");
     expect(getMilestoneSpecies("FR", "lesson")).toBe("olive");
+    expect(getMilestoneSpecies("FR", "backlog")).toBe("oak");
     expect(getMilestoneSpecies("FR", "essay")).toBe("grapevine");
     expect(getMilestoneSpecies("FR", "chat")).toBe("mimosa");
+    expect(MILESTONE_ONLY_SPECIES.has("ginkgo")).toBe(true);
+    expect(MILESTONE_ONLY_SPECIES.has("oak")).toBe(true);
 
     // Sunday -> rolls back 6 days to Monday
     expect(startOfIsoWeekIsoDate("2026-11-29")).toBe("2026-11-23");

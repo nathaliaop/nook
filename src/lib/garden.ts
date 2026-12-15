@@ -409,6 +409,52 @@ export const BOTANICAL_SPECIES: Record<BotanicalSpeciesId, BotanicalSpeciesMeta>
       "In France, an armful of blooming mimosa is nicknamed “the winter sun” because it bursts into bright gold during the grayest weeks of February.",
     ],
   },
+  ginkgo: {
+    id: "ginkgo",
+    language: "JP",
+    singleName: "Ginkgo",
+    condensedName: "Ginkgo Branch",
+    tierNames: [
+      "Ginkgo",
+      "Ginkgo Branch",
+      "Golden Ginkgo Grove",
+      "Ancient Ginkgo Avenue",
+    ],
+    unitNoun: "leaf",
+    facts: [
+      "Ginkgo is a living fossil whose fan-shaped leaves have stayed almost unchanged for over 200 million years, outlasting the dinosaurs.",
+      "The iconic tree-lined Meiji Jingu Gaien avenue in Tokyo turns a glowing tunnel of gold every November when its ginkgo trees drop their leaves.",
+      "A single ginkgo tree can live for more than 1,000 years, and several ancient temple ginkgos in Japan are protected as national natural monuments.",
+      "The Japanese word ichou (銀杏) is also the official symbol of Tokyo, inspired by the tree’s resilience and clean symmetrical leaf.",
+      "Ginkgo trees are remarkably tough against pollution, pests, and fire, which is why six hibakujumoku ginkgos survived in Hiroshima and still sprout every spring.",
+      "Every autumn, a ginkgo tree often drops almost all of its golden leaves over just one or two crisp mornings, carpeting the ground overnight.",
+      "Unlike most modern broad-leaved trees, ginkgo veins fork cleanly in pairs without ever forming a net, a trait shared with ancient ferns.",
+      "Roasted ginkgo nuts (ginnan) are a classic autumn delicacy in Japan, served lightly salted or tucked inside warm chawanmushi.",
+    ],
+  },
+  oak: {
+    id: "oak",
+    language: "FR",
+    singleName: "Oak",
+    condensedName: "Young Oak",
+    tierNames: [
+      "Oak",
+      "Young Oak",
+      "Oak Grove",
+      "Ancient Oak Forest",
+    ],
+    unitNoun: "tree",
+    facts: [
+      "French oak forests such as Tronçais and Fontainebleau have been carefully tended since the 1600s, originally planted to build ships and fine cooperage.",
+      "A single mature oak tree can produce thousands of acorns in a rich mast year while supporting hundreds of species of birds, insects, and fungi.",
+      "The French proverb “Petit à petit, l’oiseau fait son nid” pairs naturally with oak trees, which grow slowly for decades before reaching their full majestic canopy.",
+      "King Louis IX of France famously held open-air court beneath a great oak tree in the forest of Vincennes, making the oak a lasting symbol of wisdom.",
+      "French oak barrels (fûts de chêne) are prized around the world because slow-grown French oak has tight grain that gently softens and flavors aging wine.",
+      "An oak’s deep taproot reaches straight down into the earth before its branches spread wide, anchoring the tree through centuries of storms.",
+      "The ancient Chêne d’Allouville in Normandy is estimated to be over 800 years old and even houses two tiny chapels inside its hollow trunk.",
+      "Oak leaves stay dry and russet on young branches well into winter, a quiet botanical trait called marcescence that shelters new spring buds.",
+    ],
+  },
 };
 
 export const ALL_SPECIES_IDS = Object.keys(BOTANICAL_SPECIES) as BotanicalSpeciesId[];
@@ -632,8 +678,10 @@ export function applyStudyEffort(
 
 export const MILESTONE_ONLY_SPECIES: ReadonlySet<BotanicalSpeciesId> = new Set<BotanicalSpeciesId>([
   "bamboo",
+  "ginkgo",
   "moss",
   "olive",
+  "oak",
   "grapevine",
 ]);
 
@@ -896,14 +944,16 @@ export function countWeeklyCompletedChats(
 
 export function getMilestoneSpecies(
   language: Language,
-  kind: "lesson" | "essay" | "chat"
+  kind: "lesson" | "backlog" | "essay" | "chat"
 ): BotanicalSpeciesId {
   if (language === "JP") {
     if (kind === "lesson") return "bamboo";
+    if (kind === "backlog") return "ginkgo";
     if (kind === "chat") return "hydrangea";
     return "moss";
   }
   if (kind === "lesson") return "olive";
+  if (kind === "backlog") return "oak";
   if (kind === "chat") return "mimosa";
   return "grapevine";
 }

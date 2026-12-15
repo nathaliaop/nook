@@ -660,6 +660,41 @@ export function getDefiSubLessonMasteryStats(
 }
 
 /**
+ * Check whether every eligible card in a Maintenance (backlog) lesson or Défi
+ * sub-lesson has reached long-term FSRS mastery (scheduled_days >= MASTERED_INTERVAL_DAYS).
+ */
+export function isMaintenanceLessonMastered(
+  unitId: string,
+  allItems: StudyItem[],
+  reviewStates: Record<string, ReviewState>,
+  options?: {
+    aiEnabled?: boolean;
+    defiLessonIndex?: number;
+  }
+): boolean {
+  const aiEnabled = options?.aiEnabled ?? true;
+  const unitItems = allItems.filter((i) => i.unitId === unitId);
+  let pool = unitItems;
+  if (typeof options?.defiLessonIndex === "number") {
+    const sub = getDefiSubLessons(unitId, unitItems).find(
+      (s) => s.index === options.defiLessonIndex
+    );
+    if (!sub) return false;
+    const subIdSet = new Set(sub.itemIds);
+    pool = unitItems.filter((i) => subIdSet.has(i.id));
+  }
+  const eligible = pool.filter(
+    (i) =>
+      !isStudyStreamExcludedType(i.exerciseType) &&
+      (aiEnabled || !isAiOnlyExerciseType(i.exerciseType))
+  );
+  if (eligible.length === 0) return false;
+  return eligible.every(
+    (item) => (reviewStates[item.id]?.fsrsCard?.scheduled_days ?? 0) >= MASTERED_INTERVAL_DAYS
+  );
+}
+
+/**
  * Shift all FSRS due timestamps forward cleanly when exiting Pause / Trip mode
  * so zero overdue backlog accumulates.
  */

@@ -968,5 +968,102 @@ export function SpecimenSvg({
           )}
         </svg>
       );
+
+    case "ginkgo":
+      return (
+        <svg className={className} viewBox="0 0 64 64" fill="none" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M10 54h44" stroke={LINE} strokeWidth="1.3" />
+          {t === 1 && (
+            <>
+              {/* Single fan-shaped Ginkgo leaf on delicate stem */}
+              <path d="M32 54V35" stroke={INK} strokeWidth="1.5" />
+              <path
+                d="M32 36C22 33 17 25 20 17c4 2 8 3 12 6 4-3 8-4 12-6 3 8-2 16-12 19z"
+                stroke={ACCENT}
+                strokeWidth="1.5"
+                fill={SOFT}
+              />
+              <path d="M32 35v-10M32 35l-6-9M32 35l6-9" stroke={MUTED} strokeWidth="1.1" />
+            </>
+          )}
+          {t === 2 && (
+            <>
+              {/* Ginkgo Branch */}
+              <path d="M18 54c6-8 14-14 26-18" stroke={INK} strokeWidth="1.5" />
+              <path d="M26 45V34M35 40V28M42 36V25" stroke={INK} strokeWidth="1.2" />
+              <path d="M26 34c-6-2-9-7-7-12 3 1 5 2 7 4 2-2 4-3 7-4 2 5-1 10-7 12z" stroke={ACCENT} strokeWidth="1.3" fill={SOFT} />
+              <path d="M35 28c-6-2-9-7-7-12 3 1 5 2 7 4 2-2 4-3 7-4 2 5-1 10-7 12z" stroke={ACCENT} strokeWidth="1.3" fill={SOFT} />
+              <path d="M44 26c-5-2-7-6-5-10 2 1 4 1.5 5 3 1-1.5 3-2 5-3 2 4 0 8-5 10z" stroke={ACCENT} strokeWidth="1.2" fill={SOFT} />
+            </>
+          )}
+          {t === 3 && (
+            <>
+              {/* Golden Ginkgo Grove */}
+              <path d="M22 54V34M32 54V28M42 54V35" stroke={INK} strokeWidth="1.4" />
+              <path d="M22 36c-7-2-10-8-8-14 3 1 6 2 8 4 2-2 5-3 8-4 2 6-1 12-8 14z" stroke={ACCENT} strokeWidth="1.3" fill={SOFT} />
+              <path d="M32 30c-8-2-11-9-9-16 4 1.5 7 2.5 9 5 2-2.5 5-3.5 9-5 2 7-1 14-9 16z" stroke={ACCENT} strokeWidth="1.4" fill={SOFT} />
+              <path d="M42 37c-7-2-10-8-8-14 3 1 6 2 8 4 2-2 5-3 8-4 2 6-1 12-8 14z" stroke={ACCENT} strokeWidth="1.3" fill={SOFT} />
+            </>
+          )}
+          {t === 4 && (
+            <>
+              {/* Ancient Ginkgo Avenue */}
+              <path d="M16 54V30M26 54V24M38 54V24M48 54V30" stroke={INK} strokeWidth="1.3" />
+              <path d="M10 30c5-12 14-14 22-8 8-6 17-4 22 8-7 3-14 3-22 1-8 2-15 2-22-1z" stroke={ACCENT} strokeWidth="1.4" fill={SOFT} />
+              <path d="M16 20c5-8 12-9 16-4 4-5 11-4 16 4" stroke={ACCENT} strokeWidth="1.3" fill={SOFT} />
+              <path d="M14 50c10-2 26-2 36 0" stroke={MUTED} strokeWidth="1" opacity="0.65" />
+            </>
+          )}
+        </svg>
+      );
+
+    case "oak":
+      return (
+        <svg className={className} viewBox="0 0 64 64" fill="none" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M10 54h44" stroke={LINE} strokeWidth="1.3" />
+          {t === 1 && (
+            <>
+              {/* Single Oak leaf + acorn */}
+              <path d="M29 54V22" stroke={INK} strokeWidth="1.5" />
+              <path
+                d="M29 44c-6-1-9-5-7-9-3-3-2-8 2-10-1-5 2-9 5-10 3 1 6 5 5 10 4 2 5 7 2 10 2 4-1 8-7 9z"
+                stroke={ACCENT}
+                strokeWidth="1.4"
+                fill={SOFT}
+              />
+              {/* Acorn */}
+              <path d="M36 42c3 0 6 1.5 6 4.5 0 3.5-2.5 5.5-4.5 5.5s-4.5-2-4.5-5.5c0-3 1.5-4.5 3-4.5z" stroke={ACCENT} strokeWidth="1.3" fill={SOFT} />
+              <path d="M33 44h9" stroke={INK} strokeWidth="1.4" />
+              <path d="M37.5 42v-2.5" stroke={INK} strokeWidth="1.2" />
+            </>
+          )}
+          {t === 2 && (
+            <>
+              {/* Young Oak Tree */}
+              <path d="M32 54V33M32 41l-7-5M32 39l7-5" stroke={INK} strokeWidth="1.6" />
+              <path d="M18 35c-4-5-2-12 4-14 2-6 10-9 16-6 6-1 12 4 10 11 4 4 2 10-4 11-5 2-10 1-12-1-3 2-10 2-14-1z" stroke={ACCENT} strokeWidth="1.4" fill={SOFT} />
+              <circle cx="24" cy="48" r="2.2" stroke={MUTED} strokeWidth="1.1" fill={SOFT} />
+              <circle cx="40" cy="49" r="2.2" stroke={MUTED} strokeWidth="1.1" fill={SOFT} />
+            </>
+          )}
+          {t === 3 && (
+            <>
+              {/* Oak Grove */}
+              <path d="M21 54V36M32 54V30M43 54V37" stroke={INK} strokeWidth="1.5" />
+              <path d="M12 37c-2-5 1-10 6-11 2-5 9-6 12-2 4-5 12-5 15 1 5 1 8 6 6 11-4 3-10 3-14 1-4 2-10 2-14 0-4 2-8 2-11 0z" stroke={ACCENT} strokeWidth="1.4" fill={SOFT} />
+              <path d="M25 22c3-5 11-5 14 0" stroke={ACCENT} strokeWidth="1.3" fill={SOFT} />
+            </>
+          )}
+          {t === 4 && (
+            <>
+              {/* Ancient Oak Forest */}
+              <path d="M14 54V36M24 54V28M34 54V26M44 54V30M52 54V37" stroke={INK} strokeWidth="1.4" />
+              <path d="M8 36c-1-7 4-13 10-13 3-7 11-10 17-7 6-4 15-1 17 7 5 1 8 7 5 13-6 3-13 3-18 1-5 2-12 2-17 0-5 2-10 2-14-1z" stroke={ACCENT} strokeWidth="1.4" fill={SOFT} />
+              <path d="M18 22c5-7 14-8 20-3 5-3 11-1 13 4" stroke={ACCENT} strokeWidth="1.2" fill={SOFT} />
+              <path d="M12 50c12-2 28-2 40 0" stroke={MUTED} strokeWidth="1" opacity="0.65" />
+            </>
+          )}
+        </svg>
+      );
   }
 }
