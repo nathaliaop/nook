@@ -389,16 +389,15 @@ describe("Défi grammar-point lesson structure", () => {
       "/lessons/mnn-33?from=essays"
     );
 
-    // Formats single-lesson title consistently
+    // Formats single-lesson title as just the grammar point (matching MNN style)
     const unit = CURRICULUM_UNITS.find((u) => u.id === "defi-3-6")!;
     const subLessons = getDefiSubLessons(
       unit.id,
       SEED_STUDY_ITEMS.filter((i) => i.unitId === unit.id)
     );
     const title = formatDefiLessonTitle(unit.title, subLessons[0], "en");
-    expect(title).toContain(": ");
-    expect(title.startsWith("À consommer avec modération: ")).toBe(true);
-    expect(title).toContain("être + participe passé");
+    expect(title).toBe("La forme passive (être + participe passé + par / de)");
+    expect(title.startsWith("À consommer avec modération")).toBe(false);
   });
 
   it("supports 4-stage per-sub-lesson vocab_prep -> sprint -> maintenance -> locked progression on Défi", () => {

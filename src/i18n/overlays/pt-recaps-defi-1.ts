@@ -154,7 +154,7 @@ export const PT_DEFI_1_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
       },
       {
         summary:
-          "Posicione móveis e objetos com precisão usando preposições simples (dans, sur, sous, devant, derrière, entre) e compostas com de (à côté de, en face de, au milieu de, à droite de, à gauche de).",
+          "Localize pessoas, lugares e objetos com precisão usando preposições simples (dans, sur, sous, devant, derrière, entre) e compostas com de (à côté de, en face de, au milieu de, à droite de, à gauche de).",
         exampleTranslations: [
           "O abajur está sobre a mesa de centro, ao lado do sofá.",
           "A escrivaninha fica na frente da janela, entre a estante e a cama.",
@@ -325,7 +325,7 @@ export const PT_DEFI_1_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
     grammarPoints: [
       {
         summary:
-          "Expresse uma quantidade indeterminada de comida ou bebida com du (m.), de la (f.), de l’ (vogal/h) ou des (pl.). Em frases negativas, todos os partitivos viram de / d’ (exceto com être).",
+          "Expresse uma quantidade indeterminada de algo (como comida ou bebida) com du (m.), de la (f.), de l’ (vogal/h) ou des (pl.). Em frases negativas, todos os partitivos viram de / d’ (exceto com être).",
         formation:
           "Escolha o partitivo conforme gênero e som inicial em frases afirmativas, e troque tudo por de / d’ após ne... pas:",
         exampleTranslations: [
