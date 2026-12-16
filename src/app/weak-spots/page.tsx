@@ -9,6 +9,7 @@ import { useMessages } from "@/i18n/useMessages";
 import { isAiOnlyExerciseType } from "@/lib/fsrs";
 import { getMasteredJapaneseWords, getStudiedBkbKanjiSet } from "@/lib/furigana";
 import { groupWeakSpots } from "@/lib/weak-spots-grouping";
+import { normalizeCardDefinition } from "@/lib/typography";
 import type { StudyItem } from "@/types/nook";
 
 type WeakSpotFilter = "all" | "recent" | "recurring";
@@ -315,7 +316,7 @@ export default function WeakSpotsPage() {
                             )}
                           </div>
                           <div className="truncate text-xs text-[var(--nook-ink-muted)]">
-                            {wordItem.meaning}
+                            {normalizeCardDefinition(wordItem.meaning)}
                           </div>
                         </div>
                         <span className="shrink-0 font-mono text-xs text-[var(--nook-ink-muted)]">

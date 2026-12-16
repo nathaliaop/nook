@@ -9,6 +9,7 @@ import {
   buildUnifiedSavedWords,
   type WordSource,
 } from "@/lib/saved-words";
+import { normalizeCardDefinition } from "@/lib/typography";
 
 export default function ExtraCardsPage() {
   const {
@@ -398,7 +399,7 @@ export default function ExtraCardsPage() {
                           </div>
                           {row.meaning && (
                             <p className="text-xs text-[var(--nook-ink-muted)]">
-                              {row.meaning}
+                              {normalizeCardDefinition(row.meaning)}
                             </p>
                           )}
                           {row.subtitle && (
