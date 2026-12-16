@@ -210,13 +210,20 @@ export default function LessonsPage() {
   );
 
   useEffect(() => {
-    if (locale !== "pt" || ptRecapsReady) return;
+    if (locale !== "pt" || ptRecapsReady || areLessonRecapPtOverlaysLoaded()) return;
     let cancelled = false;
-    void loadLessonRecapPtOverlays().then(() => {
-      if (!cancelled) setPtRecapsReady(true);
-    });
+    const load = () => {
+      void loadLessonRecapPtOverlays()
+        .then(() => {
+          if (!cancelled) setPtRecapsReady(true);
+        })
+        .catch(() => {});
+    };
+    load();
+    window.addEventListener("online", load);
     return () => {
       cancelled = true;
+      window.removeEventListener("online", load);
     };
   }, [locale, ptRecapsReady]);
 

@@ -14,6 +14,7 @@ import type { Language, ListenClipVariant, ListenPayload } from "@/types/nook";
 export interface ShuffledListenOption {
   text: string;
   correct: boolean;
+  distractorIndex?: number;
 }
 
 export interface ActiveListenSession {
@@ -46,14 +47,36 @@ export function buildListenSession(
       ? Math.abs(Math.floor(repIndex)) % payload.variants.length
       : Math.floor(rng() * payload.variants.length);
   const variant = payload.variants[variantIdx] ?? payload.variants[0];
-  const wrongPool = shuffleArray(variant.distractors, rng)
-    .slice(0, 2)
-    .map((text) => ({ text, correct: false }));
-  const options = shuffleArray(
+  const indexedDistractors = variant.distractors.map((text, distractorIndex) => ({
+    text,
+    correct: false,
+    distractorIndex,
+  }));
+  const wrongPool = shuffleArray(indexedDistractors, rng).slice(0, 2);
+  const options = shuffleArray<ShuffledListenOption>(
     [{ text: variant.correctAnswer, correct: true }, ...wrongPool],
     rng
   );
   return { variantIndex: variantIdx, variant, options };
+}
+
+/**
+ * Re-resolve shuffled option labels against the latest payload variant so locale
+ * updates (e.g. EN -> PT after cloud sync) refresh option text without reshuffling.
+ */
+export function resolveListenSessionOptions(
+  session: ActiveListenSession,
+  payload: ListenPayload
+): ShuffledListenOption[] {
+  const variant = payload.variants[session.variantIndex] ?? session.variant;
+  return session.options.map((opt) => ({
+    ...opt,
+    text: opt.correct
+      ? variant.correctAnswer
+      : (opt.distractorIndex !== undefined
+          ? variant.distractors[opt.distractorIndex]
+          : undefined) ?? opt.text,
+  }));
 }
 
 interface ListenCardProps {
@@ -120,8 +143,9 @@ export function ListenCard({
   }, [autoPlay, itemId, language, session]);
 
   if (!session) return null;
-  const { variantIndex, options } = session;
+  const { variantIndex } = session;
   const variant = payload.variants[variantIndex] ?? session.variant;
+  const options = resolveListenSessionOptions(session, payload);
   const revealed = pickedIdx !== null;
 
   const handlePlay = (mode: "normal" | "slow") => {

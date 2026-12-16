@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { CURRICULUM_UNITS, INITIAL_UNIT_STATES } from "@/data/curriculum-units";
 import { SEED_LISTENING_ITEMS } from "@/data/seed-listening";
-import { buildListenSession } from "@/components/study/ListenCard";
+import {
+  buildListenSession,
+  resolveListenSessionOptions,
+} from "@/components/study/ListenCard";
 import { buildStudyQueue } from "@/lib/fsrs";
 import { getExerciseEffortPoints } from "@/lib/garden";
 import type { ListenPayload, UnitStatus } from "@/types/nook";
@@ -38,6 +41,42 @@ describe("Audio-first Listening exercises", () => {
     expect(rep0.options).toHaveLength(3);
     expect(rep0.options.filter((o) => o.correct)).toHaveLength(1);
     expect(rep0.options.filter((o) => !o.correct)).toHaveLength(2);
+  });
+
+  it("refreshes shuffled option text when payload updates from EN to PT without changing order", () => {
+    const enPayload: ListenPayload = {
+      variants: [
+        {
+          audioText: "雨が降っています。",
+          transcript: "雨が降っています。",
+          english: "It is raining.",
+          question: "What is the weather like?",
+          correctAnswer: "It is raining",
+          distractors: ["It is snowing", "It is sunny", "It is windy"],
+        },
+      ],
+    };
+    const ptPayload: ListenPayload = {
+      variants: [
+        {
+          audioText: "雨が降っています。",
+          transcript: "雨が降っています。",
+          english: "Está chovendo.",
+          question: "Como está o tempo?",
+          correctAnswer: "Está chovendo",
+          distractors: ["Está nevando", "Está ensolarado", "Está ventando"],
+        },
+      ],
+    };
+    const session = buildListenSession(enPayload, 0, () => 0.3)!;
+    const localized = resolveListenSessionOptions(session, ptPayload);
+
+    expect(localized.map((o) => o.correct)).toEqual(session.options.map((o) => o.correct));
+    expect(localized.find((o) => o.correct)?.text).toBe("Está chovendo");
+    for (const opt of localized.filter((o) => !o.correct)) {
+      expect(ptPayload.variants[0].distractors).toContain(opt.text);
+      expect(enPayload.variants[0].distractors).not.toContain(opt.text);
+    }
   });
 
   it("filters listen cards cleanly when canListen is false while keeping them when canListen is true", () => {
