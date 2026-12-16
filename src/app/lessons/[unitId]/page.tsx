@@ -961,6 +961,21 @@ function LessonRecapContent() {
     visibleGrammarPoints,
   ]);
 
+  const practiceItems = useMemo(() => {
+    const base =
+      isDefi && activeDefiSub
+        ? (() => {
+            const allowed = new Set(activeDefiSub.itemIds);
+            return unitItems.filter((item) => allowed.has(item.id));
+          })()
+        : unitItems;
+    return base.filter(
+      (item) =>
+        (canListen || item.exerciseType !== "listen") &&
+        (canSpeak || item.exerciseType !== "speak")
+    );
+  }, [isDefi, activeDefiSub, unitItems, canListen, canSpeak]);
+
   const kaiwaAudioUrl =
     unit?.track === "mnn" && kaiwaAudio?.unitId === unit.id ? kaiwaAudio.url : null;
 
@@ -989,19 +1004,6 @@ function LessonRecapContent() {
       </div>
     );
   }
-
-  const basePracticeItems =
-    isDefi && activeDefiSub
-      ? (() => {
-          const allowed = new Set(activeDefiSub.itemIds);
-          return unitItems.filter((item) => allowed.has(item.id));
-        })()
-      : unitItems;
-  const practiceItems = basePracticeItems.filter(
-    (item) =>
-      (canListen || item.exerciseType !== "listen") &&
-      (canSpeak || item.exerciseType !== "speak")
-  );
 
   const practiceUnit =
     isDefi && activeDefiSub

@@ -398,24 +398,24 @@ export function LessonPracticeDeck({
   // is checked in Settings and "Can listen" is enabled.
   // Listen and Speak cards never autoplay. They always wait for you to tap Listen.
   useEffect(() => {
-    if (!audioAutoPlayActive || !revealed || !currentItem || !currentEntry || effectiveCompleted) {
+    if (!audioAutoPlayActive || !revealed || !currentItem || currentEntryKey === null || effectiveCompleted) {
       return;
     }
     if (currentItem.exerciseType !== "vocab" && currentItem.exerciseType !== "kanji_read") return;
-    const cardKey = `${currentEntry.entryKey}:${deckRevision}`;
+    const cardKey = `${currentEntryKey}:${deckRevision}`;
     if (lastVocabAutoPlayedRef.current === cardKey) return;
     const p = currentItem.payload as VocabPayload;
     if (!p.word) return;
-    lastVocabAutoPlayedRef.current = cardKey;
     const spoken = resolveVocabSpeechText(p.word, p.reading, currentItem.language);
     const timer = window.setTimeout(() => {
+      lastVocabAutoPlayedRef.current = cardKey;
       speakText(spoken, currentItem.language);
     }, 120);
     return () => {
       window.clearTimeout(timer);
       stopAllAudio();
     };
-  }, [audioAutoPlayActive, currentEntry, currentItem, deckRevision, effectiveCompleted, revealed]);
+  }, [audioAutoPlayActive, currentEntryKey, currentItem, deckRevision, effectiveCompleted, revealed]);
 
   useEffect(() => {
     if (!currentItem || effectiveCompleted) {
