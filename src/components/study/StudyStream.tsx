@@ -555,9 +555,8 @@ export function StudyStream() {
   const otherLangHasRegularPending =
     langFilter !== "ALL" &&
     (otherLanguageQueue.length > 0 || snoozedAudioPending.otherLang);
-  const otherLangHasPending = useMemo(() => {
+  const otherLangHasSavedPending = useMemo(() => {
     if (langFilter === "ALL" || !isDualStudyMode) return false;
-    if (otherLangHasRegularPending) return true;
     const allSaved = filterUnlockedSavedItems({
       savedIds: savedForLaterIds,
       allItems: savedLookupItems,
@@ -590,7 +589,6 @@ export function StudyStream() {
     isDualStudyMode,
     langFilter,
     listenSnoozedUntil,
-    otherLangHasRegularPending,
     savedForLaterIds,
     savedLookupItems,
     skippedIdSet,
@@ -601,6 +599,7 @@ export function StudyStream() {
     state.settings.showAllLang,
     state.unitStates,
   ]);
+  const otherLangHasPending = otherLangHasRegularPending || otherLangHasSavedPending;
   const allLanguagesRegularClear = !otherLangHasRegularPending;
   const allLanguagesClear = !otherLangHasPending;
   const hasUnlockedUnits = units.some((u) => {
@@ -1057,12 +1056,14 @@ export function StudyStream() {
       // If this completes the regular or saved stream for today, lock active skipped cards
       // in scope and freeze intraday due checks at the completion timestamp so newly due
       // cards do not reappear later today (even when saved-for-later cards remain).
+      const hasSnoozedSavedAudioCurrent =
+        snoozedSavedSpeakCount > 0 || snoozedSavedListenCount > 0;
       const finishingRegularToday =
         !effectiveSavedMode &&
         !focusUnitId &&
         regularQueue.length <= 1 &&
         waitingLearnAheadQueue.length === 0 &&
-        !hasRegularSnoozedCurrent &&
+        !snoozedAudioPending.afterGradeCurrent &&
         !gradingLastCardBackfills;
       const finishingSavedToday =
         effectiveSavedMode &&
@@ -1070,18 +1071,27 @@ export function StudyStream() {
         visibleSavedItems.length <= 1 &&
         regularQueue.length === 0 &&
         waitingLearnAheadQueue.length === 0 &&
-        snoozedCurrentSpeakTotal === 0 &&
-        snoozedCurrentListenTotal === 0 &&
+        !hasSnoozedSavedAudioCurrent &&
+        !snoozedAudioPending.afterSavedGradeCurrentIds.has(currentItem.id) &&
         !gradingSavedCardBackfillIds.has(currentItem.id);
       const otherBackfillsOnGrade = effectiveSavedMode
         ? gradingSavedCardBackfillOtherIds.has(currentItem.id)
         : gradingLastCardBackfillsOther;
+      const otherRegularSnoozedAfterGrade = effectiveSavedMode
+        ? snoozedAudioPending.afterSavedGradeOtherIds.has(currentItem.id)
+        : snoozedAudioPending.afterGradeOther;
+      const otherLangHasRegularPendingAfterGrade =
+        langFilter !== "ALL" &&
+        (otherLanguageQueue.length > 0 || otherRegularSnoozedAfterGrade);
+      const allLanguagesRegularClearAfterGrade = !otherLangHasRegularPendingAfterGrade;
+      const allLanguagesClearAfterGrade =
+        allLanguagesRegularClearAfterGrade && !otherLangHasSavedPending;
       const lockScope: LanguageFilter | null = finishingRegularToday
-        ? allLanguagesRegularClear && !otherBackfillsOnGrade
+        ? allLanguagesRegularClearAfterGrade && !otherBackfillsOnGrade
           ? "ALL"
           : langFilter
         : finishingSavedToday
-          ? allLanguagesClear && !otherBackfillsOnGrade
+          ? allLanguagesClearAfterGrade && !otherBackfillsOnGrade
             ? "ALL"
             : langFilter
           : null;
@@ -1143,8 +1153,6 @@ export function StudyStream() {
     },
     [
       advance,
-      allLanguagesClear,
-      allLanguagesRegularClear,
       captureSessionQueueOrder,
       clearThread,
       collectLockedSkippedUpsert,
@@ -1156,16 +1164,21 @@ export function StudyStream() {
       gradingLastCardBackfillsOther,
       gradingSavedCardBackfillIds,
       gradingSavedCardBackfillOtherIds,
-      hasRegularSnoozedCurrent,
       langFilter,
       locale,
       lockStreamOnFinish,
       mutateSkippedStudyCards,
+      otherLangHasSavedPending,
+      otherLanguageQueue.length,
       pendingAdvance,
       recordRep,
       regularQueue.length,
-      snoozedCurrentListenTotal,
-      snoozedCurrentSpeakTotal,
+      snoozedAudioPending.afterGradeCurrent,
+      snoozedAudioPending.afterGradeOther,
+      snoozedAudioPending.afterSavedGradeCurrentIds,
+      snoozedAudioPending.afterSavedGradeOtherIds,
+      snoozedSavedListenCount,
+      snoozedSavedSpeakCount,
       visibleSavedItems.length,
       waitingLearnAheadQueue.length,
     ]

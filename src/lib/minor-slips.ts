@@ -181,26 +181,47 @@ export function resolveClozeAccentTypedWord(typed: string, accentHint: string): 
       for (let i = 0; i <= typedMatches.length - hintTokens.length; i++) {
         let allMatch = true;
         let firstTokenOffset = 0;
+        let lastTokenEndOffset: number | null = null;
         for (let j = 0; j < hintTokens.length; j++) {
           const rawToken = typedMatches[i + j][0];
           const normToken = normalizePlainSearch(rawToken);
           if (normToken === hintTokens[j]) continue;
+
+          const startOffsets: number[] = [0];
           if (j === 0) {
-            let matchedElided = false;
             for (let k = 0; k < rawToken.length; k++) {
               if (!APOSTROPHE_CHARS.has(rawToken[k])) continue;
               let nextIdx = k + 1;
               while (nextIdx < rawToken.length && /\s/.test(rawToken[nextIdx])) {
                 nextIdx += 1;
               }
-              if (normalizePlainSearch(rawToken.slice(nextIdx)) === hintTokens[0]) {
-                firstTokenOffset = nextIdx;
+              if (nextIdx < rawToken.length) startOffsets.push(nextIdx);
+            }
+          }
+          const endOffsets: number[] = [rawToken.length];
+          if (j === hintTokens.length - 1 && hintTokens[j].endsWith("'")) {
+            for (let k = 0; k < rawToken.length; k++) {
+              if (APOSTROPHE_CHARS.has(rawToken[k])) {
+                endOffsets.push(k + 1);
+              }
+            }
+          }
+
+          let matchedElided = false;
+          for (const sOff of startOffsets) {
+            for (const eOff of endOffsets) {
+              if (sOff >= eOff) continue;
+              if (normalizePlainSearch(rawToken.slice(sOff, eOff)) === hintTokens[j]) {
+                if (j === 0) firstTokenOffset = sOff;
+                if (j === hintTokens.length - 1) lastTokenEndOffset = eOff;
                 matchedElided = true;
                 break;
               }
             }
-            if (matchedElided) continue;
+            if (matchedElided) break;
           }
+          if (matchedElided) continue;
+
           allMatch = false;
           break;
         }
@@ -208,7 +229,7 @@ export function resolveClozeAccentTypedWord(typed: string, accentHint: string): 
           const first = typedMatches[i];
           const last = typedMatches[i + hintTokens.length - 1];
           const start = (first.index ?? 0) + firstTokenOffset;
-          const end = (last.index ?? 0) + last[0].length;
+          const end = (last.index ?? 0) + (lastTokenEndOffset ?? last[0].length);
           const slice = cleanTyped.slice(start, end);
           if (firstMatch === null) firstMatch = slice;
           if (normalizeAccentComparison(slice) !== normalizedHint) {
