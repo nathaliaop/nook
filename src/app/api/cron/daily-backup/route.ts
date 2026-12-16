@@ -142,7 +142,18 @@ export async function GET(req: Request) {
         }
       }
     } catch (err) {
-      const reason = err instanceof Error ? err.message : "Unknown backup error";
+      const extracted =
+        err instanceof Error
+          ? err.message.trim()
+          : typeof err === "object" &&
+              err !== null &&
+              "message" in err &&
+              typeof (err as { message?: unknown }).message === "string"
+            ? (err as { message: string }).message.trim()
+            : "";
+      const reason = extracted || "Unknown backup error";
+      const emailReason =
+        extracted || (isPt ? "Erro desconhecido no backup" : "Unknown backup error");
       errors.push({
         userId: user.id,
         step: "snapshot",
@@ -153,7 +164,7 @@ export async function GET(req: Request) {
           toEmail: user.email,
           isPt,
           step: "snapshot",
-          reason,
+          reason: emailReason,
           failureKind: "cloud",
           now,
         }).catch(() => {});

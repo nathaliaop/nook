@@ -30,6 +30,7 @@ import {
   type AskMessage,
   type AskThreadStore,
 } from "@/lib/ask-threads";
+import { localizeClientError } from "@/lib/audio/recorder";
 import { summarizeUnlockedCurriculum } from "@/lib/furigana";
 import { createSupabaseBrowserClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import {
@@ -125,12 +126,10 @@ function buildAskError(err: unknown, isPt: boolean): AskErrorState {
   }
   return {
     kind: "server",
-    message:
-      err instanceof Error && err.message.trim()
-        ? err.message
-        : isPt
-          ? "O tutor de IA está temporariamente indisponível."
-          : "AI tutor is temporarily unavailable.",
+    message: localizeClientError(err, isPt ? "pt" : "en", {
+      en: "AI tutor is temporarily unavailable.",
+      pt: "O tutor de IA está temporariamente indisponível.",
+    }),
   };
 }
 
@@ -595,7 +594,13 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
 
   const loadOlderLogs = useCallback(async () => {
     const userId = cloudUser?.id;
-    if (!userId || !isSupabaseConfigured() || loadingOlderLogsRef.current || !hasMoreOlderLogs) {
+    if (
+      !userId ||
+      !isSupabaseConfigured() ||
+      loadingOlderLogsRef.current ||
+      !hasMoreOlderLogs ||
+      isRestoreBlockedRef.current
+    ) {
       return;
     }
     const client = createSupabaseBrowserClient();
@@ -747,7 +752,11 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
           );
           olderRemoteLogsRef.current = mergedOlder;
           setOlderRemoteLogs(mergedOlder);
-        } else if (activeAskUserIdRef.current && isSupabaseConfigured()) {
+        } else if (
+          activeAskUserIdRef.current &&
+          isSupabaseConfigured() &&
+          !isRestoreBlockedRef.current
+        ) {
           setHasMoreOlderLogs(true);
         } else {
           olderRemoteLogsRef.current = evicted;
@@ -771,7 +780,11 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
   const trackAskCloudWrite = useCallback(
     (userId: string, label: string, writeFn: () => Promise<void>) => {
       pendingAskWriteCountRef.current += 1;
+      let writeSucceeded = false;
       void writeFn()
+        .then(() => {
+          writeSucceeded = true;
+        })
         .catch((err) => {
           console.error(`[ask-logs] ${label} failed:`, err);
         })
@@ -779,14 +792,16 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
           if (activeAskUserIdRef.current === userId) {
             pendingAskWriteCountRef.current = Math.max(0, pendingAskWriteCountRef.current - 1);
             localAskMutationEpochRef.current += 1;
-            if (lastAskLogsSyncMsRef.current > 0) {
-              lastAskLogsSyncMsRef.current = Date.now();
-            } else if (
-              pendingAskWriteCountRef.current === 0 &&
-              syncStatusRef.current === "synced" &&
-              !isRestoreBlockedRef.current
-            ) {
-              void syncAskLogsFromCloud(userId, { force: true });
+            if (writeSucceeded) {
+              if (lastAskLogsSyncMsRef.current > 0) {
+                lastAskLogsSyncMsRef.current = Date.now();
+              } else if (
+                pendingAskWriteCountRef.current === 0 &&
+                syncStatusRef.current === "synced" &&
+                !isRestoreBlockedRef.current
+              ) {
+                void syncAskLogsFromCloud(userId, { force: true });
+              }
             }
           }
         });
@@ -841,7 +856,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
         setOpenedLogSnapshots(nextSnaps);
       }
       const userId = cloudUser?.id;
-      if (savedEntry && userId && isSupabaseConfigured()) {
+      if (savedEntry && userId && isSupabaseConfigured() && !isRestoreBlockedRef.current) {
         const client = createSupabaseBrowserClient();
         if (client) {
           trackAskCloudWrite(userId, "upsert", () => upsertAskLogRow(client, userId, savedEntry));
@@ -878,7 +893,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
       }
 
       const userId = cloudUser?.id;
-      if (updated && userId && isSupabaseConfigured()) {
+      if (updated && userId && isSupabaseConfigured() && !isRestoreBlockedRef.current) {
         const client = createSupabaseBrowserClient();
         if (client) {
           trackAskCloudWrite(userId, "star sync", () => upsertAskLogRow(client, userId, updated));
@@ -916,7 +931,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
       }
 
       const userId = cloudUser?.id;
-      if (updated && userId && isSupabaseConfigured()) {
+      if (updated && userId && isSupabaseConfigured() && !isRestoreBlockedRef.current) {
         const client = createSupabaseBrowserClient();
         if (client) {
           trackAskCloudWrite(userId, "rename sync", () => upsertAskLogRow(client, userId, updated));
@@ -932,7 +947,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
       commitAskLogs(nextLogs, { deletedIds: [logId] });
 
       const userId = cloudUser?.id;
-      if (userId && isSupabaseConfigured()) {
+      if (userId && isSupabaseConfigured() && !isRestoreBlockedRef.current) {
         const client = createSupabaseBrowserClient();
         if (client) {
           trackAskCloudWrite(userId, "delete sync", () => deleteAskLogRow(client, userId, logId));

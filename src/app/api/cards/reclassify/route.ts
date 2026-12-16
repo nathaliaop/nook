@@ -69,10 +69,16 @@ export async function POST(req: Request) {
         .range(from, to)
     );
   } catch (loadError) {
-    console.error(
-      "[vocab-sync] Failed to load koreader cards for reclassify:",
-      loadError instanceof Error ? loadError.message : String(loadError)
-    );
+    const msg =
+      loadError instanceof Error
+        ? loadError.message
+        : typeof loadError === "object" &&
+            loadError !== null &&
+            "message" in loadError &&
+            typeof (loadError as { message?: unknown }).message === "string"
+          ? (loadError as { message: string }).message
+          : String(loadError);
+    console.error("[vocab-sync] Failed to load koreader cards for reclassify:", msg);
     return NextResponse.json({ error: "Failed to load cards." }, { status: 500 });
   }
   const changes: Array<{ external_id: string; word: string; from: string; to: string }> = [];

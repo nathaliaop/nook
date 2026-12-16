@@ -72,10 +72,16 @@ export async function GET(req: Request) {
       { status: 200, headers: { "Cache-Control": "no-store" } }
     );
     } catch (error) {
-      console.error(
-        "[vocab-sync] Failed to list koreader cards:",
-        error instanceof Error ? error.message : String(error)
-      );
+      const msg =
+        error instanceof Error
+          ? error.message
+          : typeof error === "object" &&
+              error !== null &&
+              "message" in error &&
+              typeof (error as { message?: unknown }).message === "string"
+            ? (error as { message: string }).message
+            : String(error);
+      console.error("[vocab-sync] Failed to list koreader cards:", msg);
       return NextResponse.json({ error: "Failed to load cards." }, { status: 500 });
     }
   }
@@ -122,10 +128,16 @@ export async function GET(req: Request) {
       { status: 200, headers: { "Cache-Control": "no-store" } }
     );
   } catch (error) {
-    console.error(
-      "[vocab-sync] Failed to list koreader cards:",
-      error instanceof Error ? error.message : String(error)
-    );
+    const msg =
+      error instanceof Error
+        ? error.message
+        : typeof error === "object" &&
+            error !== null &&
+            "message" in error &&
+            typeof (error as { message?: unknown }).message === "string"
+          ? (error as { message: string }).message
+          : String(error);
+    console.error("[vocab-sync] Failed to list koreader cards:", msg);
     return NextResponse.json({ error: "Failed to load cards." }, { status: 500 });
   }
 }

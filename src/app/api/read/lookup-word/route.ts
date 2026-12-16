@@ -111,7 +111,14 @@ async function lookupMyMemory(
     if (typeof rawTranslated !== "string") return null;
     const translated = normalizeCardDefinition(rawTranslated);
     if (!translated || MYMEMORY_ERROR_BANNER_RE.test(translated)) return null;
-    if (translated.toLowerCase() === text.trim().toLowerCase()) return null;
+    const translatedLower = translated.toLowerCase();
+    if (
+      translatedLower === query.toLowerCase() ||
+      translatedLower === normalizeCardDefinition(query).toLowerCase() ||
+      translatedLower === text.trim().toLowerCase()
+    ) {
+      return null;
+    }
     return translated;
   } catch {
     return null;
