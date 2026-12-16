@@ -1,1 +1,957 @@
-{}
+{
+  "defi1u1-l1-v-01": [
+    "uma entrada de metrô",
+    "Eu te espero na frente da entrada do metrô Châtelet às oito horas.",
+    "Literalmente boca de metrô. Usado em francês especificamente para a entrada da estação na rua."
+  ],
+  "defi1u1-l1-v-02": [
+    "um bairro histórico periférico, antigo subúrbio",
+    "Este bairro era antigamente um subúrbio logo fora das muralhas de Paris.",
+    "Termo urbano clássico de Paris sem cognato em português. Hoje muitos antigos faubourgs são ruas centrais."
+  ],
+  "defi1u1-l1-v-03": [
+    "a estação de trem",
+    "O trem para Lyon sai da estação Gare de Lyon às dez horas.",
+    "Usado para estações de trem e rodoviárias, ao contrário de station, usado para metrô."
+  ],
+  "defi1u1-l1-v-04": [
+    "o cais, a margem do rio, a plataforma de trem",
+    "No verão, os parisienses gostam de passear pelas margens do Sena.",
+    "Significa tanto a margem pavimentada de um rio quanto a plataforma de trem ou metrô, mais amplo que cais em português."
+  ],
+  "defi1u1-l1-v-05": [
+    "a prefeitura",
+    "Preciso ir à prefeitura para renovar minha carteira de identidade.",
+    "Derivado de le maire (o prefeito). Completamente diferente de prefeitura em português."
+  ],
+  "defi1u1-l1-v-06": [
+    "há, existe, tem",
+    "Tem um restaurante muito bom bem ao lado da estação de trem.",
+    "Expressão invariável tanto no singular quanto no plural. Nunca muda para ils y ont."
+  ],
+  "defi1u1-l2-v-01": [
+    "um distrito municipal (de Paris, Marselha ou Lyon)",
+    "Minha universidade fica no quinto distrito de Paris.",
+    "Distritos administrativos numerados próprios de Paris, Lyon e Marselha. Sem cognato direto em português."
+  ],
+  "defi1u1-l2-v-02": [
+    "para viagem, para levar",
+    "Bom dia, eu gostaria de um café e um croissant para viagem, por favor.",
+    "De emporter (levar consigo). O oposto em cafés e restaurantes é sur place (para comer no local)."
+  ],
+  "defi1u1-l2-v-03": [
+    "a entrega",
+    "A entrega é gratuita a partir de vinte euros em compras.",
+    "De livrer (entregar). Armadilha de falso cognato: não tem relação com livre (livro)."
+  ],
+  "defi1u1-l2-v-04": [
+    "um formulário de pedido, uma comanda",
+    "O garçom anota nossa escolha na comanda.",
+    "Commander significa fazer um pedido de comida ou produto, não apenas comandar."
+  ],
+  "defi1u1-l2-v-05": [
+    "uma ligação telefônica, uma chamada",
+    "Perdi uma ligação telefônica do meu médico hoje de manhã.",
+    "De appeler (chamar, ligar). Diferente de ligação ou chamada em português."
+  ],
+  "defi1u1-l3-v-01": [
+    "idoso, de idade avançada",
+    "Neste ônibus, os assentos da frente são reservados para pessoas idosas.",
+    "Forma educada de dizer idoso (une personne âgée). O feminino é âgée."
+  ],
+  "defi1u1-l3-v-02": [
+    "em média",
+    "Eu durmo em média sete horas por noite durante a semana.",
+    "Formado a partir de moyen (médio). Corresponde a em média em português."
+  ],
+  "defi1u1-l3-v-03": [
+    "casar-se",
+    "Meu irmão vai se casar em junho no sul da França.",
+    "Sempre pronominal para o ato de casar (se marier avec quelqu'un)."
+  ],
+  "defi1u1-l3-v-04": [
+    "durante",
+    "Durante as férias de verão, vamos frequentemente à praia.",
+    "Preposição muito comum sem cognato direto em português. Significa durante, não pendente."
+  ],
+  "defi1u1-l3-v-05": [
+    "até",
+    "O museu fica aberto até as vinte horas às quintas-feiras.",
+    "Usado tanto para limites de tempo quanto de distância. Corresponde a até em português."
+  ],
+  "defi1u1-l3-v-06": [
+    "um óbito, um falecimento",
+    "A família anunciou o falecimento do avô no jornal local.",
+    "Palavra formal e administrativa para morte, usada em demografia e registros civis."
+  ],
+  "defi1u1-l4-v-01": [
+    "uma profissão, um ofício",
+    "É uma profissão apaixonante que exige muita paciência.",
+    "Palavra cotidiana em francês para profissão ou ofício, muito mais usada na fala do que profession."
+  ],
+  "defi1u1-l4-v-02": [
+    "um professor, um docente",
+    "A professora explica a nova lição aos alunos.",
+    "De enseigner (ensinar). Termo amplo que abrange professores de escola e universidade."
+  ],
+  "defi1u1-l4-v-03": [
+    "um trabalhador da construção civil, um pedreiro",
+    "Os trabalhadores da construção civil começam a obra cedo pela manhã.",
+    "Le bâtiment refere-se tanto ao setor da construção civil quanto a um edifício."
+  ],
+  "defi1u1-l4-v-04": [
+    "uma cuidadora infantil licenciada, babá",
+    "Enquanto trabalhamos, nosso bebê fica com uma cuidadora infantil.",
+    "Profissão regulamentada na França em que a profissional cuida de crianças em casa."
+  ],
+  "defi1u1-l4-v-05": [
+    "um auxiliar de limpeza, faxineiro",
+    "Os auxiliares de limpeza limpam os escritórios após o fechamento.",
+    "Título profissional moderno em francês para a equipe de limpeza. Literalmente técnico de superfície."
+  ],
+  "defi1u1-l4-v-06": [
+    "um operador de caixa",
+    "A operadora de caixa do supermercado está sempre muito sorridente.",
+    "De la caisse (o caixa registrador). A forma feminina é une caissière."
+  ],
+  "defi1u2-l1-v-01": [
+    "pessoas, gente",
+    "Há muitas pessoas na praça para o show.",
+    "Sempre plural em francês, ao contrário de a gente em português, que leva verbo no singular."
+  ],
+  "defi1u2-l1-v-02": [
+    "acontecer, ocorrer, realizar-se",
+    "O festival de música acontece todos os anos no mês de junho.",
+    "Literalmente ter lugar. Expressão padrão em francês para eventos marcados."
+  ],
+  "defi1u2-l1-v-03": [
+    "um depoimento, um relato",
+    "Li o depoimento de uma estudante que mora em Bruxelas.",
+    "De témoin (testemunha). Muito comum na mídia e em entrevistas para relatos pessoais."
+  ],
+  "defi1u2-l1-v-04": [
+    "cerca de, aproximadamente",
+    "O trajeto de trem dura cerca de duas horas.",
+    "Sem cognato direto em português. Corresponde a cerca de ou aproximadamente."
+  ],
+  "defi1u2-l1-v-05": [
+    "mexilhões com batata frita",
+    "Em Bruxelas, comemos mexilhões com batata frita em uma brasserie.",
+    "Une moule é mexilhão, não molho. Prato nacional clássico da Bélgica."
+  ],
+  "defi1u2-l1-v-06": [
+    "o holandês, o neerlandês",
+    "Na Flandres, a maioria dos habitantes fala holandês.",
+    "Nome oficial da língua holandesa em francês, falada na Bélgica e nos Países Baixos."
+  ],
+  "defi1u2-l2-v-01": [
+    "no exterior, fora do país",
+    "Ela sonha em ir estudar um ano no exterior.",
+    "L'étranger significa tanto estrangeiro quanto o exterior (de l'étranger = do exterior, à l'étranger = no exterior)."
+  ],
+  "defi1u2-l2-v-02": [
+    "sobretudo, principalmente, especialmente",
+    "Eu gosto de todas as frutas, mas principalmente de morangos.",
+    "Literalmente sobre tudo (sur + tout). Advérbio muito frequente no francês falado."
+  ],
+  "defi1u2-l2-v-03": [
+    "sair de, deixar (um lugar ou pessoa)",
+    "Eu saio de casa às sete e meia todas as manhãs.",
+    "Falso cognato clássico com quitar (pagar dívida) em português. Sempre pede objeto direto."
+  ],
+  "defi1u2-l2-v-04": [
+    "surpreender, espantar",
+    "Este resultado me surpreende muito, eu não esperava por isso.",
+    "Sem cognato em português. O adjetivo relacionado é étonnant (surpreendente)."
+  ],
+  "defi1u2-l2-v-05": [
+    "os Países Baixos, a Holanda",
+    "Nos Países Baixos, quase todo mundo se locomove de bicicleta.",
+    "Sempre masculino plural em francês, por isso usa-se aux Pays-Bas e des Pays-Bas."
+  ],
+  "defi1u2-l2-v-06": [
+    "festejar, curtir uma festa",
+    "No sábado à noite, vamos festejar o aniversário do Paul.",
+    "Literalmente fazer a festa. Expressão padrão para sair e comemorar."
+  ],
+  "defi1u2-l3-v-01": [
+    "a manteiga",
+    "Na Bretanha, costuma-se fazer crepes com manteiga com sal.",
+    "Substantivo masculino sem cognato em português (manteiga)."
+  ],
+  "defi1u2-l3-v-02": [
+    "a geleia",
+    "De manhã, eu como uma fatia de pão com geleia de morango.",
+    "Atenção ao falso cognato: significa geleia de frutas, não confeitaria."
+  ],
+  "defi1u2-l3-v-03": [
+    "o queijo",
+    "Na França, costuma-se servir o queijo antes da sobremesa.",
+    "Palavra alimentar essencial, completamente diferente de queijo em português."
+  ],
+  "defi1u2-l3-v-04": [
+    "educado, cortês",
+    "É uma criança muito educada que sempre diz bom dia e obrigado.",
+    "Significa educado ou cortês, enquanto polido em português costuma significar liso ou lustroso."
+  ],
+  "defi1u2-l3-v-05": [
+    "chá de hortelã",
+    "No Marrocos, costuma-se oferecer chá de hortelã bem quente aos convidados.",
+    "Le thé é chá e la menthe é hortelã."
+  ],
+  "defi1u2-l3-v-06": [
+    "de jeito nenhum, nem um pouco",
+    "Você está cansado? Não, nem um pouco!",
+    "Negação mais enfática do que apenas pas. Corresponde a de jeito nenhum ou nem um pouco."
+  ],
+  "defi1u2-l4-v-01": [
+    "uma bebida",
+    "Você gostaria de uma bebida gelada com a sua refeição?",
+    "De boire (beber). Diferente de bebida em português."
+  ],
+  "defi1u2-l4-v-02": [
+    "uma peça de roupa, vestuário",
+    "Comprei roupas quentes para a minha viagem à Suíça.",
+    "Geralmente usado no plural (des vêtements) para roupas."
+  ],
+  "defi1u2-l4-v-03": [
+    "um relógio de pulso",
+    "Ele olha para o relógio porque está atrasado.",
+    "Substantivo feminino para relógio de pulso, não confundir com o verbo montrer (mostrar)."
+  ],
+  "defi1u2-l4-v-04": [
+    "uma história em quadrinhos, HQ",
+    "Na Bélgica e na França, os adultos também leem muitos quadrinhos.",
+    "Abreviação de bande dessinée (literalmente tira desenhada). Corresponde a HQ ou gibi em português."
+  ],
+  "defi1u2-l4-v-05": [
+    "uma bolsa, uma mochila, uma sacola",
+    "Coloquei meus livros e meu computador na minha bolsa.",
+    "Bem mais amplo que saco em português: inclui bolsa (sac à main) e mochila (sac à dos)."
+  ],
+  "defi1u2-l4-v-06": [
+    "feio",
+    "Acho esse prédio de concreto muito feio.",
+    "Oposto de beau (bonito). A forma feminina é laide. Sem cognato em português."
+  ],
+  "defi1u3-l1-v-01": [
+    "o filho mais velho, o primogênito",
+    "Sou a mais velha da família, tenho dois irmãos mais novos.",
+    "Usado tanto como substantivo (l'aîné) quanto como adjetivo (le fils aîné)."
+  ],
+  "defi1u3-l1-v-02": [
+    "o filho mais novo, o caçula",
+    "Minha irmã mais nova mora em Bordeaux com o marido.",
+    "Oposto de aîné. A forma feminina é cadette. Corresponde a caçula ou mais novo em português."
+  ],
+  "defi1u3-l1-v-03": [
+    "uma sogra, uma madrasta",
+    "No domingo, vamos almoçar na casa da minha sogra.",
+    "Em francês, os prefixos beau- e belle- servem tanto para sogros quanto para padrasto e madrasta."
+  ],
+  "defi1u3-l1-v-04": [
+    "a família por afinidade, os parentes do cônjuge",
+    "No Natal, todos os parentes por afinidade se reúnem para uma grande ceia.",
+    "Une alliance também significa aliança de casamento em francês."
+  ],
+  "defi1u3-l1-v-05": [
+    "um laço familiar, um parentesco",
+    "Temos laços familiares muito próximos apesar da distância.",
+    "Un lien significa laço, elo ou vínculo."
+  ],
+  "defi1u3-l1-v-06": [
+    "uma adivinhação, uma charada",
+    "As crianças adoram fazer charadas umas para as outras em viagens longas.",
+    "De deviner (adivinhar). Corresponde a adivinhação ou charada em português."
+  ],
+  "defi1u3-l2-v-01": [
+    "grávida",
+    "Minha prima está grávida de seis meses, ela espera uma menina.",
+    "Completamente diferente de grávida em português. Usado apenas no feminino."
+  ],
+  "defi1u3-l2-v-02": [
+    "um meio-irmão, um irmão postiço",
+    "Meu meio-irmão mora com o meu pai em Lyon.",
+    "Demi- significa meio. Usado para meio-irmão e, informalmente, para filho do padrasto ou da madrasta."
+  ],
+  "defi1u3-l2-v-03": [
+    "correspondência, cartas",
+    "Vou verificar se há correspondência na caixa de correio.",
+    "Significa a correspondência em si, enquanto a agência dos correios é le bureau de poste."
+  ],
+  "defi1u3-l2-v-04": [
+    "tagarela, falante",
+    "Meu vizinho é muito tagarela, ele consegue falar por horas.",
+    "De bavarder (conversar, bater papo). Sem cognato em português."
+  ],
+  "defi1u3-l2-v-05": [
+    "sonhador, distraído",
+    "É um menino sonhador que olha frequentemente pela janela.",
+    "De rêver (sonhar). A forma feminina é rêveuse."
+  ],
+  "defi1u3-l2-v-06": [
+    "engraçado, divertido",
+    "Seu tio sempre conta histórias muito engraçadas.",
+    "Invariável em gênero. Quando vem antes do substantivo (un drôle de...), significa estranho."
+  ],
+  "defi1u3-l3-v-01": [
+    "o PACS (pacto civil de solidariedade na França)",
+    "Muitos casais na França escolhem o PACS antes ou no lugar do casamento.",
+    "União civil muito comum na França desde 1999. O verbo correspondente é se pacser."
+  ],
+  "defi1u3-l3-v-02": [
+    "a união estável (sem registro formal)",
+    "Eles vivem juntos em união estável há dez anos sem serem casados.",
+    "Refere-se a morar junto como casal sem casamento nem PACS."
+  ],
+  "defi1u3-l3-v-03": [
+    "solteiro, solteira",
+    "Minha irmã é solteira, ela mora sozinha em uma quitinete.",
+    "Nuance de falso cognato: significa simplesmente solteiro, sem sentido religioso de celibato."
+  ],
+  "defi1u3-l3-v-04": [
+    "um companheiro (parceiro não casado)",
+    "Julie mora em Nantes com o companheiro há cinco anos.",
+    "O feminino é une compagne. Termo padrão e educado para um parceiro adulto não casado."
+  ],
+  "defi1u3-l3-v-05": [
+    "um namorado, um amigo próximo",
+    "Vou ao cinema com o meu namorado hoje à noite.",
+    "Com mon ou ma costuma significar namorado ou namorada, com un ou une significa amigo."
+  ],
+  "defi1u3-l3-v-06": [
+    "viúvo",
+    "Meu avô é viúvo há três anos.",
+    "Forma feminina irregular: veuve (viúva)."
+  ],
+  "defi1u3-l4-v-01": [
+    "um casamento binacional ou intercultural",
+    "Na Suíça, o número de casamentos binacionais é muito alto.",
+    "Na demografia francesa, mixte refere-se a um casal de nacionalidades ou culturas diferentes."
+  ],
+  "defi1u3-l4-v-02": [
+    "um ouvinte (de rádio ou podcast)",
+    "Este programa de rádio tem milhares de ouvintes todas as manhãs.",
+    "O feminino é une auditrice. Falso cognato com auditor em português: aqui significa ouvinte."
+  ],
+  "defi1u3-l4-v-03": [
+    "dar depoimento, relatar a própria experiência",
+    "Vários casais binacionais relatam suas histórias neste podcast.",
+    "Verbo ligado a témoignage. Usado tanto no jornalismo quanto no tribunal."
+  ],
+  "defi1u3-l4-v-04": [
+    "uma entrevista, uma conversa formal",
+    "Tenho uma entrevista de emprego amanhã de manhã às nove horas.",
+    "Grande falso cognato com entretenimento em português. Significa entrevista ou manutenção."
+  ],
+  "defi1u3-l4-v-05": [
+    "informar-se, pesquisar informações",
+    "Vou me informar sobre os horários dos trens na estação.",
+    "Ligado a renseignement (informação). Usa-se com a preposição sur (sobre)."
+  ],
+  "defi1u3-l4-v-06": [
+    "dados, informações estatísticas",
+    "Os pesquisadores analisam os dados demográficos do ano passado.",
+    "Substantivo feminino plural derivado de donner (dar)."
+  ],
+  "defi1u4-l1-v-01": [
+    "alugar",
+    "Queremos alugar um apartamento pequeno perto do metrô.",
+    "Usado tanto para quem aluga quanto para quem coloca para alugar. Sem cognato em português."
+  ],
+  "defi1u4-l1-v-02": [
+    "um aluguel",
+    "O aluguel em Paris é muito alto para os estudantes.",
+    "Relacionado a louer (alugar). Corresponde a aluguel em português."
+  ],
+  "defi1u4-l1-v-03": [
+    "uma moradia, uma habitação",
+    "Encontrar moradia estudantil em setembro costuma ser difícil.",
+    "Termo geral que abrange casas, apartamentos e quitinetes."
+  ],
+  "defi1u4-l1-v-04": [
+    "um cômodo (de casa ou apartamento)",
+    "Este apartamento tem três cômodos muito iluminados.",
+    "Falso cognato no contexto imobiliário: significa cômodo, não apenas peça."
+  ],
+  "defi1u4-l1-v-05": [
+    "o térreo",
+    "Meu apartamento fica no térreo, então nunca pego o elevador.",
+    "Na França, o térreo é le rez-de-chaussée (0) e le premier étage já é o andar acima."
+  ],
+  "defi1u4-l1-v-06": [
+    "dar para, ter vista para",
+    "Meu quarto dá para um pátio calmo, longe do barulho da rua.",
+    "Expressão fixa do contexto de moradia para o que uma janela ou cômodo tem à frente."
+  ],
+  "defi1u4-l2-v-01": [
+    "compartilhar, dividir",
+    "Ela sempre compartilha suas fotos de viagem nas redes sociais.",
+    "Usado para dividir espaços, comida, ideias e publicar nas redes sociais."
+  ],
+  "defi1u4-l2-v-02": [
+    "escuro, pouco iluminado",
+    "O corredor é um pouco escuro, é preciso acender a luz.",
+    "Oposto cotidiano de lumineux (iluminado). Mais neutro do que sombrio em português."
+  ],
+  "defi1u4-l2-v-03": [
+    "alegre, feliz",
+    "Com essas almofadas amarelas, a sala parece muito alegre.",
+    "De la joie (alegria). O feminino é joyeuse. Também usado em Joyeux anniversaire."
+  ],
+  "defi1u4-l2-v-04": [
+    "barulhento",
+    "Esta rua é barulhenta demais à noite por causa dos bares.",
+    "De le bruit (barulho). Sem cognato em português."
+  ],
+  "defi1u4-l2-v-05": [
+    "péssimo, ruim (informal)",
+    "Aquele filme foi péssimo, saímos antes do final.",
+    "Adjetivo coloquial muito comum em francês significando péssimo, diferente de nulo em português."
+  ],
+  "defi1u4-l2-v-06": [
+    "uma opinião, uma avaliação",
+    "Na minha opinião, essa cor é escura demais para um cômodo pequeno.",
+    "Falso cognato clássico com aviso em português. À mon avis significa na minha opinião."
+  ],
+  "defi1u4-l3-v-01": [
+    "um pequeno quarto de sótão no último andar (em Paris)",
+    "Quando era estudante em Paris, ele morava em um quartinho no sexto andar.",
+    "Historicamente quartos de empregadas sob o telhado sem elevador, hoje muito alugados por estudantes."
+  ],
+  "defi1u4-l3-v-02": [
+    "um telhado",
+    "Da minha varanda, tenho uma bela vista dos telhados de Paris.",
+    "O t final é mudo. Diferente de telhado em português."
+  ],
+  "defi1u4-l3-v-03": [
+    "um prédio, um edifício residencial",
+    "Há uma senha eletrônica na entrada do meu prédio.",
+    "Significa especificamente prédio residencial, não qualquer imóvel como em português."
+  ],
+  "defi1u4-l3-v-04": [
+    "mobiliar, planejar ou adaptar um espaço",
+    "Vamos adaptar o sótão para criar um novo quarto.",
+    "Significa planejar e equipar um espaço interno. Não confundir com déménager (mudar de casa)."
+  ],
+  "defi1u4-l3-v-05": [
+    "um armário embutido, uma despensa",
+    "Os pratos e os copos ficam guardados no armário da cozinha.",
+    "Falso cognato com placar em português. Em francês significa armário embutido."
+  ],
+  "defi1u4-l3-v-06": [
+    "guardar, arrumar, organizar",
+    "Preciso arrumar o meu quarto antes que meus amigos cheguem.",
+    "Verbo doméstico muito comum sem cognato em português."
+  ],
+  "defi1u4-l4-v-01": [
+    "um sofá",
+    "À noite, gosto de ler tranquilamente no sofá.",
+    "Falso cognato para brasileiros: no francês cotidiano, un canapé é sofá, não apenas petisco."
+  ],
+  "defi1u4-l4-v-02": [
+    "uma poltrona",
+    "Meu avô sempre se senta em sua poltrona perto da janela.",
+    "A terminação -euil tem som suave. Diferente de poltrona em português."
+  ],
+  "defi1u4-l4-v-03": [
+    "uma mesa de centro",
+    "Coloque sua xícara na mesa de centro da sala.",
+    "Literalmente mesa baixa. Corresponde a mesa de centro em português."
+  ],
+  "defi1u4-l4-v-04": [
+    "um canto, uma esquina",
+    "Há uma pequena padaria na esquina da rua.",
+    "Usado para cantos de cômodos, esquinas e lugares aconchegantes."
+  ],
+  "defi1u4-l4-v-05": [
+    "em frente a, de frente para",
+    "A farmácia fica bem em frente à padaria.",
+    "Lembre-se de que de se contrai em du antes de substantivo masculino (en face du parc)."
+  ],
+  "defi1u4-l4-v-06": [
+    "um apartamento compartilhado, uma república",
+    "Morar em apartamento compartilhado permite dividir o aluguel e conhecer pessoas.",
+    "Muitas vezes abreviado para une coloc na fala cotidiana. O colega de quarto é un colocataire."
+  ],
+  "defi1u5-l1-v-01": [
+    "cedo",
+    "Amanhã, preciso acordar bem cedo para pegar o primeiro trem.",
+    "Oposto de tard (tarde). Sem cognato em português."
+  ],
+  "defi1u5-l1-v-02": [
+    "acordar, despertar",
+    "Durante a semana, acordo às sete horas graças ao meu despertador.",
+    "Verbo pronominal para acordar, diferente de se lever (levantar da cama)."
+  ],
+  "defi1u5-l1-v-03": [
+    "o café da manhã",
+    "Nos fins de semana, tomamos café da manhã todos juntos por volta das nove horas.",
+    "Na França, le petit déjeuner é o café da manhã e le déjeuner é o almoço. Na Bélgica e no Quebec, déjeuner significa café da manhã."
+  ],
+  "defi1u5-l1-v-04": [
+    "ir dormir, deitar-se",
+    "Estou cansado hoje à noite, vou dormir cedo.",
+    "Verbo pronominal que significa ir para a cama ou deitar-se."
+  ],
+  "defi1u5-l1-v-05": [
+    "vestir-se",
+    "Depois do banho, ela se veste rapidamente para não perder o ônibus.",
+    "O h mudo provoca elisão (je m'habille). Completamente diferente de vestir-se em português."
+  ],
+  "defi1u5-l1-v-06": [
+    "voltar para casa, retornar",
+    "Eu volto para casa por volta das dezenove horas depois do trabalho.",
+    "Verbo cotidiano para voltar para casa (rentrer chez soi ou rentrer à la maison)."
+  ],
+  "defi1u5-l2-v-01": [
+    "a rotina cansativa do dia a dia (metrô, trabalho, cama)",
+    "Preciso de férias para esquecer um pouco essa rotina de trabalho e casa.",
+    "Expressão icônica francesa que junta métro (metrô), boulot (gíria para trabalho) e dodo (dormir)."
+  ],
+  "defi1u5-l2-v-02": [
+    "tirar uma soneca, cochilar",
+    "No domingo à tarde, meu pai gosta de tirar uma soneca no sofá.",
+    "Usa o verbo faire (e não prendre). Corresponde a tirar uma soneca em português."
+  ],
+  "defi1u5-l2-v-03": [
+    "ser uma pessoa matutina, funcionar melhor de manhã",
+    "Eu não sou uma pessoa matutina, preciso de dois cafés para acordar.",
+    "Literalmente ser da manhã. O oposto é être du soir (ser noturno)."
+  ],
+  "defi1u5-l2-v-04": [
+    "passear, caminhar",
+    "Gostamos de passear no parque nas manhãs de domingo.",
+    "Atenção ao acento grave na conjugação: je me promène, nous nous promenons."
+  ],
+  "defi1u5-l2-v-05": [
+    "às vezes",
+    "Às vezes, trabalho de casa em vez de ir ao escritório.",
+    "Sinônimo de quelquefois. Corresponde a às vezes em português."
+  ],
+  "defi1u5-l2-v-06": [
+    "a pé",
+    "Minha escola não fica longe, vou a pé em dez minutos.",
+    "Sempre no singular (à pied). Usado com aller, venir ou rentrer."
+  ],
+  "defi1u5-l3-v-01": [
+    "a aposentadoria",
+    "Meus pais vão se aposentar no ano que vem.",
+    "Armadilha de falso cognato: no contexto de trabalho significa aposentadoria, não retirada."
+  ],
+  "defi1u5-l3-v-02": [
+    "um dia de folga, uma licença",
+    "Tirei dois dias de folga para prolongar o fim de semana.",
+    "Les congés refere-se a folgas ou férias remuneradas do trabalho."
+  ],
+  "defi1u5-l3-v-03": [
+    "um garçom",
+    "Chamamos o garçom para pedir a conta.",
+    "A forma feminina é une serveuse. Em restaurantes significa garçom, não servidor público."
+  ],
+  "defi1u5-l3-v-04": [
+    "dia sim, dia não, a cada dois dias",
+    "Vou correr no parque dia sim, dia não para manter a forma.",
+    "Literalmente um dia em dois. Funciona também com semaine ou dimanche (um domingo sim, outro não)."
+  ],
+  "defi1u5-l3-v-05": [
+    "a cada duas semanas, quinzenalmente",
+    "Visitamos nossos avós a cada duas semanas.",
+    "Em francês usa-se quinze jours (quinze dias) para se referir a duas semanas."
+  ],
+  "defi1u5-l3-v-06": [
+    "cuidar de, encarregar-se de",
+    "Durante minhas férias, minha vizinha cuida das minhas plantas e do meu gato.",
+    "Significa tanto cuidar de alguém quanto encarregar-se de uma tarefa."
+  ],
+  "defi1u5-l4-v-01": [
+    "a volta às aulas, o início do ano letivo",
+    "Em setembro, as lojas ficam cheias de cadernos para a volta às aulas.",
+    "Marco cultural importante na França que marca o retorno das férias de verão à escola e ao trabalho."
+  ],
+  "defi1u5-l4-v-02": [
+    "o Dia de Todos os Santos (e o recesso escolar de outono)",
+    "Os alunos franceses têm duas semanas de férias no recesso de Todos os Santos.",
+    "Feriado em 1º de novembro que dá nome às férias escolares de outono na França."
+  ],
+  "defi1u5-l4-v-03": [
+    "o Natal",
+    "Todos os anos, passamos o Natal em família nas montanhas.",
+    "O trema em ë indica que as vogais são pronunciadas separadamente (no-él)."
+  ],
+  "defi1u5-l4-v-04": [
+    "a primavera",
+    "Na primavera, as árvores florescem e os dias ficam mais longos.",
+    "Única estação que usa au (au printemps), enquanto as outras três usam en (en été, en automne, en hiver)."
+  ],
+  "defi1u5-l4-v-05": [
+    "o inverno",
+    "No inverno, faz frio e neva frequentemente nos Alpes.",
+    "O h inicial é mudo, mas o r final é pronunciado (i-vér)."
+  ],
+  "defi1u5-l4-v-06": [
+    "o verão",
+    "No verão, as praias do sul da França ficam muito movimentadas.",
+    "Substantivo masculino completamente diferente de verão em português. Atenção: été também é o particípio de être."
+  ],
+  "defi1u6-l1-v-01": [
+    "o lazer, os hobbies, os passatempos",
+    "Meus passatempos favoritos são a leitura, a natação e a fotografia.",
+    "Geralmente usado no plural para atividades de tempo livre e lazer."
+  ],
+  "defi1u6-l1-v-02": [
+    "tomar um drinque, beber algo com amigos",
+    "Depois do trabalho, vamos tomar um drinque na calçada com os colegas.",
+    "Literalmente beber um copo. Expressão cotidiana em francês para encontrar amigos em um bar ou café."
+  ],
+  "defi1u6-l1-v-03": [
+    "uma boate, uma balada",
+    "No sábado à noite, meus amigos foram dançar na balada até as quatro da manhã.",
+    "Literalmente caixa noturna. Muitas vezes abreviado para aller en boîte."
+  ],
+  "defi1u6-l1-v-04": [
+    "a trilha, a caminhada na natureza",
+    "No domingo, vamos fazer uma longa trilha nos Pireneus.",
+    "Frequentemente abreviado para une rando."
+  ],
+  "defi1u6-l1-v-05": [
+    "o xadrez",
+    "Meu avô me ensinou a jogar xadrez quando eu tinha oito anos.",
+    "Sempre no plural para o jogo (jouer aux échecs). No singular, un échec significa fracasso."
+  ],
+  "defi1u6-l1-v-06": [
+    "uma confeitaria, uma doceria, um doce fino",
+    "Comprei uma torta de morango na confeitaria nova do bairro.",
+    "Refere-se tanto à loja quanto aos próprios doces. Diferente de boulangerie (padaria de pães)."
+  ],
+  "defi1u6-l2-v-01": [
+    "online, pela internet",
+    "Prefiro reservar minhas passagens de trem pela internet para ganhar tempo.",
+    "O francês prefere en ligne no lugar do empréstimo inglês online."
+  ],
+  "defi1u6-l2-v-02": [
+    "uma rede social",
+    "Os jovens passam muito tempo nas redes sociais.",
+    "Atenção ao plural irregular: un réseau social vira des réseaux sociaux."
+  ],
+  "defi1u6-l2-v-03": [
+    "um computador",
+    "Uso meu notebook todos os dias para trabalhar.",
+    "Muitas vezes abreviado para un ordi na fala cotidiana. Completamente diferente de computador."
+  ],
+  "defi1u6-l2-v-04": [
+    "fazer compras",
+    "Antes do Natal, muitas pessoas fazem suas compras pela internet.",
+    "De acheter (comprar). Para compras de supermercado, usa-se faire les courses."
+  ],
+  "defi1u6-l2-v-05": [
+    "de vez em quando, ocasionalmente",
+    "Eu jogo videogame de vez em quando, principalmente nos fins de semana.",
+    "Expressão de frequência muito comum, equivalente a de vez em quando em português."
+  ],
+  "defi1u6-l2-v-06": [
+    "ter notícias (de alguém)",
+    "Fico feliz em ter notícias suas depois de tanto tempo!",
+    "Des nouvelles significa notícias ou novidades sobre alguém."
+  ],
+  "defi1u6-l3-v-01": [
+    "um amigo, um colega, um parceiro (informal)",
+    "No sábado, vou passar o fim de semana na praia com meus amigos.",
+    "Palavra coloquial muito usada para amigo em francês, sem relação com pote em português."
+  ],
+  "defi1u6-l3-v-02": [
+    "um festeiro, um baladeiro",
+    "Meu colega de apartamento é muito festeiro, ele sai quase todas as noites.",
+    "De fête (festa). O feminino é une fêtarde. Também usado como adjetivo."
+  ],
+  "defi1u6-l3-v-03": [
+    "alguém que adora comer bem, guloso",
+    "Ela adora doces, nunca recusa uma sobremesa de chocolate.",
+    "Em francês tem tom positivo e afetuoso, mais suave do que guloso em português."
+  ],
+  "defi1u6-l3-v-04": [
+    "uma estadia, uma viagem de férias",
+    "Passamos uma estadia maravilhosa na Ilha da Reunião.",
+    "Significa estadia em viagens e também sala de estar em anúncios de imóveis."
+  ],
+  "defi1u6-l3-v-05": [
+    "em casa de moradores locais, hospedagem domiciliar",
+    "Quando viajo, gosto de ficar em casa de moradores locais para conhecer a cultura de verdade.",
+    "Literalmente na casa do habitante. Expressão muito comum em turismo em francês."
+  ],
+  "defi1u6-l3-v-06": [
+    "um defeito, uma falha de caráter",
+    "Meu maior defeito é que às vezes sou um pouco impaciente.",
+    "Oposto de une qualité. O t final é mudo."
+  ],
+  "defi1u6-l4-v-01": [
+    "você topa, está a fim de",
+    "Você está a fim de ir ao cinema hoje à noite depois da aula?",
+    "Convite informal muito idiomático. A forma formal ou plural é ça vous dit de."
+  ],
+  "defi1u6-l4-v-02": [
+    "não estou a fim, não me anima",
+    "Ir para a balada hoje à noite? Não obrigado, não estou a fim, prefiro ficar em casa.",
+    "Forma natural de recusar uma sugestão. Também pode significar não me lembra nada ao falar de um nome."
+  ],
+  "defi1u6-l4-v-03": [
+    "com prazer, de bom grado, claro",
+    "Você quer um pouco de café? Sim, com prazer, obrigado!",
+    "Forma educada e simpática de aceitar um convite ou oferta. O s final é mudo."
+  ],
+  "defi1u6-l4-v-04": [
+    "ter vontade de, estar a fim de",
+    "Estou com muita vontade de comer um bom sorvete hoje.",
+    "Atenção: aqui envie significa vontade ou desejo, não inveja."
+  ],
+  "defi1u6-l4-v-05": [
+    "faz bem, dá um alívio",
+    "Caminhar ao ar livre depois de um dia longo faz muito bem!",
+    "Expressão muito natural na fala para expressar alívio ou bem-estar."
+  ],
+  "defi1u6-l4-v-06": [
+    "sortear, tirar na sorte",
+    "Como ninguém queria decidir, sorteamos o restaurante.",
+    "Literalmente puxar à sorte. Corresponde a sortear em português."
+  ],
+  "defi1u7-l1-v-01": [
+    "um passeio, uma caminhada tranquila",
+    "Fizemos um belo passeio a pé pela cidade antiga.",
+    "Grande falso cognato para brasileiros: em francês une balade é um passeio tranquilo, nunca uma festa noturna."
+  ],
+  "defi1u7-l1-v-02": [
+    "a prefeitura (de grandes cidades)",
+    "A prefeitura de Paris é um monumento histórico muito famoso.",
+    "Falso cognato: não é um hotel, e sim o prédio da prefeitura em cidades maiores (sinônimo de mairie)."
+  ],
+  "defi1u7-l1-v-03": [
+    "uma rua de pedestres, um calçadão",
+    "O centro histórico é cheio de ruas de pedestres muito agradáveis.",
+    "De un piéton (pedestre). Carros não circulam em uma rue piétonne."
+  ],
+  "defi1u7-l1-v-04": [
+    "seguir ao longo de, margear",
+    "Para ir ao museu, você segue ao longo do rio por cinco minutos.",
+    "Verbo essencial para dar direções. Pede objeto direto, sem preposição."
+  ],
+  "defi1u7-l1-v-05": [
+    "em frente, direto, reto",
+    "Continue reto até o semáforo e depois vire à esquerda.",
+    "Cuidado com a confusão clássica: tout droit significa reto, enquanto à droite significa à direita."
+  ],
+  "defi1u7-l1-v-06": [
+    "um centro financeiro, um bairro comercial",
+    "La Défense é o principal centro financeiro da região de Paris.",
+    "Un quartier é bairro e les affaires significa negócios."
+  ],
+  "defi1u7-l2-v-01": [
+    "um carro, um automóvel",
+    "Vamos à casa dos meus pais de carro porque não há trem.",
+    "Substantivo feminino completamente diferente de carro em português. Também significa vagão em passagens de trem."
+  ],
+  "defi1u7-l2-v-02": [
+    "o transporte público, o transporte coletivo",
+    "No centro da cidade, é melhor usar o transporte público do que o carro.",
+    "Termo padrão em francês para metrô, ônibus e bonde."
+  ],
+  "defi1u7-l2-v-03": [
+    "um passe, uma assinatura",
+    "Tenho um passe mensal para o metrô e o ônibus.",
+    "Usado para passes de transporte, revistas, academias e serviços de assinatura."
+  ],
+  "defi1u7-l2-v-04": [
+    "de autoatendimento, compartilhado",
+    "Muitas cidades grandes agora oferecem bicicletas compartilhadas.",
+    "Usado para bicicletas públicas compartilhadas (como o Vélib') e estações de autoatendimento."
+  ],
+  "defi1u7-l2-v-05": [
+    "um folheto, um panfleto dobrável",
+    "No posto de turismo, peguei um folheto com o mapa da cidade.",
+    "De déplier (desdobrar). Corresponde a folheto ou panfleto em português."
+  ],
+  "defi1u7-l2-v-06": [
+    "um patinete",
+    "Ele vai para o trabalho de patinete elétrico quando não está chovendo.",
+    "Meio de transporte urbano muito comum na França."
+  ],
+  "defi1u7-l3-v-01": [
+    "um açougue",
+    "Vou passar no açougue para comprar frango para o jantar.",
+    "Não tem relação com la bouche (boca). O açougueiro é le boucher."
+  ],
+  "defi1u7-l3-v-02": [
+    "uma padaria",
+    "Todas as manhãs, compro uma baguete quentinha na padaria da esquina.",
+    "O padeiro é le boulanger ou la boulangère. Comércio essencial no cotidiano francês."
+  ],
+  "defi1u7-l3-v-03": [
+    "uma mercearia, um empório",
+    "A mercearia no fim da rua fica aberta até tarde da noite.",
+    "Originalmente loja de especiarias (épices), hoje designa uma pequena mercearia de bairro."
+  ],
+  "defi1u7-l3-v-04": [
+    "fazer compras (de supermercado ou feira)",
+    "No sábado de manhã, fazemos compras na feira do bairro.",
+    "Sempre no plural para compras (les courses). No singular, une course significa corrida."
+  ],
+  "defi1u7-l3-v-05": [
+    "um hipermercado, uma grande loja varejista",
+    "Muitas famílias preferem os pequenos comércios aos hipermercados.",
+    "Literalmente grande superfície. Termo padrão em francês para hipermercados."
+  ],
+  "defi1u7-l3-v-06": [
+    "uma peixaria",
+    "Sempre compramos salmão fresco na peixaria do mercado.",
+    "De le poisson (peixe, com dois s), diferente de le poison (veneno, com um s)."
+  ],
+  "defi1u7-l4-v-01": [
+    "um traje, um look, uma combinação de roupas",
+    "Estou procurando um traje elegante mas confortável para o casamento da minha prima.",
+    "De tenir (segurar). Usado para um conjunto completo de roupas (tenue de sport, tenue de soirée)."
+  ],
+  "defi1u7-l4-v-02": [
+    "listrado, com listras",
+    "Ele usa frequentemente uma camiseta listrada de azul e branco.",
+    "Une rayure é listra. Usa-se a preposição à para estampas de roupa (à fleurs, à pois)."
+  ],
+  "defi1u7-l4-v-03": [
+    "um suéter, uma blusa de lã",
+    "Está fresco hoje de manhã, vista um suéter quente antes de sair.",
+    "Abreviação de pull-over, pronunciado com som de u francês. Corresponde a suéter ou blusa de frio."
+  ],
+  "defi1u7-l4-v-04": [
+    "um cinto de couro",
+    "Dei um cinto de couro marrom para o meu irmão no aniversário dele.",
+    "Usa-se en antes de materiais (en cuir, en coton, en laine). Atenção: une ceinture é feminino."
+  ],
+  "defi1u7-l4-v-05": [
+    "meias",
+    "No inverno, sempre uso meias de lã em casa.",
+    "Da mesma família de chaussures (sapatos). Completamente diferente de meias em português."
+  ],
+  "defi1u7-l4-v-06": [
+    "uma saia",
+    "Ela vestiu uma saia leve porque está muito calor hoje.",
+    "Sem cognato em português. Atenção: une robe significa vestido."
+  ],
+  "defi1u8-l1-v-01": [
+    "o lanche da tarde",
+    "Depois da escola, as crianças fazem o lanche da tarde com pão e chocolate.",
+    "Clássica quarta refeição do dia na França, especialmente para crianças."
+  ],
+  "defi1u8-l1-v-02": [
+    "o desperdício de alimentos",
+    "Planejar as refeições ajuda a reduzir o desperdício de alimentos em casa.",
+    "De gaspiller (desperdiçar). Corresponde a desperdício de alimentos em português."
+  ],
+  "defi1u8-l1-v-03": [
+    "a comida, o alimento",
+    "Não se deve jogar fora comida que ainda está boa para comer.",
+    "De nourrir (alimentar). Palavra geral e incontável para comida."
+  ],
+  "defi1u8-l1-v-04": [
+    "um lar, um domicílio, uma família",
+    "Quase todos os lares hoje têm acesso à internet.",
+    "Originalmente significava lareira. Em estatísticas e no dia a dia significa lar ou domicílio."
+  ],
+  "defi1u8-l1-v-05": [
+    "as sobras (de comida)",
+    "Hoje no almoço vou comer as sobras do frango assado de ontem à noite.",
+    "No plural, les restes refere-se especificamente a sobras de comida."
+  ],
+  "defi1u8-l1-v-06": [
+    "os laticínios, os produtos lácteos",
+    "Iogurte, manteiga e queijo são laticínios.",
+    "De le lait (leite). Corresponde a laticínios em português."
+  ],
+  "defi1u8-l2-v-01": [
+    "uma pitada de sal",
+    "Adicione uma pitada de sal na massa antes de misturar.",
+    "De pincer (beliscar). Medida padrão em receitas culinárias."
+  ],
+  "defi1u8-l2-v-02": [
+    "uma colher de sopa",
+    "Coloque duas colheres de sopa de azeite na frigideira.",
+    "Compare com une cuillère à café (colher de chá). Atenção à grafia e pronúncia de cuillère."
+  ],
+  "defi1u8-l2-v-03": [
+    "morno, tépido",
+    "Esta sopa já está morna, vou esquentá-la um pouco.",
+    "Mesma forma para masculino e feminino. Corresponde a morno em português."
+  ],
+  "defi1u8-l2-v-04": [
+    "uma frigideira",
+    "Aqueço um pouco de manteiga em uma frigideira grande.",
+    "Pronuncia-se poál. No feminino é frigideira, no masculino (un poêle) é aquecedor a lenha."
+  ],
+  "defi1u8-l2-v-05": [
+    "a massa (de bolo, pão ou crepe)",
+    "A massa de crepe precisa ficar bem lisa e sem grumos.",
+    "No singular la pâte significa massa de receita. No plural les pâtes significa macarrão."
+  ],
+  "defi1u8-l2-v-06": [
+    "uma lixeira, um cesto de lixo",
+    "Não se esqueça de colocar o lixo para fora antes de sair.",
+    "Batizada em homenagem a Eugène Poubelle, prefeito de Paris do século XIX que tornou as lixeiras obrigatórias."
+  ],
+  "defi1u8-l3-v-01": [
+    "um prato (louça)",
+    "Você pode colocar os pratos e os copos na mesa?",
+    "Refere-se à louça em si, enquanto un plat designa a refeição ou receita servida."
+  ],
+  "defi1u8-l3-v-02": [
+    "a pimenta-do-reino",
+    "Sempre coloco um pouco de sal e pimenta-do-reino na minha salada.",
+    "Não confundir le poivre (pimenta-do-reino) com le poivron (pimentão) ou le piment (pimenta ardida)."
+  ],
+  "defi1u8-l3-v-03": [
+    "uma especiaria, um tempero",
+    "A culinária indiana usa muitas especiarias aromáticas.",
+    "Substantivo feminino (une épice). O adjetivo relacionado é épicé (temperado, apimentado)."
+  ],
+  "defi1u8-l3-v-04": [
+    "retomar os estudos, voltar a estudar",
+    "Depois de cinco anos trabalhando, ela decidiu retomar os estudos na universidade.",
+    "Reprendre significa retomar algo depois de uma pausa."
+  ],
+  "defi1u8-l3-v-05": [
+    "um sucesso, uma conquista",
+    "A abertura do restaurante dele foi um grande sucesso.",
+    "De réussir (ter sucesso, conseguir). Sem cognato em português."
+  ],
+  "defi1u8-l3-v-06": [
+    "um fracasso, um revés",
+    "Mesmo depois de um fracasso, não se deve desistir dos seus projetos.",
+    "Oposto de une réussite. No plural (les échecs), a mesma palavra significa xadrez."
+  ],
+  "defi1u8-l4-v-01": [
+    "provar, experimentar (comida ou bebida)",
+    "Se você for à Bretanha, precisa absolutamente provar as galettes de trigo-sarraceno.",
+    "Falso cognato com gostar em português. Em francês, goûter significa provar ou degustar."
+  ],
+  "defi1u8-l4-v-02": [
+    "divertir-se",
+    "As crianças se divertiram muito na festa do bairro.",
+    "Verbo pronominal muito comum sem cognato em português."
+  ],
+  "defi1u8-l4-v-03": [
+    "um feirante, um vendedor, um comerciante",
+    "Compro minhas frutas com o mesmo feirante todos os domingos na feira.",
+    "O d final é mudo. A forma feminina é une marchande."
+  ],
+  "defi1u8-l4-v-04": [
+    "a comida de rua",
+    "Na Ásia, a comida de rua é deliciosa e muito variada.",
+    "Expressão natural em francês ao lado de nourriture de rue."
+  ],
+  "defi1u8-l4-v-05": [
+    "ao forno, assado",
+    "Hoje à noite vou preparar um frango assado ao forno com batatas.",
+    "Le four é o forno. Muito comum em cardápios e receitas francesas."
+  ],
+  "defi1u8-l4-v-06": [
+    "fracassado, estragado, que deu errado",
+    "Meu bolo deu completamente errado, esqueci de colocar açúcar!",
+    "De rater (errar, perder, falhar). Oposto de réussi (bem-sucedido)."
+  ]
+}

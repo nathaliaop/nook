@@ -92,16 +92,14 @@ describe("Curriculum seed integrity & clean starting state", () => {
       ).toBeGreaterThanOrEqual(5);
     }
 
-    // Every Défi unit (Défi 1 U1 – Défi 3 U9) has >= 2 listening cards;
-    // Défi 3 (U1–U9) has article-extracted FR vocabulary pinned to exact lesson spreads
+    // Every Défi unit (Défi 1 U1 – Défi 3 U9) has >= 2 listening cards and
+    // article-extracted FR vocabulary pinned to exact lesson spreads
     const defiUnits = CURRICULUM_UNITS.filter((u) => u.track === "defi");
     for (const unit of defiUnits) {
-      if (unit.id.startsWith("defi-3-")) {
-        expect(
-          vocabCounts.get(unit.id) ?? 0,
-          `${unit.id} missing article-extracted Défi 3 vocabulary`
-        ).toBeGreaterThanOrEqual(15);
-      }
+      expect(
+        vocabCounts.get(unit.id) ?? 0,
+        `${unit.id} missing article-extracted Défi vocabulary`
+      ).toBeGreaterThanOrEqual(15);
       const listenCount = SEED_STUDY_ITEMS.filter(
         (i) => i.unitId === unit.id && i.exerciseType === "listen"
       ).length;
@@ -114,7 +112,7 @@ describe("Curriculum seed integrity & clean starting state", () => {
     const frVocab = SEED_STUDY_ITEMS.filter(
       (i) => i.language === "FR" && i.exerciseType === "vocab"
     );
-    expect(frVocab.length).toBeGreaterThanOrEqual(180);
+    expect(frVocab.length).toBeGreaterThanOrEqual(550);
     for (const item of frVocab) {
       expect(
         typeof item.defiSubLessonIndex,
