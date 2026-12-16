@@ -224,15 +224,17 @@ export function ClozeSlippedInline({
   typedAnswer,
   corrected,
   tone = "accent",
+  extractAccentSpan,
 }: {
   typedAnswer: string;
   corrected: string;
   tone?: "accent" | "warn";
+  extractAccentSpan?: boolean;
 }) {
-  const typedWord =
-    tone === "warn"
-      ? typedAnswer.trim()
-      : resolveClozeAccentTypedWord(typedAnswer, corrected) || typedAnswer.trim();
+  const shouldExtractAccentSpan = extractAccentSpan ?? tone !== "warn";
+  const typedWord = shouldExtractAccentSpan
+    ? resolveClozeAccentTypedWord(typedAnswer, corrected) || typedAnswer.trim()
+    : typedAnswer.trim();
   const correctedTone =
     tone === "warn" ? "text-[var(--nook-warn)]" : "text-[var(--nook-accent)]";
   return (
@@ -287,7 +289,7 @@ export function ClozeFeedbackCard({
 }) {
   const { t } = useMessages();
   const isJp = language === "JP";
-  const hasSlip = passed && Boolean(accentHint);
+  const hasSlip = Boolean(accentHint);
   const resolvedExact = exactLabel ?? t.study.correct;
   const slippedTypedWord =
     hasSlip && accentHint && typedAnswer
