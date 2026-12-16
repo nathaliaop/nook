@@ -1113,6 +1113,7 @@ export function AskDrawer() {
                   type="button"
                   onClick={() => {
                     cancelActiveRecording();
+                    setMicError(null);
                     setOpenedHistoryLogId(null);
                     setHistoryContextExpanded(false);
                     startNewChat();
@@ -1467,6 +1468,7 @@ export function AskDrawer() {
                                 type="button"
                                 onClick={() => {
                                   cancelActiveRecording();
+                                  setMicError(null);
                                   setMenuLogId(null);
                                   setOpenedHistoryLogId(entry.id);
                                   setHistoryContextExpanded(false);
@@ -1677,6 +1679,7 @@ export function AskDrawer() {
                     disabled={busy || recording}
                     onClick={() => {
                       if (busy || recording) return;
+                      setMicError(null);
                       isNearBottomRef.current = true;
                       void sendQuestion(prompt);
                     }}

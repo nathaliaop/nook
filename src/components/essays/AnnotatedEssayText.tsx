@@ -5,6 +5,7 @@ import { RubyText } from "@/components/study/RubyText";
 import { useMessages } from "@/i18n/useMessages";
 import {
   getEssayCategoryLabel,
+  resolveEssayCorrectionCategory,
   segmentEssayWithCorrections,
   splitEssayCorrectionNote,
 } from "@/lib/essay-annotations";
@@ -198,6 +199,12 @@ export function AnnotatedEssayText({
     activeIndex !== null && activeIndex >= 0 && activeIndex < corrections.length
       ? corrections[activeIndex]
       : null;
+  const activeCategoryLabel = activeCorrection
+    ? getEssayCategoryLabel(
+        activeCorrection.category ?? resolveEssayCorrectionCategory(activeCorrection),
+        locale
+      )
+    : "";
 
   return (
     <div
@@ -269,7 +276,7 @@ export function AnnotatedEssayText({
         <div
           ref={popoverRef}
           role="dialog"
-          aria-label={getEssayCategoryLabel(activeCorrection.category, locale)}
+          aria-label={activeCategoryLabel}
           onMouseEnter={clearHideTimer}
           onMouseLeave={scheduleHoverClose}
           style={{
@@ -292,7 +299,7 @@ export function AnnotatedEssayText({
           />
           <div className="flex items-center justify-between gap-2">
             <span className="inline-flex items-center rounded-full bg-[var(--nook-accent-soft)] px-2 py-0.5 text-[11px] font-medium text-[var(--nook-accent)]">
-              {getEssayCategoryLabel(activeCorrection.category, locale)}
+              {activeCategoryLabel}
             </span>
             <button
               type="button"
