@@ -1626,7 +1626,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     askHint: "Atenção à grafia de tu aies (com s!) + particípio vu.",
   },
   "defi36-conj-pouvoir-discours": {
-    cue: "Passe para o discurso indireto no passado usando expliquer.",
+    cue: "Passe para o discurso indireto no passado.",
     placeholder: TRANSFORM_PLACEHOLDER_PT,
     explanation:
       "No discurso indireto após verbo no passado (a expliqué que), o presente passa ao imparfait: on peut → qu’on pouvait.",
@@ -2146,7 +2146,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Concordância de tempos: futur simple → conditionnel présent (réduirons → elle réduirait).",
   },
   "defi36-transform-2": {
-    cue: "Passe para o discurso indireto no passado usando affirmer.",
+    cue: "Passe para o discurso indireto no passado.",
     placeholder: TRANSFORM_PLACEHOLDER_PT,
     explanation:
       "Após um verbo introdutor no passado (a affirmé que), o passé composé (ai ouvert) passa para o plus-que-parfait (avait ouvert), e je vira elle.",
@@ -2154,7 +2154,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Concordância de tempos: passé composé → plus-que-parfait (j’ai ouvert → qu’elle avait ouvert).",
   },
   "defi36-transform-3": {
-    cue: "Passe para o discurso indireto no passado usando conseiller (à ses clients).",
+    cue: "Passe para o discurso indireto no passado.",
     placeholder: TRANSFORM_PLACEHOLDER_PT,
     explanation:
       "No discurso indireto, o imperativo (Éteignez !) vira de + infinitif (d’éteindre), e vos passa para leurs.",
@@ -2162,7 +2162,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Imperativo no discurso indireto sempre vira de + infinitivo: conseiller à quelqu’un de + infinitif.",
   },
   "defi36-transform-4": {
-    cue: "Passe esta pergunta para o discurso indireto no passado usando demander (au vendeur).",
+    cue: "Passe esta pergunta para o discurso indireto no passado.",
     placeholder: TRANSFORM_PLACEHOLDER_PT,
     explanation:
       "Uma pergunta de sim/não (est-ce que) é introduzida por demander si, e o présent (est) passa para o imparfait (était).",

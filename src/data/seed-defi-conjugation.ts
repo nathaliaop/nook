@@ -252,8 +252,8 @@ export const DEFI_CONJUGATION_ITEMS: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "Défi 3 U6 - Transform",
     payload: {
-      cue: "Report this in past reported speech using expliquer.",
-      sourceSentence: "Le vendeur : « On peut réparer l’appareil au lieu de le jeter. »",
+      cue: "Report this in past reported speech.",
+      sourceSentence: "Le vendeur explique : « On peut réparer l’appareil au lieu de le jeter. »",
       placeholder: "Type the rewritten French sentence...",
       sampleAnswer: "Le vendeur a expliqué qu’on pouvait réparer l’appareil au lieu de le jeter.",
       requiredKeywords: ["expliqué qu", "pouvait"],
