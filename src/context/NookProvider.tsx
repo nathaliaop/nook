@@ -99,6 +99,7 @@ import {
   syncRestoredBackupToCloud,
   type LocalReadingSnapshot,
 } from "@/lib/supabase/sync";
+import { isGrammarPatternVocabCard } from "@/lib/vocab-filter";
 import {
   LISTEN_SNOOZE_MS,
   readStudyTogglePrefs,
@@ -2214,7 +2215,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       ...bundledReader,
       ...state.extraItems,
     ]
-      .filter((item) => !deletedItemIdSet.has(item.id))
+      .filter((item) => !deletedItemIdSet.has(item.id) && !isGrammarPatternVocabCard(item))
       .map((item) => localizeStudyItem(item, uiLocale));
   }, [units, remoteItems, state.extraItems, uiLocale, ptItemsReady, deletedItemIdSet]);
 

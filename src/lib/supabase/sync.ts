@@ -24,6 +24,7 @@ import {
   sanitizeDefiLessonIndexMap,
 } from "@/lib/defi-lessons";
 import { sanitizeWeeklyDocSyncSchedule } from "@/lib/doc-sync-schedule";
+import { isGrammarPatternVocabCard } from "@/lib/vocab-filter";
 import {
   DEFAULT_KOREADER_SYNC_SETTINGS,
   DEFAULT_STUDY_LANGUAGES,
@@ -320,6 +321,7 @@ export function mergeCatalogItems(
     // so retired textbook rows in Supabase can never resurface.
     if (!i.id.startsWith("custom-") && !i.id.startsWith("doc-")) continue;
     if (validUnitIds && !validUnitIds.has(i.unitId)) continue;
+    if (isGrammarPatternVocabCard(i)) continue;
     if (!byId.has(i.id)) {
       byId.set(i.id, i);
     }
@@ -654,7 +656,7 @@ export async function loadOrBootstrapCloudState(
   for (const row of docCursorsRes.data ?? []) {
     const raw = row.synced_block_hashes as { items?: StudyItem[] } | null;
     if (raw && !Array.isArray(raw) && Array.isArray(raw.items)) {
-      extraItemsFromDocs.push(...raw.items);
+      extraItemsFromDocs.push(...raw.items.filter((i) => !isGrammarPatternVocabCard(i)));
     }
     const syncedAt = row.last_synced_at as string | null;
     if (syncedAt && (!latestDocSyncIso || syncedAt > latestDocSyncIso)) {
@@ -3169,7 +3171,7 @@ export async function fetchCloudBackupPayload(
   for (const row of docCursorsRes.data ?? []) {
     const raw = row.synced_block_hashes as { items?: StudyItem[] } | null;
     if (raw && !Array.isArray(raw) && Array.isArray(raw.items)) {
-      extraItems.push(...raw.items);
+      extraItems.push(...raw.items.filter((i) => !isGrammarPatternVocabCard(i)));
     }
     const syncedAt = row.last_synced_at as string | null;
     if (syncedAt && (!latestDocSyncIso || syncedAt > latestDocSyncIso)) {

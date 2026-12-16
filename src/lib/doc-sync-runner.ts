@@ -11,6 +11,7 @@ import {
 } from "@/lib/doc-sync";
 import { isEmailAdmin, isEmailAllowedForAi, parseAdminEmails } from "@/lib/supabase/ai-auth";
 import { mapDbUnitRow, mergeCatalogUnits, type DbCurriculumUnitRow } from "@/lib/supabase/sync";
+import { isGrammarPatternVocabCard } from "@/lib/vocab-filter";
 import type { KanjiPayload, Language, StudyItem, UnitStatus, VocabPayload } from "@/types/nook";
 
 export type DocKind = "fr_teacher" | "jp_teacher" | "jp_personal" | "fr_personal";
@@ -556,13 +557,17 @@ export async function runDocsSyncForUser(params: {
       }
     }
 
-    const dedupedFreshForDoc = deduplicateExtractedDocItems(freshForDoc, [
-      ...baselineExistingItems,
-      ...newlyExtractedItems,
-    ]);
+    const dedupedFreshForDoc = deduplicateExtractedDocItems(
+      freshForDoc.filter((i) => !isGrammarPatternVocabCard(i)),
+      [...baselineExistingItems, ...newlyExtractedItems]
+    );
 
     const mergedDocItems = Array.from(
-      new Map([...existingCursor.items, ...dedupedFreshForDoc].map((i) => [i.id, i])).values()
+      new Map(
+        [...existingCursor.items, ...dedupedFreshForDoc]
+          .filter((i) => !isGrammarPatternVocabCard(i))
+          .map((i) => [i.id, i])
+      ).values()
     );
 
     // Persist cursor hashes + extracted items privately under user's own row.
