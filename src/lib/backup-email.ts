@@ -3,6 +3,7 @@ import type { NookBackupFile } from "@/lib/backup";
 import { WATCH_COMPLETED_PREFIX } from "@/lib/custom-videos";
 import { NOOK_EMAIL_ICON_BASE64 } from "@/lib/email-icon-base64";
 import { getLocalDayOfWeek } from "@/lib/doc-sync-schedule";
+import { isCompletedChatEntry, isEssayEntry } from "@/lib/garden";
 import { NOOK_TIMEZONE } from "@/lib/fsrs";
 
 export const MAX_BACKUP_EMAIL_BYTES = 18 * 1024 * 1024; // 18 MB raw/gzip cap (~24 MB after base64, safely under Gmail's 25 MB limit)
@@ -138,22 +139,25 @@ export function computeBackupEmailSummary(
     (r) => (r.fsrsCard?.reps ?? 0) > 0 || r.sprintRightCount > 0 || r.lapseCount > 0
   ).length;
   const gardenBlooms = state.gardenBlooms.length;
-  const essays = state.compositions.filter((c) => !c.prompt.startsWith("[Chat] ")).length;
+  const essays = state.compositions.filter((c) => isEssayEntry(c)).length;
+  const completedChats = state.compositions.filter((c) => isCompletedChatEntry(c)).length;
 
-  let voiceChats = 0;
+  let voiceChatDays = 0;
   let readsFromCal = 0;
-  let watches = 0;
+  let watchesFromCal = 0;
   for (const day of Object.values(state.settings.studyCalendar ?? {})) {
-    if ((day.timeSeconds?.chat ?? 0) > 0) voiceChats += 1;
+    if ((day.timeSeconds?.chat ?? 0) > 0) voiceChatDays += 1;
     for (const act of day.activities ?? []) {
       if (act.kind === "read") readsFromCal += 1;
-      else if (act.kind === "watch") watches += 1;
+      else if (act.kind === "watch") watchesFromCal += 1;
     }
   }
-  const completedReads = (readingProgress?.completedIds ?? []).filter(
-    (id) => !id.startsWith(WATCH_COMPLETED_PREFIX)
-  ).length;
+  const completedIds = readingProgress?.completedIds ?? [];
+  const completedReads = completedIds.filter((id) => !id.startsWith(WATCH_COMPLETED_PREFIX)).length;
+  const completedWatches = completedIds.filter((id) => id.startsWith(WATCH_COMPLETED_PREFIX)).length;
+  const voiceChats = Math.max(voiceChatDays, completedChats);
   const reads = Math.max(readsFromCal, completedReads);
+  const watches = Math.max(watchesFromCal, completedWatches);
 
   return {
     studiedLessons,

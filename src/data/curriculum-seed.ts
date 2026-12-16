@@ -20,6 +20,7 @@ import { MNN_GRAMMAR_STUDY_ITEMS } from "./seed-mnn-grammar";
 import { parseRubySegments } from "./seed-helpers";
 import { attachExerciseVariants } from "@/lib/exercise-variants";
 import { ALL_EXERCISE_VARIANTS } from "./exercise-variants-catalog";
+import { VOCAB_CONTEXT_CUES } from "./vocab-context-cues";
 
 export { CURRICULUM_UNITS, INITIAL_UNIT_STATES };
 
@@ -376,14 +377,24 @@ function deduplicateSeedItems(raw: StudyItem[]): StudyItem[] {
 
   for (const item of raw) {
     if (seenIds.has(item.id)) continue;
+    let resolvedItem = item;
     if (item.exerciseType === "vocab" || item.exerciseType === "kanji_read") {
       const p = item.payload as VocabPayload;
       const vocabKey = `${item.unitId}::${p.word.trim()}::${p.reading.trim()}`;
       if (seenVocab.has(vocabKey)) continue;
       seenVocab.add(vocabKey);
+      if (!p.contextCue && Object.hasOwn(VOCAB_CONTEXT_CUES, item.id)) {
+        resolvedItem = {
+          ...item,
+          payload: {
+            ...p,
+            contextCue: VOCAB_CONTEXT_CUES[item.id],
+          },
+        };
+      }
     }
     seenIds.add(item.id);
-    result.push(item);
+    result.push(resolvedItem);
   }
   return result;
 }

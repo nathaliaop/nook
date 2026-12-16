@@ -308,8 +308,12 @@ function cleanJpReadingForSpeech(reading: string | undefined, keepSlashes: boole
     .replace(/\[[^\]]*\]/g, "")
     .replace(/[（(][^）)]*[）)]/g, "")
     .trim();
-  if (!keepSlashes && /[\/／]/.test(candidate)) {
-    candidate = candidate.split(/[\/／]/)[0]?.trim() ?? "";
+  if (/[\/／]/.test(candidate)) {
+    const parts = candidate
+      .split(/[\/／]/)
+      .map((part) => part.trim())
+      .filter(Boolean);
+    candidate = keepSlashes ? parts.join("、") : (parts[0] ?? "");
   }
   if (!candidate || !PURE_JP_KANA_RE.test(candidate)) return null;
   return candidate;

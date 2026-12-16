@@ -238,6 +238,14 @@ export async function GET(req: Request) {
 
     if (!outcome.ok) {
       results.push({ email: target.email, status: "error", error: outcome.error });
+    } else if (outcome.failedExtractions > 0) {
+      results.push({
+        email: target.email,
+        status: "error",
+        docsChecked: outcome.docsChecked,
+        newlyAddedCount: outcome.newlyAddedCount,
+        error: outcome.message,
+      });
     } else {
       results.push({
         email: target.email,
