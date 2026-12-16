@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import {
   isVoiceRecordingSupported,
+  localizeClientError,
   startVoiceRecording,
   type VoiceRecordingHandle,
 } from "@/lib/audio/recorder";
@@ -244,11 +245,10 @@ export function SpeakCard({
     } catch (err) {
       if (controller.signal.aborted || !mountedRef.current) return;
       setErrorMsg(
-        err instanceof Error
-          ? err.message
-          : locale === "pt"
-            ? "Não foi possível verificar sua gravação agora. Tente novamente."
-            : "Could not check your recording right now. Please try again."
+        localizeClientError(err, locale, {
+          en: "Could not check your recording right now. Please try again.",
+          pt: "Não foi possível verificar sua gravação agora. Tente novamente.",
+        })
       );
     } finally {
       if (evalAbortRef.current === controller) {
@@ -292,11 +292,15 @@ export function SpeakCard({
       stoppingRef.current = false;
       if (!mountedRef.current || browserRecGenRef.current !== gen) return;
       setErrorMsg(
-        err instanceof Error
-          ? err.message
-          : locale === "pt"
-            ? "Não foi possível processar sua gravação. Tente gravar novamente."
-            : "Could not read your recording. Please try recording again."
+        localizeClientError(
+          err,
+          locale,
+          {
+            en: "Could not read your recording. Please try recording again.",
+            pt: "Não foi possível processar sua gravação. Tente gravar novamente.",
+          },
+          { isRecorder: true }
+        )
       );
       setChecking(false);
       setRecordSeconds(0);
@@ -347,11 +351,15 @@ export function SpeakCard({
     } catch (err) {
       if (!mountedRef.current || browserRecGenRef.current !== gen) return;
       setErrorMsg(
-        err instanceof Error
-          ? err.message
-          : locale === "pt"
-            ? "O acesso ao microfone foi bloqueado. Você pode pular este cartão no menu acima."
-            : "Microphone access was blocked. You can skip this card from the menu above."
+        localizeClientError(
+          err,
+          locale,
+          {
+            en: "Microphone access was blocked. You can skip this card from the menu above.",
+            pt: "O acesso ao microfone foi bloqueado. Você pode pular este cartão no menu acima.",
+          },
+          { isRecorder: true }
+        )
       );
     } finally {
       startingMicRef.current = false;

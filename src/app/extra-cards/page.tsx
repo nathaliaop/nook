@@ -161,18 +161,18 @@ export default function ExtraCardsPage() {
 
   const subtitleText = isAdmin
     ? isPt
-      ? "Cartões salvos de leituras no Desk, KOReader e notas de aula."
+      ? "Cartões salvos de leituras na Mesa, KOReader e notas de aula."
       : "Cards saved from Desk reading, KOReader, and class notes."
     : isPt
-      ? "Cartões salvos das suas leituras no Desk."
+      ? "Cartões salvos das suas leituras na Mesa."
       : "Cards saved from your Desk reading.";
 
   const emptyText = isAdmin
     ? isPt
-      ? "Nenhum cartão extra ainda. Cartões salvos de leituras no Desk, KOReader ou notas de aula aparecerão aqui."
+      ? "Nenhum cartão extra ainda. Cartões salvos de leituras na Mesa, KOReader ou notas de aula aparecerão aqui."
       : "No extra cards yet. Cards saved from Desk reading, KOReader, or class notes will appear here."
     : isPt
-      ? "Nenhum cartão extra ainda. Cartões salvos das suas leituras no Desk aparecerão aqui."
+      ? "Nenhum cartão extra ainda. Cartões salvos das suas leituras na Mesa aparecerão aqui."
       : "No extra cards yet. Cards saved from your Desk reading will appear here.";
 
   return (

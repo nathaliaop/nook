@@ -236,11 +236,28 @@ export function buildUnifiedSavedWords(params: {
       meaning: overrides?.meaning?.trim() || extracted.meaning,
       baseFront: extracted.front,
       baseMeaning: extracted.meaning,
-      subtitle: item.sourceRef?.trim() || (isPt ? "Notas" : "Class notes"),
+      subtitle: localizeClassNotesSourceRef(item.sourceRef, isPt),
       status: resolveStatus(rev),
       canEdit: extracted.canEdit,
     });
   }
 
   return rows;
+}
+
+export function localizeClassNotesSourceRef(
+  rawRef: string | undefined,
+  isPt: boolean
+): string {
+  const trimmed = rawRef?.trim() ?? "";
+  if (!trimmed) return isPt ? "Notas" : "Class notes";
+  if (!isPt) return trimmed;
+  if (trimmed === "Personal JP Notes") return "Notas pessoais de JP";
+  if (trimmed === "Google Docs (jp)") return "Google Docs (JP)";
+  if (trimmed === "Google Docs (fr)") return "Google Docs (FR)";
+  return trimmed
+    .replace(/^JP Class Notes\b/, "Notas de aula de JP")
+    .replace(/^FR Class Notes\b/, "Notas de aula de FR")
+    .replace(/\/\s*Class notes$/i, "/ Notas de aula")
+    .replace(/\bAppearance vs Hearsay\b/i, "Aparência vs. ouvir dizer");
 }

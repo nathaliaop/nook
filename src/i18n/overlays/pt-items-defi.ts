@@ -415,6 +415,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
   },
   "defi39-transform-hypothese-passe": {
     cue: "Transforme esses fatos passados em uma hipótese irreal no passado.",
+    placeholder: "Digite a frase reescrita em francês...",
     explanation:
       "Hipóteses não realizadas no passado sempre combinam si + plus-que-parfait com conditionnel passé (em português: “Se ela tivesse obtido..., a empresa a teria contratado”). Nunca use conditionnel logo após si!",
     askHint:
@@ -470,6 +471,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
   },
   "defi38-transform-participe-compose": {
     cue: "Reescreva em registro formal usando o participe présent composé para indicar causa anterior.",
+    placeholder: "Digite a frase reescrita em francês...",
     explanation:
       "O participe présent composé (ayant/étant + particípio passado) expressa formalmente uma causa anterior à ação principal quando as duas orações têm o mesmo sujeito (“Não tendo constatado...”).",
     askHint:
@@ -1503,6 +1505,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
   },
   "notes-fr-transform-si-passe": {
     cue: "Reescreva como hipótese irreal no passado (si + plus-que-parfait → conditionnel passé)",
+    placeholder: "Digite a frase reescrita em francês...",
     explanation:
       "Condições irreais no passado seguem sempre: Si + plus-que-parfait, conditionnel passé (“Se eu tivesse conhecido..., teria participado”).",
     askHint:

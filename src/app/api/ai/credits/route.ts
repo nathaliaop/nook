@@ -26,7 +26,7 @@ export async function GET(req?: Request) {
   }
 
   try {
-    const snapshot = await loadAdminAiCreditsSnapshot();
+    const snapshot = await loadAdminAiCreditsSnapshot(uiLocale);
     return NextResponse.json(snapshot, {
       status: 200,
       headers: {
@@ -34,14 +34,20 @@ export async function GET(req?: Request) {
       },
     });
   } catch (err) {
+    const localizedFallback = isPt
+      ? "Não foi possível carregar os créditos do OpenRouter agora."
+      : "Could not load OpenRouter credits right now.";
+    const safeErrorMessage =
+      err instanceof Error && err.message.trim()
+        ? isPt && !/OpenRouter|JSON/i.test(err.message)
+          ? localizedFallback
+          : isPt && err.message.startsWith("OpenRouter key lookup")
+            ? localizedFallback
+            : err.message
+        : localizedFallback;
     return NextResponse.json(
       {
-        error:
-          err instanceof Error
-            ? err.message
-            : isPt
-              ? "Não foi possível carregar os créditos do OpenRouter agora."
-              : "Could not load OpenRouter credits right now.",
+        error: safeErrorMessage,
       },
       { status: 502 }
     );

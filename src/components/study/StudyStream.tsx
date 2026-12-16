@@ -2926,7 +2926,7 @@ export function StudyStream() {
                 <span className="truncate rounded-md px-1.5 py-0.5 text-xs text-[var(--nook-ink-muted)]">
                   {currentItem.language} / {locale === "pt" ? "Leitura" : "Reader"}
                   {currentItem.sourceRef && currentItem.sourceRef !== "Reader"
-                    ? ` / ${currentItem.sourceRef}`
+                    ? ` / ${currentItem.sourceRef === "Stories" && locale === "pt" ? "Histórias" : currentItem.sourceRef}`
                     : ""}
                 </span>
               ) : (

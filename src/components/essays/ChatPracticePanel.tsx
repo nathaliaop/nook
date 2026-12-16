@@ -24,6 +24,7 @@ import {
 } from "@/lib/curriculum-context";
 import {
   isVoiceRecordingSupported,
+  localizeClientError,
   startVoiceRecording,
   type VoiceRecordingHandle,
 } from "@/lib/audio/recorder";
@@ -1247,11 +1248,10 @@ export function ChatPracticePanel({
     } catch (err) {
       if (!mountedRef.current || sessionGenRef.current !== gen) return false;
       setError(
-        err instanceof Error
-          ? err.message
-          : isPt
-            ? "Não foi possível iniciar a conversa."
-            : "Unable to start conversation."
+        localizeClientError(err, isPt ? "pt" : "en", {
+          en: "Unable to start conversation.",
+          pt: "Não foi possível iniciar a conversa.",
+        })
       );
       setActiveTopic(null);
       setActiveGrammar(undefined);
@@ -1375,11 +1375,10 @@ export function ChatPracticePanel({
       }
       setLastFailedTurn(opts);
       setError(
-        err instanceof Error
-          ? err.message
-          : isPt
-            ? "Não foi possível processar sua resposta."
-            : "Could not process your reply."
+        localizeClientError(err, isPt ? "pt" : "en", {
+          en: "Could not process your reply.",
+          pt: "Não foi possível processar sua resposta.",
+        })
       );
     } finally {
       if (sessionGenRef.current === gen) {
@@ -1425,11 +1424,15 @@ export function ChatPracticePanel({
         return;
       }
       setError(
-        err instanceof Error
-          ? err.message
-          : isPt
-            ? "Não foi possível processar sua gravação."
-            : "Could not read your recording."
+        localizeClientError(
+          err,
+          isPt ? "pt" : "en",
+          {
+            en: "Could not read your recording.",
+            pt: "Não foi possível processar sua gravação.",
+          },
+          { isRecorder: true }
+        )
       );
     } finally {
       if (recorderRef.current === handle) {
@@ -1498,10 +1501,15 @@ export function ChatPracticePanel({
           setRecordSeconds(0);
           setShowTypeFallback(true);
           setError(
-            err.message ||
-              (isPt
-                ? "Ocorreu um erro na gravação. Você pode digitar sua resposta abaixo."
-                : "Recording stopped unexpectedly. You can type your reply below.")
+            localizeClientError(
+              err,
+              isPt ? "pt" : "en",
+              {
+                en: "Recording stopped unexpectedly. You can type your reply below.",
+                pt: "Ocorreu um erro na gravação. Você pode digitar sua resposta abaixo.",
+              },
+              { isRecorder: true }
+            )
           );
         },
       });
@@ -1526,11 +1534,15 @@ export function ChatPracticePanel({
       if (!mountedRef.current || sessionGenRef.current !== gen) return;
       setShowTypeFallback(true);
       setError(
-        err instanceof Error
-          ? err.message
-          : isPt
-            ? "O acesso ao microfone foi bloqueado. Você pode digitar sua resposta abaixo."
-            : "Microphone access was blocked. You can type your reply below."
+        localizeClientError(
+          err,
+          isPt ? "pt" : "en",
+          {
+            en: "Microphone access was blocked. You can type your reply below.",
+            pt: "O acesso ao microfone foi bloqueado. Você pode digitar sua resposta abaixo.",
+          },
+          { isRecorder: true }
+        )
       );
     } finally {
       startingMicRef.current = false;
@@ -1684,11 +1696,10 @@ export function ChatPracticePanel({
         return;
       }
       setError(
-        err instanceof Error
-          ? err.message
-          : isPt
-            ? "Não foi possível finalizar a conversa."
-            : "Unable to finish conversation."
+        localizeClientError(err, isPt ? "pt" : "en", {
+          en: "Unable to finish conversation.",
+          pt: "Não foi possível finalizar a conversa.",
+        })
       );
     } finally {
       if (sessionGenRef.current === gen) {

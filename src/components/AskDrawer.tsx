@@ -17,6 +17,7 @@ import { AI_INPUT_LIMITS } from "@/lib/ai/input-limits";
 import { extractAskLessonPills } from "@/lib/ask-lesson-links";
 import {
   isVoiceRecordingSupported,
+  localizeClientError,
   startVoiceRecording,
   type VoiceRecordingHandle,
 } from "@/lib/audio/recorder";
@@ -237,7 +238,9 @@ function resolveHistoryOriginContext(params: {
           ? "Vídeo"
           : "Watch"
         : lowerKey.includes("chat")
-          ? "Chat"
+          ? isPt
+            ? "Conversa"
+            : "Chat"
           : lowerKey.includes("lesson")
             ? isPt
               ? "Lição"
@@ -579,11 +582,15 @@ export function AskDrawer() {
       if (!mountedRef.current || !askOpenRef.current || recordingGenRef.current !== gen) return;
       setEncodingAudio(false);
       setMicError(
-        err instanceof Error
-          ? err.message
-          : isPt
-            ? "Não foi possível gravar o áudio. Tente novamente."
-            : "Could not capture audio. Please try again."
+        localizeClientError(
+          err,
+          isPt ? "pt" : "en",
+          {
+            en: "Could not capture audio. Please try again.",
+            pt: "Não foi possível gravar o áudio. Tente novamente.",
+          },
+          { isRecorder: true }
+        )
       );
       return;
     } finally {
@@ -626,7 +633,17 @@ export function AskDrawer() {
           if (!mountedRef.current || !askOpenRef.current) return;
           setRecording(false);
           setRecordingSec(0);
-          setMicError(err.message);
+          setMicError(
+            localizeClientError(
+              err,
+              isPt ? "pt" : "en",
+              {
+                en: "Recording failed. Please check microphone permissions.",
+                pt: "Falha na gravação. Verifique as permissões do microfone.",
+              },
+              { isRecorder: true }
+            )
+          );
         },
       });
       if (!mountedRef.current || !askOpenRef.current || recordingGenRef.current !== gen) {
@@ -643,11 +660,15 @@ export function AskDrawer() {
     } catch (err) {
       if (!mountedRef.current || !askOpenRef.current || recordingGenRef.current !== gen) return;
       setMicError(
-        err instanceof Error
-          ? err.message
-          : isPt
-            ? "Não foi possível acessar o microfone. Verifique a permissão do navegador."
-            : "Could not access microphone. Please check browser permissions."
+        localizeClientError(
+          err,
+          isPt ? "pt" : "en",
+          {
+            en: "Could not access microphone. Please check browser permissions.",
+            pt: "Não foi possível acessar o microfone. Verifique a permissão do navegador.",
+          },
+          { isRecorder: true }
+        )
       );
     } finally {
       startingMicRef.current = false;

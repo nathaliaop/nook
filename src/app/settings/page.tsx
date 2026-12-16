@@ -38,14 +38,27 @@ import type { NookStoreState, StudyItem, StudyLanguageMode, UiLocale } from "@/t
 
 function localizeSyncError(message: string | null, isPt: boolean): string | null {
   if (!message || !isPt) return message;
-  switch (message) {
+  const trimmed = message.trim();
+  switch (trimmed) {
     case "Queued offline for retry":
       return "Salvo na fila offline para tentar novamente";
+    case "Unable to queue change for cloud sync":
+      return "Não foi possível colocar a alteração na fila de sincronização";
+    case "Some changes remain queued offline for retry":
+      return "Algumas alterações continuam na fila offline para nova tentativa";
     case "Unable to sync with cloud":
       return "Não foi possível sincronizar com a nuvem";
     case "Unable to sync restored backup":
       return "Não foi possível sincronizar o backup restaurado";
     default:
+      if (
+        /^(?:failed to fetch|load failed|networkerror|network request failed|the internet connection appears to be offline|fetch failed|offline)$/i.test(
+          trimmed
+        ) ||
+        /networkerror when attempting to fetch/i.test(trimmed)
+      ) {
+        return "Erro de conexão. Verifique sua internet e tente novamente.";
+      }
       return message;
   }
 }
@@ -672,7 +685,7 @@ export default function SettingsPage() {
       const res = await fetch("/api/sync/docs", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ activeUnitIds }),
+        body: JSON.stringify({ activeUnitIds, uiLocale }),
       });
       const data = (await res.json().catch(() => ({}))) as {
         syncedAt?: string;

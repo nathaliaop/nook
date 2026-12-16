@@ -27,7 +27,8 @@ import { AI_INPUT_LIMITS } from "@/lib/ai/input-limits";
 import { getDeskStoryThreadKey, getDeskTabThreadKey } from "@/lib/ask-threads";
 import { RubyText } from "@/components/study/RubyText";
 import type { ExtractedArticleLanguage } from "@/lib/article-extract";
-import { buildPastedReadingItem } from "@/lib/custom-readings";
+import { localizeClientError } from "@/lib/audio/recorder";
+import { buildPastedReadingItem, localizeReadingSubtitle } from "@/lib/custom-readings";
 import { inferWatchVideoLanguage } from "@/lib/custom-videos";
 import { summarizeUnlockedCurriculum } from "@/lib/furigana";
 import {
@@ -464,11 +465,10 @@ export function ReadShelfPanel() {
     } catch (err) {
       if (controller.signal.aborted || !mountedRef.current) return;
       setComposerError(
-        err instanceof Error
-          ? err.message
-          : isPt
-            ? "Não foi possível buscar esse link agora."
-            : "Could not fetch that link right now."
+        localizeClientError(err, isPt ? "pt" : "en", {
+          en: "Could not fetch that link right now.",
+          pt: "Não foi possível buscar esse link agora.",
+        })
       );
     } finally {
       if (composerAbortRef.current === controller) {
@@ -554,11 +554,10 @@ export function ReadShelfPanel() {
     } catch (err) {
       if (controller.signal.aborted || !mountedRef.current) return;
       setComposerError(
-        err instanceof Error
-          ? err.message
-          : isPt
-            ? "Não foi possível traduzir o artigo agora."
-            : "Could not translate that article right now."
+        localizeClientError(err, isPt ? "pt" : "en", {
+          en: "Could not translate that article right now.",
+          pt: "Não foi possível traduzir o artigo agora.",
+        })
       );
     } finally {
       if (composerAbortRef.current === controller) {
@@ -757,11 +756,10 @@ export function ReadShelfPanel() {
         return;
       }
       setComposerError(
-        err instanceof Error
-          ? err.message
-          : isPt
-            ? "Erro ao gerar história."
-            : "Failed to generate story."
+        localizeClientError(err, isPt ? "pt" : "en", {
+          en: "Failed to generate story.",
+          pt: "Erro ao gerar história.",
+        })
       );
     } finally {
       if (generateAbortRef.current === controller) {
@@ -1514,7 +1512,7 @@ export function ReadShelfPanel() {
                       </div>
                       <div className="flex items-baseline justify-between gap-2 text-xs">
                         <div className="min-w-0 truncate text-[var(--nook-ink-muted)]">
-                          {ptOverlay?.portugueseTitle ?? item.englishTitle}
+                          {ptOverlay?.portugueseTitle ?? localizeReadingSubtitle(item.englishTitle, locale)}
                           {item.author ? (
                             <span className="text-[var(--nook-ink-subtle)]"> ({item.author})</span>
                           ) : null}
@@ -1590,7 +1588,7 @@ export function ReadShelfPanel() {
                       </div>
                       <div className="flex items-baseline justify-between gap-2 text-xs">
                         <div className="min-w-0 truncate text-[var(--nook-ink-muted)]">
-                          {ptOverlay?.portugueseTitle ?? item.englishTitle}
+                          {ptOverlay?.portugueseTitle ?? localizeReadingSubtitle(item.englishTitle, locale)}
                           {item.author ? (
                             <span className="text-[var(--nook-ink-subtle)]"> ({item.author})</span>
                           ) : null}

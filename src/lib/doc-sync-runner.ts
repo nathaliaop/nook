@@ -340,8 +340,10 @@ export async function runDocsSyncForUser(params: {
   accessToken: string;
   docIds: ConfiguredDocIds;
   requestedUnits?: Partial<Record<Language, string>>;
+  uiLocale?: "en" | "pt";
 }): Promise<DocSyncRunOutcome> {
-  const { supabase, userId, accessToken, docIds, requestedUnits = {} } = params;
+  const { supabase, userId, accessToken, docIds, requestedUnits = {}, uiLocale } = params;
+  const isPt = uiLocale === "pt";
 
   const [
     { data: cursorRows, error: cursorReadError },
@@ -363,7 +365,9 @@ export async function runDocsSyncForUser(params: {
     return {
       ok: false,
       status: 503,
-      error: "Unable to read Google Docs sync history right now. Please try again.",
+      error: isPt
+        ? "Não foi possível ler o histórico de sincronização do Google Docs agora. Tente novamente."
+        : "Unable to read Google Docs sync history right now. Please try again.",
     };
   }
 
@@ -407,7 +411,7 @@ export async function runDocsSyncForUser(params: {
   const allSavedDocItems: StudyItem[] = [];
   let docsChecked = 0;
   let failedExtractions = 0;
-  const remainingUnprocessedBlocks = 0;
+  const remainingUnprocessedBlocks: number = 0;
   const nowIso = new Date().toISOString();
 
   for (const doc of docs) {
@@ -432,8 +436,9 @@ export async function runDocsSyncForUser(params: {
         ok: false,
         status: 401,
         needsReconnect: true,
-        error:
-          "Google Docs permission expired or missing. Click “Reconnect Google” below and check the Docs read-only box.",
+        error: isPt
+          ? "A permissão do Google Docs expirou ou está ausente. Clique em “Reconectar com Google” abaixo e marque a permissão de leitura do Docs."
+          : "Google Docs permission expired or missing. Click “Reconnect Google” below and check the Docs read-only box.",
       };
     }
     if (!res.ok) {
@@ -583,7 +588,9 @@ export async function runDocsSyncForUser(params: {
           return {
             ok: false,
             status: 503,
-            error: "Unable to save Google Docs sync progress right now. Please try again.",
+            error: isPt
+              ? "Não foi possível salvar o progresso da sincronização do Google Docs agora. Tente novamente."
+              : "Unable to save Google Docs sync progress right now. Please try again.",
           };
         }
       } else {
@@ -601,10 +608,18 @@ export async function runDocsSyncForUser(params: {
 
   const suffixParts: string[] = [];
   if (remainingUnprocessedBlocks > 0) {
-    suffixParts.push(`${remainingUnprocessedBlocks} older block(s) left for next sync`);
+    suffixParts.push(
+      isPt
+        ? `${remainingUnprocessedBlocks} ${remainingUnprocessedBlocks === 1 ? "bloco mais antigo restante" : "blocos mais antigos restantes"} para a próxima sincronização`
+        : `${remainingUnprocessedBlocks} older block(s) left for next sync`
+    );
   }
   if (failedExtractions > 0) {
-    suffixParts.push(`${failedExtractions} doc(s) will retry on next sync`);
+    suffixParts.push(
+      isPt
+        ? `${failedExtractions} ${failedExtractions === 1 ? "documento tentará" : "documentos tentarão"} novamente na próxima sincronização`
+        : `${failedExtractions} doc(s) will retry on next sync`
+    );
   }
   const suffix = suffixParts.length > 0 ? ` (${suffixParts.join(", ")}).` : ".";
 
@@ -616,8 +631,11 @@ export async function runDocsSyncForUser(params: {
     newlyAddedCount: newlyExtractedItems.length,
     remainingUnprocessedBlocks,
     failedExtractions,
-    message:
-      newlyExtractedItems.length > 0
+    message: isPt
+      ? newlyExtractedItems.length > 0
+        ? `Sincronizou ${docsChecked} Google Docs: adicionou ${newlyExtractedItems.length} ${newlyExtractedItems.length === 1 ? "novo item" : "novos itens"} ao Sprint${suffix}`
+        : `Verificou ${docsChecked} Google Docs: tudo já está atualizado${suffix}`
+      : newlyExtractedItems.length > 0
         ? `Synced ${docsChecked} Google Docs: added ${newlyExtractedItems.length} new ${newlyExtractedItems.length === 1 ? "item" : "items"} into Sprint${suffix}`
         : `Checked ${docsChecked} Google Docs: everything is already up to date${suffix}`,
   };

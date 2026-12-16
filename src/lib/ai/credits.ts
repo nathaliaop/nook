@@ -1,5 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { fetchAllPagedRows } from "@/lib/supabase/sync";
+import type { UiLocale } from "@/types/nook";
 
 const LEGACY_ELEVENLABS_TTS_SURFACE = "elevenlabs_tts";
 
@@ -251,7 +252,8 @@ async function fetchOpenRouterPrepaidCredits(
 export async function fetchOpenRouterKeyStatus(
   apiKey: string | undefined = process.env.OPENROUTER_API_KEY,
   fetchImpl: typeof fetch = fetch,
-  managementKey: string | undefined = process.env.OPENROUTER_MANAGEMENT_KEY
+  managementKey: string | undefined = process.env.OPENROUTER_MANAGEMENT_KEY,
+  uiLocale?: UiLocale
 ): Promise<OpenRouterKeyStatus> {
   const trimmedKey = apiKey?.trim();
   const trimmedMgmtKey = managementKey?.trim();
@@ -287,7 +289,11 @@ export async function fetchOpenRouterKeyStatus(
   ]);
 
   if (!keyRes.ok) {
-    throw new Error(`OpenRouter key lookup failed (${keyRes.status}).`);
+    throw new Error(
+      uiLocale === "pt"
+        ? `Falha ao consultar a chave do OpenRouter (${keyRes.status}).`
+        : `OpenRouter key lookup failed (${keyRes.status}).`
+    );
   }
 
   let json: {
@@ -301,7 +307,11 @@ export async function fetchOpenRouterKeyStatus(
   try {
     json = (await keyRes.json()) as typeof json;
   } catch {
-    throw new Error("OpenRouter key lookup returned invalid JSON.");
+    throw new Error(
+      uiLocale === "pt"
+        ? "A consulta da chave do OpenRouter retornou JSON inválido."
+        : "OpenRouter key lookup returned invalid JSON."
+    );
   }
 
   const d = json.data ?? {};
@@ -466,8 +476,15 @@ export function aggregateAiUsageByPeriod(
   };
 }
 
-export async function loadAdminAiCreditsSnapshot(): Promise<AiCreditsSnapshot> {
-  const keyStatus = await fetchOpenRouterKeyStatus();
+export async function loadAdminAiCreditsSnapshot(
+  uiLocale?: UiLocale
+): Promise<AiCreditsSnapshot> {
+  const keyStatus = await fetchOpenRouterKeyStatus(
+    process.env.OPENROUTER_API_KEY,
+    fetch,
+    process.env.OPENROUTER_MANAGEMENT_KEY,
+    uiLocale
+  );
   let events: AiUsageEventRecord[] = [...memoryEvents];
   let trackingActive = memoryEvents.length > 0;
 

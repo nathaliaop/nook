@@ -204,32 +204,12 @@ async function readBoundedNodeText(
 }
 
 export async function POST(req: Request) {
-  const supabase = await createSupabaseServerClient();
-  let userId: string | null = null;
-  if (supabase) {
-    const { data, error } = await supabase.auth.getUser();
-    if (error || !data.user) {
-      return NextResponse.json({ error: "Sign in required." }, { status: 401 });
-    }
-    userId = data.user.id;
-  }
-
-  const forwarded = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
-  if (!checkExtractRateLimit(userId ? `u:${userId}` : `ip:${forwarded}`)) {
-    return NextResponse.json(
-      { error: "Too many article requests. Please try again in a minute." },
-      { status: 429 }
-    );
-  }
-
   let rawBody: unknown;
+  let invalidJson = false;
   try {
     rawBody = await req.json();
   } catch {
-    return NextResponse.json(
-      { error: "Invalid request body." },
-      { status: 400 }
-    );
+    invalidJson = true;
   }
 
   const rawIsPt =
@@ -237,6 +217,39 @@ export async function POST(req: Request) {
     rawBody !== null &&
     "uiLocale" in rawBody &&
     (rawBody as { uiLocale?: unknown }).uiLocale === "pt";
+
+  const supabase = await createSupabaseServerClient();
+  let userId: string | null = null;
+  if (supabase) {
+    const { data, error } = await supabase.auth.getUser();
+    if (error || !data.user) {
+      return NextResponse.json(
+        { error: rawIsPt ? "É necessário entrar na sua conta." : "Sign in required." },
+        { status: 401 }
+      );
+    }
+    userId = data.user.id;
+  }
+
+  const forwarded = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
+  if (!checkExtractRateLimit(userId ? `u:${userId}` : `ip:${forwarded}`)) {
+    return NextResponse.json(
+      {
+        error: rawIsPt
+          ? "Muitas solicitações de artigos. Tente novamente em um minuto."
+          : "Too many article requests. Please try again in a minute.",
+      },
+      { status: 429 }
+    );
+  }
+
+  if (invalidJson) {
+    return NextResponse.json(
+      { error: "Invalid request body." },
+      { status: 400 }
+    );
+  }
+
   const parsed = schema.safeParse(rawBody);
   if (!parsed.success) {
     return NextResponse.json(
