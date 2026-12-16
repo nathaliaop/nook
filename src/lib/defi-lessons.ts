@@ -838,13 +838,12 @@ export function formatDefiLessonTitle(
   sub: DefiSubLesson,
   locale: UiLocale
 ): string {
+  const topic = sub.topic?.trim();
+  if (topic) return topic;
   const unitTheme = stripTrailingParen(unitTitle);
-  const detailLabel = sub.topic
-    ? sub.topic.trim()
-    : locale === "pt"
-      ? sub.dossierLabelPt
-      : sub.dossierLabelEn;
-  return `${unitTheme}: ${detailLabel}`;
+  const fallbackLabel =
+    locale === "pt" ? sub.dossierLabelPt : sub.dossierLabelEn;
+  return unitTheme ? `${unitTheme}: ${fallbackLabel}` : fallbackLabel;
 }
 
 /**

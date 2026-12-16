@@ -36,7 +36,7 @@ export const PT_DEFI_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
       },
       {
         summary:
-          "Retome o passé composé para narrar ações concluídas e invenções. Com être, o particípio concorda com o sujeito. Com avoir, concorda apenas com um COD que venha antes do verbo.",
+          "Retome o passé composé para narrar ações e acontecimentos concluídos. Com être, o particípio concorda com o sujeito. Com avoir, concorda apenas com um COD que venha antes do verbo.",
         formation:
           "Verifique primeiro o auxiliar (être ou avoir) e acrescente -e (fem.) e/ou -s (pl.) quando houver concordância obrigatória.",
         exampleTranslations: [
@@ -54,7 +54,7 @@ export const PT_DEFI_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
     grammarPoints: [
       {
         summary:
-          "Expresse o grau máximo ou mínimo dentro de um grupo ao comparar hábitos de saúde, remédios ou ideias do dia a dia.",
+          "Expresse o grau máximo ou mínimo dentro de um grupo (le/la/les plus... de, le/la/les moins... de).",
         exampleTranslations: [
           "O sono é o melhor remédio contra o cansaço.",
           "É a doença mais frequente no inverno.",
@@ -95,7 +95,7 @@ export const PT_DEFI_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
     grammarPoints: [
       {
         summary:
-          "Use en para substituir de + substantivo ou quantidades, e de plus en plus / de moins en moins para descrever tendências culinárias em evolução.",
+          "Use en para substituir de + substantivo ou quantidades, e de plus en plus / de moins en moins para expressar aumentos ou diminuições graduais.",
         exampleTranslations: [
           "Pratos caseiros? Eu os preparo cada vez com mais frequência.",
         ],
@@ -103,7 +103,7 @@ export const PT_DEFI_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
       },
       {
         summary:
-          "Pergunte “qual / quais?” concordando em gênero e número com o prato, ingrediente ou receita já citado.",
+          "Pergunte “qual / quais?” concordando em gênero e número com o substantivo já citado.",
         exampleTranslations: [
           "Entre essas duas receitas camaronesas, qual você prefere?",
         ],
@@ -121,7 +121,7 @@ export const PT_DEFI_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
       },
       {
         summary:
-          "Avalie sabores, texturas e hábitos à mesa usando je trouve que / je pense que + indicativo e advérbios de intensidade (un peu, assez, très, vraiment, trop).",
+          "Compartilhe e nuance opiniões usando je trouve que / je pense que + indicativo e advérbios de intensidade (un peu, assez, très, vraiment, trop).",
         exampleTranslations: [
           "Acho este molho bem apimentado, mas realmente delicioso.",
         ],
@@ -136,7 +136,7 @@ export const PT_DEFI_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
     grammarPoints: [
       {
         summary:
-          "Fale de metas esportivas, eventos futuros e previsões usando o futur simple.",
+          "Fale de planos, eventos futuros e previsões usando o futur simple.",
         formation:
           "Use o infinitivo inteiro como radical (tirando o -e final nos verbos em -re) + terminações -ai, -as, -a, -ons, -ez, -ont. Principais radicais irregulares: ser-, aur-, ir-, fer-, pourr-, voudr-, viendr-, verr-.",
         exampleTranslations: [
@@ -146,7 +146,7 @@ export const PT_DEFI_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
       },
       {
         summary:
-          "Recomende atividades (je te conseille de, je te suggère de) e contraste hábitos com ne... plus (não mais) e ne... jamais (nunca).",
+          "Dê conselhos ou sugestões (je te conseille de, je te suggère de) e negue hábitos ou estados com ne... plus (não mais) e ne... jamais (nunca).",
         exampleTranslations: [
           "Não pego mais o elevador. Eu te aconselho a caminhar vinte minutos por dia.",
         ],
@@ -154,7 +154,7 @@ export const PT_DEFI_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
       },
       {
         summary:
-          "Dê conselhos gentis (tu devrais, il faudrait), faça sugestões educadas (on pourrait) ou imagine ideais no esporte.",
+          "Dê conselhos gentis (tu devrais, il faudrait), faça pedidos ou sugestões educadas (je voudrais, on pourrait) ou expresse situações hipotéticas e ideais.",
         formation:
           "Use exatamente o mesmo radical do futur simple + as terminações do imparfait (-ais, -ais, -ait, -ions, -iez, -aient).",
         exampleTranslations: [
@@ -179,7 +179,7 @@ export const PT_DEFI_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
     grammarPoints: [
       {
         summary:
-          "Expresse objetivos acadêmicos com j’aimerais / je voudrais / j’espère + infinitivo e use futur simple após quand (diferente do português “quando eu terminar”).",
+          "Expresse desejos e objetivos com j’aimerais / je voudrais / j’espère + infinitivo e use futur simple após quand para eventos futuros (diferente do português “quando eu terminar”).",
         exampleTranslations: [
           "Espero concluir meu mestrado. Quando eu terminar meus estudos, trabalharei no exterior.",
         ],
@@ -187,7 +187,7 @@ export const PT_DEFI_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
       },
       {
         summary:
-          "Expresse condições realistas sobre estudos ou carreira: use o presente logo após si (nunca futur simple após si!), combinado com futur simple, presente ou imperativo.",
+          "Expresse condições realistas e consequências: use o presente logo após si (nunca futur simple após si!), combinado com futur simple, presente ou imperativo.",
         exampleTranslations: [
           "Se você fizer um MOOC neste verão, vai melhorar rapidamente seu currículo.",
         ],
@@ -218,7 +218,7 @@ export const PT_DEFI_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
     grammarPoints: [
       {
         summary:
-          "Compartilhe sentimentos no trabalho usando être ravi(e)/stressé(e)/inquiet(ète) de, se sentir épanoui(e) e avoir envie/peur de.",
+          "Expresse emoções, reações e bem-estar usando être ravi(e)/stressé(e)/inquiet(ète) de, se sentir + adjetivo e avoir envie/peur de.",
         exampleTranslations: [
           "Sinto-me muito mais tranquila desde que trabalho remotamente.",
         ],
@@ -226,7 +226,7 @@ export const PT_DEFI_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
       },
       {
         summary:
-          "Explique regras profissionais com precisão: il faut / devoir / être obligé de (obrigação), il est interdit de / ne pas devoir (proibição), pouvoir / avoir le droit de (permissão).",
+          "Expresse obrigação (il faut / devoir / être obligé de), proibição (il est interdit de / ne pas devoir) e permissão (pouvoir / avoir le droit de).",
         exampleTranslations: [
           "Aqui temos o direito de escolher nossos horários, mas é proibido enviar e-mails no domingo.",
         ],
@@ -234,7 +234,7 @@ export const PT_DEFI_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
       },
       {
         summary:
-          "Relate falas de colegas ou recrutadores usando um verbo introdutor + que (ou de + infinitivo para conselhos/ordens), ajustando os pronomes.",
+          "Relate falas de outras pessoas usando um verbo introdutor + que (ou de + infinitivo para conselhos/ordens), ajustando os pronomes.",
         exampleTranslations: [
           "A recrutadora explica que a vaga começa em setembro e me aconselha a enviar meu portfólio.",
         ],
@@ -257,7 +257,7 @@ export const PT_DEFI_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
     grammarPoints: [
       {
         summary:
-          "Pinte cenários, prédios antigos, sensações e hábitos repetidos no passado (“costumava fazer / fazia”).",
+          "Descreva cenários de fundo, estados contínuos, sensações e hábitos repetidos no passado (“costumava fazer / fazia”).",
         formation:
           "Pegue a forma de nous no presente, retire -ons para achar o radical e adicione -ais, -ais, -ait, -ions, -iez, -aient. Único radical irregular em todo o francês: être → ét-.",
         exampleTranslations: [
@@ -267,7 +267,7 @@ export const PT_DEFI_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
       },
       {
         summary:
-          "Descreva arquitetura, museus e livros situando elementos com clareza (au centre, au premier plan, au fond, à gauche de, en face de).",
+          "Descreva lugares e cenas posicionando elementos com clareza no espaço (au centre, au premier plan, au fond, à gauche de, en face de).",
         exampleTranslations: [
           "No centro da praça encontra-se uma midiateca luminosa de vidro e madeira.",
         ],
@@ -298,7 +298,7 @@ export const PT_DEFI_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
     grammarPoints: [
       {
         summary:
-          "Descreva o modo como você viaja ou aproveita um lugar (tranquillement, facilement, vraiment, prudemment).",
+          "Descreva o modo como uma ação acontece ou qualifique um adjetivo ou frase (tranquillement, facilement, vraiment, prudemment).",
         formation:
           "Adjetivo no feminino singular + -ment (ou masculino + -ment se já terminar em vogal). Adjetivos em -ant/-ent viram -amment/-emment.",
         exampleTranslations: [
@@ -308,7 +308,7 @@ export const PT_DEFI_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
       },
       {
         summary:
-          "Combine imparfait (paisagem, clima, estado emocional) com passé composé (acontecimentos pontuais que fizeram a viagem avançar).",
+          "Combine imparfait (cenário, clima, estados contínuos) com passé composé (acontecimentos pontuais que fazem a narrativa avançar).",
         exampleTranslations: [
           "Fazia um sol magnífico quando descobrimos este pequeno vilarejo.",
         ],
@@ -342,7 +342,7 @@ export const PT_DEFI_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
     grammarPoints: [
       {
         summary:
-          "Construa narrativas de memória e origem contrastando cenário e hábitos contínuos (imparfait) com marcos concluídos no passado (passé composé).",
+          "Conte histórias no passado contrastando cenário, atmosfera e hábitos contínuos (imparfait) com fatos pontuais ou viradas concluídas (passé composé).",
         exampleTranslations: [
           "Chovia suavemente quando meus avós deixaram seu vilarejo.",
         ],
@@ -358,7 +358,7 @@ export const PT_DEFI_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
       },
       {
         summary:
-          "Expresse sonhos de mudança e projetos futuros usando avoir l’intention de, envisager de, compter + infinitivo ao lado do futur simple.",
+          "Expresse planos e intenções futuras usando avoir l’intention de, envisager de, compter + infinitivo ao lado do futur simple.",
         exampleTranslations: [
           "Estou pensando em passar um ano no Québec e contarei minhas lembranças em fotos.",
         ],
@@ -381,7 +381,7 @@ export const PT_DEFI_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
     grammarPoints: [
       {
         summary:
-          "Obrigatório após que ao expressar necessidade (il faut que), conselho, desejo ou sentimento sobre tradições e códigos culturais.",
+          "Obrigatório após que ao expressar necessidade (il faut que), obrigação, desejo, conselho ou sentimento em relação a outro sujeito.",
         formation:
           "Para je, tu, il/elle e ils/elles, pegue a forma de ils no presente, tire -ent e adicione -e, -es, -e, -ent. Para nous e vous, pegue a forma de nous no presente, tire -ons e adicione -ions, -iez.",
         exampleTranslations: [
@@ -391,7 +391,7 @@ export const PT_DEFI_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
       },
       {
         summary:
-          "Destaque uma pessoa, tradição ou detalhe específico da frase usando c’est / ce sont + elemento + qui (sujeito) ou que (objeto).",
+          "Destaque uma pessoa, coisa ou detalhe específico da frase usando c’est / ce sont + elemento + qui (sujeito) ou que (objeto).",
         exampleTranslations: [
           "É esta festa de família que reúne toda a vila a cada inverno.",
         ],
@@ -399,7 +399,7 @@ export const PT_DEFI_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
       },
       {
         summary:
-          "Mantenha a narrativa fluida sem repetir personagens ou lugares: COD (le/la/les), COI (lui/leur), y, en e pronomes tônicos (moi, toi, lui, elle, nous, vous, eux, elles) após preposições ou para ênfase.",
+          "Evite repetir pessoas, coisas ou lugares: COD (le/la/les), COI (lui/leur), y, en e pronomes tônicos (moi, toi, lui, elle, nous, vous, eux, elles) após preposições ou para ênfase.",
         exampleTranslations: [
           "O griô conhece esses contos de cor: ele os conta às crianças e lhes explica o sentido deles.",
           "Ele adora lendas antigas. Sem elas, esqueceríamos nossa história.",
@@ -433,7 +433,7 @@ export const PT_DEFI_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
       },
       {
         summary:
-          "Quantifique línguas, falantes ou empréstimos linguísticos de forma imprecisa com certain(e)s, plusieurs, quelques e chacun(e).",
+          "Refira-se a pessoas e coisas ou quantifique-as sem dar um número exato com certain(e)s, plusieurs, quelques e chacun(e).",
         exampleTranslations: [
           "Várias línguas regionais ainda sobrevivem, e certas palavras vêm diretamente do árabe.",
         ],
@@ -464,7 +464,7 @@ export const PT_DEFI_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
       },
       {
         summary:
-          "Forma invariável em -ant (sem en) usada em críticas e programas culturais para substituir qui + verbo (“um festival que reúne...”).",
+          "Forma invariável em -ant (sem en) usada no francês escrito ou formal para substituir qui + verbo e caracterizar um substantivo ou ação (“um festival que reúne...”).",
         exampleTranslations: [
           "É um circo que mistura acrobacias, música ao vivo e teatro.",
         ],
@@ -472,7 +472,7 @@ export const PT_DEFI_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
       },
       {
         summary:
-          "Expresse uma ação passada que ocorreu ainda antes de outro fato no passado (“tinha feito”) ao resumir enredos ou carreiras.",
+          "Expresse uma ação passada que ocorreu antes de outro fato no passado (“tinha feito”).",
         formation:
           "Auxiliar (avoir ou être no imparfait) + participe passé (com concordância quando o auxiliar for être ou houver COD anterior).",
         exampleTranslations: [
@@ -482,7 +482,7 @@ export const PT_DEFI_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
       },
       {
         summary:
-          "Organize cenas no tempo: avant de + infinitivo (antes de), après + infinitivo passado (depois de ter feito), pendant que / alors que / au moment où (ao mesmo tempo).",
+          "Organize ações no tempo com clareza: avant de + infinitivo (antes de), après + infinitivo passado (depois de ter feito), pendant que / alors que / au moment où (ao mesmo tempo).",
         exampleTranslations: [
           "Depois de cumprimentar o público, os atores deixaram o palco enquanto a plateia aplaudia.",
         ],
@@ -506,7 +506,7 @@ export const PT_DEFI_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
       },
       {
         summary:
-          "Refira-se a usuários ou comportamentos digitais de forma geral respeitando a concordância verbal (chacun / personne → singular, tous → plural).",
+          "Refira-se a pessoas ou coisas indeterminadas respeitando a concordância verbal (chacun / personne → singular, tous → plural).",
         exampleTranslations: [
           "Todo mundo usa smartphone, mas cada um tem sua própria forma de ficar conectado.",
         ],
@@ -539,7 +539,7 @@ export const PT_DEFI_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
     grammarPoints: [
       {
         summary:
-          "Destaque quem sofre a ação em notícias e manchetes. Conjugue être no tempo desejado e concorde sempre o particípio passado com o sujeito.",
+          "Destaque quem recebe a ação em vez de quem a pratica (comum em notícias e textos formais). Conjugue être no tempo desejado e concorde sempre o particípio passado com o sujeito.",
         formation:
           "être (no tempo alvo) + participe passé (concorda com o sujeito) + par (ação) ou de (estado/sentimento).",
         exampleTranslations: [
@@ -550,7 +550,7 @@ export const PT_DEFI_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
       },
       {
         summary:
-          "Avalie informações na mídia: certeza (je suis sûr que, il est évident que) pede indicativo. Dúvida (je doute que, il est peu probable que) exige subjonctif.",
+          "Diferencie certeza e dúvida: certeza (je suis sûr que, il est évident que) pede indicativo, enquanto dúvida (je doute que, il est peu probable que) exige subjonctif.",
         exampleTranslations: [
           "Tenho certeza de que esta fonte é confiável, mas duvido que este anúncio diga toda a verdade.",
         ],
@@ -587,7 +587,7 @@ export const PT_DEFI_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
       },
       {
         summary:
-          "Explique fenômenos climáticos com clareza: grâce à (causa positiva), à cause de / faute de (causa negativa/falta), si bien que / par conséquent (consequência).",
+          "Expresse causas e consequências com precisão: grâce à (causa positiva), à cause de / faute de (causa negativa/falta) e si bien que / par conséquent (consequência).",
         exampleTranslations: [
           "A temperatura sobe rapidamente, de modo que certas espécies migram para o norte.",
         ],
@@ -595,7 +595,7 @@ export const PT_DEFI_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
       },
       {
         summary:
-          "Expresse preocupação ambiental usando avoir peur de / craindre de + infinitivo (mesmo sujeito) ou avoir peur que / craindre que + subjonctif (sujeitos diferentes).",
+          "Expresse preocupação, angústia ou medo usando avoir peur de / craindre de + infinitivo (mesmo sujeito) ou avoir peur que / craindre que + subjonctif (sujeitos diferentes).",
         exampleTranslations: [
           "Os moradores temem que a elevação do nível do mar ameace o litoral.",
         ],
@@ -610,7 +610,7 @@ export const PT_DEFI_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
     grammarPoints: [
       {
         summary:
-          "Destaque o que provoca indignação, esperança ou debate escolhendo ce qui / ce que / ce dont conforme a função gramatical, fechando com c’est / ce sont.",
+          "Enfatize o que importa, surpreende ou preocupa escolhendo ce qui (sujeito), ce que (objeto direto) ou ce dont (verbo + de) conforme a construção do verbo, fechando com c’est / ce sont.",
         formation:
           "ce qui (+ verbo) para sujeito, ce que (+ sujeito + verbo) para objeto direto, ce dont (+ verbo com de).",
         exampleTranslations: [
@@ -672,7 +672,7 @@ export const PT_DEFI_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
       },
       {
         summary:
-          "Defenda causas e direitos combinando adjetivos impessoais (utile, nécessaire, important, essentiel, indispensable) com de + infinitivo (geral) ou que + subjonctif (sujeito específico).",
+          "Expresse necessidade ou importância combinando adjetivos impessoais (utile, nécessaire, important, essentiel, indispensable, impératif) com de + infinitivo (geral) ou que + subjonctif (sujeito específico).",
         formation:
           "Verdade geral → il est essentiel de + infinitivo. Sujeito nomeado → il est primordial que + subjonctif.",
         exampleTranslations: [

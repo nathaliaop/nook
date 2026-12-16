@@ -1,8 +1,12 @@
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useNook } from "@/context/NookProvider";
+import {
+  areLessonRecapPtOverlaysLoaded,
+  loadLessonRecapPtOverlays,
+} from "@/i18n/localize";
 import { useMessages } from "@/i18n/useMessages";
 import {
   buildDefiLessonHref,
@@ -17,6 +21,12 @@ import {
   LESSON_ROOTED_THRESHOLD,
   SPRINT_MASTERY_THRESHOLD,
 } from "@/lib/fsrs";
+import {
+  buildDefiSubLessonSearchText,
+  buildUnitSearchText,
+  matchesLessonSearchTokens,
+  tokenizeLessonSearchQuery,
+} from "@/lib/lesson-search";
 import { buildUnifiedSavedWords } from "@/lib/saved-words";
 import type { StudyItem, Track, UiLocale, UnitStatus } from "@/types/nook";
 
@@ -195,8 +205,120 @@ export default function LessonsPage() {
     return map;
   }, [allItems]);
 
-  const visibleBooks = TEXTBOOKS.filter(
-    (b) => langFilter === "ALL" || b.language === langFilter
+  const [ptRecapsReady, setPtRecapsReady] = useState(() =>
+    areLessonRecapPtOverlaysLoaded()
+  );
+
+  useEffect(() => {
+    if (locale !== "pt" || ptRecapsReady) return;
+    let cancelled = false;
+    void loadLessonRecapPtOverlays().then(() => {
+      if (!cancelled) setPtRecapsReady(true);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [locale, ptRecapsReady]);
+
+  const [searchQuery, setSearchQuery] = useState("");
+  const searchTokens = useMemo(
+    () => tokenizeLessonSearchQuery(searchQuery),
+    [searchQuery]
+  );
+  const isSearching = searchTokens.length > 0;
+
+  const visibleBooks = useMemo(
+    () =>
+      TEXTBOOKS.filter(
+        (b) => langFilter === "ALL" || b.language === langFilter
+      ),
+    [langFilter]
+  );
+
+  const indexedBooks = useMemo(() => {
+    const effectiveLocale: UiLocale =
+      locale === "pt" && ptRecapsReady ? "pt" : "en";
+    return visibleBooks.map((book) => {
+      const bookUnits = units
+        .filter(
+          (u) =>
+            u.track === book.track &&
+            !(isAdmin && u.track === "kana" && u.id.startsWith("kana-h"))
+        )
+        .sort((a, b) => b.sortOrder - a.sortOrder);
+
+      if (book.track === "defi") {
+        const defiRows = bookUnits.flatMap((unit) => {
+          const unitItems = itemsByUnit.get(unit.id) ?? [];
+          const subLessons = getDefiSubLessons(unit.id, unitItems);
+          // Reverse within unit so L68 -> L1 matches MNN L50 -> L1 ordering
+          return [...subLessons].reverse().map((sub) => {
+            const lessonCode = `${unit.code} ${sub.code}`;
+            const rowTitle = formatDefiLessonTitle(unit.title, sub, locale);
+            const searchText = buildDefiSubLessonSearchText({
+              unit,
+              sub,
+              lessonCode,
+              rowTitle,
+              bookTitle: book.title,
+              locale: effectiveLocale,
+            });
+            return { unit, unitItems, sub, lessonCode, rowTitle, searchText };
+          });
+        });
+        return { book, kind: "defi" as const, defiRows };
+      }
+
+      const unitRows = bookUnits.map((unit) => ({
+        unit,
+        searchText: buildUnitSearchText({
+          unit,
+          bookTitle: book.title,
+          bookTitlePt: book.titlePt,
+          locale: effectiveLocale,
+        }),
+      }));
+      return { book, kind: "unit" as const, unitRows };
+    });
+  }, [visibleBooks, units, itemsByUnit, isAdmin, locale, ptRecapsReady]);
+
+  const filteredBooks = useMemo(() => {
+    if (!isSearching) return indexedBooks;
+    return indexedBooks
+      .map((entry) => {
+        if (entry.kind === "defi") {
+          return {
+            ...entry,
+            defiRows: entry.defiRows.filter((row) =>
+              matchesLessonSearchTokens(row.searchText, searchTokens)
+            ),
+          };
+        }
+        return {
+          ...entry,
+          unitRows: entry.unitRows.filter((row) =>
+            matchesLessonSearchTokens(row.searchText, searchTokens)
+          ),
+        };
+      })
+      .filter((entry) =>
+        entry.kind === "defi"
+          ? entry.defiRows.length > 0
+          : entry.unitRows.length > 0
+      );
+  }, [indexedBooks, isSearching, searchTokens]);
+
+  const totalMatches = useMemo(
+    () =>
+      filteredBooks.reduce(
+        (sum, entry) =>
+          sum +
+          (entry.kind === "defi"
+            ? entry.defiRows.length
+            : entry.unitRows.length),
+        0
+      ),
+    [filteredBooks]
   );
 
   const cycleUnitStatus = (
@@ -295,57 +417,122 @@ export default function LessonsPage() {
 
   return (
     <div className="space-y-5">
-      {/* Option B: Sage Weak spots row (when non-empty) + calm neutral Words row */}
-      <div className="space-y-2.5">
-        {totalWeakSpotCount > 0 && (
-          <Link
-            href="/weak-spots"
-            className="flex items-center justify-between gap-4 rounded-2xl border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-5 py-3.5 transition-colors hover:bg-[var(--nook-accent-row)]"
-          >
-            <span className="text-sm font-medium text-[var(--nook-accent)]">
-              {t.lessons.weakSpots}
-            </span>
-            <span className="shrink-0 text-xs font-medium text-[var(--nook-accent)]">
-              {`${totalWeakSpotCount} →`}
-            </span>
-          </Link>
-        )}
-
-        {(isAdmin || savedWordsCount > 0) && (
-          <Link
-            href="/extra-cards"
-            className="flex items-center justify-between gap-4 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] px-5 py-3.5 transition-colors hover:border-[var(--nook-border-strong)]"
-          >
-            <span className="text-sm font-medium text-[var(--nook-ink)]">
-              {isPt ? "Cartões extras" : "Extra cards"}
-            </span>
-            <span className="shrink-0 text-xs font-medium text-[var(--nook-ink-muted)]">
-              {`${savedWordsCount} →`}
-            </span>
-          </Link>
+      {/* Lesson search bar */}
+      <div className="relative flex items-center">
+        <svg
+          className="pointer-events-none absolute left-4 h-4 w-4 text-[var(--nook-ink-muted)]"
+          viewBox="0 0 20 20"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.75"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <circle cx="9" cy="9" r="6" />
+          <path d="M13.5 13.5L17 17" />
+        </svg>
+        <input
+          type="text"
+          inputMode="search"
+          enterKeyHint="search"
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Escape" && searchQuery) {
+              setSearchQuery("");
+            }
+          }}
+          placeholder={t.lessons.searchPlaceholder}
+          aria-label={t.lessons.searchAriaLabel}
+          className="w-full rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] py-3 pl-11 pr-20 text-sm text-[var(--nook-ink)] placeholder:text-[var(--nook-ink-subtle)] transition-colors focus:border-[var(--nook-accent-border)] focus:outline-none"
+        />
+        {searchQuery.length > 0 && (
+          <div className="absolute right-3 flex items-center gap-2">
+            {isSearching && (
+              <span className="text-xs tabular-nums text-[var(--nook-ink-muted)]">
+                {totalMatches}
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={() => setSearchQuery("")}
+              aria-label={t.lessons.searchClear}
+              title={t.lessons.searchClear}
+              className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-[var(--nook-ink-muted)] transition-colors hover:bg-[var(--nook-surface-2)] hover:text-[var(--nook-ink)]"
+            >
+              <svg
+                className="h-3.5 w-3.5"
+                viewBox="0 0 16 16"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                aria-hidden="true"
+              >
+                <path d="M4 4l8 8M12 4l-8 8" />
+              </svg>
+            </button>
+          </div>
         )}
       </div>
 
+      {/* Option B: Sage Weak spots row (when non-empty) + calm neutral Words row */}
+      {!isSearching && (totalWeakSpotCount > 0 || isAdmin || savedWordsCount > 0) && (
+        <div className="space-y-2.5">
+          {totalWeakSpotCount > 0 && (
+            <Link
+              href="/weak-spots"
+              className="flex items-center justify-between gap-4 rounded-2xl border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-5 py-3.5 transition-colors hover:bg-[var(--nook-accent-row)]"
+            >
+              <span className="text-sm font-medium text-[var(--nook-accent)]">
+                {t.lessons.weakSpots}
+              </span>
+              <span className="shrink-0 text-xs font-medium text-[var(--nook-accent)]">
+                {`${totalWeakSpotCount} →`}
+              </span>
+            </Link>
+          )}
+
+          {(isAdmin || savedWordsCount > 0) && (
+            <Link
+              href="/extra-cards"
+              className="flex items-center justify-between gap-4 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] px-5 py-3.5 transition-colors hover:border-[var(--nook-border-strong)]"
+            >
+              <span className="text-sm font-medium text-[var(--nook-ink)]">
+                {isPt ? "Cartões extras" : "Extra cards"}
+              </span>
+              <span className="shrink-0 text-xs font-medium text-[var(--nook-ink-muted)]">
+                {`${savedWordsCount} →`}
+              </span>
+            </Link>
+          )}
+        </div>
+      )}
+
+      {/* Empty state when search matches no lessons */}
+      {isSearching && totalMatches === 0 && (
+        <div className="flex flex-col items-center gap-3 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] px-5 py-8 text-center">
+          <p className="text-sm text-[var(--nook-ink-muted)]">
+            {t.lessons.searchEmpty}
+          </p>
+          <button
+            type="button"
+            onClick={() => setSearchQuery("")}
+            className="cursor-pointer rounded-xl border border-[var(--nook-border)] bg-[var(--nook-surface-2)] px-3.5 py-1.5 text-xs font-medium text-[var(--nook-ink)] transition-colors hover:border-[var(--nook-border-strong)]"
+          >
+            {t.lessons.searchClear}
+          </button>
+        </div>
+      )}
+
       {/* Pure textbook cards */}
       <div className="space-y-5">
-        {visibleBooks.map((book) => {
-          const bookUnits = units
-            .filter(
-              (u) =>
-                u.track === book.track &&
-                !(isAdmin && u.track === "kana" && u.id.startsWith("kana-h"))
-            )
-            .sort((a, b) => b.sortOrder - a.sortOrder);
+        {filteredBooks.map((entry) => {
+          const { book } = entry;
 
-          if (bookUnits.length === 0) return null;
-
-          if (book.track === "defi") {
-            const flatDefiRows = bookUnits.flatMap((unit) => {
-              const unitItems = itemsByUnit.get(unit.id) ?? [];
-              const subLessons = getDefiSubLessons(unit.id, unitItems);
-              // Reverse within unit so L68 -> L1 matches MNN L50 -> L1 ordering
-              return [...subLessons].reverse().map((sub) => ({ unit, unitItems, sub }));
-            });
+          if (entry.kind === "defi") {
+            if (entry.defiRows.length === 0) return null;
 
             return (
               <section
@@ -359,7 +546,7 @@ export default function LessonsPage() {
                 </div>
 
                 <div className="divide-y divide-[var(--nook-border)]">
-                  {flatDefiRows.map(({ unit, unitItems, sub }) => {
+                  {entry.defiRows.map(({ unit, unitItems, sub, lessonCode, rowTitle }) => {
                     const status = state.unitStates[unit.id] ?? "locked";
                     const subStatus = getDefiSubLessonStatus(
                       unit.id,
@@ -372,8 +559,6 @@ export default function LessonsPage() {
                     const isChecked = subStatus !== "locked";
                     const isVocabPrep = subStatus === "vocab_prep";
                     const isSprint = subStatus === "sprint";
-                    const lessonCode = `${unit.code} ${sub.code}`;
-                    const rowTitle = formatDefiLessonTitle(unit.title, sub, locale);
 
                     const subItemIdSet = new Set(sub.itemIds);
                     const eligibleSubItems = unitItems.filter(
@@ -466,6 +651,8 @@ export default function LessonsPage() {
             );
           }
 
+          if (entry.unitRows.length === 0) return null;
+
           const supportsVocabPrep = book.track === "mnn";
 
           return (
@@ -484,7 +671,7 @@ export default function LessonsPage() {
               </div>
 
               <div className="divide-y divide-[var(--nook-border)]">
-                {bookUnits.map((unit) => {
+                {entry.unitRows.map(({ unit }) => {
                   const status = state.unitStates[unit.id] ?? "locked";
                   const isStudied = status !== "locked";
                   const isVocabPrep = status === "vocab_prep";

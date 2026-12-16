@@ -37,7 +37,7 @@ export const DEFI_LESSON_RECAPS: Record<string, LessonRecap> = {
       },
       {
         pattern: "Le passé composé (rappel : être vs avoir et accords)",
-        summary: "Recount completed past actions and inventions. With être (movement + pronominal verbs), the past participle agrees with the subject. With avoir, it agrees only with a preceding COD.",
+        summary: "Recount completed past actions and events. With être (movement + pronominal verbs), the past participle agrees with the subject. With avoir, it agrees only with a preceding COD.",
         examples: [
           { text: "Jean-Louis Orengo a créé un couvert trois-en-un qui est vite devenu célèbre.", translation: "Jean-Louis Orengo created a 3-in-1 utensil that quickly became famous." },
           { text: "Les objets qu’elle a recyclés ont été exposés au salon.", translation: "The objects she recycled were exhibited at the fair." },
@@ -59,7 +59,7 @@ export const DEFI_LESSON_RECAPS: Record<string, LessonRecap> = {
     grammarPoints: [
       {
         pattern: "Le superlatif (le / la / les plus ... de)",
-        summary: "Express the top or bottom extreme within a group when comparing health habits, remedies, or everyday ideas.",
+        summary: "Express the highest or lowest degree within a group (le/la/les plus... de, le/la/les moins... de).",
         examples: [
           { text: "Le sommeil est le meilleur remède contre la fatigue.", translation: "Sleep is the best remedy for fatigue." },
           { text: "C’est la maladie la plus fréquente en hiver.", translation: "It's the most common illness in winter." },
@@ -96,14 +96,14 @@ export const DEFI_LESSON_RECAPS: Record<string, LessonRecap> = {
     grammarPoints: [
       {
         pattern: "Le pronom EN et exprimer la progression (de plus en plus / de moins en moins)",
-        summary: "Use en to replace de + noun or quantities (tu manges des épices ? oui, j’en mets un peu), and de plus en plus / de moins en moins to describe evolving food trends.",
+        summary: "Use en to replace de + noun or quantities (tu manges des épices ? oui, j’en mets un peu), and de plus en plus / de moins en moins to express gradual increases or decreases.",
         examples: [
           { text: "Des plats faits maison ? J’en prépare de plus en plus souvent.", translation: "Homemade dishes? I prepare them more and more often." },
         ],
       },
       {
         pattern: "Les pronoms interrogatifs (lequel, laquelle, lesquels, lesquelles)",
-        summary: "Ask “which one(s)?” matching the gender and number of the dish, ingredient, or recipe already mentioned.",
+        summary: "Ask “which one(s)?” matching the gender and number of the noun already mentioned.",
         examples: [
           { text: "Parmi ces deux recettes camerounaises, laquelle préfères-tu ?", translation: "Between these two Cameroonian recipes, which one do you prefer?" },
         ],
@@ -126,7 +126,7 @@ export const DEFI_LESSON_RECAPS: Record<string, LessonRecap> = {
       },
       {
         pattern: "Donner un avis (trouver que, penser que) et adverbes d’intensité",
-        summary: "Qualify flavors, textures, and dining habits using je trouve que / je pense que + indicatif and intensity adverbs (un peu, assez, très, vraiment, trop).",
+        summary: "Share and nuance opinions using je trouve que / je pense que + indicatif and intensity adverbs (un peu, assez, très, vraiment, trop).",
         examples: [
           { text: "Je trouve que cette sauce est assez épicée mais vraiment délicieuse.", translation: "I find this sauce quite spicy yet truly delicious." },
         ],
@@ -139,7 +139,7 @@ export const DEFI_LESSON_RECAPS: Record<string, LessonRecap> = {
     grammarPoints: [
       {
         pattern: "Le futur simple",
-        summary: "Talk about future sports events, training plans, and predictions.",
+        summary: "Talk about future events, plans, and predictions.",
         examples: [
           { text: "L’année prochaine, je courrai un semi-marathon et nous irons au stade.", translation: "Next year, I'll run a half-marathon and we'll go to the stadium." },
         ],
@@ -248,14 +248,14 @@ export const DEFI_LESSON_RECAPS: Record<string, LessonRecap> = {
       },
       {
         pattern: "Conseiller, suggérer et la négation complexe (1) (ne... plus / ne... jamais)",
-        summary: "Recommend activities (je te conseille de, je te suggère de) and contrast ongoing habits with ne... plus (no longer) and ne... jamais (never).",
+        summary: "Give advice or suggestions (je te conseille de, je te suggère de) and negate habits or states with ne... plus (no longer) and ne... jamais (never).",
         examples: [
           { text: "Je ne prends plus l’ascenseur. Je te conseille de marcher vingt minutes par jour.", translation: "I no longer take the elevator. I advise you to walk twenty minutes a day." },
         ],
       },
       {
         pattern: "Le conditionnel présent (devoir et autres verbes)",
-        summary: "Give soft advice (tu devrais, il faudrait), make polite suggestions (on pourrait), or imagine ideals in sports.",
+        summary: "Give soft advice (tu devrais, il faudrait), make polite requests or suggestions (je voudrais, on pourrait), or express hypothetical and ideal situations.",
         examples: [
           { text: "Tu devrais t’échauffer avant de courir. On pourrait s’inscrire ensemble.", translation: "You should warm up before running. We could sign up together." },
         ],
@@ -356,7 +356,7 @@ export const DEFI_LESSON_RECAPS: Record<string, LessonRecap> = {
     grammarPoints: [
       {
         pattern: "Exprimer un souhait et situer dans le futur (quand + futur)",
-        summary: "State study goals with j’aimerais / je voudrais / j’espère + infinitif, and use futur simple after quand (never present, unlike English “when I graduate”).",
+        summary: "Express wishes and goals with j’aimerais / je voudrais / j’espère + infinitif, and use futur simple after quand for future events (never present, unlike English “when I graduate”).",
         examples: [
           { text: "J’espère réussir mon master. Quand je finirai mes études, je travaillerai à l’étranger.", translation: "I hope to pass my master's. When I finish my studies, I'll work abroad." },
         ],
@@ -364,7 +364,7 @@ export const DEFI_LESSON_RECAPS: Record<string, LessonRecap> = {
       },
       {
         pattern: "Exprimer une condition avec si (si + présent → futur / impératif)",
-        summary: "Express realistic conditions about school or career: use the present tense right after si (never futur simple after si!), paired with futur simple, présent, or impératif.",
+        summary: "Express realistic conditions and outcomes: use the present tense right after si (never futur simple after si!), paired with futur simple, présent, or impératif.",
         examples: [
           { text: "Si tu suis un MOOC cet été, tu amélioreras vite ton CV.", translation: "If you take a MOOC this summer, you'll quickly improve your résumé." },
         ],
@@ -393,21 +393,21 @@ export const DEFI_LESSON_RECAPS: Record<string, LessonRecap> = {
     grammarPoints: [
       {
         pattern: "Exprimer ses émotions (être + adjectif, se sentir, avoir peur de)",
-        summary: "Share workplace feelings and well-being using être ravi(e)/stressé(e)/inquiet(ète) de, se sentir épanoui(e), and avoir envie/peur de.",
+        summary: "Express emotions, reactions, and well-being using être ravi(e)/stressé(e)/inquiet(ète) de, se sentir + adjective, and avoir envie/peur de.",
         examples: [
           { text: "Je me sens beaucoup plus sereine depuis que je fais du télétravail.", translation: "I feel much calmer since I started working remotely." },
         ],
       },
       {
         pattern: "L’obligation, l’interdiction et la permission (devoir, pouvoir, être obligé de, il faut)",
-        summary: "Explain workplace rules clearly: il faut / devoir / être obligé de (obligation), il est interdit de / ne pas devoir (prohibition), pouvoir / avoir le droit de (permission).",
+        summary: "Express obligation (il faut / devoir / être obligé de), prohibition (il est interdit de / ne pas devoir), and permission (pouvoir / avoir le droit de).",
         examples: [
           { text: "Ici, on a le droit de choisir ses horaires, mais il est interdit d’envoyer des mails le dimanche.", translation: "Here, you're allowed to choose your hours, but it's forbidden to send emails on Sunday." },
         ],
       },
       {
         pattern: "Le discours rapporté au présent (dire que, expliquer que, répondre que)",
-        summary: "Report someone else’s statements in an interview or meeting using a reporting verb + que (or de + infinitif for orders/advice), adjusting pronouns as needed.",
+        summary: "Report someone else’s statements using a reporting verb + que (or de + infinitif for orders/advice), adjusting pronouns as needed.",
         examples: [
           { text: "La recruteuse explique que le poste commence en septembre et me conseille d’envoyer mon portfolio.", translation: "The recruiter explains that the job starts in September and advises me to send my portfolio." },
         ],
@@ -428,7 +428,7 @@ export const DEFI_LESSON_RECAPS: Record<string, LessonRecap> = {
     grammarPoints: [
       {
         pattern: "L’imparfait (descriptions et habitudes au passé)",
-        summary: "Paint background scenery, buildings before renovation, feelings, and repeated past habits (“used to / was doing”).",
+        summary: "Describe past background scenes, ongoing states, feelings, and repeated past habits (“used to / was doing”).",
         examples: [
           { text: "Autrefois, ce quartier était industriel. Les habitants venaient peu au musée.", translation: "In the past, this neighborhood was industrial. Residents rarely came to the museum." },
         ],
@@ -460,7 +460,7 @@ export const DEFI_LESSON_RECAPS: Record<string, LessonRecap> = {
       },
       {
         pattern: "Décrire un lieu culturel et situer dans l’espace",
-        summary: "Describe architecture, museums, and books while placing elements accurately (au centre, au premier plan, au fond, à gauche de, en face de).",
+        summary: "Describe places and scenes while positioning elements accurately in space (au centre, au premier plan, au fond, à gauche de, en face de).",
         examples: [
           { text: "Au centre de la place se trouve une médiathèque lumineuse en verre et en bois.", translation: "In the center of the square stands a bright glass-and-wood media library." },
         ],
@@ -489,7 +489,7 @@ export const DEFI_LESSON_RECAPS: Record<string, LessonRecap> = {
     grammarPoints: [
       {
         pattern: "Les adverbes en -ment",
-        summary: "Describe how you travel or experience a landscape (tranquillement, facilement, vraiment, prudemment).",
+        summary: "Describe how an action is performed or qualify an adjective or sentence (tranquillement, facilement, vraiment, prudemment).",
         examples: [
           { text: "Nous avons marché tranquillement le long de la côte.", translation: "We walked peacefully along the coast." },
         ],
@@ -504,7 +504,7 @@ export const DEFI_LESSON_RECAPS: Record<string, LessonRecap> = {
       },
       {
         pattern: "L’alternance passé composé / imparfait (récit de voyage)",
-        summary: "Combine imparfait (scenery, weather, ongoing mood) with passé composé (specific events that moved the trip forward).",
+        summary: "Combine imparfait (background, weather, ongoing states) with passé composé (specific completed events that move the story forward).",
         examples: [
           { text: "Il faisait un soleil magnifique quand nous avons découvert ce petit village.", translation: "The sun was shining brightly when we discovered this little village." },
         ],
@@ -545,7 +545,7 @@ export const DEFI_LESSON_RECAPS: Record<string, LessonRecap> = {
     grammarPoints: [
       {
         pattern: "L’alternance imparfait et passé composé",
-        summary: "Weave childhood memories and family origins by contrasting ongoing atmosphere/habits (imparfait) with decisive past turning points (passé composé).",
+        summary: "Tell past stories by contrasting ongoing background, atmosphere, and habits (imparfait) with specific completed events or turning points (passé composé).",
         examples: [
           { text: "Il pleuvait doucement quand mes grands-parents ont quitté leur village.", translation: "It was raining softly when my grandparents left their village." },
         ],
@@ -561,7 +561,7 @@ export const DEFI_LESSON_RECAPS: Record<string, LessonRecap> = {
       },
       {
         pattern: "Parler de ses projets (avoir l’intention de, envisager de) et le futur simple",
-        summary: "Express future dreams and relocation plans using avoir l’intention de, envisager de, compter + infinitif alongside the futur simple.",
+        summary: "Express future plans and intentions using avoir l’intention de, envisager de, compter + infinitif alongside the futur simple.",
         examples: [
           { text: "J’envisage de partir un an au Québec et je compterai mes souvenirs en photos.", translation: "I'm considering leaving for Quebec for a year and will count my memories in photos." },
         ],
@@ -582,7 +582,7 @@ export const DEFI_LESSON_RECAPS: Record<string, LessonRecap> = {
     grammarPoints: [
       {
         pattern: "Il faut que / il ne faut pas que et le subjonctif présent",
-        summary: "Required after que when expressing necessity (il faut que), advice, desire, or emotion about traditions and social codes.",
+        summary: "Required after que when expressing necessity (il faut que), obligation, desire, advice, or emotion toward another subject.",
         examples: [
           { text: "Il faut que nous prenions le temps d’écouter les anciens.", translation: "We need to take the time to listen to the elders." },
         ],
@@ -680,7 +680,7 @@ export const DEFI_LESSON_RECAPS: Record<string, LessonRecap> = {
       },
       {
         pattern: "La mise en relief avec c’est / ce sont ... qui / que (1)",
-        summary: "Spotlight a specific person, tradition, or detail in a sentence using c’est / ce sont + element + qui (subject) or que (object).",
+        summary: "Spotlight a specific person, thing, or detail in a sentence using c’est / ce sont + element + qui (subject) or que (object).",
         examples: [
           { text: "C’est cette fête de famille qui rassemble tout le village chaque hiver.", translation: "It is this family celebration that brings the whole village together every winter." },
         ],
@@ -688,7 +688,7 @@ export const DEFI_LESSON_RECAPS: Record<string, LessonRecap> = {
       },
       {
         pattern: "Les pronoms COD, COI, EN, Y et les pronoms toniques",
-        summary: "Keep stories fluid without repeating characters or places: COD (le/la/les), COI (lui/leur), y (places/à), en (de/quantities), and stressed pronouns (moi, toi, lui, elle, nous, vous, eux, elles) after prepositions (avec eux, chez moi, sans elle) or for emphasis.",
+        summary: "Avoid repeating people, things, or places: COD (le/la/les), COI (lui/leur), y (places/à), en (de/quantities), and stressed pronouns (moi, toi, lui, elle, nous, vous, eux, elles) after prepositions (avec eux, chez moi, sans elle) or for emphasis.",
         examples: [
           { text: "Le griot connaît ces contes par cœur : il les raconte aux enfants et leur en explique le sens.", translation: "The griot knows these tales by heart: he tells them to the children and explains their meaning to them." },
           { text: "Lui, il aime les légendes anciennes. Sans elles, on oublierait notre histoire.", translation: "As for him, he loves ancient legends. Without them, we would forget our history." },
@@ -729,7 +729,7 @@ export const DEFI_LESSON_RECAPS: Record<string, LessonRecap> = {
       },
       {
         pattern: "Les indéfinis (certain(e)s, plusieurs, quelques, chacun)",
-        summary: "Quantify languages, speakers, or borrowed words accurately without giving an exact number.",
+        summary: "Refer to or quantify people and things without giving an exact number or identity (certain(e)s, plusieurs, quelques, chacun).",
         examples: [
           { text: "Plusieurs langues régionales survivent encore, et certains mots viennent directement de l’arabe.", translation: "Several regional languages still survive, and certain words come directly from Arabic." },
         ],
@@ -760,7 +760,7 @@ export const DEFI_LESSON_RECAPS: Record<string, LessonRecap> = {
       },
       {
         pattern: "Le participe présent (1) (caractériser une personne ou une action)",
-        summary: "Invariable -ant form (without en) used in formal reviews and programs to replace qui + verb (“a festival bringing together...”).",
+        summary: "Invariable -ant form (without en) used in written or formal French to replace qui + verb and characterize a noun or action (“a festival bringing together...”).",
         examples: [
           { text: "C’est un cirque mêlant acrobaties, musique vivante et théâtre.", translation: "It's a circus blending acrobatics, live music, and theater." },
         ],
@@ -771,7 +771,7 @@ export const DEFI_LESSON_RECAPS: Record<string, LessonRecap> = {
       },
       {
         pattern: "Le plus-que-parfait (antériorité dans le passé)",
-        summary: "Express a past action that happened even earlier than another past event (“had done”) when summarizing a plot or career.",
+        summary: "Express a past action that happened earlier than another past event (“had done”).",
         examples: [
           { text: "Quand nous sommes arrivés, le spectacle avait déjà commencé.", translation: "When we arrived, the show had already started." },
         ],
@@ -794,7 +794,7 @@ export const DEFI_LESSON_RECAPS: Record<string, LessonRecap> = {
       },
       {
         pattern: "Postériorité, antériorité (après, avant de) et simultanéité (pendant que, au moment où)",
-        summary: "Sequence scenes cleanly: avant de + infinitif (before), après + infinitif passé (after having done), pendant que / alors que / au moment où (at the same time).",
+        summary: "Sequence actions in time cleanly: avant de + infinitif (before), après + infinitif passé (after having done), pendant que / alors que / au moment où (at the same time).",
         examples: [
           { text: "Après avoir salué le public, les comédiens ont quitté la scène pendant que la salle applaudissait.", translation: "After bowing to the audience, the actors left the stage while the hall applauded." },
         ],
@@ -816,7 +816,7 @@ export const DEFI_LESSON_RECAPS: Record<string, LessonRecap> = {
       },
       {
         pattern: "Les pronoms indéfinis (quelqu’un, personne, aucun, tous, chacun)",
-        summary: "Refer to unspecified users or online behaviors cleanly while matching verb agreement (chacun / personne → singular, tous → plural).",
+        summary: "Refer to unspecified people or things while matching verb agreement (chacun / personne → singular, tous → plural).",
         examples: [
           { text: "Tout le monde utilise un smartphone, mais chacun a sa propre façon de rester connecté.", translation: "Everyone uses a smartphone, yet each person has their own way of staying connected." },
         ],
@@ -856,7 +856,7 @@ export const DEFI_LESSON_RECAPS: Record<string, LessonRecap> = {
     grammarPoints: [
       {
         pattern: "La forme passive (être + participe passé + par / de)",
-        summary: "Place the focus on what receives the action in news articles and headlines. Conjugate être in whatever tense you need, and always match the past participle to the subject.",
+        summary: "Place the focus on what receives the action rather than who performs it (common in news and formal writing). Conjugate être in whatever tense you need, and always match the past participle to the subject.",
         examples: [
           { text: "Cette fausse nouvelle a été partagée par des milliers d’internautes.", translation: "This fake news story was shared by thousands of internet users." },
           { text: "Cette émission est appréciée de tous.", translation: "This show is appreciated by everyone." },
@@ -873,7 +873,7 @@ export const DEFI_LESSON_RECAPS: Record<string, LessonRecap> = {
       },
       {
         pattern: "Exprimer la certitude et le doute (être sûr que + indicatif / douter que + subjonctif)",
-        summary: "Evaluate media claims accurately: certainty (je suis sûr que, il est évident que) takes indicatif. Doubt (je doute que, il est peu probable que) triggers subjonctif.",
+        summary: "Distinguish certainty from doubt: certainty (je suis sûr que, il est évident que) takes indicatif, while doubt (je doute que, il est peu probable que) triggers subjonctif.",
         examples: [
           { text: "Je suis certaine que cette source est fiable, mais je doute que cette pub dise toute la vérité.", translation: "I'm certain this source is reliable, yet I doubt this ad tells the whole truth." },
         ],
@@ -921,7 +921,7 @@ export const DEFI_LESSON_RECAPS: Record<string, LessonRecap> = {
       },
       {
         pattern: "Exprimer la cause et la conséquence (grâce à, à cause de, faute de, si bien que)",
-        summary: "Explain climate phenomena clearly: grâce à (positive cause), à cause de / faute de (negative/missing cause), si bien que / par conséquent (result).",
+        summary: "Express nuanced causes and results: grâce à (positive cause), à cause de / faute de (negative/missing cause), and si bien que / par conséquent (result).",
         examples: [
           { text: "La température monte rapidement, si bien que certaines espèces migrent vers le nord.", translation: "Temperatures are rising rapidly, so much so that some species are migrating north." },
         ],
@@ -929,7 +929,7 @@ export const DEFI_LESSON_RECAPS: Record<string, LessonRecap> = {
       },
       {
         pattern: "Exprimer l’inquiétude, l’angoisse et la peur (craindre que, avoir peur que + subjonctif)",
-        summary: "Express ecological worry using avoir peur de / craindre de + infinitif (same subject) or avoir peur que / craindre que + subjonctif (different subjects).",
+        summary: "Express worry, anxiety, or fear using avoir peur de / craindre de + infinitif (same subject) or avoir peur que / craindre que + subjonctif (different subjects).",
         examples: [
           { text: "Les habitants craignent que la montée des eaux ne menace le littoral.", translation: "Residents fear that rising sea levels will threaten the coastline." },
         ],
@@ -943,7 +943,7 @@ export const DEFI_LESSON_RECAPS: Record<string, LessonRecap> = {
     grammarPoints: [
       {
         pattern: "La mise en relief avec ce qui, ce que, ce dont (2)",
-        summary: "Spotlight what triggers indignation, hope, or debate in social issues (les inégalités, la contestation, les incivilités). Match the pronoun to the verb’s construction, then conclude with c’est / ce sont.",
+        summary: "Emphasize what matters, surprises, or concerns you by matching ce qui (subject), ce que (direct object), or ce dont (verb + de) to the verb’s construction, then concluding with c’est / ce sont.",
         examples: [
           { text: "Ce qui est nouveau, c’est la variété des revendications.", translation: "What is new is the variety of demands." },
           { text: "Ce dont je suis fière, c’est d’avoir compris les idées principales.", translation: "What I’m proud of is having understood the main ideas." },
@@ -1043,7 +1043,7 @@ export const DEFI_LESSON_RECAPS: Record<string, LessonRecap> = {
       },
       {
         pattern: "Exprimer la nécessité (il est important / essentiel / indispensable que + subjonctif)",
-        summary: "Defend human rights, parity, and solidarity by pairing impersonal adjectives (utile, nécessaire, important, essentiel, indispensable, impératif) with de + infinitif (general) or que + subjonctif (specific subject).",
+        summary: "Express necessity or importance by pairing impersonal adjectives (utile, nécessaire, important, essentiel, indispensable, impératif) with de + infinitif (general) or que + subjonctif (specific subject).",
         examples: [
           { text: "Il est indispensable d’être autonome et solidaire.", translation: "It is essential to be independent and supportive." },
           { text: "Il est primordial que les députés tiennent leurs promesses sur la parité.", translation: "It is vital that lawmakers keep their promises on gender parity." },

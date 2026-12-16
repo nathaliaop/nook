@@ -1234,7 +1234,7 @@ export const MNN_LESSON_RECAPS: Record<string, LessonRecap> = {
       },
       {
         pattern: "V-causative て-form + いただけませんか (politely asking permission)",
-        summary: "Soft, polite workplace way to request permission to do something (“Could you kindly let me...?”).",
+        summary: "Soft, very polite way to request permission to do something (“Could you kindly let me...?”), common at work or with superiors.",
         examples: [
           { text: "気分が悪いので、今日は早退させていただけませんか。", translation: "I don't feel well, so could you kindly let me leave work early today?" },
         ],

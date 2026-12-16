@@ -119,6 +119,10 @@ export interface Messages {
     grammar: string;
     shuffle: string;
     practiceAgain: string;
+    searchPlaceholder: string;
+    searchAriaLabel: string;
+    searchClear: string;
+    searchEmpty: string;
   };
   garden: {
     tendingNow: string;
@@ -297,6 +301,10 @@ export const EN_MESSAGES: Messages = {
     grammar: "Grammar",
     shuffle: "Shuffle",
     practiceAgain: "Practice again",
+    searchPlaceholder: "Search lessons, grammar, or kanji...",
+    searchAriaLabel: "Search lessons",
+    searchClear: "Clear search",
+    searchEmpty: "No matching lessons found.",
   },
   garden: {
     tendingNow: "Potting bench",

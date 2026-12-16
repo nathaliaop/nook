@@ -134,6 +134,10 @@ export const PT_MESSAGES: Messages = {
     grammar: "Gramática",
     shuffle: "Embaralhar",
     practiceAgain: "Praticar de novo",
+    searchPlaceholder: "Buscar lições, gramática ou kanji...",
+    searchAriaLabel: "Buscar lições",
+    searchClear: "Limpar busca",
+    searchEmpty: "Nenhuma lição encontrada.",
   },
   garden: {
     tendingNow: "Bancada",

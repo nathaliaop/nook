@@ -123,4 +123,45 @@ describe("Lesson recap catalog & formation quick drills", () => {
     const allTwelve = new Set([...r1.round, ...r2.round, ...r3.round]);
     expect(allTwelve.size).toBe(12);
   });
+
+  it("keeps formation drill hints free of stem/ending or answer spoilers", () => {
+    for (const unitId of Object.keys(LESSON_RECAPS)) {
+      const recap = getLessonRecap(unitId)!;
+      for (const pt of recap.grammarPoints) {
+        for (const drill of pt.formation?.drills ?? []) {
+          if (!drill.hint) continue;
+          // No stem + ending formulas like "aur- + -ais" or "irregular stem ir-"
+          expect(
+            drill.hint,
+            `Spoiler stem/ending hint in ${unitId} (${drill.prompt}): "${drill.hint}"`
+          ).not.toMatch(/[a-zàâäéèêëîïôöùûüç]+-\s*\+|irregular stem\s+[a-z]/i);
+          // Hint must not literally contain a multi-character accepted answer
+          for (const ans of drill.accepted) {
+            if (ans.length >= 4) {
+              expect(
+                drill.hint.toLowerCase().includes(ans.toLowerCase()),
+                `Hint literally contains answer "${ans}" in ${unitId} (${drill.prompt}): "${drill.hint}"`
+              ).toBe(false);
+            }
+          }
+        }
+      }
+    }
+  });
+
+  it("accepts bare conjugated forms and rejects elided subject pronouns like j'aurais on French drills", () => {
+    const condDrills = getLessonRecap("defi-2-4")!.grammarPoints[2].formation!.drills!;
+    const avoirCond = condDrills.find((d) => d.prompt === "avoir (conditionnel, je)")!;
+    expect(avoirCond).toBeDefined();
+    expect(avoirCond.hint).toBeUndefined();
+    expect(checkFormationAnswerWithDetail("aurais", avoirCond.accepted, "FR", avoirCond.displayAnswer).passed).toBe(true);
+    expect(checkFormationAnswerWithDetail("j'aurais", avoirCond.accepted, "FR", avoirCond.displayAnswer).passed).toBe(false);
+    expect(checkFormationAnswerWithDetail("j’aurais", avoirCond.accepted, "FR", avoirCond.displayAnswer).passed).toBe(false);
+
+    const impDrills = getLessonRecap("defi-2-7")!.grammarPoints[0].formation!.drills!;
+    const etreImp = impDrills.find((d) => d.prompt === "être (imparfait, je)")!;
+    expect(etreImp).toBeDefined();
+    expect(checkFormationAnswerWithDetail("étais", etreImp.accepted, "FR", etreImp.displayAnswer).passed).toBe(true);
+    expect(checkFormationAnswerWithDetail("j'étais", etreImp.accepted, "FR", etreImp.displayAnswer).passed).toBe(false);
+  });
 });
