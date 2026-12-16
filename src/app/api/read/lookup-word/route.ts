@@ -56,10 +56,29 @@ async function lookupJisho(
       .slice(0, 3);
 
     if (defs.length === 0) return null;
-    return { reading, meaning: defs.join(", "), ...(level ? { level } : {}) };
+    const meaning = normalizeCardDefinition(defs.join(", "));
+    if (!meaning) return null;
+    return { reading, meaning, ...(level ? { level } : {}) };
   } catch {
     return null;
   }
+}
+
+const MYMEMORY_ERROR_BANNER_RE =
+  /^(?:MYMEMORY WARNING|QUERY LENGTH LIMIT EXCEEDED|INVALID LANGUAGE PAIR|PLEASE SELECT TWO DISTINCT LANGUAGES)\b/i;
+
+function truncateUtf8Bytes(input: string, maxBytes: number): string {
+  const encoder = new TextEncoder();
+  if (encoder.encode(input).length <= maxBytes) return input;
+  let out = "";
+  let bytes = 0;
+  for (const ch of input) {
+    const len = encoder.encode(ch).length;
+    if (bytes + len > maxBytes) break;
+    out += ch;
+    bytes += len;
+  }
+  return out.trim();
 }
 
 async function lookupMyMemory(
@@ -68,8 +87,10 @@ async function lookupMyMemory(
   targetLang: "en" | "pt-BR"
 ): Promise<string | null> {
   try {
+    const query = truncateUtf8Bytes(text.trim().slice(0, 420), 480);
+    if (!query) return null;
     const url = new URL("https://api.mymemory.translated.net/get");
-    url.searchParams.set("q", text.slice(0, 420));
+    url.searchParams.set("q", query);
     url.searchParams.set("langpair", `${sourceLang}|${targetLang}`);
     const res = await fetch(url.toString(), {
       method: "GET",
@@ -78,10 +99,18 @@ async function lookupMyMemory(
     });
     if (!res.ok) return null;
     const data = (await res.json()) as {
+      responseStatus?: number | string;
+      quotaFinished?: boolean;
       responseData?: { translatedText?: string };
     };
-    const translated = data.responseData?.translatedText?.trim();
-    if (!translated) return null;
+    if (data.quotaFinished) return null;
+    if (data.responseStatus !== undefined && Number(data.responseStatus) !== 200) {
+      return null;
+    }
+    const rawTranslated = data.responseData?.translatedText;
+    if (typeof rawTranslated !== "string") return null;
+    const translated = normalizeCardDefinition(rawTranslated);
+    if (!translated || MYMEMORY_ERROR_BANNER_RE.test(translated)) return null;
     if (translated.toLowerCase() === text.trim().toLowerCase()) return null;
     return translated;
   } catch {
@@ -157,10 +186,11 @@ export async function POST(req: Request) {
             isSingleWord: false,
             uiLocale,
           });
-          if (aiTranslation) {
+          const cleanedTranslation = aiTranslation ? normalizeCardDefinition(aiTranslation) : "";
+          if (cleanedTranslation) {
             return NextResponse.json({
               word: cleanWord,
-              meaning: aiTranslation,
+              meaning: cleanedTranslation,
             });
           }
         }
@@ -196,10 +226,11 @@ export async function POST(req: Request) {
             contextSentence: cleanContext,
             uiLocale,
           });
-          if (aiTranslation) {
+          const cleanedTranslation = aiTranslation ? normalizeCardDefinition(aiTranslation) : "";
+          if (cleanedTranslation) {
             return NextResponse.json({
               word: cleanWord,
-              meaning: aiTranslation,
+              meaning: cleanedTranslation,
             });
           }
         }
@@ -249,8 +280,9 @@ export async function POST(req: Request) {
             contextSentence: cleanContext,
             uiLocale,
           });
-          if (aiTranslation) {
-            return NextResponse.json({ word: cleanWord, meaning: aiTranslation });
+          const cleanedTranslation = aiTranslation ? normalizeCardDefinition(aiTranslation) : "";
+          if (cleanedTranslation) {
+            return NextResponse.json({ word: cleanWord, meaning: cleanedTranslation });
           }
         }
       } catch {

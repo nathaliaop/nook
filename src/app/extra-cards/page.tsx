@@ -106,7 +106,8 @@ export default function ExtraCardsPage() {
       value
         .toLowerCase()
         .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "");
+        .replace(/[\u0300-\u036f]/g, "")
+        .normalize("NFC");
     const toHiragana = (value: string) =>
       value.replace(/[\u30a1-\u30f6]/g, (ch) =>
         String.fromCharCode(ch.charCodeAt(0) - 0x60)

@@ -38,6 +38,7 @@ import {
   sanitizeChatDraftSlot,
 } from "@/lib/desk-drafts";
 import { segmentChatWords, stripInlineFurigana } from "@/lib/chat-word-segments";
+import { normalizeCardDefinition } from "@/lib/typography";
 import { localizeStudyItem } from "@/i18n/localize";
 import type {
   ChatDraftEntry,
@@ -544,7 +545,7 @@ export function ChatPracticePanel({
       const entry = {
         baseWord: p.word,
         reading: p.reading && p.reading !== p.word ? p.reading : undefined,
-        meaning: p.meaning,
+        meaning: normalizeCardDefinition(p.meaning),
       };
       const normWord =
         language === "FR"
@@ -635,7 +636,7 @@ export function ChatPracticePanel({
       const resolved = {
         baseWord: data.baseWord?.trim() || cleaned,
         reading: data.reading?.trim() || undefined,
-        meaning: data.meaning.trim(),
+        meaning: normalizeCardDefinition(data.meaning),
       };
       glossCacheRef.current.set(cacheKey, resolved);
       setActiveGloss({ msgIdx, word: cleaned, ...resolved });

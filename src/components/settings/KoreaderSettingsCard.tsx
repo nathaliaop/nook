@@ -151,10 +151,15 @@ export function KoreaderSettingsCard({
     } catch (err) {
       if (controller.signal.aborted) return;
       setBackfillError(
-        localizeClientError(err, uiLocale, {
-          en: "Could not generate examples right now.",
-          pt: "Não foi possível gerar os exemplos agora.",
-        })
+        localizeClientError(
+          err,
+          uiLocale,
+          {
+            en: "Could not generate examples right now.",
+            pt: "Não foi possível gerar os exemplos agora.",
+          },
+          { hideRawMessageInPt: true }
+        )
       );
     } finally {
       if (!controller.signal.aborted) {

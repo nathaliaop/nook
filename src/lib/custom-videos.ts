@@ -1,4 +1,5 @@
 import type { WatchVideoItem } from "@/data/watch-videos";
+import { normalizeCardDefinition } from "@/lib/typography";
 import type { Language } from "@/types/nook";
 
 export const CUSTOM_WATCH_VIDEOS_STORAGE_KEY = "nook_custom_videos_v1";
@@ -226,10 +227,11 @@ function sanitizeKeyPhrases(raw: unknown): WatchVideoItem["keyPhrases"] {
     if (!item || typeof item !== "object") continue;
     const obj = item as Record<string, unknown>;
     const term = typeof obj.term === "string" ? obj.term.trim() : "";
-    const meaning = typeof obj.meaning === "string" ? obj.meaning.trim() : "";
+    const meaning =
+      typeof obj.meaning === "string" ? normalizeCardDefinition(obj.meaning) : "";
     const meaningPt =
       typeof obj.meaningPt === "string" && obj.meaningPt.trim()
-        ? obj.meaningPt.trim()
+        ? normalizeCardDefinition(obj.meaningPt)
         : undefined;
     if (!term || !meaning) continue;
     out.push({ term, meaning, ...(meaningPt ? { meaningPt } : {}) });

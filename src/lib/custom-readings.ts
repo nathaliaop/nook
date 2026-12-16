@@ -6,6 +6,7 @@ import type {
   ReadingParagraph,
 } from "@/data/graded-reading-types";
 import { isValidReadingSourceKind } from "@/lib/reading-source";
+import { normalizeCardDefinition } from "@/lib/typography";
 import type { Language, UiLocale } from "@/types/nook";
 
 export const CUSTOM_READINGS_STORAGE_KEY = "nook_custom_readings_v1";
@@ -50,7 +51,8 @@ function sanitizeGlossary(raw: unknown): ReadingGlossaryEntry[] {
     if (!entry || typeof entry !== "object") continue;
     const obj = entry as Record<string, unknown>;
     const word = typeof obj.word === "string" ? obj.word.trim() : "";
-    const meaning = typeof obj.meaning === "string" ? obj.meaning.trim() : "";
+    const meaning =
+      typeof obj.meaning === "string" ? normalizeCardDefinition(obj.meaning) : "";
     const reading = typeof obj.reading === "string" ? obj.reading.trim() : undefined;
     if (word && meaning) {
       out.push(reading ? { word, reading, meaning } : { word, meaning });
