@@ -806,6 +806,84 @@ export const ACTIVE_UNIT_EXERCISE_VARIANTS: ExerciseVariantsRegistry = {
     ],
   },
 
+  "defi36-cloze-3": {
+    exerciseType: "cloze",
+    variants: [
+      {
+        cue: "Connect the reporting verb to the action (past reported speech)",
+        before: "La caissière a demandé aux clients",
+        baseVerb: "apporter",
+        after: "leurs propres sacs réutilisables.",
+        acceptedAnswers: ["d’apporter", "d'apporter"],
+        answerDisplay: "d’apporter",
+        explanation:
+          "demander à quelqu’un takes de + infinitif. Before a vowel, de elides to d’ (d’apporter).",
+      },
+      {
+        cue: "Connect the reporting verb to the action (past reported speech)",
+        before: "Le maire a demandé aux habitants",
+        baseVerb: "trier",
+        after: "leurs emballages en plastique.",
+        acceptedAnswers: ["de trier"],
+        answerDisplay: "de trier",
+        explanation:
+          "In past reported speech, demander à quelqu’un connects to the requested action with de + infinitif (de trier).",
+      },
+    ],
+  },
+
+  "defi36-cloze-4": {
+    exerciseType: "cloze",
+    variants: [
+      {
+        cue: "Connect the reporting verb to the action (past reported speech)",
+        before: "Le technicien a conseillé aux utilisateurs",
+        baseVerb: "éteindre",
+        after: "leurs appareils la nuit.",
+        acceptedAnswers: ["d’éteindre", "d'éteindre"],
+        answerDisplay: "d’éteindre",
+        explanation:
+          "conseiller à quelqu’un takes de + infinitif. Before a vowel, de elides to d’ (d’éteindre).",
+      },
+      {
+        cue: "Connect the reporting verb to the action (past reported speech)",
+        before: "Le médecin a conseillé à sa patiente",
+        baseVerb: "réduire",
+        after: "sa consommation de sucre.",
+        acceptedAnswers: ["de réduire"],
+        answerDisplay: "de réduire",
+        explanation:
+          "In past reported speech, conseiller à quelqu’un connects to the advised action with de + infinitif (de réduire).",
+      },
+    ],
+  },
+
+  "defi36-cloze-5": {
+    exerciseType: "cloze",
+    variants: [
+      {
+        cue: "Connect the reporting verb to the action (past reported speech)",
+        before: "Le professeur a dit aux élèves",
+        baseVerb: "écouter",
+        after: "attentivement le reportage.",
+        acceptedAnswers: ["d’écouter", "d'écouter"],
+        answerDisplay: "d’écouter",
+        explanation:
+          "When reporting an order or instruction, dire à quelqu’un takes de + infinitif. Before a vowel, de elides to d’ (d’écouter).",
+      },
+      {
+        cue: "Connect the reporting verb to the action (past reported speech)",
+        before: "La directrice a dit à son équipe",
+        baseVerb: "publier",
+        after: "le rectificatif dès ce soir.",
+        acceptedAnswers: ["de publier"],
+        answerDisplay: "de publier",
+        explanation:
+          "When reporting an order or instruction, dire à quelqu’un takes de + infinitif (de publier) rather than que.",
+      },
+    ],
+  },
+
   "defi36-nuance-1": {
     exerciseType: "nuance",
     variants: [
