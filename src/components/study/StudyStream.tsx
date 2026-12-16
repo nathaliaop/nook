@@ -83,6 +83,7 @@ import {
   getStudiedBkbKanjiSet,
   isRubyTokenMastered,
 } from "@/lib/furigana";
+import { normalizeCardDefinition } from "@/lib/typography";
 import { SpecimenSvg, StageBotanicalSvg } from "@/components/garden/BotanicalSvg";
 import { KanjiCanvas } from "./KanjiCanvas";
 import { DayCompleteCard } from "./DayCompleteCard";
@@ -3398,9 +3399,11 @@ export function StudyStream() {
                             </div>
                           )}
                         <div className="text-base font-medium text-[var(--nook-ink)]">
-                          {overrides?.meaning ||
-                            koreaderMeta?.nativeDefinition?.trim() ||
-                            p.meaning}
+                          {normalizeCardDefinition(
+                            overrides?.meaning ||
+                              koreaderMeta?.nativeDefinition?.trim() ||
+                              p.meaning
+                          )}
                         </div>
                         {(hasExample || p.exampleEnglish) && (
                           <div className="space-y-1 pt-2 text-sm leading-relaxed text-[var(--nook-ink-muted)]">

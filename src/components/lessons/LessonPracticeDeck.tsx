@@ -28,6 +28,7 @@ import {
   isRubyTokenMastered,
   type MasteredJapaneseWords,
 } from "@/lib/furigana";
+import { normalizeCardDefinition } from "@/lib/typography";
 import { KanjiCanvas } from "@/components/study/KanjiCanvas";
 import { LinkedCueText } from "@/components/study/LinkedCueText";
 import { ListenCard } from "@/components/study/ListenCard";
@@ -883,7 +884,9 @@ export function LessonPracticeDeck({
                             {p.reading}
                           </div>
                         )}
-                        <div className="text-base font-medium text-[var(--nook-ink)]">{p.meaning}</div>
+                        <div className="text-base font-medium text-[var(--nook-ink)]">
+                          {normalizeCardDefinition(p.meaning)}
+                        </div>
                         <div className="space-y-1 pt-2 text-xs leading-relaxed text-[var(--nook-ink-muted)]">
                           <div className="flex items-center justify-center gap-1.5 leading-loose text-[var(--nook-ink)]">
                             <span>
