@@ -6,9 +6,24 @@ import type {
   ReadingParagraph,
 } from "@/data/graded-reading-types";
 import { isValidReadingSourceKind } from "@/lib/reading-source";
-import type { Language } from "@/types/nook";
+import type { Language, UiLocale } from "@/types/nook";
 
 export const CUSTOM_READINGS_STORAGE_KEY = "nook_custom_readings_v1";
+
+const DEFAULT_CUSTOM_READING_SUBTITLES_PT: Record<string, string> = {
+  "Pasted Japanese text": "Texto em japonês colado",
+  "Pasted French text": "Texto em francês colado",
+  "Custom Japanese text": "Texto personalizado em japonês",
+  "Custom French text": "Texto personalizado em francês",
+};
+
+export function localizeReadingSubtitle(englishTitle: string, locale: UiLocale): string {
+  if (locale !== "pt") return englishTitle;
+  const trimmed = englishTitle.trim();
+  return Object.hasOwn(DEFAULT_CUSTOM_READING_SUBTITLES_PT, trimmed)
+    ? DEFAULT_CUSTOM_READING_SUBTITLES_PT[trimmed]
+    : englishTitle;
+}
 
 function normalizeLevelBadge(v: unknown): ReadingLevelBadge | null {
   if (typeof v !== "string") return null;

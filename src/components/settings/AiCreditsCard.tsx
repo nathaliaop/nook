@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNook } from "@/context/NookProvider";
 import { useMessages } from "@/i18n/useMessages";
+import { localizeClientError } from "@/lib/audio/recorder";
 import type {
   AiCreditFeatureId,
   AiCreditsSnapshot,
@@ -114,10 +115,17 @@ export function AiCreditsCard() {
   } | null>(null);
 
   const fetchCreditsData = useCallback(async (): Promise<AiCreditsSnapshot> => {
-    const res = await fetch("/api/ai/credits", { cache: "no-store" });
+    const res = await fetch(`/api/ai/credits?uiLocale=${encodeURIComponent(locale)}`, {
+      cache: "no-store",
+    });
     if (!res.ok) {
       const body = (await res.json().catch(() => ({}))) as { error?: string };
-      throw new Error(body.error || `HTTP ${res.status}`);
+      throw new Error(
+        body.error ||
+          (locale === "pt"
+            ? `Não foi possível carregar os créditos (HTTP ${res.status}).`
+            : `HTTP ${res.status}`)
+      );
     }
     const data = (await res.json()) as AiCreditsSnapshot;
     const isLow = Boolean(data.keyStatus?.isLow);
@@ -133,7 +141,7 @@ export function AiCreditsCard() {
       // Ignore storage/event errors
     }
     return data;
-  }, []);
+  }, [locale]);
 
   const handleRetry = useCallback(async () => {
     setLoading(true);
@@ -143,21 +151,15 @@ export function AiCreditsCard() {
       setSnapshot(data);
     } catch (err) {
       setError(
-        err instanceof Error
-          ? err.message
-          : isPt
-            ? "Não foi possível carregar os créditos."
-            : "Could not load AI credits."
+        localizeClientError(err, locale, {
+          en: "Could not load AI credits.",
+          pt: "Não foi possível carregar os créditos.",
+        })
       );
     } finally {
       setLoading(false);
     }
-  }, [fetchCreditsData, isPt]);
-
-  const isPtRef = useRef(isPt);
-  useEffect(() => {
-    isPtRef.current = isPt;
-  }, [isPt]);
+  }, [fetchCreditsData, locale]);
 
   useEffect(() => {
     let cancelled = false;
@@ -171,11 +173,10 @@ export function AiCreditsCard() {
       .catch((err) => {
         if (!cancelled) {
           setError(
-            err instanceof Error
-              ? err.message
-              : isPtRef.current
-                ? "Não foi possível carregar os créditos."
-                : "Could not load AI credits."
+            localizeClientError(err, locale, {
+              en: "Could not load AI credits.",
+              pt: "Não foi possível carregar os créditos.",
+            })
           );
         }
       })
@@ -185,7 +186,7 @@ export function AiCreditsCard() {
     return () => {
       cancelled = true;
     };
-  }, [fetchCreditsData]);
+  }, [fetchCreditsData, locale]);
 
   if (loading && !snapshot) {
     return (

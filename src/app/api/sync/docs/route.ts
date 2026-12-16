@@ -9,11 +9,26 @@ import {
   GOOGLE_DOCS_READONLY_SCOPE,
   isGoogleServiceAccountConfigured,
 } from "@/lib/google-service-account";
-import { requireAllowedAiUser } from "@/lib/supabase/ai-auth";
+import { extractUiLocale, requireAllowedAiUser } from "@/lib/supabase/ai-auth";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type { Language, StudyItem } from "@/types/nook";
 
 export async function POST(req: Request) {
+  let rawBody: {
+    activeUnitIds?: Partial<Record<Language, unknown>>;
+    uiLocale?: unknown;
+  } | null = null;
+  try {
+    rawBody = (await req.json().catch(() => null)) as {
+      activeUnitIds?: Partial<Record<Language, unknown>>;
+      uiLocale?: unknown;
+    } | null;
+  } catch {
+    rawBody = null;
+  }
+  const uiLocale = extractUiLocale(rawBody);
+  const isPt = uiLocale === "pt";
+
   const supabase = await createSupabaseServerClient();
 
   if (!supabase) {
@@ -21,36 +36,34 @@ export async function POST(req: Request) {
       mode: "local",
       syncedAt: new Date().toISOString(),
       newItems: [] as StudyItem[],
-      message:
-        "Local mode active. Configure Supabase Google OAuth + GOOGLE_DOC_*_ID in your environment to pull live Google Docs.",
+      message: isPt
+        ? "Modo local ativo. Configure o Google OAuth do Supabase e GOOGLE_DOC_*_ID para sincronizar o Google Docs."
+        : "Local mode active. Configure Supabase Google OAuth + GOOGLE_DOC_*_ID in your environment to pull live Google Docs.",
     });
   }
 
-  // Enforce strict fail-closed AI allowlist + admin-only Google Docs gate before reading body
-  const auth = await requireAllowedAiUser();
+  // Enforce strict fail-closed AI allowlist + admin-only Google Docs gate
+  const auth = await requireAllowedAiUser(uiLocale);
   if (!auth.allowed) return auth.response;
   if (!auth.isAdmin) {
     return NextResponse.json(
-      { error: "Google Docs sync is only available for admin accounts." },
+      {
+        error: isPt
+          ? "A sincronização com o Google Docs está disponível apenas para contas de administrador."
+          : "Google Docs sync is only available for admin accounts.",
+      },
       { status: 403 }
     );
   }
 
-  let requestedUnits: Partial<Record<Language, string>> = {};
-  try {
-    const rawBody = (await req.json().catch(() => null)) as {
-      activeUnitIds?: Partial<Record<Language, unknown>>;
-    } | null;
-    if (rawBody?.activeUnitIds) {
-      if (typeof rawBody.activeUnitIds.JP === "string" && rawBody.activeUnitIds.JP.trim()) {
-        requestedUnits.JP = rawBody.activeUnitIds.JP.trim();
-      }
-      if (typeof rawBody.activeUnitIds.FR === "string" && rawBody.activeUnitIds.FR.trim()) {
-        requestedUnits.FR = rawBody.activeUnitIds.FR.trim();
-      }
+  const requestedUnits: Partial<Record<Language, string>> = {};
+  if (rawBody?.activeUnitIds) {
+    if (typeof rawBody.activeUnitIds.JP === "string" && rawBody.activeUnitIds.JP.trim()) {
+      requestedUnits.JP = rawBody.activeUnitIds.JP.trim();
     }
-  } catch {
-    requestedUnits = {};
+    if (typeof rawBody.activeUnitIds.FR === "string" && rawBody.activeUnitIds.FR.trim()) {
+      requestedUnits.FR = rawBody.activeUnitIds.FR.trim();
+    }
   }
 
   const docIds = getConfiguredDocIdsForUser(auth.email);
@@ -60,8 +73,9 @@ export async function POST(req: Request) {
       mode: "local",
       syncedAt: new Date().toISOString(),
       newItems: [] as StudyItem[],
-      message:
-        "No Google Docs are configured for your account.",
+      message: isPt
+        ? "Nenhum Google Docs está configurado para sua conta."
+        : "No Google Docs are configured for your account.",
     });
   }
 
@@ -86,8 +100,9 @@ export async function POST(req: Request) {
     return NextResponse.json(
       {
         needsReconnect: true,
-        error:
-          "Google Docs access token missing or expired. Click “Reconnect Google” below to refresh read-only Docs access.",
+        error: isPt
+          ? "Token de acesso do Google Docs ausente ou expirado. Clique em “Reconectar com Google” abaixo para atualizar o acesso de leitura."
+          : "Google Docs access token missing or expired. Click “Reconnect Google” below to refresh read-only Docs access.",
       },
       { status: 401 }
     );
@@ -99,6 +114,7 @@ export async function POST(req: Request) {
     accessToken,
     docIds,
     requestedUnits,
+    uiLocale,
   });
 
   // If the user's short-lived OAuth provider_token expired, fall back transparently to the Service Account for configured users
@@ -111,6 +127,7 @@ export async function POST(req: Request) {
         accessToken: saToken,
         docIds,
         requestedUnits,
+        uiLocale,
       });
     } catch {
       // Fall through to normal reconnect response

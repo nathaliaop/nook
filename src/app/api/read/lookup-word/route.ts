@@ -96,9 +96,17 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Invalid request." }, { status: 400 });
   }
 
+  const rawIsPt =
+    typeof rawBody === "object" &&
+    rawBody !== null &&
+    "uiLocale" in rawBody &&
+    (rawBody as { uiLocale?: unknown }).uiLocale === "pt";
   const parsed = schema.safeParse(rawBody);
   if (!parsed.success) {
-    return NextResponse.json({ error: "Invalid lookup request." }, { status: 400 });
+    return NextResponse.json(
+      { error: rawIsPt ? "Solicitação de consulta inválida." : "Invalid lookup request." },
+      { status: 400 }
+    );
   }
 
   const { word, language, contextSentence, isSelection, uiLocale } = parsed.data;

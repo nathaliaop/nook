@@ -15,6 +15,7 @@ import {
 import { useMessages } from "@/i18n/useMessages";
 import { getDeskStoryThreadKey } from "@/lib/ask-threads";
 import { findClueMatchInParagraphs } from "@/lib/comprehension-evidence";
+import { localizeReadingSubtitle } from "@/lib/custom-readings";
 import {
   estimateParagraphIndexForProgress,
   formatAudioTime,
@@ -1691,7 +1692,7 @@ export function GradedReaderView({
               )}
             </h1>
             <p className="text-xs text-[var(--nook-ink-muted)]">
-              {ptOverlay?.portugueseTitle ?? reading.englishTitle}
+              {ptOverlay?.portugueseTitle ?? localizeReadingSubtitle(reading.englishTitle, locale)}
               {reading.author ? (
                 <span className="text-[var(--nook-ink-subtle)]"> ({reading.author})</span>
               ) : null}

@@ -1,4 +1,5 @@
 import { getLessonRecap } from "@/data/lesson-recaps";
+import { localizeUnit } from "@/i18n/localize";
 import {
   getBkbKanjiUnitCodeMap,
   getStudiedBkbKanjiSet,
@@ -132,6 +133,7 @@ export function selectUnlockedGrammarNudges(params: {
     if (!firstPoint) continue;
     kept.push({
       label: firstPoint.pattern,
+      ...(params.language === "JP" ? { labelPt: localizeUnit(unit, "pt").title } : {}),
       unitId: unit.id,
       unitCode: formatUnitDisplayCode(unit),
     });
@@ -192,15 +194,20 @@ export function buildUnlockedChatGrammarTopics(params: {
       .map((p) => p.pattern)
       .join(" / ");
     const displayCode = formatUnitDisplayCode(unit);
+    const localizedTitle = params.locale === "pt" ? localizeUnit(unit, "pt").title : unit.title;
+    const targetGrammar =
+      params.language === "JP" && params.locale === "pt"
+        ? `${displayCode}: ${localizedTitle}`.slice(0, 160)
+        : `${displayCode}: ${patterns}`.slice(0, 160);
     out.push({
-      title: unit.title,
+      title: localizedTitle,
       subtitle:
         params.language === "JP"
           ? params.locale === "pt"
             ? `Conversa do dia a dia usando os padrões de ${displayCode}`
             : `Everyday chat using your ${displayCode} patterns`
           : `Échange naturel autour de ${displayCode}`,
-      targetGrammar: `${displayCode}: ${patterns}`.slice(0, 160),
+      targetGrammar,
       unitIds: [unit.id],
     });
     if (out.length >= maxCount) break;

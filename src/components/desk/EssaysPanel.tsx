@@ -11,6 +11,7 @@ import {
   getDeskEssayPromptThreadKey,
   getDeskEssaysArchiveThreadKey,
 } from "@/lib/ask-threads";
+import { localizeClientError } from "@/lib/audio/recorder";
 import { AiInviteNotice } from "@/components/essays/AiInviteNotice";
 import { AnnotatedEssayText } from "@/components/essays/AnnotatedEssayText";
 import { CHAT_PROMPT_PREFIX } from "@/components/essays/ChatPracticePanel";
@@ -749,12 +750,10 @@ export function EssaysPanel() {
       }
       setErrorByLang((prev) => ({
         ...prev,
-        [submitLang]:
-          err instanceof Error
-            ? err.message
-            : locale === "pt"
-              ? "Não foi possível enviar a redação."
-              : "Failed to submit essay.",
+        [submitLang]: localizeClientError(err, locale, {
+          en: "Failed to submit essay.",
+          pt: "Não foi possível enviar a redação.",
+        }),
       }));
     } finally {
       if (submitAbortMapRef.current[submitLang] === controller) {

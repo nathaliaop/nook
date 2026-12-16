@@ -4,6 +4,83 @@
  * mismatches when sending audio to OpenRouter / Gemini multimodal endpoints.
  */
 
+import type { UiLocale } from "@/types/nook";
+
+const KNOWN_RECORDER_PT_MESSAGES: Record<string, string> = {
+  "Audio decoding is not supported in this browser.":
+    "A decodificação de áudio não é suportada neste navegador.",
+  "Microphone recording is not supported in this browser.":
+    "A gravação pelo microfone não é suportada neste navegador.",
+  "Recording failed. Please check microphone permissions.":
+    "Falha na gravação. Verifique as permissões do microfone.",
+  "Recording cancelled.": "Gravação cancelada.",
+  "No audio captured. Try speaking a little longer.":
+    "Nenhum áudio capturado. Tente falar um pouco mais.",
+  "Could not process your recording. Please try again.":
+    "Não foi possível processar sua gravação. Tente novamente.",
+  "Recorder was already stopped.": "A gravação já havia sido encerrada.",
+  "Could not stop recording. Please try again.":
+    "Não foi possível parar a gravação. Tente novamente.",
+};
+
+const BROWSER_NETWORK_ERROR_RE =
+  /^(?:failed to fetch|load failed|networkerror|network request failed|the internet connection appears to be offline|fetch failed|offline)$/i;
+
+/**
+ * Localize voice recording, microphone permission, and browser network errors so
+ * raw English `DOMException` / `TypeError` / recorder messages never leak in PT mode.
+ */
+export function localizeClientError(
+  err: unknown,
+  locale: UiLocale,
+  fallback: { en: string; pt: string },
+  options?: { isRecorder?: boolean }
+): string {
+  const isPt = locale === "pt";
+  const fallbackMsg = isPt ? fallback.pt : fallback.en;
+  if (!(err instanceof Error)) {
+    return fallbackMsg;
+  }
+  const raw = err.message.trim();
+  const name = err.name ?? "";
+
+  if (isPt && Object.hasOwn(KNOWN_RECORDER_PT_MESSAGES, raw)) {
+    return KNOWN_RECORDER_PT_MESSAGES[raw];
+  }
+  if (
+    name === "NotAllowedError" ||
+    name === "PermissionDeniedError" ||
+    name === "SecurityError" ||
+    /permission denied|not allowed|denied by system/i.test(raw)
+  ) {
+    return isPt
+      ? "O acesso ao microfone foi bloqueado. Verifique as permissões do navegador."
+      : raw || fallbackMsg;
+  }
+  if (name === "NotFoundError" || name === "DevicesNotFoundError" || /device not found/i.test(raw)) {
+    return isPt
+      ? "Nenhum microfone foi encontrado neste dispositivo."
+      : "No microphone was found on this device.";
+  }
+  if (name === "NotReadableError" || name === "TrackStartError") {
+    return isPt
+      ? "Não foi possível usar o microfone agora. Feche outros apps que estejam usando áudio."
+      : "Could not access the microphone right now. Check if another app is using it.";
+  }
+  if (
+    BROWSER_NETWORK_ERROR_RE.test(raw) ||
+    /networkerror when attempting to fetch/i.test(raw)
+  ) {
+    return isPt
+      ? "Erro de conexão. Verifique sua internet e tente novamente."
+      : "Connection error. Please check your internet and try again.";
+  }
+  if (options?.isRecorder && isPt) {
+    return fallbackMsg;
+  }
+  return raw || fallbackMsg;
+}
+
 export interface VoiceRecordingHandle {
   stop: () => Promise<{ base64Wav: string; durationSec: number }>;
   cancel: () => void;

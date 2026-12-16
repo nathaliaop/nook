@@ -263,6 +263,7 @@ export function localizeStudyItem(item: StudyItem, locale: UiLocale): StudyItem 
         ...p,
         cue: overlay.cue ?? p.cue,
         explanation: overlay.explanation ?? p.explanation,
+        variants: undefined,
         ...(overlay.askHint ? { askHint: overlay.askHint } : {}),
       };
       return { ...item, payload: next };
@@ -277,6 +278,7 @@ export function localizeStudyItem(item: StudyItem, locale: UiLocale): StudyItem 
           ...opt,
           explanation: overlay.optionExplanations?.[idx] ?? opt.explanation,
         })),
+        variants: undefined,
         ...(overlay.askHint ? { askHint: overlay.askHint } : {}),
       };
       return { ...item, payload: next };
@@ -300,6 +302,7 @@ export function localizeStudyItem(item: StudyItem, locale: UiLocale): StudyItem 
         cue: overlay.cue ?? p.cue,
         placeholder: overlay.placeholder ?? p.placeholder,
         explanation: overlay.explanation ?? p.explanation,
+        variants: undefined,
         ...(overlay.askHint ? { askHint: overlay.askHint } : {}),
       };
       return { ...item, payload: next };
@@ -312,6 +315,7 @@ export function localizeStudyItem(item: StudyItem, locale: UiLocale): StudyItem 
         cue: overlay.cue ?? p.cue,
         placeholder: overlay.placeholder ?? p.placeholder,
         explanation: overlay.explanation ?? p.explanation,
+        variants: undefined,
         ...(overlay.askHint ? { askHint: overlay.askHint } : {}),
       };
       return { ...item, payload: next };
