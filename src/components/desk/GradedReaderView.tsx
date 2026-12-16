@@ -24,7 +24,7 @@ import {
   isCachedAudioKnownMissing,
   markCachedAudioMissing,
 } from "@/lib/audio/cached-audio";
-import { speakText, stopSpeaking } from "@/lib/audio/tts";
+import { resolveVocabSpeechText, speakText, stopSpeaking } from "@/lib/audio/tts";
 import {
   getMasteredJapaneseWords,
   getStudiedBkbKanjiSet,
@@ -35,6 +35,7 @@ import {
   buildReadingWordLookup,
   extractJpLookupTarget,
   getBundledSentenceTranslation,
+  jpReadingMatchesFurigana,
   lookupJpKanjiDefinition,
   segmentJpPlainTappableWords,
   splitChapterIntoAudioChunks,
@@ -465,12 +466,13 @@ function InteractiveReadingParagraph({
               {kanaWithOffsets.map(({ tok, tokStart }, kIdx) => {
                 const tokEnd = tokStart + tok.text.length;
                 if (!tok.entry) {
+                  const leadingKanji = kIdx === 0 && i > 0 ? jpSegments[i - 1]?.kanji : undefined;
                   return (
                     <span key={kIdx}>
                       {renderTappablePlainText({
                         text: tok.text,
                         baseOffset: tokStart,
-                        segments: segmentJpPlainTappableWords(tok.text),
+                        segments: segmentJpPlainTappableWords(tok.text, { leadingKanji }),
                         highlightRange,
                         keyPrefix: `${peekedKeyPrefix}-jpkp-${i}-${kIdx}`,
                         activePopoverKey,
@@ -535,7 +537,13 @@ function InteractiveReadingParagraph({
               if (defEntry && onSelectWord) {
                 onSelectWord(key, defEntry, plainContext, e.currentTarget);
               } else if (onLookupWord && seg.kanji) {
-                const target = extractJpLookupTarget(seg.kanji, plainFull, start, start + len);
+                const target = extractJpLookupTarget(
+                  seg.kanji,
+                  plainFull,
+                  start,
+                  start + len,
+                  lookup
+                );
                 onLookupWord(
                   key,
                   target.word,
@@ -2008,7 +2016,11 @@ export function GradedReaderView({
                     onClick={() => {
                       stopAudio();
                       speakText(
-                        activePopover.entry.baseWord || activePopover.entry.word,
+                        resolveVocabSpeechText(
+                          activePopover.entry.baseWord || activePopover.entry.word,
+                          activePopover.entry.reading,
+                          reading.language
+                        ),
                         reading.language
                       );
                     }}
@@ -2077,7 +2089,10 @@ export function GradedReaderView({
                         item.language === reading.language &&
                         (item.exerciseType === "vocab" || item.exerciseType === "kanji_read") &&
                         "word" in item.payload &&
-                        targetKeys.has(normalizeVocabKey(item.payload.word))
+                        targetKeys.has(normalizeVocabKey(item.payload.word)) &&
+                        (reading.language !== "JP" ||
+                          !activePopover.entry.reading ||
+                          jpReadingMatchesFurigana(item.payload.reading, activePopover.entry.reading))
                     );
 
                   if (activePopover.addedVocabId) {
