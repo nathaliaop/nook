@@ -38,6 +38,7 @@ import {
   sanitizeChatDraftSlot,
 } from "@/lib/desk-drafts";
 import { segmentChatWords, stripInlineFurigana } from "@/lib/chat-word-segments";
+import { jpReadingMatchesFurigana } from "@/lib/reading-helpers";
 import { normalizeCardDefinition } from "@/lib/typography";
 import { localizeStudyItem } from "@/i18n/localize";
 import type {
@@ -568,7 +569,12 @@ export function ChatPracticePanel({
     return map;
   }, [allItems, language, locale]);
 
-  const handleTapWord = async (msgIdx: number, word: string, sentence: string) => {
+  const handleTapWord = async (
+    msgIdx: number,
+    word: string,
+    sentence: string,
+    furiganaHint?: string
+  ) => {
     const cleaned = word.trim();
     if (!cleaned) return;
     const gen = ++glossGenRef.current;
@@ -578,7 +584,8 @@ export function ChatPracticePanel({
     }
 
     const normKey = language === "FR" ? cleaned.toLowerCase() : cleaned;
-    const cacheKey = `${language}:${locale}:${normKey}`;
+    const hintKey = furiganaHint?.trim() ? `:${furiganaHint.trim()}` : "";
+    const cacheKey = `${language}:${locale}:${normKey}${hintKey}`;
     const cached = glossCacheRef.current.get(cacheKey);
     if (cached) {
       setActiveGloss({ msgIdx, word: cleaned, ...cached });
@@ -587,7 +594,10 @@ export function ChatPracticePanel({
 
     // 1. Try instant 0ms offline lookup from built-in catalog
     const localHit = localVocabMap.get(normKey);
-    if (localHit) {
+    if (
+      localHit &&
+      (!furiganaHint || jpReadingMatchesFurigana(localHit.reading, furiganaHint))
+    ) {
       glossCacheRef.current.set(cacheKey, localHit);
       setActiveGloss({ msgIdx, word: cleaned, ...localHit });
       return;
@@ -2022,6 +2032,11 @@ export function ChatPracticePanel({
                       const cleanSeg = (
                         language === "JP" ? stripInlineFurigana(seg.text) : seg.text
                       ).trim();
+                      const jpRubyMatch =
+                        language === "JP"
+                          ? seg.text.trim().match(/^([\u4e00-\u9fff々]+)\[([^\]\s]{1,24})\]$/)
+                          : null;
+                      const furiganaHint = jpRubyMatch ? jpRubyMatch[2] : undefined;
                       const isSelected =
                         glossHere !== null && glossHere.word === cleanSeg;
                       return (
@@ -2032,7 +2047,8 @@ export function ChatPracticePanel({
                             void handleTapWord(
                               idx,
                               cleanSeg,
-                              language === "JP" ? stripInlineFurigana(msg.text) : msg.text
+                              language === "JP" ? stripInlineFurigana(msg.text) : msg.text,
+                              furiganaHint
                             )
                           }
                           className={`inline rounded px-0.5 text-left transition-colors ${

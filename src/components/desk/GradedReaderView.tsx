@@ -439,7 +439,9 @@ function InteractiveReadingParagraph({
               </span>
             );
           }
-          const kanaTokens = tokenizeTextWithGlossary(seg.text ?? "", "JP", lookup);
+          const kanaTokens = tokenizeTextWithGlossary(seg.text ?? "", "JP", lookup, {
+            startsAfterKanji: i > 0 && Boolean(jpSegments[i - 1]?.kanji),
+          });
           const kanaWithOffsets = kanaTokens.reduce<
             Array<{ tok: (typeof kanaTokens)[number]; tokStart: number }>
           >((acc, tok) => {
@@ -1111,7 +1113,8 @@ export function GradedReaderView({
     }
     setSelectionAction(null);
     const { top, left } = computePopoverPos(el);
-    const cacheKey = `${reading.language}:${locale}:${word.toLowerCase()}`;
+    const normalizedHint = readingHint?.trim().toLowerCase() ?? "";
+    const cacheKey = `${reading.language}:${locale}:${word.toLowerCase()}${normalizedHint ? `:${normalizedHint}` : ""}`;
     const cached =
       wordLookupCacheRef.current.get(cacheKey) ?? readStoredWordLookup(cacheKey);
     if (cached) {
