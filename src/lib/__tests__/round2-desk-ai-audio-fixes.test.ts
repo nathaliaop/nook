@@ -51,9 +51,13 @@ describe("Round 2 Batch A fixes — Desk, AI, Ask, Audio", () => {
   });
 
   it("clamps chat draft userTurnCount and turnLimit to API bounds", () => {
+    const truncatedHistory = Array.from({ length: 40 }, (_, i) => ({
+      role: i % 2 === 0 ? "assistant" : "user",
+      text: `msg ${i}`,
+    }));
     const clean = sanitizeChatDraftSlot({
       activeTopic: "Coffee",
-      messages: [{ role: "assistant", text: "Hi!" }],
+      messages: truncatedHistory,
       userTurnCount: 99,
       turnLimit: 120,
       savedAt: "2026-12-15T00:00:00Z",

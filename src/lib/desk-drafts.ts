@@ -90,9 +90,11 @@ export function sanitizeChatDraftSlot(raw: unknown): ChatDraftSlot | undefined {
     : [];
 
   const inferredTurns = messages.filter((m) => m.role === "user").length;
+  const maxConsistentTurns =
+    messages.length < MAX_CHAT_MESSAGES || inferredTurns < 4 ? inferredTurns : 40;
   const userTurnCount =
     typeof obj.userTurnCount === "number" && Number.isFinite(obj.userTurnCount) && obj.userTurnCount >= 0
-      ? Math.min(40, Math.floor(obj.userTurnCount))
+      ? Math.min(maxConsistentTurns, Math.floor(obj.userTurnCount))
       : Math.min(40, inferredTurns);
   const turnLimit =
     typeof obj.turnLimit === "number" && Number.isFinite(obj.turnLimit) && obj.turnLimit >= 1
@@ -109,7 +111,8 @@ export function sanitizeChatDraftSlot(raw: unknown): ChatDraftSlot | undefined {
     pronunciationNotes,
     userTurnCount,
     turnLimit,
-    shouldWrapUp: Boolean(obj.shouldWrapUp),
+    shouldWrapUp:
+      Boolean(obj.shouldWrapUp) && userTurnCount >= 4 && inferredTurns >= 4 && messages.length >= 2,
     savedAt: obj.savedAt,
   };
 }

@@ -364,7 +364,7 @@ interface ChatPracticePanelProps {
       grading: EssayGradingResult;
     },
     expectedUserId?: string | null
-  ) => void;
+  ) => boolean | void;
   renderFeedback: (language: Language, grading: EssayGradingResult) => React.ReactNode;
 }
 
@@ -807,10 +807,18 @@ export function ChatPracticePanel({
     setActiveCategory(draft.activeCategory);
     setMessages(draft.messages);
     setPronunciationNotes(draft.pronunciationNotes);
-    const clampedTurns = Math.max(0, Math.min(40, Math.floor(draft.userTurnCount)));
+    const actualUserTurns = draft.messages.filter((m) => m.role === "user").length;
+    const maxConsistentTurns =
+      draft.messages.length < 40 || actualUserTurns < MAX_TURNS ? actualUserTurns : 40;
+    const clampedTurns = Math.max(0, Math.min(maxConsistentTurns, Math.floor(draft.userTurnCount)));
     setUserTurnCount(clampedTurns);
     setTurnLimit(Math.min(40, Math.max(MAX_TURNS, Math.floor(draft.turnLimit))));
-    setShouldWrapUp(Boolean(draft.shouldWrapUp) && clampedTurns >= MAX_TURNS);
+    setShouldWrapUp(
+      Boolean(draft.shouldWrapUp) &&
+        clampedTurns >= MAX_TURNS &&
+        actualUserTurns >= MAX_TURNS &&
+        draft.messages.length >= 2
+    );
   };
 
   const clearSavedDraft = (expectedUserId?: string | null) => {
@@ -1590,10 +1598,12 @@ export function ChatPracticePanel({
   };
 
   const handleWrapUp = async () => {
+    const actualUserTurns = messages.filter((m) => m.role === "user").length;
     if (
       !activeTopic ||
       !aiAllowed ||
       userTurnCount < MAX_TURNS ||
+      actualUserTurns < MAX_TURNS ||
       messages.length < 2 ||
       sendingRef.current ||
       wrappingRef.current ||
@@ -1648,22 +1658,23 @@ export function ChatPracticePanel({
               : "Unable to generate conversation recap.")
         );
       }
+      const formattedTranscript = messages
+        .map((m) => `${m.role === "assistant" ? "nook" : isPt ? "Você" : "You"}: ${m.text}`)
+        .join("\n");
+      const saved = onSaveCompletedChat(
+        {
+          language,
+          prompt: `${CHAT_PROMPT_PREFIX}${activeTopic}`,
+          essayText: formattedTranscript,
+          grading: data,
+        },
+        targetUserId
+      );
+      if (saved === false) {
+        return;
+      }
       setRecap(data);
       clearSavedDraft(targetUserId);
-      if (userTurnCount >= MAX_TURNS) {
-        const formattedTranscript = messages
-          .map((m) => `${m.role === "assistant" ? "nook" : isPt ? "Você" : "You"}: ${m.text}`)
-          .join("\n");
-        onSaveCompletedChat(
-          {
-            language,
-            prompt: `${CHAT_PROMPT_PREFIX}${activeTopic}`,
-            essayText: formattedTranscript,
-            grading: data,
-          },
-          targetUserId
-        );
-      }
     } catch (err) {
       if (
         !mountedRef.current ||
@@ -1925,7 +1936,13 @@ export function ChatPracticePanel({
             )}
             <span className="hidden sm:inline">{isPt ? "Áudio automático" : "Auto-read"}</span>
           </button>
-          {!recap && !recording && !startingMic && !encodingAudio && !shouldWrapUp && userTurnCount >= MAX_TURNS && (
+          {!recap &&
+            !recording &&
+            !startingMic &&
+            !encodingAudio &&
+            !shouldWrapUp &&
+            userTurnCount >= MAX_TURNS &&
+            messages.filter((m) => m.role === "user").length >= MAX_TURNS && (
             <button
               type="button"
               disabled={!aiAllowed || sending || wrapping || recording || startingMic || encodingAudio}

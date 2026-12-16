@@ -1006,7 +1006,7 @@ export async function loadOrBootstrapCloudState(
     const unsyncedCustomVideos: WatchVideoItem[] = [];
     const unsyncedLocalReaderVocab: StudyItem[] = [];
 
-    if (!cloudHasReadingRow && customReadingsOutcome.available) {
+    if ((!cloudHasReadingRow || isPartialBootstrap) && customReadingsOutcome.available) {
       const seenReadingIds = new Set<string>();
       for (const r of localReading?.customReadings ?? []) {
         if (!r.id || cloudReadingIds.has(r.id) || seenReadingIds.has(r.id)) continue;
@@ -1020,6 +1020,7 @@ export async function loadOrBootstrapCloudState(
         unsyncedCustomVideos.push(v);
       }
       const allowVocabMigration =
+        isPartialBootstrap ||
         readingProgressOutcome.available ||
         (cloudReaderVocab.length === 0 &&
           cloudCustomReadings.length === 0 &&
@@ -1070,19 +1071,50 @@ export async function loadOrBootstrapCloudState(
       mergedReaderVocab = [...unsyncedLocalReaderVocab, ...cloudReaderVocab];
     } else {
       if (readingProgressOutcome.available) {
-        readingProgress = readingProgressOutcome.row
+        const cloudProgress = readingProgressOutcome.row
           ? sanitizeReadingProgress({
               completedIds: readingProgressOutcome.row.completed_ids,
               chapterProgress: readingProgressOutcome.row.chapter_progress,
               completedChapters: readingProgressOutcome.row.completed_chapters,
             })
           : sanitizeReadingProgress(null);
+        if (isPartialBootstrap && localReading?.readingProgress) {
+          const localProg = localReading.readingProgress;
+          const mergedChapters: Record<string, number> = { ...localProg.chapterProgress };
+          for (const [id, ch] of Object.entries(cloudProgress.chapterProgress)) {
+            mergedChapters[id] = Math.max(mergedChapters[id] ?? 0, ch);
+          }
+          const mergedCompletedChapters: Record<string, number[]> = {
+            ...localProg.completedChapters,
+          };
+          for (const [id, arr] of Object.entries(cloudProgress.completedChapters)) {
+            mergedCompletedChapters[id] = Array.from(
+              new Set([...(mergedCompletedChapters[id] ?? []), ...arr])
+            ).sort((a, b) => a - b);
+          }
+          readingProgress = sanitizeReadingProgress({
+            completedIds: Array.from(
+              new Set([...cloudProgress.completedIds, ...localProg.completedIds])
+            ),
+            chapterProgress: mergedChapters,
+            completedChapters: mergedCompletedChapters,
+          });
+        } else {
+          readingProgress = cloudProgress;
+        }
       }
       if (customReadingsOutcome.available) {
-        customReadings = cloudCustomReadings;
-        customVideos = cloudCustomVideos;
+        customReadings = isPartialBootstrap
+          ? [...unsyncedCustomReadings, ...cloudCustomReadings]
+          : cloudCustomReadings;
+        customVideos = isPartialBootstrap
+          ? [...unsyncedCustomVideos, ...cloudCustomVideos]
+          : cloudCustomVideos;
       }
-      if (!readingProgressOutcome.available && unsyncedLocalReaderVocab.length > 0) {
+      if (
+        (isPartialBootstrap || !readingProgressOutcome.available) &&
+        unsyncedLocalReaderVocab.length > 0
+      ) {
         if (!isPartialBootstrap) {
           await upsertReaderVocabBatch(supabase, userId, unsyncedLocalReaderVocab).catch(() => {});
         }
@@ -1112,6 +1144,15 @@ export async function loadOrBootstrapCloudState(
           )
         ).catch(() => {});
       }
+    }
+  }
+
+  if (!customReadingsOutcome.available) {
+    const seenLocalVocabIds = new Set<string>();
+    for (const item of localState.extraItems) {
+      if (!item.id.startsWith("read-vocab-") || seenLocalVocabIds.has(item.id)) continue;
+      seenLocalVocabIds.add(item.id);
+      mergedReaderVocab.push(item);
     }
   }
 
@@ -2750,6 +2791,7 @@ export async function fetchCloudBackupPayload(
     readingProgressOutcome,
     customReadingsOutcome,
     askLogsOutcome,
+    koreaderCards,
   ] = await Promise.all([
     supabase.from("user_unit_states").select("*").eq("user_id", userId),
     fetchAllPagedRows<DbReviewStateRow>((from, to) =>
@@ -2836,6 +2878,40 @@ export async function fetchCloudBackupPayload(
         }
         throw err;
       }),
+    fetchAllPagedRows<Record<string, unknown>>((from, to) =>
+      supabase
+        .from("koreader_cards")
+        .select(
+          "id, external_id, word, language, language_locked, definition, definitions, phonetic, context, book, looked_up_at, source"
+        )
+        .eq("user_id", userId)
+        .is("deleted_at", null)
+        .order("looked_up_at", { ascending: false })
+        .order("external_id", { ascending: true })
+        .range(from, to)
+    )
+      .then((rows): KoreaderClientCard[] =>
+        rows.map((r) => ({
+          id: String(r.id),
+          external_id: String(r.external_id),
+          word: String(r.word),
+          language: String(r.language),
+          language_locked: Boolean(r.language_locked),
+          definition: typeof r.definition === "string" ? r.definition : null,
+          definitions: Array.isArray(r.definitions)
+            ? (r.definitions as KoreaderClientCard["definitions"])
+            : [],
+          phonetic: typeof r.phonetic === "string" ? r.phonetic : null,
+          context: (r.context ?? null) as KoreaderClientCard["context"],
+          book: typeof r.book === "string" ? r.book : null,
+          looked_up_at: String(r.looked_up_at),
+          source: typeof r.source === "string" && r.source.trim() ? r.source : "koreader",
+        }))
+      )
+      .catch((err) => {
+        if (isMissingRelationError(err)) return undefined;
+        throw err;
+      }),
   ]);
 
   if (unitStatesRes.error) throw unitStatesRes.error;
@@ -2855,7 +2931,8 @@ export async function fetchCloudBackupPayload(
       readingProgressOutcome.row ||
       customReadingsOutcome.rows.length > 0 ||
       askLogsOutcome.rows.length > 0 ||
-      (docCursorsRes.data && docCursorsRes.data.length > 0)
+      (docCursorsRes.data && docCursorsRes.data.length > 0) ||
+      (koreaderCards !== undefined && koreaderCards.length > 0)
   );
   if (!hasCloudData) return null;
 
@@ -3093,43 +3170,6 @@ export async function fetchCloudBackupPayload(
     settings,
     extraItems,
   };
-
-  const koreaderCards: KoreaderClientCard[] | undefined = await fetchAllPagedRows<
-    Record<string, unknown>
-  >((from, to) =>
-    supabase
-      .from("koreader_cards")
-      .select(
-        "id, external_id, word, language, language_locked, definition, definitions, phonetic, context, book, looked_up_at, source"
-      )
-      .eq("user_id", userId)
-      .is("deleted_at", null)
-      .order("looked_up_at", { ascending: false })
-      .order("external_id", { ascending: true })
-      .range(from, to)
-  )
-    .then((rows) =>
-      rows.map((r) => ({
-        id: String(r.id),
-        external_id: String(r.external_id),
-        word: String(r.word),
-        language: String(r.language),
-        language_locked: Boolean(r.language_locked),
-        definition: typeof r.definition === "string" ? r.definition : null,
-        definitions: Array.isArray(r.definitions)
-          ? (r.definitions as KoreaderClientCard["definitions"])
-          : [],
-        phonetic: typeof r.phonetic === "string" ? r.phonetic : null,
-        context: (r.context ?? null) as KoreaderClientCard["context"],
-        book: typeof r.book === "string" ? r.book : null,
-        looked_up_at: String(r.looked_up_at),
-        source: typeof r.source === "string" && r.source.trim() ? r.source : "koreader",
-      }))
-    )
-    .catch((err) => {
-      if (isMissingRelationError(err)) return undefined;
-      throw err;
-    });
 
   const docSyncCursors = normalizeDocSyncCursorRows(docCursorsRes.data);
 
