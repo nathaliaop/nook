@@ -37,7 +37,11 @@ import {
   isClearedChatDraft,
   sanitizeChatDraftSlot,
 } from "@/lib/desk-drafts";
-import { segmentChatWords, stripInlineFurigana } from "@/lib/chat-word-segments";
+import {
+  extractInlineFuriganaReading,
+  segmentChatWords,
+  stripInlineFurigana,
+} from "@/lib/chat-word-segments";
 import { jpReadingMatchesFurigana } from "@/lib/reading-helpers";
 import { normalizeCardDefinition } from "@/lib/typography";
 import { localizeStudyItem } from "@/i18n/localize";
@@ -2032,11 +2036,10 @@ export function ChatPracticePanel({
                       const cleanSeg = (
                         language === "JP" ? stripInlineFurigana(seg.text) : seg.text
                       ).trim();
-                      const jpRubyMatch =
+                      const furiganaHint =
                         language === "JP"
-                          ? seg.text.trim().match(/^([\u4e00-\u9fff々]+)\[([^\]\s]{1,24})\]$/)
-                          : null;
-                      const furiganaHint = jpRubyMatch ? jpRubyMatch[2] : undefined;
+                          ? extractInlineFuriganaReading(seg.text)
+                          : undefined;
                       const isSelected =
                         glossHere !== null && glossHere.word === cleanSeg;
                       return (
