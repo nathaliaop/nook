@@ -48,6 +48,15 @@ describe("Minor spelling and accent slip helpers", () => {
         "la maire a annoncé la nouvelle."
       )
     ).toEqual([{ typed: "la", corrected: "le" }]);
+
+    // Hallucinated multi-word slip whose full typed phrase never appeared in userAnswer
+    // must be rejected before trimming shared words (must not match "la" in "la nouvelle").
+    expect(
+      sanitizeMinorSlips(
+        [{ typed: "la maire", corrected: "le maire" }],
+        "Le maire a annoncé la nouvelle."
+      )
+    ).toEqual([]);
   });
 
   it("highlights only changed characters across accent slips and missing letters", () => {

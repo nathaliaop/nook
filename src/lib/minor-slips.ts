@@ -21,7 +21,7 @@ const MAX_MINOR_SLIPS = 4;
  */
 export function sanitizeMinorSlips(raw: unknown, userAnswer: string): MinorSlip[] {
   if (!Array.isArray(raw) || !userAnswer.trim()) return [];
-  const answerLower = userAnswer.normalize("NFC").toLowerCase();
+  const answerLower = userAnswer.normalize("NFC").replace(/\s+/g, " ").toLowerCase();
   const seen = new Set<string>();
   const out: MinorSlip[] = [];
 
@@ -33,6 +33,7 @@ export function sanitizeMinorSlips(raw: unknown, userAnswer: string): MinorSlip[
     let corrected = obj.corrected.normalize("NFC").trim();
     if (!typed || !corrected || typed === corrected) continue;
     if (typed.length > 80 || corrected.length > 80) continue;
+    if (!answerLower.includes(typed.replace(/\s+/g, " ").toLowerCase())) continue;
 
     // Trim unchanged shared leading/trailing words so the inline diff never
     // crosses out a word the learner typed correctly (e.g. "Le mairie" -> "Le maire"

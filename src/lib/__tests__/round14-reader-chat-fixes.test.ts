@@ -157,6 +157,21 @@ describe("Round 14 Batch B: Japanese reader segmentation, compounds, suru-verbs,
         "たん"
       );
     });
+
+    it("merges <okurigana>っ and single-kanji godan sokuon verbs without leaking わっ/まっ", () => {
+      expect(segmentJpPlainTappableWords("わった。", { leadingKanji: "終" })).toEqual([]);
+      expect(segmentJpPlainTappableWords("まっていた。", { leadingKanji: "止" })).toEqual([]);
+      expect(segmentJpPlainTappableWords("終わった。").map((s) => s.text)).toEqual(["終わった"]);
+      expect(segmentJpPlainTappableWords("止まっていた。").map((s) => s.text)).toEqual([
+        "止まっていた",
+      ]);
+      expect(segmentJpPlainTappableWords("終わっている。").map((s) => s.text)).toEqual([
+        "終わっている",
+      ]);
+      expect(segmentJpPlainTappableWords("買った。").map((s) => s.text)).toEqual(["買った"]);
+      expect(segmentJpPlainTappableWords("行った。").map((s) => s.text)).toEqual(["行った"]);
+      expect(segmentJpPlainTappableWords("帰った。").map((s) => s.text)).toEqual(["帰った"]);
+    });
   });
 
   describe("extractJpLookupTarget and lookupJpKanjiDefinition", () => {
