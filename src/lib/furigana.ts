@@ -384,16 +384,20 @@ export function isRubyTokenMastered(
   return false;
 }
 
+const PARTICLE_ANCHOR_RE = /^(?:が|を|に|の|と|へ|で|は|も|から|まで)$/;
+
 function isPlainWordMastered(
   surface: string,
   kanjiPart: string,
   furigana: string,
   followingText: string,
-  mastered: MasteredJapaneseWords
+  mastered: MasteredJapaneseWords,
+  isDerivedStem = false
 ): boolean {
   const kIdx = surface.indexOf(kanjiPart);
+  const surfaceAfterKanji = kIdx >= 0 ? surface.slice(kIdx + kanjiPart.length) : "";
   const surfaceReading =
-    kIdx >= 0 ? surface.slice(0, kIdx) + furigana + surface.slice(kIdx + kanjiPart.length) : furigana;
+    kIdx >= 0 ? surface.slice(0, kIdx) + furigana + surfaceAfterKanji : furigana;
   if (surface === kanjiPart) {
     if (isExactWordReadingCompatible(kanjiPart, furigana, mastered)) {
       return true;
@@ -401,13 +405,14 @@ function isPlainWordMastered(
   } else if (isExactWordReadingCompatible(surface, surfaceReading, mastered)) {
     return true;
   } else if (
-    !HIRAGANA_START_RE.test(surface.slice(kIdx + kanjiPart.length)) &&
+    (!HIRAGANA_START_RE.test(surfaceAfterKanji) ||
+      (kIdx === 0 && !isDerivedStem && PARTICLE_ANCHOR_RE.test(surfaceAfterKanji))) &&
     isExactWordReadingCompatible(kanjiPart, furigana, mastered)
   ) {
     return true;
   }
   const afterKanji =
-    kIdx >= 0 ? surface.slice(kIdx + kanjiPart.length) + followingText : followingText;
+    kIdx >= 0 ? surfaceAfterKanji + followingText : followingText;
   if (HIRAGANA_START_RE.test(afterKanji) && mastered.stemReadings.has(`${kanjiPart}|${furigana}`)) {
     return true;
   }
@@ -1471,6 +1476,7 @@ interface DictEntry {
   match: string;
   kanjiPart: string;
   furigana: string;
+  isDerivedStem?: boolean;
 }
 
 const VERB_MEANING_RE = /^(?:\([^)]*\)\s*)?to\s|\b,\s*to\s/i;
@@ -1701,10 +1707,10 @@ function getSentenceDict(): DictEntry[] {
               askHint: p.askHint,
             });
             for (const stem of derived.primary) {
-              primaryVerbStems.push({ match: stem, kanjiPart: m[0], furigana: furi });
+              primaryVerbStems.push({ match: stem, kanjiPart: m[0], furigana: furi, isDerivedStem: true });
             }
             for (const stem of derived.secondary) {
-              secondaryVerbStems.push({ match: stem, kanjiPart: m[0], furigana: furi });
+              secondaryVerbStems.push({ match: stem, kanjiPart: m[0], furigana: furi, isDerivedStem: true });
             }
           }
         }
@@ -1905,7 +1911,8 @@ function annotatePlainJapaneseText(
                 matched.kanjiPart,
                 matched.furigana,
                 afterMatch,
-                masteredWords
+                masteredWords,
+                matched.isDerivedStem
               )
             : hasUnstudiedKanji(matched.kanjiPart, studiedKanji)));
 

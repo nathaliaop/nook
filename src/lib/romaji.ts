@@ -154,12 +154,13 @@ function safeToRomaji(text: string): string {
         }
         continue;
       }
+      const prevWasSokuon = trailingCarry === "っ" || trailingCarry === "ッ";
       if (KATAKANA_LETTER_RE.test(ch)) {
         lastKatakana = ch;
-        trailingCarry = ch === "ッ" ? "ッ" : ch === "ン" ? "ン" : "";
+        trailingCarry = ch === "ッ" ? "ッ" : ch === "ン" && !prevWasSokuon ? "ン" : "";
       } else {
         lastKatakana = "";
-        trailingCarry = ch === "っ" ? "っ" : ch === "ん" ? "ん" : "";
+        trailingCarry = ch === "っ" ? "っ" : ch === "ん" && !prevWasSokuon ? "ん" : "";
       }
     }
     start = end;

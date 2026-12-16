@@ -279,8 +279,12 @@ export function StudyStream() {
     otherLanguageQueue,
     deletingLastCardBackfills,
     deletingSavedCardBackfillIds,
+    deletingLastCardBackfillsOther,
+    deletingSavedCardBackfillOtherIds,
     gradingLastCardBackfills,
     gradingSavedCardBackfillIds,
+    gradingLastCardBackfillsOther,
+    gradingSavedCardBackfillOtherIds,
     canSpeak,
     snoozeSpeakOneHour,
     canListen,
@@ -556,6 +560,11 @@ export function StudyStream() {
   ]);
   const allLanguagesRegularClear = !otherLangHasRegularPending;
   const allLanguagesClear = !otherLangHasPending;
+  const hasUnlockedUnits = units.some((u) => {
+    if (langFilter !== "ALL" && u.language !== langFilter) return false;
+    const st = state.unitStates[u.id] ?? "locked";
+    return st !== "locked";
+  });
   const [savedModeLang, setSavedModeLang] = useState<LanguageFilter>(langFilter);
   if (savedModeLang !== langFilter) {
     setSavedModeLang(langFilter);
@@ -1018,12 +1027,15 @@ export function StudyStream() {
         regularQueue.length === 0 &&
         waitingLearnAheadQueue.length === 0 &&
         !gradingSavedCardBackfillIds.has(currentItem.id);
+      const otherBackfillsOnGrade = effectiveSavedMode
+        ? gradingSavedCardBackfillOtherIds.has(currentItem.id)
+        : gradingLastCardBackfillsOther;
       const lockScope: LanguageFilter | null = finishingRegularToday
-        ? allLanguagesRegularClear
+        ? allLanguagesRegularClear && !otherBackfillsOnGrade
           ? "ALL"
           : langFilter
         : finishingSavedToday
-          ? allLanguagesClear
+          ? allLanguagesClear && !otherBackfillsOnGrade
             ? "ALL"
             : langFilter
           : null;
@@ -1095,7 +1107,9 @@ export function StudyStream() {
       effectiveSavedMode,
       focusUnitId,
       gradingLastCardBackfills,
+      gradingLastCardBackfillsOther,
       gradingSavedCardBackfillIds,
+      gradingSavedCardBackfillOtherIds,
       langFilter,
       locale,
       lockStreamOnFinish,
@@ -1209,9 +1223,15 @@ export function StudyStream() {
     mutateSkippedStudyCards({ upsert });
     const emptiesAllQueues =
       (finishingRegularToday && visibleSavedItems.length === 0) || finishingSavedToday;
+    const yesterdayCompletedInGrace =
+      getLocalHour(liveNow) < DAY_GRACE_CUTOFF_HOUR_BRT &&
+      state.dailyEffort.studyDate === previousIsoDate(liveNow) &&
+      state.dailyEffort.dailyStageAwarded;
     const willTriggerDayComplete =
       emptiesAllQueues &&
       allLanguagesClear &&
+      hasUnlockedUnits &&
+      !yesterdayCompletedInGrace &&
       !(state.dailyEffort.studyDate === liveToday && state.dailyEffort.dailyStageAwarded);
     setLastDeletedUndo(null);
     setLastSavedActionUndo(null);
@@ -1235,6 +1255,7 @@ export function StudyStream() {
     currentItem,
     effectiveSavedMode,
     focusUnitId,
+    hasUnlockedUnits,
     langFilter,
     lockStreamOnFinish,
     mutateSkippedStudyCards,
@@ -1309,12 +1330,15 @@ export function StudyStream() {
       regularQueue.length === 0 &&
       waitingLearnAheadQueue.length === 0 &&
       !deletingSavedCardBackfillIds.has(deletedId);
+    const otherBackfillsOnDelete = effectiveSavedMode
+      ? deletingSavedCardBackfillOtherIds.has(deletedId)
+      : deletingLastCardBackfillsOther;
     const lockScope: LanguageFilter | null = finishingRegularToday
-      ? allLanguagesRegularClear
+      ? allLanguagesRegularClear && !otherBackfillsOnDelete
         ? "ALL"
         : langFilter
       : finishingSavedToday
-        ? allLanguagesClear
+        ? allLanguagesClear && !otherBackfillsOnDelete
           ? "ALL"
           : langFilter
         : null;
@@ -1330,10 +1354,18 @@ export function StudyStream() {
     }
     const emptiesAllQueues =
       (finishingRegularToday && visibleSavedItems.length === 0) || finishingSavedToday;
-    const liveToday = resolveEffectiveStudyDate(state.dailyEffort, new Date());
+    const liveNow = new Date();
+    const liveToday = resolveEffectiveStudyDate(state.dailyEffort, liveNow);
+    const yesterdayCompletedInGrace =
+      getLocalHour(liveNow) < DAY_GRACE_CUTOFF_HOUR_BRT &&
+      state.dailyEffort.studyDate === previousIsoDate(liveNow) &&
+      state.dailyEffort.dailyStageAwarded;
     const willTriggerDayComplete =
       emptiesAllQueues &&
       allLanguagesClear &&
+      !otherBackfillsOnDelete &&
+      hasUnlockedUnits &&
+      !yesterdayCompletedInGrace &&
       !(state.dailyEffort.studyDate === liveToday && state.dailyEffort.dailyStageAwarded);
 
     clearStudyInputDraft(deletedId);
@@ -1363,9 +1395,12 @@ export function StudyStream() {
     currentItem,
     deleteItem,
     deletingLastCardBackfills,
+    deletingLastCardBackfillsOther,
     deletingSavedCardBackfillIds,
+    deletingSavedCardBackfillOtherIds,
     effectiveSavedMode,
     focusUnitId,
+    hasUnlockedUnits,
     isAdmin,
     langFilter,
     lockStreamOnFinish,
@@ -1971,11 +2006,6 @@ export function StudyStream() {
   const hasAnyUnlockedUnit = units.some(
     (u) => (state.unitStates[u.id] ?? "locked") !== "locked"
   );
-  const hasUnlockedUnits = units.some((u) => {
-    if (langFilter !== "ALL" && u.language !== langFilter) return false;
-    const st = state.unitStates[u.id] ?? "locked";
-    return st !== "locked";
-  });
   const queueGenuinelyEmpty =
     hydrated &&
     (hasLocalCache || cloudSyncReady) &&

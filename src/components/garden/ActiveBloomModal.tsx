@@ -10,6 +10,7 @@ import {
   getActiveGardenPlants,
   MAX_PLANT_STAGE,
   pickLanguageMatchedSeeds,
+  resolveGardenModalVisibility,
 } from "@/lib/garden";
 import {
   getEnabledOrchardLanguages,
@@ -20,7 +21,19 @@ import {
 } from "@/lib/orchard";
 import type { BotanicalSpeciesId, OrchardSpeciesId } from "@/types/nook";
 
-export function ActiveBloomModal() {
+export interface ActiveBloomModalProps {
+  snoozedSignature?: string | null;
+  onSnoozeSignature?: (sig: string | null) => void;
+  snoozedOrchardSignature?: string | null;
+  onSnoozeOrchardSignature?: (sig: string | null) => void;
+}
+
+export function ActiveBloomModal({
+  snoozedSignature: controlledSnoozedSignature,
+  onSnoozeSignature,
+  snoozedOrchardSignature: controlledSnoozedOrchardSignature,
+  onSnoozeOrchardSignature,
+}: ActiveBloomModalProps = {}) {
   const {
     state,
     studiedLanguages,
@@ -34,12 +47,14 @@ export function ActiveBloomModal() {
   const { t, locale } = useMessages();
   const isPt = locale === "pt";
 
-  const bloomingPlants = useMemo(
-    () =>
-      getActiveGardenPlants(state.gardenActive, studiedLanguages).filter(
-        (p) => p.stage === MAX_PLANT_STAGE
-      ),
+  const activePlants = useMemo(
+    () => getActiveGardenPlants(state.gardenActive, studiedLanguages),
     [state.gardenActive, studiedLanguages]
+  );
+
+  const bloomingPlants = useMemo(
+    () => activePlants.filter((p) => p.stage === MAX_PLANT_STAGE),
+    [activePlants]
   );
 
   const readyOrchardPlants = useMemo(() => {
@@ -60,8 +75,19 @@ export function ActiveBloomModal() {
     .map((p) => `${p.language}:${p.speciesId}`)
     .join("|");
 
-  const [snoozedSignature, setSnoozedSignature] = useState<string | null>(null);
-  const [snoozedOrchardSignature, setSnoozedOrchardSignature] = useState<string | null>(null);
+  const [localSnoozedSignature, setLocalSnoozedSignature] = useState<string | null>(null);
+  const [localSnoozedOrchardSignature, setLocalSnoozedOrchardSignature] = useState<string | null>(
+    null
+  );
+  const snoozedSignature = onSnoozeSignature
+    ? (controlledSnoozedSignature ?? null)
+    : localSnoozedSignature;
+  const setSnoozedSignature = onSnoozeSignature ?? setLocalSnoozedSignature;
+  const snoozedOrchardSignature = onSnoozeOrchardSignature
+    ? (controlledSnoozedOrchardSignature ?? null)
+    : localSnoozedOrchardSignature;
+  const setSnoozedOrchardSignature =
+    onSnoozeOrchardSignature ?? setLocalSnoozedOrchardSignature;
   const [pickedJp, setPickedJp] = useState<BotanicalSpeciesId | null>(null);
   const [pickedFr, setPickedFr] = useState<BotanicalSpeciesId | null>(null);
   const [pickedPtFruit, setPickedPtFruit] = useState<OrchardSpeciesId | null>(null);
@@ -79,22 +105,22 @@ export function ActiveBloomModal() {
     [frBloom?.speciesId]
   );
 
-  const isGardenVisible =
-    hydrated &&
-    !dayCompleteVisible &&
-    bloomingPlants.length > 0 &&
-    pendingSpecialBlooms.length === 0 &&
-    snoozedSignature !== bloomSignature;
-
-  const isOrchardVisible =
-    hydrated &&
-    !dayCompleteVisible &&
-    !isGardenVisible &&
-    pendingSpecialBlooms.length === 0 &&
-    readyOrchardPlants.length > 0 &&
-    snoozedOrchardSignature !== orchardSignature;
+  const { isGardenVisible, isOrchardVisible } = resolveGardenModalVisibility({
+    hydrated,
+    dayCompleteVisible,
+    hasPendingSpecialBlooms: pendingSpecialBlooms.length > 0,
+    bloomingPlantsCount: bloomingPlants.length,
+    bloomSignature,
+    snoozedSignature,
+    readyOrchardPlantsCount: readyOrchardPlants.length,
+    orchardSignature,
+    snoozedOrchardSignature,
+    pendingWeeklyBoostLanguage: null,
+    activePlants,
+  });
 
   useEffect(() => {
+    if (onSnoozeSignature && onSnoozeOrchardSignature) return;
     const onOpenPicker = () => setSnoozedSignature(null);
     const onOpenOrchardPicker = () => setSnoozedOrchardSignature(null);
     window.addEventListener("nook:open-bloom-picker", onOpenPicker);
@@ -103,7 +129,12 @@ export function ActiveBloomModal() {
       window.removeEventListener("nook:open-bloom-picker", onOpenPicker);
       window.removeEventListener("nook:open-orchard-picker", onOpenOrchardPicker);
     };
-  }, []);
+  }, [
+    onSnoozeOrchardSignature,
+    onSnoozeSignature,
+    setSnoozedOrchardSignature,
+    setSnoozedSignature,
+  ]);
 
   useEffect(() => {
     if (!isGardenVisible && !isOrchardVisible) return;
@@ -119,7 +150,14 @@ export function ActiveBloomModal() {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [bloomSignature, orchardSignature, isGardenVisible, isOrchardVisible]);
+  }, [
+    bloomSignature,
+    orchardSignature,
+    isGardenVisible,
+    isOrchardVisible,
+    setSnoozedOrchardSignature,
+    setSnoozedSignature,
+  ]);
 
   if (!isGardenVisible && !isOrchardVisible) return null;
 
