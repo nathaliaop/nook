@@ -419,7 +419,7 @@ export async function sendBackupEmailViaResend(params: {
         status: 502,
         failureKind: "email",
         error: isPt
-          ? `Não foi possível enviar o e-mail (${detail}). Tente baixar o arquivo.`
+          ? `Não foi possível enviar o e-mail (erro ${res.status}). Tente baixar o arquivo.`
           : `Could not send the email (${detail}). Try downloading the file instead.`,
       };
     }

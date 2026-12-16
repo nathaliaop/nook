@@ -11,7 +11,7 @@ import {
 } from "@/lib/doc-sync";
 import { isEmailAdmin, isEmailAllowedForAi, parseAdminEmails } from "@/lib/supabase/ai-auth";
 import { mapDbUnitRow, mergeCatalogUnits, type DbCurriculumUnitRow } from "@/lib/supabase/sync";
-import { isGrammarPatternVocabCard } from "@/lib/vocab-filter";
+import { isGrammarPatternVocabCard, isValidDocSyncStudyItem } from "@/lib/vocab-filter";
 import type { KanjiPayload, Language, StudyItem, UnitStatus, VocabPayload } from "@/types/nook";
 
 export type DocKind = "fr_teacher" | "jp_teacher" | "jp_personal" | "fr_personal";
@@ -66,7 +66,12 @@ function parseCursorPayload(raw: unknown): StoredCursorPayload {
       hashes: Array.isArray(obj.hashes)
         ? obj.hashes.filter((v): v is string => typeof v === "string")
         : [],
-      items: Array.isArray(obj.items) ? (obj.items as StudyItem[]) : [],
+      items: Array.isArray(obj.items)
+        ? obj.items.filter(
+            (item): item is StudyItem =>
+              isValidDocSyncStudyItem(item) && !isGrammarPatternVocabCard(item)
+          )
+        : [],
     };
   }
   return { hashes: [], items: [] };

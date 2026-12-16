@@ -24,7 +24,7 @@ import {
   sanitizeDefiLessonIndexMap,
 } from "@/lib/defi-lessons";
 import { sanitizeWeeklyDocSyncSchedule } from "@/lib/doc-sync-schedule";
-import { isGrammarPatternVocabCard } from "@/lib/vocab-filter";
+import { isGrammarPatternVocabCard, isValidDocSyncStudyItem } from "@/lib/vocab-filter";
 import {
   DEFAULT_KOREADER_SYNC_SETTINGS,
   DEFAULT_STUDY_LANGUAGES,
@@ -654,9 +654,13 @@ export async function loadOrBootstrapCloudState(
   const extraItemsFromDocs: StudyItem[] = [];
   let latestDocSyncIso: string | null = localState.settings.lastDocsSyncedAt;
   for (const row of docCursorsRes.data ?? []) {
-    const raw = row.synced_block_hashes as { items?: StudyItem[] } | null;
+    const raw = row.synced_block_hashes as { items?: unknown[] } | null;
     if (raw && !Array.isArray(raw) && Array.isArray(raw.items)) {
-      extraItemsFromDocs.push(...raw.items.filter((i) => !isGrammarPatternVocabCard(i)));
+      extraItemsFromDocs.push(
+        ...raw.items.filter(
+          (i): i is StudyItem => isValidDocSyncStudyItem(i) && !isGrammarPatternVocabCard(i)
+        )
+      );
     }
     const syncedAt = row.last_synced_at as string | null;
     if (syncedAt && (!latestDocSyncIso || syncedAt > latestDocSyncIso)) {
@@ -3184,9 +3188,13 @@ export async function fetchCloudBackupPayload(
   const extraItems: StudyItem[] = [];
   let latestDocSyncIso: string | null = null;
   for (const row of docCursorsRes.data ?? []) {
-    const raw = row.synced_block_hashes as { items?: StudyItem[] } | null;
+    const raw = row.synced_block_hashes as { items?: unknown[] } | null;
     if (raw && !Array.isArray(raw) && Array.isArray(raw.items)) {
-      extraItems.push(...raw.items.filter((i) => !isGrammarPatternVocabCard(i)));
+      extraItems.push(
+        ...raw.items.filter(
+          (i): i is StudyItem => isValidDocSyncStudyItem(i) && !isGrammarPatternVocabCard(i)
+        )
+      );
     }
     const syncedAt = row.last_synced_at as string | null;
     if (syncedAt && (!latestDocSyncIso || syncedAt > latestDocSyncIso)) {

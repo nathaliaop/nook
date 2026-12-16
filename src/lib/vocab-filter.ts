@@ -3,9 +3,11 @@ import type { StudyItem, VocabPayload } from "@/types/nook";
 /**
  * Grammar metalanguage or formula syntax that should never appear as the
  * headword of a `vocab` card (these belong in `cloze` / `nuance` / `transform`).
+ * Uses Unicode-aware boundaries instead of ASCII `\b` so accented terms like
+ * `passé composé` match reliably at end-of-string and before punctuation.
  */
 const GRAMMAR_FORMULA_RE =
-  /(?:^|\s)\+(?:\s|$)|\b(?:subjonctif|indicatif|infinitif|imparfait|conditionnel|passé\s+composé|plus-que-parfait|gérondif|participe|futur\s+simple|futur\s+proche|pronom\s+(?:relatif|cod|coi))\b|(?:辞書形|普通形|て形|た形|ない形|ます形|可能形|受身形|使役形|意向形|命令形|禁止形|条件形)/i;
+  /(?:^|\s)\+(?:\s|$)|(?:^|[^\p{L}\p{N}])(?:subjonctif|indicatif|infinitif|imparfait|conditionnel|passé\s+composé|plus-que-parfait|gérondif|participe|futur\s+simple|futur\s+proche|pronom\s+(?:relatif|cod|coi))(?=$|[^\p{L}\p{N}])|(?:辞書形|普通形|て形|た形|ない形|ます形|可能形|受身形|使役形|意向形|命令形|禁止形|条件形)/iu;
 
 /**
  * Japanese vocab headword starting with a bare grammar particle followed by
@@ -18,17 +20,20 @@ const JP_LEADING_PARTICLE_SPACE_RE =
  * Japanese quoting / reporting grammar fragment starting with `と` directly
  * attached to a reporting or thinking verb (e.g. `と言いました`, `と言っていました`,
  * `と思います`, `と伝えていただけませんか`, `と書いてあります`).
+ * Kana-only verb branches require explicit inflection suffixes so standalone
+ * hiragana nouns like `とかい` (都会) are never misclassified.
  */
 const JP_QUOTING_VERB_FRAGMENT_RE =
-  /^[〜～…・_＿\[\]()（）\s　]*と[\s　]*(?:言[いっう]|い[いっう]|思[いっう]|おも[いっう]|伝[え]|つた[え]|書[いけ]|か[いけ]|聞[いけ]|き[いけ]|呼[びぶ]|よ[びぶ])/;
+  /^[〜～…・_＿\[\]()（）\s　]*と[\s　]*(?:言[いっう]|い(?:って|った|いま|う|わな)|思[いっう]|おも(?:って|った|いま|う|わな)|伝[え]|つた(?:えて|えた|えま|える)|書[いけ]|か(?:いて|いた|きま|く|け(?:て|た|ま|る|ば))|聞[いけ]|き(?:いて|いた|きま|く|け(?:て|た|ま|る|ば))|呼[びぶ]|よ(?:んで|んだ|びま|ぶ|べ))/;
 
 /**
  * Japanese placeholder-prefixed grammar patterns (`〜` / `～` / `…` + particle,
- * conjunction, or auxiliary verb frame). Counters (`〜人`, `〜枚`, `〜時間`) and
- * lexical affixes (`〜さん`, `〜語`, `〜屋`, `〜中`) are intentionally excluded.
+ * conjunction, or auxiliary verb frame). Counters (`〜人`, `〜枚`, `〜時間`,
+ * `〜ばん`, `〜ばい`) and lexical affixes (`〜さん`, `〜語`, `〜屋`, `〜中`)
+ * are intentionally excluded.
  */
 const JP_PLACEHOLDER_GRAMMAR_RE =
-  /^[〜～…・]+[\s　]*(?:から|まで|までに|と[〜～…]|が[、,][〜～…]|や[〜～…](?:など)?|か[〜～…]|けど|けれど|けれども|のに|ので|なら|たら|ても|でも|ながら|たり|ば|について|によって|によると|による|に関して|に対して|にとって|として|しか|だけ|ばかり|ほど|ぐらい|くらい|ごろ|ずつ|という|といった|がする|方|の方|の一つ|の所|て(?:います|いました|いる|いた|ください|しまう|しまった|おく|おいた|みる|みた|ある|あった|くる|きた|いく|いった|ほしい|もらう|もらえる|あげる|くれる|いただけませんか|もいい|はいけない)|なければ|なくても|ほうがいい|かもしれない|かもしれません|にちがいない|ように|ことに|はず|つもり|らしい|みたい|そうだ|ようだ|ました|ません|ましょう)/;
+  /^[〜～…・]+[\s　]*(?:から|まで|までに|と[〜～…]|が[、,][〜～…]|や[〜～…](?:など)?|か[〜～…]|けど|けれど|けれども|のに|ので|なら|たら|ても|でも|ながら|たり|ば(?=$|[\s　〜～…、,。！？!?（(]|いい|よ[いかく])|について|によって|によると|による|に関して|に対して|にとって|として|しか|だけ|ばかり|ほど|ぐらい|くらい|ごろ|ずつ|という|といった|がする|方|の方|の一つ|の所|て(?:います|いました|いる|いた|ください|しまう|しまった|おく|おいた|みる|みた|ある|あった|くる|きた|いく|いった|ほしい|もらう|もらえる|あげる|くれる|いただけませんか|もいい|はいけない)|なければ|なくても|ほうがいい|かもしれない|かもしれません|にちがいない|ように|ことに|はず|つもり|らしい|みたい|そうだ|ようだ|ました|ません|ましょう)/;
 
 /**
  * Bracketed grammar slot notation (e.g. `[〜を] ください。`, `[〜は] いかがですか。`).
@@ -40,6 +45,39 @@ const JP_BRACKET_SLOT_RE = /\[[^\]]*[〜～][^\]]*\]/;
  */
 const JP_SPLIT_GRAMMAR_FRAME_RE =
   /(?:いくら|どんなに|もし|たとえ)[\s　]*[〜～…]+[\s　]*(?:ても|でも|たら|ば)|[〜～…]+[\s　]*たり[\s　]*[〜～…]+[\s　]*たり/;
+
+const VALID_DOC_SYNC_EXERCISE_TYPES = new Set([
+  "vocab",
+  "kanji",
+  "cloze",
+  "nuance",
+  "transform",
+  "produce",
+  "listen",
+  "speak",
+]);
+
+/**
+ * Runtime guard for untrusted StudyItem entries stored in JSON blobs
+ * (e.g. backup payloads and `doc_sync_cursors.synced_block_hashes.items`).
+ */
+export function isValidDocSyncStudyItem(value: unknown): value is StudyItem {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const item = value as Record<string, unknown>;
+  if (typeof item.id !== "string" || item.id.trim().length === 0) return false;
+  if (typeof item.unitId !== "string" || item.unitId.trim().length === 0) return false;
+  if (item.language !== "JP" && item.language !== "FR") return false;
+  if (
+    typeof item.exerciseType !== "string" ||
+    !VALID_DOC_SYNC_EXERCISE_TYPES.has(item.exerciseType)
+  ) {
+    return false;
+  }
+  if (!item.payload || typeof item.payload !== "object" || Array.isArray(item.payload)) {
+    return false;
+  }
+  return true;
+}
 
 /**
  * Detect whether a `vocab` StudyItem is actually a grammar pattern, particle
@@ -67,7 +105,8 @@ export function isGrammarPatternVocabWord(word: string, language: "JP" | "FR"): 
  * Returns true if the given StudyItem is a `vocab` card whose headword is
  * actually a grammar pattern (not a standalone word or fixed expression).
  */
-export function isGrammarPatternVocabCard(item: StudyItem): boolean {
+export function isGrammarPatternVocabCard(item: StudyItem | null | undefined): boolean {
+  if (!item || typeof item !== "object") return false;
   if (item.exerciseType !== "vocab") return false;
   const payload = item.payload as VocabPayload | undefined;
   if (!payload || typeof payload.word !== "string") return false;
