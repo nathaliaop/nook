@@ -207,12 +207,27 @@ function getJaWordSegmenter(): Intl.Segmenter | null {
 }
 
 const JP_PLAIN_NON_TAPPABLE_RE =
-  /^(?:[\u3041-\u3096]|です|ます|ました|ません|ましょう|でした|した|して|くだ|さい)$/;
-const JP_SEGMENTER_INFLECTION_RE =
-  /^(?:てい|て|んで|んだ|って|った|ます|ました|ません|ましょう|ない|なかった|なく|た|いる|いた|います|いました|いません|にくい|やすい|すぎる|すぎた|たい|たかった|れる|れた|られる|られた|させる|させた)$/;
-const JP_GA_VERB_FOLLOW_RE = /^(?:って|った|ない|なかっ|れる|れた|れ|ます|まし)/;
+  /^(?:[\u3041-\u3096]|です|ます|ました|ません|ませんでした|ましょう|でした|した|して|します|しました|しません|しましょう|しませんでした|くだ|さい|って|った|んで|んだ|てい|ている|ていた|ています|ていました|ていません|ていない|いました|いません|しまいました|しまいません|しまいます|しまった|しまって|なかった|てくれた|てくれて|てくれました)$/;
+const JP_TE_ONLY_PROGRESSIVE_RE =
+  /^(?:いる|いた|います|いました|いません|いない|いなかった)$/;
+const JP_KANJI_OR_KANA_INFLECTION_RE = /^(?:んで|んだ|って|った|てい|て|た)$/;
+const JP_DIRECT_INFLECTION_RE =
+  /^(?:ます|ました|ません|ましょう|ない|なかった|なく|にくい|やすい|すぎる|すぎた|たい|たかった|れる|れた|られる|られた|させる|させた|れ)$/;
+const JP_SINGLE_KANJI_DIRECT_INFLECTION_RE =
+  /^(?:かれる|かれた|ませる|ませた|られる|られた|られない|しく|かって|かった|まして)$/;
+const JP_SINGLE_KANJI_RE = /^[\u4e00-\u9faf\u3005]$/;
+const JP_ENDS_WITH_KANA_RE = /[\u3041-\u3096]$/;
+const JP_TE_DE_END_RE = /[てで]$/;
+const JP_ICHIDAN_OR_KURU_KANJI_RE = /^[見寝着出似煮居来得経射診観]$/;
+const JP_GODAN_GU_KANJI_RE = /^[泳急脱騒防注繋稼継仰研紡漕嗅寛凌捧剥塞担跨喘]$/;
+const JP_GA_TTE_STEM_RE =
+  /^(?:[\u4e00-\u9faf\u3005]|[\u4e00-\u9faf\u3005]+[いきぎしじちぢにひびぴみりえけげせぜねへべぺめれっ][\u4e00-\u9faf\u3005])$/;
+const JP_GA_VERB_FOLLOW_RE = /^(?:ない|なか|れる|れた|れ|ます|まし)/;
 const JP_RENYOU_KANJI_PREFIX_RE =
   /^[\u4e00-\u9faf\u3005]+[いきぎしじちぢにひびぴみりえけげせぜねへべぺめれっ]$/;
+const JP_OKURIGANA_BRIDGE_RE =
+  /^[かきけさしせちりべめえれわぎびぐぶげぜぷぺこすつぬふむゆるたなばま]$/;
+const JP_MASU_SUFFIX_RE = /^(?:した|せん|す|しょう)$/;
 
 /**
  * Segment unannotated Japanese plain text (pasted/extracted articles and unmatched
@@ -220,22 +235,34 @@ const JP_RENYOU_KANJI_PREFIX_RE =
  * split verb/adjective inflections while skipping standalone particles and copula boilerplate.
  */
 export function segmentJpPlainTappableWords(
-  text: string
+  text: string,
+  options?: { leadingKanji?: string }
 ): Array<{ start: number; end: number; text: string }> {
   if (!text) return [];
+  const leadingKanji = options?.leadingKanji?.trim() || "";
+  const prefixOffset = leadingKanji.length;
+  const workText = prefixOffset > 0 ? `${leadingKanji}${text}` : text;
+
   const segmenter = getJaWordSegmenter();
   if (!segmenter) {
     const out: Array<{ start: number; end: number; text: string }> = [];
     JP_PLAIN_TAPPABLE_WORD_RE.lastIndex = 0;
     let m: RegExpExecArray | null;
-    while ((m = JP_PLAIN_TAPPABLE_WORD_RE.exec(text)) !== null) {
-      out.push({ start: m.index, end: m.index + m[1].length, text: m[1] });
+    while ((m = JP_PLAIN_TAPPABLE_WORD_RE.exec(workText)) !== null) {
+      if (m.index < prefixOffset) continue;
+      const segText = m[1];
+      if (JP_PLAIN_NON_TAPPABLE_RE.test(segText)) continue;
+      out.push({
+        start: m.index - prefixOffset,
+        end: m.index + segText.length - prefixOffset,
+        text: segText,
+      });
     }
     return out;
   }
 
   const parts: Array<{ start: number; end: number; text: string; isWordLike: boolean }> = [];
-  for (const part of segmenter.segment(text)) {
+  for (const part of segmenter.segment(workText)) {
     const isPureNum = /^[0-9０-９]+$/.test(part.segment);
     parts.push({
       start: part.index,
@@ -257,16 +284,26 @@ export function segmentJpPlainTappableWords(
       const next = parts[i + 1];
       if (!next.isWordLike || next.start !== curEnd) break;
       const hasKanji = JP_HAS_KANJI_RE.test(curText);
+      const isSingleKanji = JP_SINGLE_KANJI_RE.test(curText);
+      const endsWithKana = JP_ENDS_WITH_KANA_RE.test(curText);
+      const endsWithTeDe = JP_TE_DE_END_RE.test(curText);
+      const canTakeDirectInflection =
+        endsWithKana || JP_ICHIDAN_OR_KURU_KANJI_RE.test(curText);
       const afterNext = i + 2 < parts.length ? parts[i + 2] : null;
       const afterNextContig =
         afterNext !== null && afterNext.isWordLike && afterNext.start === next.end;
+      const after2 = i + 3 < parts.length ? parts[i + 3] : null;
+      const after2Contig =
+        afterNextContig && after2 !== null && after2.isWordLike && after2.start === afterNext.end;
 
       // Compound verb prefix like 立ち + 上 (+ がって)
       if (
         JP_RENYOU_KANJI_PREFIX_RE.test(curText) &&
-        /^[\u4e00-\u9faf\u3005]$/.test(next.text) &&
+        JP_SINGLE_KANJI_RE.test(next.text) &&
         afterNextContig &&
-        (afterNext.text === "が" || JP_SEGMENTER_INFLECTION_RE.test(afterNext.text))
+        (afterNext.text === "が" ||
+          JP_KANJI_OR_KANA_INFLECTION_RE.test(afterNext.text) ||
+          JP_DIRECT_INFLECTION_RE.test(afterNext.text))
       ) {
         curEnd = next.end;
         curText += next.text;
@@ -274,44 +311,363 @@ export function segmentJpPlainTappableWords(
         continue;
       }
 
-      if (hasKanji && next.text === "が" && afterNextContig && JP_GA_VERB_FOLLOW_RE.test(afterNext.text)) {
+      // Godan -garu / -gu verb stems (上がって, 立ち上がって, 泳がない, 脱がなかった);
+      // never merge noun + subject particle が (お金がない, 時間がない, 問題がない).
+      if (next.text === "が" && afterNextContig) {
+        if (
+          JP_GA_TTE_STEM_RE.test(curText) &&
+          /^(?:って|った)$/.test(afterNext.text)
+        ) {
+          curEnd = afterNext.end;
+          curText += next.text + afterNext.text;
+          i += 2;
+          continue;
+        }
+        if (
+          JP_GODAN_GU_KANJI_RE.test(curText) &&
+          JP_GA_VERB_FOLLOW_RE.test(afterNext.text)
+        ) {
+          curEnd = afterNext.end;
+          curText += next.text + afterNext.text;
+          i += 2;
+          continue;
+        }
+      }
+
+      // Single-kana & short okurigana conjugation bridges on kanji stems
+      // (食べました, 行かなかった, 話していました, 起こしました, 分かりました, 向かって, 澄ましている, 楽しかった, 暖かかった, 面白かった, 見つけました)
+      if (hasKanji && afterNextContig) {
+        if (
+          (isSingleKanji || JP_GA_TTE_STEM_RE.test(curText)) &&
+          (JP_OKURIGANA_BRIDGE_RE.test(next.text) || (curText === "死" && next.text === "に")) &&
+          ((next.text !== "か" && /^(?:ます|ました|ません|ましょう|ない|なかった|なく|てい|てく|して|て|た|られ|れ|させ)/.test(afterNext.text)) ||
+            (next.text === "か" && /^(?:ない|なかった|なく|られ|れ|させ|って|った)/.test(afterNext.text)) ||
+            (afterNext.text === "ま" && after2Contig && JP_MASU_SUFFIX_RE.test(after2.text)) ||
+            (afterNext.text === "しま" &&
+              after2Contig &&
+              /^(?:した|せん|す|しょう|いま|い|っ)$/.test(after2.text)) ||
+            (afterNext.text === "なか" && after2Contig && after2.text === "っ") ||
+            (afterNext.text === "っ" && after2Contig && /^(?:た|て)$/.test(after2.text)) ||
+            (next.text === "か" &&
+              afterNext.text === "り" &&
+              after2Contig &&
+              /^(?:ま|ます|ました|ません|て|た)/.test(after2.text)))
+        ) {
+          curEnd = next.end;
+          curText += next.text;
+          i += 1;
+          continue;
+        }
+        if (
+          next.text === "か" &&
+          afterNext.text === "っ" &&
+          after2Contig &&
+          /^(?:た|て)$/.test(after2.text)
+        ) {
+          curEnd = next.end;
+          curText += next.text;
+          i += 1;
+          continue;
+        }
+        if (
+          isSingleKanji &&
+          ((next.text === "しか" && afterNext.text === "っ") ||
+            (next.text === "しく" && /^(?:ない|なか|て)$/.test(afterNext.text)) ||
+            (next.text === "べら" && /^れ/.test(afterNext.text)) ||
+            (next.text === "つけ" &&
+              /^[見気思受付]$/.test(curText) &&
+              /^(?:ま|ます|ました|ません|ましょう|て|た|な)/.test(afterNext.text)))
+        ) {
+          curEnd = next.end;
+          curText += next.text;
+          i += 1;
+          continue;
+        }
+      }
+
+      // Godan -su / suru polite endings (話しました, 消しました, 成長しました, 注文しました)
+      if (hasKanji && next.text === "しま" && afterNextContig && JP_MASU_SUFFIX_RE.test(afterNext.text)) {
         curEnd = afterNext.end;
         curText += next.text + afterNext.text;
         i += 2;
         continue;
+      }
+
+      // Progressive / -ite / -imashita forms:
+      // - After て/で (読んでいます, 泳いでいました, 泳いでいる)
+      // - After single verb kanji (泳いで, 書いていました, 使いました), excluding 今 and multi-kanji nouns (昨日いた, 今日います)
+      if (hasKanji && endsWithTeDe) {
+        if (
+          next.text === "い" &&
+          afterNextContig &&
+          /^(?:ます|ました|ません|ましょう|た|て|る|ない|なか)$/.test(afterNext.text)
+        ) {
+          curEnd = afterNext.end;
+          curText += next.text + afterNext.text;
+          i += 2;
+          continue;
+        }
+        if (next.text === "いま" && afterNextContig && JP_MASU_SUFFIX_RE.test(afterNext.text)) {
+          curEnd = afterNext.end;
+          curText += next.text + afterNext.text;
+          i += 2;
+          continue;
+        }
+        if (JP_TE_ONLY_PROGRESSIVE_RE.test(next.text)) {
+          curEnd = next.end;
+          curText += next.text;
+          i += 1;
+          continue;
+        }
+      }
+      if (isSingleKanji && curText !== "今" && afterNextContig) {
+        if (next.text === "い" && /^(?:で|て|た|てい|てく)$/.test(afterNext.text)) {
+          curEnd = afterNext.end;
+          curText += next.text + afterNext.text;
+          i += 2;
+          continue;
+        }
+        if (next.text === "いま" && JP_MASU_SUFFIX_RE.test(afterNext.text)) {
+          curEnd = afterNext.end;
+          curText += next.text + afterNext.text;
+          i += 2;
+          continue;
+        }
+      }
+
+      // 〜てしまう / 〜起こしました / 〜てくれた / 〜ませんでした / 〜なかった continuations on kanji verbs
+      if (hasKanji && canTakeDirectInflection) {
+        if (
+          next.text === "しま" &&
+          afterNextContig &&
+          /^(?:した|せん|す|しょう|いま|い|っ|わ)$/.test(afterNext.text)
+        ) {
+          curEnd = next.end;
+          curText += next.text;
+          i += 1;
+          continue;
+        }
+        if (
+          endsWithTeDe &&
+          next.text === "し" &&
+          afterNextContig &&
+          afterNext.text === "まっ"
+        ) {
+          curEnd = afterNext.end;
+          curText += next.text + afterNext.text;
+          i += 2;
+          continue;
+        }
+        if (
+          curText.endsWith("しま") &&
+          next.text === "いま" &&
+          afterNextContig &&
+          JP_MASU_SUFFIX_RE.test(afterNext.text)
+        ) {
+          curEnd = afterNext.end;
+          curText += next.text + afterNext.text;
+          i += 2;
+          continue;
+        }
+        if (
+          curText.endsWith("しま") &&
+          next.text === "い" &&
+          afterNextContig &&
+          /^(?:ます|ました|ません|ましょう|た|て)$/.test(afterNext.text)
+        ) {
+          curEnd = afterNext.end;
+          curText += next.text + afterNext.text;
+          i += 2;
+          continue;
+        }
+        if (
+          curText.endsWith("しま") &&
+          JP_MASU_SUFFIX_RE.test(next.text)
+        ) {
+          curEnd = next.end;
+          curText += next.text;
+          i += 1;
+          continue;
+        }
+        if (next.text === "てく" && afterNextContig && /^れ/.test(afterNext.text)) {
+          curEnd = afterNext.end;
+          curText += next.text + afterNext.text;
+          i += 2;
+          continue;
+        }
+        if (next.text === "ま" && afterNextContig && JP_MASU_SUFFIX_RE.test(afterNext.text)) {
+          curEnd = afterNext.end;
+          curText += next.text + afterNext.text;
+          i += 2;
+          continue;
+        }
+        if (
+          curText.endsWith("ません") &&
+          next.text === "で" &&
+          afterNextContig &&
+          afterNext.text === "した"
+        ) {
+          curEnd = afterNext.end;
+          curText += next.text + afterNext.text;
+          i += 2;
+          continue;
+        }
+        if (next.text === "なか" && afterNextContig && afterNext.text === "っ") {
+          curEnd = next.end;
+          curText += next.text;
+          i += 1;
+          continue;
+        }
+        if (next.text === "っ" && afterNextContig && /^(?:た|て)$/.test(afterNext.text)) {
+          curEnd = afterNext.end;
+          curText += next.text + afterNext.text;
+          i += 2;
+          continue;
+        }
+        if (next.text === "して") {
+          curEnd = next.end;
+          curText += next.text;
+          i += 1;
+          continue;
+        }
+        if (JP_DIRECT_INFLECTION_RE.test(next.text)) {
+          curEnd = next.end;
+          curText += next.text;
+          i += 1;
+          continue;
+        }
       }
 
       if (
         hasKanji &&
-        next.text === "い" &&
-        afterNextContig &&
-        /^(?:で|て|た|ます|ました|ません)$/.test(afterNext.text)
+        (endsWithKana || isSingleKanji) &&
+        JP_KANJI_OR_KANA_INFLECTION_RE.test(next.text)
       ) {
-        curEnd = afterNext.end;
-        curText += next.text + afterNext.text;
-        i += 2;
-        continue;
-      }
-
-      if (hasKanji && next.text === "ま" && afterNextContig && /^(?:した|せん|す|しょう)$/.test(afterNext.text)) {
-        curEnd = afterNext.end;
-        curText += next.text + afterNext.text;
-        i += 2;
-        continue;
-      }
-
-      if (hasKanji && JP_SEGMENTER_INFLECTION_RE.test(next.text)) {
         curEnd = next.end;
         curText += next.text;
         i += 1;
         continue;
+      }
+
+      if (isSingleKanji && JP_SINGLE_KANJI_DIRECT_INFLECTION_RE.test(next.text)) {
+        curEnd = next.end;
+        curText += next.text;
+        i += 1;
+        continue;
+      }
+
+      // Detached kana-only boilerplate auxiliaries (e.g. ていました, しまいました, なかった, ませんでした, てくれた)
+      // while preserving standalone words いま, しま, なか, せん when not followed by auxiliary endings.
+      if (!hasKanji) {
+        if (
+          (curText === "いま" || curText === "ま") &&
+          JP_MASU_SUFFIX_RE.test(next.text)
+        ) {
+          curEnd = next.end;
+          curText += next.text;
+          i += 1;
+          continue;
+        }
+        if (curText === "しま") {
+          if (JP_MASU_SUFFIX_RE.test(next.text)) {
+            curEnd = next.end;
+            curText += next.text;
+            i += 1;
+            continue;
+          }
+          if (next.text === "いま" && afterNextContig && JP_MASU_SUFFIX_RE.test(afterNext.text)) {
+            curEnd = afterNext.end;
+            curText += next.text + afterNext.text;
+            i += 2;
+            continue;
+          }
+          if (
+            next.text === "い" &&
+            afterNextContig &&
+            /^(?:ます|ました|ません|ましょう|た|て)$/.test(afterNext.text)
+          ) {
+            curEnd = afterNext.end;
+            curText += next.text + afterNext.text;
+            i += 2;
+            continue;
+          }
+          if (next.text === "っ" && afterNextContig && /^(?:た|て)$/.test(afterNext.text)) {
+            curEnd = afterNext.end;
+            curText += next.text + afterNext.text;
+            i += 2;
+            continue;
+          }
+        }
+        if (curText === "し" && next.text === "まっ" && afterNextContig && /^(?:た|て)$/.test(afterNext.text)) {
+          curEnd = afterNext.end;
+          curText += next.text + afterNext.text;
+          i += 2;
+          continue;
+        }
+        if (curText === "なか" && next.text === "っ" && afterNextContig && /^(?:た|て)$/.test(afterNext.text)) {
+          curEnd = afterNext.end;
+          curText += next.text + afterNext.text;
+          i += 2;
+          continue;
+        }
+        if (curText === "っ" && /^(?:た|て)$/.test(next.text)) {
+          curEnd = next.end;
+          curText += next.text;
+          i += 1;
+          continue;
+        }
+        if (curText === "ません" && next.text === "で" && afterNextContig && afterNext.text === "した") {
+          curEnd = afterNext.end;
+          curText += next.text + afterNext.text;
+          i += 2;
+          continue;
+        }
+        if (curText === "てい") {
+          if (/^(?:ます|ました|ません|ましょう|た|て|る|ない)$/.test(next.text)) {
+            curEnd = next.end;
+            curText += next.text;
+            i += 1;
+            continue;
+          }
+          if (next.text === "ま" && afterNextContig && JP_MASU_SUFFIX_RE.test(afterNext.text)) {
+            curEnd = afterNext.end;
+            curText += next.text + afterNext.text;
+            i += 2;
+            continue;
+          }
+        }
+        if (curText === "てく" && next.text === "れ") {
+          curEnd = next.end;
+          curText += next.text;
+          i += 1;
+          continue;
+        }
+        if (curText === "てくれ") {
+          if (/^(?:た|て|る|ない|ます|ました|ません)$/.test(next.text)) {
+            curEnd = next.end;
+            curText += next.text;
+            i += 1;
+            continue;
+          }
+          if (next.text === "ま" && afterNextContig && JP_MASU_SUFFIX_RE.test(afterNext.text)) {
+            curEnd = afterNext.end;
+            curText += next.text + afterNext.text;
+            i += 2;
+            continue;
+          }
+        }
       }
 
       break;
     }
 
+    if (curStart < prefixOffset) continue;
     if (!JP_PLAIN_NON_TAPPABLE_RE.test(curText)) {
-      out.push({ start: curStart, end: curEnd, text: curText });
+      out.push({
+        start: curStart - prefixOffset,
+        end: curEnd - prefixOffset,
+        text: curText,
+      });
     }
   }
   return out;
@@ -1035,6 +1391,92 @@ export function buildReadingWordLookup(opts: {
   };
 }
 
+const JP_COMMON_STANDALONE_I_ADJ = new Set([
+  "深い",
+  "黄色い",
+  "淡い",
+  "濃い",
+  "鋭い",
+  "鈍い",
+  "硬い",
+  "固い",
+  "渋い",
+  "薄い",
+  "厚い",
+  "丸い",
+  "古い",
+  "白い",
+  "赤い",
+  "黒い",
+  "青い",
+  "甘い",
+  "若い",
+  "長い",
+  "遠い",
+  "細い",
+  "強い",
+  "弱い",
+  "高い",
+  "安い",
+  "広い",
+  "狭い",
+  "暗い",
+  "寒い",
+  "暑い",
+  "重い",
+  "軽い",
+  "早い",
+  "遅い",
+  "多い",
+  "良い",
+  "悪い",
+  "低い",
+  "痛い",
+  "怖い",
+  "近い",
+  "熱い",
+  "太い",
+  "凄い",
+  "臭い",
+  "辛い",
+  "苦い",
+  "酸い",
+  "脆い",
+  "緩い",
+  "荒い",
+  "粗い",
+  "賢い",
+  "幼い",
+  "清い",
+  "浅い",
+  "憎い",
+  "尊い",
+  "貴い",
+]);
+
+// Kanji + い ren'youkei verb stems that legitimately begin compound verbs (思い出す, 買い戻す, 追い払う)
+const JP_NON_ADJ_I_STEM_PREFIXES = new Set([
+  "思い",
+  "買い",
+  "追い",
+  "笑い",
+  "使い",
+  "祝い",
+  "違い",
+  "向かい",
+  "払い",
+  "飼い",
+  "拾い",
+  "手伝い",
+]);
+
+function isStandaloneJpIAdjective(cand: string, lookup?: ReadingWordLookup): boolean {
+  if (!cand.endsWith("い") || cand.length < 2) return false;
+  if (JP_COMMON_STANDALONE_I_ADJ.has(cand)) return true;
+  if (JP_NON_ADJ_I_STEM_PREFIXES.has(cand)) return false;
+  return Boolean(lookup?.exactMap.has(cand));
+}
+
 function findSpanningCompoundChunk(
   plainSentence: string,
   start: number,
@@ -1050,6 +1492,41 @@ function findSpanningCompoundChunk(
     }
   }
   return null;
+}
+
+function resolveSpanningCompoundChunk(
+  plainSentence: string,
+  start: number,
+  end: number,
+  lookup?: ReadingWordLookup
+): { text: string; start: number; end: number } | null {
+  const rawCompound = findSpanningCompoundChunk(plainSentence, start, end);
+  if (!rawCompound) return null;
+  const prefixMatch = /^([\u4e00-\u9faf\u3005]+[\u3041-\u3096])[\u4e00-\u9faf\u3005]/.exec(
+    rawCompound.text
+  );
+  const prefix = prefixMatch?.[1];
+  if (prefix) {
+    if (
+      prefix.endsWith("少し") ||
+      prefix.endsWith("同じ") ||
+      (prefix.endsWith("通り") && !/^[\u4e00-\u9faf\u3005]*通り(?:過|抜)/.test(rawCompound.text))
+    ) {
+      return null;
+    }
+    if (prefix.endsWith("い")) {
+      const tail1 = prefix.slice(-2);
+      const tail2 = prefix.length >= 3 ? prefix.slice(-3) : "";
+      if (
+        isStandaloneJpIAdjective(prefix, lookup) ||
+        isStandaloneJpIAdjective(tail1, lookup) ||
+        (tail2 && isStandaloneJpIAdjective(tail2, lookup))
+      ) {
+        return null;
+      }
+    }
+  }
+  return rawCompound;
 }
 
 function matchJpKanjiConjugatedAt(
@@ -1107,9 +1584,10 @@ export function extractJpLookupTarget(
   kanji: string,
   plainSentence: string,
   start: number,
-  end: number
+  end: number,
+  lookup?: ReadingWordLookup
 ): { word: string; isCompound: boolean } {
-  const compound = findSpanningCompoundChunk(plainSentence, start, end);
+  const compound = resolveSpanningCompoundChunk(plainSentence, start, end, lookup);
   if (compound && compound.text.length > kanji.length) {
     return { word: compound.text, isCompound: true };
   }
@@ -1144,6 +1622,28 @@ export function jpReadingMatchesFurigana(
     .filter(Boolean);
   if (variants.length === 0) return true;
   return variants.some((v) => matchesKanaWithOptionalRendaku(v, actual));
+}
+
+function jpExactEntryMatchesFurigana(
+  entry: WordDefinitionEntry,
+  cleanKanji: string,
+  furigana: string | undefined
+): boolean {
+  if (entry.fromGlossary) return true;
+  if (jpReadingMatchesFurigana(entry.reading, furigana)) return true;
+  if (!entry.reading?.trim()) return true;
+  const rawStrippedWord = entry.word.replace(/[〜～（()）\s]/g, "");
+  if (
+    rawStrippedWord === `${cleanKanji}する` ||
+    rawStrippedWord === `${cleanKanji}します`
+  ) {
+    const strippedReading = entry.reading
+      .split(/[/／、,・]/)
+      .map((part) => part.trim().replace(/(?:する|します)$/, ""))
+      .join("/");
+    return jpReadingMatchesFurigana(strippedReading, furigana);
+  }
+  return false;
 }
 
 function jpStemReadingMatchesFurigana(
@@ -1224,27 +1724,16 @@ export function lookupJpKanjiDefinition(
   // 1. Span-aware check across full plain sentence (handles compound verbs like 落ち着いた -> 落ち着く)
   if (sentenceContext) {
     const { plainSentence, start, end } = sentenceContext;
-    const rawCompound = findSpanningCompoundChunk(plainSentence, start, end);
-    const compound = (() => {
-      if (!rawCompound) return null;
-      const prefixMatch = /^([\u4e00-\u9faf\u3005]+[\u3041-\u3096])[\u4e00-\u9faf\u3005]/.exec(
-        rawCompound.text
-      );
-      const prefix = prefixMatch?.[1];
-      if (
-        prefix &&
-        (prefix.endsWith("い") || prefix === "少し") &&
-        lookup.exactMap.has(prefix)
-      ) {
-        return null;
-      }
-      return rawCompound;
-    })();
+    const compound = resolveSpanningCompoundChunk(plainSentence, start, end, lookup);
     const scanFrom = Math.max(0, compound ? compound.start : start - 4);
     let bestSpan: { len: number; entry: WordDefinitionEntry } | null = null;
 
-    const isAllowedCompoundMatch = (pos: number, len: number): boolean => {
-      if (!compound || pos <= compound.start) return true;
+    const isAllowedCompoundMatch = (
+      pos: number,
+      len: number,
+      fromGlossary?: boolean
+    ): boolean => {
+      if (fromGlossary || !compound || pos <= compound.start) return true;
       const kanjiMatches = plainSentence.slice(pos, pos + len).match(/[\u4E00-\u9FFF々]/g);
       return (kanjiMatches?.length ?? 0) >= 2;
     };
@@ -1257,7 +1746,11 @@ export function lookupJpKanjiDefinition(
         lookup,
         pos === start ? startFuriganaFilter : undefined
       );
-      if (conj && pos + conj.len >= end && isAllowedCompoundMatch(pos, conj.len)) {
+      if (
+        conj &&
+        pos + conj.len >= end &&
+        isAllowedCompoundMatch(pos, conj.len, conj.entry.fromGlossary)
+      ) {
         if (
           !bestSpan ||
           conj.len > bestSpan.len ||
@@ -1270,19 +1763,17 @@ export function lookupJpKanjiDefinition(
       const maxLen = Math.min(8, plainSentence.length - pos);
       for (let len = maxLen; len >= Math.max(2, end - pos); len--) {
         if (pos + len < end) break;
-        if (!isAllowedCompoundMatch(pos, len)) continue;
+        const allowNonGlossary = isAllowedCompoundMatch(pos, len, false);
         const candidate = plainSentence.slice(pos, pos + len);
-        const hit = findExactVariant(
-          lookup,
-          candidate,
-          pos === start && furigana
-            ? (entry) =>
-                entry.fromGlossary ||
-                (pos + len === end
-                  ? jpReadingMatchesFurigana(entry.reading, furigana)
-                  : jpStemReadingMatchesFurigana(entry, cleanKanji, furigana))
-            : undefined
-        );
+        const hit = findExactVariant(lookup, candidate, (entry) => {
+          if (!entry.fromGlossary && !allowNonGlossary) return false;
+          if (pos === start && furigana) {
+            return pos + len === end
+              ? jpExactEntryMatchesFurigana(entry, cleanKanji, furigana)
+              : jpStemReadingMatchesFurigana(entry, cleanKanji, furigana);
+          }
+          return true;
+        });
         if (hit) {
           if (
             !bestSpan ||
@@ -1324,7 +1815,7 @@ export function lookupJpKanjiDefinition(
     lookup,
     cleanKanji,
     furigana
-      ? (entry) => entry.fromGlossary || jpReadingMatchesFurigana(entry.reading, furigana)
+      ? (entry) => jpExactEntryMatchesFurigana(entry, cleanKanji, furigana)
       : undefined
   );
   if (direct) {

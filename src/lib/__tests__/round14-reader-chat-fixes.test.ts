@@ -1,0 +1,195 @@
+import { describe, expect, it } from "vitest";
+import {
+  buildReadingWordLookup,
+  extractJpLookupTarget,
+  jpReadingMatchesFurigana,
+  lookupJpKanjiDefinition,
+  segmentJpPlainTappableWords,
+} from "@/lib/reading-helpers";
+import { resolveVocabSpeechText } from "@/lib/audio/tts";
+import type { StudyItem } from "@/types/nook";
+
+function makeJpVocabItem(id: string, word: string, reading: string, meaning: string): StudyItem {
+  return {
+    id,
+    unitId: "mnn-1",
+    language: "JP",
+    exerciseType: "vocab",
+    isQuickEligible: true,
+    payload: {
+      word,
+      reading,
+      meaning,
+      contextSentence: "",
+      exampleSentence: "",
+      exampleEnglish: "",
+    },
+  };
+}
+
+describe("Round 14 Batch B: Japanese reader segmentation, compounds, suru-verbs, and popover speech", () => {
+  describe("segmentJpPlainTappableWords", () => {
+    it("does not merge noun + particle が or noun + い/ない into a single word", () => {
+      const money = segmentJpPlainTappableWords("お金がない").map((s) => s.text);
+      expect(money).toContain("お金");
+      expect(money).not.toContain("お金がない");
+
+      const time = segmentJpPlainTappableWords("時間がない").map((s) => s.text);
+      expect(time).toContain("時間");
+      expect(time).not.toContain("時間がない");
+
+      const yesterday = segmentJpPlainTappableWords("昨日いた").map((s) => s.text);
+      expect(yesterday).toContain("昨日");
+      expect(yesterday).not.toContain("昨日いた");
+
+      const today = segmentJpPlainTappableWords("今日います").map((s) => s.text);
+      expect(today).toContain("今日");
+      expect(today).not.toContain("今日います");
+
+      const tomorrow = segmentJpPlainTappableWords("明日ない").map((s) => s.text);
+      expect(tomorrow).toContain("明日");
+      expect(tomorrow).not.toContain("明日ない");
+    });
+
+    it("still merges real godan -garu/-gu, progressive, and split ICU verb/adjective inflections", () => {
+      expect(segmentJpPlainTappableWords("立ち上がって歩いた").map((s) => s.text)).toEqual([
+        "立ち上がって",
+        "歩いた",
+      ]);
+      expect(segmentJpPlainTappableWords("泳がないで").map((s) => s.text)).toEqual(["泳がない"]);
+      expect(segmentJpPlainTappableWords("本を読んでいます").map((s) => s.text)).toEqual([
+        "本",
+        "読んでいます",
+      ]);
+      expect(segmentJpPlainTappableWords("手紙を書いていました").map((s) => s.text)).toEqual([
+        "手紙",
+        "書いていました",
+      ]);
+      expect(segmentJpPlainTappableWords("食べませんでした").map((s) => s.text)).toEqual([
+        "食べませんでした",
+      ]);
+      expect(segmentJpPlainTappableWords("食べなかった").map((s) => s.text)).toEqual([
+        "食べなかった",
+      ]);
+      expect(segmentJpPlainTappableWords("読んでしまいました").map((s) => s.text)).toEqual([
+        "読んでしまいました",
+      ]);
+    });
+
+    it("filters detached auxiliary boilerplate while preserving standalone words いま, しま, なか, せん", () => {
+      expect(segmentJpPlainTappableWords("ていました")).toEqual([]);
+      expect(segmentJpPlainTappableWords("ていません")).toEqual([]);
+      expect(segmentJpPlainTappableWords("しまいました")).toEqual([]);
+      expect(segmentJpPlainTappableWords("なかった")).toEqual([]);
+      expect(segmentJpPlainTappableWords("ませんでした")).toEqual([]);
+      expect(segmentJpPlainTappableWords("てくれた")).toEqual([]);
+
+      expect(segmentJpPlainTappableWords("いま")).toEqual([{ start: 0, end: 2, text: "いま" }]);
+      expect(segmentJpPlainTappableWords("しま")).toEqual([{ start: 0, end: 2, text: "しま" }]);
+      expect(segmentJpPlainTappableWords("なか")).toEqual([{ start: 0, end: 2, text: "なか" }]);
+      expect(segmentJpPlainTappableWords("せん")).toEqual([{ start: 0, end: 2, text: "せん" }]);
+    });
+
+    it("uses leadingKanji context to drop verb/adjective okurigana while preserving separate words after nouns", () => {
+      expect(segmentJpPlainTappableWords("ていました。", { leadingKanji: "見" })).toEqual([]);
+      expect(segmentJpPlainTappableWords("がって、", { leadingKanji: "上" })).toEqual([]);
+      expect(segmentJpPlainTappableWords("かっていく", { leadingKanji: "向" }).map((s) => s.text)).toEqual(["いく"]);
+      expect(segmentJpPlainTappableWords("ましていると、", { leadingKanji: "澄" }).map((s) => s.text)).toEqual([]);
+
+      expect(segmentJpPlainTappableWords("あと", { leadingKanji: "三日" })).toEqual([
+        { start: 0, end: 2, text: "あと" },
+      ]);
+      expect(
+        segmentJpPlainTappableWords("からあたたかい", { leadingKanji: "奥" }).map((s) => s.text)
+      ).toContain("あたたかい");
+    });
+  });
+
+  describe("extractJpLookupTarget and lookupJpKanjiDefinition", () => {
+    it("does not join standalone i-adjectives or modifiers with the following noun in extractJpLookupTarget", () => {
+      const lookup = buildReadingWordLookup({
+        language: "JP",
+        glossary: [{ word: "傘をさす", reading: "かさをさす", meaning: "to hold up an umbrella" }],
+        allItems: [makeJpVocabItem("v-1", "白い", "しろい", "white")],
+      });
+
+      expect(extractJpLookupTarget("深", "深い森", 0, 1, lookup)).toEqual({
+        word: "深",
+        isCompound: false,
+      });
+      expect(extractJpLookupTarget("森", "深い森", 2, 3, lookup)).toEqual({
+        word: "森",
+        isCompound: false,
+      });
+      expect(extractJpLookupTarget("傘", "毎日白い傘", 4, 5, lookup)).toEqual({
+        word: "傘",
+        isCompound: false,
+      });
+      expect(extractJpLookupTarget("町", "先月遠い町", 4, 5, lookup)).toEqual({
+        word: "町",
+        isCompound: false,
+      });
+      expect(extractJpLookupTarget("静", "少し静か", 2, 3, lookup)).toEqual({
+        word: "静",
+        isCompound: false,
+      });
+      expect(extractJpLookupTarget("駅", "同じ駅", 2, 3, lookup)).toEqual({
+        word: "駅",
+        isCompound: false,
+      });
+
+      // Real compound verbs remain joined
+      expect(extractJpLookupTarget("落", "落ち着いた", 0, 1, lookup)).toEqual({
+        word: "落ち着いた",
+        isCompound: true,
+      });
+      expect(extractJpLookupTarget("戻", "買い戻す", 2, 3, lookup)).toEqual({
+        word: "買い戻す",
+        isCompound: true,
+      });
+
+      // Glossary phrase after an i-adjective is not blocked
+      const umbrella = lookupJpKanjiDefinition("傘", "をさして", lookup, {
+        plainSentence: "黄色い傘をさして",
+        start: 3,
+        end: 4,
+        furigana: "かさ",
+      });
+      expect(umbrella?.word).toBe("傘をさす");
+    });
+
+    it("matches suru-verb curriculum entries against bare kanji noun furigana", () => {
+      const lookup = buildReadingWordLookup({
+        language: "JP",
+        glossary: [],
+        allItems: [
+          makeJpVocabItem("v-sanpo", "散歩する", "さんぽする", "to take a walk"),
+          makeJpVocabItem("v-benkyo", "勉強します", "べんきょうします", "to study"),
+        ],
+      });
+
+      const sanpo = lookupJpKanjiDefinition("散歩", "をする", lookup, {
+        plainSentence: "公園で散歩をする。",
+        start: 3,
+        end: 5,
+        furigana: "さんぽ",
+      });
+      expect(sanpo?.word).toBe("散歩する");
+
+      const benkyo = lookupJpKanjiDefinition("勉強", "が好き", lookup, {
+        plainSentence: "日本語の勉強が好き。",
+        start: 4,
+        end: 6,
+        furigana: "べんきょう",
+      });
+      expect(benkyo?.word).toBe("勉強します");
+    });
+
+    it("disambiguates Japanese homographs by reading for study dedup and TTS playback", () => {
+      expect(jpReadingMatchesFurigana("じん", "ひと")).toBe(false);
+      expect(jpReadingMatchesFurigana("ひと", "ひと")).toBe(true);
+      expect(resolveVocabSpeechText("開く", "ひらく", "JP")).toBe("ひらく");
+      expect(resolveVocabSpeechText("開く", "あく", "JP")).toBe("あく");
+    });
+  });
+});

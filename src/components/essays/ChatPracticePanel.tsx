@@ -346,6 +346,7 @@ interface ChatMessage {
 
 interface WordGloss {
   msgIdx: number;
+  segIdx: number;
   word: string;
   baseWord: string;
   reading?: string;
@@ -593,6 +594,7 @@ export function ChatPracticePanel({
 
   const handleTapWord = async (
     msgIdx: number,
+    segIdx: number,
     word: string,
     sentence: string,
     furiganaHint?: string
@@ -600,7 +602,7 @@ export function ChatPracticePanel({
     const cleaned = word.trim();
     if (!cleaned) return;
     const gen = ++glossGenRef.current;
-    if (activeGloss && activeGloss.msgIdx === msgIdx && activeGloss.word === cleaned) {
+    if (activeGloss && activeGloss.msgIdx === msgIdx && activeGloss.segIdx === segIdx) {
       setActiveGloss(null);
       return;
     }
@@ -610,7 +612,7 @@ export function ChatPracticePanel({
     const cacheKey = `${language}:${locale}:${normKey}${hintKey}`;
     const cached = glossCacheRef.current.get(cacheKey);
     if (cached) {
-      setActiveGloss({ msgIdx, word: cleaned, ...cached });
+      setActiveGloss({ msgIdx, segIdx, word: cleaned, ...cached });
       return;
     }
 
@@ -621,13 +623,14 @@ export function ChatPracticePanel({
     );
     if (localHit) {
       glossCacheRef.current.set(cacheKey, localHit);
-      setActiveGloss({ msgIdx, word: cleaned, ...localHit });
+      setActiveGloss({ msgIdx, segIdx, word: cleaned, ...localHit });
       return;
     }
 
     // 2. Context-aware fast AI lookup via /api/ai/chat (action: "define")
     setActiveGloss({
       msgIdx,
+      segIdx,
       word: cleaned,
       baseWord: cleaned,
       meaning: "...",
@@ -661,6 +664,7 @@ export function ChatPracticePanel({
         const offline = typeof navigator !== "undefined" && navigator.onLine === false;
         setActiveGloss({
           msgIdx,
+          segIdx,
           word: cleaned,
           baseWord: cleaned,
           meaning: offline
@@ -679,12 +683,13 @@ export function ChatPracticePanel({
         meaning: normalizeCardDefinition(data.meaning),
       };
       glossCacheRef.current.set(cacheKey, resolved);
-      setActiveGloss({ msgIdx, word: cleaned, ...resolved });
+      setActiveGloss({ msgIdx, segIdx, word: cleaned, ...resolved });
     } catch {
       if (!mountedRef.current || glossGenRef.current !== gen) return;
       const offline = typeof navigator !== "undefined" && navigator.onLine === false;
       setActiveGloss({
         msgIdx,
+        segIdx,
         word: cleaned,
         baseWord: cleaned,
         meaning: offline
@@ -2059,7 +2064,7 @@ export function ChatPracticePanel({
                           ? extractInlineFuriganaReading(seg.text)
                           : undefined;
                       const isSelected =
-                        glossHere !== null && glossHere.word === cleanSeg;
+                        glossHere !== null && glossHere.segIdx === sIdx;
                       return (
                         <button
                           key={sIdx}
@@ -2067,6 +2072,7 @@ export function ChatPracticePanel({
                           onClick={() =>
                             void handleTapWord(
                               idx,
+                              sIdx,
                               cleanSeg,
                               language === "JP" ? stripInlineFurigana(msg.text) : msg.text,
                               furiganaHint
