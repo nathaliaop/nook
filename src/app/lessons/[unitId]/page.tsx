@@ -12,7 +12,7 @@ import {
   type FormationIrregularVerb,
   type GrammarPoint,
 } from "@/data/lesson-recaps";
-import { speakText } from "@/lib/audio/tts";
+import { speakText, stopSpeaking } from "@/lib/audio/tts";
 import {
   checkFormationAnswerWithDetail,
   drawDrillRound,
@@ -799,26 +799,36 @@ function LessonRecapContent() {
   const [ptRecapsReady, setPtRecapsReady] = useState(() =>
     areLessonRecapPtOverlaysLoaded()
   );
+  const [ptRecapsVersion, setPtRecapsVersion] = useState(0);
 
   useEffect(() => {
-    if (locale !== "pt" || ptRecapsReady) return;
+    if (locale !== "pt" || areLessonRecapPtOverlaysLoaded()) return;
     let cancelled = false;
-    void loadLessonRecapPtOverlays()
-      .then(() => {
-        if (!cancelled) setPtRecapsReady(true);
-      })
-      .catch(() => {
-        if (!cancelled) setPtRecapsReady(true);
-      });
+    const load = () => {
+      void loadLessonRecapPtOverlays()
+        .then(() => {
+          if (!cancelled) {
+            setPtRecapsReady(true);
+            setPtRecapsVersion((v) => v + 1);
+          }
+        })
+        .catch(() => {
+          if (!cancelled) setPtRecapsReady(true);
+        });
+    };
+    load();
+    window.addEventListener("online", load);
     return () => {
       cancelled = true;
+      window.removeEventListener("online", load);
     };
-  }, [locale, ptRecapsReady]);
+  }, [locale, ptRecapsVersion]);
 
   const recap = useMemo(() => {
     void ptRecapsReady;
+    void ptRecapsVersion;
     return unit ? localizeLessonRecap(unit.id, getLessonRecap(unit.id), locale) : null;
-  }, [unit, locale, ptRecapsReady]);
+  }, [unit, locale, ptRecapsReady, ptRecapsVersion]);
 
   const isDefi = unit?.track === "defi";
   const unitStatus = unit ? (state.unitStates[unit.id] ?? "locked") : "locked";
@@ -845,6 +855,12 @@ function LessonRecapContent() {
     state.settings.defiSprintLessons,
     state.settings.defiVocabPrepLessons,
   ]);
+
+  useEffect(() => {
+    return () => {
+      stopSpeaking();
+    };
+  }, [unitId, activeDefiLessonIdx, practicing]);
 
   const activeDefiSub = isDefi
     ? (defiSubLessons[activeDefiLessonIdx] ?? defiSubLessons[0] ?? null)

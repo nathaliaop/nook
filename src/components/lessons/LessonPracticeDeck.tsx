@@ -320,6 +320,7 @@ export function LessonPracticeDeck({
   useEffect(() => {
     return () => {
       evalAbortRef.current?.abort();
+      stopAllAudio();
     };
   }, []);
 

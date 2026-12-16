@@ -2150,6 +2150,9 @@ export async function upsertUnitState(
   unitId: string,
   status: UnitStatus
 ) {
+  if (!unitId || unitId === "koreader" || unitId === "reader-vocab" || UNSAFE_SYNC_KEYS.has(unitId)) {
+    return;
+  }
   const nowIso = new Date().toISOString();
   const { error } = await supabase.from("user_unit_states").upsert(
     {
@@ -2162,7 +2165,7 @@ export async function upsertUnitState(
     },
     { onConflict: "user_id,unit_id" }
   );
-  if (error) throw error;
+  if (error && error.code !== "23503") throw error;
 }
 
 export async function upsertReviewStates(
