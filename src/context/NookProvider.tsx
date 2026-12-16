@@ -530,7 +530,7 @@ interface NookContextValue {
   studyQueue: StudyItem[];
   waitingLearnAheadQueue: StudyItem[];
   otherLanguageQueue: StudyItem[];
-  snoozedAudioPending: { speak: number; listen: number; anyLang: boolean };
+  snoozedAudioPending: { speak: number; listen: number; otherLang: boolean; anyLang: boolean };
   deletingLastCardBackfills: boolean;
   deletingSavedCardBackfillIds: Set<string>;
   deletingLastCardBackfillsOther: boolean;
@@ -2726,7 +2726,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     let snoozedOtherPending = false;
     if (
       (speakSnoozedActive || listenSnoozedActive) &&
-      primary.queue.length === 0 &&
+      primary.queue.length <= 1 &&
       primary.waitingLearnAhead.length === 0
     ) {
       const audioOverride = {
@@ -2739,8 +2739,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         if (listenSnoozedActive && item.exerciseType === "listen") snoozedListenCount += 1;
       }
       if (
-        snoozedSpeakCount === 0 &&
-        snoozedListenCount === 0 &&
         !focusUnitId &&
         activeStudyLanguages === "BOTH" &&
         langFilter !== "ALL" &&
@@ -2770,6 +2768,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       snoozedAudioPending: {
         speak: snoozedSpeakCount,
         listen: snoozedListenCount,
+        otherLang: snoozedOtherPending,
         anyLang: snoozedSpeakCount > 0 || snoozedListenCount > 0 || snoozedOtherPending,
       },
       deletingLastCardBackfills: backfillsOnDelete,

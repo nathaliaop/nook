@@ -85,6 +85,7 @@ function stripAccentsLower(text: string): string {
   return text
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
+    .normalize("NFC")
     .toLowerCase();
 }
 
@@ -93,7 +94,7 @@ function resolveUnitIdFromCode(lessonCode: string, language: Language | "ALL"): 
   if (!clean) return null;
 
   const defiMatch = clean.match(
-    /defi\s*([1-3])\s*(?:,|[-–])?\s*(?:u|unit|unite|unidade)?\s*(\d{1,2})\b/
+    /defi[\s-–]*([1-3])\s*(?:,|[-–])?\s*(?:u|unit|unite|unidade)?\s*(\d{1,2})\b/
   );
   if (defiMatch) {
     return `defi-${Number(defiMatch[1])}-${Number(defiMatch[2])}`;
