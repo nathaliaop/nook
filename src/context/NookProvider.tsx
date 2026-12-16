@@ -713,6 +713,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   const deletedAskLogIdsRef = useRef<Set<string>>(new Set());
   const backupExtrasFetchedForUserRef = useRef<string | null>(null);
   const askLogsBackupCompleteForUserRef = useRef<string | null>(null);
+  const askLogsAuthoritativeEpochRef = useRef(0);
   const docCursorsBackupLoadedForUserRef = useRef<string | null>(null);
   const koreaderCardsLoadedForUserRef = useRef<string | null>(null);
   const restoringBackupRef = useRef(false);
@@ -894,6 +895,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       deletedAskLogIdsRef.current.clear();
       backupExtrasFetchedForUserRef.current = null;
       askLogsBackupCompleteForUserRef.current = null;
+      askLogsAuthoritativeEpochRef.current += 1;
       docCursorsBackupLoadedForUserRef.current = null;
       koreaderCardsLoadedForUserRef.current = null;
       restoringBackupRef.current = false;
@@ -1238,8 +1240,10 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           seq: m.seq ?? nextMutationSeq(),
         };
       });
+      const startRestoreEpoch = restoreEpochRef.current;
+      const deferIdbUntilAfterRestore = restoringBackupRef.current;
       let enqueueFailed = false;
-      const enqueuePromise = (async () => {
+      const enqueueAllToIdb = async () => {
         for (const m of sequenced) {
           try {
             await enqueueOfflineMutation(m);
@@ -1247,23 +1251,31 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
             enqueueFailed = true;
           }
         }
-      })().catch(() => {
-        enqueueFailed = true;
-      });
+      };
+      const enqueuePromise = deferIdbUntilAfterRestore
+        ? null
+        : enqueueAllToIdb().catch(() => {
+            enqueueFailed = true;
+          });
 
       void enqueueCloudWork(async () => {
-        try {
-          await enqueuePromise;
-        } catch {
-          enqueueFailed = true;
+        if (enqueuePromise) {
+          try {
+            await enqueuePromise;
+          } catch {
+            enqueueFailed = true;
+          }
         }
         const activeClient = supabaseRef.current;
         const activeUser = cloudUserRef.current;
         if (!activeClient || !activeUser || activeUser.id !== user.id) return;
         if (restoringBackupRef.current) return;
+        if (restoreEpochRef.current !== startRestoreEpoch) return;
         if (restoreFailedRef.current) {
-          for (const m of sequenced) {
-            await removeOfflineMutation(m.id).catch(() => {});
+          if (!deferIdbUntilAfterRestore) {
+            for (const m of sequenced) {
+              await removeOfflineMutation(m.id).catch(() => {});
+            }
           }
           const remaining = await safeListOfflineMutations();
           if (cloudUserRef.current?.id !== activeUser.id) return;
@@ -1275,6 +1287,13 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
             typeof navigator !== "undefined" && !navigator.onLine ? "offline" : "error"
           );
           return;
+        }
+        if (deferIdbUntilAfterRestore) {
+          try {
+            await enqueueAllToIdb();
+          } catch {
+            enqueueFailed = true;
+          }
         }
 
         if (typeof navigator !== "undefined" && !navigator.onLine) {
@@ -2005,6 +2024,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       deletedAskLogIdsRef.current.clear();
       backupExtrasFetchedForUserRef.current = null;
       askLogsBackupCompleteForUserRef.current = null;
+      askLogsAuthoritativeEpochRef.current += 1;
       docCursorsBackupLoadedForUserRef.current = null;
       return;
     }
@@ -2015,6 +2035,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
 
     const targetUserId = cloudUser.id;
     const startRestoreEpoch = restoreEpochRef.current;
+    const startAskLogsEpoch = askLogsAuthoritativeEpochRef.current;
     backupExtrasFetchedForUserRef.current = targetUserId;
     void Promise.all([
       fetchDocSyncCursors(supabase, targetUserId).catch(() => null),
@@ -2028,7 +2049,8 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       ) {
         return;
       }
-      if (cursors === null || allLogs === null) {
+      const askLogsStillCurrent = askLogsAuthoritativeEpochRef.current === startAskLogsEpoch;
+      if (cursors === null || (allLogs === null && askLogsStillCurrent)) {
         if (backupExtrasFetchedForUserRef.current === targetUserId) {
           backupExtrasFetchedForUserRef.current = null;
         }
@@ -2037,7 +2059,8 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         cloudDocSyncCursorsRef.current = cursors;
         docCursorsBackupLoadedForUserRef.current = targetUserId;
       }
-      if (allLogs !== null) {
+      let appliedAllLogs = false;
+      if (allLogs !== null && askLogsStillCurrent) {
         const deletedIds = deletedAskLogIdsRef.current;
         const byId = new Map<string, AskLogEntry>();
         for (const entry of allLogs) {
@@ -2055,8 +2078,9 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           b.updatedAt.localeCompare(a.updatedAt)
         );
         askLogsBackupCompleteForUserRef.current = targetUserId;
+        appliedAllLogs = true;
       }
-      if (cursors !== null || allLogs !== null) {
+      if (cursors !== null || appliedAllLogs) {
         setBackupExtrasVersion((v) => v + 1);
       }
     });
@@ -2795,14 +2819,15 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       } else {
         snoozedAfterGradeCurrent = snoozedSpeakCount > 0 || snoozedListenCount > 0;
         snoozedAfterGradeOther = snoozedOtherPending;
-        if (!focusUnitId && (snoozedSpeakCount > 0 || snoozedListenCount > 0 || snoozedOtherPending)) {
+        if (!focusUnitId && savedForLaterIds.length > 0) {
           for (const savedId of savedForLaterIds) {
-            const savedRev = Object.hasOwn(state.reviewStates, savedId)
-              ? state.reviewStates[savedId]
-              : undefined;
             const isKoreaderSaved =
               isAdmin && activeKoreaderCards.some((card) => card.external_id === savedId);
             const savedItem = allItems.find((item) => item.id === savedId);
+            if (!isKoreaderSaved && !savedItem) continue;
+            const savedRev = Object.hasOwn(state.reviewStates, savedId)
+              ? state.reviewStates[savedId]
+              : undefined;
             const usesReadingPool =
               isKoreaderSaved ||
               (savedItem
@@ -2813,23 +2838,20 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
                 ? { koreader: -1 }
                 : { regular: -1 }
               : undefined;
-            if (snoozedSpeakCount > 0 || snoozedListenCount > 0) {
-              if (
-                hasSnoozedAudioItems(
-                  buildForFilter(langFilter, savedId, savedBudgetDelta, snoozeAudioOverride)
-                )
-              ) {
-                snoozedAfterSavedGradeCurrentIds.add(savedId);
-              }
+            if (
+              hasSnoozedAudioItems(
+                buildForFilter(langFilter, savedId, savedBudgetDelta, snoozeAudioOverride)
+              )
+            ) {
+              snoozedAfterSavedGradeCurrentIds.add(savedId);
             }
-            if (checkOtherSnoozed && snoozedOtherPending) {
-              if (
-                hasSnoozedAudioItems(
-                  buildForFilter(otherLang, savedId, savedBudgetDelta, snoozeAudioOverride)
-                )
-              ) {
-                snoozedAfterSavedGradeOtherIds.add(savedId);
-              }
+            if (
+              checkOtherSnoozed &&
+              hasSnoozedAudioItems(
+                buildForFilter(otherLang, savedId, savedBudgetDelta, snoozeAudioOverride)
+              )
+            ) {
+              snoozedAfterSavedGradeOtherIds.add(savedId);
             }
           }
         }
@@ -5210,6 +5232,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
 
       const activeUserId = cloudUserRef.current?.id ?? null;
       if (options?.authoritativeComplete) {
+        askLogsAuthoritativeEpochRef.current += 1;
         cloudAllAskLogsRef.current = logs;
         deletedAskLogIdsRef.current.clear();
         if (
@@ -6466,6 +6489,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       // so background effects never refetch pre-restore cloud rows mid-restore.
       backupExtrasFetchedForUserRef.current = expectedUserId;
       askLogsBackupCompleteForUserRef.current = reading?.askLogsComplete ? expectedUserId : null;
+      askLogsAuthoritativeEpochRef.current += 1;
 
       let restoredReadingSnapshot: LocalReadingSnapshot | undefined;
       if (

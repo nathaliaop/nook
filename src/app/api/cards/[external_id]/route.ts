@@ -174,7 +174,7 @@ export async function PUT(req: Request, context: RouteContext) {
       if (!enrichUpdateErr) {
         finalRow = {
           ...row,
-          word: normalizedWord,
+          word: hasDistinctLemma ? normalizedWord : row.word,
           definition: enriched.definition,
           definitions: enriched.definitions,
           context: nextContext,
