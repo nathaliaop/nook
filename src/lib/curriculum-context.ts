@@ -151,6 +151,45 @@ export function getActiveUnitIdForLanguage(
   return language === "JP" ? "mnn-1" : "defi-1-1";
 }
 
+function getUnlockedGrammarPointsForUnit(
+  unitId: string,
+  unitStates: Record<string, UnitStatus>,
+  defi?: DefiUnlockContext
+) {
+  const recap = getLessonRecap(unitId);
+  if (!recap || recap.grammarPoints.length === 0) return [];
+  if (!isDefiUnitId(unitId) || !defi) return recap.grammarPoints;
+
+  const status = Object.hasOwn(unitStates, unitId) ? unitStates[unitId] : "locked";
+  const unlocked = getUnlockedDefiLessonIndices(unitId, status, defi.defiUnlockedLessons);
+  const vocabPrepSet = new Set(
+    getDefiVocabPrepLessonIndices(
+      unitId,
+      status,
+      defi.defiUnlockedLessons,
+      defi.defiVocabPrepLessons
+    )
+  );
+  const sprintSet = new Set(
+    getDefiSprintLessonIndices(
+      unitId,
+      status,
+      defi.defiUnlockedLessons,
+      defi.defiSprintLessons,
+      defi.defiVocabPrepLessons
+    )
+  );
+  const activeIndices = unlocked
+    .filter((idx) => !vocabPrepSet.has(idx) && idx >= 0 && idx < recap.grammarPoints.length)
+    .sort((a, b) => {
+      const aSprint = sprintSet.has(a) ? 1 : 0;
+      const bSprint = sprintSet.has(b) ? 1 : 0;
+      if (aSprint !== bSprint) return bSprint - aSprint;
+      return a - b;
+    });
+  return activeIndices.map((idx) => recap.grammarPoints[idx]);
+}
+
 /**
  * Filter preferred Essay grammar nudges strictly to the learner's unlocked lessons.
  * When fewer than `maxCount` static nudges are unlocked, backfills automatically from
@@ -203,8 +242,7 @@ export function selectUnlockedGrammarNudges(params: {
 
   for (const unit of unlockedPrimary) {
     if (seenUnits.has(unit.id)) continue;
-    const recap = getLessonRecap(unit.id);
-    const firstPoint = recap?.grammarPoints[0];
+    const firstPoint = getUnlockedGrammarPointsForUnit(unit.id, params.unitStates, defi)[0];
     if (!firstPoint) continue;
     kept.push({
       label: firstPoint.pattern,
@@ -273,9 +311,9 @@ export function buildUnlockedChatGrammarTopics(params: {
   }> = [];
 
   for (const unit of unlockedPrimary) {
-    const recap = getLessonRecap(unit.id);
-    if (!recap || recap.grammarPoints.length === 0) continue;
-    const patterns = recap.grammarPoints
+    const unlockedPoints = getUnlockedGrammarPointsForUnit(unit.id, params.unitStates, defi);
+    if (unlockedPoints.length === 0) continue;
+    const patterns = unlockedPoints
       .slice(0, 2)
       .map((p) => p.pattern)
       .join(" / ");

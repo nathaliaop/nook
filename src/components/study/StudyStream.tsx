@@ -526,9 +526,35 @@ export function StudyStream() {
       }),
     [savedItems, skippedIdSet, canSpeak, canListen, aiAllowed]
   );
+  const speakSnoozedActive = !canSpeak && speakSnoozedUntil !== null;
+  const listenSnoozedActive = !canListen && listenSnoozedUntil !== null;
+  const snoozedSavedSpeakCount = speakSnoozedActive
+    ? savedItems.filter(
+        (item) =>
+          item.exerciseType === "speak" &&
+          !skippedIdSet.has(item.id) &&
+          (aiAllowed || !isAiOnlyExerciseType(item.exerciseType))
+      ).length
+    : 0;
+  const snoozedSavedListenCount = listenSnoozedActive
+    ? savedItems.filter(
+        (item) =>
+          item.exerciseType === "listen" &&
+          !skippedIdSet.has(item.id) &&
+          (aiAllowed || !isAiOnlyExerciseType(item.exerciseType))
+      ).length
+    : 0;
+  const hasRegularSnoozedCurrent =
+    snoozedAudioPending.speak > 0 || snoozedAudioPending.listen > 0;
+  const snoozedCurrentSpeakTotal = snoozedAudioPending.speak + snoozedSavedSpeakCount;
+  const snoozedCurrentListenTotal = snoozedAudioPending.listen + snoozedSavedListenCount;
+  const hasSnoozedPending =
+    snoozedAudioPending.anyLang || snoozedSavedSpeakCount > 0 || snoozedSavedListenCount > 0;
+
   const isDualStudyMode = (state.settings.studyLanguages ?? "BOTH") === "BOTH";
   const otherLangHasRegularPending =
-    langFilter !== "ALL" && otherLanguageQueue.length > 0;
+    langFilter !== "ALL" &&
+    (otherLanguageQueue.length > 0 || snoozedAudioPending.otherLang);
   const otherLangHasPending = useMemo(() => {
     if (langFilter === "ALL" || !isDualStudyMode) return false;
     if (otherLangHasRegularPending) return true;
@@ -1036,6 +1062,7 @@ export function StudyStream() {
         !focusUnitId &&
         regularQueue.length <= 1 &&
         waitingLearnAheadQueue.length === 0 &&
+        !hasRegularSnoozedCurrent &&
         !gradingLastCardBackfills;
       const finishingSavedToday =
         effectiveSavedMode &&
@@ -1043,6 +1070,8 @@ export function StudyStream() {
         visibleSavedItems.length <= 1 &&
         regularQueue.length === 0 &&
         waitingLearnAheadQueue.length === 0 &&
+        snoozedCurrentSpeakTotal === 0 &&
+        snoozedCurrentListenTotal === 0 &&
         !gradingSavedCardBackfillIds.has(currentItem.id);
       const otherBackfillsOnGrade = effectiveSavedMode
         ? gradingSavedCardBackfillOtherIds.has(currentItem.id)
@@ -1127,6 +1156,7 @@ export function StudyStream() {
       gradingLastCardBackfillsOther,
       gradingSavedCardBackfillIds,
       gradingSavedCardBackfillOtherIds,
+      hasRegularSnoozedCurrent,
       langFilter,
       locale,
       lockStreamOnFinish,
@@ -1134,6 +1164,8 @@ export function StudyStream() {
       pendingAdvance,
       recordRep,
       regularQueue.length,
+      snoozedCurrentListenTotal,
+      snoozedCurrentSpeakTotal,
       visibleSavedItems.length,
       waitingLearnAheadQueue.length,
     ]
@@ -1152,7 +1184,8 @@ export function StudyStream() {
       !effectiveSavedMode &&
       !focusUnitId &&
       regularQueue.length <= 1 &&
-      waitingLearnAheadQueue.length === 0;
+      waitingLearnAheadQueue.length === 0 &&
+      !hasRegularSnoozedCurrent;
     const lockScope: LanguageFilter | null = finishingRegularToday
       ? allLanguagesRegularClear
         ? "ALL"
@@ -1183,6 +1216,7 @@ export function StudyStream() {
     currentItem,
     effectiveSavedMode,
     focusUnitId,
+    hasRegularSnoozedCurrent,
     langFilter,
     lockStreamOnFinish,
     mutateSkippedStudyCards,
@@ -1206,13 +1240,16 @@ export function StudyStream() {
       !effectiveSavedMode &&
       !focusUnitId &&
       regularQueue.length <= 1 &&
-      waitingLearnAheadQueue.length === 0;
+      waitingLearnAheadQueue.length === 0 &&
+      !hasRegularSnoozedCurrent;
     const finishingSavedToday =
       effectiveSavedMode &&
       !focusUnitId &&
       visibleSavedItems.length <= 1 &&
       regularQueue.length === 0 &&
-      waitingLearnAheadQueue.length === 0;
+      waitingLearnAheadQueue.length === 0 &&
+      snoozedCurrentSpeakTotal === 0 &&
+      snoozedCurrentListenTotal === 0;
     const lockScope: LanguageFilter | null = finishingRegularToday
       ? allLanguagesRegularClear
         ? "ALL"
@@ -1239,7 +1276,11 @@ export function StudyStream() {
     };
     mutateSkippedStudyCards({ upsert });
     const emptiesAllQueues =
-      (finishingRegularToday && visibleSavedItems.length === 0) || finishingSavedToday;
+      (finishingRegularToday &&
+        visibleSavedItems.length === 0 &&
+        snoozedSavedSpeakCount === 0 &&
+        snoozedSavedListenCount === 0) ||
+      finishingSavedToday;
     const yesterdayCompletedInGrace =
       getLocalHour(liveNow) < DAY_GRACE_CUTOFF_HOUR_BRT &&
       state.dailyEffort.studyDate === previousIsoDate(liveNow) &&
@@ -1247,6 +1288,7 @@ export function StudyStream() {
     const willTriggerDayComplete =
       emptiesAllQueues &&
       allLanguagesClear &&
+      !hasSnoozedPending &&
       hasUnlockedUnits &&
       !yesterdayCompletedInGrace &&
       !(state.dailyEffort.studyDate === liveToday && state.dailyEffort.dailyStageAwarded);
@@ -1272,11 +1314,17 @@ export function StudyStream() {
     currentItem,
     effectiveSavedMode,
     focusUnitId,
+    hasRegularSnoozedCurrent,
+    hasSnoozedPending,
     hasUnlockedUnits,
     langFilter,
     lockStreamOnFinish,
     mutateSkippedStudyCards,
     regularQueue.length,
+    snoozedCurrentListenTotal,
+    snoozedCurrentSpeakTotal,
+    snoozedSavedListenCount,
+    snoozedSavedSpeakCount,
     state.dailyEffort,
     visibleSavedItems.length,
     waitingLearnAheadQueue.length,
@@ -1339,6 +1387,7 @@ export function StudyStream() {
       !focusUnitId &&
       regularQueue.length <= 1 &&
       waitingLearnAheadQueue.length === 0 &&
+      !hasRegularSnoozedCurrent &&
       !deletingLastCardBackfills;
     const finishingSavedToday =
       effectiveSavedMode &&
@@ -1346,6 +1395,8 @@ export function StudyStream() {
       visibleSavedItems.length <= 1 &&
       regularQueue.length === 0 &&
       waitingLearnAheadQueue.length === 0 &&
+      snoozedCurrentSpeakTotal === 0 &&
+      snoozedCurrentListenTotal === 0 &&
       !deletingSavedCardBackfillIds.has(deletedId);
     const otherBackfillsOnDelete = effectiveSavedMode
       ? deletingSavedCardBackfillOtherIds.has(deletedId)
@@ -1370,7 +1421,11 @@ export function StudyStream() {
       prevStreamLockUndo = lockStreamOnFinish(lockScope);
     }
     const emptiesAllQueues =
-      (finishingRegularToday && visibleSavedItems.length === 0) || finishingSavedToday;
+      (finishingRegularToday &&
+        visibleSavedItems.length === 0 &&
+        snoozedSavedSpeakCount === 0 &&
+        snoozedSavedListenCount === 0) ||
+      finishingSavedToday;
     const liveNow = new Date();
     const liveToday = resolveEffectiveStudyDate(state.dailyEffort, liveNow);
     const yesterdayCompletedInGrace =
@@ -1380,6 +1435,7 @@ export function StudyStream() {
     const willTriggerDayComplete =
       emptiesAllQueues &&
       allLanguagesClear &&
+      !hasSnoozedPending &&
       !otherBackfillsOnDelete &&
       hasUnlockedUnits &&
       !yesterdayCompletedInGrace &&
@@ -1417,6 +1473,8 @@ export function StudyStream() {
     deletingSavedCardBackfillOtherIds,
     effectiveSavedMode,
     focusUnitId,
+    hasRegularSnoozedCurrent,
+    hasSnoozedPending,
     hasUnlockedUnits,
     isAdmin,
     langFilter,
@@ -1424,6 +1482,10 @@ export function StudyStream() {
     mutateSkippedStudyCards,
     regularQueue.length,
     savedForLaterIds,
+    snoozedCurrentListenTotal,
+    snoozedCurrentSpeakTotal,
+    snoozedSavedListenCount,
+    snoozedSavedSpeakCount,
     state.dailyEffort,
     visibleSavedItems.length,
     waitingLearnAheadQueue.length,
@@ -2021,29 +2083,6 @@ export function StudyStream() {
       }
     }
   };
-
-  const speakSnoozedActive = !canSpeak && speakSnoozedUntil !== null;
-  const listenSnoozedActive = !canListen && listenSnoozedUntil !== null;
-  const snoozedSavedSpeakCount = speakSnoozedActive
-    ? savedItems.filter(
-        (item) =>
-          item.exerciseType === "speak" &&
-          !skippedIdSet.has(item.id) &&
-          (aiAllowed || !isAiOnlyExerciseType(item.exerciseType))
-      ).length
-    : 0;
-  const snoozedSavedListenCount = listenSnoozedActive
-    ? savedItems.filter(
-        (item) =>
-          item.exerciseType === "listen" &&
-          !skippedIdSet.has(item.id) &&
-          (aiAllowed || !isAiOnlyExerciseType(item.exerciseType))
-      ).length
-    : 0;
-  const snoozedCurrentSpeakTotal = snoozedAudioPending.speak + snoozedSavedSpeakCount;
-  const snoozedCurrentListenTotal = snoozedAudioPending.listen + snoozedSavedListenCount;
-  const hasSnoozedPending =
-    snoozedAudioPending.anyLang || snoozedSavedSpeakCount > 0 || snoozedSavedListenCount > 0;
 
   const hasAnyUnlockedUnit = units.some(
     (u) => (state.unitStates[u.id] ?? "locked") !== "locked"

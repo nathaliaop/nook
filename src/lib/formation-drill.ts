@@ -248,15 +248,23 @@ export function checkClozeAnswer(params: {
     const normAccepted = normalizeFrench(cand.acceptedAnswer);
 
     if (cand.isFullSentence && normAccepted) {
+      const trimmedAccepted = cand.acceptedAnswer.trim();
+      const startsApos = /^[’'`]/.test(trimmedAccepted);
+      const endsApos = /[’'`]$/.test(trimmedAccepted);
+      const sentinel = `${startsApos ? "'" : ""}${BLANK_SENTINEL}${endsApos ? "'" : ""}`;
       const normSentinel = normalizeFrench(
-        joinFrenchCloze(params.before ?? "", BLANK_SENTINEL, params.after ?? "")
+        joinFrenchCloze(params.before ?? "", sentinel, params.after ?? "")
       );
       const sentinelIdx = normSentinel.indexOf(BLANK_SENTINEL);
       if (sentinelIdx !== -1) {
-        const prefixPlain = stripDiacritics(normSentinel.slice(0, sentinelIdx));
-        const suffixPlain = stripDiacritics(
-          normSentinel.slice(sentinelIdx + BLANK_SENTINEL.length)
-        );
+        const spanStart =
+          sentinelIdx - (startsApos && normSentinel[sentinelIdx - 1] === "'" ? 1 : 0);
+        const spanEnd =
+          sentinelIdx +
+          BLANK_SENTINEL.length +
+          (endsApos && normSentinel[sentinelIdx + BLANK_SENTINEL.length] === "'" ? 1 : 0);
+        const prefixPlain = stripDiacritics(normSentinel.slice(0, spanStart));
+        const suffixPlain = stripDiacritics(normSentinel.slice(spanEnd));
         if (
           plainFr.startsWith(prefixPlain) &&
           plainFr.endsWith(suffixPlain) &&
@@ -273,7 +281,7 @@ export function checkClozeAnswer(params: {
             if (blankEnd === -1 && plainPos === targetEnd) blankEnd = i + 1;
           }
           if (blankStart !== -1 && blankEnd !== -1 && blankStart <= blankEnd) {
-            if (normFr.slice(blankStart, blankEnd) === normAccepted) {
+            if (normalizeFrench(normFr.slice(blankStart, blankEnd)) === normAccepted) {
               return { passed: true };
             }
           }

@@ -536,7 +536,12 @@ function isWordMasteredForDisplay(
     const suffix = normalized.slice(idx + kanjiPart.length);
     if (!prefix && suffix && HIRAGANA_START_RE.test(suffix) && cleanReading.endsWith(suffix)) {
       const stemReading = cleanReading.slice(0, cleanReading.length - suffix.length);
-      if (masteredWords.stemReadings.has(`${kanjiPart}|${stemReading}`)) {
+      if (
+        masteredWords.stemReadings.has(`${kanjiPart}|${stemReading}`) ||
+        ((PARTICLE_ANCHOR_RE.test(suffix) ||
+          (suffix === "します" && kanjiPart.length >= 2)) &&
+          isExactWordReadingCompatible(kanjiPart, stemReading, masteredWords))
+      ) {
         return true;
       }
     }
