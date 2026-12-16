@@ -3525,7 +3525,11 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         ],
       },
     ];
-    if (nextUnitStates[item.unitId] !== rawUnitStatus) {
+    if (
+      !isReadingPool &&
+      Object.hasOwn(nextUnitStates, item.unitId) &&
+      nextUnitStates[item.unitId] !== rawUnitStatus
+    ) {
       mutations.push({
         id: createUuid(),
         createdAt: nowIso,

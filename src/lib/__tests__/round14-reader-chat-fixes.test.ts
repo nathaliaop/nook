@@ -126,6 +126,37 @@ describe("Round 14 Batch B: Japanese reader segmentation, compounds, suru-verbs,
       );
       expect(segmentJpPlainTappableWords("のですね。").map((s) => s.text)).not.toContain("すね");
     });
+
+    it("handles 〜てしまい/〜てしまわない, なので/なんで/んで+すね/しょう, ますよ/あります, and たんです/たんだ", () => {
+      expect(segmentJpPlainTappableWords("忘れてしまい、大変だった。").map((s) => s.text)).toContain(
+        "忘れてしまい"
+      );
+      expect(segmentJpPlainTappableWords("食べてしまわない。").map((s) => s.text)).toEqual([
+        "食べてしまわない",
+      ]);
+      expect(segmentJpPlainTappableWords("食べてしまわなかった。").map((s) => s.text)).toEqual([
+        "食べてしまわなかった",
+      ]);
+      expect(segmentJpPlainTappableWords("そうなのですね。").map((s) => s.text)).toEqual(["そう"]);
+      expect(segmentJpPlainTappableWords("そうなのでしょう。").map((s) => s.text)).toEqual(["そう"]);
+      expect(segmentJpPlainTappableWords("そうなんですね。").map((s) => s.text)).toEqual(["そう"]);
+      expect(segmentJpPlainTappableWords("見ているんですね。").map((s) => s.text)).toEqual([
+        "見ている",
+      ]);
+      expect(segmentJpPlainTappableWords("食べていますよ。").map((s) => s.text)).toEqual([
+        "食べていますよ",
+      ]);
+      expect(segmentJpPlainTappableWords("行ってしまいますよ。").map((s) => s.text)).toEqual([
+        "行ってしまいますよ",
+      ]);
+      expect(segmentJpPlainTappableWords("あります。").map((s) => s.text)).toEqual(["あります"]);
+      expect(segmentJpPlainTappableWords("ありますよ。").map((s) => s.text)).toEqual(["ありますよ"]);
+      expect(segmentJpPlainTappableWords("見つけたんです。").map((s) => s.text)).not.toContain("たん");
+      expect(segmentJpPlainTappableWords("ためだったんだ。").map((s) => s.text)).not.toContain("たん");
+      expect(segmentJpPlainTappableWords("それがあったんだよ。").map((s) => s.text)).not.toContain(
+        "たん"
+      );
+    });
   });
 
   describe("extractJpLookupTarget and lookupJpKanjiDefinition", () => {
