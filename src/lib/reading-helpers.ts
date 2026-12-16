@@ -183,11 +183,139 @@ const JP_E_COL_RE = /[えけげせぜてでねへべぺめれ]$/;
 const JP_IE_COL_RE = /[いきぎしじちぢにひびぴみりえけげせぜてでねへべぺめれ]$/;
 
 /**
- * Segment unannotated Japanese plain text (e.g. pasted/extracted articles) into
- * tappable words without swallowing trailing case/topic particles like が/の/で/は/と/へ.
+ * Fallback regex to segment unannotated Japanese plain text when Intl.Segmenter is unavailable.
+ * Avoids swallowing trailing particles while preserving common verb okurigana like 上がる/落とす/増やす/泳いで/読んでいます.
  */
 export const JP_PLAIN_TAPPABLE_WORD_RE =
-  /([\u30a0-\u30ffー]{2,}|[\u4e00-\u9faf\u3005]+(?:(?:(?![をがにのでとはもへや])[\u3041-\u3096]){1,2}[\u4e00-\u9faf\u3005]+)?(?:んで(?:(?![をがにのでとはもへや])[\u3041-\u3096]){0,4}|(?:(?![をがにのでとはもへや])[\u3041-\u3096]){0,4})|(?:(?![をがにのでとはもへや])[\u3041-\u3096ー]){2,})/g;
+  /([\u30a0-\u30ffー]{2,}|[\u4e00-\u9faf\u3005]+(?:(?:(?![をがにのでとはもへや])[\u3041-\u3096]){1,2}[\u4e00-\u9faf\u3005]+)?(?:(?:んで|いで|が[るっらりれな]|と[すさしせ]|や[すさしせか]|ども)(?:(?![をがにのでとはもへや])[\u3041-\u3096]){0,4}|(?:(?![をがにのでとはもへや])[\u3041-\u3096]){0,4})|(?:(?![をがにのでとはもへや])[\u3041-\u3096ー]){2,})/g;
+
+let cachedJaWordSegmenter: Intl.Segmenter | null | undefined;
+
+function getJaWordSegmenter(): Intl.Segmenter | null {
+  if (cachedJaWordSegmenter !== undefined) return cachedJaWordSegmenter;
+  if (typeof Intl !== "undefined" && "Segmenter" in Intl) {
+    try {
+      cachedJaWordSegmenter = new Intl.Segmenter("ja", { granularity: "word" });
+      return cachedJaWordSegmenter;
+    } catch {
+      cachedJaWordSegmenter = null;
+      return null;
+    }
+  }
+  cachedJaWordSegmenter = null;
+  return null;
+}
+
+const JP_PLAIN_NON_TAPPABLE_RE =
+  /^(?:[\u3041-\u3096]|です|ます|ました|ません|ましょう|でした|した|して|くだ|さい)$/;
+const JP_SEGMENTER_INFLECTION_RE =
+  /^(?:てい|て|んで|んだ|って|った|ます|ました|ません|ましょう|ない|なかった|なく|た|いる|いた|います|いました|いません|にくい|やすい|すぎる|すぎた|たい|たかった|れる|れた|られる|られた|させる|させた)$/;
+const JP_GA_VERB_FOLLOW_RE = /^(?:って|った|ない|なかっ|れる|れた|れ|ます|まし)/;
+const JP_RENYOU_KANJI_PREFIX_RE =
+  /^[\u4e00-\u9faf\u3005]+[いきぎしじちぢにひびぴみりえけげせぜねへべぺめれっ]$/;
+
+/**
+ * Segment unannotated Japanese plain text (pasted/extracted articles and unmatched
+ * kana runs in graded stories) into tappable words using Intl.Segmenter("ja"), merging
+ * split verb/adjective inflections while skipping standalone particles and copula boilerplate.
+ */
+export function segmentJpPlainTappableWords(
+  text: string
+): Array<{ start: number; end: number; text: string }> {
+  if (!text) return [];
+  const segmenter = getJaWordSegmenter();
+  if (!segmenter) {
+    const out: Array<{ start: number; end: number; text: string }> = [];
+    JP_PLAIN_TAPPABLE_WORD_RE.lastIndex = 0;
+    let m: RegExpExecArray | null;
+    while ((m = JP_PLAIN_TAPPABLE_WORD_RE.exec(text)) !== null) {
+      out.push({ start: m.index, end: m.index + m[1].length, text: m[1] });
+    }
+    return out;
+  }
+
+  const parts: Array<{ start: number; end: number; text: string; isWordLike: boolean }> = [];
+  for (const part of segmenter.segment(text)) {
+    const isPureNum = /^[0-9０-９]+$/.test(part.segment);
+    parts.push({
+      start: part.index,
+      end: part.index + part.segment.length,
+      text: part.segment,
+      isWordLike: Boolean(part.isWordLike) && !isPureNum,
+    });
+  }
+
+  const out: Array<{ start: number; end: number; text: string }> = [];
+  for (let i = 0; i < parts.length; i++) {
+    const p = parts[i];
+    if (!p.isWordLike) continue;
+    const curStart = p.start;
+    let curEnd = p.end;
+    let curText = p.text;
+
+    while (i + 1 < parts.length) {
+      const next = parts[i + 1];
+      if (!next.isWordLike || next.start !== curEnd) break;
+      const hasKanji = JP_HAS_KANJI_RE.test(curText);
+      const afterNext = i + 2 < parts.length ? parts[i + 2] : null;
+      const afterNextContig =
+        afterNext !== null && afterNext.isWordLike && afterNext.start === next.end;
+
+      // Compound verb prefix like 立ち + 上 (+ がって)
+      if (
+        JP_RENYOU_KANJI_PREFIX_RE.test(curText) &&
+        /^[\u4e00-\u9faf\u3005]$/.test(next.text) &&
+        afterNextContig &&
+        (afterNext.text === "が" || JP_SEGMENTER_INFLECTION_RE.test(afterNext.text))
+      ) {
+        curEnd = next.end;
+        curText += next.text;
+        i += 1;
+        continue;
+      }
+
+      if (hasKanji && next.text === "が" && afterNextContig && JP_GA_VERB_FOLLOW_RE.test(afterNext.text)) {
+        curEnd = afterNext.end;
+        curText += next.text + afterNext.text;
+        i += 2;
+        continue;
+      }
+
+      if (
+        hasKanji &&
+        next.text === "い" &&
+        afterNextContig &&
+        /^(?:で|て|た|ます|ました|ません)$/.test(afterNext.text)
+      ) {
+        curEnd = afterNext.end;
+        curText += next.text + afterNext.text;
+        i += 2;
+        continue;
+      }
+
+      if (hasKanji && next.text === "ま" && afterNextContig && /^(?:した|せん|す|しょう)$/.test(afterNext.text)) {
+        curEnd = afterNext.end;
+        curText += next.text + afterNext.text;
+        i += 2;
+        continue;
+      }
+
+      if (hasKanji && JP_SEGMENTER_INFLECTION_RE.test(next.text)) {
+        curEnd = next.end;
+        curText += next.text;
+        i += 1;
+        continue;
+      }
+
+      break;
+    }
+
+    if (!JP_PLAIN_NON_TAPPABLE_RE.test(curText)) {
+      out.push({ start: curStart, end: curEnd, text: curText });
+    }
+  }
+  return out;
+}
 
 // Ordered longest-first so compound tails like ている / ました / れていました match completely
 const JP_VERB_TAIL_RE =
@@ -446,9 +574,9 @@ const SHARED_JP_COMPOUND_WORDS: ReadonlyArray<{
 ];
 
 const JP_HAS_KANJI_RE = /[\u4e00-\u9faf\u3005]/;
-// Compound kanji-kana-kanji verb/noun span (excludes sentence particles like を/が/に/の/で/と/は/も/へ/や between the kanji)
+// Compound kanji-kana-kanji verb/noun span (requires a single non-particle ren'youkei/sokuon connector and stops before particles)
 const JP_COMPOUND_SPAN_RE =
-  /[\u4e00-\u9faf\u3005]+(?![をがにのでとはもへや])[\u3041-\u3096](?:(?![をがにのでとはもへや])[\u3041-\u3096])?[\u4e00-\u9faf\u3005]+[\u3041-\u3096]{0,5}/g;
+  /[\u4e00-\u9faf\u3005]+[いきぎしじちぢひびぴみりえけげせぜねべぺめれっ][\u4e00-\u9faf\u3005]+(?:(?![をがにのでとはもへや])[\u3041-\u3096]){0,5}/g;
 
 // Common irregular French glossary verbs (also matched with prefixes like com-, re-, de-, sou-, pro-)
 const FR_IRREGULAR_VERB_FORMS: Record<string, readonly string[]> = {
@@ -620,6 +748,8 @@ function extractJpKanjiConjugationStems(
 
 export interface ReadingWordLookup {
   exactMap: Map<string, WordDefinitionEntry>;
+  /** All reading variants indexed per exact key (glossary first, deduped by reading) */
+  exactVariants?: Map<string, WordDefinitionEntry[]>;
   /** Sorted longest-first entries for inline highlighting/matching */
   inlineMatchers: Array<{ pattern: string; entry: WordDefinitionEntry }>;
   /** French verb stem matchers (e.g. guetter -> guett*) for inflected glossary verbs */
@@ -633,10 +763,12 @@ export interface ReadingWordLookup {
 const JP_AMBIGUOUS_NON_GLOSSARY_KANA_STEMS = new Set([
   "われ", // 割れる collides with passive 〜われている / 〜われました
   "しか", // しかる collides with 〜しかない and -shii past 〜しかった
+  "ついてい", // ついています ("to be lucky") collides with ため息をついていました / 気がついていました
 ]);
 
 const JP_EXCLUDED_NON_GLOSSARY_INLINE_KANA = new Set([
   "あのう", // Interjection "um" collides with あの + う〜 (e.g. あのうなぎ)
+  "ついています", // Idiomatic "to be lucky" collides with 〜ついています verbs
 ]);
 
 /**
@@ -652,6 +784,7 @@ export function buildReadingWordLookup(opts: {
 }): ReadingWordLookup {
   const { language, glossary, allItems, ptGlossaryMeanings, uiLocale } = opts;
   const exactMap = new Map<string, WordDefinitionEntry>();
+  const exactVariants = new Map<string, WordDefinitionEntry[]>();
   const inlineMatchers: Array<{ pattern: string; entry: WordDefinitionEntry }> = [];
   const frVerbStems: Array<{ stem: string; entry: WordDefinitionEntry }> = [];
   const jpConjugatedByFirstChar = new Map<string, JpConjugatedStem[]>();
@@ -664,6 +797,27 @@ export function buildReadingWordLookup(opts: {
     if (!key) return;
     if (overwrite || !exactMap.has(key)) {
       exactMap.set(key, entry);
+    }
+    const list = exactVariants.get(key);
+    const readingKey = normalizeKanaForCompare(entry.reading ?? "");
+    if (!list) {
+      exactVariants.set(key, [entry]);
+      return;
+    }
+    const existingIdx = list.findIndex(
+      (existing) => normalizeKanaForCompare(existing.reading ?? "") === readingKey
+    );
+    if (existingIdx >= 0) {
+      if (overwrite) {
+        list.splice(existingIdx, 1);
+        list.unshift(entry);
+      }
+      return;
+    }
+    if (overwrite) {
+      list.unshift(entry);
+    } else {
+      list.push(entry);
     }
   };
 
@@ -873,6 +1027,7 @@ export function buildReadingWordLookup(opts: {
 
   return {
     exactMap,
+    exactVariants,
     inlineMatchers,
     frVerbStems,
     jpConjugatedByFirstChar,
@@ -1035,6 +1190,20 @@ const JP_TE_AUX_SPAN_RE =
 const JP_POST_KANJI_BOUNDARY_RE =
   /[はがをにへとでのもやば、。！？「」『』（）()\s]|[^\u3041-\u3096ー]/;
 
+function findExactVariant(
+  lookup: ReadingWordLookup,
+  key: string,
+  predicate?: (entry: WordDefinitionEntry) => boolean
+): WordDefinitionEntry | undefined {
+  const variants = lookup.exactVariants?.get(key);
+  if (variants && variants.length > 0) {
+    return predicate ? variants.find(predicate) : variants[0];
+  }
+  const single = lookup.exactMap.get(key);
+  if (!single) return undefined;
+  return !predicate || predicate(single) ? single : undefined;
+}
+
 /**
  * Look up a definition for a Japanese kanji segment, checking full-sentence compound
  * spans (e.g. 落ち着いた -> 落ち着く) and conjugated okurigana before bare kanji.
@@ -1055,7 +1224,22 @@ export function lookupJpKanjiDefinition(
   // 1. Span-aware check across full plain sentence (handles compound verbs like 落ち着いた -> 落ち着く)
   if (sentenceContext) {
     const { plainSentence, start, end } = sentenceContext;
-    const compound = findSpanningCompoundChunk(plainSentence, start, end);
+    const rawCompound = findSpanningCompoundChunk(plainSentence, start, end);
+    const compound = (() => {
+      if (!rawCompound) return null;
+      const prefixMatch = /^([\u4e00-\u9faf\u3005]+[\u3041-\u3096])[\u4e00-\u9faf\u3005]/.exec(
+        rawCompound.text
+      );
+      const prefix = prefixMatch?.[1];
+      if (
+        prefix &&
+        (prefix.endsWith("い") || prefix === "少し") &&
+        lookup.exactMap.has(prefix)
+      ) {
+        return null;
+      }
+      return rawCompound;
+    })();
     const scanFrom = Math.max(0, compound ? compound.start : start - 4);
     let bestSpan: { len: number; entry: WordDefinitionEntry } | null = null;
 
@@ -1086,19 +1270,20 @@ export function lookupJpKanjiDefinition(
       const maxLen = Math.min(8, plainSentence.length - pos);
       for (let len = maxLen; len >= Math.max(2, end - pos); len--) {
         if (pos + len < end) break;
+        if (!isAllowedCompoundMatch(pos, len)) continue;
         const candidate = plainSentence.slice(pos, pos + len);
-        const hit = lookup.exactMap.get(candidate);
-        if (hit && isAllowedCompoundMatch(pos, len)) {
-          if (
-            pos === start &&
-            !hit.fromGlossary &&
-            furigana &&
-            !(pos + len === end
-              ? jpReadingMatchesFurigana(hit.reading, furigana)
-              : jpStemReadingMatchesFurigana(hit, cleanKanji, furigana))
-          ) {
-            continue;
-          }
+        const hit = findExactVariant(
+          lookup,
+          candidate,
+          pos === start && furigana
+            ? (entry) =>
+                entry.fromGlossary ||
+                (pos + len === end
+                  ? jpReadingMatchesFurigana(entry.reading, furigana)
+                  : jpStemReadingMatchesFurigana(entry, cleanKanji, furigana))
+            : undefined
+        );
+        if (hit) {
           if (
             !bestSpan ||
             len > bestSpan.len ||
@@ -1128,22 +1313,21 @@ export function lookupJpKanjiDefinition(
   const kanaTail = followingText.match(/^[\u3041-\u3096]{1,4}/)?.[0] ?? "";
   for (let len = kanaTail.length; len >= 1; len--) {
     const candidate = cleanKanji + kanaTail.slice(0, len);
-    const hit = lookup.exactMap.get(candidate);
-    if (hit && (!startFuriganaFilter || startFuriganaFilter(hit))) {
+    const hit = findExactVariant(lookup, candidate, startFuriganaFilter);
+    if (hit) {
       return hit;
     }
   }
 
-  // 4. Exact standalone kanji match (nouns/compounds like 棚, 文房具屋, 顔)
-  const direct = lookup.exactMap.get(cleanKanji);
+  // 4. Exact standalone kanji match (nouns/compounds like 棚, 文房具屋, 顔, 私, 何, 土, 十)
+  const direct = findExactVariant(
+    lookup,
+    cleanKanji,
+    furigana
+      ? (entry) => entry.fromGlossary || jpReadingMatchesFurigana(entry.reading, furigana)
+      : undefined
+  );
   if (direct) {
-    if (
-      !direct.fromGlossary &&
-      furigana &&
-      !jpReadingMatchesFurigana(direct.reading, furigana)
-    ) {
-      return undefined;
-    }
     return direct;
   }
 
@@ -1306,9 +1490,9 @@ export function tokenizeTextWithGlossary(
           // Immediately after a kanji noun, は + いりません ("don't need") must not match 入る (はいる)
           if (
             !cand.entry.fromGlossary &&
-            pos === 0 &&
-            options?.startsAfterKanji &&
-            (cand.stem === "はいり" || cand.stem === "はいっ" || cand.stem === "はいら")
+            (cand.stem === "はいり" || cand.stem === "はいっ" || cand.stem === "はいら") &&
+            ((pos === 0 && options?.startsAfterKanji) ||
+              (pos > 0 && JP_HAS_KANJI_RE.test(text[pos - 1])))
           ) {
             continue;
           }
@@ -1337,11 +1521,9 @@ export function tokenizeTextWithGlossary(
         if (
           !m.entry.fromGlossary &&
           m.pattern === "におい" &&
-          options?.startsAfterKanji &&
-          nonGlossaryMinPos > 0 &&
-          pos === nonGlossaryMinPos &&
           text.startsWith("においで", pos) &&
-          !text.startsWith("においです", pos)
+          !text.startsWith("においです", pos) &&
+          (pos === 0 || text[pos - 1] !== "の")
         ) {
           continue;
         }

@@ -536,7 +536,25 @@ export function ChatPracticePanel({
 
   // Instant offline lookup map from the built-in 4,492-card JP/FR catalog
   const localVocabMap = useMemo(() => {
-    const map = new Map<string, { baseWord: string; reading?: string; meaning: string }>();
+    const map = new Map<
+      string,
+      Array<{ baseWord: string; reading?: string; meaning: string }>
+    >();
+    const addEntry = (
+      key: string,
+      entry: { baseWord: string; reading?: string; meaning: string }
+    ) => {
+      if (!key) return;
+      const list = map.get(key);
+      if (!list) {
+        map.set(key, [entry]);
+        return;
+      }
+      const normReading = (entry.reading ?? "").trim();
+      if (!list.some((existing) => (existing.reading ?? "").trim() === normReading)) {
+        list.push(entry);
+      }
+    };
     for (const rawItem of allItems) {
       if (
         rawItem.language !== language ||
@@ -560,13 +578,13 @@ export function ChatPracticePanel({
           : isLeadingAffix
             ? ""
             : p.word.replace(/[～〜・]/g, "").trim();
-      if (normWord && !map.has(normWord)) map.set(normWord, entry);
+      if (normWord) addEntry(normWord, entry);
       if (language === "JP" && !isLeadingAffix && p.reading) {
         const rawReadingTrim = p.reading.trim();
         const isPureKanaHeadword = /^[\u3040-\u309F\u30A0-\u30FFー・]+$/.test(normWord);
         if (isPureKanaHeadword && !/^[～〜]/.test(rawReadingTrim)) {
           const normReading = rawReadingTrim.replace(/[～〜・]/g, "").trim();
-          if (normReading && !map.has(normReading)) map.set(normReading, entry);
+          if (normReading) addEntry(normReading, entry);
         }
       }
     }
@@ -597,11 +615,11 @@ export function ChatPracticePanel({
     }
 
     // 1. Try instant 0ms offline lookup from built-in catalog
-    const localHit = localVocabMap.get(normKey);
-    if (
-      localHit &&
-      (!furiganaHint || jpReadingMatchesFurigana(localHit.reading, furiganaHint))
-    ) {
+    const localHits = localVocabMap.get(normKey);
+    const localHit = localHits?.find(
+      (hit) => !furiganaHint || jpReadingMatchesFurigana(hit.reading, furiganaHint)
+    );
+    if (localHit) {
       glossCacheRef.current.set(cacheKey, localHit);
       setActiveGloss({ msgIdx, word: cleaned, ...localHit });
       return;
