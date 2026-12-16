@@ -329,8 +329,25 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
   }, [askLogs]);
 
   const localAskLogsRef = useRef<AskLogEntry[]>(localAskLogs);
+  const ownedLocalAskLogsRef = useRef<AskLogEntry[]>(localAskLogs);
   React.useEffect(() => {
     localAskLogsRef.current = localAskLogs;
+    if (localAskLogs === ownedLocalAskLogsRef.current) return;
+    ownedLocalAskLogsRef.current = localAskLogs;
+    olderLogsEpochRef.current += 1;
+    loadingOlderLogsRef.current = false;
+    olderRemoteLogsRef.current = [];
+    lastAskLogsSyncMsRef.current = 0;
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (cancelled) return;
+      setOlderRemoteLogs([]);
+      setLoadingOlderLogs(false);
+      setHasMoreOlderLogs(false);
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [localAskLogs]);
 
   // Hydrate Ask logs from dedicated Supabase `user_ask_logs` table on sign-in,
@@ -364,7 +381,6 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
         ) {
           return;
         }
-        lastAskLogsSyncMsRef.current = Date.now();
         const currentLocal = localAskLogsRef.current;
         const allowBackfill =
           !skipInitialBackfillRef.current && !hasAskLogsSyncedForUser(userId);
@@ -382,6 +398,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
           if (activeAskUserIdRef.current !== userId) {
             return;
           }
+          lastAskLogsSyncMsRef.current = Date.now();
           skipInitialBackfillRef.current = true;
           markAskLogsSyncedForUser(userId);
           if (askLogsSyncReqIdRef.current === syncReqId) {
@@ -389,6 +406,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
           }
           return;
         }
+        lastAskLogsSyncMsRef.current = Date.now();
         skipInitialBackfillRef.current = true;
         markAskLogsSyncedForUser(userId);
 
@@ -414,6 +432,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
         }
         const trimmedCloud = trimAskLogsForLocalCache(res.logs);
         localAskLogsRef.current = trimmedCloud;
+        ownedLocalAskLogsRef.current = trimmedCloud;
         saveAskLogs(trimmedCloud, {
           authoritativeComplete: !res.hasMoreOlder,
           authoritativeHasMoreOlder: res.hasMoreOlder,
@@ -464,7 +483,9 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
       queueMicrotask(() => {
         if (cancelled) return;
         if (switchedFromSignedInUser) {
-          saveAskLogs([]);
+          const empty: AskLogEntry[] = [];
+          ownedLocalAskLogsRef.current = empty;
+          saveAskLogs(empty);
         }
         setOpenForPath(null);
         setThreadsByKey({});
@@ -632,10 +653,6 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
       nextLogs: AskLogEntry[],
       options?: { deletedIds?: string[]; updatedEntries?: AskLogEntry[] }
     ) => {
-      if (activeAskUserIdRef.current) {
-        skipInitialBackfillRef.current = true;
-        markAskLogsSyncedForUser(activeAskUserIdRef.current);
-      }
       olderLogsEpochRef.current += 1;
       if (loadingOlderLogsRef.current) {
         loadingOlderLogsRef.current = false;
@@ -670,6 +687,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
         setOlderRemoteLogs(nextOlder);
       }
       localAskMutationEpochRef.current += 1;
+      ownedLocalAskLogsRef.current = trimmed;
       saveAskLogs(trimmed, options);
     },
     [saveAskLogs]

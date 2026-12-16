@@ -420,7 +420,6 @@ export function ReadShelfPanel() {
     composerAbortRef.current = controller;
     setFetchingUrl(true);
     setComposerError(null);
-    setTranslatedPreview(null);
     try {
       const res = await fetch("/api/read/extract", {
         method: "POST",
@@ -448,6 +447,7 @@ export function ReadShelfPanel() {
       const detected: ExtractedArticleLanguage = data.detectedLanguage ?? "OTHER";
       const extractedTitle = (data.title ?? "").trim();
       const extractedBody = data.body.trim();
+      setTranslatedPreview(null);
       setPasteTitle(extractedTitle);
       setPasteBody(extractedBody);
       setExtractedSource({

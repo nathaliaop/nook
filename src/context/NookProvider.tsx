@@ -529,8 +529,12 @@ interface NookContextValue {
   otherLanguageQueue: StudyItem[];
   deletingLastCardBackfills: boolean;
   deletingSavedCardBackfillIds: Set<string>;
+  deletingLastCardBackfillsOther: boolean;
+  deletingSavedCardBackfillOtherIds: Set<string>;
   gradingLastCardBackfills: boolean;
   gradingSavedCardBackfillIds: Set<string>;
+  gradingLastCardBackfillsOther: boolean;
+  gradingSavedCardBackfillOtherIds: Set<string>;
   weakSpots: WeakSpotEntry[];
   recordRep: (
     item: StudyItem,
@@ -690,6 +694,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   const [koreaderCards, setKoreaderCards] = useState<KoreaderClientCard[]>([]);
   const cloudDocSyncCursorsRef = useRef<DocSyncCursorBackup[]>([]);
   const cloudAllAskLogsRef = useRef<AskLogEntry[]>([]);
+  const deletedAskLogIdsRef = useRef<Set<string>>(new Set());
   const backupExtrasFetchedForUserRef = useRef<string | null>(null);
   const askLogsBackupCompleteForUserRef = useRef<string | null>(null);
   const docCursorsBackupLoadedForUserRef = useRef<string | null>(null);
@@ -856,6 +861,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       weeklyAwardedRef.current = null;
       cloudDocSyncCursorsRef.current = [];
       cloudAllAskLogsRef.current = [];
+      deletedAskLogIdsRef.current.clear();
       backupExtrasFetchedForUserRef.current = null;
       askLogsBackupCompleteForUserRef.current = null;
       docCursorsBackupLoadedForUserRef.current = null;
@@ -1920,6 +1926,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     if (!cloudUser?.id) {
       cloudDocSyncCursorsRef.current = [];
       cloudAllAskLogsRef.current = [];
+      deletedAskLogIdsRef.current.clear();
       backupExtrasFetchedForUserRef.current = null;
       askLogsBackupCompleteForUserRef.current = null;
       docCursorsBackupLoadedForUserRef.current = null;
@@ -1954,7 +1961,22 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         docCursorsBackupLoadedForUserRef.current = targetUserId;
       }
       if (allLogs !== null) {
-        cloudAllAskLogsRef.current = allLogs;
+        const deletedIds = deletedAskLogIdsRef.current;
+        const byId = new Map<string, AskLogEntry>();
+        for (const entry of allLogs) {
+          if (deletedIds.has(entry.id)) continue;
+          byId.set(entry.id, entry);
+        }
+        for (const localEntry of stateRef.current.settings.askLogs ?? []) {
+          if (deletedIds.has(localEntry.id)) continue;
+          const existing = byId.get(localEntry.id);
+          if (!existing || localEntry.updatedAt >= existing.updatedAt) {
+            byId.set(localEntry.id, localEntry);
+          }
+        }
+        cloudAllAskLogsRef.current = Array.from(byId.values()).sort((a, b) =>
+          b.updatedAt.localeCompare(a.updatedAt)
+        );
         askLogsBackupCompleteForUserRef.current = targetUserId;
       }
       if (cursors !== null || allLogs !== null) {
@@ -2276,8 +2298,12 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     otherLanguageQueue,
     deletingLastCardBackfills,
     deletingSavedCardBackfillIds,
+    deletingLastCardBackfillsOther,
+    deletingSavedCardBackfillOtherIds,
     gradingLastCardBackfills,
     gradingSavedCardBackfillIds,
+    gradingLastCardBackfillsOther,
+    gradingSavedCardBackfillOtherIds,
   } = useMemo(() => {
     const effectiveToday = todayKey;
     const usedRegularNew =
@@ -2493,32 +2519,119 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         }
       }
     }
-    const otherQueue = (() => {
+    const buildOtherQueue = (
+      excludeItemId?: string,
+      budgetDelta?: { regular?: number; koreader?: number }
+    ): StudyItem[] => {
       if (focusUnitId || activeStudyLanguages !== "BOTH" || langFilter === "ALL") return [];
-      const coreOther = buildForFilter(langFilter === "JP" ? "FR" : "JP").queue;
+      const coreOther = buildForFilter(
+        langFilter === "JP" ? "FR" : "JP",
+        excludeItemId,
+        budgetDelta
+      ).queue;
       if (!isAdmin) return coreOther;
-      const allKoreader = partitionKoreaderStudyItems({
-        cards: activeKoreaderCards,
-        koreaderSync: state.settings.koreaderSync,
-        langFilter: "ALL",
-        reviewStates: state.reviewStates,
-        now: clientNow,
-        effectiveStudyDate: effectiveToday,
-        uiLocale,
-        maxNewCards: remainingKoreaderNew,
-        getLockedAtMs,
-      });
+      const allResult = buildForFilter("ALL", excludeItemId, budgetDelta);
       const isNonCore = (item: StudyItem) =>
+        isKoreaderStudyItem(item) &&
         koreaderCardMatchesCoreLanguage(item.koreaderMeta?.bcp47 ?? "") === null;
-      const nonCoreReady = [
-        ...allKoreader.due.filter(isNonCore),
-        ...allKoreader.newItems.filter(isNonCore),
-      ];
-      const nonCoreLearnAhead = allKoreader.learnAhead.filter(isNonCore);
-      if (nonCoreReady.length === 0 && nonCoreLearnAhead.length === 0) return coreOther;
-      const nonCoreResolved = resolveActiveStudyQueue(nonCoreReady, nonCoreLearnAhead, hiddenIds);
-      return [...coreOther, ...nonCoreResolved.queue];
+      const nonCoreQueue = allResult.queue.filter(isNonCore);
+      const nonCoreLearnAhead = allResult.waitingLearnAhead.filter(isNonCore);
+      const nonCoreActive = nonCoreQueue.length > 0 ? nonCoreQueue : nonCoreLearnAhead;
+      if (nonCoreActive.length === 0) return coreOther;
+      return [...coreOther, ...nonCoreActive];
+    };
+    const otherQueue = buildOtherQueue();
+    const backfillsOtherOnDelete = (() => {
+      if (
+        focusUnitId ||
+        activeStudyLanguages !== "BOTH" ||
+        langFilter === "ALL" ||
+        otherQueue.length > 0 ||
+        primary.queue.length !== 1 ||
+        primary.waitingLearnAhead.length > 0
+      ) {
+        return false;
+      }
+      const soleItem = primary.queue[0];
+      const soleRev = Object.hasOwn(state.reviewStates, soleItem.id)
+        ? state.reviewStates[soleItem.id]
+        : undefined;
+      if (!isNewStudyItem(soleRev)) return false;
+      return buildOtherQueue(soleItem.id).length > 0;
     })();
+    const backfillsOtherOnSavedDeleteIds = new Set<string>();
+    if (
+      !focusUnitId &&
+      activeStudyLanguages === "BOTH" &&
+      langFilter !== "ALL" &&
+      otherQueue.length === 0 &&
+      primary.queue.length === 0 &&
+      primary.waitingLearnAhead.length === 0
+    ) {
+      for (const savedId of savedForLaterIds) {
+        const savedRev = Object.hasOwn(state.reviewStates, savedId)
+          ? state.reviewStates[savedId]
+          : undefined;
+        if (!isNewStudyItem(savedRev)) continue;
+        if (buildOtherQueue(savedId).length > 0) {
+          backfillsOtherOnSavedDeleteIds.add(savedId);
+        }
+      }
+    }
+    const backfillsOtherOnGrade = (() => {
+      if (
+        focusUnitId ||
+        activeStudyLanguages !== "BOTH" ||
+        langFilter === "ALL" ||
+        otherQueue.length > 0 ||
+        primary.queue.length !== 1 ||
+        primary.waitingLearnAhead.length > 0
+      ) {
+        return false;
+      }
+      const soleItem = primary.queue[0];
+      const soleRev = Object.hasOwn(state.reviewStates, soleItem.id)
+        ? state.reviewStates[soleItem.id]
+        : undefined;
+      if (!isNewStudyItem(soleRev)) return false;
+      const usesReadingPool = isKoreaderStudyItem(soleItem) || isReaderVocabStudyItem(soleItem);
+      const remainingPool = usesReadingPool ? remainingKoreaderNew : remainingRegularNew;
+      if (remainingPool <= 1) return false;
+      return (
+        buildOtherQueue(soleItem.id, usesReadingPool ? { koreader: -1 } : { regular: -1 }).length >
+        0
+      );
+    })();
+    const backfillsOtherOnSavedGradeIds = new Set<string>();
+    if (
+      !focusUnitId &&
+      activeStudyLanguages === "BOTH" &&
+      langFilter !== "ALL" &&
+      otherQueue.length === 0 &&
+      primary.queue.length === 0 &&
+      primary.waitingLearnAhead.length === 0
+    ) {
+      for (const savedId of savedForLaterIds) {
+        const savedRev = Object.hasOwn(state.reviewStates, savedId)
+          ? state.reviewStates[savedId]
+          : undefined;
+        if (!isNewStudyItem(savedRev)) continue;
+        const isKoreaderSaved =
+          isAdmin && activeKoreaderCards.some((card) => card.external_id === savedId);
+        const savedItem = allItems.find((item) => item.id === savedId);
+        if (!isKoreaderSaved && !savedItem) continue;
+        const usesReadingPool =
+          isKoreaderSaved ||
+          (savedItem ? isKoreaderStudyItem(savedItem) || isReaderVocabStudyItem(savedItem) : false);
+        const remainingPool = usesReadingPool ? remainingKoreaderNew : remainingRegularNew;
+        if (remainingPool <= 1) continue;
+        if (
+          buildOtherQueue(savedId, usesReadingPool ? { koreader: -1 } : { regular: -1 }).length > 0
+        ) {
+          backfillsOtherOnSavedGradeIds.add(savedId);
+        }
+      }
+    }
 
     return {
       studyQueue: primary.queue,
@@ -2526,8 +2639,12 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       otherLanguageQueue: otherQueue,
       deletingLastCardBackfills: backfillsOnDelete,
       deletingSavedCardBackfillIds: backfillsOnSavedDeleteIds,
+      deletingLastCardBackfillsOther: backfillsOtherOnDelete,
+      deletingSavedCardBackfillOtherIds: backfillsOtherOnSavedDeleteIds,
       gradingLastCardBackfills: backfillsOnGrade,
       gradingSavedCardBackfillIds: backfillsOnSavedGradeIds,
+      gradingLastCardBackfillsOther: backfillsOtherOnGrade,
+      gradingSavedCardBackfillOtherIds: backfillsOtherOnSavedGradeIds,
     };
   }, [
     units,
@@ -3455,12 +3572,8 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     stateRef.current = nextState;
     setState(nextState);
 
-    const preserveUnharvestedGrowths =
-      pickedLangs.size > 0 &&
-      bloomingPlants.length > 0 &&
-      bloomingPlants.length < allBloomingPlants.length;
     let nextGrowthRec: { date: string; growths: DailyPlantGrowths } = { date: "", growths: {} };
-    if (preserveUnharvestedGrowths && dailyPlantGrowthRef.current.date) {
+    if (bloomingPlants.length > 0 && dailyPlantGrowthRef.current.date) {
       const harvestedLangs = new Set<Language>(bloomingPlants.map((p) => p.language));
       const remainingGrowths: DailyPlantGrowths = {};
       for (const lang of ["JP", "FR"] as const) {
@@ -4923,16 +5036,15 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       stateRef.current = nextState;
       setState(nextState);
 
-      if (options?.authoritativeComplete) {
-        cloudAllAskLogsRef.current = logs;
-        return;
-      }
-      if (cloudAllAskLogsRef.current.length === 0) return;
-
       const deletedSet =
         options?.deletedIds && options.deletedIds.length > 0
           ? new Set(options.deletedIds)
           : null;
+      if (deletedSet) {
+        for (const id of deletedSet) {
+          deletedAskLogIdsRef.current.add(id);
+        }
+      }
       const updatesById = new Map<string, AskLogEntry>();
       for (const entry of logs) {
         updatesById.set(entry.id, entry);
@@ -4940,14 +5052,37 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       for (const entry of options?.updatedEntries ?? []) {
         updatesById.set(entry.id, entry);
       }
+      for (const id of updatesById.keys()) {
+        if (!deletedSet?.has(id)) {
+          deletedAskLogIdsRef.current.delete(id);
+        }
+      }
 
+      if (options?.authoritativeComplete) {
+        cloudAllAskLogsRef.current = logs;
+        deletedAskLogIdsRef.current.clear();
+        return;
+      }
+      const activeUserId = cloudUserRef.current?.id ?? null;
+      const isCompleteTracked =
+        activeUserId !== null && askLogsBackupCompleteForUserRef.current === activeUserId;
+      if (cloudAllAskLogsRef.current.length === 0 && !isCompleteTracked) return;
+
+      const seenIds = new Set<string>();
       let nextCloudLogs = cloudAllAskLogsRef.current
         .filter((entry) => !deletedSet?.has(entry.id))
         .map((entry) => {
+          seenIds.add(entry.id);
           const updated = updatesById.get(entry.id);
           if (!updated) return entry;
           return updated.updatedAt >= entry.updatedAt ? updated : entry;
         });
+
+      for (const [id, entry] of updatesById.entries()) {
+        if (seenIds.has(id) || deletedSet?.has(id)) continue;
+        nextCloudLogs.push(entry);
+        seenIds.add(id);
+      }
 
       if (options?.authoritativeHasMoreOlder) {
         let oldestWindowUnstarred: string | null = null;
@@ -4966,6 +5101,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           return true;
         });
       }
+      nextCloudLogs.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
       cloudAllAskLogsRef.current = nextCloudLogs;
     },
     []
@@ -5891,7 +6027,8 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   );
 
   const mergeSyncedDocItems = (items: StudyItem[], syncedAt: string) => {
-    if (!cloudUserRef.current || signingOutRef.current) return;
+    const targetUserId = cloudUserRef.current?.id ?? null;
+    if (!targetUserId || signingOutRef.current) return;
     localMutationEpochRef.current += 1;
     const prev = stateRef.current;
     const existingIds = new Set(
@@ -5905,6 +6042,28 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     };
     stateRef.current = nextState;
     setState(nextState);
+
+    docCursorsBackupLoadedForUserRef.current = null;
+    const supabase = supabaseRef.current ?? createSupabaseBrowserClient();
+    if (!supabase) return;
+    const startRestoreEpoch = restoreEpochRef.current;
+    void fetchDocSyncCursors(supabase, targetUserId)
+      .then((cursors) => {
+        if (
+          cloudUserRef.current?.id !== targetUserId ||
+          signingOutRef.current ||
+          restoringBackupRef.current ||
+          restoreEpochRef.current !== startRestoreEpoch
+        ) {
+          return;
+        }
+        cloudDocSyncCursorsRef.current = cursors;
+        docCursorsBackupLoadedForUserRef.current = targetUserId;
+        setBackupExtrasVersion((v) => v + 1);
+      })
+      .catch(() => {
+        // Ignore transient network errors; next session will refresh cursors
+      });
   };
 
   const addCustomVocabItem = useCallback(
@@ -6111,11 +6270,31 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         window.localStorage.setItem(DAILY_NEW_CARDS_KEY, JSON.stringify(nextDailyNew));
         window.localStorage.removeItem(DAILY_PLANT_GROWTH_KEY);
         window.localStorage.removeItem(WEEKLY_AWARDED_ACTIVITIES_KEY);
+        for (const lang of ["JP", "FR"] as const) {
+          const essayDraft = restored.settings.deskDrafts?.essays?.[lang];
+          if (essayDraft) {
+            window.localStorage.setItem(`nook_essay_draft_${lang}`, essayDraft.text);
+            window.localStorage.setItem(
+              `nook_essay_draft_${lang}_updated_at`,
+              essayDraft.updatedAt
+            );
+          } else {
+            window.localStorage.removeItem(`nook_essay_draft_${lang}`);
+            window.localStorage.removeItem(`nook_essay_draft_${lang}_updated_at`);
+          }
+          const chatSlot = restored.settings.deskDrafts?.chats?.[lang];
+          if (chatSlot && !("clearedAt" in chatSlot)) {
+            window.localStorage.setItem(`nook_chat_draft_${lang}`, JSON.stringify(chatSlot));
+          } else {
+            window.localStorage.removeItem(`nook_chat_draft_${lang}`);
+          }
+        }
       } catch {
         // Ignore storage write errors
       }
 
       cloudAllAskLogsRef.current = restored.settings.askLogs ?? [];
+      deletedAskLogIdsRef.current.clear();
       if (reading?.docSyncCursors !== undefined) {
         cloudDocSyncCursorsRef.current = reading.docSyncCursors;
         docCursorsBackupLoadedForUserRef.current = expectedUserId;
@@ -6303,8 +6482,12 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         otherLanguageQueue,
         deletingLastCardBackfills,
         deletingSavedCardBackfillIds,
+        deletingLastCardBackfillsOther,
+        deletingSavedCardBackfillOtherIds,
         gradingLastCardBackfills,
         gradingSavedCardBackfillIds,
+        gradingLastCardBackfillsOther,
+        gradingSavedCardBackfillOtherIds,
         weakSpots,
         recordRep,
         lastRepUndo: repUndoSnapshot
