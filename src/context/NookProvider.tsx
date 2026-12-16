@@ -99,6 +99,7 @@ import {
   syncRestoredBackupToCloud,
   type LocalReadingSnapshot,
 } from "@/lib/supabase/sync";
+import { normalizeCardDefinition } from "@/lib/typography";
 import { isGrammarPatternVocabCard } from "@/lib/vocab-filter";
 import {
   LISTEN_SNOOZE_MS,
@@ -6125,7 +6126,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       localMutationEpochRef.current += 1;
       const cleanWord = params.word.trim();
       const cleanReading = (params.reading ?? "").trim();
-      const cleanMeaning = params.meaning.trim();
+      const cleanMeaning = normalizeCardDefinition(params.meaning);
       const cleanContext = (params.contextSentence ?? "").trim();
 
       const cleanSourceTitle = params.sourceTitle?.trim() || "";

@@ -34,10 +34,20 @@ import type { GradedReadingItem } from "@/data/graded-reading-types";
 import type { WatchVideoItem } from "@/data/watch-videos";
 import type { KoreaderClientCard } from "@/lib/koreader-study";
 import type { ReadingProgressState } from "@/lib/reading-progress";
-import { localizeClientError } from "@/lib/audio/recorder";
 import type { NookStoreState, StudyItem, StudyLanguageMode, UiLocale } from "@/types/nook";
 
-function localizeSyncError(message: string | null, isPt: boolean): string | null {
+const AUTH_FALLBACK_SEND_LINK = "__auth_send_link_failed__";
+const AUTH_FALLBACK_SIGN_IN = "__auth_sign_in_failed__";
+
+function isBrowserNetworkErrorText(trimmed: string): boolean {
+  return (
+    /^(?:failed to fetch|load failed|networkerror|network request failed|the internet connection appears to be offline|fetch failed|offline)$/i.test(
+      trimmed
+    ) || /networkerror when attempting to fetch/i.test(trimmed)
+  );
+}
+
+function localizeKnownSyncError(message: string | null, isPt: boolean): string | null {
   if (!message || !isPt) return message;
   const trimmed = message.trim();
   switch (trimmed) {
@@ -52,26 +62,46 @@ function localizeSyncError(message: string | null, isPt: boolean): string | null
     case "Unable to sync restored backup":
       return "Não foi possível sincronizar o backup restaurado";
     default:
-      if (
-        /^(?:failed to fetch|load failed|networkerror|network request failed|the internet connection appears to be offline|fetch failed|offline)$/i.test(
-          trimmed
-        ) ||
-        /networkerror when attempting to fetch/i.test(trimmed)
-      ) {
+      if (isBrowserNetworkErrorText(trimmed)) {
         return "Erro de conexão. Verifique sua internet e tente novamente.";
       }
-      return message;
+      return null;
   }
 }
 
-function localizeAuthError(message: string | null, isPt: boolean): string | null {
+function localizeSyncError(message: string | null, isPt: boolean): string | null {
   if (!message || !isPt) return message;
   const trimmed = message.trim();
   if (!trimmed) return null;
-  const syncMapped = localizeSyncError(trimmed, true);
-  if (syncMapped && syncMapped !== trimmed) return syncMapped;
+  return localizeKnownSyncError(trimmed, true) ?? "Não foi possível sincronizar com a nuvem. Tente novamente.";
+}
+
+function localizeAuthError(message: string | null, isPt: boolean): string | null {
+  if (!message) return null;
+  const trimmed = message.trim();
+  if (!trimmed) return null;
+  if (trimmed === AUTH_FALLBACK_SEND_LINK) {
+    return isPt
+      ? "Não foi possível enviar o link agora."
+      : "Could not send sign-in link right now.";
+  }
+  if (trimmed === AUTH_FALLBACK_SIGN_IN) {
+    return isPt ? "Não foi possível entrar agora." : "Could not sign in right now.";
+  }
+  if (!isPt) {
+    if (isBrowserNetworkErrorText(trimmed)) {
+      return "Connection error. Please check your internet and try again.";
+    }
+    return trimmed;
+  }
+  const syncMapped = localizeKnownSyncError(trimmed, true);
+  if (syncMapped) return syncMapped;
   const lower = trimmed.toLowerCase();
-  if (lower.includes("rate limit") || lower.includes("too many requests") || lower.includes("only request this after")) {
+  if (
+    lower.includes("rate limit") ||
+    lower.includes("too many requests") ||
+    lower.includes("only request this after")
+  ) {
     return "Muitas tentativas em sequência. Aguarde um instante e tente novamente.";
   }
   if (lower.includes("invalid email") || lower.includes("unable to validate email")) {
@@ -82,9 +112,6 @@ function localizeAuthError(message: string | null, isPt: boolean): string | null
   }
   if (lower.includes("provider is not enabled")) {
     return "O login com Google não está habilitado no momento.";
-  }
-  if (/^(?:não foi possível|erro de conexão|muitas tentativas|endereço de e-mail)/i.test(trimmed)) {
-    return trimmed;
   }
   return "Não foi possível concluir o acesso agora. Tente novamente.";
 }
@@ -682,8 +709,7 @@ export default function SettingsPage() {
       if (cloudUserIdRef.current !== targetUserId) return;
       if (isPt) {
         const rawMsg = err instanceof Error ? err.message.trim() : "";
-        const mapped = rawMsg ? localizeSyncError(rawMsg, true) : null;
-        const localizedDetail = mapped && mapped !== rawMsg ? mapped : null;
+        const localizedDetail = rawMsg ? localizeKnownSyncError(rawMsg, true) : null;
         setBackupError(
           localizedDetail
             ? `Restaurado localmente, mas a sincronização na nuvem falhou: ${localizedDetail}`
@@ -781,7 +807,7 @@ export default function SettingsPage() {
         },
       });
       if (error) {
-        setAuthError(localizeAuthError(error.message, isPt));
+        setAuthError(error.message.trim() || AUTH_FALLBACK_SEND_LINK);
       } else {
         setAuthNotice(
           isPt
@@ -791,15 +817,8 @@ export default function SettingsPage() {
         setEmailInput("");
       }
     } catch (err) {
-      setAuthError(
-        localizeAuthError(
-          localizeClientError(err, uiLocale, {
-            en: "Could not send sign-in link right now.",
-            pt: "Não foi possível enviar o link agora.",
-          }),
-          isPt
-        )
-      );
+      const raw = err instanceof Error ? err.message.trim() : "";
+      setAuthError(raw || AUTH_FALLBACK_SEND_LINK);
     } finally {
       setMagicLinkSending(false);
     }
@@ -819,17 +838,12 @@ export default function SettingsPage() {
           redirectTo: `${window.location.origin}/auth/callback`,
         },
       });
-      if (error) setAuthError(localizeAuthError(error.message, isPt));
+      if (error) {
+        setAuthError(error.message.trim() || AUTH_FALLBACK_SIGN_IN);
+      }
     } catch (err) {
-      setAuthError(
-        localizeAuthError(
-          localizeClientError(err, uiLocale, {
-            en: "Could not sign in right now.",
-            pt: "Não foi possível entrar agora.",
-          }),
-          isPt
-        )
-      );
+      const raw = err instanceof Error ? err.message.trim() : "";
+      setAuthError(raw || AUTH_FALLBACK_SIGN_IN);
     }
   };
 

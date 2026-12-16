@@ -28,6 +28,7 @@ export function normalizeLessonSearchText(text: string): string {
     .toLowerCase()
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
+    .normalize("NFC")
     .replace(/[’‘`]/g, "'")
     .replace(/[\u2013\u2014\u2212]/g, "-")
     .replace(/\s+/g, " ")

@@ -47,6 +47,8 @@ import {
   getReadingSourceKind,
   getReadingSourceLabel,
 } from "@/lib/reading-source";
+import { normalizeCardDefinition } from "@/lib/typography";
+import { isGrammarPatternVocabWord } from "@/lib/vocab-filter";
 import type { Language } from "@/types/nook";
 import { ReadingComprehensionPanel } from "./ReadingComprehensionPanel";
 
@@ -91,7 +93,9 @@ function readStoredWordLookup(cacheKey: string): WordDefinitionEntry | null {
     const parsed = JSON.parse(raw) as unknown;
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
     const hit = (parsed as Record<string, WordDefinitionEntry>)[cacheKey];
-    return hit && typeof hit.meaning === "string" ? hit : null;
+    if (!hit || typeof hit.meaning !== "string") return null;
+    const normalizedMeaning = normalizeCardDefinition(hit.meaning);
+    return normalizedMeaning === hit.meaning ? hit : { ...hit, meaning: normalizedMeaning };
   } catch {
     return null;
   }
@@ -1185,7 +1189,7 @@ export function GradedReaderView({
         reading:
           data.reading ||
           (cleanBaseWord && cleanBaseWord !== surfaceWord ? undefined : readingHint),
-        meaning: data.meaning,
+        meaning: normalizeCardDefinition(data.meaning),
         ...(cleanLevel ? { level: cleanLevel } : {}),
         fromGlossary: false,
       };
@@ -1442,7 +1446,7 @@ export function GradedReaderView({
         key: cacheKey,
         word: sel.text,
         reading: data.reading || sel.reading,
-        meaning: data.meaning,
+        meaning: normalizeCardDefinition(data.meaning),
         fromGlossary: false,
       };
       wordLookupCacheRef.current.set(cacheKey, entry);
@@ -2017,12 +2021,17 @@ export function GradedReaderView({
                 </div>
               </div>
               <div className="mt-1 leading-relaxed text-[var(--nook-ink-muted)]">
-                {activePopover.entry.meaning}
+                {normalizeCardDefinition(activePopover.entry.meaning)}
               </div>
               {!activePopover.loading &&
                 !activePopover.failed &&
                 (() => {
-                  const canAdd = isEligibleVocabHighlight(activePopover.entry.word);
+                  const studyWord =
+                    activePopover.entry.baseWord || activePopover.entry.word;
+                  const canAdd =
+                    isEligibleVocabHighlight(activePopover.entry.word) &&
+                    isEligibleVocabHighlight(studyWord) &&
+                    !isGrammarPatternVocabWord(studyWord, reading.language);
                   const levelTag = activePopover.entry.level;
                   if (!canAdd && !levelTag) return null;
 
@@ -2040,8 +2049,6 @@ export function GradedReaderView({
                     );
                   }
 
-                  const studyWord =
-                    activePopover.entry.baseWord || activePopover.entry.word;
                   const hasDistinctLemma =
                     normalizeVocabKey(studyWord) !==
                     normalizeVocabKey(activePopover.entry.word);
@@ -2117,7 +2124,7 @@ export function GradedReaderView({
                             language: reading.language,
                             word: studyWord,
                             reading: activePopover.entry.reading,
-                            meaning: activePopover.entry.meaning,
+                            meaning: normalizeCardDefinition(activePopover.entry.meaning),
                             contextSentence: activePopover.contextSentence,
                             sourceTitle: reading.title,
                           });

@@ -427,9 +427,9 @@ function FormationQuickDrill({
             )}
 
             {checked && (
-              checked.correct && checked.accentHint ? (
+              checked.accentHint ? (
                 <ClozeFeedbackCard
-                  passed
+                  passed={checked.correct}
                   feedback=""
                   expectedDisplay={current.displayAnswer}
                   typedAnswer={input}

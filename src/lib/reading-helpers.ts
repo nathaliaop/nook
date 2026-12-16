@@ -1,6 +1,7 @@
 import type { ReadingGlossaryEntry } from "@/data/graded-reading-types";
 import { getStudyItemPtOverlay } from "@/i18n/localize";
 import { stripInlineRuby } from "@/lib/reading-progress";
+import { normalizeCardDefinition } from "@/lib/typography";
 import type { Language, StudyItem, UiLocale, VocabPayload } from "@/types/nook";
 
 export interface ReadingAudioChunk {
@@ -590,7 +591,7 @@ export function buildReadingWordLookup(opts: {
 
   // 1. Curated chapter glossary (highest priority)
   glossary.forEach((g, idx) => {
-    const meaning = ptGlossaryMeanings?.[idx] ?? g.meaning;
+    const meaning = normalizeCardDefinition(ptGlossaryMeanings?.[idx] ?? g.meaning);
     const baseEntry: WordDefinitionEntry = {
       word: g.word,
       reading: g.reading,
@@ -670,7 +671,7 @@ export function buildReadingWordLookup(opts: {
       const entry: WordDefinitionEntry = {
         word: rawWord,
         reading: payload.reading,
-        meaning: ptMeaning || payload.meaning,
+        meaning: normalizeCardDefinition(ptMeaning || payload.meaning),
         key: cleanWord,
         fromGlossary: false,
       };

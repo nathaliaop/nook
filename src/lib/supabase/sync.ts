@@ -2634,6 +2634,9 @@ function sanitizeReaderVocabItem(raw: unknown): StudyItem | null {
   ) {
     return null;
   }
+  if (isGrammarPatternVocabCard(item)) {
+    return null;
+  }
   return item;
 }
 

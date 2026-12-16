@@ -34,7 +34,7 @@ export function localizeClientError(
   err: unknown,
   locale: UiLocale,
   fallback: { en: string; pt: string },
-  options?: { isRecorder?: boolean }
+  options?: { isRecorder?: boolean; hideRawMessageInPt?: boolean }
 ): string {
   const isPt = locale === "pt";
   const fallbackMsg = isPt ? fallback.pt : fallback.en;
@@ -44,29 +44,36 @@ export function localizeClientError(
   const raw = err.message.trim();
   const name = err.name ?? "";
 
-  if (isPt && Object.hasOwn(KNOWN_RECORDER_PT_MESSAGES, raw)) {
-    return KNOWN_RECORDER_PT_MESSAGES[raw];
+  if (options?.isRecorder) {
+    if (isPt && Object.hasOwn(KNOWN_RECORDER_PT_MESSAGES, raw)) {
+      return KNOWN_RECORDER_PT_MESSAGES[raw];
+    }
+    if (
+      name === "NotAllowedError" ||
+      name === "PermissionDeniedError" ||
+      name === "SecurityError" ||
+      /permission denied|not allowed|denied by system/i.test(raw)
+    ) {
+      return isPt
+        ? "O acesso ao microfone foi bloqueado. Verifique as permissões do navegador."
+        : raw || fallbackMsg;
+    }
+    if (
+      name === "NotFoundError" ||
+      name === "DevicesNotFoundError" ||
+      /device not found/i.test(raw)
+    ) {
+      return isPt
+        ? "Nenhum microfone foi encontrado neste dispositivo."
+        : "No microphone was found on this device.";
+    }
+    if (name === "NotReadableError" || name === "TrackStartError") {
+      return isPt
+        ? "Não foi possível usar o microfone agora. Feche outros apps que estejam usando áudio."
+        : "Could not access the microphone right now. Check if another app is using it.";
+    }
   }
-  if (
-    name === "NotAllowedError" ||
-    name === "PermissionDeniedError" ||
-    name === "SecurityError" ||
-    /permission denied|not allowed|denied by system/i.test(raw)
-  ) {
-    return isPt
-      ? "O acesso ao microfone foi bloqueado. Verifique as permissões do navegador."
-      : raw || fallbackMsg;
-  }
-  if (name === "NotFoundError" || name === "DevicesNotFoundError" || /device not found/i.test(raw)) {
-    return isPt
-      ? "Nenhum microfone foi encontrado neste dispositivo."
-      : "No microphone was found on this device.";
-  }
-  if (name === "NotReadableError" || name === "TrackStartError") {
-    return isPt
-      ? "Não foi possível usar o microfone agora. Feche outros apps que estejam usando áudio."
-      : "Could not access the microphone right now. Check if another app is using it.";
-  }
+
   if (
     BROWSER_NETWORK_ERROR_RE.test(raw) ||
     /networkerror when attempting to fetch/i.test(raw)
@@ -75,9 +82,24 @@ export function localizeClientError(
       ? "Erro de conexão. Verifique sua internet e tente novamente."
       : "Connection error. Please check your internet and try again.";
   }
-  if (options?.isRecorder && isPt) {
-    return fallbackMsg;
+
+  if (name === "TimeoutError" || /^(?:the operation timed out|signal timed out|request timed out)$/i.test(raw)) {
+    return isPt
+      ? "A solicitação demorou demais. Tente novamente."
+      : "The request timed out. Please try again.";
   }
+
+  if (isPt) {
+    const isBrowserRuntimeError =
+      name !== "Error" ||
+      err instanceof TypeError ||
+      err instanceof SyntaxError ||
+      (typeof DOMException !== "undefined" && err instanceof DOMException);
+    if (options?.isRecorder || options?.hideRawMessageInPt || isBrowserRuntimeError) {
+      return fallbackMsg;
+    }
+  }
+
   return raw || fallbackMsg;
 }
 
