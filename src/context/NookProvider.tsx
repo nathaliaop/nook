@@ -529,6 +529,7 @@ interface NookContextValue {
   studyQueue: StudyItem[];
   waitingLearnAheadQueue: StudyItem[];
   otherLanguageQueue: StudyItem[];
+  snoozedAudioPending: { speak: number; listen: number; anyLang: boolean };
   deletingLastCardBackfills: boolean;
   deletingSavedCardBackfillIds: Set<string>;
   deletingLastCardBackfillsOther: boolean;
@@ -2360,6 +2361,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     studyQueue,
     waitingLearnAheadQueue,
     otherLanguageQueue,
+    snoozedAudioPending,
     deletingLastCardBackfills,
     deletingSavedCardBackfillIds,
     deletingLastCardBackfillsOther,
@@ -2399,7 +2401,8 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     const buildForFilter = (
       targetFilter: LanguageFilter,
       excludeItemId?: string,
-      budgetDelta?: { regular?: number; koreader?: number }
+      budgetDelta?: { regular?: number; koreader?: number },
+      audioOverride?: { canSpeak: boolean; canListen: boolean }
     ): { queue: StudyItem[]; waitingLearnAhead: StudyItem[] } => {
       const scopedRemainingRegularNew = Math.max(
         0,
@@ -2424,8 +2427,8 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         items: scopedTextbookItems,
         reviewStates: state.reviewStates,
         langFilter: targetFilter,
-        canSpeak,
-        canListen,
+        canSpeak: audioOverride ? audioOverride.canSpeak : canSpeak,
+        canListen: audioOverride ? audioOverride.canListen : canListen,
         aiEnabled: aiAllowed,
         focusUnitId,
         defiUnlockedLessons: state.settings.defiUnlockedLessons,
@@ -2697,10 +2700,59 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       }
     }
 
+    const speakSnoozedActive = !canSpeak && speakSnoozedUntil !== null;
+    const listenSnoozedActive = !canListen && listenSnoozedUntil !== null;
+    let snoozedSpeakCount = 0;
+    let snoozedListenCount = 0;
+    let snoozedOtherPending = false;
+    if (
+      (speakSnoozedActive || listenSnoozedActive) &&
+      primary.queue.length === 0 &&
+      primary.waitingLearnAhead.length === 0
+    ) {
+      const audioOverride = {
+        canSpeak: canSpeak || speakSnoozedActive,
+        canListen: canListen || listenSnoozedActive,
+      };
+      const withSnoozedPrimary = buildForFilter(langFilter, undefined, undefined, audioOverride);
+      for (const item of [...withSnoozedPrimary.queue, ...withSnoozedPrimary.waitingLearnAhead]) {
+        if (speakSnoozedActive && item.exerciseType === "speak") snoozedSpeakCount += 1;
+        if (listenSnoozedActive && item.exerciseType === "listen") snoozedListenCount += 1;
+      }
+      if (
+        snoozedSpeakCount === 0 &&
+        snoozedListenCount === 0 &&
+        !focusUnitId &&
+        activeStudyLanguages === "BOTH" &&
+        langFilter !== "ALL" &&
+        otherQueue.length === 0
+      ) {
+        const withSnoozedOther = buildForFilter(
+          langFilter === "JP" ? "FR" : "JP",
+          undefined,
+          undefined,
+          audioOverride
+        );
+        snoozedOtherPending = [
+          ...withSnoozedOther.queue,
+          ...withSnoozedOther.waitingLearnAhead,
+        ].some(
+          (item) =>
+            (speakSnoozedActive && item.exerciseType === "speak") ||
+            (listenSnoozedActive && item.exerciseType === "listen")
+        );
+      }
+    }
+
     return {
       studyQueue: primary.queue,
       waitingLearnAheadQueue: primary.waitingLearnAhead,
       otherLanguageQueue: otherQueue,
+      snoozedAudioPending: {
+        speak: snoozedSpeakCount,
+        listen: snoozedListenCount,
+        anyLang: snoozedSpeakCount > 0 || snoozedListenCount > 0 || snoozedOtherPending,
+      },
       deletingLastCardBackfills: backfillsOnDelete,
       deletingSavedCardBackfillIds: backfillsOnSavedDeleteIds,
       deletingLastCardBackfillsOther: backfillsOtherOnDelete,
@@ -2723,7 +2775,9 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     activeStudyLanguages,
     langFilter,
     canSpeak,
+    speakSnoozedUntil,
     canListen,
+    listenSnoozedUntil,
     aiAllowed,
     focusUnitId,
     state.settings.defiUnlockedLessons,
@@ -6527,6 +6581,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         studyQueue,
         waitingLearnAheadQueue,
         otherLanguageQueue,
+        snoozedAudioPending,
         deletingLastCardBackfills,
         deletingSavedCardBackfillIds,
         deletingLastCardBackfillsOther,

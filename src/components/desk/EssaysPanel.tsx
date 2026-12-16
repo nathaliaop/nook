@@ -561,6 +561,9 @@ export function EssaysPanel() {
     unitStates: state.unitStates,
     language: activeLang,
     maxCount: 2,
+    defiUnlockedLessons: state.settings.defiUnlockedLessons,
+    defiSprintLessons: state.settings.defiSprintLessons,
+    defiVocabPrepLessons: state.settings.defiVocabPrepLessons,
   });
 
   const credits = state.settings.essayCredits;
@@ -677,6 +680,9 @@ export function EssaysPanel() {
         unitStates: state.unitStates,
         items: allItems,
         language: submitLang,
+        defiUnlockedLessons: state.settings.defiUnlockedLessons,
+        defiSprintLessons: state.settings.defiSprintLessons,
+        defiVocabPrepLessons: state.settings.defiVocabPrepLessons,
       });
       const res = await fetch("/api/ai/grade-essay", {
         method: "POST",

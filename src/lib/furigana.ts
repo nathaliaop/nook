@@ -478,7 +478,7 @@ export function isRubyTokenMastered(
   return false;
 }
 
-const PARTICLE_ANCHOR_RE = /^(?:が|を|に|の|と|へ|で|は|も|から|まで)$/;
+const PARTICLE_ANCHOR_RE = /^(?:が|を|に|の|と|へ|で|は|も|から|まで|な|する|さん)$/;
 
 function isPlainWordMastered(
   surface: string,
@@ -500,7 +500,10 @@ function isPlainWordMastered(
     return true;
   } else if (
     (!HIRAGANA_START_RE.test(surfaceAfterKanji) ||
-      (kIdx === 0 && !isDerivedStem && PARTICLE_ANCHOR_RE.test(surfaceAfterKanji))) &&
+      (kIdx === 0 &&
+        !isDerivedStem &&
+        (PARTICLE_ANCHOR_RE.test(surfaceAfterKanji) ||
+          (surfaceAfterKanji === "します" && kanjiPart.length >= 2)))) &&
     isExactWordReadingCompatible(kanjiPart, furigana, mastered)
   ) {
     return true;

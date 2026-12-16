@@ -1019,12 +1019,17 @@ export function ChatPracticePanel({
   }, [state.compositions, language]);
 
   const unlockedGrammarPool = useMemo(() => {
+    const defiContext = {
+      defiUnlockedLessons: state.settings.defiUnlockedLessons,
+      defiSprintLessons: state.settings.defiSprintLessons,
+      defiVocabPrepLessons: state.settings.defiVocabPrepLessons,
+    };
     const staticGrammar = allTopics.filter((t) => t.category === "grammar");
     const unlockedStaticGrammar = staticGrammar.filter(
       (t) =>
         !t.unitIds ||
         t.unitIds.length === 0 ||
-        t.unitIds.every((uid) => isUnitUnlocked(unitStates, uid))
+        t.unitIds.every((uid) => isUnitUnlocked(unitStates, uid, defiContext))
     );
     const coveredUnitIds = new Set(unlockedStaticGrammar.flatMap((t) => t.unitIds ?? []));
     const dynamicUnlockedGrammar: ChatTopic[] = buildUnlockedChatGrammarTopics({
@@ -1034,6 +1039,7 @@ export function ChatPracticePanel({
       excludeUnitIds: coveredUnitIds,
       maxCount: 8,
       locale,
+      ...defiContext,
     }).map((t) => ({
       ...t,
       category: "grammar" as const,
@@ -1042,7 +1048,16 @@ export function ChatPracticePanel({
     return unlockedStaticGrammar.length + dynamicUnlockedGrammar.length > 0
       ? [...dynamicUnlockedGrammar, ...unlockedStaticGrammar]
       : staticGrammar;
-  }, [allTopics, language, locale, unitStates, units]);
+  }, [
+    allTopics,
+    language,
+    locale,
+    state.settings.defiSprintLessons,
+    state.settings.defiUnlockedLessons,
+    state.settings.defiVocabPrepLessons,
+    unitStates,
+    units,
+  ]);
 
   const defaultCustomGrammar = unlockedGrammarPool[0]?.targetGrammar;
 

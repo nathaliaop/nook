@@ -4,6 +4,7 @@ import { SEED_STUDY_ITEMS } from "@/data/curriculum-seed";
 import { CURRICULUM_UNITS } from "@/data/curriculum-units";
 import { extractDocItemsFromBlocks, isOpenRouterConfigured } from "@/lib/ai/openrouter";
 import { getActiveUnitIdForLanguage } from "@/lib/curriculum-context";
+import { decodeDefiLessonsFromDb, sanitizeDefiLessonIndexMap } from "@/lib/defi-lessons";
 import {
   diffFrenchDateBlocks,
   diffParagraphBlocks,
@@ -355,6 +356,7 @@ export async function runDocsSyncForUser(params: {
     { data: cursorRows, error: cursorReadError },
     { data: unitStateRows },
     { data: remoteUnitRows },
+    { data: userSettingsRows },
   ] = await Promise.all([
     supabase
       .from("doc_sync_cursors")
@@ -365,6 +367,10 @@ export async function runDocsSyncForUser(params: {
       .select("unit_id, status")
       .eq("user_id", userId),
     supabase.from("curriculum_units").select("*"),
+    supabase
+      .from("user_settings")
+      .select("defi_unlocked_lessons, defi_vocab_prep_lessons")
+      .eq("user_id", userId),
   ]);
 
   if (cursorReadError) {
@@ -386,16 +392,31 @@ export async function runDocsSyncForUser(params: {
   for (const row of (unitStateRows ?? []) as Array<{ unit_id: string; status: UnitStatus }>) {
     dbUnitStates[row.unit_id] = row.status;
   }
+  const userSettingsRow = Array.isArray(userSettingsRows)
+    ? (userSettingsRows[0] as
+        | { defi_unlocked_lessons?: unknown; defi_vocab_prep_lessons?: unknown }
+        | undefined)
+    : (userSettingsRows as
+        | { defi_unlocked_lessons?: unknown; defi_vocab_prep_lessons?: unknown }
+        | null
+        | undefined);
+  const decodedDefi = decodeDefiLessonsFromDb(userSettingsRow?.defi_unlocked_lessons);
+  const defiVocabPrep = sanitizeDefiLessonIndexMap(userSettingsRow?.defi_vocab_prep_lessons);
+  const defiContext = {
+    defiUnlockedLessons: decodedDefi.defiUnlockedLessons,
+    defiSprintLessons: decodedDefi.defiSprintLessons,
+    defiVocabPrepLessons: defiVocabPrep,
+  };
 
   const activeUnitIds: Record<Language, string> = {
     JP:
       requestedUnits.JP && validUnitIds.has(requestedUnits.JP)
         ? requestedUnits.JP
-        : getActiveUnitIdForLanguage(mergedUnits, dbUnitStates, "JP"),
+        : getActiveUnitIdForLanguage(mergedUnits, dbUnitStates, "JP", defiContext),
     FR:
       requestedUnits.FR && validUnitIds.has(requestedUnits.FR)
         ? requestedUnits.FR
-        : getActiveUnitIdForLanguage(mergedUnits, dbUnitStates, "FR"),
+        : getActiveUnitIdForLanguage(mergedUnits, dbUnitStates, "FR", defiContext),
   };
 
   const docs = buildConfiguredDocs(docIds, activeUnitIds);

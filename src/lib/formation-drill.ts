@@ -236,26 +236,69 @@ export function checkClozeAnswer(params: {
     }
   }
 
-  // Missing or wrong French accent counts as Wrong so FSRS drills exact spelling
+  // Missing or wrong French accent in the target blank counts as Wrong so FSRS drills exact spelling.
+  // For full-sentence Cloze answers, tolerate missing diacritics in the static before/after frame
+  // as long as the learner spelled the target blank itself with exact accents.
+  const BLANK_SENTINEL = "nookclozeblanksentinel";
   const normDisplay = params.answerDisplay ? normalizeFrench(params.answerDisplay) : "";
+  let firstAccentHint: string | undefined;
   for (const cand of candidates) {
     const normCand = normalizeFrench(cand.text);
-    if (normCand && stripDiacritics(normCand) === plainFr) {
-      const normAccepted = normalizeFrench(cand.acceptedAnswer);
+    if (!normCand || stripDiacritics(normCand) !== plainFr) continue;
+    const normAccepted = normalizeFrench(cand.acceptedAnswer);
+
+    if (cand.isFullSentence && normAccepted) {
+      const normSentinel = normalizeFrench(
+        joinFrenchCloze(params.before ?? "", BLANK_SENTINEL, params.after ?? "")
+      );
+      const sentinelIdx = normSentinel.indexOf(BLANK_SENTINEL);
+      if (sentinelIdx !== -1) {
+        const prefixPlain = stripDiacritics(normSentinel.slice(0, sentinelIdx));
+        const suffixPlain = stripDiacritics(
+          normSentinel.slice(sentinelIdx + BLANK_SENTINEL.length)
+        );
+        if (
+          plainFr.startsWith(prefixPlain) &&
+          plainFr.endsWith(suffixPlain) &&
+          plainFr.length >= prefixPlain.length + suffixPlain.length
+        ) {
+          const targetStart = prefixPlain.length;
+          const targetEnd = plainFr.length - suffixPlain.length;
+          let blankStart = targetStart === 0 ? 0 : -1;
+          let blankEnd = targetEnd === 0 ? 0 : -1;
+          let plainPos = 0;
+          for (let i = 0; i < normFr.length; i++) {
+            plainPos += stripDiacritics(normFr[i]).length;
+            if (blankStart === -1 && plainPos === targetStart) blankStart = i + 1;
+            if (blankEnd === -1 && plainPos === targetEnd) blankEnd = i + 1;
+          }
+          if (blankStart !== -1 && blankEnd !== -1 && blankStart <= blankEnd) {
+            if (normFr.slice(blankStart, blankEnd) === normAccepted) {
+              return { passed: true };
+            }
+          }
+        }
+      }
+    }
+
+    if (firstAccentHint === undefined) {
       const displayMatchesAccepted =
         Boolean(normDisplay) &&
         Boolean(normAccepted) &&
         stripDiacritics(normDisplay) === stripDiacritics(normAccepted);
-      const hint = displayMatchesAccepted
+      firstAccentHint = displayMatchesAccepted
         ? params.answerDisplay!.trim()
         : cand.acceptedAnswer.trim() ||
           params.answerDisplay?.trim() ||
           params.acceptedAnswers[0]?.trim();
-      return {
-        passed: false,
-        accentHint: hint,
-      };
     }
+  }
+
+  if (firstAccentHint !== undefined) {
+    return {
+      passed: false,
+      accentHint: firstAccentHint,
+    };
   }
 
   return { passed: false };

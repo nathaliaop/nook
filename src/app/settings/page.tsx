@@ -711,9 +711,14 @@ export default function SettingsPage() {
     setSyncMessage(null);
     setNeedsGoogleReconnect(false);
     try {
+      const defiContext = {
+        defiUnlockedLessons: state.settings.defiUnlockedLessons,
+        defiSprintLessons: state.settings.defiSprintLessons,
+        defiVocabPrepLessons: state.settings.defiVocabPrepLessons,
+      };
       const activeUnitIds = {
-        JP: getActiveUnitIdForLanguage(units, state.unitStates, "JP"),
-        FR: getActiveUnitIdForLanguage(units, state.unitStates, "FR"),
+        JP: getActiveUnitIdForLanguage(units, state.unitStates, "JP", defiContext),
+        FR: getActiveUnitIdForLanguage(units, state.unitStates, "FR", defiContext),
       };
       const res = await fetch("/api/sync/docs", {
         method: "POST",

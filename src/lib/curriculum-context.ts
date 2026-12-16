@@ -1,6 +1,12 @@
 import { getLessonRecap } from "@/data/lesson-recaps";
 import { localizeUnit } from "@/i18n/localize";
 import {
+  getDefiSprintLessonIndices,
+  getDefiVocabPrepLessonIndices,
+  getUnlockedDefiLessonIndices,
+  isDefiUnitId,
+} from "@/lib/defi-lessons";
+import {
   getBkbKanjiUnitCodeMap,
   getStudiedBkbKanjiSet,
   summarizeUnlockedCurriculum,
@@ -26,12 +32,54 @@ export interface GrammarNudgeLink {
   unitCode: string;
 }
 
+export interface DefiUnlockContext {
+  defiUnlockedLessons?: Record<string, number[]>;
+  defiSprintLessons?: Record<string, number[]>;
+  defiVocabPrepLessons?: Record<string, number[]>;
+}
+
+function isUnitSprintActive(
+  unitStates: Record<string, UnitStatus>,
+  unitId: string,
+  defi?: DefiUnlockContext
+): boolean {
+  const status = Object.hasOwn(unitStates, unitId) ? unitStates[unitId] : "locked";
+  if (status === "locked") return false;
+  if (isDefiUnitId(unitId) && defi) {
+    return (
+      getDefiSprintLessonIndices(
+        unitId,
+        status,
+        defi.defiUnlockedLessons,
+        defi.defiSprintLessons,
+        defi.defiVocabPrepLessons
+      ).length > 0
+    );
+  }
+  return status === "sprint";
+}
+
 export function isUnitUnlocked(
   unitStates: Record<string, UnitStatus>,
-  unitId: string
+  unitId: string,
+  defi?: DefiUnlockContext
 ): boolean {
-  const status = unitStates[unitId] ?? "locked";
-  return status === "sprint" || status === "maintenance";
+  const status = Object.hasOwn(unitStates, unitId) ? unitStates[unitId] : "locked";
+  if (status === "sprint" || status === "maintenance") return true;
+  if (status === "vocab_prep" && isDefiUnitId(unitId) && defi) {
+    const unlocked = getUnlockedDefiLessonIndices(unitId, status, defi.defiUnlockedLessons);
+    if (unlocked.length === 0) return false;
+    const vocabPrepSet = new Set(
+      getDefiVocabPrepLessonIndices(
+        unitId,
+        status,
+        defi.defiUnlockedLessons,
+        defi.defiVocabPrepLessons
+      )
+    );
+    return unlocked.some((idx) => !vocabPrepSet.has(idx));
+  }
+  return false;
 }
 
 export function formatUnitDisplayCode(unit: Pick<CurriculumUnit, "track" | "code">): string {
@@ -45,14 +93,16 @@ export function formatUnitDisplayCode(unit: Pick<CurriculumUnit, "track" | "code
  * Resolve the learner's active unit ID for a language (used for Google Docs sync and
  * context-aware suggestions):
  * 1. Highest sortOrder Sprint unit in the primary course track (mnn for JP, defi for FR)
- * 2. Highest sortOrder unlocked Maintenance unit in the primary course track
- * 3. Highest sortOrder unlocked unit in any track for that language
- * 4. First unit in the primary course track, or safe fallback ID
+ * 2. Highest sortOrder unlocked Maintenance/mixed unit in the primary course track
+ * 3. Highest sortOrder Vocab Prep unit in the primary course track
+ * 4. Same Sprint -> Maintenance/mixed -> Vocab Prep fallback in any track for that language
+ * 5. First unit in the primary course track, or safe fallback ID
  */
 export function getActiveUnitIdForLanguage(
   units: Array<Pick<CurriculumUnit, "id" | "track" | "language" | "sortOrder">>,
   unitStates: Record<string, UnitStatus>,
-  language: Language
+  language: Language,
+  defi?: DefiUnlockContext
 ): string {
   const primaryTrack = language === "JP" ? "mnn" : "defi";
   const langUnits = units
@@ -60,24 +110,38 @@ export function getActiveUnitIdForLanguage(
     .sort((a, b) => a.sortOrder - b.sortOrder);
 
   const primaryUnits = langUnits.filter((u) => u.track === primaryTrack);
-  const primarySprint = primaryUnits.filter((u) => unitStates[u.id] === "sprint");
+  const primarySprint = primaryUnits.filter((u) => isUnitSprintActive(unitStates, u.id, defi));
   if (primarySprint.length > 0) {
     return primarySprint[primarySprint.length - 1].id;
   }
 
-  const primaryUnlocked = primaryUnits.filter((u) => isUnitUnlocked(unitStates, u.id));
+  const primaryUnlocked = primaryUnits.filter((u) => isUnitUnlocked(unitStates, u.id, defi));
   if (primaryUnlocked.length > 0) {
     return primaryUnlocked[primaryUnlocked.length - 1].id;
   }
 
-  const anySprint = langUnits.filter((u) => unitStates[u.id] === "sprint");
+  const primaryVocabPrep = primaryUnits.filter(
+    (u) => (Object.hasOwn(unitStates, u.id) ? unitStates[u.id] : "locked") === "vocab_prep"
+  );
+  if (primaryVocabPrep.length > 0) {
+    return primaryVocabPrep[primaryVocabPrep.length - 1].id;
+  }
+
+  const anySprint = langUnits.filter((u) => isUnitSprintActive(unitStates, u.id, defi));
   if (anySprint.length > 0) {
     return anySprint[anySprint.length - 1].id;
   }
 
-  const anyUnlocked = langUnits.filter((u) => isUnitUnlocked(unitStates, u.id));
+  const anyUnlocked = langUnits.filter((u) => isUnitUnlocked(unitStates, u.id, defi));
   if (anyUnlocked.length > 0) {
     return anyUnlocked[anyUnlocked.length - 1].id;
+  }
+
+  const anyVocabPrep = langUnits.filter(
+    (u) => (Object.hasOwn(unitStates, u.id) ? unitStates[u.id] : "locked") === "vocab_prep"
+  );
+  if (anyVocabPrep.length > 0) {
+    return anyVocabPrep[anyVocabPrep.length - 1].id;
   }
 
   if (primaryUnits.length > 0) {
@@ -99,13 +163,24 @@ export function selectUnlockedGrammarNudges(params: {
   unitStates: Record<string, UnitStatus>;
   language: Language;
   maxCount?: number;
+  defiUnlockedLessons?: Record<string, number[]>;
+  defiSprintLessons?: Record<string, number[]>;
+  defiVocabPrepLessons?: Record<string, number[]>;
 }): GrammarNudgeLink[] {
   const maxCount = params.maxCount ?? 2;
+  const defi: DefiUnlockContext | undefined =
+    params.defiUnlockedLessons || params.defiSprintLessons || params.defiVocabPrepLessons
+      ? {
+          defiUnlockedLessons: params.defiUnlockedLessons,
+          defiSprintLessons: params.defiSprintLessons,
+          defiVocabPrepLessons: params.defiVocabPrepLessons,
+        }
+      : undefined;
   const kept: GrammarNudgeLink[] = [];
   const seenUnits = new Set<string>();
 
   for (const nudge of params.preferredNudges) {
-    if (!isUnitUnlocked(params.unitStates, nudge.unitId)) continue;
+    if (!isUnitUnlocked(params.unitStates, nudge.unitId, defi)) continue;
     kept.push(nudge);
     seenUnits.add(nudge.unitId);
     if (kept.length >= maxCount) return kept;
@@ -117,11 +192,11 @@ export function selectUnlockedGrammarNudges(params: {
       (u) =>
         u.language === params.language &&
         u.track === primaryTrack &&
-        isUnitUnlocked(params.unitStates, u.id)
+        isUnitUnlocked(params.unitStates, u.id, defi)
     )
     .sort((a, b) => {
-      const aSprint = params.unitStates[a.id] === "sprint" ? 1 : 0;
-      const bSprint = params.unitStates[b.id] === "sprint" ? 1 : 0;
+      const aSprint = isUnitSprintActive(params.unitStates, a.id, defi) ? 1 : 0;
+      const bSprint = isUnitSprintActive(params.unitStates, b.id, defi) ? 1 : 0;
       if (aSprint !== bSprint) return bSprint - aSprint;
       return b.sortOrder - a.sortOrder;
     });
@@ -156,6 +231,9 @@ export function buildUnlockedChatGrammarTopics(params: {
   excludeUnitIds?: Set<string>;
   maxCount?: number;
   locale?: UiLocale;
+  defiUnlockedLessons?: Record<string, number[]>;
+  defiSprintLessons?: Record<string, number[]>;
+  defiVocabPrepLessons?: Record<string, number[]>;
 }): Array<{
   title: string;
   subtitle: string;
@@ -163,18 +241,26 @@ export function buildUnlockedChatGrammarTopics(params: {
   unitIds: string[];
 }> {
   const maxCount = params.maxCount ?? 3;
+  const defi: DefiUnlockContext | undefined =
+    params.defiUnlockedLessons || params.defiSprintLessons || params.defiVocabPrepLessons
+      ? {
+          defiUnlockedLessons: params.defiUnlockedLessons,
+          defiSprintLessons: params.defiSprintLessons,
+          defiVocabPrepLessons: params.defiVocabPrepLessons,
+        }
+      : undefined;
   const primaryTrack = params.language === "JP" ? "mnn" : "defi";
   const unlockedPrimary = params.units
     .filter(
       (u) =>
         u.language === params.language &&
         u.track === primaryTrack &&
-        isUnitUnlocked(params.unitStates, u.id) &&
+        isUnitUnlocked(params.unitStates, u.id, defi) &&
         !params.excludeUnitIds?.has(u.id)
     )
     .sort((a, b) => {
-      const aSprint = params.unitStates[a.id] === "sprint" ? 1 : 0;
-      const bSprint = params.unitStates[b.id] === "sprint" ? 1 : 0;
+      const aSprint = isUnitSprintActive(params.unitStates, a.id, defi) ? 1 : 0;
+      const bSprint = isUnitSprintActive(params.unitStates, b.id, defi) ? 1 : 0;
       if (aSprint !== bSprint) return bSprint - aSprint;
       return b.sortOrder - a.sortOrder;
     });
@@ -232,7 +318,18 @@ export function buildUnlockedCurriculumProfile(params: {
   unitStates: Record<string, UnitStatus>;
   items: StudyItem[];
   language: Language;
+  defiUnlockedLessons?: Record<string, number[]>;
+  defiSprintLessons?: Record<string, number[]>;
+  defiVocabPrepLessons?: Record<string, number[]>;
 }): UnlockedCurriculumProfile {
+  const defi: DefiUnlockContext | undefined =
+    params.defiUnlockedLessons || params.defiSprintLessons || params.defiVocabPrepLessons
+      ? {
+          defiUnlockedLessons: params.defiUnlockedLessons,
+          defiSprintLessons: params.defiSprintLessons,
+          defiVocabPrepLessons: params.defiVocabPrepLessons,
+        }
+      : undefined;
   const summary = summarizeUnlockedCurriculum(
     params.units,
     params.unitStates,
@@ -241,7 +338,8 @@ export function buildUnlockedCurriculumProfile(params: {
   const activeUnitId = getActiveUnitIdForLanguage(
     params.units,
     params.unitStates,
-    params.language
+    params.language,
+    defi
   );
 
   if (params.language !== "JP") {
