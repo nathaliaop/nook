@@ -207,7 +207,7 @@ function getJaWordSegmenter(): Intl.Segmenter | null {
 }
 
 const JP_PLAIN_NON_TAPPABLE_RE =
-  /^(?:[\u3041-\u3096]|です|ます|ました|ません|ませんでした|ましょう|でした|した|して|します|しました|しません|しましょう|しませんでした|くだ|さい|って|った|んで|んだ|てい|ている|ていた|ています|ていました|ていません|ていない|いました|いません|しまいました|しまいません|しまいます|しまった|しまって|なかった|てくれた|てくれて|てくれました)$/;
+  /^(?:[\u3041-\u3096]|です|ですね|ですよ|ですか|でしょう|のでしょう|のですね|のですよ|のですか|ます|ますね|ますよ|ますか|ました|ません|ませんでした|ましょう|でした|した|して|します|しますね|しますよ|しますか|しました|しません|しましょう|しませんでした|くだ|さい|って|った|んで|んだ|てい|ている|ていた|ています|ていますね|ていますよ|ていますか|ていました|ていません|ていない|いますね|いますよ|いますか|いました|いません|しまいました|しまいません|しまいます|しまった|しまって|しまい|なかった|てくれた|てくれて|てくれました)$/;
 const JP_TE_ONLY_PROGRESSIVE_RE =
   /^(?:いる|いた|います|いました|いません|いない|いなかった)$/;
 const JP_KANJI_OR_KANA_INFLECTION_RE = /^(?:んで|んだ|って|った|てい|て|た)$/;
@@ -227,7 +227,7 @@ const JP_RENYOU_KANJI_PREFIX_RE =
   /^[\u4e00-\u9faf\u3005]+[いきぎしじちぢにひびぴみりえけげせぜねへべぺめれっ]$/;
 const JP_OKURIGANA_BRIDGE_RE =
   /^[かきけさしせちりべめえれわぎびぐぶげぜぷぺこすつぬふむゆるたなばま]$/;
-const JP_MASU_SUFFIX_RE = /^(?:した|せん|す|しょう)$/;
+const JP_MASU_SUFFIX_RE = /^(?:した|せん|す(?:ね|よ|か)?|しょう)$/;
 
 /**
  * Segment unannotated Japanese plain text (pasted/extracted articles and unmatched
@@ -560,7 +560,7 @@ export function segmentJpPlainTappableWords(
       // while preserving standalone words いま, しま, なか, せん when not followed by auxiliary endings.
       if (!hasKanji) {
         if (
-          (curText === "いま" || curText === "ま") &&
+          (curText === "いま" || curText === "ま" || curText === "ありま") &&
           JP_MASU_SUFFIX_RE.test(next.text)
         ) {
           curEnd = next.end;
@@ -570,6 +570,12 @@ export function segmentJpPlainTappableWords(
         }
         if (curText === "しま") {
           if (JP_MASU_SUFFIX_RE.test(next.text)) {
+            curEnd = next.end;
+            curText += next.text;
+            i += 1;
+            continue;
+          }
+          if (next.text === "って" || next.text === "った") {
             curEnd = next.end;
             curText += next.text;
             i += 1;
@@ -589,6 +595,12 @@ export function segmentJpPlainTappableWords(
             curEnd = afterNext.end;
             curText += next.text + afterNext.text;
             i += 2;
+            continue;
+          }
+          if (next.text === "い" && !afterNextContig) {
+            curEnd = next.end;
+            curText += next.text;
+            i += 1;
             continue;
           }
           if (next.text === "っ" && afterNextContig && /^(?:た|て)$/.test(afterNext.text)) {
@@ -616,10 +628,27 @@ export function segmentJpPlainTappableWords(
           i += 1;
           continue;
         }
-        if (curText === "ません" && next.text === "で" && afterNextContig && afterNext.text === "した") {
+        if (
+          (curText === "ません" || curText === "ありません") &&
+          next.text === "で" &&
+          afterNextContig &&
+          afterNext.text === "した"
+        ) {
           curEnd = afterNext.end;
           curText += next.text + afterNext.text;
           i += 2;
+          continue;
+        }
+        if (curText === "で" && next.text === "しょう") {
+          curEnd = next.end;
+          curText += next.text;
+          i += 1;
+          continue;
+        }
+        if (curText === "ので" && (next.text === "しょう" || /^す(?:ね|よ|か)?$/.test(next.text))) {
+          curEnd = next.end;
+          curText += next.text;
+          i += 1;
           continue;
         }
         if (curText === "てい") {

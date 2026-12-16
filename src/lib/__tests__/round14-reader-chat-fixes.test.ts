@@ -95,6 +95,7 @@ describe("Round 14 Batch B: Japanese reader segmentation, compounds, suru-verbs,
       expect(segmentJpPlainTappableWords("がって、", { leadingKanji: "上" })).toEqual([]);
       expect(segmentJpPlainTappableWords("かっていく", { leadingKanji: "向" }).map((s) => s.text)).toEqual(["いく"]);
       expect(segmentJpPlainTappableWords("ましていると、", { leadingKanji: "澄" }).map((s) => s.text)).toEqual([]);
+      expect(segmentJpPlainTappableWords("んでいますね。", { leadingKanji: "呼" })).toEqual([]);
 
       expect(segmentJpPlainTappableWords("あと", { leadingKanji: "三日" })).toEqual([
         { start: 0, end: 2, text: "あと" },
@@ -102,6 +103,28 @@ describe("Round 14 Batch B: Japanese reader segmentation, compounds, suru-verbs,
       expect(
         segmentJpPlainTappableWords("からあたたかい", { leadingKanji: "奥" }).map((s) => s.text)
       ).toContain("あたたかい");
+    });
+
+    it("merges ありません/ありませんでした, しまって, 話しますね, and でしょう/のですね cleanly", () => {
+      expect(segmentJpPlainTappableWords("つしかありません。").map((s) => s.text)).toEqual([
+        "しか",
+        "ありません",
+      ]);
+      expect(segmentJpPlainTappableWords("さはありませんでした。").map((s) => s.text)).toEqual([
+        "ありませんでした",
+      ]);
+      expect(segmentJpPlainTappableWords("時間がありませんでした。").map((s) => s.text)).toEqual([
+        "時間",
+        "ありませんでした",
+      ]);
+      expect(segmentJpPlainTappableWords("をとってしまってね。").map((s) => s.text)).not.toContain(
+        "しま"
+      );
+      expect(segmentJpPlainTappableWords("話しますね。").map((s) => s.text)).toEqual(["話しますね"]);
+      expect(segmentJpPlainTappableWords("映ったのでしょう。").map((s) => s.text)).not.toContain(
+        "しょう"
+      );
+      expect(segmentJpPlainTappableWords("のですね。").map((s) => s.text)).not.toContain("すね");
     });
   });
 
