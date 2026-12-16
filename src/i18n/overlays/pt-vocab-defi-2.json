@@ -1,1 +1,962 @@
-{}
+{
+  "defi2u1-l1-v-01": [
+    "economizar dinheiro, fazer economia",
+    "Cozinhando em casa, eu economizo bastante todo mês.",
+    "Sempre no plural (des économies) quando significa economizar dinheiro ou poupança."
+  ],
+  "defi2u1-l1-v-02": [
+    "um celular",
+    "Esqueci meu celular em casa hoje de manhã.",
+    "Na França, un portable sozinho costuma significar celular. Para notebook, diz-se un ordinateur portable."
+  ],
+  "defi2u1-l1-v-03": [
+    "as compras em lojas (francês do Quebec)",
+    "Em Montreal, passamos a tarde fazendo compras na rua Sainte-Catherine.",
+    "Equivalente quebequense de shopping, derivado de un magasin (loja)."
+  ],
+  "defi2u1-l1-v-04": [
+    "uma perda de tempo",
+    "Ficar duas horas no trânsito é realmente uma perda de tempo.",
+    "Une perte vem de perdre (perder)."
+  ],
+  "defi2u1-l1-v-05": [
+    "um ponto ou grupo de doação gratuita de objetos",
+    "Encontrei uma luminária de mesa bonita de graça em um ponto de doação do meu bairro.",
+    "De donner (dar). Conceito popular de economia solidária na Bélgica e na França onde tudo é gratuito."
+  ],
+  "defi2u1-l1-v-06": [
+    "sem fins lucrativos",
+    "Ela é voluntária em uma associação sem fins lucrativos que ajuda estudantes.",
+    "Un but significa objetivo ou finalidade (o t final é pronunciado)."
+  ],
+  "defi2u1-l2-v-01": [
+    "livrar-se de, desfazer-se de",
+    "Antes de mudar de casa, precisamos nos desfazer de todas as caixas velhas.",
+    "Verbo pronominal muito útil no dia a dia sem cognato em português."
+  ],
+  "defi2u1-l2-v-02": [
+    "fazer uma triagem, separar e destralhar",
+    "Neste fim de semana, vou fazer uma triagem no meu guarda-roupa e doar o que não uso mais.",
+    "De trier (separar, selecionar). Também usado para reciclagem (le tri sélectif)."
+  ],
+  "defi2u1-l2-v-03": [
+    "um bule de chá",
+    "Ela preparou chá verde em um bonito bule de porcelana.",
+    "Formado por thé (chá) + -ière. Compare com une cafetière (cafeteira)."
+  ],
+  "defi2u1-l2-v-04": [
+    "fora de moda, ultrapassado",
+    "Não uso mais esse casaco, acho que ele está um pouco fora de moda.",
+    "Oposto de à la mode (na moda)."
+  ],
+  "defi2u1-l2-v-05": [
+    "em bom estado, bem conservado",
+    "Costumo comprar livros usados em muito bom estado.",
+    "O oposto é en mauvais état. Muito comum em sites de produtos usados."
+  ],
+  "defi2u1-l2-v-06": [
+    "jogar fora, descartar",
+    "Não jogue fora essas garrafas de vidro, podemos reciclá-las.",
+    "Dobra o t na maior parte do presente: je jette, ils jettent (mas nous jetons, vous jetez)."
+  ],
+  "defi2u1-l3-v-01": [
+    "apagável",
+    "Uso um marcador apagável para escrever no quadro branco.",
+    "De effacer (apagar)."
+  ],
+  "defi2u1-l3-v-02": [
+    "um talher (no plural: os talheres)",
+    "Você pode colocar os talheres na mesa antes do jantar?",
+    "Falso cognato para brasileiros: les couverts significa talheres, não o couvert de entrada de restaurante."
+  ],
+  "defi2u1-l3-v-03": [
+    "uma muleta (ou descanso de bicicleta)",
+    "Depois do acidente de esqui, ele precisou andar de muletas por um mês.",
+    "Sem cognato em português. Também significa o pezinho de apoio de bicicletas e motos."
+  ],
+  "defi2u1-l3-v-04": [
+    "um cortador de grama",
+    "Meu vizinho passa o cortador de grama todos os sábados de manhã.",
+    "De tondre (aparar, cortar) e le gazon (gramado)."
+  ],
+  "defi2u1-l3-v-05": [
+    "uma manga (de roupa)",
+    "No verão, uso principalmente camisas de manga curta.",
+    "Atenção ao gênero: no feminino une manche é manga de roupa, no masculino un manche é cabo de ferramenta."
+  ],
+  "defi2u1-l3-v-06": [
+    "ajustar, regular, resolver, pagar (uma conta)",
+    "Você pode regular o aquecimento se estiver com frio na sala.",
+    "Verbo muito versátil: régler la température (ajustar), régler un problème (resolver), régler l'addition (pagar a conta)."
+  ],
+  "defi2u1-l4-v-01": [
+    "resíduos, lixo, detritos",
+    "É importante separar o lixo para proteger o meio ambiente.",
+    "Palavra padrão para lixo e resíduos em contextos ambientais. O t final é mudo."
+  ],
+  "defi2u1-l4-v-02": [
+    "um tecido, um pano",
+    "Comprei um tecido florido bonito para costurar almofadas.",
+    "Significa tecido (pano ou tecido biológico), não lenço de papel (que é un mouchoir)."
+  ],
+  "defi2u1-l4-v-03": [
+    "catar, recolher, apanhar do chão",
+    "Voluntários se reúnem todo domingo para recolher o lixo na praia.",
+    "Verbo cotidiano para recolher ou apanhar algo do chão."
+  ],
+  "defi2u1-l4-v-04": [
+    "um galão de gasolina",
+    "Ele sempre guarda um galão de gasolina vazio no porta-malas do carro.",
+    "Atenção: em francês l'essence significa gasolina, além de essência."
+  ],
+  "defi2u1-l4-v-05": [
+    "brincos",
+    "Ela usa brincos de prata feitos à mão.",
+    "Literalmente argolas ou fivelas de orelha. Corresponde a brincos em português."
+  ],
+  "defi2u1-l4-v-06": [
+    "um buraco, um furo",
+    "Tem um furinho na minha meia esquerda.",
+    "Substantivo curto sem cognato em português. Também usado em avoir un trou de mémoire (dar um branco)."
+  ],
+  "defi2u2-l1-v-01": [
+    "um mito popular, um senso comum equivocado",
+    "Achar que se pega resfriado só por causa do vento é um mito popular.",
+    "Literalmente ideia recebida, usada para crenças populares repetidas sem questionamento."
+  ],
+  "defi2u2-l1-v-02": [
+    "um analgésico, um remédio para dor",
+    "O dentista me receitou um analgésico depois do procedimento.",
+    "Formado por anti + douleur (dor). Sinônimo cotidiano de un analgésique."
+  ],
+  "defi2u2-l1-v-03": [
+    "o sarampo",
+    "O sarampo é uma doença muito contagiosa que provoca manchas vermelhas.",
+    "Derivado de rouge (vermelho), em referência às manchas na pele."
+  ],
+  "defi2u2-l1-v-04": [
+    "um sonífero, um remédio para dormir",
+    "Ele prefere tomar um chá de ervas em vez de tomar um remédio para dormir.",
+    "Ligado a le sommeil (sono)."
+  ],
+  "defi2u2-l1-v-05": [
+    "estar resfriado",
+    "Estou um pouco resfriado, meu nariz está escorrendo desde ontem.",
+    "Derivado de un rhume (resfriado). Note o h mudo depois do r."
+  ],
+  "defi2u2-l1-v-06": [
+    "uma injeção, uma picada",
+    "Muitas crianças têm medo de injeção quando vão ao médico.",
+    "De piquer (picar). Significa tanto injeção médica quanto picada de inseto."
+  ],
+  "defi2u2-l2-v-01": [
+    "caro, custoso, dispendioso",
+    "Consertar esse carro velho sairia caro demais.",
+    "Sinônimo mais formal de cher. A forma feminina é coûteuse."
+  ],
+  "defi2u2-l2-v-02": [
+    "no entanto, porém, contudo",
+    "Ele estudou muito, no entanto estava muito nervoso antes da prova.",
+    "Grande falso cognato com portanto em português! Em francês, pourtant expressa contraste (porém), e portanto se diz donc."
+  ],
+  "defi2u2-l2-v-03": [
+    "a desconfiança",
+    "A desconfiança em relação às notícias falsas na internet está aumentando.",
+    "Oposto de la confiance (confiança). O verbo relacionado é se méfier de (desconfiar de)."
+  ],
+  "defi2u2-l2-v-04": [
+    "fazer desaparecer, erradicar",
+    "Uma boa noite de sono às vezes basta para fazer o cansaço desaparecer.",
+    "Disparaître é o oposto de apparaître (aparecer)."
+  ],
+  "defi2u2-l2-v-05": [
+    "um chá de ervas, uma infusão",
+    "À noite, costumo tomar um chá de camomila para dormir melhor.",
+    "Em francês, le thé é apenas chá da planta Camellia sinensis, enquanto infusões de ervas são une tisane."
+  ],
+  "defi2u2-l2-v-06": [
+    "relaxar, aliviar a tensão",
+    "Um banho quente ajuda a relaxar depois de uma semana corrida.",
+    "Oposto de tendre (tensionar). Na forma pronominal, se détendre significa relaxar."
+  ],
+  "defi2u2-l3-v-01": [
+    "tratar-se, cuidar da própria saúde",
+    "Ele prefere se tratar com plantas quando está com um resfriado leve.",
+    "De soigner (tratar, cuidar) e un soin (cuidado, tratamento). Sem cognato em português."
+  ],
+  "defi2u2-l3-v-02": [
+    "os efeitos colaterais",
+    "Leia sempre a bula para conhecer os possíveis efeitos colaterais.",
+    "Em francês diz-se effets secondaires, equivalente a efeitos colaterais em português."
+  ],
+  "defi2u2-l3-v-03": [
+    "os males ou incômodos do dia a dia",
+    "Os óleos essenciais podem aliviar alguns pequenos incômodos do dia a dia.",
+    "Maux é o plural irregular de un mal (dor, mal-estar), como em des maux de tête (dores de cabeça)."
+  ],
+  "defi2u2-l3-v-04": [
+    "reembolsar, devolver o dinheiro",
+    "Se o show for cancelado, os organizadores vão reembolsar os ingressos.",
+    "Verbo fundamental no sistema de saúde francês para restituição de consultas e medicamentos."
+  ],
+  "defi2u2-l3-v-05": [
+    "uma faixa musical, uma peça, um pedaço",
+    "Essa é a minha peça de piano favorita, ela me acalma na hora.",
+    "Significa tanto uma música ou faixa quanto um pedaço de algo (un morceau de gâteau)."
+  ],
+  "defi2u2-l3-v-06": [
+    "no repeat, sem parar, em repetição",
+    "Há uma semana eu escuto essa música sem parar no metrô.",
+    "Une boucle é um laço ou circuito fechado. Écouter en boucle equivale a ouvir no repeat."
+  ],
+  "defi2u2-l4-v-01": [
+    "o bem-estar",
+    "A prática regular de esportes contribui muito para o bem-estar físico e mental.",
+    "Literalmente bem-estar (bien + être). Substantivo invariável."
+  ],
+  "defi2u2-l4-v-02": [
+    "as pernas pesadas ou cansadas",
+    "Depois de andar o dia inteiro, costumo sentir as pernas pesadas.",
+    "Lourd (feminino lourde) significa pesado, sem cognato em português."
+  ],
+  "defi2u2-l4-v-03": [
+    "uma boa dica, uma pechincha, um achado",
+    "Conheço uma ótima dica para comprar ingressos de teatro pela metade do preço.",
+    "Expressão cotidiana muito usada em francês para uma dica esperta ou promoção."
+  ],
+  "defi2u2-l4-v-04": [
+    "encantado, muito feliz, satisfeito",
+    "Estamos muito felizes em receber vocês em nossa casa neste fim de semana.",
+    "Mais expressivo que content. Também usado em apresentações (Ravi de vous rencontrer)."
+  ],
+  "defi2u2-l4-v-05": [
+    "o custo-benefício",
+    "Este pequeno bistrô oferece um excelente custo-benefício para o almoço.",
+    "Expressão padrão em avaliações em francês, equivalente a custo-benefício em português."
+  ],
+  "defi2u2-l4-v-06": [
+    "atencioso, disposto a ouvir",
+    "É um médico muito atencioso que dedica tempo para responder às dúvidas.",
+    "Elogio comum para médicos, professores e profissionais de atendimento."
+  ],
+  "defi2u3-l1-v-01": [
+    "os territórios franceses ultramarinos",
+    "Guadalupe, Martinica e Reunião fazem parte dos territórios ultramarinos franceses.",
+    "Literalmente além-mar (outre + mer). Frequentemente abreviados como DROM-COM."
+  ],
+  "defi2u3-l1-v-02": [
+    "o alho",
+    "Sempre coloco dois dentes de alho no meu molho de tomate caseiro.",
+    "Pronuncia-se ai. Um dente de alho é une gousse d'ail."
+  ],
+  "defi2u3-l1-v-03": [
+    "um camarão",
+    "Pedimos camarões grelhados com arroz e limão.",
+    "Sem cognato em português. Curiosidade: o nome Camarões veio de Rio dos Camarões em português."
+  ],
+  "defi2u3-l1-v-04": [
+    "o bacalhau (salgado)",
+    "Nas Antilhas, costuma-se preparar bolinhos de bacalhau para o aperitivo.",
+    "O bacalhau salgado é la morue, enquanto o bacalhau fresco costuma ser chamado de le cabillaud."
+  ],
+  "defi2u3-l1-v-05": [
+    "um bolinho frito, um sonho (massa frita)",
+    "No carnaval, a padaria vende sonhos recheados com geleia.",
+    "Abrange tanto bolinhos salgados fritos quanto doces de massa frita."
+  ],
+  "defi2u3-l1-v-06": [
+    "farto, abundante (de uma refeição)",
+    "Depois de um almoço tão farto, não tenho mais fome para a sobremesa.",
+    "Adjetivo muito comum em restaurantes para pratos bem servidos. O feminino é copieuse."
+  ],
+  "defi2u3-l2-v-01": [
+    "a pastinaga, a chirivia (raiz parecida com cenoura branca)",
+    "No inverno, gosto de fazer uma sopa cremosa de cenoura com pastinaga.",
+    "Legume de raiz tradicional francês que voltou à moda na gastronomia."
+  ],
+  "defi2u3-l2-v-02": [
+    "uma tigela, uma cumbuca",
+    "De manhã, tomo uma tigela grande de cereal com leite.",
+    "Falso cognato com bolo em português (que é un gâteau em francês). Un bol é tigela."
+  ],
+  "defi2u3-l2-v-03": [
+    "comestível",
+    "Antes de colher cogumelos na floresta, verifique sempre se são comestíveis.",
+    "Não confundir com combustible (combustível). Mesma forma no masculino e feminino."
+  ],
+  "defi2u3-l2-v-04": [
+    "uma abobrinha",
+    "Eu grelho abobrinhas e berinjelas com um pouco de azeite.",
+    "Diminutivo de une courge (abóbora). Completamente diferente de abobrinha."
+  ],
+  "defi2u3-l2-v-05": [
+    "o queijo de cabra",
+    "Adoro salada de queijo de cabra quente com mel e nozes.",
+    "Une chèvre é cabra. Em cardápios franceses costuma aparecer abreviado como du chèvre."
+  ],
+  "defi2u3-l2-v-06": [
+    "uma calda cremosa (de frutas ou legumes)",
+    "Este iogurte natural fica delicioso com calda de frutas vermelhas.",
+    "De couler (escorrer). O s final é mudo. Comum em sobremesas e molhos de tomate."
+  ],
+  "defi2u3-l3-v-01": [
+    "um cozinheiro de mão cheia",
+    "Minha avó é uma cozinheira de mão cheia, todos os pratos dela são incríveis.",
+    "Refere-se tanto ao prato empanado quanto, idiomaticamente, a quem cozinha muito bem."
+  ],
+  "defi2u3-l3-v-02": [
+    "ultracongelado, congelado (de supermercado)",
+    "Sempre tenho legumes congelados no freezer para as noites corridas.",
+    "Alimentos industriais ultracongelados são surgelés, enquanto o que você congela em casa é congelé."
+  ],
+  "defi2u3-l3-v-03": [
+    "a audição (um dos cinco sentidos)",
+    "Os gatos têm uma audição muito mais apurada do que os humanos.",
+    "Pronuncia-se exatamente como oui (sim). Um dos cinco sentidos."
+  ],
+  "defi2u3-l3-v-04": [
+    "mastigar",
+    "É recomendável mastigar bem os alimentos para facilitar a digestão.",
+    "Sem cognato em português. Também usado em ne pas mâcher ses mots (não ter papas na língua)."
+  ],
+  "defi2u3-l3-v-05": [
+    "crocante",
+    "Adoro quando a casca da baguete está bem dourada e crocante.",
+    "Palavra-chave de textura culinária em francês. Oposto de mou (mole)."
+  ],
+  "defi2u3-l3-v-06": [
+    "uma mordida, uma garfada, um bocado",
+    "Logo na primeira garfada, adorei os temperos desse prato.",
+    "De la bouche (boca). O sufixo -ée indica a quantidade que cabe em algo."
+  ],
+  "defi2u3-l4-v-01": [
+    "um mercado atacadista, uma central de abastecimento",
+    "Os donos de restaurantes compram produtos frescos bem cedo no mercado atacadista.",
+    "En gros significa no atacado, oposto de au détail (no varejo)."
+  ],
+  "defi2u3-l4-v-02": [
+    "frutos do mar",
+    "Na Bretanha, dividimos uma grande travessa de frutos do mar.",
+    "Refere-se a crustáceos e moluscos (camarão, ostras, mexilhões), separados de peixes (poissons)."
+  ],
+  "defi2u3-l4-v-03": [
+    "legal, bacana, ótimo (informal)",
+    "É uma ideia super legal organizar um piquenique no parque.",
+    "Adjetivo cotidiano muito simpático em francês. Como substantivo, une chouette significa coruja."
+  ],
+  "defi2u3-l4-v-04": [
+    "bastante, meio, de preferência, em vez disso",
+    "Está meio fresco hoje, leve uma jaqueta.",
+    "Em uma palavra, plutôt significa bastante ou antes, em duas palavras, plus tôt significa mais cedo."
+  ],
+  "defi2u3-l4-v-05": [
+    "vale a pena",
+    "Esta exposição é maravilhosa, vale muito a pena ir.",
+    "De valoir (valer) + la peine (o esforço). Equivalente direto de vale a pena em português."
+  ],
+  "defi2u3-l4-v-06": [
+    "frios, embutidos, charcutaria",
+    "Para o aperitivo, pedimos uma tábua de frios e queijos.",
+    "Abrange presunto, salame, patê e linguiças, bem como a loja especializada."
+  ],
+  "defi2u4-l1-v-01": [
+    "mexer-se, movimentar-se, exercitar-se",
+    "Quando se trabalha sentado o dia todo, é preciso se movimentar pelo menos trinta minutos por dia.",
+    "Verbo cotidiano para movimento físico e atividade corporal."
+  ],
+  "defi2u4-l1-v-02": [
+    "manter-se magro, manter a forma",
+    "Ela se alimenta de forma equilibrada e faz natação para se manter magra e em forma.",
+    "Mince é uma palavra positiva para esbelto, mais suave que maigre. Como interjeição, Mince! significa Droga! ou Puxa!."
+  ],
+  "defi2u4-l1-v-03": [
+    "o envelhecimento",
+    "Uma atividade física regular retarda o envelhecimento do corpo.",
+    "Derivado de vieillir (envelhecer) e vieux (velho)."
+  ],
+  "defi2u4-l1-v-04": [
+    "uma prova esportiva, uma competição, uma provação",
+    "A prova da maratona olímpica sempre atrai milhares de espectadores.",
+    "Usado para provas esportivas, exames escolares e momentos difíceis na vida."
+  ],
+  "defi2u4-l1-v-05": [
+    "nadar, tomar banho de mar, rio ou piscina",
+    "A água do mar estava um pouco fria, mas nós entramos na água mesmo assim.",
+    "Usado para lazer na água (mar, rio, piscina), enquanto tomar banho em casa é se doucher."
+  ],
+  "defi2u4-l1-v-06": [
+    "uma sessão (de treino, cinema ou terapia)",
+    "Reservei dois lugares para a sessão de cinema das vinte horas.",
+    "Palavra muito versátil para treinos físicos, consultas e horários de cinema."
+  ],
+  "defi2u4-l2-v-01": [
+    "um benefício (especialmente para a saúde)",
+    "Os médicos destacam os muitos benefícios da caminhada diária.",
+    "Literalmente algo bem-feito (bien + fait). Muito usado no plural (les bienfaits de...)."
+  ],
+  "defi2u4-l2-v-02": [
+    "o sobrepeso, o excesso de peso",
+    "Uma alimentação equilibrada ajuda a combater o sobrepeso.",
+    "De sur- (sobre) + le poids (peso, com d e s mudos). Être en surpoids = estar com sobrepeso."
+  ],
+  "defi2u4-l2-v-03": [
+    "um bastão, um graveto",
+    "Na montanha, os bastões de caminhada ajudam a manter o equilíbrio.",
+    "Falso cognato com batom em português (que é rouge à lèvres em francês). Un bâton é bastão."
+  ],
+  "defi2u4-l2-v-04": [
+    "entediar-se, ficar entediado",
+    "Quando chove o fim de semana inteiro, as crianças ficam entediadas em casa.",
+    "Atenção à mudança do radical: je m'ennuie, nous nous ennuyons. Sem cognato em português."
+  ],
+  "defi2u4-l2-v-05": [
+    "um joelho",
+    "Machuquei o joelho correndo hoje de manhã.",
+    "Plural irregular com -x: un genou vira des genoux."
+  ],
+  "defi2u4-l2-v-06": [
+    "a maioria, a maior parte",
+    "A maioria dos estudantes da turma vem da América Latina.",
+    "Sempre seguida de verbo no plural quando se refere a pessoas ou itens contáveis."
+  ],
+  "defi2u4-l3-v-01": [
+    "uma parceria",
+    "Nossa universidade assinou uma parceria com uma escola francesa.",
+    "De un partenaire (parceiro)."
+  ],
+  "defi2u4-l3-v-02": [
+    "feio, horrível (informal)",
+    "O tempo está horrível hoje, está chovendo sem parar.",
+    "Sinônimo coloquial muito usado para laid (feio). Também serve para tempo ruim."
+  ],
+  "defi2u4-l3-v-03": [
+    "um preconceito",
+    "Viajar e conhecer outras culturas ajuda a superar os preconceitos.",
+    "Atenção ao falso cognato com prejuízo em português! Em francês, un préjugé significa preconceito."
+  ],
+  "defi2u4-l3-v-04": [
+    "um meio social desfavorecido, origem de baixa renda",
+    "Esta associação financia os estudos de jovens vindos de meios desfavorecidos.",
+    "Un milieu significa ambiente, meio social ou o centro de algo (au milieu de)."
+  ],
+  "defi2u4-l3-v-05": [
+    "treinar, exercitar-se",
+    "Ela treina quatro vezes por semana para se preparar para a meia maratona.",
+    "Pronominal para treinar. Sem se, entraîner significa treinar outra pessoa ou acarretar algo."
+  ],
+  "defi2u4-l3-v-06": [
+    "a prova, a evidência",
+    "A trajetória dela é a prova de que a perseverança acaba valendo a pena.",
+    "De prouver (provar). Compare com une épreuve (prova esportiva ou exame)."
+  ],
+  "defi2u4-l4-v-01": [
+    "fazer uma doação",
+    "Todo inverno, eles fazem uma doação para uma instituição que ajuda pessoas em situação de rua.",
+    "Un don significa tanto doação quanto dom ou talento natural."
+  ],
+  "defi2u4-l4-v-02": [
+    "recorrer a, chamar, contar com",
+    "Para reformar a cozinha, recorremos a um profissional local.",
+    "Expressão muito comum significando solicitar a ajuda ou o serviço de alguém."
+  ],
+  "defi2u4-l4-v-03": [
+    "a esperança",
+    "Mesmo nos momentos difíceis, nunca se deve perder a esperança.",
+    "Substantivo masculino derivado de espérer (esperar, ter esperança)."
+  ],
+  "defi2u4-l4-v-04": [
+    "superar-se, ir além dos próprios limites",
+    "A corrida me ensina a me superar e a manter o foco.",
+    "Sem se, dépasser significa ultrapassar. Na forma pronominal, significa superar a si mesmo."
+  ],
+  "defi2u4-l4-v-05": [
+    "a fim de, com o objetivo de",
+    "Saímos cedo a fim de evitar os engarrafamentos.",
+    "Sinônimo mais formal de pour + infinitivo. Torna-se afin d' antes de vogal."
+  ],
+  "defi2u4-l4-v-06": [
+    "uma fatia de pão com manteiga ou geleia",
+    "No café da manhã, como duas fatias de pão torrado com manteiga.",
+    "Palavra clássica do café da manhã francês. O verbo tartiner significa passar manteiga ou geleia no pão."
+  ],
+  "defi2u5-l1-v-01": [
+    "o bac (exame nacional de conclusão do ensino médio na França)",
+    "Na França, é preciso passar no bac para entrar na universidade.",
+    "Abreviação de baccalauréat. Tem importância comparável à do ENEM no Brasil."
+  ],
+  "defi2u5-l1-v-02": [
+    "um estudante do ensino médio",
+    "Os estudantes do ensino médio na França estudam três anos no lycée antes do bac.",
+    "De le lycée (ensino médio). O feminino é une lycéenne. Atenção: le collège é o ensino fundamental II, não faculdade."
+  ],
+  "defi2u5-l1-v-03": [
+    "a prova de recuperação",
+    "Ele reprovou na prova de junho, mas passou na recuperação.",
+    "De rattraper (alcançar, recuperar)."
+  ],
+  "defi2u5-l1-v-04": [
+    "uma formação em alternância (estudo e trabalho remunerado)",
+    "Fazer uma formação em alternância permite conseguir um diploma enquanto recebe salário.",
+    "Muito popular na França e na Suíça: o aluno alterna aulas e trabalho remunerado em uma empresa."
+  ],
+  "defi2u5-l1-v-05": [
+    "uma contratação",
+    "Depois do estágio de seis meses, a empresa ofereceu uma contratação efetiva a ela.",
+    "De embaucher (contratar). Palavra-chave em vagas de emprego."
+  ],
+  "defi2u5-l1-v-06": [
+    "ganhar a vida, sustentar-se",
+    "Ele saiu do banco para ganhar a vida com a sua paixão pela fotografia.",
+    "Gagner significa tanto vencer quanto ganhar dinheiro trabalhando."
+  ],
+  "defi2u5-l2-v-01": [
+    "o futuro, o porvir",
+    "Os jovens refletem muito sobre o seu futuro profissional.",
+    "Literalmente o que está por vir (à + venir). Mais usado que le futur ao falar da vida ou do destino."
+  ],
+  "defi2u5-l2-v-02": [
+    "de fato, com efeito, realmente",
+    "Este bairro mudou muito. De fato, agora há vários cafés novos.",
+    "Usado para confirmar ou explicar a afirmação anterior."
+  ],
+  "defi2u5-l2-v-03": [
+    "costurar",
+    "Minha avó me ensinou a costurar um botão quando eu era pequeno.",
+    "Verbo irregular (je couds, nous cousons, j'ai cousu)."
+  ],
+  "defi2u5-l2-v-04": [
+    "semelhante, parecido",
+    "Estes dois sistemas educacionais são bastante semelhantes na organização.",
+    "Ligado a sembler (parecer). Usa-se com a preposição à (semblable à)."
+  ],
+  "defi2u5-l2-v-05": [
+    "fazer a prova para tirar a carteira de motorista",
+    "Meu irmão vai fazer a prova da carteira de motorista no mês que vem.",
+    "Armadilha importante: passer un examen significa fazer a prova, e não ser aprovado (que é réussir)."
+  ],
+  "defi2u5-l2-v-06": [
+    "uma tempestade de ideias, um brainstorming",
+    "Fizemos um brainstorming de vinte minutos para escolher o nome do projeto.",
+    "Literalmente mexer as meninges. Termo francês oficial para brainstorming."
+  ],
+  "defi2u5-l3-v-01": [
+    "uma tela, um monitor",
+    "É melhor evitar telas uma hora antes de ir dormir.",
+    "Sem cognato em português. Usado para celulares, TVs, computadores e cinema."
+  ],
+  "defi2u5-l3-v-02": [
+    "revisar, estudar para uma prova",
+    "Hoje à noite preciso revisar minhas aulas de história para a prova de amanhã.",
+    "Verbo padrão de estudantes para revisar a matéria antes de um exame."
+  ],
+  "defi2u5-l3-v-03": [
+    "no próprio ritmo",
+    "Com os cursos online, cada pessoa pode avançar no seu próprio ritmo.",
+    "Usa a preposição à (à mon rythme, à ton rythme, à leur rythme)."
+  ],
+  "defi2u5-l3-v-04": [
+    "estar fazendo (algo neste momento)",
+    "Não posso atender agora, estou preparando o jantar.",
+    "O francês não tem gerúndio contínuo como estar fazendo e usa être en train de + infinitivo."
+  ],
+  "defi2u5-l3-v-05": [
+    "estar prestes a",
+    "Anda logo, o trem está prestes a partir!",
+    "Expressa uma ação iminente. Sempre seguido de infinitivo."
+  ],
+  "defi2u5-l3-v-06": [
+    "gerenciar, administrar, lidar com",
+    "Ela sabe gerenciar muito bem o tempo entre os estudos e o trabalho.",
+    "Atenção à troca de acento na conjugação: je gère, nous gérons."
+  ],
+  "defi2u5-l4-v-01": [
+    "basta (fazer algo), é só",
+    "Para reservar uma mesa, basta ligar para o restaurante antes do meio-dia.",
+    "Verbo impessoal suffire (ser suficiente). Corresponde diretamente a basta em português."
+  ],
+  "defi2u5-l4-v-02": [
+    "facilitar a tarefa, facilitar a vida",
+    "Este novo aplicativo vai realmente facilitar a nossa tarefa no escritório.",
+    "Atenção ao acento circunflexo: une tâche é tarefa, enquanto une tache sem acento é mancha."
+  ],
+  "defi2u5-l4-v-03": [
+    "comunicar, informar, compartilhar",
+    "Escrevo para comunicar minha decisão a respeito da vaga.",
+    "Expressão educada e um pouco formal, muito comum em e-mails e comunicados."
+  ],
+  "defi2u5-l4-v-04": [
+    "os dados de contato (endereço, telefone, e-mail)",
+    "Não se esqueça de colocar seus dados de contato no topo do currículo.",
+    "Em formulários e currículos, les coordonnées significa informações de contato."
+  ],
+  "defi2u5-l4-v-05": [
+    "versátil, polivalente, multifuncional",
+    "Em uma empresa pequena, é útil ser versátil e autônomo.",
+    "Adjetivo muito popular em currículos franceses para quem desempenha várias funções."
+  ],
+  "defi2u5-l4-v-06": [
+    "há pouco tempo, recentemente",
+    "Faço yoga há pouco tempo, mas já me sinto muito mais calmo.",
+    "Usado com o presente em francês para algo que começou há pouco tempo e continua."
+  ],
+  "defi2u6-l1-v-01": [
+    "dar-se bem com, entender-se bem com",
+    "Tenho sorte, eu me dou muito bem com toda a minha equipe.",
+    "Na forma pronominal, s'entendre significa dar-se bem, diferente de entendre (ouvir)."
+  ],
+  "defi2u6-l1-v-02": [
+    "um funcionário, um trabalhador assalariado",
+    "Esta empresa conta com cerca de duzentos funcionários em Lyon.",
+    "Termo padrão no ambiente corporativo para funcionário contratado. O feminino é une salariée."
+  ],
+  "defi2u6-l1-v-03": [
+    "uma horta",
+    "Meus avós cultivam tomates e morangos na horta deles.",
+    "Originalmente ligado a le potage (sopa de legumes). Corresponde a horta em português."
+  ],
+  "defi2u6-l1-v-04": [
+    "sobrecarregado, atolado de trabalho",
+    "Desculpe, não posso almoçar com você hoje, estou completamente sobrecarregado.",
+    "De déborder (transbordar). Adjetivo muito comum no ambiente de trabalho."
+  ],
+  "defi2u6-l1-v-05": [
+    "estar de saco cheio, não aguentar mais (informal)",
+    "Não aguento mais essa chuva que não para nunca!",
+    "Expressão icônica do francês falado. Sempre mantém o pronome en (j'en ai marre de...)."
+  ],
+  "defi2u6-l1-v-06": [
+    "exausto, esgotado",
+    "Depois de doze horas de voo, os viajantes estavam completamente exaustos.",
+    "Mais intenso que fatigué. O verbo é épuiser (esgotar)."
+  ],
+  "defi2u6-l2-v-01": [
+    "o trabalho remoto, o home office",
+    "Na minha empresa, faço trabalho remoto dois dias por semana.",
+    "O francês usa le télétravail (e un télétravailleur) em vez de home office."
+  ],
+  "defi2u6-l2-v-02": [
+    "em qualquer lugar",
+    "Com um notebook e uma boa conexão, pode-se trabalhar de qualquer lugar.",
+    "Faz parte da família n'importe + interrogativo: n'importe qui (qualquer pessoa), n'importe quoi (qualquer coisa)."
+  ],
+  "defi2u6-l2-v-03": [
+    "fornecer, disponibilizar",
+    "O hotel fornece toalhas e secador de cabelo em todos os quartos.",
+    "Verbo regular em -ir (nous fournissons). Corresponde a fornecer em português."
+  ],
+  "defi2u6-l2-v-04": [
+    "manter em bom estado, fazer manutenção de",
+    "É preciso fazer boa manutenção na bicicleta para evitar problemas.",
+    "Falso cognato com entreter em português (que é divertir em francês). Entretenir significa conservar ou fazer manutenção."
+  ],
+  "defi2u6-l2-v-05": [
+    "cuidar de, zelar por",
+    "Cuide-se bem durante essa viagem!",
+    "Expressão versátil para cuidar de pessoas, da saúde ou de equipamentos."
+  ],
+  "defi2u6-l2-v-06": [
+    "uma viagem a negócios",
+    "Meu colega vai fazer uma viagem a negócios para Bruxelas por três dias.",
+    "Sempre no plural affaires em contextos profissionais (homme d'affaires, voyage d'affaires)."
+  ],
+  "defi2u6-l3-v-01": [
+    "um edifício, um prédio, uma construção",
+    "Este prédio antigo abriga hoje uma biblioteca moderna.",
+    "Termo geral para qualquer construção, mais amplo que un immeuble (prédio residencial)."
+  ],
+  "defi2u6-l3-v-02": [
+    "uma área de descanso ou lazer",
+    "Nos nossos novos escritórios, há uma área de descanso com pebolim.",
+    "La détente vem de se détendre (relaxar)."
+  ],
+  "defi2u6-l3-v-03": [
+    "fazer besteira, aprontar",
+    "Quando as crianças ficam silenciosas demais, geralmente estão aprontando alguma coisa!",
+    "Une bêtise significa besteira, tolice ou travessura."
+  ],
+  "defi2u6-l3-v-04": [
+    "uma agenda, uma grade de horários",
+    "Minha agenda está muito cheia esta semana, quase não tenho tempo livre.",
+    "Literalmente uso do tempo. Termo padrão para horários escolares e agendas profissionais."
+  ],
+  "defi2u6-l3-v-05": [
+    "uma pessoa em busca de emprego, um candidato",
+    "A prefeitura oferece oficinas gratuitas para ajudar quem está em busca de emprego.",
+    "Termo oficial em francês para quem procura trabalho. O feminino é une demandeuse d'emploi."
+  ],
+  "defi2u6-l3-v-06": [
+    "uma aposta segura, algo confiável",
+    "Este restaurante de bairro é uma aposta segura, sempre se come bem lá.",
+    "Expressão idiomática para algo confiável que nunca decepciona."
+  ],
+  "defi2u6-l4-v-01": [
+    "uma entrevista de emprego",
+    "Preparei bem as minhas respostas antes da entrevista de emprego de amanhã.",
+    "Junta un entretien (entrevista) + embauche (contratação). Usa-se com o verbo passer."
+  ],
+  "defi2u6-l4-v-02": [
+    "um cargo, uma vaga de emprego",
+    "Ela se candidatou a uma vaga de gerente de marketing em Toulouse.",
+    "Atenção ao gênero: no masculino un poste é cargo ou vaga, no feminino la poste é o correio."
+  ],
+  "defi2u6-l4-v-03": [
+    "no horário, pontualmente",
+    "O trem chegou exatamente no horário apesar da neve.",
+    "Compare: en avance (adiantado), à l'heure (no horário), en retard (atrasado)."
+  ],
+  "defi2u6-l4-v-04": [
+    "puxar, sortear (uma carta ou ficha)",
+    "É a sua vez de puxar uma carta do baralho!",
+    "Verbo cotidiano usado em jogos e sorteios para puxar uma carta ou ficha ao acaso."
+  ],
+  "defi2u6-l4-v-05": [
+    "dentro de, no seio de, no âmbito de",
+    "Ele trabalha há cinco anos dentro de uma equipe internacional.",
+    "Locução formal muito comum no francês profissional e acadêmico."
+  ],
+  "defi2u6-l4-v-06": [
+    "relatar as palavras de alguém",
+    "Ele relatou as palavras do diretor durante a reunião da manhã.",
+    "Les paroles significa falas ou letra de música, diferente de un mot (uma palavra isolada)."
+  ],
+  "defi2u7-l1-v-01": [
+    "inovador, vanguardista",
+    "Este arquiteto é famoso por seus projetos muito inovadores e ecológicos.",
+    "A forma feminina é novatrice. Sinônimo um pouco mais elegante de innovant."
+  ],
+  "defi2u7-l1-v-02": [
+    "uma casa de espetáculos, uma sala de shows",
+    "A cidade acabou de inaugurar uma grande casa de espetáculos perto do porto.",
+    "Abrange casas de shows, teatros e espaços para apresentações ao vivo."
+  ],
+  "defi2u7-l1-v-03": [
+    "um quadro, uma pintura (também lousa ou tabela)",
+    "O quadro mais famoso do Louvre é sem dúvida a Mona Lisa.",
+    "Significa pintura, quadro escolar e tabela. O plural é des tableaux."
+  ],
+  "defi2u7-l1-v-04": [
+    "nem ideia, não faço ideia",
+    "Onde foi parar o meu guarda-chuva? Não faço a menor ideia!",
+    "Aucun / aucune significa nenhum ou nenhuma. Resposta curta muito comum."
+  ],
+  "defi2u7-l1-v-05": [
+    "sei lá, mais ou menos, sem graça (interjeição de indiferença)",
+    "Você gostou daquele filme? Mais ou menos, foi um pouco longo.",
+    "Interjeição clássica em francês para demonstrar indiferença ou pouco entusiasmo."
+  ],
+  "defi2u7-l1-v-06": [
+    "um pôr do sol",
+    "Ficamos na praia para admirar o pôr do sol.",
+    "De se coucher (deitar-se, pôr-se). O oposto é un lever de soleil (nascer do sol)."
+  ],
+  "defi2u7-l2-v-01": [
+    "projetado, concebido",
+    "Este museu foi projetado para deixar entrar o máximo de luz natural.",
+    "Particípio passado de concevoir (conceber, projetar). Atenção à cedilha antes do u."
+  ],
+  "defi2u7-l2-v-02": [
+    "uma obra de arte",
+    "Este museu expõe obras de arte contemporânea vindas do mundo inteiro.",
+    "Une œuvre é feminino, mas un chef-d'œuvre (obra-prima) é masculino."
+  ],
+  "defi2u7-l2-v-03": [
+    "lá fora, do lado de fora",
+    "O tempo está bonito hoje, as crianças estão brincando lá fora no jardim.",
+    "Advérbio cotidiano sinônimo de à l'extérieur. O h e o s final são mudos."
+  ],
+  "defi2u7-l2-v-04": [
+    "lá dentro, do lado de dentro",
+    "A caixa estava pesada, mas só havia livros velhos dentro.",
+    "Advérbio usado sozinho (sinônimo de à l'intérieur), enquanto dans precisa vir seguido de substantivo."
+  ],
+  "defi2u7-l2-v-05": [
+    "no final de, na ponta de, ao fim de",
+    "A padaria fica bem no final da rua, à esquerda.",
+    "Serve tanto para espaço (no fim da rua) quanto para tempo (au bout de dix minutes = depois de dez minutos)."
+  ],
+  "defi2u7-l2-v-06": [
+    "uma fábrica, uma usina",
+    "Esta antiga fábrica têxtil foi transformada em centro cultural.",
+    "Mais amplo que usina em português: em francês une usine é qualquer fábrica."
+  ],
+  "defi2u7-l3-v-01": [
+    "um livreiro (dono ou vendedor de livraria)",
+    "Pedi uma recomendação ao livreiro para escolher um bom romance policial.",
+    "Trabalha em uma librairie (livraria), enquanto o bibliotecário trabalha na bibliothèque."
+  ],
+  "defi2u7-l3-v-02": [
+    "uma sessão de autógrafos",
+    "Havia uma fila longa para a sessão de autógrafos da autora.",
+    "Une dédicace é a dedicatória escrita pelo autor no livro."
+  ],
+  "defi2u7-l3-v-03": [
+    "pegar emprestado",
+    "Quando eu era pequeno, sempre pegava quadrinhos emprestados na biblioteca.",
+    "Emprunter é pegar emprestado, enquanto prêter é emprestar para alguém."
+  ],
+  "defi2u7-l3-v-04": [
+    "um livro de bolso",
+    "Para viajar de avião, prefiro levar um livro de bolso leve.",
+    "Une poche significa bolso. Muitas vezes abreviado para un poche."
+  ],
+  "defi2u7-l3-v-05": [
+    "um romance policial, um livro ou filme de suspense policial",
+    "Nas férias, adoro ler um bom romance policial cheio de suspense.",
+    "Termo cotidiano em francês para roman policier (romance policial)."
+  ],
+  "defi2u7-l3-v-06": [
+    "decepcionante",
+    "O restaurante tinha boas avaliações, mas o atendimento foi decepcionante.",
+    "De décevoir (decepcionar). Diferença: décevant (decepcionante) versus déçu (decepcionado)."
+  ],
+  "defi2u7-l4-v-01": [
+    "além de, tirando, exceto",
+    "Tirando segunda-feira, estou livre todas as noites esta semana.",
+    "Conector muito útil na fala cotidiana significando exceto ou além de."
+  ],
+  "defi2u7-l4-v-02": [
+    "uma capa (de livro ou revista), um cobertor",
+    "Escolhi este romance porque gostei muito da ilustração da capa.",
+    "De couvrir (cobrir). Significa tanto capa de livro quanto cobertor."
+  ],
+  "defi2u7-l4-v-03": [
+    "fazer trabalhos manuais, pequenos reparos ou faça-você-mesmo",
+    "Nos fins de semana, meu pai adora fazer pequenos reparos na garagem.",
+    "Abrange tanto consertos domésticos quanto projetos criativos de faça-você-mesmo (le bricolage)."
+  ],
+  "defi2u7-l4-v-04": [
+    "uma prateleira, uma estante",
+    "Guardei todos os meus dicionários na prateleira acima da minha escrivaninha.",
+    "Derivado de étage (andar, nível)."
+  ],
+  "defi2u7-l4-v-05": [
+    "uma capa de disco, uma pasta fina, uma bolsinha",
+    "Coloquei todos os meus documentos de viagem dentro de uma pasta plástica.",
+    "Diminutivo de une poche (bolso). Usado para capas de vinil, pastas e pequenas bolsas."
+  ],
+  "defi2u7-l4-v-06": [
+    "parecer, ter cara de",
+    "Este bolo parece delicioso, estou ansioso para prová-lo!",
+    "Expressão cotidiana padrão em francês para parecer."
+  ],
+  "defi2u8-l1-v-01": [
+    "distrair-se, esfriar a cabeça, mudar de ares",
+    "Vamos sair para caminhar um pouco no parque para esfriar a cabeça.",
+    "Expressão cotidiana muito natural em francês para espairecer."
+  ],
+  "defi2u8-l1-v-02": [
+    "a mudança total de ares, a sensação de estar em outro mundo",
+    "Essa viagem ao Japão nos proporcionou uma mudança completa de ares.",
+    "Formado por dé- + pays (país): a sensação revigorante de estar em um lugar totalmente diferente."
+  ],
+  "defi2u8-l1-v-03": [
+    "uma hospedagem, uma acomodação",
+    "Estamos procurando uma hospedagem não muito cara perto do centro histórico.",
+    "De héberger (hospedar). Abrange hotéis, aluguéis, campings e hostels."
+  ],
+  "defi2u8-l1-v-04": [
+    "quem tira férias de verão em julho (na França)",
+    "No dia 1º de agosto, quem tirou férias em julho volta para casa enquanto os de agosto viajam.",
+    "Termo cultural clássico na França, usado em par com un aoûtien (quem tira férias em agosto)."
+  ],
+  "defi2u8-l1-v-05": [
+    "com antecedência, antecipadamente",
+    "É melhor reservar as passagens de trem com várias semanas de antecedência.",
+    "Compare com en avance (adiantado para um compromisso). À l'avance significa com antecedência."
+  ],
+  "defi2u8-l1-v-06": [
+    "por outro lado, em contrapartida, já",
+    "O hotel ficava um pouco longe da praia, por outro lado o café da manhã era excelente.",
+    "Conector de contraste muito frequente na fala. O equivalente formal na escrita é en revanche."
+  ],
+  "defi2u8-l2-v-01": [
+    "um diário de viagem, um caderno de viagem",
+    "Durante minha estadia na Grécia, preenchi um diário de viagem inteiro com desenhos.",
+    "Un carnet é uma caderneta pequena, diferente de un cahier (caderno escolar)."
+  ],
+  "defi2u8-l2-v-02": [
+    "um relato, uma narrativa",
+    "Ela nos cativou com o relato da sua travessia dos Andes.",
+    "O t final é mudo (ré-ci)."
+  ],
+  "defi2u8-l2-v-03": [
+    "um presente",
+    "Trouxe um pequeno presente de viagem para cada um dos meus amigos.",
+    "Sem cognato em português. O plural leva -x: des cadeaux."
+  ],
+  "defi2u8-l2-v-04": [
+    "um voo (também um roubo ou furto)",
+    "Nosso voo para Montreal atrasou uma hora por causa da neblina.",
+    "Atenção ao duplo sentido de voler: un vol significa tanto voo quanto roubo."
+  ],
+  "defi2u8-l2-v-05": [
+    "sentir, vivenciar (uma emoção ou sensação)",
+    "Ao chegar ao topo da montanha, senti uma alegria imensa.",
+    "Usado especificamente para emoções e sensações internas, enquanto sentir também significa cheirar."
+  ],
+  "defi2u8-l2-v-06": [
+    "pior, o pior",
+    "O pior momento da viagem foi quando perdemos nossas malas no aeroporto.",
+    "Comparativo irregular de mauvais (ruim). Com artigo (le pire, la pire), significa o pior."
+  ],
+  "defi2u8-l3-v-01": [
+    "imperdível, indispensável",
+    "O mercado central é uma parada imperdível se você visitar a cidade.",
+    "Literalmente impossível de contornar. Muito comum em guias de viagem."
+  ],
+  "defi2u8-l3-v-02": [
+    "barato, acessível, em conta",
+    "Encontramos um hotelzinho muito limpo e em conta perto da estação.",
+    "Adjetivo invariável (nunca recebe -e nem -s). Sinônimo de pas cher."
+  ],
+  "defi2u8-l3-v-03": [
+    "sob medida, personalizado",
+    "Esta agência cria roteiros sob medida de acordo com o seu orçamento e seus desejos.",
+    "Usado para roupas, viagens e serviços personalizados."
+  ],
+  "defi2u8-l3-v-04": [
+    "um porém, um pequeno ponto negativo",
+    "A viagem foi ótima, único pequeno porém: o wi-fi não funcionava no hotel.",
+    "Originalmente o termo musical bemol, muito usado em avaliações em francês para apontar uma ressalva."
+  ],
+  "defi2u8-l3-v-05": [
+    "um cruzeiro (viagem de navio)",
+    "Meus avós fizeram um cruzeiro pelo Mediterrâneo no aniversário de casamento deles.",
+    "Substantivo feminino (faire une croisière = fazer um cruzeiro)."
+  ],
+  "defi2u8-l3-v-06": [
+    "o mergulho",
+    "A água é tão clara aqui que dá para fazer mergulho e observar os corais.",
+    "De plonger (mergulhar)."
+  ],
+  "defi2u8-l4-v-01": [
+    "uma obra, um livro publicado",
+    "Esta obra reúne os relatos de trinta viajantes ao redor do mundo.",
+    "Sinônimo mais formal de un livre."
+  ],
+  "defi2u8-l4-v-02": [
+    "um furgão, uma van",
+    "Eles adaptaram um furgão antigo para atravessar a Europa durante seis meses.",
+    "Un fourgon aménagé é uma van adaptada para viagens longas."
+  ],
+  "defi2u8-l4-v-03": [
+    "lançar-se um desafio, propor um desafio a si mesmo",
+    "Este ano, me lancei o desafio de ler um romance em francês por mês.",
+    "Lancer un défi à alguém é desafiar alguém, na forma pronominal, desafiar a si mesmo."
+  ],
+  "defi2u8-l4-v-04": [
+    "hospedagem e alimentação, casa e comida",
+    "Meus primos nos ofereceram generosamente casa e comida durante a nossa estadia.",
+    "Expressão clássica francesa que combina le gîte (pouso) e le couvert (mesa, refeições)."
+  ],
+  "defi2u8-l4-v-05": [
+    "a saudade de casa, a saudade do próprio país",
+    "Depois de três meses no exterior, ele começou a sentir saudade de casa.",
+    "Literalmente o mal do país. Usa-se com avoir (avoir le mal du pays)."
+  ],
+  "defi2u8-l4-v-06": [
+    "um albergue da juventude, um hostel",
+    "Para viajar com orçamento reduzido, costumo ficar em albergue da juventude.",
+    "Literalmente pousada da juventude. Equivalente a hostel."
+  ]
+}
