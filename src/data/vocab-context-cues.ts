@@ -94,8 +94,6 @@ export const VOCAB_CONTEXT_CUES: Record<string, string> = {
   "bkb-4-v-medium-size-42": "大、中、小",
 
   // 〜から (from vs because)
-  "mnn-4-v-from-46": "九時から",
-  "mnn-9-v-because-43": "寒いですから、窓を閉めます",
 
   // そうですね。(yes/that's right vs well, let me see)
   "mnn-5-v-yes-it-is-that-s-rig-52": "ええ、そうですね",

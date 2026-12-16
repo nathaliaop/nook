@@ -18,6 +18,7 @@ import {
 import { sanitizeMinorSlips, type MinorSlip } from "@/lib/minor-slips";
 import { finalizeJapaneseRomaji } from "@/lib/romaji";
 import { normalizeCardDefinition } from "@/lib/typography";
+import { isGrammarPatternVocabWord } from "@/lib/vocab-filter";
 import type { EssayGradingResult, Language, StudyItem, UiLocale } from "@/types/nook";
 
 const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
@@ -1603,7 +1604,7 @@ export async function extractDocItemsFromBlocks(params: {
     const word = typeof entry.word === "string" ? entry.word.trim() : "";
     const meaning =
       typeof entry.meaning === "string" ? normalizeCardDefinition(entry.meaning) : "";
-    if (!word || !meaning) continue;
+    if (!word || !meaning || isGrammarPatternVocabWord(word, params.language)) continue;
     const reading = typeof entry.reading === "string" ? entry.reading.trim() : "";
     const exampleSentence =
       typeof entry.exampleSentence === "string" && entry.exampleSentence.trim()

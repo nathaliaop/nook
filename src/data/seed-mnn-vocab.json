@@ -1741,36 +1741,6 @@
   ],
   [
     "mnn-4",
-    "from-46",
-    "〜から",
-    "〜から",
-    "from ~",
-    "学校は九時から始まります。",
-    "School starts from nine o'clock.",
-    "Particle indicating starting point in time or space"
-  ],
-  [
-    "mnn-4",
-    "up-to-until-47",
-    "〜まで",
-    "〜まで",
-    "up to ~, until ~",
-    "五時まで会社にいます。",
-    "I am at the company until five o'clock.",
-    "Particle indicating ending point in time or space"
-  ],
-  [
-    "mnn-4",
-    "and-48",
-    "〜と〜",
-    "〜と〜",
-    "and",
-    "パンと卵を食べました。",
-    "I ate bread and eggs.",
-    "Particle used to connect nouns"
-  ],
-  [
-    "mnn-4",
     "that-s-tough-isn-t-i-49",
     "大変ですね。",
     "たいへんですね。",
@@ -3891,16 +3861,6 @@
   ],
   [
     "mnn-8",
-    "but-47",
-    "〜が、〜",
-    "〜が、〜",
-    "~, but ~",
-    "日本の食べ物は高いですが、おいしいです。",
-    "Japanese food is expensive, but delicious.",
-    ""
-  ],
-  [
-    "mnn-8",
     "how-are-you-48",
     "お元気ですか。",
     "おげんきですか。",
@@ -4431,16 +4391,6 @@
   ],
   [
     "mnn-9",
-    "because-43",
-    "〜から",
-    "〜から",
-    "because ~",
-    "寒いですから、窓を閉めます。",
-    "Because it's cold, I will close the window.",
-    "Conjunction giving a reason"
-  ],
-  [
-    "mnn-9",
     "why-44",
     "どうして",
     "どうして",
@@ -4928,16 +4878,6 @@
     "本屋と銀行の間に花屋があります。",
     "There is a flower shop between the bookstore and the bank.",
     ""
-  ],
-  [
-    "mnn-10",
-    "and-so-on-43",
-    "〜や〜など",
-    "〜や〜など",
-    "~, ~, and so on",
-    "かばんの中に本やノートなどがあります。",
-    "There are books, notebooks, and so on in the bag.",
-    "Lists non-exhaustive examples. など is optional."
   ],
   [
     "mnn-10",
@@ -5481,16 +5421,6 @@
   ],
   [
     "mnn-11",
-    "about-approximately-46",
-    "〜ぐらい",
-    "〜ぐらい",
-    "about ~, approximately ~",
-    "空港まで1時間ぐらいかかります。",
-    "It takes about one hour to the airport.",
-    ""
-  ],
-  [
-    "mnn-11",
     "how-long-how-much-47",
     "どのくらい",
     "どのくらい",
@@ -5517,16 +5447,6 @@
     "all, everyone, everything",
     "みんな元気です。",
     "Everyone is doing well.",
-    ""
-  ],
-  [
-    "mnn-11",
-    "only-just-50",
-    "〜だけ",
-    "〜だけ",
-    "only ~, just ~",
-    "休みは日曜日だけです。",
-    "My day off is only Sunday.",
     ""
   ],
   [
@@ -6331,16 +6251,6 @@
   ],
   [
     "mnn-13",
-    "about-around-time-20",
-    "〜ごろ",
-    "〜ごろ",
-    "about, around (time)",
-    "7時ごろ家に帰ります。",
-    "I will return home around 7 o'clock.",
-    "Used for approximate points in time."
-  ],
-  [
-    "mnn-13",
     "something-21",
     "何か",
     "なにか",
@@ -6758,16 +6668,6 @@
     "この漢字の読み方を教えてください。",
     "Please tell me how to read this kanji.",
     ""
-  ],
-  [
-    "mnn-14",
-    "how-to-way-of-ing-33",
-    "〜方",
-    "〜かた",
-    "how to ~, way of ~ing",
-    "この機械の使い方がわかりません。",
-    "I don't know how to use this machine.",
-    "Attached to the ます-stem of a verb."
   ],
   [
     "mnn-14",
@@ -7951,16 +7851,6 @@
   ],
   [
     "mnn-17",
-    "by-time-limit-deadli-28",
-    "〜までに",
-    "〜までに",
-    "by ~ (time limit/deadline)",
-    "土曜日までにレポートを出してください。",
-    "Please submit the report by Saturday.",
-    "Indicates a deadline."
-  ],
-  [
-    "mnn-17",
     "therefore-so-29",
     "ですから",
     "ですから",
@@ -8761,16 +8651,6 @@
   ],
   [
     "mnn-20",
-    "but-although-informa-19",
-    "〜けど",
-    "〜けど",
-    "but, although (informal equivalent of が)",
-    "行きたいけど、時間がない。",
-    "I want to go, but I don't have time.",
-    "Casual conjunction."
-  ],
-  [
-    "mnn-20",
     "i-m-full-20",
     "おなかがいっぱいです",
     "おなかがいっぱいです",
@@ -9148,16 +9028,6 @@
     "きょうはそんなに寒くないです。",
     "It's not that cold today.",
     "Used in negative sentences."
-  ],
-  [
-    "mnn-21",
-    "about-concerning-36",
-    "〜について",
-    "〜について",
-    "about ~, concerning ~",
-    "日本の文化についてどう思いますか。",
-    "What do you think about Japanese culture?",
-    "Follows a noun."
   ],
   [
     "mnn-21",
@@ -10851,16 +10721,6 @@
   ],
   [
     "mnn-27",
-    "only-used-with-negat-22",
-    "〜しか",
-    "〜しか",
-    "only ~ (used with negative verbs)",
-    "財布の中に千円しかありません。",
-    "I only have 1,000 yen in my wallet.",
-    "Always paired with a negative predicate."
-  ],
-  [
-    "mnn-27",
     "other-23",
     "ほかの",
     "ほかの",
@@ -12081,16 +11941,6 @@
   ],
   [
     "mnn-29",
-    "in-the-direction-of--48",
-    "〜の方",
-    "〜のほう",
-    "in the direction of ~, toward ~",
-    "南の方から暖かい風が吹いてきました。",
-    "A warm wind blew in from the south.",
-    ""
-  ],
-  [
-    "mnn-29",
     "burn-49",
     "燃える",
     "もえる",
@@ -12798,16 +12648,6 @@
     "台風十号が明日九州に近づくそうです。",
     "I heard Typhoon No. 10 will approach Kyushu tomorrow.",
     "Counter/suffix for numbered trains, typhoons, rooms, etc."
-  ],
-  [
-    "mnn-31",
-    "in-the-direction-of--23",
-    "〜の方",
-    "〜のほう",
-    "in the direction of ~, towards ~",
-    "駅から東の方へ十分くらい歩くと海が見えます。",
-    "If you walk east from the station for about ten minutes, you can see the sea.",
-    ""
   ],
   [
     "mnn-31",
@@ -13861,16 +13701,6 @@
   ],
   [
     "mnn-33",
-    "about-approximately-39",
-    "〜ほど",
-    "〜ほど",
-    "about ~, approximately ~",
-    "ここから空港までバスで一時間ほど掛かります。",
-    "It takes about one hour by bus from here to the airport.",
-    "Suffix indicating an approximate quantity or duration."
-  ],
-  [
-    "mnn-33",
     "parking-violation-40",
     "駐車違反",
     "ちゅうしゃいはん",
@@ -14278,16 +14108,6 @@
     "今日は大切なお客さんが来るので、部屋を掃除しました。",
     "An important guest is coming today, so I cleaned the room.",
     "Polite noun. The さん can be omitted in casual reference as お客."
-  ],
-  [
-    "mnn-34",
-    "ka-or-pattern-2ed",
-    "〜か〜",
-    "〜か〜",
-    "~ or ~",
-    "朝ごはんはいつもパンかごはんを食べます。",
-    "For breakfast I always eat bread or rice.",
-    "Particle pattern connecting two or more nouns as alternatives."
   ],
   [
     "mnn-34",
@@ -15691,16 +15511,6 @@
   ],
   [
     "mnn-37",
-    "no-hitotsu-2ed",
-    "〜の一つ",
-    "〜のひとつ",
-    "one of ~",
-    "富士山は日本を代表する山の一つです。",
-    "Mount Fuji is one of the mountains that represent Japan.",
-    "Noun phrase used to indicate a single member of a group."
-  ],
-  [
-    "mnn-37",
     "kiniro-2ed",
     "金色",
     "きんいろ",
@@ -16258,16 +16068,6 @@
     "漢字を早く覚えるいい方法はありますか。",
     "Is there a good method for memorizing kanji quickly?",
     "Noun."
-  ],
-  [
-    "mnn-38",
-    "to-iu-2ed",
-    "〜という",
-    "〜という",
-    "called ~, named ~",
-    "昨日、桜というレストランで食事をしました。",
-    "Yesterday I ate at a restaurant called Sakura.",
-    "Expression used before a noun to give its name or title."
   ],
   [
     "mnn-38",
@@ -17891,16 +17691,6 @@
   ],
   [
     "mnn-41",
-    "each-at-a-time-2ed",
-    "〜ずつ",
-    "ずつ",
-    "~ each, ~ at a time",
-    "この薬を一日三回、二錠ずつ飲んでください。",
-    "Please take two tablets of this medicine three times a day.",
-    "Particle attached to quantities to express equal distribution or regular increments."
-  ],
-  [
-    "mnn-41",
     "couple-two-people-2ed",
     "二人",
     "ふたり",
@@ -18388,16 +18178,6 @@
     "この会社は世界初の電気自動車を開発しました。",
     "This company developed the world's first electric car.",
     "Noun modifier combining 世界 (world) and 初 (first). Connects to nouns with の."
-  ],
-  [
-    "mnn-42",
-    "by-agent-2ed",
-    "〜によって",
-    "によって",
-    "by ~ (indicating creator or agent)",
-    "カップめんは日本の会社によって発明されました。",
-    "Cup noodles were invented by a Japanese company.",
-    "Grammar expression used in passive sentences to indicate the inventor, author, or creator."
   ],
   [
     "mnn-42",
@@ -19491,16 +19271,6 @@
   ],
   [
     "mnn-46",
-    "the-place-around-s-pla-13",
-    "〜の所",
-    "のところ",
-    "the place around ~, ~'s place",
-    "駅前の交番の所で待ち合わせしましょう。",
-    "Let's meet by the police box in front of the station.",
-    ""
-  ],
-  [
-    "mnn-46",
     "just-exactly-14",
     "ちょうど",
     "ちょうど",
@@ -19751,16 +19521,6 @@
   ],
   [
     "mnn-47",
-    "to-be-perceived-a-soun-3",
-    "〜がする",
-    "がする",
-    "to be perceived (a sound/voice/smell/taste)",
-    "台所からいいにおいがしますね。",
-    "A wonderful smell is coming from the kitchen!",
-    "Fixed pattern: 音・声・味・におい + がする."
-  ],
-  [
-    "mnn-47",
     "terrible-severe-awful-5",
     "ひどい",
     "ひどい",
@@ -19908,16 +19668,6 @@
     "どうも風邪をひいたようです。",
     "It seems I've somehow caught a cold.",
     "Often paired with 〜ようです / 〜みたいです."
-  ],
-  [
-    "mnn-47",
-    "according-to-source-of-22",
-    "〜によると",
-    "によると",
-    "according to ~ (source of hearsay)",
-    "新聞によると、来月から電車賃が上がるそうです。",
-    "According to the newspaper, train fares will rise next month.",
-    "Pairs with hearsay 〜そうです."
   ],
   [
     "mnn-47",

@@ -1,0 +1,75 @@
+import type { StudyItem, VocabPayload } from "@/types/nook";
+
+/**
+ * Grammar metalanguage or formula syntax that should never appear as the
+ * headword of a `vocab` card (these belong in `cloze` / `nuance` / `transform`).
+ */
+const GRAMMAR_FORMULA_RE =
+  /(?:^|\s)\+(?:\s|$)|\b(?:subjonctif|indicatif|infinitif|imparfait|conditionnel|passé\s+composé|plus-que-parfait|gérondif|participe|futur\s+simple|futur\s+proche|pronom\s+(?:relatif|cod|coi))\b|(?:辞書形|普通形|て形|た形|ない形|ます形|可能形|受身形|使役形|意向形|命令形|禁止形|条件形)/i;
+
+/**
+ * Japanese vocab headword starting with a bare grammar particle followed by
+ * whitespace (e.g. `と 言いました`, `に なります`, `て ください`, `から 来ました`).
+ */
+const JP_LEADING_PARTICLE_SPACE_RE =
+  /^[〜～…・_＿\[\]()（）\s　]*(?:と|に|を|が|で|へ|から|まで|より|ほど|ばかり|ながら|のに|ので|なら|たら|ても|でも|ては|て)[\s　]+/;
+
+/**
+ * Japanese quoting / reporting grammar fragment starting with `と` directly
+ * attached to a reporting or thinking verb (e.g. `と言いました`, `と言っていました`,
+ * `と思います`, `と伝えていただけませんか`, `と書いてあります`).
+ */
+const JP_QUOTING_VERB_FRAGMENT_RE =
+  /^[〜～…・_＿\[\]()（）\s　]*と[\s　]*(?:言[いっう]|い[いっう]|思[いっう]|おも[いっう]|伝[え]|つた[え]|書[いけ]|か[いけ]|聞[いけ]|き[いけ]|呼[びぶ]|よ[びぶ])/;
+
+/**
+ * Japanese placeholder-prefixed grammar patterns (`〜` / `～` / `…` + particle,
+ * conjunction, or auxiliary verb frame). Counters (`〜人`, `〜枚`, `〜時間`) and
+ * lexical affixes (`〜さん`, `〜語`, `〜屋`, `〜中`) are intentionally excluded.
+ */
+const JP_PLACEHOLDER_GRAMMAR_RE =
+  /^[〜～…・]+[\s　]*(?:から|まで|までに|と[〜～…]|が[、,][〜～…]|や[〜～…](?:など)?|か[〜～…]|けど|けれど|けれども|のに|ので|なら|たら|ても|でも|ながら|たり|ば|について|によって|によると|による|に関して|に対して|にとって|として|しか|だけ|ばかり|ほど|ぐらい|くらい|ごろ|ずつ|という|といった|がする|方|の方|の一つ|の所|て(?:います|いました|いる|いた|ください|しまう|しまった|おく|おいた|みる|みた|ある|あった|くる|きた|いく|いった|ほしい|もらう|もらえる|あげる|くれる|いただけませんか|もいい|はいけない)|なければ|なくても|ほうがいい|かもしれない|かもしれません|にちがいない|ように|ことに|はず|つもり|らしい|みたい|そうだ|ようだ|ました|ません|ましょう)/;
+
+/**
+ * Bracketed grammar slot notation (e.g. `[〜を] ください。`, `[〜は] いかがですか。`).
+ */
+const JP_BRACKET_SLOT_RE = /\[[^\]]*[〜～][^\]]*\]/;
+
+/**
+ * Multi-placeholder grammar frames like `いくら〜ても`, `〜たり〜たり`, `もう〜です`.
+ */
+const JP_SPLIT_GRAMMAR_FRAME_RE =
+  /(?:いくら|どんなに|もし|たとえ)[\s　]*[〜～…]+[\s　]*(?:ても|でも|たら|ば)|[〜～…]+[\s　]*たり[\s　]*[〜～…]+[\s　]*たり/;
+
+/**
+ * Detect whether a `vocab` StudyItem is actually a grammar pattern, particle
+ * rule, or conjugated clause fragment rather than a standalone vocabulary word
+ * or fixed idiom.
+ */
+export function isGrammarPatternVocabWord(word: string, language: "JP" | "FR"): boolean {
+  const trimmed = word.trim();
+  if (!trimmed) return false;
+
+  if (GRAMMAR_FORMULA_RE.test(trimmed)) return true;
+
+  if (language === "JP") {
+    if (JP_LEADING_PARTICLE_SPACE_RE.test(trimmed)) return true;
+    if (JP_QUOTING_VERB_FRAGMENT_RE.test(trimmed)) return true;
+    if (JP_PLACEHOLDER_GRAMMAR_RE.test(trimmed)) return true;
+    if (JP_BRACKET_SLOT_RE.test(trimmed)) return true;
+    if (JP_SPLIT_GRAMMAR_FRAME_RE.test(trimmed)) return true;
+  }
+
+  return false;
+}
+
+/**
+ * Returns true if the given StudyItem is a `vocab` card whose headword is
+ * actually a grammar pattern (not a standalone word or fixed expression).
+ */
+export function isGrammarPatternVocabCard(item: StudyItem): boolean {
+  if (item.exerciseType !== "vocab") return false;
+  const payload = item.payload as VocabPayload | undefined;
+  if (!payload || typeof payload.word !== "string") return false;
+  return isGrammarPatternVocabWord(payload.word, item.language);
+}

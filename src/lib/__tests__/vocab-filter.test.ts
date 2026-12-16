@@ -1,0 +1,115 @@
+import { describe, expect, it } from "vitest";
+import { SEED_STUDY_ITEMS } from "@/data/curriculum-seed";
+import { isGrammarPatternVocabCard, isGrammarPatternVocabWord } from "@/lib/vocab-filter";
+import type { StudyItem } from "@/types/nook";
+
+function makeVocab(word: string, language: "JP" | "FR" = "JP"): StudyItem {
+  return {
+    id: "doc-test-1",
+    unitId: language === "JP" ? "mnn-33" : "defi-3-5",
+    language,
+    exerciseType: "vocab",
+    isQuickEligible: true,
+    sourceRef: "Google Docs (jp_teacher)",
+    payload: {
+      word,
+      reading: "",
+      meaning: "test meaning",
+      contextSentence: word,
+      exampleSentence: word,
+      exampleEnglish: "test",
+    },
+  };
+}
+
+describe("isGrammarPatternVocabCard", () => {
+  it("flags Japanese grammar patterns and reporting fragments masquerading as vocab", () => {
+    const grammarWords = [
+      "と 言いました",
+      "と　言いました",
+      "と言いました",
+      "と言っていました",
+      "と思います",
+      "〜と言いました",
+      "〜てください",
+      "〜ています",
+      "〜なければならない",
+      "〜なくてもいい",
+      "〜から",
+      "〜まで",
+      "〜までに",
+      "〜けど",
+      "〜について",
+      "〜によって",
+      "〜によると",
+      "〜がする",
+      "〜しか",
+      "〜という",
+      "いくら〜ても",
+      "[〜を] ください。",
+      "Vて + ください",
+      "辞書形 + な",
+    ];
+    for (const w of grammarWords) {
+      expect(isGrammarPatternVocabWord(w, "JP"), `Expected JP grammar match: ${w}`).toBe(true);
+      expect(isGrammarPatternVocabCard(makeVocab(w, "JP"))).toBe(true);
+    }
+  });
+
+  it("flags French grammar formulas masquerading as vocab", () => {
+    const grammarWords = [
+      "bien que + subjonctif",
+      "avant de + infinitif",
+      "si + imparfait",
+      "le conditionnel présent",
+    ];
+    for (const w of grammarWords) {
+      expect(isGrammarPatternVocabWord(w, "FR"), `Expected FR grammar match: ${w}`).toBe(true);
+      expect(isGrammarPatternVocabCard(makeVocab(w, "FR"))).toBe(true);
+    }
+  });
+
+  it("preserves legitimate vocabulary words, counters, suffixes, and idioms", () => {
+    const validJp = [
+      "言う",
+      "伝える",
+      "守る",
+      "注意する",
+      "見舞う",
+      "伺う",
+      "話題",
+      "〜人",
+      "〜枚",
+      "〜時間",
+      "〜さん",
+      "〜語",
+      "〜中",
+      "この〜",
+      "お世話になりました",
+      "お待たせしました",
+      "よろしくお伝えください",
+    ];
+    for (const w of validJp) {
+      expect(isGrammarPatternVocabWord(w, "JP"), `Unexpected JP false positive: ${w}`).toBe(false);
+    }
+
+    const validFr = [
+      "une bouche de métro",
+      "se débarrasser de",
+      "ça vaut la peine de",
+      "en avoir marre",
+      "pourtant",
+      "un couvert",
+    ];
+    for (const w of validFr) {
+      expect(isGrammarPatternVocabWord(w, "FR"), `Unexpected FR false positive: ${w}`).toBe(false);
+    }
+  });
+
+  it("confirms zero bundled SEED_STUDY_ITEMS vocab cards are grammar patterns", () => {
+    const offenders = SEED_STUDY_ITEMS.filter((item) => isGrammarPatternVocabCard(item)).map(
+      (i) => `${i.id}: ${(i.payload as { word?: string }).word}`
+    );
+    expect(offenders).toEqual([]);
+  });
+});

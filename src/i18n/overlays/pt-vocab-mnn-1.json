@@ -742,21 +742,6 @@
     "que dia da semana",
     "Que dia da semana é hoje?"
   ],
-  "mnn-4-v-from-46": [
-    "de ~, a partir de ~",
-    "A escola começa a partir das nove horas.",
-    "Partícula que indica o ponto inicial no tempo ou no espaço."
-  ],
-  "mnn-4-v-up-to-until-47": [
-    "até ~",
-    "Fico na empresa até as cinco horas.",
-    "Partícula que indica o ponto final no tempo ou no espaço."
-  ],
-  "mnn-4-v-and-48": [
-    "e",
-    "Comi pão e ovos.",
-    "Partícula usada para conectar substantivos."
-  ],
   "mnn-4-v-that-s-tough-isn-t-i-49": [
     "Que puxado, hein? / Deve ser difícil, né?",
     "Você trabalha até as dez todos os dias? Que puxado, hein!",
@@ -1703,10 +1688,6 @@
     "Esta cidade é tranquila. E é limpa.",
     "Usado para conectar frases ou orações."
   ],
-  "mnn-8-v-but-47": [
-    "~, mas ~",
-    "A comida no Japão é cara, mas deliciosa."
-  ],
   "mnn-8-v-how-are-you-48": [
     "Como vai? / Tudo bem?",
     "Quanto tempo! Como vai?"
@@ -1943,11 +1924,6 @@
     "Amanhã vou acordar cedo.",
     "早く = cedo, 速く = rápido/depressa."
   ],
-  "mnn-9-v-because-43": [
-    "porque ~, já que ~",
-    "Como está frio, vou fechar a janela.",
-    "Conjunção usada para indicar motivo ou razão."
-  ],
   "mnn-9-v-why-44": [
     "por quê",
     "Por que você faltou ontem?"
@@ -2149,11 +2125,6 @@
   "mnn-10-v-between-among-42": [
     "entre",
     "Há uma floricultura entre a livraria e o banco."
-  ],
-  "mnn-10-v-and-so-on-43": [
-    "~, ~, entre outros",
-    "Há livros, cadernos e outras coisas dentro da bolsa.",
-    "Lista exemplos não exaustivos. など é opcional."
   ],
   "mnn-10-v-thank-you-very-much--44": [
     "muito obrigado(a), com licença / desculpe",
@@ -2392,10 +2363,6 @@
     "~ ano(s)",
     "Moro no Japão há cinco anos."
   ],
-  "mnn-11-v-about-approximately-46": [
-    "cerca de ~, aproximadamente ~",
-    "Leva cerca de uma hora até o aeroporto."
-  ],
   "mnn-11-v-how-long-how-much-47": [
     "quanto tempo, quanto",
     "Quanto tempo leva de Tóquio até Osaka?"
@@ -2407,10 +2374,6 @@
   "mnn-11-v-all-everyone-everyth-49": [
     "todos, todo mundo, tudo",
     "Todo mundo está bem."
-  ],
-  "mnn-11-v-only-just-50": [
-    "apenas ~, só ~",
-    "Minha folga é só aos domingos."
   ],
   "mnn-11-v-certainly-sir-ma-am-51": [
     "Pois não. / Certamente. (muito polido)",
