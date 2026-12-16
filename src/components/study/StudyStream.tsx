@@ -537,6 +537,14 @@ export function StudyStream() {
       langFilter: "ALL",
     });
     return allSaved.some((item) => {
+      if (
+        !state.settings.showAllLang &&
+        isKoreaderStudyItem(item) &&
+        item.koreaderMeta &&
+        koreaderCardMatchesCoreLanguage(item.koreaderMeta.bcp47) === null
+      ) {
+        return false;
+      }
       if (studyItemMatchesLangFilter(item, langFilter)) return false;
       if (skippedIdSet.has(item.id)) return false;
       if (!canSpeak && item.exerciseType === "speak") return false;
@@ -557,6 +565,7 @@ export function StudyStream() {
     state.settings.defiSprintLessons,
     state.settings.defiUnlockedLessons,
     state.settings.defiVocabPrepLessons,
+    state.settings.showAllLang,
     state.unitStates,
   ]);
   const allLanguagesRegularClear = !otherLangHasRegularPending;
@@ -1729,6 +1738,8 @@ export function StudyStream() {
         (target.tagName === "INPUT" ||
           target.tagName === "TEXTAREA" ||
           target.tagName === "SELECT" ||
+          target.tagName === "AUDIO" ||
+          target.tagName === "VIDEO" ||
           target.isContentEditable)
       ) {
         return;
@@ -2162,6 +2173,9 @@ export function StudyStream() {
     stopAllAudio();
     snoozeSpeakOneHour();
     setPendingAdvance(null);
+    setLastSkippedUndo(null);
+    setLastDeletedUndo(null);
+    setLastSavedActionUndo(null);
     setToastMsg(null);
     if (
       effectiveSavedMode &&
@@ -2179,6 +2193,9 @@ export function StudyStream() {
     stopAllAudio();
     snoozeListenOneHour();
     setPendingAdvance(null);
+    setLastSkippedUndo(null);
+    setLastDeletedUndo(null);
+    setLastSavedActionUndo(null);
     setToastMsg(null);
     if (
       effectiveSavedMode &&
@@ -3669,12 +3686,9 @@ export function StudyStream() {
                         (evalResult && !evalResult.passed) ? (
                           <ClozeSlippedInline
                             typedAnswer={textInput}
-                            corrected={
-                              evalResult.passed && evalResult.accentHint
-                                ? evalResult.accentHint
-                                : p.answerDisplay
-                            }
+                            corrected={evalResult.accentHint ?? p.answerDisplay}
                             tone={evalResult.passed ? "accent" : "warn"}
+                            extractAccentSpan={Boolean(evalResult.accentHint)}
                           />
                         ) : (
                           <input
@@ -3747,7 +3761,7 @@ export function StudyStream() {
                         expectedDisplay={p.answerDisplay}
                         typedAnswer={textInput}
                         accentHint={evalResult.accentHint}
-                        inlineSlipShown={Boolean(evalResult.passed && evalResult.accentHint)}
+                        inlineSlipShown={Boolean(evalResult.accentHint)}
                         inlineWrongShown={!evalResult.passed}
                         language={currentItem.language}
                       />
