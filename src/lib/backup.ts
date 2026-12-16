@@ -23,6 +23,7 @@ import {
 import { BOTANICAL_SPECIES, clampPlantStage, isBotanicalSpeciesId } from "@/lib/garden";
 import { sanitizeReadingProgress, type ReadingProgressState } from "@/lib/reading-progress";
 import { sanitizeStudyCalendarLog } from "@/lib/study-calendar";
+import { isGrammarPatternVocabCard } from "@/lib/vocab-filter";
 import type {
   CompositionEntry,
   DailyEffortState,
@@ -510,10 +511,14 @@ export function parseBackupPayload(
       ) {
         continue;
       }
-      byId.set(trimmedId, {
+      const candidateItem: StudyItem = {
         ...(item as unknown as StudyItem),
         id: trimmedId,
-      });
+      };
+      if (isGrammarPatternVocabCard(candidateItem)) {
+        continue;
+      }
+      byId.set(trimmedId, candidateItem);
     }
     return Array.from(byId.values());
   })();
@@ -625,10 +630,20 @@ export function parseBackupPayload(
         continue;
       }
       const docId = row.doc_id.trim();
+      const rawHashes = row.synced_block_hashes;
+      const cleanHashes =
+        isRecord(rawHashes) && Array.isArray(rawHashes.items)
+          ? {
+              ...rawHashes,
+              items: (rawHashes.items as StudyItem[]).filter(
+                (i) => !isGrammarPatternVocabCard(i)
+              ),
+            }
+          : rawHashes;
       byDocId.set(docId, {
         doc_id: docId,
         doc_kind: row.doc_kind as DocSyncCursorKind,
-        synced_block_hashes: row.synced_block_hashes,
+        synced_block_hashes: cleanHashes,
         last_synced_at: parseValidTimestamp(row.last_synced_at),
       });
     }

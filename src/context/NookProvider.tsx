@@ -1447,7 +1447,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
                 ? parsed.compositions
                 : defaults.compositions,
               extraItems: Array.isArray(parsed.extraItems)
-                ? parsed.extraItems
+                ? parsed.extraItems.filter((item) => !isGrammarPatternVocabCard(item))
                 : defaults.extraItems,
               settings: {
                 ...defaults.settings,
