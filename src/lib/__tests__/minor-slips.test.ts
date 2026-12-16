@@ -34,6 +34,20 @@ describe("Minor spelling and accent slip helpers", () => {
         answer
       )
     ).toEqual([{ typed: "plusiers", corrected: "plusieurs" }]);
+
+    expect(
+      sanitizeMinorSlips(
+        [{ typed: "Le mairie", corrected: "Le maire" }],
+        "Le mairie a annoncé qu'ils ouvriraient une nouvelle médiathèque en septembre."
+      )
+    ).toEqual([{ typed: "mairie", corrected: "maire" }]);
+
+    expect(
+      sanitizeMinorSlips(
+        [{ typed: "la maire", corrected: "le maire" }],
+        "la maire a annoncé la nouvelle."
+      )
+    ).toEqual([{ typed: "la", corrected: "le" }]);
   });
 
   it("highlights only changed characters across accent slips and missing letters", () => {

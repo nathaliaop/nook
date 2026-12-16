@@ -29,10 +29,35 @@ export function sanitizeMinorSlips(raw: unknown, userAnswer: string): MinorSlip[
     if (!entry || typeof entry !== "object") continue;
     const obj = entry as { typed?: unknown; corrected?: unknown };
     if (typeof obj.typed !== "string" || typeof obj.corrected !== "string") continue;
-    const typed = obj.typed.normalize("NFC").trim();
-    const corrected = obj.corrected.normalize("NFC").trim();
+    let typed = obj.typed.normalize("NFC").trim();
+    let corrected = obj.corrected.normalize("NFC").trim();
     if (!typed || !corrected || typed === corrected) continue;
     if (typed.length > 80 || corrected.length > 80) continue;
+
+    // Trim unchanged shared leading/trailing words so the inline diff never
+    // crosses out a word the learner typed correctly (e.g. "Le mairie" -> "Le maire"
+    // becomes "mairie" -> "maire").
+    const typedWords = typed.split(/\s+/);
+    const correctedWords = corrected.split(/\s+/);
+    while (
+      typedWords.length > 1 &&
+      correctedWords.length > 1 &&
+      typedWords[0] === correctedWords[0]
+    ) {
+      typedWords.shift();
+      correctedWords.shift();
+    }
+    while (
+      typedWords.length > 1 &&
+      correctedWords.length > 1 &&
+      typedWords[typedWords.length - 1] === correctedWords[correctedWords.length - 1]
+    ) {
+      typedWords.pop();
+      correctedWords.pop();
+    }
+    typed = typedWords.join(" ");
+    corrected = correctedWords.join(" ");
+    if (!typed || !corrected || typed === corrected) continue;
 
     const key = typed.toLowerCase();
     if (seen.has(key)) continue;
