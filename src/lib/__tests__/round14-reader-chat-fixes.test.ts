@@ -171,6 +171,15 @@ describe("Round 14 Batch B: Japanese reader segmentation, compounds, suru-verbs,
       expect(segmentJpPlainTappableWords("買った。").map((s) => s.text)).toEqual(["買った"]);
       expect(segmentJpPlainTappableWords("行った。").map((s) => s.text)).toEqual(["行った"]);
       expect(segmentJpPlainTappableWords("帰った。").map((s) => s.text)).toEqual(["帰った"]);
+      expect(segmentJpPlainTappableWords("終わったら。").map((s) => s.text)).toEqual(["終わったら"]);
+      expect(segmentJpPlainTappableWords("わったら。", { leadingKanji: "終" })).toEqual([]);
+      expect(segmentJpPlainTappableWords("買ったら。").map((s) => s.text)).toEqual(["買ったら"]);
+      expect(
+        segmentJpPlainTappableWords("があって、コーヒーを", { leadingKanji: "本棚" }).map((s) => s.text)
+      ).toEqual(["あって", "コーヒー"]);
+      expect(segmentJpPlainTappableWords("今日あった").map((s) => s.text)).toEqual(["今日", "あった"]);
+      expect(segmentJpPlainTappableWords("さったよ。", { leadingKanji: "刺" })).toEqual([]);
+      expect(segmentJpPlainTappableWords("刺さったよ。").map((s) => s.text)).toEqual(["刺さった"]);
     });
   });
 
