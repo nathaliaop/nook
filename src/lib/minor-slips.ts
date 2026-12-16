@@ -143,6 +143,22 @@ function stripDiacriticsLower(value: string): string {
     .toLowerCase();
 }
 
+const APOSTROPHE_CHARS = new Set(["'", "’", "‘", "`"]);
+
+function normalizeAccentComparison(value: string): string {
+  return value
+    .replace(/[’‘`]/g, "'")
+    .replace(/\s*'\s*/g, "'")
+    .replace(/\s+/g, " ")
+    .toLowerCase();
+}
+
+function normalizePlainSearch(value: string): string {
+  return stripDiacriticsLower(value)
+    .replace(/\s*'\s*/g, "'")
+    .replace(/\s+/g, " ");
+}
+
 /**
  * When a learner types a full sentence into a French Cloze blank and misses an
  * accent on the target word, extract just the slipped word matching `accentHint`
@@ -152,31 +168,33 @@ export function resolveClozeAccentTypedWord(typed: string, accentHint: string): 
   const cleanTyped = typed.normalize("NFC").trim();
   const cleanHint = accentHint.normalize("NFC").trim();
   if (!cleanTyped || !cleanHint) return cleanTyped;
-  const plainTyped = stripDiacriticsLower(cleanTyped);
-  const plainHint = stripDiacriticsLower(cleanHint);
+  const plainTyped = normalizePlainSearch(cleanTyped);
+  const plainHint = normalizePlainSearch(cleanHint);
   if (plainTyped === plainHint) return cleanTyped;
   if (plainTyped.indexOf(plainHint) >= 0) {
-    const tokenRe = /[\p{L}\p{N}'’-]+/gu;
-    const hintTokens = (plainHint.match(tokenRe) ?? []).map((t) => t.toLowerCase());
+    const tokenRe = /[\p{L}\p{N}-]+(?:(?:\s*['’‘`]\s*)[\p{L}\p{N}-]+)*['’‘`]?/gu;
+    const hintTokens = (plainHint.match(tokenRe) ?? []).map((t) => normalizePlainSearch(t));
     const typedMatches = [...cleanTyped.matchAll(tokenRe)];
     if (hintTokens.length > 0 && typedMatches.length >= hintTokens.length) {
-      const normalizedHint = cleanHint.replace(/’/g, "'").toLowerCase();
+      const normalizedHint = normalizeAccentComparison(cleanHint);
       let firstMatch: string | null = null;
       for (let i = 0; i <= typedMatches.length - hintTokens.length; i++) {
         let allMatch = true;
         let firstTokenOffset = 0;
         for (let j = 0; j < hintTokens.length; j++) {
           const rawToken = typedMatches[i + j][0];
-          const normToken = stripDiacriticsLower(rawToken);
+          const normToken = normalizePlainSearch(rawToken);
           if (normToken === hintTokens[j]) continue;
           if (j === 0) {
             let matchedElided = false;
             for (let k = 0; k < rawToken.length; k++) {
-              if (
-                (rawToken[k] === "'" || rawToken[k] === "’") &&
-                stripDiacriticsLower(rawToken.slice(k + 1)) === hintTokens[0]
-              ) {
-                firstTokenOffset = k + 1;
+              if (!APOSTROPHE_CHARS.has(rawToken[k])) continue;
+              let nextIdx = k + 1;
+              while (nextIdx < rawToken.length && /\s/.test(rawToken[nextIdx])) {
+                nextIdx += 1;
+              }
+              if (normalizePlainSearch(rawToken.slice(nextIdx)) === hintTokens[0]) {
+                firstTokenOffset = nextIdx;
                 matchedElided = true;
                 break;
               }
@@ -193,7 +211,7 @@ export function resolveClozeAccentTypedWord(typed: string, accentHint: string): 
           const end = (last.index ?? 0) + last[0].length;
           const slice = cleanTyped.slice(start, end);
           if (firstMatch === null) firstMatch = slice;
-          if (slice.replace(/’/g, "'").toLowerCase() !== normalizedHint) {
+          if (normalizeAccentComparison(slice) !== normalizedHint) {
             return slice;
           }
         }
