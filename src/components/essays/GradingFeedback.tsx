@@ -8,6 +8,7 @@ import {
   getEssayAspectLabel,
   getEssayCategoryLabel,
   getUnmatchedEssayCorrections,
+  resolveEssayCorrectionCategory,
 } from "@/lib/essay-annotations";
 import type { EssayAspectScores, EssayGradingResult, Language } from "@/types/nook";
 
@@ -111,11 +112,12 @@ export function GradingFeedback({
           </div>
           <div className="space-y-2">
             {visibleCorrections.map((c, idx) => {
+              const resolvedCategory = c.category ?? resolveEssayCorrectionCategory(c);
               const category =
                 isSpokenChat &&
-                (c.category === "accent" || c.category === "spelling")
+                (resolvedCategory === "accent" || resolvedCategory === "spelling")
                   ? "grammar"
-                  : c.category;
+                  : resolvedCategory;
               const showNote = correctionNeedsNote(category) && Boolean(c.note);
               return (
                 <div

@@ -390,7 +390,7 @@ export function StudyStream() {
       }
     }
     if (Object.keys(toMigrate).length > 0) {
-      mutateSkippedStudyCards({ upsert: toMigrate });
+      mutateSkippedStudyCards({ upsert: toMigrate }, { preserveRepUndo: true });
     }
     writeSkippedMap({});
   }, [hydrated, mutateSkippedStudyCards, nowMs, skippedUntilMap, todayKey]);

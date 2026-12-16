@@ -338,9 +338,26 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
     loadingOlderLogsRef.current = false;
     olderRemoteLogsRef.current = [];
     lastAskLogsSyncMsRef.current = 0;
+    const keysToBump = new Set<string>([
+      ...Object.keys(threadsByKeyRef.current),
+      ...Object.keys(activeLogIdByKeyRef.current),
+      ...inFlightByKeyRef.current,
+    ]);
+    for (const k of keysToBump) {
+      threadGenRef.current[k] = (threadGenRef.current[k] ?? 0) + 1;
+    }
+    inFlightByKeyRef.current.clear();
+    threadsByKeyRef.current = {};
+    activeLogIdByKeyRef.current = {};
+    lastFailedByKeyRef.current = {};
     let cancelled = false;
     queueMicrotask(() => {
       if (cancelled) return;
+      setThreadsByKey({});
+      setActiveLogIdByKey({});
+      setLastFailedByKey({});
+      setErrorByKey({});
+      setLoadingByKey({});
       setOlderRemoteLogs([]);
       setLoadingOlderLogs(false);
       setHasMoreOlderLogs(false);
@@ -876,6 +893,45 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
     openAsk();
   }, [aiAllowed, closeAsk, openAsk, openForPath, pathname]);
 
+  const resolveAskRequestContext = useCallback(
+    (requestKey: string) => {
+      const mappedLogId = activeLogIdByKeyRef.current[requestKey];
+      const activeLog = mappedLogId
+        ? askLogsRef.current.find((l) => l.id === mappedLogId)
+        : undefined;
+      const isCrossOriginHistory = Boolean(activeLog && activeLog.threadKey !== requestKey);
+      const effectiveLang: Language | "ALL" = isCrossOriginHistory
+        ? activeLog!.language
+        : (pageContext.language ?? langFilter);
+      const unitById = new Map(units.map((u) => [u.id, u]));
+      const weakList = summarizeWeakSpotLabels(
+        weakSpots.filter((w) => effectiveLang === "ALL" || w.item.language === effectiveLang),
+        unitById,
+        6
+      );
+      const unlockedBoundary =
+        effectiveLang === "ALL"
+          ? `${summarizeUnlockedCurriculum(units, state.unitStates, "JP")}, ${summarizeUnlockedCurriculum(units, state.unitStates, "FR")}`
+          : summarizeUnlockedCurriculum(units, state.unitStates, effectiveLang);
+      const baseContext = isCrossOriginHistory
+        ? activeLog!.contextLabel || activeLog!.title || "Previous conversation"
+        : pageContext.contextText || pageContext.label || "General study";
+      const defaultHint = isCrossOriginHistory ? undefined : pageContext.defaultHint;
+      const source = isCrossOriginHistory ? activeLog!.threadKey : requestKey;
+      const contextLabel = isCrossOriginHistory ? activeLog!.contextLabel : pageContext.label;
+      return {
+        effectiveLang,
+        weakList,
+        unlockedBoundary,
+        baseContext,
+        defaultHint,
+        source,
+        contextLabel,
+      };
+    },
+    [langFilter, pageContext, state.unitStates, units, weakSpots]
+  );
+
   const sendQuestion = useCallback(
     async (rawQuestion: string) => {
       const trimmed = rawQuestion.trim();
@@ -929,18 +985,15 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
       setLoadingByKey((prev) => ({ ...prev, [requestKey]: true }));
 
       try {
-        const effectiveLang: Language | "ALL" = pageContext.language ?? langFilter;
-        const unitById = new Map(units.map((u) => [u.id, u]));
-        const weakList = summarizeWeakSpotLabels(
-          weakSpots.filter((w) => effectiveLang === "ALL" || w.item.language === effectiveLang),
-          unitById,
-          6
-        );
-        const unlockedBoundary =
-          effectiveLang === "ALL"
-            ? `${summarizeUnlockedCurriculum(units, state.unitStates, "JP")}, ${summarizeUnlockedCurriculum(units, state.unitStates, "FR")}`
-            : summarizeUnlockedCurriculum(units, state.unitStates, effectiveLang);
-        const baseContext = pageContext.contextText || pageContext.label || "General study";
+        const {
+          effectiveLang,
+          weakList,
+          unlockedBoundary,
+          baseContext,
+          defaultHint,
+          source,
+          contextLabel,
+        } = resolveAskRequestContext(requestKey);
         const requestContext = activeQuote
           ? `Quoted excerpt: "${activeQuote}"\n${baseContext}`
           : baseContext;
@@ -960,9 +1013,9 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
               .filter((m) => m.text.trim().length > 0)
               .map((m) => ({ role: m.role, text: m.text.slice(0, 3900) })),
             weakSpots: weakList.map((w) => w.slice(0, 120)).slice(0, 15),
-            defaultHint: pageContext.defaultHint?.slice(0, 950),
+            defaultHint: defaultHint?.slice(0, 950),
             unlockedBoundary: unlockedBoundary.slice(0, 950),
-            source: requestKey.slice(0, 200),
+            source: source.slice(0, 200),
             uiLocale: locale,
           }),
         });
@@ -995,7 +1048,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
         setThreadsByKey(nextThreads);
         persistThreadToLog(requestKey, nextThreadMessages, {
           language: effectiveLang,
-          contextLabel: pageContext.label,
+          contextLabel,
         });
       } catch (err) {
         if ((threadGenRef.current[requestKey] ?? 0) !== requestGen) return;
@@ -1030,14 +1083,10 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
       activeThreadKey,
       aiAllowed,
       isPt,
-      langFilter,
       locale,
-      pageContext,
       persistThreadToLog,
       quotedText,
-      state.unitStates,
-      units,
-      weakSpots,
+      resolveAskRequestContext,
     ]
   );
 
@@ -1071,7 +1120,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
       const placeholderMsg: AskMessage = {
         id: placeholderId,
         role: "user",
-        text: isPt ? "Transcrevendo..." : "Transcribing...",
+        text: isPt ? "Transcrevendo áudio..." : "Transcribing voice...",
         transcribing: true,
       };
 
@@ -1083,18 +1132,15 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
       setLoadingByKey((prev) => ({ ...prev, [requestKey]: true }));
 
       try {
-        const effectiveLang: Language | "ALL" = pageContext.language ?? langFilter;
-        const unitById = new Map(units.map((u) => [u.id, u]));
-        const weakList = summarizeWeakSpotLabels(
-          weakSpots.filter((w) => effectiveLang === "ALL" || w.item.language === effectiveLang),
-          unitById,
-          6
-        );
-        const unlockedBoundary =
-          effectiveLang === "ALL"
-            ? `${summarizeUnlockedCurriculum(units, state.unitStates, "JP")}, ${summarizeUnlockedCurriculum(units, state.unitStates, "FR")}`
-            : summarizeUnlockedCurriculum(units, state.unitStates, effectiveLang);
-        const baseContext = pageContext.contextText || pageContext.label || "General study";
+        const {
+          effectiveLang,
+          weakList,
+          unlockedBoundary,
+          baseContext,
+          defaultHint,
+          source,
+          contextLabel,
+        } = resolveAskRequestContext(requestKey);
         const voiceContext = activeQuote
           ? `Quoted excerpt: "${activeQuote}"\n${baseContext}`
           : baseContext;
@@ -1115,9 +1161,9 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
               .filter((m) => m.text.trim().length > 0)
               .map((m) => ({ role: m.role, text: m.text.slice(0, 3900) })),
             weakSpots: weakList.map((w) => w.slice(0, 120)).slice(0, 15),
-            defaultHint: pageContext.defaultHint?.slice(0, 950),
+            defaultHint: defaultHint?.slice(0, 950),
             unlockedBoundary: unlockedBoundary.slice(0, 950),
-            source: requestKey.slice(0, 200),
+            source: source.slice(0, 200),
             uiLocale: locale,
           }),
         });
@@ -1170,7 +1216,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
         setThreadsByKey(nextThreads);
         persistThreadToLog(requestKey, nextThreadMessages, {
           language: effectiveLang,
-          contextLabel: pageContext.label,
+          contextLabel,
         });
       } catch (err) {
         if ((threadGenRef.current[requestKey] ?? 0) !== requestGen) return;
@@ -1210,14 +1256,10 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
       activeThreadKey,
       aiAllowed,
       isPt,
-      langFilter,
       locale,
-      pageContext,
       persistThreadToLog,
       quotedText,
-      state.unitStates,
-      units,
-      weakSpots,
+      resolveAskRequestContext,
     ]
   );
 
@@ -1247,18 +1289,15 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
     setLoadingByKey((prev) => ({ ...prev, [requestKey]: true }));
 
     try {
-      const effectiveLang: Language | "ALL" = pageContext.language ?? langFilter;
-      const unitById = new Map(units.map((u) => [u.id, u]));
-      const weakList = summarizeWeakSpotLabels(
-        weakSpots.filter((w) => effectiveLang === "ALL" || w.item.language === effectiveLang),
-        unitById,
-        6
-      );
-      const unlockedBoundary =
-        effectiveLang === "ALL"
-          ? `${summarizeUnlockedCurriculum(units, state.unitStates, "JP")}, ${summarizeUnlockedCurriculum(units, state.unitStates, "FR")}`
-          : summarizeUnlockedCurriculum(units, state.unitStates, effectiveLang);
-      const baseContext = pageContext.contextText || pageContext.label || "General study";
+      const {
+        effectiveLang,
+        weakList,
+        unlockedBoundary,
+        baseContext,
+        defaultHint,
+        source,
+        contextLabel,
+      } = resolveAskRequestContext(requestKey);
       const requestContext = failed.activeQuote
         ? `Quoted excerpt: "${failed.activeQuote}"\n${baseContext}`
         : baseContext;
@@ -1278,9 +1317,9 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
             .filter((m) => m.text.trim().length > 0)
             .map((m) => ({ role: m.role, text: m.text.slice(0, 3900) })),
           weakSpots: weakList.map((w) => w.slice(0, 120)).slice(0, 15),
-          defaultHint: pageContext.defaultHint?.slice(0, 950),
+          defaultHint: defaultHint?.slice(0, 950),
           unlockedBoundary: unlockedBoundary.slice(0, 950),
-          source: requestKey.slice(0, 200),
+          source: source.slice(0, 200),
           uiLocale: locale,
         }),
       });
@@ -1313,7 +1352,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
       setThreadsByKey(nextThreads);
       persistThreadToLog(requestKey, nextThreadMessages, {
         language: effectiveLang,
-        contextLabel: pageContext.label,
+        contextLabel,
       });
     } catch (err) {
       if ((threadGenRef.current[requestKey] ?? 0) !== requestGen) return;
@@ -1338,15 +1377,11 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
     activeThreadKey,
     aiAllowed,
     isPt,
-    langFilter,
     lastFailedByKey,
     locale,
-    pageContext,
     persistThreadToLog,
+    resolveAskRequestContext,
     sendVoiceQuestion,
-    state.unitStates,
-    units,
-    weakSpots,
   ]);
 
   const canRetry = Boolean(lastFailedByKey[activeThreadKey]);

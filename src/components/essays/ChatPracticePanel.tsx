@@ -1891,6 +1891,7 @@ export function ChatPracticePanel({
             type="button"
             onClick={() => {
               const next = !autoPlayVoice;
+              autoPlayVoiceRef.current = next;
               setAutoPlayVoice(next);
               if (!next) {
                 stopChatVoice();

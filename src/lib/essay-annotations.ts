@@ -51,8 +51,9 @@ const SPELLING_NOTE_RE =
 /**
  * Every essay correction category includes a concise explanatory note in its popover.
  */
-export function correctionNeedsNote(_category: EssayCorrectionCategory): boolean {
-  return Boolean(_category);
+export function correctionNeedsNote(_category?: EssayCorrectionCategory): boolean {
+  void _category;
+  return true;
 }
 
 /**
@@ -98,11 +99,13 @@ export function resolveEssayCorrectionCategory(correction: {
 }
 
 export function getEssayCategoryLabel(
-  category: EssayCorrectionCategory,
+  category: EssayCorrectionCategory | undefined,
   locale: UiLocale
 ): string {
+  const safeCategory: EssayCorrectionCategory =
+    category && VALID_CATEGORIES.has(category) ? category : "grammar";
   if (locale === "pt") {
-    switch (category) {
+    switch (safeCategory) {
       case "accent":
         return "Acento";
       case "spelling":
@@ -117,7 +120,7 @@ export function getEssayCategoryLabel(
         return "Kanji";
     }
   }
-  switch (category) {
+  switch (safeCategory) {
     case "accent":
       return "Accent";
     case "spelling":
