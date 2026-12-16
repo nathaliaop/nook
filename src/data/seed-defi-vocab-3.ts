@@ -2044,7 +2044,7 @@ export const DEFI_3_VOCAB_ITEMS: StudyItem[] = [
       contextSentence: "Voici quelques conseils pour ne pas se faire piéger par de fausses informations.",
       exampleSentence: "Même des journalistes expérimentés peuvent parfois se faire piéger par une image détournée.",
       exampleEnglish: "Even experienced journalists can sometimes get tricked by an out-of-context image.",
-      askHint: "Uses the passive-like construction se faire plus infinitive, featured in this lesson's grammar, from un piège (a trap).",
+      askHint: "Uses the passive-like construction se faire + infinitive, featured in this lesson's grammar, from un piège (a trap).",
     },
   },
   {

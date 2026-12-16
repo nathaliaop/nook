@@ -22,7 +22,7 @@ import type { EssayGradingResult, Language, StudyItem, UiLocale } from "@/types/
 const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
 
 const CLEAN_TYPOGRAPHY_RULE =
-  "Never use em dashes, semicolons, ampersands, or middle dots in your prose or explanations (the only exception is a genuine dialogue dash marking spoken turns or interrupted speech in a story). Use commas, periods, colons, or plain words (and in English, e in Portuguese) instead.";
+  'Never use em dashes, semicolons, ampersands, or middle dots in your prose or explanations (the only exception is a genuine dialogue dash marking spoken turns or interrupted speech in a story). Use commas, periods, colons, or plain words (and in English, e in Portuguese) instead. For grammar formulas, write "+" or "followed by" (for example "de + infinitive" or "de followed by the infinitive"), never the word "plus" (which can be misread as a French word).';
 
 function feedbackLanguageRule(uiLocale: UiLocale | undefined, targetLanguage: Language): string {
   if (uiLocale === "pt") {
