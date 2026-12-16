@@ -1067,8 +1067,8 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "Défi 3 U6 - Transform",
     payload: {
-      cue: "Report this in past reported speech using affirmer.",
-      sourceSentence: "La gérante : « J’ai ouvert cet atelier pour lutter contre le gaspillage. »",
+      cue: "Report this in past reported speech.",
+      sourceSentence: "La gérante affirme : « J’ai ouvert cet atelier pour lutter contre le gaspillage. »",
       placeholder: "Type the rewritten French sentence...",
       sampleAnswer: "La gérante a affirmé qu’elle avait ouvert cet atelier pour lutter contre le gaspillage.",
       requiredKeywords: ["affirmé qu", "avait ouvert"],
@@ -1085,8 +1085,8 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "Défi 3 U6 - Transform",
     payload: {
-      cue: "Report this in past reported speech using conseiller (à ses clients).",
-      sourceSentence: "Le technicien : « Éteignez complètement vos appareils le soir ! »",
+      cue: "Report this in past reported speech.",
+      sourceSentence: "Le technicien conseille à ses clients : « Éteignez complètement vos appareils le soir ! »",
       placeholder: "Type the rewritten French sentence...",
       sampleAnswer: "Le technicien a conseillé à ses clients d’éteindre complètement leurs appareils le soir.",
       requiredKeywords: ["conseillé", "d’éteindre", "d'éteindre"],
@@ -1103,8 +1103,8 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "Défi 3 U6 - Transform",
     payload: {
-      cue: "Report this question in past reported speech using demander (au vendeur).",
-      sourceSentence: "Une cliente : « Est-ce que ce produit est fabriqué en France ? »",
+      cue: "Report this question in past reported speech.",
+      sourceSentence: "Une cliente demande au vendeur : « Est-ce que ce produit est fabriqué en France ? »",
       placeholder: "Type the rewritten French sentence...",
       sampleAnswer: "Une cliente a demandé au vendeur si ce produit était fabriqué en France.",
       requiredKeywords: ["demandé", "si", "était"],

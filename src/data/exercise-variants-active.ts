@@ -710,8 +710,8 @@ export const ACTIVE_UNIT_EXERCISE_VARIANTS: ExerciseVariantsRegistry = {
     exerciseType: "transform",
     variants: [
       {
-        cue: "Report this in past reported speech using confirmer.",
-        sourceSentence: "La responsable : « Vous pouvez échanger l’article sous trente jours. »",
+        cue: "Report this in past reported speech.",
+        sourceSentence: "La responsable confirme : « Vous pouvez échanger l’article sous trente jours. »",
         placeholder: "Type the rewritten French sentence...",
         sampleAnswer: "La responsable a confirmé que nous pouvions échanger l’article sous trente jours.",
         requiredKeywords: ["confirmé qu", "pouvions"],
@@ -719,8 +719,8 @@ export const ACTIVE_UNIT_EXERCISE_VARIANTS: ExerciseVariantsRegistry = {
           "After a past reporting verb (a confirmé que), présent shifts to imparfait: vous pouvez → que nous pouvions.",
       },
       {
-        cue: "Report this in past reported speech using assurer.",
-        sourceSentence: "Les livreurs : « Nous pouvons livrer le colis avant vendredi. »",
+        cue: "Report this in past reported speech.",
+        sourceSentence: "Les livreurs assurent : « Nous pouvons livrer le colis avant vendredi. »",
         placeholder: "Type the rewritten French sentence...",
         sampleAnswer: "Les livreurs ont assuré qu’ils pouvaient livrer le colis avant vendredi.",
         requiredKeywords: ["assuré qu", "pouvaient"],
@@ -864,8 +864,8 @@ export const ACTIVE_UNIT_EXERCISE_VARIANTS: ExerciseVariantsRegistry = {
     exerciseType: "transform",
     variants: [
       {
-        cue: "Report this in past reported speech using annoncer.",
-        sourceSentence: "Le maire : « Nous ouvrirons une nouvelle médiathèque en septembre. »",
+        cue: "Report this in past reported speech.",
+        sourceSentence: "Le maire annonce : « Nous ouvrirons une nouvelle médiathèque en septembre. »",
         placeholder: "Type the rewritten French sentence...",
         sampleAnswer: "Le maire a annoncé qu’ils ouvriraient une nouvelle médiathèque en septembre.",
         requiredKeywords: ["annoncé qu", "ouvriraient"],
@@ -873,8 +873,8 @@ export const ACTIVE_UNIT_EXERCISE_VARIANTS: ExerciseVariantsRegistry = {
           "After a past reporting verb (a annoncé), futur simple (ouvrirons) shifts to conditionnel présent (ouvriraient).",
       },
       {
-        cue: "Report this in past reported speech using promettre (à moi).",
-        sourceSentence: "Mon amie : « Je t’enverrai le lien ce soir. »",
+        cue: "Report this in past reported speech.",
+        sourceSentence: "Mon amie me promet : « Je t’enverrai le lien ce soir. »",
         placeholder: "Type the rewritten French sentence...",
         sampleAnswer: "Mon amie m’a promis qu’elle m’enverrait le lien ce soir-là.",
         requiredKeywords: ["promis qu", "enverrait"],
@@ -888,8 +888,8 @@ export const ACTIVE_UNIT_EXERCISE_VARIANTS: ExerciseVariantsRegistry = {
     exerciseType: "transform",
     variants: [
       {
-        cue: "Report this in past reported speech using expliquer.",
-        sourceSentence: "Le boulanger : « J’ai réduit mes prix pour éviter les invendus. »",
+        cue: "Report this in past reported speech.",
+        sourceSentence: "Le boulanger explique : « J’ai réduit mes prix pour éviter les invendus. »",
         placeholder: "Type the rewritten French sentence...",
         sampleAnswer: "Le boulanger a expliqué qu’il avait réduit ses prix pour éviter les invendus.",
         requiredKeywords: ["expliqué qu", "avait réduit"],
@@ -897,8 +897,8 @@ export const ACTIVE_UNIT_EXERCISE_VARIANTS: ExerciseVariantsRegistry = {
           "After a past reporting verb (a expliqué que), passé composé (ai réduit) shifts back to plus-que-parfait (avait réduit), and mes becomes ses.",
       },
       {
-        cue: "Report this in past reported speech using raconter.",
-        sourceSentence: "Mes voisins : « Nous avons acheté tous nos meubles d’occasion. »",
+        cue: "Report this in past reported speech.",
+        sourceSentence: "Mes voisins racontent : « Nous avons acheté tous nos meubles d’occasion. »",
         placeholder: "Type the rewritten French sentence...",
         sampleAnswer: "Mes voisins ont raconté qu’ils avaient acheté tous leurs meubles d’occasion.",
         requiredKeywords: ["raconté qu", "avaient acheté"],
@@ -912,8 +912,8 @@ export const ACTIVE_UNIT_EXERCISE_VARIANTS: ExerciseVariantsRegistry = {
     exerciseType: "transform",
     variants: [
       {
-        cue: "Report this in past reported speech using demander (aux clients).",
-        sourceSentence: "La caissière : « Apportez vos propres sacs réutilisables ! »",
+        cue: "Report this in past reported speech.",
+        sourceSentence: "La caissière demande aux clients : « Apportez vos propres sacs réutilisables ! »",
         placeholder: "Type the rewritten French sentence...",
         sampleAnswer: "La caissière a demandé aux clients d’apporter leurs propres sacs réutilisables.",
         requiredKeywords: ["demandé", "d’apporter", "d'apporter"],
@@ -921,8 +921,8 @@ export const ACTIVE_UNIT_EXERCISE_VARIANTS: ExerciseVariantsRegistry = {
           "In reported speech, an imperative (Apportez !) becomes de + infinitif (d’apporter), and vos shifts to leurs.",
       },
       {
-        cue: "Report this in past reported speech using proposer (à ses amis).",
-        sourceSentence: "Clara : « Empruntons les livres à la bibliothèque ! »",
+        cue: "Report this in past reported speech.",
+        sourceSentence: "Clara propose à ses amis : « Empruntons les livres à la bibliothèque ! »",
         placeholder: "Type the rewritten French sentence...",
         sampleAnswer: "Clara a proposé à ses amis d’emprunter les livres à la bibliothèque.",
         requiredKeywords: ["proposé", "d’emprunter", "d'emprunter"],
@@ -936,8 +936,8 @@ export const ACTIVE_UNIT_EXERCISE_VARIANTS: ExerciseVariantsRegistry = {
     exerciseType: "transform",
     variants: [
       {
-        cue: "Report this question in past reported speech using demander (à la vendeuse).",
-        sourceSentence: "Le client : « Est-ce que cet appareil est encore sous garantie ? »",
+        cue: "Report this question in past reported speech.",
+        sourceSentence: "Le client demande à la vendeuse : « Est-ce que cet appareil est encore sous garantie ? »",
         placeholder: "Type the rewritten French sentence...",
         sampleAnswer: "Le client a demandé à la vendeuse si cet appareil était encore sous garantie.",
         requiredKeywords: ["demandé", "si", "était"],
@@ -945,8 +945,8 @@ export const ACTIVE_UNIT_EXERCISE_VARIANTS: ExerciseVariantsRegistry = {
           "A yes/no question (est-ce que) becomes demander si, and présent (est) shifts to imparfait (était).",
       },
       {
-        cue: "Report this question in past reported speech using demander (au responsable).",
-        sourceSentence: "La journaliste : « Avez-vous déjà testé ce système de recyclage ? »",
+        cue: "Report this question in past reported speech.",
+        sourceSentence: "La journaliste demande au responsable : « Avez-vous déjà testé ce système de recyclage ? »",
         placeholder: "Type the rewritten French sentence...",
         sampleAnswer: "La journaliste a demandé au responsable s’il avait déjà testé ce système de recyclage.",
         requiredKeywords: ["demandé", "avait"],
