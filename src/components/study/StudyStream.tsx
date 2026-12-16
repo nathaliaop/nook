@@ -262,6 +262,13 @@ function clearStudyInputDraft(itemId: string | undefined): void {
   writeStudyInputDraft(itemId, "");
 }
 
+function resolveItemSlotLang(item: StudyItem): LanguageFilter {
+  if (item.koreaderMeta) {
+    return koreaderCardMatchesCoreLanguage(item.koreaderMeta.bcp47) ?? "ALL";
+  }
+  return item.language;
+}
+
 export function StudyStream() {
   const { t, locale } = useMessages();
   const { askOpen, setPageContext, clearThread } = useAsk();
@@ -354,6 +361,7 @@ export function StudyStream() {
   } | null>(null);
   const [lastDeletedUndo, setLastDeletedUndo] = useState<{
     itemId: string;
+    itemLang: LanguageFilter;
     wasSavedMode: boolean;
     wasInSavedForLater: boolean;
     triggeredDayComplete?: boolean;
@@ -1462,6 +1470,7 @@ export function StudyStream() {
     deleteItem(deletedId);
     setLastDeletedUndo({
       itemId: deletedId,
+      itemLang: resolveItemSlotLang(currentItem),
       wasSavedMode: effectiveSavedMode,
       wasInSavedForLater,
       triggeredDayComplete: willTriggerDayComplete,
@@ -1506,12 +1515,9 @@ export function StudyStream() {
 
   const handleUndoDelete = useCallback(() => {
     if (!lastDeletedUndo) return;
-    setHasNavigated(true);
-    stopAllAudio();
-    setCardStep((s) => s + 1);
-    setPendingAdvance(null);
-    setToastMsg(null);
     const restoreId = lastDeletedUndo.itemId;
+    const matchesCurrentLang =
+      langFilter === "ALL" || lastDeletedUndo.itemLang === langFilter;
     if (lastDeletedUndo.triggeredDayComplete) {
       revertDailyQueueComplete();
     }
@@ -1523,13 +1529,22 @@ export function StudyStream() {
     if (lastDeletedUndo.wasInSavedForLater) {
       saveForLater(restoreId);
     }
-    const targetSlot = lastDeletedUndo.wasSavedMode
-      ? `${langFilter}:${focusUnitId ?? "all"}:saved`
-      : streamCardStorageKey;
-    setSavedMode(lastDeletedUndo.wasSavedMode);
-    resetLocalCard();
-    setDismissedPin(null);
-    setPendingUndoItemId(restoreId);
+    const targetSlot = matchesCurrentLang
+      ? lastDeletedUndo.wasSavedMode
+        ? `${langFilter}:${focusUnitId ?? "all"}:saved`
+        : streamCardStorageKey
+      : `${lastDeletedUndo.itemLang}:all:${lastDeletedUndo.wasSavedMode ? "saved" : "stream"}`;
+    if (matchesCurrentLang) {
+      setHasNavigated(true);
+      stopAllAudio();
+      setCardStep((s) => s + 1);
+      setPendingAdvance(null);
+      setToastMsg(null);
+      setSavedMode(lastDeletedUndo.wasSavedMode);
+      resetLocalCard();
+      setDismissedPin(null);
+      setPendingUndoItemId(restoreId);
+    }
     setPinnedStudyCard(targetSlot, restoreId);
     setLastDeletedUndo(null);
   }, [
@@ -1548,12 +1563,10 @@ export function StudyStream() {
 
   const handleUndoSkip = useCallback(() => {
     if (!lastSkippedUndo) return;
-    setHasNavigated(true);
-    stopAllAudio();
-    setCardStep((s) => s + 1);
-    setPendingAdvance(null);
-    setToastMsg(null);
     const restoreId = lastSkippedUndo.itemId;
+    const restoredItem = savedLookupItemById.get(restoreId);
+    const matchesCurrentLang =
+      !restoredItem || studyItemMatchesLangFilter(restoredItem, langFilter);
     if (lastSkippedUndo.triggeredDayComplete) {
       revertDailyQueueComplete();
     }
@@ -1575,13 +1588,22 @@ export function StudyStream() {
     if (lastSkippedUndo.prevStreamLockUndo) {
       setStudyStreamLock(lastSkippedUndo.prevStreamLockUndo.prev);
     }
-    const targetSlot = lastSkippedUndo.wasSavedMode
-      ? `${langFilter}:${focusUnitId ?? "all"}:saved`
-      : streamCardStorageKey;
-    setSavedMode(lastSkippedUndo.wasSavedMode);
-    resetLocalCard();
-    setDismissedPin(null);
-    setPendingUndoItemId(restoreId);
+    const targetSlot = matchesCurrentLang
+      ? lastSkippedUndo.wasSavedMode
+        ? `${langFilter}:${focusUnitId ?? "all"}:saved`
+        : streamCardStorageKey
+      : `${resolveItemSlotLang(restoredItem)}:all:${lastSkippedUndo.wasSavedMode ? "saved" : "stream"}`;
+    if (matchesCurrentLang) {
+      setHasNavigated(true);
+      stopAllAudio();
+      setCardStep((s) => s + 1);
+      setPendingAdvance(null);
+      setToastMsg(null);
+      setSavedMode(lastSkippedUndo.wasSavedMode);
+      resetLocalCard();
+      setDismissedPin(null);
+      setPendingUndoItemId(restoreId);
+    }
     setPinnedStudyCard(targetSlot, restoreId);
     setLastSkippedUndo(null);
   }, [
@@ -1591,6 +1613,7 @@ export function StudyStream() {
     mutateSkippedStudyCards,
     resetLocalCard,
     revertDailyQueueComplete,
+    savedLookupItemById,
     setPinnedStudyCard,
     setStudyStreamLock,
     state.settings.skippedStudyCards,
@@ -1599,27 +1622,37 @@ export function StudyStream() {
 
   const handleUndoSaveForLater = useCallback(() => {
     if (!lastSavedActionUndo) return;
-    setHasNavigated(true);
-    stopAllAudio();
-    setCardStep((s) => s + 1);
-    setPendingAdvance(null);
-    setToastMsg(null);
     const restoreId = lastSavedActionUndo.itemId;
+    const restoredItem = savedLookupItemById.get(restoreId);
+    const matchesCurrentLang =
+      !restoredItem || studyItemMatchesLangFilter(restoredItem, langFilter);
     unlockSkippedForDay(lastSavedActionUndo.lockedSkippedIds);
     if (lastSavedActionUndo.prevStreamLockUndo) {
       setStudyStreamLock(lastSavedActionUndo.prevStreamLockUndo.prev);
     }
     removeFromSavedForLater(restoreId);
-    setSavedMode(false);
-    resetLocalCard();
-    setDismissedPin(null);
-    setPendingUndoItemId(restoreId);
-    setPinnedStudyCard(streamCardStorageKey, restoreId);
+    const targetSlot = matchesCurrentLang
+      ? streamCardStorageKey
+      : `${resolveItemSlotLang(restoredItem)}:all:stream`;
+    if (matchesCurrentLang) {
+      setHasNavigated(true);
+      stopAllAudio();
+      setCardStep((s) => s + 1);
+      setPendingAdvance(null);
+      setToastMsg(null);
+      setSavedMode(false);
+      resetLocalCard();
+      setDismissedPin(null);
+      setPendingUndoItemId(restoreId);
+    }
+    setPinnedStudyCard(targetSlot, restoreId);
     setLastSavedActionUndo(null);
   }, [
+    langFilter,
     lastSavedActionUndo,
     removeFromSavedForLater,
     resetLocalCard,
+    savedLookupItemById,
     setPinnedStudyCard,
     setStudyStreamLock,
     streamCardStorageKey,
@@ -1693,25 +1726,32 @@ export function StudyStream() {
       handleUndoSkip();
       return;
     }
-    setHasNavigated(true);
-    stopAllAudio();
-    setCardStep((s) => s + 1);
-    setPendingAdvance(null);
-    setToastMsg(null);
     const prevUndo = lastRepUndo;
     const undoneId = undoLastRep();
     if (!undoneId) return;
+    const restoredItem = savedLookupItemById.get(undoneId);
+    const matchesCurrentLang =
+      !restoredItem || studyItemMatchesLangFilter(restoredItem, langFilter);
     const restoredToSaved =
       lastSavedUndoId === undoneId ||
       Boolean(prevUndo?.itemId === undoneId && prevUndo.wasSavedForLater);
-    setSavedMode(restoredToSaved);
     setLastSavedUndoId(null);
-    const targetSlot = restoredToSaved
-      ? `${langFilter}:${focusUnitId ?? "all"}:saved`
-      : streamCardStorageKey;
-    resetLocalCard();
-    setDismissedPin(null);
-    setPendingUndoItemId(undoneId);
+    const targetSlot = matchesCurrentLang
+      ? restoredToSaved
+        ? `${langFilter}:${focusUnitId ?? "all"}:saved`
+        : streamCardStorageKey
+      : `${resolveItemSlotLang(restoredItem)}:all:${restoredToSaved ? "saved" : "stream"}`;
+    if (matchesCurrentLang) {
+      setHasNavigated(true);
+      stopAllAudio();
+      setCardStep((s) => s + 1);
+      setPendingAdvance(null);
+      setToastMsg(null);
+      setSavedMode(restoredToSaved);
+      resetLocalCard();
+      setDismissedPin(null);
+      setPendingUndoItemId(undoneId);
+    }
     setPinnedStudyCard(targetSlot, undoneId);
   }, [
     focusUnitId,
@@ -1725,6 +1765,7 @@ export function StudyStream() {
     lastSavedUndoId,
     lastSkippedUndo,
     resetLocalCard,
+    savedLookupItemById,
     setPinnedStudyCard,
     streamCardStorageKey,
     undoLastRep,
