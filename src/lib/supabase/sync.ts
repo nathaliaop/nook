@@ -652,7 +652,7 @@ export async function loadOrBootstrapCloudState(
   const catalogItems = allItemRows.map((r) => mapDbStudyItemRow(r));
 
   const extraItemsFromDocs: StudyItem[] = [];
-  let latestDocSyncIso: string | null = localState.settings.lastDocsSyncedAt;
+  let latestDocSyncIso: string | null = null;
   for (const row of docCursorsRes.data ?? []) {
     const raw = row.synced_block_hashes as { items?: unknown[] } | null;
     if (raw && !Array.isArray(raw) && Array.isArray(raw.items)) {
@@ -2649,14 +2649,18 @@ export async function upsertReaderVocabItem(
   userId: string,
   item: StudyItem
 ) {
-  if (!item.id.startsWith("read-vocab-")) return;
+  const trimmedId = typeof item?.id === "string" ? item.id.trim() : "";
+  if (!trimmedId) return;
+  const candidate = trimmedId === item.id ? item : { ...item, id: trimmedId };
+  const clean = sanitizeReaderVocabItem({ __kind: "reader_vocab", item: candidate });
+  if (!clean) return;
   const nowIso = new Date().toISOString();
   const { error } = await supabase.from("user_custom_readings").upsert(
     {
-      id: item.id,
+      id: clean.id,
       user_id: userId,
-      language: item.language,
-      payload: toReaderVocabRowPayload(item),
+      language: clean.language,
+      payload: toReaderVocabRowPayload(clean),
       updated_at: nowIso,
     },
     { onConflict: "user_id,id" }

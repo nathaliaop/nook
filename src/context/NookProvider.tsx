@@ -1202,6 +1202,12 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       const client = supabaseRef.current;
       const user = cloudUserRef.current;
       if (!client || !user || mutations.length === 0) return;
+      if (restoreFailedRef.current) {
+        setSyncStatus(
+          typeof navigator !== "undefined" && !navigator.onLine ? "offline" : "error"
+        );
+        return;
+      }
 
       // Write-ahead: assign monotonic sequence numbers synchronously and enqueue into
       // IndexedDB immediately before any network call so swipe-closing never drops or reorders writes.
@@ -1247,9 +1253,15 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         if (!activeClient || !activeUser || activeUser.id !== user.id) return;
         if (restoringBackupRef.current) return;
         if (restoreFailedRef.current) {
+          for (const m of sequenced) {
+            await removeOfflineMutation(m.id).catch(() => {});
+          }
           const remaining = await safeListOfflineMutations();
           if (cloudUserRef.current?.id !== activeUser.id) return;
-          setPendingOfflineCount(remaining.length);
+          const userRemaining = remaining.filter(
+            (m) => !m.userId || m.userId === activeUser.id
+          ).length;
+          setPendingOfflineCount(userRemaining);
           setSyncStatus(
             typeof navigator !== "undefined" && !navigator.onLine ? "offline" : "error"
           );
@@ -1299,7 +1311,13 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       for (let attempt = 0; attempt < MAX_PULL_ATTEMPTS; attempt += 1) {
         let needsRetry = false;
         await enqueueCloudWork(async () => {
-          if (cloudUserRef.current?.id !== user.id || restoringBackupRef.current) return;
+          if (
+            cloudUserRef.current?.id !== user.id ||
+            restoringBackupRef.current ||
+            restoreFailedRef.current
+          ) {
+            return;
+          }
           if (typeof navigator !== "undefined" && !navigator.onLine) {
             setSyncStatus("offline");
             return;
@@ -5106,12 +5124,19 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         }
       }
 
+      const activeUserId = cloudUserRef.current?.id ?? null;
       if (options?.authoritativeComplete) {
         cloudAllAskLogsRef.current = logs;
         deletedAskLogIdsRef.current.clear();
+        if (
+          activeUserId !== null &&
+          !restoringBackupRef.current &&
+          !restoreFailedRef.current
+        ) {
+          askLogsBackupCompleteForUserRef.current = activeUserId;
+        }
         return;
       }
-      const activeUserId = cloudUserRef.current?.id ?? null;
       const isCompleteTracked =
         activeUserId !== null && askLogsBackupCompleteForUserRef.current === activeUserId;
       if (cloudAllAskLogsRef.current.length === 0 && !isCompleteTracked) return;
@@ -6511,6 +6536,17 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
                 koreaderCardsLoadedForUserRef.current = null;
                 docCursorsBackupLoadedForUserRef.current = null;
                 askLogsBackupCompleteForUserRef.current = null;
+                try {
+                  const queued = await listOfflineMutations();
+                  for (const m of queued) {
+                    if (!m.userId || m.userId === user.id) {
+                      await removeOfflineMutation(m.id).catch(() => {});
+                    }
+                  }
+                } catch {
+                  // Ignore IndexedDB cleanup errors on failed restore
+                }
+                setPendingOfflineCount(0);
                 setSyncStatus("error");
                 setSyncError(err instanceof Error ? err.message : "Unable to sync restored backup");
                 throw err;

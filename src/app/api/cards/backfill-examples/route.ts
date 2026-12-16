@@ -80,10 +80,16 @@ export async function POST(req: Request) {
         .range(from, to)
     );
   } catch (loadError) {
-    console.error(
-      "[vocab-sync] Failed to load koreader cards for example backfill:",
-      loadError instanceof Error ? loadError.message : String(loadError)
-    );
+    const msg =
+      loadError instanceof Error
+        ? loadError.message
+        : typeof loadError === "object" &&
+            loadError !== null &&
+            "message" in loadError &&
+            typeof (loadError as { message?: unknown }).message === "string"
+          ? (loadError as { message: string }).message
+          : String(loadError);
+    console.error("[vocab-sync] Failed to load koreader cards for example backfill:", msg);
     return NextResponse.json({ error: "Failed to load cards." }, { status: 500 });
   }
   const isFrenchCard = (card: KoreaderCardRow) =>
