@@ -9,6 +9,7 @@ import {
   sendBackupFailureAlertEmail,
 } from "@/lib/backup-email";
 import { NOOK_TIMEZONE, todayIsoDate } from "@/lib/fsrs";
+import { isEssayEntry } from "@/lib/garden";
 import { isEmailAdmin } from "@/lib/supabase/ai-auth";
 import {
   fetchCloudBackupPayload,
@@ -112,7 +113,7 @@ export async function GET(req: Request) {
         ).length,
         reviewCount: Object.keys(payload.state.reviewStates).length,
         bloomCount: payload.state.gardenBlooms.length,
-        essayCount: payload.state.compositions.length,
+        essayCount: payload.state.compositions.filter((c) => isEssayEntry(c)).length,
       };
 
       await upsertCloudDailyBackup(admin, user.id, backupDate, payload, summary, now);

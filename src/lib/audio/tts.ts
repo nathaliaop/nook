@@ -299,7 +299,7 @@ export function speakText(
   return true;
 }
 
-const PURE_JP_KANA_RE = /^[\u3040-\u309f\u30a0-\u30ffー〜～・\s、。！？?!]+$/;
+const PURE_JP_KANA_RE = /^[\u3040-\u309f\u30a0-\u30ffー〜～・\s、。！？?!「」『』]+$/;
 const HAS_KANJI_RE = /[\u4e00-\u9fff]/;
 
 function cleanJpReadingForSpeech(reading: string | undefined, keepSlashes: boolean): string | null {
@@ -330,8 +330,8 @@ export function resolveVocabSpeechText(
   language: Language
 ): string {
   if (language !== "JP") return word;
-  const wordHasSlash = /[\/／]/.test(word);
-  const cleanReading = cleanJpReadingForSpeech(reading, wordHasSlash);
+  const wordHasMultipleTerms = /[\/／・]|(?:\s+と\s+)/.test(word);
+  const cleanReading = cleanJpReadingForSpeech(reading, wordHasMultipleTerms);
   return cleanReading ?? word;
 }
 

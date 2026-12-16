@@ -1,4 +1,5 @@
 import { enrichKoreaderDefinitionWithAi } from "@/lib/ai/openrouter";
+import { decodeHtmlEntities } from "@/lib/article-extract";
 
 export interface KoreaderDefinitionEntry {
   part_of_speech: string | null;
@@ -15,8 +16,7 @@ export interface KoreaderEnrichmentResult {
 }
 
 function stripHtmlTags(raw: string): string {
-  return raw
-    .replace(/<[^>]*>/g, " ")
+  return decodeHtmlEntities(raw.replace(/<[^>]*>/g, " "))
     .replace(/\s+/g, " ")
     .trim();
 }
@@ -124,50 +124,56 @@ export async function lookupEnglishWiktionary(
   sectionLang: string,
   fetchImpl: typeof fetch = fetch
 ): Promise<KoreaderEnrichmentResult | null> {
-  try {
-    const url = `https://en.wiktionary.org/api/rest_v1/page/definition/${encodeURIComponent(word)}`;
-    const res = await fetchImpl(url, {
-      method: "GET",
-      signal: AbortSignal.timeout(5_000),
-      headers: {
-        Accept: "application/json",
-        "User-Agent": "nook-vocab-app/1.0",
-      },
-    });
-    if (!res.ok) return null;
+  const lowered = word.toLowerCase();
+  const candidates = lowered !== word ? [word, lowered] : [word];
 
-    const data = (await res.json()) as Record<
-      string,
-      Array<{
-        partOfSpeech?: string;
-        definitions?: Array<{ definition?: string }>;
-      }>
-    >;
-    const sections = data[sectionLang.toLowerCase()];
-    if (!Array.isArray(sections) || sections.length === 0) return null;
+  for (const candidate of candidates) {
+    try {
+      const url = `https://en.wiktionary.org/api/rest_v1/page/definition/${encodeURIComponent(candidate)}`;
+      const res = await fetchImpl(url, {
+        method: "GET",
+        signal: AbortSignal.timeout(5_000),
+        headers: {
+          Accept: "application/json",
+          "User-Agent": "nook-vocab-app/1.0",
+        },
+      });
+      if (!res.ok) continue;
 
-    const definitions: KoreaderDefinitionEntry[] = [];
-    for (const sec of sections) {
-      const pos = sec.partOfSpeech?.trim() || null;
-      for (const def of (sec.definitions ?? []).slice(0, 2)) {
-        const text = def.definition ? stripHtmlTags(def.definition) : "";
-        if (text) {
-          definitions.push({ part_of_speech: pos, text });
+      const data = (await res.json()) as Record<
+        string,
+        Array<{
+          partOfSpeech?: string;
+          definitions?: Array<{ definition?: string }>;
+        }>
+      >;
+      const sections = data[sectionLang.toLowerCase()];
+      if (!Array.isArray(sections) || sections.length === 0) continue;
+
+      const definitions: KoreaderDefinitionEntry[] = [];
+      for (const sec of sections) {
+        const pos = sec.partOfSpeech?.trim() || null;
+        for (const def of (sec.definitions ?? []).slice(0, 2)) {
+          const text = def.definition ? stripHtmlTags(def.definition) : "";
+          if (text) {
+            definitions.push({ part_of_speech: pos, text });
+          }
+          if (definitions.length >= 3) break;
         }
         if (definitions.length >= 3) break;
       }
-      if (definitions.length >= 3) break;
-    }
 
-    if (definitions.length === 0) return null;
-    return {
-      definition: definitions[0].text,
-      definitions,
-      provider: "en_wiktionary",
-    };
-  } catch {
-    return null;
+      if (definitions.length === 0) continue;
+      return {
+        definition: definitions[0].text,
+        definitions,
+        provider: "en_wiktionary",
+      };
+    } catch {
+      continue;
+    }
   }
+  return null;
 }
 
 /**
