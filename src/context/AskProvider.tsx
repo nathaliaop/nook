@@ -345,6 +345,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
   const activeAskUserIdRef = useRef<string | null>(null);
   const localAskMutationEpochRef = useRef(0);
   const pendingAskWriteCountRef = useRef(0);
+  const askCloudWriteChainRef = useRef<Promise<void>>(Promise.resolve());
   const preSyncUpsertedIdsRef = useRef<Set<string>>(new Set());
 
   const localAskLogs = useMemo(() => state.settings.askLogs ?? [], [state.settings.askLogs]);
@@ -450,13 +451,32 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
           !res.hasMoreOlder &&
           currentLocal.length > 0
         ) {
-          try {
-            await upsertAskLogsBatch(client, userId, currentLocal);
-          } catch (err) {
-            console.error("[ask-logs] backfill failed:", err);
-            return;
-          }
+          let didBackfill = false;
+          let backfillFailed = false;
+          const runBackfill = askCloudWriteChainRef.current
+            .catch(() => {})
+            .then(async () => {
+              if (
+                askLogsSyncReqIdRef.current !== syncReqId ||
+                activeAskUserIdRef.current !== userId ||
+                localAskMutationEpochRef.current !== pullEpoch ||
+                isCloudBlocked() ||
+                pendingAskWriteCountRef.current > 0
+              ) {
+                return;
+              }
+              await upsertAskLogsBatch(client, userId, currentLocal);
+              didBackfill = true;
+            })
+            .catch((err) => {
+              backfillFailed = true;
+              console.error("[ask-logs] backfill failed:", err);
+            });
+          askCloudWriteChainRef.current = runBackfill;
+          await runBackfill;
           if (
+            backfillFailed ||
+            !didBackfill ||
             askLogsSyncReqIdRef.current !== syncReqId ||
             activeAskUserIdRef.current !== userId ||
             localAskMutationEpochRef.current !== pullEpoch ||
@@ -524,6 +544,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
       askLogsSyncReqIdRef.current += 1;
       askLogsSyncInFlightRef.current = false;
       pendingAskWriteCountRef.current = 0;
+      askCloudWriteChainRef.current = Promise.resolve();
       preSyncUpsertedIdsRef.current.clear();
       lastAskLogsSyncMsRef.current = 0;
       olderLogsEpochRef.current += 1;
@@ -801,8 +822,13 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
     (userId: string, label: string, writeFn: () => Promise<void>) => {
       pendingAskWriteCountRef.current += 1;
       let writeSucceeded = false;
-      void writeFn()
-        .then(() => {
+      const run = askCloudWriteChainRef.current
+        .catch(() => {})
+        .then(async () => {
+          if (activeAskUserIdRef.current !== userId || isRestoreBlockedRef.current) {
+            return;
+          }
+          await writeFn();
           writeSucceeded = true;
         })
         .catch((err) => {
@@ -825,6 +851,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
             }
           }
         });
+      askCloudWriteChainRef.current = run;
     },
     [syncAskLogsFromCloud]
   );

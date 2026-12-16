@@ -14,7 +14,7 @@ const FR_GRAMMAR_RULES: GrammarConceptRule[] = [
   {
     aliases: ["subjonctif passé", "subjuntivo passado", "passado do subjuntivo"],
     href: "/lessons/defi-3-5?lesson=3",
-    label: "Défi 3 U5 L84",
+    label: "Défi 3 U5 L83",
   },
   {
     aliases: [

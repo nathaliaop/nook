@@ -22,7 +22,7 @@ describe("parseGrammarConceptSegments", () => {
     ]);
   });
 
-  it("matches subjonctif passé before subjonctif and links to Défi 3 U5 L84", () => {
+  it("matches subjonctif passé before subjonctif and links to Défi 3 U5 L83", () => {
     const segs = parseGrammarConceptSegments(
       "Use the subjonctif passé when the action happened earlier",
       "FR"
@@ -32,6 +32,7 @@ describe("parseGrammarConceptSegments", () => {
     expect(links[0]).toMatchObject({
       text: "subjonctif passé",
       href: "/lessons/defi-3-5?lesson=3",
+      label: "Défi 3 U5 L83",
     });
   });
 

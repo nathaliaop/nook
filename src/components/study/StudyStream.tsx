@@ -408,7 +408,7 @@ export function StudyStream() {
     }
     writeSkippedMap({});
   }, [hydrated, mutateSkippedStudyCards, nowMs, skippedUntilMap, todayKey]);
-  const [pendingUndoItemId, setPendingUndoItemId] = useState<string | null>(null);
+  const [pendingUndoItemId, setPendingUndoItemId] = useState<{ slot: string; id: string } | null>(null);
   const [dismissedPin, setDismissedPin] = useState<{ slot: string; id: string } | null>(null);
   const [hasNavigated, setHasNavigated] = useState(false);
   const [revealed, setRevealed] = useState(false);
@@ -719,8 +719,8 @@ export function StudyStream() {
 
   const activeIndex = useMemo(() => {
     if (activeQueue.length === 0) return 0;
-    if (pendingUndoItemId) {
-      const idx = activeQueue.findIndex((item) => item.id === pendingUndoItemId);
+    if (pendingUndoItemId && pendingUndoItemId.slot === studyCardStorageKey) {
+      const idx = activeQueue.findIndex((item) => item.id === pendingUndoItemId.id);
       if (idx >= 0) return idx;
     }
     if (effectivePinnedId) {
@@ -733,6 +733,7 @@ export function StudyStream() {
   }, [
     activeQueue,
     pendingUndoItemId,
+    studyCardStorageKey,
     effectivePinnedId,
     cursor,
   ]);
@@ -1543,7 +1544,11 @@ export function StudyStream() {
       setSavedMode(lastDeletedUndo.wasSavedMode);
       resetLocalCard();
       setDismissedPin(null);
-      setPendingUndoItemId(restoreId);
+      setPendingUndoItemId({ slot: targetSlot, id: restoreId });
+    } else {
+      setDismissedPin((prev) =>
+        prev && prev.slot === targetSlot && prev.id === restoreId ? null : prev
+      );
     }
     setPinnedStudyCard(targetSlot, restoreId);
     setLastDeletedUndo(null);
@@ -1602,7 +1607,11 @@ export function StudyStream() {
       setSavedMode(lastSkippedUndo.wasSavedMode);
       resetLocalCard();
       setDismissedPin(null);
-      setPendingUndoItemId(restoreId);
+      setPendingUndoItemId({ slot: targetSlot, id: restoreId });
+    } else {
+      setDismissedPin((prev) =>
+        prev && prev.slot === targetSlot && prev.id === restoreId ? null : prev
+      );
     }
     setPinnedStudyCard(targetSlot, restoreId);
     setLastSkippedUndo(null);
@@ -1643,7 +1652,11 @@ export function StudyStream() {
       setSavedMode(false);
       resetLocalCard();
       setDismissedPin(null);
-      setPendingUndoItemId(restoreId);
+      setPendingUndoItemId({ slot: targetSlot, id: restoreId });
+    } else {
+      setDismissedPin((prev) =>
+        prev && prev.slot === targetSlot && prev.id === restoreId ? null : prev
+      );
     }
     setPinnedStudyCard(targetSlot, restoreId);
     setLastSavedActionUndo(null);
@@ -1675,7 +1688,7 @@ export function StudyStream() {
       setSavedMode(false);
       resetLocalCard();
       setDismissedPin(null);
-      setPendingUndoItemId(unsavedId);
+      setPendingUndoItemId({ slot: streamCardStorageKey, id: unsavedId });
     } else {
       clearThread(getStudyThreadKey(unsavedId));
       advance(false);
@@ -1750,7 +1763,11 @@ export function StudyStream() {
       setSavedMode(restoredToSaved);
       resetLocalCard();
       setDismissedPin(null);
-      setPendingUndoItemId(undoneId);
+      setPendingUndoItemId({ slot: targetSlot, id: undoneId });
+    } else {
+      setDismissedPin((prev) =>
+        prev && prev.slot === targetSlot && prev.id === undoneId ? null : prev
+      );
     }
     setPinnedStudyCard(targetSlot, undoneId);
   }, [

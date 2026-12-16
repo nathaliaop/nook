@@ -711,7 +711,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   const cloudDocSyncCursorsRef = useRef<DocSyncCursorBackup[]>([]);
   const cloudAllAskLogsRef = useRef<AskLogEntry[]>([]);
   const deletedAskLogIdsRef = useRef<Set<string>>(new Set());
-  const localAskLogMutationIdsRef = useRef<Set<string>>(new Set());
+  const localAskLogMutationsRef = useRef<Map<string, AskLogEntry>>(new Map());
   const backupExtrasFetchedForUserRef = useRef<string | null>(null);
   const askLogsBackupCompleteForUserRef = useRef<string | null>(null);
   const askLogsAuthoritativeEpochRef = useRef(0);
@@ -896,7 +896,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       cloudDocSyncCursorsRef.current = [];
       cloudAllAskLogsRef.current = [];
       deletedAskLogIdsRef.current.clear();
-      localAskLogMutationIdsRef.current.clear();
+      localAskLogMutationsRef.current.clear();
       backupExtrasFetchedForUserRef.current = null;
       askLogsBackupCompleteForUserRef.current = null;
       askLogsAuthoritativeEpochRef.current += 1;
@@ -2046,7 +2046,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       cloudDocSyncCursorsRef.current = [];
       cloudAllAskLogsRef.current = [];
       deletedAskLogIdsRef.current.clear();
-      localAskLogMutationIdsRef.current.clear();
+      localAskLogMutationsRef.current.clear();
       backupExtrasFetchedForUserRef.current = null;
       askLogsBackupCompleteForUserRef.current = null;
       askLogsAuthoritativeEpochRef.current += 1;
@@ -2055,6 +2055,12 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       return;
     }
     if (restoringBackupRef.current || restoreFailedRef.current || syncStatus === "syncing") return;
+    const needCursors = docCursorsBackupLoadedForUserRef.current !== cloudUser.id;
+    const needAskLogs = askLogsBackupCompleteForUserRef.current !== cloudUser.id;
+    if (!needCursors && !needAskLogs) {
+      backupExtrasFetchedForUserRef.current = cloudUser.id;
+      return;
+    }
     if (backupExtrasFetchedForUserRef.current === cloudUser.id) return;
     const supabase = supabaseRef.current ?? createSupabaseBrowserClient();
     if (!supabase) return;
@@ -2063,10 +2069,24 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     const startRestoreEpoch = restoreEpochRef.current;
     const startAskLogsEpoch = askLogsAuthoritativeEpochRef.current;
     const startAskLogsWindowEpoch = askLogsWindowEpochRef.current;
+    let wasUnmigratedAtStart = false;
+    if (needAskLogs) {
+      try {
+        wasUnmigratedAtStart =
+          typeof window !== "undefined" &&
+          window.localStorage.getItem("nook_ask_logs_cloud_synced_v1") !== targetUserId;
+      } catch {
+        wasUnmigratedAtStart = false;
+      }
+    }
     backupExtrasFetchedForUserRef.current = targetUserId;
     void Promise.all([
-      fetchDocSyncCursors(supabase, targetUserId).catch(() => null),
-      fetchAllAskLogsForBackup(supabase, targetUserId).catch(() => null),
+      needCursors
+        ? fetchDocSyncCursors(supabase, targetUserId).catch(() => null)
+        : Promise.resolve(undefined),
+      needAskLogs
+        ? fetchAllAskLogsForBackup(supabase, targetUserId).catch(() => null)
+        : Promise.resolve(undefined),
     ]).then(([cursors, allLogs]) => {
       if (
         cloudUserRef.current?.id !== targetUserId ||
@@ -2077,29 +2097,25 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         return;
       }
       const askLogsStillCurrent = askLogsAuthoritativeEpochRef.current === startAskLogsEpoch;
-      if (cursors === null || (allLogs === null && askLogsStillCurrent)) {
+      if (
+        (needCursors && cursors === null) ||
+        (needAskLogs && allLogs === null && askLogsStillCurrent)
+      ) {
         if (backupExtrasFetchedForUserRef.current === targetUserId) {
           backupExtrasFetchedForUserRef.current = null;
         }
       }
-      if (cursors !== null) {
+      if (cursors !== undefined && cursors !== null) {
         cloudDocSyncCursorsRef.current = cursors;
         docCursorsBackupLoadedForUserRef.current = targetUserId;
       }
       let appliedAllLogs = false;
-      if (allLogs !== null && askLogsStillCurrent) {
+      if (allLogs !== undefined && allLogs !== null && askLogsStillCurrent) {
         const deletedIds = deletedAskLogIdsRef.current;
-        const mutatedIds = localAskLogMutationIdsRef.current;
-        let isFirstTimeUnmigrated = false;
-        if (allLogs.length === 0) {
-          try {
-            isFirstTimeUnmigrated =
-              typeof window !== "undefined" &&
-              window.localStorage.getItem("nook_ask_logs_cloud_synced_v1") !== targetUserId;
-          } catch {
-            isFirstTimeUnmigrated = false;
-          }
-        }
+        const mutatedEntries = localAskLogMutationsRef.current;
+        const isFirstTimeUnmigrated =
+          wasUnmigratedAtStart &&
+          (allLogs.length === 0 || allLogs.every((entry) => mutatedEntries.has(entry.id)));
         const byId = new Map<string, AskLogEntry>();
         for (const entry of allLogs) {
           if (deletedIds.has(entry.id)) continue;
@@ -2108,10 +2124,17 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         const currentLocalLogs = stateRef.current.settings.askLogs ?? [];
         for (const localEntry of currentLocalLogs) {
           if (deletedIds.has(localEntry.id)) continue;
-          if (!isFirstTimeUnmigrated && !mutatedIds.has(localEntry.id)) continue;
+          if (!isFirstTimeUnmigrated && !mutatedEntries.has(localEntry.id)) continue;
           const existing = byId.get(localEntry.id);
           if (!existing || localEntry.updatedAt >= existing.updatedAt) {
             byId.set(localEntry.id, localEntry);
+          }
+        }
+        for (const mutatedEntry of mutatedEntries.values()) {
+          if (deletedIds.has(mutatedEntry.id)) continue;
+          const existing = byId.get(mutatedEntry.id);
+          if (!existing || mutatedEntry.updatedAt >= existing.updatedAt) {
+            byId.set(mutatedEntry.id, mutatedEntry);
           }
         }
         if (askLogsWindowEpochRef.current !== startAskLogsWindowEpoch) {
@@ -2127,7 +2150,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
             }
           }
           for (const [id, entry] of Array.from(byId.entries())) {
-            if (windowById.has(id) || mutatedIds.has(id)) continue;
+            if (windowById.has(id) || mutatedEntries.has(id)) continue;
             if (
               entry.starred ||
               (oldestWindowUnstarred !== null && entry.updatedAt > oldestWindowUnstarred)
@@ -2145,10 +2168,11 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         cloudAllAskLogsRef.current = Array.from(byId.values()).sort((a, b) =>
           b.updatedAt.localeCompare(a.updatedAt)
         );
+        localAskLogMutationsRef.current.clear();
         askLogsBackupCompleteForUserRef.current = targetUserId;
         appliedAllLogs = true;
       }
-      if (cursors !== null || appliedAllLogs) {
+      if ((cursors !== undefined && cursors !== null) || appliedAllLogs) {
         setBackupExtrasVersion((v) => v + 1);
       }
     });
@@ -2315,13 +2339,18 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!hydrated || uiLocale !== "pt" || ptItemsReady) return;
     let cancelled = false;
-    void loadStudyItemPtOverlays()
-      .then(() => {
-        if (!cancelled) setPtItemsReady(true);
-      })
-      .catch(() => {});
+    const load = () => {
+      void loadStudyItemPtOverlays()
+        .then(() => {
+          if (!cancelled) setPtItemsReady(true);
+        })
+        .catch(() => {});
+    };
+    load();
+    window.addEventListener("online", load);
     return () => {
       cancelled = true;
+      window.removeEventListener("online", load);
     };
   }, [hydrated, uiLocale, ptItemsReady]);
 
@@ -5275,7 +5304,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       if (deletedSet) {
         for (const id of deletedSet) {
           deletedAskLogIdsRef.current.add(id);
-          localAskLogMutationIdsRef.current.delete(id);
+          localAskLogMutationsRef.current.delete(id);
         }
       }
       const updatesById = new Map<string, AskLogEntry>();
@@ -5291,11 +5320,16 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         }
       }
 
-      if (!options?.authoritativeComplete && !options?.authoritativeHasMoreOlder) {
+      const activeUserId = cloudUserRef.current?.id ?? null;
+      if (
+        !options?.authoritativeComplete &&
+        !options?.authoritativeHasMoreOlder &&
+        (activeUserId === null || askLogsBackupCompleteForUserRef.current !== activeUserId)
+      ) {
         const prevById = new Map((prev.settings.askLogs ?? []).map((entry) => [entry.id, entry]));
         for (const entry of options?.updatedEntries ?? []) {
           if (!deletedSet?.has(entry.id)) {
-            localAskLogMutationIdsRef.current.add(entry.id);
+            localAskLogMutationsRef.current.set(entry.id, entry);
           }
         }
         for (const entry of logs) {
@@ -5308,17 +5342,16 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
             prevEntry.title !== entry.title ||
             prevEntry.messages.length !== entry.messages.length
           ) {
-            localAskLogMutationIdsRef.current.add(entry.id);
+            localAskLogMutationsRef.current.set(entry.id, entry);
           }
         }
       }
 
-      const activeUserId = cloudUserRef.current?.id ?? null;
       if (options?.authoritativeComplete) {
         askLogsAuthoritativeEpochRef.current += 1;
         cloudAllAskLogsRef.current = logs;
         deletedAskLogIdsRef.current.clear();
-        localAskLogMutationIdsRef.current.clear();
+        localAskLogMutationsRef.current.clear();
         if (
           activeUserId !== null &&
           !restoringBackupRef.current &&
@@ -5330,7 +5363,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       }
       if (options?.authoritativeHasMoreOlder) {
         askLogsWindowEpochRef.current += 1;
-        localAskLogMutationIdsRef.current.clear();
+        localAskLogMutationsRef.current.clear();
       }
       const isCompleteTracked =
         activeUserId !== null && askLogsBackupCompleteForUserRef.current === activeUserId;
@@ -6566,7 +6599,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
 
       cloudAllAskLogsRef.current = restored.settings.askLogs ?? [];
       deletedAskLogIdsRef.current.clear();
-      localAskLogMutationIdsRef.current.clear();
+      localAskLogMutationsRef.current.clear();
       if (reading?.docSyncCursors !== undefined) {
         cloudDocSyncCursorsRef.current = reading.docSyncCursors;
         docCursorsBackupLoadedForUserRef.current = expectedUserId;

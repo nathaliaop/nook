@@ -100,7 +100,7 @@ describe("groupWeakSpots", () => {
     expect(grouped.grammarGroups).toHaveLength(2);
     expect(grouped.grammarGroups[0]).toMatchObject({
       title: "Subjonctif passé",
-      lessonCode: "Défi 3 U5 L84",
+      lessonCode: "Défi 3 U5 L83",
       href: "/lessons/defi-3-5?lesson=3",
       hasRecurring: false,
     });
