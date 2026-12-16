@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { buildPastedReadingItem } from "@/lib/custom-readings";
+import { normalizeCardDefinition } from "@/lib/typography";
 
 const SRC_ROOT = path.resolve(process.cwd(), "src");
 
@@ -244,5 +245,13 @@ describe("Typography style guard: avoid em dashes, semicolons, middle dots, and 
     }
 
     expect(violations).toEqual([]);
+  });
+
+  it("normalizes semicolon-separated card definitions to commas", () => {
+    expect(normalizeCardDefinition("prohibition; ban")).toBe("prohibition, ban");
+    expect(normalizeCardDefinition("to forbid ; to prohibit；to ban")).toBe(
+      "to forbid, to prohibit, to ban"
+    );
+    expect(normalizeCardDefinition("already, clean")).toBe("already, clean");
   });
 });

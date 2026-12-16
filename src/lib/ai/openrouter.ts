@@ -17,12 +17,13 @@ import {
 } from "@/lib/furigana";
 import { sanitizeMinorSlips, type MinorSlip } from "@/lib/minor-slips";
 import { finalizeJapaneseRomaji } from "@/lib/romaji";
+import { normalizeCardDefinition } from "@/lib/typography";
 import type { EssayGradingResult, Language, StudyItem, UiLocale } from "@/types/nook";
 
 const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
 
 const CLEAN_TYPOGRAPHY_RULE =
-  'Never use em dashes, semicolons, ampersands, or middle dots in your prose or explanations (the only exception is a genuine dialogue dash marking spoken turns or interrupted speech in a story). Use commas, periods, colons, or plain words (and in English, e in Portuguese) instead. For grammar formulas, write "+" or "followed by" (for example "de + infinitive" or "de followed by the infinitive"), never the word "plus" (which can be misread as a French word).';
+  'Never use em dashes, semicolons, ampersands, or middle dots in your prose, card definitions, or explanations (the only exception is a genuine dialogue dash marking spoken turns or interrupted speech in a story). Use commas, periods, colons, or plain words (and in English, e in Portuguese) instead. Always separate multiple meanings in card definitions or glosses with commas, never semicolons. For grammar formulas, write "+" or "followed by" (for example "de + infinitive" or "de followed by the infinitive"), never the word "plus" (which can be misread as a French word).';
 
 function feedbackLanguageRule(uiLocale: UiLocale | undefined, targetLanguage: Language): string {
   if (uiLocale === "pt") {
@@ -1498,6 +1499,7 @@ export async function extractDocItemsFromBlocks(params: {
       "- Use `\"nuance\"` for grammar/register/usage contrasts or polite vs casual comparisons (`prompt`, `options`: 2-3 objects of `{text, correct, explanation}` with exactly 1 `correct: true`, `askHint`).",
       "Return JSON: {\"items\": [ ... ]} where each item has `blockHash` and `exerciseType` (`\"vocab\" | \"cloze\" | \"nuance\"`) plus that type's fields. For `\"vocab\"`: `word`, `reading`, `meaning`, `exampleSentence`, `exampleEnglish`, `askHint`.",
       "Limit to at most 8 highest-value items. Skip headers, names, and homework meta-text.",
+      CLEAN_TYPOGRAPHY_RULE,
     ].join(" "),
     user: JSON.stringify({
       language: params.language,
@@ -1599,7 +1601,8 @@ export async function extractDocItemsFromBlocks(params: {
     }
 
     const word = typeof entry.word === "string" ? entry.word.trim() : "";
-    const meaning = typeof entry.meaning === "string" ? entry.meaning.trim() : "";
+    const meaning =
+      typeof entry.meaning === "string" ? normalizeCardDefinition(entry.meaning) : "";
     if (!word || !meaning) continue;
     const reading = typeof entry.reading === "string" ? entry.reading.trim() : "";
     const exampleSentence =
@@ -2118,7 +2121,7 @@ export async function defineWordInContext(params: {
     reading: typeof parsed.reading === "string" ? parsed.reading.trim() : "",
     meaning:
       typeof parsed.meaning === "string" && parsed.meaning.trim()
-        ? parsed.meaning.trim()
+        ? normalizeCardDefinition(parsed.meaning)
         : isPt
           ? "Sem definição encontrada."
           : "No definition found.",
