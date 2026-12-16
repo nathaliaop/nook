@@ -34,6 +34,7 @@ import type { GradedReadingItem } from "@/data/graded-reading-types";
 import type { WatchVideoItem } from "@/data/watch-videos";
 import type { KoreaderClientCard } from "@/lib/koreader-study";
 import type { ReadingProgressState } from "@/lib/reading-progress";
+import { localizeClientError } from "@/lib/audio/recorder";
 import type { NookStoreState, StudyItem, StudyLanguageMode, UiLocale } from "@/types/nook";
 
 function localizeSyncError(message: string | null, isPt: boolean): string | null {
@@ -61,6 +62,31 @@ function localizeSyncError(message: string | null, isPt: boolean): string | null
       }
       return message;
   }
+}
+
+function localizeAuthError(message: string | null, isPt: boolean): string | null {
+  if (!message || !isPt) return message;
+  const trimmed = message.trim();
+  if (!trimmed) return null;
+  const syncMapped = localizeSyncError(trimmed, true);
+  if (syncMapped && syncMapped !== trimmed) return syncMapped;
+  const lower = trimmed.toLowerCase();
+  if (lower.includes("rate limit") || lower.includes("too many requests") || lower.includes("only request this after")) {
+    return "Muitas tentativas em sequência. Aguarde um instante e tente novamente.";
+  }
+  if (lower.includes("invalid email") || lower.includes("unable to validate email")) {
+    return "Endereço de e-mail inválido. Verifique e tente novamente.";
+  }
+  if (lower.includes("signups not allowed") || lower.includes("not allowed")) {
+    return "Não foi possível concluir o acesso com este e-mail.";
+  }
+  if (lower.includes("provider is not enabled")) {
+    return "O login com Google não está habilitado no momento.";
+  }
+  if (/^(?:não foi possível|erro de conexão|muitas tentativas|endereço de e-mail)/i.test(trimmed)) {
+    return trimmed;
+  }
+  return "Não foi possível concluir o acesso agora. Tente novamente.";
 }
 
 export default function SettingsPage() {
@@ -654,15 +680,22 @@ export default function SettingsPage() {
       setPendingRestore(null);
     } catch (err) {
       if (cloudUserIdRef.current !== targetUserId) return;
-      setBackupError(
-        err instanceof Error
-          ? isPt
-            ? `Restaurado localmente, mas a sincronização na nuvem falhou: ${err.message}`
-            : `Restored locally, but cloud sync hit an error: ${err.message}`
-          : isPt
-            ? "Restaurado localmente, mas não foi possível concluir a sincronização na nuvem."
+      if (isPt) {
+        const rawMsg = err instanceof Error ? err.message.trim() : "";
+        const mapped = rawMsg ? localizeSyncError(rawMsg, true) : null;
+        const localizedDetail = mapped && mapped !== rawMsg ? mapped : null;
+        setBackupError(
+          localizedDetail
+            ? `Restaurado localmente, mas a sincronização na nuvem falhou: ${localizedDetail}`
+            : "Restaurado localmente, mas não foi possível concluir a sincronização na nuvem."
+        );
+      } else {
+        setBackupError(
+          err instanceof Error
+            ? `Restored locally, but cloud sync hit an error: ${err.message}`
             : "Restored locally, but cloud sync could not complete."
-      );
+        );
+      }
       setPendingRestore(null);
     } finally {
       if (cloudUserIdRef.current === targetUserId) {
@@ -743,7 +776,7 @@ export default function SettingsPage() {
         },
       });
       if (error) {
-        setAuthError(error.message);
+        setAuthError(localizeAuthError(error.message, isPt));
       } else {
         setAuthNotice(
           isPt
@@ -754,11 +787,13 @@ export default function SettingsPage() {
       }
     } catch (err) {
       setAuthError(
-        err instanceof Error
-          ? err.message
-          : isPt
-            ? "Não foi possível enviar o link agora."
-            : "Could not send sign-in link right now."
+        localizeAuthError(
+          localizeClientError(err, uiLocale, {
+            en: "Could not send sign-in link right now.",
+            pt: "Não foi possível enviar o link agora.",
+          }),
+          isPt
+        )
       );
     } finally {
       setMagicLinkSending(false);
@@ -779,14 +814,16 @@ export default function SettingsPage() {
           redirectTo: `${window.location.origin}/auth/callback`,
         },
       });
-      if (error) setAuthError(error.message);
+      if (error) setAuthError(localizeAuthError(error.message, isPt));
     } catch (err) {
       setAuthError(
-        err instanceof Error
-          ? err.message
-          : isPt
-            ? "Não foi possível entrar agora."
-            : "Could not sign in right now."
+        localizeAuthError(
+          localizeClientError(err, uiLocale, {
+            en: "Could not sign in right now.",
+            pt: "Não foi possível entrar agora.",
+          }),
+          isPt
+        )
       );
     }
   };
@@ -1083,7 +1120,7 @@ export default function SettingsPage() {
 
         {(authError || syncError) && (
           <p className="text-xs text-[var(--nook-danger)]">
-            {authError ?? localizeSyncError(syncError, isPt)}
+            {localizeAuthError(authError, isPt) ?? localizeSyncError(syncError, isPt)}
           </p>
         )}
       </section>

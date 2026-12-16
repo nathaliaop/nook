@@ -435,9 +435,7 @@ export async function sendBackupEmailViaResend(params: {
       status: 502,
       failureKind: "email",
       error: isPt
-        ? netDetail
-          ? `Erro de conexão ao enviar o e-mail (${netDetail}). Tente novamente.`
-          : "Erro de conexão ao enviar o e-mail. Tente novamente."
+        ? "Erro de conexão ao enviar o e-mail. Tente novamente."
         : netDetail
           ? `Network error while sending the email (${netDetail}). Please try again.`
           : "Network error while sending the email. Please try again.",

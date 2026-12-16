@@ -1945,7 +1945,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       docCursorsBackupLoadedForUserRef.current = null;
       return;
     }
-    if (restoringBackupRef.current || syncStatus === "syncing") return;
+    if (restoringBackupRef.current || restoreFailedRef.current || syncStatus === "syncing") return;
     if (backupExtrasFetchedForUserRef.current === cloudUser.id) return;
     const supabase = supabaseRef.current ?? createSupabaseBrowserClient();
     if (!supabase) return;
@@ -1960,6 +1960,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       if (
         cloudUserRef.current?.id !== targetUserId ||
         restoringBackupRef.current ||
+        restoreFailedRef.current ||
         restoreEpochRef.current !== startRestoreEpoch
       ) {
         return;
@@ -2251,7 +2252,12 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       }
       return;
     }
-    if (!isAdmin || restoringBackupRef.current || syncStatus === "offline") {
+    if (
+      !isAdmin ||
+      restoringBackupRef.current ||
+      restoreFailedRef.current ||
+      syncStatus === "offline"
+    ) {
       return;
     }
     if (koreaderCardsLoadedForUserRef.current === expectedUserId) {
@@ -2271,6 +2277,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           cards &&
           !signingOutRef.current &&
           !restoringBackupRef.current &&
+          !restoreFailedRef.current &&
           restoreEpochRef.current === startRestoreEpoch &&
           cloudUserRef.current?.id === expectedUserId &&
           isAdminRef.current
@@ -6177,6 +6184,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     async (restored: NookStoreState, reading?: Partial<LocalReadingSnapshot>) => {
       const expectedUserId = cloudUserRef.current?.id ?? null;
       const thisRestoreEpoch = ++restoreEpochRef.current;
+      const restoreCutoffSeq = nextMutationSeq();
       restoringBackupRef.current = true;
       restoreFailedRef.current = false;
       localMutationEpochRef.current += 1;
@@ -6314,15 +6322,28 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
             ) {
               return;
             }
-            // Clear any stale offline mutations so post-backup mutations cannot replay over the restored snapshot
-            await clearOfflineMutations().catch(() => {});
+            // Remove only pre-restore offline mutations so post-restore mutations
+            // queued while waiting for cloudWriteChainRef are preserved.
+            let remainingPending = 0;
+            try {
+              const queued = await listOfflineMutations();
+              for (const m of queued) {
+                if (m.seq === undefined || m.seq <= restoreCutoffSeq) {
+                  await removeOfflineMutation(m.id).catch(() => {});
+                } else if (!expectedUserId || !m.userId || m.userId === expectedUserId) {
+                  remainingPending += 1;
+                }
+              }
+            } catch {
+              // Ignore IndexedDB read errors before cloud restore upload
+            }
             if (
               (cloudUserRef.current?.id ?? null) !== expectedUserId ||
               restoreEpochRef.current !== thisRestoreEpoch
             ) {
               return;
             }
-            setPendingOfflineCount(0);
+            setPendingOfflineCount(remainingPending);
 
             const client = supabaseRef.current;
             const user = cloudUserRef.current;
