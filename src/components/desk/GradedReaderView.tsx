@@ -35,8 +35,8 @@ import {
   buildReadingWordLookup,
   extractJpLookupTarget,
   getBundledSentenceTranslation,
-  JP_PLAIN_TAPPABLE_WORD_RE,
   lookupJpKanjiDefinition,
+  segmentJpPlainTappableWords,
   splitChapterIntoAudioChunks,
   splitParagraphIntoSentences,
   tokenizeTextWithGlossary,
@@ -153,7 +153,6 @@ const PHRASE_GLOW_CLASS =
 
 const FR_TAPPABLE_WORD_RE =
   /([A-Za-zÀ-ÖØ-öø-ÿŒœ]{2,}(?:-[A-Za-zÀ-ÖØ-öø-ÿŒœ]+)*|[A-Za-zÀ-ÖØ-öø-ÿŒœ]+-[A-Za-zÀ-ÖØ-öø-ÿŒœ]+)/g;
-const JP_KATAKANA_WORD_RE = JP_PLAIN_TAPPABLE_WORD_RE;
 
 function overlapsHighlight(
   segStart: number,
@@ -196,7 +195,8 @@ function renderPlainWithHighlight(
 function renderTappablePlainText(params: {
   text: string;
   baseOffset: number;
-  pattern: RegExp;
+  pattern?: RegExp;
+  segments?: Array<{ start: number; end: number; text: string }>;
   highlightRange: HighlightSpan | null | undefined;
   keyPrefix: string;
   activePopoverKey: string | null;
@@ -213,6 +213,7 @@ function renderTappablePlainText(params: {
     text,
     baseOffset,
     pattern,
+    segments,
     highlightRange,
     keyPrefix,
     activePopoverKey,
@@ -224,15 +225,24 @@ function renderTappablePlainText(params: {
     return renderPlainWithHighlight(text, baseOffset, highlightRange, keyPrefix);
   }
 
+  const spans: Array<{ start: number; word: string }> = [];
+  if (segments) {
+    for (const seg of segments) {
+      spans.push({ start: seg.start, word: seg.text });
+    }
+  } else if (pattern) {
+    pattern.lastIndex = 0;
+    let match: RegExpExecArray | null;
+    while ((match = pattern.exec(text)) !== null) {
+      spans.push({ start: match.index, word: match[1] });
+    }
+  }
+
   const nodes: React.ReactNode[] = [];
-  pattern.lastIndex = 0;
   let lastIdx = 0;
-  let match: RegExpExecArray | null;
   let wordIdx = 0;
 
-  while ((match = pattern.exec(text)) !== null) {
-    const start = match.index;
-    const word = match[1];
+  for (const { start, word } of spans) {
     if (start > lastIdx) {
       const gap = text.slice(lastIdx, start);
       nodes.push(
@@ -460,7 +470,7 @@ function InteractiveReadingParagraph({
                       {renderTappablePlainText({
                         text: tok.text,
                         baseOffset: tokStart,
-                        pattern: JP_KATAKANA_WORD_RE,
+                        segments: segmentJpPlainTappableWords(tok.text),
                         highlightRange,
                         keyPrefix: `${peekedKeyPrefix}-jpkp-${i}-${kIdx}`,
                         activePopoverKey,
