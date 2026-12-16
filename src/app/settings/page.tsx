@@ -38,6 +38,7 @@ import type { NookStoreState, StudyItem, StudyLanguageMode, UiLocale } from "@/t
 
 const AUTH_FALLBACK_SEND_LINK = "__auth_send_link_failed__";
 const AUTH_FALLBACK_SIGN_IN = "__auth_sign_in_failed__";
+const AUTH_FALLBACK_CALLBACK = "__auth_callback_failed__";
 
 function isBrowserNetworkErrorText(trimmed: string): boolean {
   return (
@@ -87,6 +88,11 @@ function localizeAuthError(message: string | null, isPt: boolean): string | null
   }
   if (trimmed === AUTH_FALLBACK_SIGN_IN) {
     return isPt ? "Não foi possível entrar agora." : "Could not sign in right now.";
+  }
+  if (trimmed === AUTH_FALLBACK_CALLBACK) {
+    return isPt
+      ? "Não foi possível concluir o login. Tente novamente."
+      : "Sign-in could not be completed. Please try again.";
   }
   if (!isPt) {
     if (isBrowserNetworkErrorText(trimmed)) {
@@ -240,16 +246,12 @@ export default function SettingsPage() {
       const nextSearch = currentParams.toString();
       const nextUrl = `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ""}${window.location.hash}`;
       window.history.replaceState(window.history.state, "", nextUrl);
-      setAuthError(
-        isPt
-          ? "Não foi possível concluir o login. Tente novamente."
-          : "Sign-in could not be completed. Please try again."
-      );
+      setAuthError(AUTH_FALLBACK_CALLBACK);
     });
     return () => {
       cancelled = true;
     };
-  }, [hydrated, isPt]);
+  }, [hydrated]);
 
   useEffect(() => {
     if (!hydrated) return;
