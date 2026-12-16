@@ -1132,3 +1132,85 @@ export function condenseGardenBlooms(
     return bTime - aTime;
   });
 }
+
+export interface GardenModalVisibility {
+  isGardenVisible: boolean;
+  isOrchardVisible: boolean;
+  isWeeklyBoostVisible: boolean;
+  shouldDismissStaleWeeklyBoost: boolean;
+}
+
+/**
+ * Coordinate visibility across Garden Full Bloom, Orchard Harvest, and Weekly Boost
+ * modals so no two dialogs overlap simultaneously, snoozing an unrelated Full Bloom
+ * or Orchard modal does not suppress another language's Weekly Boost, and a Weekly
+ * Boost whose own plant already reached Full Bloom is marked stale for auto-dismissal.
+ */
+export function resolveGardenModalVisibility(params: {
+  hydrated: boolean;
+  dayCompleteVisible: boolean;
+  hasPendingSpecialBlooms: boolean;
+  bloomingPlantsCount: number;
+  bloomSignature: string;
+  snoozedSignature: string | null;
+  readyOrchardPlantsCount: number;
+  orchardSignature: string;
+  snoozedOrchardSignature: string | null;
+  pendingWeeklyBoostLanguage: Language | null;
+  activePlants: ActiveGardenPlant[];
+}): GardenModalVisibility {
+  const {
+    hydrated,
+    dayCompleteVisible,
+    hasPendingSpecialBlooms,
+    bloomingPlantsCount,
+    bloomSignature,
+    snoozedSignature,
+    readyOrchardPlantsCount,
+    orchardSignature,
+    snoozedOrchardSignature,
+    pendingWeeklyBoostLanguage,
+    activePlants,
+  } = params;
+
+  const isGardenVisible =
+    hydrated &&
+    !dayCompleteVisible &&
+    !hasPendingSpecialBlooms &&
+    bloomingPlantsCount > 0 &&
+    snoozedSignature !== bloomSignature;
+
+  const isOrchardVisible =
+    hydrated &&
+    !dayCompleteVisible &&
+    !hasPendingSpecialBlooms &&
+    !isGardenVisible &&
+    readyOrchardPlantsCount > 0 &&
+    snoozedOrchardSignature !== orchardSignature;
+
+  const boostedPlantAtFullBloom =
+    pendingWeeklyBoostLanguage !== null &&
+    activePlants.some(
+      (p) => p.language === pendingWeeklyBoostLanguage && p.stage === MAX_PLANT_STAGE
+    );
+
+  const shouldDismissStaleWeeklyBoost =
+    hydrated && pendingWeeklyBoostLanguage !== null && boostedPlantAtFullBloom;
+
+  const isWeeklyBoostVisible =
+    hydrated &&
+    pendingWeeklyBoostLanguage !== null &&
+    !boostedPlantAtFullBloom &&
+    !dayCompleteVisible &&
+    !hasPendingSpecialBlooms &&
+    !isGardenVisible &&
+    !isOrchardVisible;
+
+  return {
+    isGardenVisible,
+    isOrchardVisible,
+    isWeeklyBoostVisible,
+    shouldDismissStaleWeeklyBoost,
+  };
+}
+

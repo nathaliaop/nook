@@ -44,6 +44,8 @@ function localizeBloomReason(reason: string, locale: UiLocale): string {
   if (reason === "Garden bloom") return "Floração do jardim";
   const graduatedMatch = /^Graduated (.+)$/.exec(reason);
   if (graduatedMatch) return `Lição concluída: ${graduatedMatch[1]}`;
+  const masteredMatch = /^Mastered (.+)$/.exec(reason);
+  if (masteredMatch) return `Lição dominada: ${masteredMatch[1]}`;
   const chatMilestoneMatch = /^Chat Milestone \((.+)\)$/.exec(reason);
   if (chatMilestoneMatch) return `15 conversas (${chatMilestoneMatch[1]})`;
   const essayMilestoneMatch = /^Essay Milestone \((.+)\)$/.exec(reason);

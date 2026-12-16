@@ -21,8 +21,17 @@ import type {
 } from "./types";
 import { PT_UNIT_TITLES } from "./overlays/pt-unit-titles";
 
+const BUNDLED_READER_VOCAB_PT_OVERLAYS: Record<string, StudyItemPtOverlay> = {
+  "read-vocab-jp-1796900001000-hanamizu": {
+    meaning: "coriza",
+    exampleTranslation: "Peguei um resfriado e estou com coriza desde de manhã.",
+  },
+};
+
 let vocabPtTuples: Record<string, VocabPtTuple> = {};
-let itemPtOverlays: Record<string, StudyItemPtOverlay> = {};
+let itemPtOverlays: Record<string, StudyItemPtOverlay> = {
+  ...BUNDLED_READER_VOCAB_PT_OVERLAYS,
+};
 let recapPtOverlays: Record<string, LessonRecapPtOverlay> = {};
 let readingPtOverlays: Record<string, GradedReadingPtOverlay> = {};
 
@@ -89,6 +98,7 @@ export function loadStudyItemPtOverlays(): Promise<void> {
           vocabDefi3,
         ]) => {
           itemPtOverlays = {
+            ...BUNDLED_READER_VOCAB_PT_OVERLAYS,
             ...mnn1Items.PT_MNN_1_AND_KANJI_OVERLAYS,
             ...mnn2Items.PT_MNN_2_ITEM_OVERLAYS,
             ...kanaItems.PT_KANA_ITEM_OVERLAYS,

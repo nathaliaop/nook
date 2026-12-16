@@ -65,7 +65,7 @@ function CareIcon({ kind }: { kind: "read" | "watch" | "chat" }) {
   );
 }
 
-export function WeeklyBoostModal() {
+export function WeeklyBoostModal({ suppressed = false }: { suppressed?: boolean } = {}) {
   const {
     state,
     studiedLanguages,
@@ -79,17 +79,35 @@ export function WeeklyBoostModal() {
   const locale = state.settings.uiLocale ?? "en";
   const isPt = locale === "pt";
 
-  const hasActiveFullBloom = getActiveGardenPlants(
-    state.gardenActive,
-    studiedLanguages
-  ).some((p) => p.stage === MAX_PLANT_STAGE);
+  const activePlants = getActiveGardenPlants(state.gardenActive, studiedLanguages);
+  const boostedPlantAtFullBloom = Boolean(
+    pendingWeeklyBoost &&
+      activePlants.some(
+        (p) => p.language === pendingWeeklyBoost.language && p.stage === MAX_PLANT_STAGE
+      )
+  );
+  const shouldDismissStale = hydrated && Boolean(pendingWeeklyBoost) && boostedPlantAtFullBloom;
 
   const isVisible =
     hydrated &&
     Boolean(pendingWeeklyBoost) &&
+    !boostedPlantAtFullBloom &&
     !dayCompleteVisible &&
     pendingSpecialBlooms.length === 0 &&
-    !hasActiveFullBloom;
+    !suppressed;
+
+  useEffect(() => {
+    if (!shouldDismissStale) return;
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (!cancelled) {
+        dismissWeeklyBoost();
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [dismissWeeklyBoost, shouldDismissStale]);
 
   useEffect(() => {
     if (!isVisible) return;

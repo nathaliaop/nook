@@ -165,10 +165,11 @@ export function buildUnifiedSavedWords(params: {
     const payload = item.payload as VocabPayload;
     const rev = Object.hasOwn(reviewStates, item.id) ? reviewStates[item.id] : undefined;
     const overrides = rev?.customOverrides;
-    const subtitle =
+    const rawSubtitle =
       item.sourceRef && item.sourceRef !== "Reader"
         ? item.sourceRef
         : payload.askHint?.replace(/^Saved from reading:\s*/i, "").trim() || "";
+    const subtitle = rawSubtitle === "Stories" && isPt ? "Histórias" : rawSubtitle;
     rows.push({
       id: item.id,
       source: "stories",

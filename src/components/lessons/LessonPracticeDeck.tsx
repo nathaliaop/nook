@@ -339,34 +339,37 @@ export function LessonPracticeDeck({
   };
 
   const currentEntry = deck[effectiveIndex] ?? null;
+  const currentEntryKey = currentEntry?.entryKey ?? null;
   const rawCurrentItem = currentEntry?.item ?? null;
   const currentItem = useMemo(
     () => (rawCurrentItem ? resolveExerciseVariant(rawCurrentItem, undefined, 0) : null),
     [rawCurrentItem]
   );
 
-  const prevCurrentEntryKeyRef = useRef<number | null>(currentEntry?.entryKey ?? null);
+  const [uiEntryKey, setUiEntryKey] = useState<number | null>(currentEntryKey);
+  if (uiEntryKey !== currentEntryKey) {
+    setUiEntryKey(currentEntryKey);
+    setEvaluating(false);
+    setRevealed(false);
+    setContextPeeked(false);
+    setSelectedNuance(null);
+    setTextInput("");
+    setEvalResult(null);
+    setEvalError(null);
+    setParticleHint(null);
+    setShownFurigana({});
+  }
+
+  const prevCurrentEntryKeyRef = useRef<number | null>(currentEntryKey);
   useEffect(() => {
-    const nextEntryKey = currentEntry?.entryKey ?? null;
-    if (prevCurrentEntryKeyRef.current !== nextEntryKey) {
-      prevCurrentEntryKeyRef.current = nextEntryKey;
+    if (prevCurrentEntryKeyRef.current !== currentEntryKey) {
+      prevCurrentEntryKeyRef.current = currentEntryKey;
       evalAbortRef.current?.abort();
       evalAbortRef.current = null;
       stopAllAudio();
-      queueMicrotask(() => {
-        setEvaluating(false);
-        setRevealed(false);
-        setContextPeeked(false);
-        setSelectedNuance(null);
-        setTextInput("");
-        clearAnswerLimitWarningRef.current();
-        setEvalResult(null);
-        setEvalError(null);
-        setParticleHint(null);
-        setShownFurigana({});
-      });
+      clearAnswerLimitWarningRef.current();
     }
-  }, [currentEntry?.entryKey]);
+  }, [currentEntryKey]);
 
   const currentUnit = (currentItem ? unitById?.get(currentItem.unitId) : undefined) ?? unit;
   const currentUnitId = currentUnit?.id ?? currentItem?.unitId ?? "practice";

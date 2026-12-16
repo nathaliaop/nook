@@ -1154,6 +1154,7 @@ export function computeKnownSoFar(params: {
   const words = { total: 0, gained: 0 };
   const kanji = { total: 0, gained: 0 };
   const grammarPoints = { total: 0, gained: 0 };
+  const unitTrackById = new Map(units.map((u) => [u.id, u.track]));
 
   const unitGrammarStats = new Map<
     string,
@@ -1174,6 +1175,12 @@ export function computeKnownSoFar(params: {
       item.exerciseType === "kanji_read" ||
       item.exerciseType === "kanji"
     ) {
+      if (
+        item.exerciseType === "kanji" &&
+        (item.unitId.startsWith("kana-") || unitTrackById.get(item.unitId) === "kana")
+      ) {
+        continue;
+      }
       const rev = reviewStates[item.id];
       const interval = rev?.fsrsCard?.scheduled_days ?? 0;
       if (!rev || interval < MASTERED_INTERVAL_DAYS) continue;

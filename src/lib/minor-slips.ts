@@ -160,6 +160,8 @@ export function resolveClozeAccentTypedWord(typed: string, accentHint: string): 
     const hintTokens = (plainHint.match(tokenRe) ?? []).map((t) => t.toLowerCase());
     const typedMatches = [...cleanTyped.matchAll(tokenRe)];
     if (hintTokens.length > 0 && typedMatches.length >= hintTokens.length) {
+      const normalizedHint = cleanHint.replace(/’/g, "'").toLowerCase();
+      let firstMatch: string | null = null;
       for (let i = 0; i <= typedMatches.length - hintTokens.length; i++) {
         let allMatch = true;
         let firstTokenOffset = 0;
@@ -168,14 +170,18 @@ export function resolveClozeAccentTypedWord(typed: string, accentHint: string): 
           const normToken = stripDiacriticsLower(rawToken);
           if (normToken === hintTokens[j]) continue;
           if (j === 0) {
-            const suffix = `'${hintTokens[0]}`;
-            if (normToken.endsWith(suffix)) {
-              const apostropheIdx = Math.max(rawToken.lastIndexOf("'"), rawToken.lastIndexOf("’"));
-              if (apostropheIdx >= 0) {
-                firstTokenOffset = apostropheIdx + 1;
-                continue;
+            let matchedElided = false;
+            for (let k = 0; k < rawToken.length; k++) {
+              if (
+                (rawToken[k] === "'" || rawToken[k] === "’") &&
+                stripDiacriticsLower(rawToken.slice(k + 1)) === hintTokens[0]
+              ) {
+                firstTokenOffset = k + 1;
+                matchedElided = true;
+                break;
               }
             }
+            if (matchedElided) continue;
           }
           allMatch = false;
           break;
@@ -185,9 +191,14 @@ export function resolveClozeAccentTypedWord(typed: string, accentHint: string): 
           const last = typedMatches[i + hintTokens.length - 1];
           const start = (first.index ?? 0) + firstTokenOffset;
           const end = (last.index ?? 0) + last[0].length;
-          return cleanTyped.slice(start, end);
+          const slice = cleanTyped.slice(start, end);
+          if (firstMatch === null) firstMatch = slice;
+          if (slice.replace(/’/g, "'").toLowerCase() !== normalizedHint) {
+            return slice;
+          }
         }
       }
+      if (firstMatch !== null) return firstMatch;
     }
   }
   return cleanTyped;
