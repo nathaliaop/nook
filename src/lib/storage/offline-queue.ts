@@ -16,7 +16,6 @@ import type {
 export type SavedForLaterPackedField =
   | "savedForLater"
   | "pinnedStudyCards"
-  | "priorityLessonId"
   | "deskDrafts"
   | "deletedItemIds"
   | "skippedStudyCards"

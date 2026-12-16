@@ -108,24 +108,6 @@ describe("Saved for later queue helpers", () => {
     expect(sanitizePinnedStudyCards({ "": "x", ok: "card-1", bad: 123 })).toEqual({
       ok: "card-1",
     });
-
-    const withPriority = encodeSavedForLaterForDb(
-      { date: "2026-12-06", ids: ["jp-1"] },
-      { "ALL:all:stream": "fr-42" },
-      "defi-2:1"
-    );
-    expect(decodeSavedForLaterFromDb(withPriority)).toEqual({
-      savedForLater: { date: "2026-12-06", ids: ["jp-1"] },
-      pinnedStudyCards: { "ALL:all:stream": "fr-42" },
-      priorityLessonId: "defi-2:1",
-    });
-
-    // Invalid priorityLessonId values are stripped cleanly
-    const invalidPriority = encodeSavedForLaterForDb(undefined, undefined, "bad id / !!");
-    expect(decodeSavedForLaterFromDb(invalidPriority)).toEqual({
-      savedForLater: undefined,
-      pinnedStudyCards: undefined,
-    });
   });
 
   it("detects identical production answers to hide redundant Another way inset boxes", () => {
@@ -253,7 +235,6 @@ describe("Saved for later queue helpers", () => {
       undefined,
       undefined,
       undefined,
-      undefined,
       {
         "jp-2": { until: 2000, studyDate: "2026-12-15" },
         "fr-3": { until: 500, studyDate: "2026-12-15", lockedForDay: true },
@@ -344,7 +325,6 @@ describe("Saved for later queue helpers", () => {
     // Backward-compatible DB JSONB packing
     const encoded = encodeSavedForLaterForDb(
       { date: "2026-12-15", ids: ["saved-1"] },
-      undefined,
       undefined,
       undefined,
       undefined,

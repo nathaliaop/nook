@@ -7,7 +7,6 @@ export interface RetireCompetingResult {
   defiSprintLessonsChanged: boolean;
   nextDefiVocabPrepLessons: Record<string, number[]> | undefined;
   defiVocabPrepLessonsChanged: boolean;
-  priorityCleared: boolean;
 }
 
 /**
@@ -26,7 +25,6 @@ export function retireCompetingActiveUnits(params: {
   targetDefiLessonIndex?: number;
   defiSprintLessons?: Record<string, number[]>;
   defiVocabPrepLessons?: Record<string, number[]>;
-  priorityLessonId?: string;
 }): RetireCompetingResult {
   const {
     units,
@@ -36,7 +34,6 @@ export function retireCompetingActiveUnits(params: {
     targetDefiLessonIndex,
     defiSprintLessons,
     defiVocabPrepLessons,
-    priorityLessonId,
   } = params;
 
   const targetUnit = units.find((u) => u.id === targetUnitId);
@@ -48,7 +45,6 @@ export function retireCompetingActiveUnits(params: {
       defiSprintLessonsChanged: false,
       nextDefiVocabPrepLessons: defiVocabPrepLessons,
       defiVocabPrepLessonsChanged: false,
-      priorityCleared: false,
     };
   }
 
@@ -61,13 +57,11 @@ export function retireCompetingActiveUnits(params: {
       defiSprintLessonsChanged: false,
       nextDefiVocabPrepLessons: defiVocabPrepLessons,
       defiVocabPrepLessonsChanged: false,
-      priorityCleared: false,
     };
   }
 
   const nextUnitStates: Record<string, UnitStatus> = { ...unitStates };
   const retiredUnitIds: string[] = [];
-  let priorityCleared = false;
 
   const trackUnits = units.filter((u) => u.track === targetUnit.track);
   for (const unit of trackUnits) {
@@ -87,22 +81,6 @@ export function retireCompetingActiveUnits(params: {
           ? "sprint"
           : "maintenance";
       retiredUnitIds.push(unit.id);
-      if (
-        priorityLessonId &&
-        (priorityLessonId === unit.id || priorityLessonId.startsWith(`${unit.id}:`))
-      ) {
-        const survivingIndices = hasRemainingDefiVocabPrep
-          ? (defiVocabPrepLessons?.[unit.id] ?? [])
-          : hasRemainingDefiSprint
-            ? (defiSprintLessons?.[unit.id] ?? [])
-            : [];
-        const prioritySurvives = survivingIndices.some(
-          (idx) => priorityLessonId === `${unit.id}:${idx}`
-        );
-        if (!prioritySurvives) {
-          priorityCleared = true;
-        }
-      }
     }
   }
 
@@ -115,13 +93,6 @@ export function retireCompetingActiveUnits(params: {
     if (nextDefiSprintLessons) {
       for (const otherId of Object.keys(nextDefiSprintLessons)) {
         if (otherId !== targetUnitId) {
-          const removedIndices = nextDefiSprintLessons[otherId] ?? [];
-          if (
-            priorityLessonId &&
-            removedIndices.some((idx) => priorityLessonId === `${otherId}:${idx}`)
-          ) {
-            priorityCleared = true;
-          }
           delete nextDefiSprintLessons[otherId];
           defiSprintLessonsChanged = true;
         }
@@ -140,18 +111,6 @@ export function retireCompetingActiveUnits(params: {
         };
         defiSprintLessonsChanged = true;
       }
-      if (
-        priorityLessonId &&
-        priorityLessonId.startsWith(`${targetUnitId}:`) &&
-        priorityLessonId !== `${targetUnitId}:${targetDefiLessonIndex}`
-      ) {
-        const survivesInVocab = (defiVocabPrepLessons?.[targetUnitId] ?? []).some(
-          (idx) => priorityLessonId === `${targetUnitId}:${idx}`
-        );
-        if (!survivesInVocab) {
-          priorityCleared = true;
-        }
-      }
     }
 
     if (nextDefiSprintLessons && Object.keys(nextDefiSprintLessons).length === 0) {
@@ -161,13 +120,6 @@ export function retireCompetingActiveUnits(params: {
     if (nextDefiVocabPrepLessons) {
       for (const otherId of Object.keys(nextDefiVocabPrepLessons)) {
         if (otherId !== targetUnitId) {
-          const removedIndices = nextDefiVocabPrepLessons[otherId] ?? [];
-          if (
-            priorityLessonId &&
-            removedIndices.some((idx) => priorityLessonId === `${otherId}:${idx}`)
-          ) {
-            priorityCleared = true;
-          }
           delete nextDefiVocabPrepLessons[otherId];
           defiVocabPrepLessonsChanged = true;
         }
@@ -186,18 +138,6 @@ export function retireCompetingActiveUnits(params: {
         };
         defiVocabPrepLessonsChanged = true;
       }
-      if (
-        priorityLessonId &&
-        priorityLessonId.startsWith(`${targetUnitId}:`) &&
-        priorityLessonId !== `${targetUnitId}:${targetDefiLessonIndex}`
-      ) {
-        const survivesInSprint = (defiSprintLessons?.[targetUnitId] ?? []).some(
-          (idx) => priorityLessonId === `${targetUnitId}:${idx}`
-        );
-        if (!survivesInSprint) {
-          priorityCleared = true;
-        }
-      }
     }
 
     if (nextDefiVocabPrepLessons && Object.keys(nextDefiVocabPrepLessons).length === 0) {
@@ -214,6 +154,5 @@ export function retireCompetingActiveUnits(params: {
       ? nextDefiVocabPrepLessons
       : defiVocabPrepLessons,
     defiVocabPrepLessonsChanged,
-    priorityCleared,
   };
 }

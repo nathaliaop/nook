@@ -89,16 +89,6 @@ export function sanitizePinnedStudyCards(raw: unknown): Record<string, string> |
   return out;
 }
 
-const PRIORITY_LESSON_ID_RE = /^[a-z0-9-]+(?::[0-9]+)?$/i;
-
-export function sanitizePriorityLessonId(raw: unknown): string | undefined {
-  if (typeof raw !== "string") return undefined;
-  const trimmed = raw.trim();
-  if (!trimmed || trimmed.length > 80) return undefined;
-  if (!PRIORITY_LESSON_ID_RE.test(trimmed)) return undefined;
-  return trimmed;
-}
-
 export function sanitizeDeletedItemIds(raw: unknown): string[] | undefined {
   const ids = dedupeIds(raw).filter((id) => id.length <= 160);
   return ids.length > 0 ? ids : undefined;
@@ -313,7 +303,7 @@ export function studyItemMatchesLangFilter(item: StudyItem, langFilter: Language
 }
 
 /**
- * Encode `savedForLater`, `pinnedStudyCards`, optional `priorityLessonId`, optional `deskDrafts`,
+ * Encode `savedForLater`, `pinnedStudyCards`, optional `deskDrafts`,
  * optional `deletedItemIds`, optional `skippedStudyCards`, and optional `studyStreamLock` inside
  * the existing `user_settings.saved_for_later` JSONB column without requiring a DB migration.
  * Remains 100% backward compatible with `{ date, ids }` payloads.
@@ -321,7 +311,6 @@ export function studyItemMatchesLangFilter(item: StudyItem, langFilter: Language
 export function encodeSavedForLaterForDb(
   savedForLater?: SavedForLaterState,
   pinnedStudyCards?: Record<string, string>,
-  priorityLessonId?: string,
   deskDrafts?: DeskDraftsState,
   deletedItemIds?: string[],
   skippedStudyCards?: Record<string, SkippedStudyCardEntry>,
@@ -335,10 +324,6 @@ export function encodeSavedForLaterForDb(
   const cleanPinned = sanitizePinnedStudyCards(pinnedStudyCards);
   if (cleanPinned) {
     payload.pinnedCards = cleanPinned;
-  }
-  const cleanPriority = sanitizePriorityLessonId(priorityLessonId);
-  if (cleanPriority) {
-    payload.priorityLessonId = cleanPriority;
   }
   const cleanDrafts = sanitizeDeskDrafts(deskDrafts);
   if (cleanDrafts) {
@@ -362,7 +347,6 @@ export function encodeSavedForLaterForDb(
 export function decodeSavedForLaterFromDb(raw: unknown): {
   savedForLater?: SavedForLaterState;
   pinnedStudyCards?: Record<string, string>;
-  priorityLessonId?: string;
   deskDrafts?: DeskDraftsState;
   deletedItemIds?: string[];
   skippedStudyCards?: Record<string, SkippedStudyCardEntry>;
@@ -372,10 +356,6 @@ export function decodeSavedForLaterFromDb(raw: unknown): {
   const pinnedStudyCards =
     raw && typeof raw === "object" && !Array.isArray(raw)
       ? sanitizePinnedStudyCards((raw as { pinnedCards?: unknown }).pinnedCards)
-      : undefined;
-  const priorityLessonId =
-    raw && typeof raw === "object" && !Array.isArray(raw)
-      ? sanitizePriorityLessonId((raw as { priorityLessonId?: unknown }).priorityLessonId)
       : undefined;
   const deskDrafts =
     raw && typeof raw === "object" && !Array.isArray(raw)
@@ -396,7 +376,6 @@ export function decodeSavedForLaterFromDb(raw: unknown): {
   return {
     savedForLater,
     pinnedStudyCards,
-    ...(priorityLessonId ? { priorityLessonId } : {}),
     ...(deskDrafts ? { deskDrafts } : {}),
     ...(deletedItemIds ? { deletedItemIds } : {}),
     ...(skippedStudyCards ? { skippedStudyCards } : {}),
