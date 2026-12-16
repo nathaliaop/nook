@@ -39,7 +39,6 @@ import {
   isMaintenanceLessonMastered,
   isNewStudyItem,
   isStudyStreamExcludedType,
-  makeDefiPriorityLessonId,
   previousIsoDate,
   resolveActiveStudyQueue,
   resolveEffectiveStudyDate,
@@ -578,7 +577,6 @@ interface NookContextValue {
     lessonIndex: number,
     mode: "vocab_prep" | "sprint" | "maintenance"
   ) => void;
-  setPriorityLesson: (lessonId: string | null) => void;
   saveEssayDraft: (
     language: Language,
     text: string,
@@ -2686,7 +2684,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     canListen,
     aiAllowed,
     focusUnitId,
-    state.settings.priorityLessonId,
     state.settings.defiUnlockedLessons,
     state.settings.defiSprintLessons,
     state.settings.defiVocabPrepLessons,
@@ -2848,7 +2845,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
             currentDefiVocabPrepLessons: prev.settings.defiVocabPrepLessons,
           });
           nextUnitStates[item.unitId] = nextStatus;
-          const graduatedDefiPriorityKey = makeDefiPriorityLessonId(item.unitId, defiSub.index);
           nextSettings = {
             ...prev.settings,
             defiSprintLessons:
@@ -2857,9 +2853,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
               Object.keys(nextDefiVocabPrepLessons).length > 0
                 ? nextDefiVocabPrepLessons
                 : undefined,
-            ...(prev.settings.priorityLessonId === graduatedDefiPriorityKey
-              ? { priorityLessonId: undefined }
-              : {}),
           };
           defiSprintChanged = true;
           const unitObj = units.find((u) => u.id === item.unitId);
@@ -2882,9 +2875,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         });
         if (stats.isComplete) {
           nextUnitStates[item.unitId] = "maintenance";
-          if (prev.settings.priorityLessonId === item.unitId) {
-            nextSettings = { ...nextSettings, priorityLessonId: undefined };
-          }
           const unitObj = units.find((u) => u.id === item.unitId);
           unitGraduated = unitObj ? `${unitObj.code}` : item.unitId;
           const speciesId = getMilestoneSpecies(item.language, "lesson");
@@ -3087,8 +3077,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       orchardChanged = true;
     }
 
-    const priorityCleared =
-      prev.settings.priorityLessonId !== nextSettings.priorityLessonId;
     const undoSnapshot: RepUndoSnapshot = {
       itemId: item.id,
       unitId: item.unitId,
@@ -3105,9 +3093,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         : undefined,
       prevDefiVocabPrepLessons: defiSprintChanged
         ? (prev.settings.defiVocabPrepLessons ?? null)
-        : undefined,
-      prevPriorityLessonId: priorityCleared
-        ? (prev.settings.priorityLessonId ?? null)
         : undefined,
       prevOrchard: orchardChanged ? (prev.settings.orchard ?? null) : undefined,
       wasSavedForLater: wasSavedForLater || undefined,
@@ -3175,7 +3160,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       nextSettings.savedForLater?.date !== cleanedSavedForLater?.date;
     const savedForLaterFields: SavedForLaterPackedField[] = [
       ...(savedForLaterChanged ? (["savedForLater"] as const) : []),
-      ...(priorityCleared ? (["priorityLessonId"] as const) : []),
     ];
     const reviewSettingsColumns = [
       "study_calendar",
@@ -3442,16 +3426,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         createdAt: nowIso,
         kind: "delete_bloom",
         bloomId: snap.createdGraduationBloomId,
-      });
-    }
-    if (snap.prevPriorityLessonId !== undefined) {
-      mutations.push({
-        id: createUuid(),
-        createdAt: nowIso,
-        kind: "upsert_settings",
-        settings: revertedState.settings,
-        columns: ["saved_for_later"],
-        savedForLaterField: "priorityLessonId",
       });
     }
     if (snap.prevOrchard !== undefined) {
@@ -4270,16 +4244,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       }
     }
 
-    if (
-      !studied &&
-      prev.settings.priorityLessonId &&
-      (prev.settings.priorityLessonId === unitId ||
-        prev.settings.priorityLessonId.startsWith(`${unitId}:`))
-    ) {
-      nextSettings = { ...nextSettings, priorityLessonId: undefined };
-      settingsChanged = true;
-    }
-
     let nextUnitStates: Record<string, UnitStatus> = { ...prev.unitStates, [unitId]: status };
     let retiredUnitIds: string[] = [];
     if (status === "sprint" || status === "vocab_prep") {
@@ -4290,14 +4254,12 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         targetMode: status,
         defiSprintLessons: nextSettings.defiSprintLessons,
         defiVocabPrepLessons: nextSettings.defiVocabPrepLessons,
-        priorityLessonId: nextSettings.priorityLessonId,
       });
       nextUnitStates = retired.nextUnitStates;
       retiredUnitIds = retired.retiredUnitIds;
       if (
         retired.defiSprintLessonsChanged ||
-        retired.defiVocabPrepLessonsChanged ||
-        retired.priorityCleared
+        retired.defiVocabPrepLessonsChanged
       ) {
         nextSettings = {
           ...nextSettings,
@@ -4307,7 +4269,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           ...(retired.defiVocabPrepLessonsChanged
             ? { defiVocabPrepLessons: retired.nextDefiVocabPrepLessons }
             : {}),
-          ...(retired.priorityCleared ? { priorityLessonId: undefined } : {}),
         };
         settingsChanged = true;
       }
@@ -4345,11 +4306,9 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         nextSettings.defiSprintLessons !== prev.settings.defiSprintLessons;
       const defiVocabPrepChanged =
         nextSettings.defiVocabPrepLessons !== prev.settings.defiVocabPrepLessons;
-      const priorityChanged = nextSettings.priorityLessonId !== prev.settings.priorityLessonId;
       const settingsColumns = [
         ...(defiUnlockedChanged ? ["defi_unlocked_lessons"] : []),
         ...(defiVocabPrepChanged ? ["defi_vocab_prep_lessons"] : []),
-        ...(priorityChanged ? ["saved_for_later"] : []),
       ];
       if (settingsColumns.length > 0) {
         mutations.push({
@@ -4358,7 +4317,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           kind: "upsert_settings",
           settings: nextSettings,
           columns: settingsColumns,
-          ...(priorityChanged ? { savedForLaterField: "priorityLessonId" as const } : {}),
         });
       }
     }
@@ -4408,16 +4366,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       }
     }
 
-    if (
-      mode === "maintenance" &&
-      prev.settings.priorityLessonId &&
-      (prev.settings.priorityLessonId === unitId ||
-        prev.settings.priorityLessonId.startsWith(`${unitId}:`))
-    ) {
-      nextSettings = { ...nextSettings, priorityLessonId: undefined };
-      settingsChanged = true;
-    }
-
     let nextUnitStates: Record<string, UnitStatus> = { ...prev.unitStates, [unitId]: mode };
     let retiredUnitIds: string[] = [];
     if (mode === "sprint" || mode === "vocab_prep") {
@@ -4428,14 +4376,12 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         targetMode: mode,
         defiSprintLessons: nextSettings.defiSprintLessons,
         defiVocabPrepLessons: nextSettings.defiVocabPrepLessons,
-        priorityLessonId: nextSettings.priorityLessonId,
       });
       nextUnitStates = retired.nextUnitStates;
       retiredUnitIds = retired.retiredUnitIds;
       if (
         retired.defiSprintLessonsChanged ||
-        retired.defiVocabPrepLessonsChanged ||
-        retired.priorityCleared
+        retired.defiVocabPrepLessonsChanged
       ) {
         nextSettings = {
           ...nextSettings,
@@ -4445,7 +4391,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           ...(retired.defiVocabPrepLessonsChanged
             ? { defiVocabPrepLessons: retired.nextDefiVocabPrepLessons }
             : {}),
-          ...(retired.priorityCleared ? { priorityLessonId: undefined } : {}),
         };
         settingsChanged = true;
       }
@@ -4485,11 +4430,9 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         nextSettings.defiSprintLessons !== prev.settings.defiSprintLessons;
       const defiVocabPrepChanged =
         nextSettings.defiVocabPrepLessons !== prev.settings.defiVocabPrepLessons;
-      const priorityChanged = nextSettings.priorityLessonId !== prev.settings.priorityLessonId;
       const settingsColumns = [
         ...(defiUnlockedChanged ? ["defi_unlocked_lessons"] : []),
         ...(defiVocabPrepChanged ? ["defi_vocab_prep_lessons"] : []),
-        ...(priorityChanged ? ["saved_for_later"] : []),
       ];
       if (settingsColumns.length > 0) {
         mutations.push({
@@ -4498,7 +4441,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           kind: "upsert_settings",
           settings: nextSettings,
           columns: settingsColumns,
-          ...(priorityChanged ? { savedForLaterField: "priorityLessonId" as const } : {}),
         });
       }
     }
@@ -4549,8 +4491,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       currentDefiVocabPrepLessons: prev.settings.defiVocabPrepLessons,
     });
 
-    const defiPriorityKey = makeDefiPriorityLessonId(unitId, lessonIndex);
-    let shouldClearPriority = !studied && prev.settings.priorityLessonId === defiPriorityKey;
     let nextUnitStates: Record<string, UnitStatus> = { ...prev.unitStates, [unitId]: nextStatus };
     let finalSprintLessons: Record<string, number[]> | undefined =
       Object.keys(nextDefiSprintLessons).length > 0 ? nextDefiSprintLessons : undefined;
@@ -4567,13 +4507,11 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         targetDefiLessonIndex: lessonIndex,
         defiSprintLessons: finalSprintLessons,
         defiVocabPrepLessons: finalVocabPrepLessons,
-        priorityLessonId: shouldClearPriority ? undefined : prev.settings.priorityLessonId,
       });
       nextUnitStates = retired.nextUnitStates;
       finalSprintLessons = retired.nextDefiSprintLessons;
       finalVocabPrepLessons = retired.nextDefiVocabPrepLessons;
       retiredUnitIds = retired.retiredUnitIds;
-      if (retired.priorityCleared) shouldClearPriority = true;
     }
 
     const nextSettings = {
@@ -4582,7 +4520,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         Object.keys(nextDefiUnlockedLessons).length > 0 ? nextDefiUnlockedLessons : undefined,
       defiSprintLessons: finalSprintLessons,
       defiVocabPrepLessons: finalVocabPrepLessons,
-      ...(shouldClearPriority ? { priorityLessonId: undefined } : {}),
     };
     const seeded = seedInactiveWeakSpotsForMaintenance(
       prev.reviewStates,
@@ -4603,9 +4540,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
 
     // Persist defi_unlocked_lessons BEFORE user_unit_states so a partial write
     // never leaves unitStatus="sprint" without the exact sub-lesson sprint indices.
-    const defiCols = shouldClearPriority
-      ? ["defi_unlocked_lessons", "defi_vocab_prep_lessons", "saved_for_later"]
-      : ["defi_unlocked_lessons", "defi_vocab_prep_lessons"];
+    const defiCols = ["defi_unlocked_lessons", "defi_vocab_prep_lessons"];
     const mutations: OfflineMutation[] = [
       ...(seeded.updated.length > 0
         ? [{ id: createUuid(), createdAt: nowIso, kind: "upsert_reviews" as const, reviews: seeded.updated }]
@@ -4616,7 +4551,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         kind: "upsert_settings",
         settings: nextSettings,
         columns: defiCols,
-        ...(shouldClearPriority ? { savedForLaterField: "priorityLessonId" as const } : {}),
       },
     ];
     for (const retiredId of retiredUnitIds) {
@@ -4661,9 +4595,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         currentDefiVocabPrepLessons: prev.settings.defiVocabPrepLessons,
       });
 
-    const defiPriorityKey = makeDefiPriorityLessonId(unitId, lessonIndex);
-    let shouldClearPriority =
-      mode === "maintenance" && prev.settings.priorityLessonId === defiPriorityKey;
     let nextUnitStates: Record<string, UnitStatus> = { ...prev.unitStates, [unitId]: nextStatus };
     let finalSprintLessons: Record<string, number[]> | undefined =
       Object.keys(nextDefiSprintLessons).length > 0 ? nextDefiSprintLessons : undefined;
@@ -4680,20 +4611,17 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         targetDefiLessonIndex: lessonIndex,
         defiSprintLessons: finalSprintLessons,
         defiVocabPrepLessons: finalVocabPrepLessons,
-        priorityLessonId: shouldClearPriority ? undefined : prev.settings.priorityLessonId,
       });
       nextUnitStates = retired.nextUnitStates;
       finalSprintLessons = retired.nextDefiSprintLessons;
       finalVocabPrepLessons = retired.nextDefiVocabPrepLessons;
       retiredUnitIds = retired.retiredUnitIds;
-      if (retired.priorityCleared) shouldClearPriority = true;
     }
 
     const nextSettings = {
       ...prev.settings,
       defiSprintLessons: finalSprintLessons,
       defiVocabPrepLessons: finalVocabPrepLessons,
-      ...(shouldClearPriority ? { priorityLessonId: undefined } : {}),
     };
     const seeded = seedInactiveWeakSpotsForMaintenance(
       prev.reviewStates,
@@ -4714,9 +4642,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
 
     // Persist defi_unlocked_lessons BEFORE user_unit_states so a partial write
     // never leaves unitStatus="sprint" without the exact sub-lesson sprint indices.
-    const defiCols = shouldClearPriority
-      ? ["defi_unlocked_lessons", "defi_vocab_prep_lessons", "saved_for_later"]
-      : ["defi_unlocked_lessons", "defi_vocab_prep_lessons"];
+    const defiCols = ["defi_unlocked_lessons", "defi_vocab_prep_lessons"];
     const mutations: OfflineMutation[] = [
       ...(seeded.updated.length > 0
         ? [{ id: createUuid(), createdAt: nowIso, kind: "upsert_reviews" as const, reviews: seeded.updated }]
@@ -4727,7 +4653,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         kind: "upsert_settings",
         settings: nextSettings,
         columns: defiCols,
-        ...(shouldClearPriority ? { savedForLaterField: "priorityLessonId" as const } : {}),
       },
     ];
     for (const retiredId of retiredUnitIds) {
@@ -4749,33 +4674,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       });
     }
     persistCloudMutations(mutations);
-  };
-
-  const setPriorityLesson = (lessonId: string | null) => {
-    const prev = stateRef.current;
-    const nextId = lessonId && lessonId.trim() ? lessonId.trim() : undefined;
-    if (prev.settings.priorityLessonId === nextId) return;
-    clearRepUndo();
-    const nextSettings: UserSettings = { ...prev.settings };
-    if (nextId) {
-      nextSettings.priorityLessonId = nextId;
-    } else {
-      delete nextSettings.priorityLessonId;
-    }
-    const nextState: NookStoreState = { ...prev, settings: nextSettings };
-    stateRef.current = nextState;
-    setState(nextState);
-
-    persistCloudMutations([
-      {
-        id: createUuid(),
-        createdAt: new Date().toISOString(),
-        kind: "upsert_settings",
-        settings: nextSettings,
-        columns: ["saved_for_later"],
-        savedForLaterField: "priorityLessonId",
-      },
-    ]);
   };
 
   const saveEssayDraft = useCallback(
@@ -6568,7 +6466,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         setUnitMode,
         toggleDefiLessonStudied,
         setDefiLessonMode,
-        setPriorityLesson,
         saveEssayDraft,
         saveChatDraft,
         toggleTheme,

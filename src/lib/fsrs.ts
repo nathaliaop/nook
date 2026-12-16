@@ -1032,97 +1032,6 @@ function weaveStudyTiers(
   return out;
 }
 
-export function makeDefiPriorityLessonId(unitId: string, lessonIndex: number): string {
-  return `${unitId}:${lessonIndex}`;
-}
-
-function buildPriorityItemMatcher(
-  priorityLessonId: string | null | undefined,
-  allItems: StudyItem[]
-): ((item: StudyItem) => boolean) | null {
-  if (!priorityLessonId) return null;
-  const colonIdx = priorityLessonId.indexOf(":");
-  if (colonIdx !== -1) {
-    const unitId = priorityLessonId.slice(0, colonIdx);
-    const subIndex = Number(priorityLessonId.slice(colonIdx + 1));
-    if (!isDefiUnitId(unitId) || !Number.isInteger(subIndex) || subIndex < 0) {
-      return null;
-    }
-    const unitItems = allItems.filter((i) => i.unitId === unitId);
-    const sub = getDefiSubLessons(unitId, unitItems).find((s) => s.index === subIndex);
-    if (!sub) return null;
-    const itemIdSet = new Set(sub.itemIds);
-    return (item) => item.unitId === unitId && itemIdSet.has(item.id);
-  }
-  return (item) => item.unitId === priorityLessonId;
-}
-
-function weavePriorityStudyTiers(
-  priorityItems: StudyItem[],
-  otherVocabPrepItems: StudyItem[],
-  otherSprintItems: StudyItem[],
-  maintItems: StudyItem[]
-): StudyItem[] {
-  if (priorityItems.length === 0) {
-    return weaveStudyTiers(otherVocabPrepItems, otherSprintItems, maintItems);
-  }
-
-  const out: StudyItem[] = [];
-  let pi = 0;
-  let vi = 0;
-  let si = 0;
-  let mi = 0;
-  let preferOtherActive = true;
-  let preferOtherVocab = true;
-
-  const takeOtherActive = (): StudyItem | null => {
-    const hasVocab = vi < otherVocabPrepItems.length;
-    const hasSprint = si < otherSprintItems.length;
-    if (!hasVocab && !hasSprint) return null;
-    if (hasVocab && hasSprint) {
-      const pickVocab = preferOtherVocab;
-      preferOtherVocab = !preferOtherVocab;
-      return pickVocab ? otherVocabPrepItems[vi++] : otherSprintItems[si++];
-    }
-    return hasVocab ? otherVocabPrepItems[vi++] : otherSprintItems[si++];
-  };
-
-  const takeMaint = (): StudyItem | null => {
-    return mi < maintItems.length ? maintItems[mi++] : null;
-  };
-
-  while (pi < priorityItems.length) {
-    out.push(priorityItems[pi++]);
-    if (pi < priorityItems.length) {
-      out.push(priorityItems[pi++]);
-    }
-
-    const secondary = preferOtherActive
-      ? (takeOtherActive() ?? takeMaint())
-      : (takeMaint() ?? takeOtherActive());
-    if (secondary) {
-      out.push(secondary);
-    }
-    preferOtherActive = !preferOtherActive;
-  }
-
-  if (
-    vi < otherVocabPrepItems.length ||
-    si < otherSprintItems.length ||
-    mi < maintItems.length
-  ) {
-    out.push(
-      ...weaveStudyTiers(
-        otherVocabPrepItems.slice(vi),
-        otherSprintItems.slice(si),
-        maintItems.slice(mi)
-      )
-    );
-  }
-
-  return out;
-}
-
 /** Default daily cap on unseen regular cards introduced per study day. */
 export const DAILY_NEW_CARDS_CAP = 25;
 
@@ -1189,7 +1098,6 @@ export interface BuildStudyQueueParams {
   canListen?: boolean;
   aiEnabled?: boolean;
   focusUnitId?: string | null;
-  priorityLessonId?: string | null;
   defiUnlockedLessons?: Record<string, number[]>;
   defiSprintLessons?: Record<string, number[]>;
   defiVocabPrepLessons?: Record<string, number[]>;
@@ -1278,14 +1186,10 @@ export function buildStudyQueueDetailed(params: BuildStudyQueueParams): StudyQue
     return { queue: interleaveTier(sorted), waitingLearnAhead: [] };
   }
 
-  const matchesPriority = buildPriorityItemMatcher(params.priorityLessonId, params.items);
-
   // Group into calm priority tiers: ONLY items genuinely due right now (plus unseen cards).
   // Cards whose FSRS due date is in the future are excluded from the default stream so you can
   // truly reach "All caught up for now". Cards that hit 4x Right in Sprint / Vocab prep leave
   // their active slot immediately (future due date) and later surface in due Maintenance when due.
-  const priorityReview: StudyItem[] = [];
-  const priorityNew: StudyItem[] = [];
   const vocabPrepReview: StudyItem[] = [];
   const vocabPrepNew: StudyItem[] = [];
   const sprintReview: StudyItem[] = [];
@@ -1323,17 +1227,8 @@ export function buildStudyQueueDetailed(params: BuildStudyQueueParams): StudyQue
         }
         continue;
       }
-      const isPriority = matchesPriority ? matchesPriority(item) : false;
-      const reviewBucket = isPriority
-        ? priorityReview
-        : status === "vocab_prep"
-          ? vocabPrepReview
-          : sprintReview;
-      const newBucket = isPriority
-        ? priorityNew
-        : status === "vocab_prep"
-          ? vocabPrepNew
-          : sprintNew;
+      const reviewBucket = status === "vocab_prep" ? vocabPrepReview : sprintReview;
+      const newBucket = status === "vocab_prep" ? vocabPrepNew : sprintNew;
       if (!rev || (rev.sprintRightCount === 0 && rev.lapseCount === 0)) {
         newBucket.push(item);
       } else {
@@ -1371,7 +1266,6 @@ export function buildStudyQueueDetailed(params: BuildStudyQueueParams): StudyQue
     if ((lapseA > 0) !== (lapseB > 0)) return lapseA > 0 ? -1 : 1;
     return 0;
   };
-  priorityReview.sort(sortLapsedFirst);
   vocabPrepReview.sort(sortLapsedFirst);
   sprintReview.sort(sortLapsedFirst);
 
@@ -1383,16 +1277,14 @@ export function buildStudyQueueDetailed(params: BuildStudyQueueParams): StudyQue
   });
 
   // Phase 1: Due reviews woven across active and Maintenance tiers
-  const dueQueue = weavePriorityStudyTiers(
-    interleaveTier(priorityReview),
+  const dueQueue = weaveStudyTiers(
     interleaveTier(vocabPrepReview),
     interleaveTier(sprintReview),
     interleaveTier(dueMaint)
   );
 
   // Phase 2: Unseen/new cards capped by daily allowance
-  const rawNewQueue = weavePriorityStudyTiers(
-    interleaveTier(priorityNew),
+  const rawNewQueue = weaveStudyTiers(
     interleaveTier(vocabPrepNew),
     interleaveTier(sprintNew),
     interleaveTier(trickle)

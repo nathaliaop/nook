@@ -492,8 +492,6 @@ export interface UserSettings {
   studyStreamLock?: StudyStreamLockState;
   /** Currently active Study card ID per stream slot (synced across devices so refresh/device switch resumes on the same card). */
   pinnedStudyCards?: Record<string, string>;
-  /** Optional single active lesson (unitId or "defi-X:subIndex") starred for 2:1 priority in Study. */
-  priorityLessonId?: string;
   /** Unsent Desk essay and voice-chat drafts synced across devices (newest timestamp wins per language). */
   deskDrafts?: DeskDraftsState;
   /** Personal weekly Google Docs auto-sync schedule (day and hour in Brasília time). */

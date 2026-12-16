@@ -982,9 +982,6 @@ export async function loadOrBootstrapCloudState(
           : decodedSaved
             ? decodedSaved.pinnedStudyCards
             : localState.settings.pinnedStudyCards,
-        priorityLessonId: decodedSaved
-          ? decodedSaved.priorityLessonId
-          : localState.settings.priorityLessonId,
         deskDrafts: decodedSaved
           ? mergeDeskDrafts(localState.settings.deskDrafts, decodedSaved.deskDrafts)
           : localState.settings.deskDrafts,
@@ -1790,7 +1787,6 @@ export async function upsertUserSettings(
     savedForLaterField?:
       | "savedForLater"
       | "pinnedStudyCards"
-      | "priorityLessonId"
       | "deskDrafts"
       | "deletedItemIds"
       | "skippedStudyCards"
@@ -1798,7 +1794,6 @@ export async function upsertUserSettings(
       | Array<
           | "savedForLater"
           | "pinnedStudyCards"
-          | "priorityLessonId"
           | "deskDrafts"
           | "deletedItemIds"
           | "skippedStudyCards"
@@ -1846,7 +1841,6 @@ export async function upsertUserSettings(
     saved_for_later: encodeSavedForLaterForDb(
       settings.savedForLater,
       settings.pinnedStudyCards,
-      settings.priorityLessonId,
       settings.deskDrafts,
       settings.deletedItemIds,
       settings.skippedStudyCards,
@@ -2019,9 +2013,6 @@ export async function upsertUserSettings(
           const nextPinned = fields.has("pinnedStudyCards")
             ? settings.pinnedStudyCards
             : cloudDecoded.pinnedStudyCards;
-          const nextPriority = fields.has("priorityLessonId")
-            ? settings.priorityLessonId
-            : cloudDecoded.priorityLessonId;
           const nextDrafts = fields.has("deskDrafts")
             ? mergeDeskDrafts(cloudDecoded.deskDrafts, settings.deskDrafts)
             : cloudDecoded.deskDrafts;
@@ -2045,7 +2036,6 @@ export async function upsertUserSettings(
           partialRow.saved_for_later = encodeSavedForLaterForDb(
             nextSaved,
             nextPinned,
-            nextPriority,
             nextDrafts,
             nextDeleted,
             nextSkipped,
@@ -3297,7 +3287,6 @@ export async function fetchCloudBackupPayload(
           skippedStudyCards: decodedSaved.skippedStudyCards,
           studyStreamLock: decodedSaved.studyStreamLock,
           pinnedStudyCards: decodedSaved.pinnedStudyCards,
-          priorityLessonId: decodedSaved.priorityLessonId,
           deskDrafts: decodedSaved.deskDrafts,
           deletedItemIds: decodedSaved.deletedItemIds,
         }

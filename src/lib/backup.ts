@@ -16,7 +16,6 @@ import { sanitizeDeskDrafts } from "@/lib/desk-drafts";
 import {
   sanitizeDeletedItemIds,
   sanitizePinnedStudyCards,
-  sanitizePriorityLessonId,
   sanitizeSavedForLaterState,
   sanitizeSkippedStudyCards,
   sanitizeStudyStreamLock,
@@ -412,7 +411,6 @@ export function parseBackupPayload(
   const skippedStudyCards = sanitizeSkippedStudyCards(rawSettings.skippedStudyCards);
   const studyStreamLock = sanitizeStudyStreamLock(rawSettings.studyStreamLock);
   const pinnedStudyCards = sanitizePinnedStudyCards(rawSettings.pinnedStudyCards);
-  const priorityLessonId = sanitizePriorityLessonId(rawSettings.priorityLessonId);
   const deskDrafts = sanitizeDeskDrafts(rawSettings.deskDrafts);
   const weeklyDocSync = sanitizeWeeklyDocSyncSchedule(rawSettings.weeklyDocSync);
   const askLogsFallbackIso =
@@ -478,7 +476,6 @@ export function parseBackupPayload(
     ...(skippedStudyCards ? { skippedStudyCards } : {}),
     ...(studyStreamLock ? { studyStreamLock } : {}),
     ...(pinnedStudyCards ? { pinnedStudyCards } : {}),
-    ...(priorityLessonId ? { priorityLessonId } : {}),
     ...(deskDrafts ? { deskDrafts } : {}),
     ...(weeklyDocSync ? { weeklyDocSync } : {}),
     ...(isRecord(rawSettings.studyCalendar)

@@ -110,13 +110,11 @@ describe("desk-drafts", () => {
     const encoded = encodeSavedForLaterForDb(
       { date: "2026-12-10", ids: ["card-1"] },
       { "ALL:main": "card-2" },
-      "mnn-33",
       drafts
     );
     const decoded = decodeSavedForLaterFromDb(encoded);
     expect(decoded.savedForLater).toEqual({ date: "2026-12-10", ids: ["card-1"] });
     expect(decoded.pinnedStudyCards).toEqual({ "ALL:main": "card-2" });
-    expect(decoded.priorityLessonId).toBe("mnn-33");
     expect(decoded.deskDrafts).toEqual(drafts);
   });
 });

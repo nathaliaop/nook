@@ -26,7 +26,6 @@ export interface RepUndoSnapshot {
   createdGraduationBloomId: string | null;
   prevDefiSprintLessons?: Record<string, number[]> | null;
   prevDefiVocabPrepLessons?: Record<string, number[]> | null;
-  prevPriorityLessonId?: string | null;
   prevOrchard?: OrchardState | null;
   wasSavedForLater?: boolean;
   prevCounterProgress?: CounterClozeProgress;
@@ -37,7 +36,7 @@ export interface RepUndoSnapshot {
 /**
  * Pure state rollback for undoing the immediately preceding Study rep.
  * Restores review state (removing it if brand new), unit graduation status,
- * per-lesson Défi Sprint state, priority lesson star, orchard state,
+ * per-lesson Défi Sprint state, orchard state,
  * saved-for-later membership, stream lock, locked skipped entries,
  * daily effort, active Garden plant progress, and any graduation bloom.
  */
@@ -70,7 +69,6 @@ export function applyRepUndo(
   const restoreSettings =
     snapshot.prevDefiSprintLessons !== undefined ||
     snapshot.prevDefiVocabPrepLessons !== undefined ||
-    snapshot.prevPriorityLessonId !== undefined ||
     snapshot.prevOrchard !== undefined ||
     snapshot.wasSavedForLater === true ||
     snapshot.prevStreamLock !== undefined ||
@@ -98,9 +96,6 @@ export function applyRepUndo(
             : {}),
           ...(snapshot.prevDefiVocabPrepLessons !== undefined
             ? { defiVocabPrepLessons: snapshot.prevDefiVocabPrepLessons ?? undefined }
-            : {}),
-          ...(snapshot.prevPriorityLessonId !== undefined
-            ? { priorityLessonId: snapshot.prevPriorityLessonId ?? undefined }
             : {}),
           ...(snapshot.prevOrchard !== undefined
             ? { orchard: snapshot.prevOrchard ?? undefined }
@@ -312,7 +307,6 @@ export function shouldClearRepUndoAfterSync(
     | "prevOrchard"
     | "prevDefiSprintLessons"
     | "prevDefiVocabPrepLessons"
-    | "prevPriorityLessonId"
     | "prevStreamLock"
   >
 ): boolean {
@@ -356,12 +350,6 @@ export function shouldClearRepUndoAfterSync(
         prev.settings.defiVocabPrepLessons,
         next.settings.defiVocabPrepLessons
       )
-    ) {
-      return true;
-    }
-    if (
-      snapshot.prevPriorityLessonId !== undefined &&
-      (prev.settings.priorityLessonId ?? null) !== (next.settings.priorityLessonId ?? null)
     ) {
       return true;
     }

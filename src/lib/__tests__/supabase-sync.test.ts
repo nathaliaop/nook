@@ -344,7 +344,6 @@ describe("Supabase cloud sync mappers", () => {
                 saved_for_later: {
                   date: "2026-12-10",
                   ids: ["card-a"],
-                  priorityLessonId: "mnn-33",
                   pinnedCards: { ALL: "card-old" },
                 },
                 study_calendar: {
@@ -373,7 +372,7 @@ describe("Supabase cloud sync mappers", () => {
       }),
     } as unknown as import("@supabase/supabase-js").SupabaseClient;
 
-    // 1) Pinning a card on Device B must preserve Device A's priorityLessonId and savedForLater
+    // 1) Pinning a card on Device B must preserve Device A's savedForLater
     await upsertUserSettings(
       fakeSupabase,
       "user-1",
@@ -394,7 +393,6 @@ describe("Supabase cloud sync mappers", () => {
     expect(updatePayloads).toHaveLength(1);
     const savedCol = updatePayloads[0].saved_for_later as Record<string, unknown>;
     expect(savedCol.pinnedCards).toEqual({ ALL: "card-new" });
-    expect(savedCol.priorityLessonId).toBe("mnn-33");
     expect(savedCol.ids).toEqual(["card-a"]);
 
     // 2) Writing study_calendar on Device B must merge Device A's reading activity and daily caps
@@ -457,7 +455,6 @@ describe("Supabase cloud sync mappers", () => {
     expect(updatePayloads).toHaveLength(3);
     const mergedSavedCol = updatePayloads[2].saved_for_later as Record<string, unknown>;
     expect(mergedSavedCol.ids).toEqual(["card-a", "card-b"]);
-    expect(mergedSavedCol.priorityLessonId).toBe("mnn-33");
 
     // 4) Skipping a card on Device B (delta) packs skippedCards while preserving savedForLater
     await upsertUserSettings(
@@ -493,7 +490,7 @@ describe("Supabase cloud sync mappers", () => {
       "card-skip-1": { until: 1_900_000_000_000, studyDate: "2026-12-10" },
     });
 
-    // 5) Locking the study stream preserves savedForLater and priorityLessonId, and clearing removes streamLock
+    // 5) Locking the study stream preserves savedForLater, and clearing removes streamLock
     await upsertUserSettings(
       fakeSupabase,
       "user-1",
@@ -514,7 +511,6 @@ describe("Supabase cloud sync mappers", () => {
     expect(updatePayloads).toHaveLength(5);
     const lockedCol = updatePayloads[4].saved_for_later as Record<string, unknown>;
     expect(lockedCol.ids).toEqual(["card-a"]);
-    expect(lockedCol.priorityLessonId).toBe("mnn-33");
     expect(lockedCol.streamLock).toEqual({ date: "2026-12-10", ALL: 1_800_000_000_000 });
 
     await upsertUserSettings(
