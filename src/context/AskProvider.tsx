@@ -1502,6 +1502,18 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
     const failed = lastFailedByKeyRef.current[requestKey] ?? lastFailedByKey[requestKey];
     if (!failed || inFlightByKeyRef.current.has(requestKey) || !aiAllowed) return;
 
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      const offlineErr = buildAskError(new TypeError("offline"), isPt);
+      setErrorByKey((prev) => {
+        const cur = prev[requestKey];
+        if (cur && cur.kind === offlineErr.kind && cur.message === offlineErr.message) {
+          return prev;
+        }
+        return { ...prev, [requestKey]: offlineErr };
+      });
+      return;
+    }
+
     if (failed.kind === "voice") {
       await sendVoiceQuestion(failed.audioBase64Wav, failed.activeQuote);
       return;
@@ -1517,9 +1529,6 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
         text: m.text,
       }));
 
-    setErrorByKey((prev) => ({ ...prev, [requestKey]: null }));
-    lastFailedByKeyRef.current = { ...lastFailedByKeyRef.current, [requestKey]: null };
-    setLastFailedByKey(lastFailedByKeyRef.current);
     setLoadingByKey((prev) => ({ ...prev, [requestKey]: true }));
 
     try {
@@ -1576,6 +1585,9 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
             ? "Não consegui formular uma resposta agora. Tente perguntar de outro jeito."
             : "I couldn’t put together a reply just now. Try asking another way."),
       };
+      setErrorByKey((prev) => ({ ...prev, [requestKey]: null }));
+      lastFailedByKeyRef.current = { ...lastFailedByKeyRef.current, [requestKey]: null };
+      setLastFailedByKey(lastFailedByKeyRef.current);
       const nextThreadMessages = [...failed.baseMessages, failed.userMsg, assistantMsg];
       const nextThreads = appendMessageToThread(
         threadsByKeyRef.current,

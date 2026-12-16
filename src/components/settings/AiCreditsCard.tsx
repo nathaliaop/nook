@@ -144,10 +144,19 @@ export function AiCreditsCard() {
   }, [locale]);
 
   const handleRetry = useCallback(async () => {
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      setError(
+        localizeClientError(new TypeError("offline"), locale, {
+          en: "Could not load AI credits.",
+          pt: "Não foi possível carregar os créditos.",
+        })
+      );
+      return;
+    }
     setLoading(true);
-    setError(null);
     try {
       const data = await fetchCreditsData();
+      setError(null);
       setSnapshot(data);
     } catch (err) {
       setError(
@@ -188,7 +197,7 @@ export function AiCreditsCard() {
     };
   }, [fetchCreditsData, locale]);
 
-  if (loading && !snapshot) {
+  if (loading && !snapshot && !error) {
     return (
       <section className="rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] px-5 py-4">
         <div className="flex items-center justify-between">
@@ -212,10 +221,17 @@ export function AiCreditsCard() {
           </span>
           <button
             type="button"
+            disabled={loading}
             onClick={() => void handleRetry()}
-            className="text-xs font-medium text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
+            className="text-xs font-medium text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)] disabled:opacity-50"
           >
-            {isPt ? "Tentar novamente" : "Retry"}
+            {loading
+              ? isPt
+                ? "Carregando…"
+                : "Loading…"
+              : isPt
+                ? "Tentar novamente"
+                : "Retry"}
           </button>
         </div>
         <p className="text-xs text-[var(--nook-ink-muted)]">{error}</p>

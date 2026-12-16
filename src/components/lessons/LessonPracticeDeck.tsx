@@ -569,11 +569,18 @@ export function LessonPracticeDeck({
         setRevealed(true);
         return;
       }
+      if (typeof navigator !== "undefined" && !navigator.onLine) {
+        setEvalError(
+          isPt
+            ? "Erro de rede ao verificar sua resposta. Toque em Tentar novamente."
+            : "Network error while checking your answer. Tap Retry."
+        );
+        return;
+      }
       evalAbortRef.current?.abort();
       const controller = new AbortController();
       evalAbortRef.current = controller;
       setEvaluating(true);
-      setEvalError(null);
       try {
         const res = await fetch("/api/ai/evaluate", {
           method: "POST",
@@ -609,6 +616,7 @@ export function LessonPracticeDeck({
           );
           return;
         }
+        setEvalError(null);
         setEvalResult({
           passed: Boolean(data.passed),
           feedback: data.feedback ?? p.explanation,
