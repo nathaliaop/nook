@@ -212,12 +212,17 @@ export function checkClozeAnswer(params: {
   if (!normFr) return { passed: false };
   const plainFr = stripDiacritics(normFr);
 
-  const candidates: Array<{ text: string; isFullSentence: boolean }> =
-    params.acceptedAnswers.map((ans) => ({ text: ans, isFullSentence: false }));
+  const candidates: Array<{ text: string; acceptedAnswer: string; isFullSentence: boolean }> =
+    params.acceptedAnswers.map((ans) => ({
+      text: ans,
+      acceptedAnswer: ans,
+      isFullSentence: false,
+    }));
   if (hasSentenceFrame) {
     for (const ans of params.acceptedAnswers) {
       candidates.push({
         text: joinFrenchCloze(params.before ?? "", ans, params.after ?? ""),
+        acceptedAnswer: ans,
         isFullSentence: true,
       });
     }
@@ -232,10 +237,20 @@ export function checkClozeAnswer(params: {
   }
 
   // Missing or wrong French accent counts as Wrong so FSRS drills exact spelling
+  const normDisplay = params.answerDisplay ? normalizeFrench(params.answerDisplay) : "";
   for (const cand of candidates) {
     const normCand = normalizeFrench(cand.text);
     if (normCand && stripDiacritics(normCand) === plainFr) {
-      const hint = params.answerDisplay?.trim() || params.acceptedAnswers[0]?.trim();
+      const normAccepted = normalizeFrench(cand.acceptedAnswer);
+      const displayMatchesAccepted =
+        Boolean(normDisplay) &&
+        Boolean(normAccepted) &&
+        stripDiacritics(normDisplay) === stripDiacritics(normAccepted);
+      const hint = displayMatchesAccepted
+        ? params.answerDisplay!.trim()
+        : cand.acceptedAnswer.trim() ||
+          params.answerDisplay?.trim() ||
+          params.acceptedAnswers[0]?.trim();
       return {
         passed: false,
         accentHint: hint,

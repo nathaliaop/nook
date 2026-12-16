@@ -196,22 +196,43 @@ function primaryReading(raw: string): string {
     .trim()
     .replace(/[\[\]]/g, "")
     .replace(/^[〜～・\s]+/, "")
-    .split(/[・／\/\s（(]/)[0]
+    .split(/[・／\/、\s（(]/)[0]
     .replace(/[〜～]+$/, "");
   return cleaned;
 }
 
 /**
  * Normalize a Japanese word for exact word-level mastery matching
- * (strips leading/trailing wave dashes, spaces, and parenthetical notes).
+ * (strips optional-prefix brackets, leading/trailing wave dashes, spaces, and parenthetical notes).
  */
 function normalizeJapaneseWord(raw: string): string {
   return raw
     .trim()
+    .replace(/[\[\]]/g, "")
     .replace(/^[〜～・\s]+/, "")
     .replace(/[（(][^）)]*[）)]/g, "")
     .replace(/[〜～\s]+$/g, "")
     .trim();
+}
+
+function expandOptionalBracketForms(
+  rawWord: string,
+  rawReading: string
+): Array<[string, string]> {
+  if (!/\[[^\]]+\]/.test(rawWord)) {
+    return [[rawWord, rawReading]];
+  }
+  const withPrefixWord = rawWord.replace(/[\[\]]/g, "");
+  const withPrefixReading = rawReading.replace(/[\[\]]/g, "");
+  const withoutPrefixWord = rawWord.replace(/\[[^\]]+\]/g, "").trim();
+  const withoutPrefixReading = /\[[^\]]+\]/.test(rawReading)
+    ? rawReading.replace(/\[[^\]]+\]/g, "").trim()
+    : rawReading;
+  const forms: Array<[string, string]> = [[withPrefixWord, withPrefixReading]];
+  if (withoutPrefixWord && withoutPrefixWord !== withPrefixWord) {
+    forms.push([withoutPrefixWord, withoutPrefixReading]);
+  }
+  return forms;
 }
 
 function isReviewMastered(rev: ReviewState | undefined): boolean {
@@ -242,44 +263,46 @@ function registerSingleMasteredWord(
   rawReading: string,
   target: MasteredJapaneseWords
 ): void {
-  const word = normalizeJapaneseWord(rawWord);
-  if (!word || !KANJI_CHAR_RE.test(word)) return;
+  for (const [variantWord, variantReading] of expandOptionalBracketForms(rawWord, rawReading)) {
+    const word = normalizeJapaneseWord(variantWord);
+    if (!word || !KANJI_CHAR_RE.test(word)) continue;
 
-  target.exactWords.add(word);
+    target.exactWords.add(word);
 
-  const cleanReading = primaryReading(rawReading);
-  if (cleanReading) {
-    addExactWordReading(target, word, cleanReading);
-  }
-  const runs = [...word.matchAll(KANJI_RUN_RE)];
-  if (runs.length !== 1) return;
-
-  const m = runs[0];
-  const idx = m.index ?? 0;
-  const prefix = word.slice(0, idx);
-  const kanjiPart = m[0];
-  const suffix = word.slice(idx + kanjiPart.length);
-
-  if (!prefix && !suffix) return;
-
-  if (!prefix && suffix) {
-    // Suru verbs and na/no adjectives also master their kanji stem noun
-    if (suffix === "する" || suffix === "します" || suffix === "な" || suffix === "の") {
-      target.exactWords.add(kanjiPart);
-      if (cleanReading && cleanReading.endsWith(suffix)) {
-        addExactWordReading(target, kanjiPart, cleanReading.slice(0, cleanReading.length - suffix.length));
-      }
-      return;
+    const cleanReading = primaryReading(variantReading);
+    if (cleanReading) {
+      addExactWordReading(target, word, cleanReading);
     }
-    if (cleanReading && cleanReading.endsWith(suffix)) {
-      const stemReading = cleanReading.slice(0, cleanReading.length - suffix.length);
-      if (stemReading) {
-        target.stemReadings.add(`${kanjiPart}|${stemReading}`);
-        // Irregular 来る (くる) shifts kanji reading to き (来ます/来て/来た) and こ (来ない/来よう)
-        if (word === "来る" || word.endsWith("来る")) {
-          const basePrefix = stemReading.slice(0, -1);
-          target.stemReadings.add(`${kanjiPart}|${basePrefix}き`);
-          target.stemReadings.add(`${kanjiPart}|${basePrefix}こ`);
+    const runs = [...word.matchAll(KANJI_RUN_RE)];
+    if (runs.length !== 1) continue;
+
+    const m = runs[0];
+    const idx = m.index ?? 0;
+    const prefix = word.slice(0, idx);
+    const kanjiPart = m[0];
+    const suffix = word.slice(idx + kanjiPart.length);
+
+    if (!prefix && !suffix) continue;
+
+    if (!prefix && suffix) {
+      // Suru verbs and na/no adjectives also master their kanji stem noun
+      if (suffix === "する" || suffix === "します" || suffix === "な" || suffix === "の") {
+        target.exactWords.add(kanjiPart);
+        if (cleanReading && cleanReading.endsWith(suffix)) {
+          addExactWordReading(target, kanjiPart, cleanReading.slice(0, cleanReading.length - suffix.length));
+        }
+        continue;
+      }
+      if (cleanReading && cleanReading.endsWith(suffix)) {
+        const stemReading = cleanReading.slice(0, cleanReading.length - suffix.length);
+        if (stemReading) {
+          target.stemReadings.add(`${kanjiPart}|${stemReading}`);
+          // Irregular 来る (くる) shifts kanji reading to き (来ます/来て/来た) and こ (来ない/来よう)
+          if (word === "来る" || word.endsWith("来る")) {
+            const basePrefix = stemReading.slice(0, -1);
+            target.stemReadings.add(`${kanjiPart}|${basePrefix}き`);
+            target.stemReadings.add(`${kanjiPart}|${basePrefix}こ`);
+          }
         }
       }
     }
@@ -291,18 +314,32 @@ function registerMasteredWord(
   rawReading: string,
   target: MasteredJapaneseWords
 ): void {
-  const withoutParens = rawWord.replace(/[（(][^）)]*[）)]/g, "");
-  if (!/[\/／]/.test(withoutParens)) {
+  // Also register any kanji-bearing parenthetical alternatives (e.g. "トイレ（お手洗い）" / "トイレ（おてあらい）")
+  const wordParens = [...rawWord.matchAll(/[（(]([^）)]+)[）)]/g)].map((m) => m[1].trim());
+  const readingParens = [...rawReading.matchAll(/[（(]([^）)]+)[）)]/g)].map((m) => m[1].trim());
+  for (let i = 0; i < wordParens.length; i += 1) {
+    const innerWord = wordParens[i];
+    if (!KANJI_CHAR_RE.test(innerWord)) continue;
+    const innerReading = readingParens[i] ?? "";
+    registerMasteredWord(innerWord, innerReading, target);
+  }
+
+  const withoutParens = rawWord
+    .replace(/[（(][^）)]*[）)]/g, "")
+    .replace(/^[〜～・\s]+/, "")
+    .trim();
+  if (!/[\/／・、]/.test(withoutParens)) {
     registerSingleMasteredWord(rawWord, rawReading, target);
     return;
   }
   const wordParts = withoutParens
-    .split(/[\/／]/)
+    .split(/[\/／・、]/)
     .map((s) => s.trim())
     .filter(Boolean);
   const readingParts = rawReading
     .replace(/[（(][^）)]*[）)]/g, "")
-    .split(/[\/／]/)
+    .replace(/^[〜～・\s]+/, "")
+    .split(/[\/／・、]/)
     .map((s) => s.trim())
     .filter(Boolean);
   for (let i = 0; i < wordParts.length; i += 1) {
@@ -419,6 +456,34 @@ function isPlainWordMastered(
   return false;
 }
 
+function isWordMasteredForDisplay(
+  word: string,
+  reading: string,
+  masteredWords: MasteredJapaneseWords
+): boolean {
+  const normalized = normalizeJapaneseWord(word);
+  if (!normalized || !KANJI_CHAR_RE.test(normalized)) return true;
+  const cleanReading = primaryReading(reading);
+  if (isExactWordReadingCompatible(normalized, cleanReading || undefined, masteredWords)) {
+    return true;
+  }
+  const runs = [...normalized.matchAll(KANJI_RUN_RE)];
+  if (runs.length === 1 && cleanReading) {
+    const m = runs[0];
+    const idx = m.index ?? 0;
+    const prefix = normalized.slice(0, idx);
+    const kanjiPart = m[0];
+    const suffix = normalized.slice(idx + kanjiPart.length);
+    if (!prefix && suffix && HIRAGANA_START_RE.test(suffix) && cleanReading.endsWith(suffix)) {
+      const stemReading = cleanReading.slice(0, cleanReading.length - suffix.length);
+      if (masteredWords.stemReadings.has(`${kanjiPart}|${stemReading}`)) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
 /**
  * Align a Japanese word (e.g. "伝える", "間に合う", "非常口") against its kana reading
  * ("つたえる", "まにあう", "ひじょうぐち") and attach furigana to kanji runs.
@@ -441,24 +506,77 @@ export function segmentWordWithReading(
 
   if (!showAll) {
     if (masteredWords) {
-      const normalized = normalizeJapaneseWord(word);
-      if (isExactWordReadingCompatible(normalized, cleanReading || undefined, masteredWords)) {
-        return [{ text: word }];
-      }
-      // Also check verb/adjective stem match for single-kanji-run inflected forms
-      const runs = [...normalized.matchAll(KANJI_RUN_RE)];
-      if (runs.length === 1 && cleanReading) {
-        const m = runs[0];
-        const idx = m.index ?? 0;
-        const prefix = normalized.slice(0, idx);
-        const kanjiPart = m[0];
-        const suffix = normalized.slice(idx + kanjiPart.length);
-        if (!prefix && suffix && HIRAGANA_START_RE.test(suffix) && cleanReading.endsWith(suffix)) {
-          const stemReading = cleanReading.slice(0, cleanReading.length - suffix.length);
-          if (masteredWords.stemReadings.has(`${kanjiPart}|${stemReading}`)) {
+      // Check parenthetical kanji alternatives (e.g. "トイレ（お手洗い）" / "トイレ（おてあらい）")
+      const wordParens = [...word.matchAll(/[（(]([^）)]+)[）)]/g)].map((m) => m[1].trim());
+      const readingParens = [...fullReading.matchAll(/[（(]([^）)]+)[）)]/g)].map((m) =>
+        m[1].trim()
+      );
+      const hasKanjiParens = wordParens.some((p) => KANJI_CHAR_RE.test(p));
+      const allKanjiParensMastered =
+        !hasKanjiParens ||
+        wordParens.every(
+          (innerWord, idx) =>
+            !KANJI_CHAR_RE.test(innerWord) ||
+            isWordMasteredForDisplay(innerWord, readingParens[idx] ?? "", masteredWords)
+        );
+
+      const withoutParens = word
+        .replace(/[（(][^）)]*[）)]/g, "")
+        .replace(/^[〜～・\s]+/, "")
+        .trim();
+
+      if (/[\/／・、]/.test(withoutParens)) {
+        const wordTokens = word.split(/(\s*[\/／・、]\s*)/);
+        const subWords = wordTokens.filter((_, idx) => idx % 2 === 0);
+        const subReadings = fullReading
+          .replace(/[（(][^）)]*[）)]/g, "")
+          .replace(/^[〜～・\s]+/, "")
+          .split(/\s*[\/／・、]\s*/)
+          .map((s) => s.trim())
+          .filter(Boolean);
+        if (
+          subWords.length >= 2 &&
+          (subReadings.length === subWords.length || subReadings.length === 1)
+        ) {
+          const getSubReading = (i: number) =>
+            subReadings.length === subWords.length ? subReadings[i] : subReadings[0];
+          const allPartsMastered =
+            allKanjiParensMastered &&
+            subWords.every((sw, i) => isWordMasteredForDisplay(sw, getSubReading(i), masteredWords));
+          if (allPartsMastered) {
             return [{ text: word }];
           }
+          const somePartMastered = subWords.some(
+            (sw, i) =>
+              KANJI_CHAR_RE.test(sw) &&
+              isWordMasteredForDisplay(sw, getSubReading(i), masteredWords)
+          );
+          if (somePartMastered) {
+            const merged: RubySegment[] = [];
+            for (let idx = 0; idx < wordTokens.length; idx += 1) {
+              if (idx % 2 === 1) {
+                merged.push({ text: wordTokens[idx] });
+              } else {
+                const subIdx = idx / 2;
+                merged.push(
+                  ...segmentWordWithReading(
+                    subWords[subIdx],
+                    getSubReading(subIdx),
+                    studiedKanji,
+                    masteredWords,
+                    showAll
+                  )
+                );
+              }
+            }
+            return merged;
+          }
         }
+      } else if (
+        allKanjiParensMastered &&
+        isWordMasteredForDisplay(word, fullReading, masteredWords)
+      ) {
+        return [{ text: word }];
       }
     } else if (!hasUnstudiedKanji(word, studiedKanji)) {
       // Legacy character-level BKB mode when masteredWords is not provided
