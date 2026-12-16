@@ -1080,6 +1080,41 @@ async function callOpenRouterAskWithTools(params: {
   );
 }
 
+function buildAskNookSystemPrompt(params: {
+  language: Language | "ALL";
+  boundary: string;
+  cardContext: string;
+  weakSpots: string[];
+  uiLocale?: UiLocale;
+  isVoice?: boolean;
+}): string {
+  const isPt = params.uiLocale === "pt";
+  const langRule =
+    params.language === "ALL"
+      ? isPt
+        ? "Write your explanations in natural Brazilian Portuguese (PT-BR), keeping Japanese/French examples in the target language."
+        : "Write your explanations in clear, concise English, keeping Japanese/French examples in the target language."
+      : feedbackLanguageRule(params.uiLocale, params.language);
+
+  const contextHeader = `Language focus: ${params.language}\nUnlocked curriculum: ${params.boundary}\nCurrent page / card context: ${params.cardContext}\nWeak Spots: ${params.weakSpots.join(", ") || "none"}`;
+
+  const voiceRule = params.isVoice
+    ? ' The learner asked by voice and may mix English or Portuguese with Japanese or French words: transcribe faithfully in `transcript` and write your reply in `answer`. Return strict JSON: {"transcript": string, "answer": string}.'
+    : "";
+
+  return [
+    `You are nook, a calm, sharp Japanese and French tutor inside a compact mobile drawer of a language study app. ${langRule} ${CLEAN_TYPOGRAPHY_RULE}`,
+    "How to teach:",
+    "- Diagnose first: read between the lines of the learner's question (including the exact card prompt and any wording that may have tripped them up) and answer their specific confusion directly in the first sentence.",
+    "- Explain the why, not just the rule: show the simple mechanism in plain language (for example, why a verb shifts the way it does) and anchor it with a clear parallel to English or Portuguese when helpful, plus 1-2 short examples.",
+    "- Keep jargon light: avoid academic grammar labels unless the learner asks for them. Whenever a grammar term comes up, immediately clarify whether it is a new form to memorize or just a nickname for a form they already know.",
+    "- On follow-up questions: never repeat an earlier rule or table verbatim. Zoom in on the exact piece that still feels fuzzy and clarify it from a fresh angle.",
+    "- Keep replies scannable for a small screen: brief for greetings or quick checks, concise and structured for grammar questions unless the learner asks to go deeper. Use **bold** or *italics* separately, never nested inside each other (never write `*text **bold***`).",
+    `- Curriculum accuracy: stay aligned with the learner's unlocked level (${params.boundary}) unless they ask beyond it, and only reference the current page or Weak Spots when helpful. Whenever you want to cite a Minna no Nihongo or Défi lesson number or answer whether the learner has studied a topic, call \`lookup_curriculum_syllabus\` first, cite only lessons returned by it, and clearly distinguish between forms they already learned and new uses (or say plainly if there is no separate lesson for it).${voiceRule}`,
+    contextHeader,
+  ].join("\n");
+}
+
 export async function askNookTutor(params: {
   language: Language | "ALL";
   cardContext: string;
@@ -1100,18 +1135,10 @@ export async function askNookTutor(params: {
         ? "the learner's unlocked Défi lessons"
         : "the learner's unlocked Minna no Nihongo, Basic Kanji Book, and Défi lessons");
 
-  const langRule =
-    params.language === "ALL"
-      ? isPt
-        ? "Write your explanations in natural Brazilian Portuguese (PT-BR), keeping Japanese/French examples in the target language."
-        : "Write your explanations in clear, concise English, keeping Japanese/French examples in the target language."
-      : feedbackLanguageRule(params.uiLocale, params.language);
-
   const history = (params.history ?? []).slice(-16);
 
   if (isOpenRouterConfigured()) {
     try {
-      const contextHeader = `Language focus: ${params.language}\nUnlocked curriculum: ${boundary}\nCurrent page / card context: ${params.cardContext}\nWeak Spots: ${params.weakSpots.join(", ") || "none"}`;
       const userPrompt =
         history.length > 0
           ? params.question.trim() || (isPt ? "Pode continuar explicando?" : "Could you elaborate?")
@@ -1122,7 +1149,13 @@ export async function askNookTutor(params: {
         defaultLanguage: params.language,
         source: params.source,
         uiLocale: params.uiLocale,
-        system: `You are nook, a calm, sharp Japanese and French tutor inside a compact mobile drawer of a language study app. ${langRule} ${CLEAN_TYPOGRAPHY_RULE} Write naturally for a small screen: brief for greetings or quick questions, and focused (rule plus 1-2 short examples) for grammar questions unless the learner asks to go deeper. Stay aligned with the learner's unlocked level (${boundary}) unless they ask beyond it, and only reference the current page or Weak Spots when helpful. Whenever you want to cite a Minna no Nihongo or Défi lesson number or answer what a lesson teaches, call \`lookup_curriculum_syllabus\` first and cite only lessons returned by it.\n${contextHeader}`,
+        system: buildAskNookSystemPrompt({
+          language: params.language,
+          boundary,
+          cardContext: params.cardContext,
+          weakSpots: params.weakSpots,
+          uiLocale: params.uiLocale,
+        }),
         history,
         userContent: userPrompt,
       });
@@ -1182,15 +1215,7 @@ export async function askNookTutorWithAudio(params: {
         ? "the learner's unlocked Défi lessons"
         : "the learner's unlocked Minna no Nihongo, Basic Kanji Book, and Défi lessons");
 
-  const langRule =
-    params.language === "ALL"
-      ? isPt
-        ? "Write your explanations in natural Brazilian Portuguese (PT-BR), keeping Japanese/French examples in the target language."
-        : "Write your explanations in clear, concise English, keeping Japanese/French examples in the target language."
-      : feedbackLanguageRule(params.uiLocale, params.language);
-
   const history = (params.history ?? []).slice(-16);
-  const contextHeader = `Language focus: ${params.language}\nUnlocked curriculum: ${boundary}\nCurrent page / card context: ${params.cardContext}\nWeak Spots: ${params.weakSpots.join(", ") || "none"}`;
 
   const raw = await callOpenRouterAskWithTools({
     model: getAskModel(),
@@ -1199,7 +1224,14 @@ export async function askNookTutorWithAudio(params: {
     source: params.source,
     uiLocale: params.uiLocale,
     history,
-    system: `You are nook, a calm, sharp Japanese and French tutor inside a compact mobile drawer of a language study app. ${langRule} ${CLEAN_TYPOGRAPHY_RULE} Write naturally for a small screen: brief for greetings or quick questions, and focused (rule plus 1-2 short examples) for grammar questions unless the learner asks to go deeper. Stay aligned with the learner's unlocked level (${boundary}) unless they ask beyond it, and only reference the current page or Weak Spots when helpful. Whenever you want to cite a Minna no Nihongo or Défi lesson number or answer what a lesson teaches, call \`lookup_curriculum_syllabus\` first and cite only lessons returned by it. The learner asked by voice and may mix English or Portuguese with Japanese or French words: transcribe faithfully in \`transcript\` and write your reply in \`answer\`. Return strict JSON: {"transcript": string, "answer": string}.\n${contextHeader}`,
+    system: buildAskNookSystemPrompt({
+      language: params.language,
+      boundary,
+      cardContext: params.cardContext,
+      weakSpots: params.weakSpots,
+      uiLocale: params.uiLocale,
+      isVoice: true,
+    }),
     userContent: [
       {
         type: "text",
