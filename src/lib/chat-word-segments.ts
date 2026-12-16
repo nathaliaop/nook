@@ -11,6 +11,17 @@ export function stripInlineFurigana(text: string): string {
   return text.replace(/\[[^\]\s]{1,24}\]/g, "");
 }
 
+/**
+ * Expand inline furigana markers (`辛[つら]い`, `開[あ]く`, `十[じゅっ]分[ぷん]`, `人[ひと]気[け]`)
+ * into a full kana reading hint when every kanji in the segment is annotated.
+ */
+export function extractInlineFuriganaReading(segText: string): string | undefined {
+  const trimmed = segText.trim();
+  if (!/[\u4e00-\u9fff々]+\[[^\]\s]{1,24}\]/.test(trimmed)) return undefined;
+  const expanded = trimmed.replace(/([\u4e00-\u9fff々]+)\[([^\]\s]{1,24})\]/g, "$2");
+  return expanded && !/[\u4e00-\u9fff々]/.test(expanded) ? expanded : undefined;
+}
+
 function segmentPlainText(
   plain: string,
   language: Language
