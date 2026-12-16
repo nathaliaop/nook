@@ -530,7 +530,16 @@ interface NookContextValue {
   studyQueue: StudyItem[];
   waitingLearnAheadQueue: StudyItem[];
   otherLanguageQueue: StudyItem[];
-  snoozedAudioPending: { speak: number; listen: number; otherLang: boolean; anyLang: boolean };
+  snoozedAudioPending: {
+    speak: number;
+    listen: number;
+    otherLang: boolean;
+    anyLang: boolean;
+    afterGradeCurrent: boolean;
+    afterGradeOther: boolean;
+    afterSavedGradeCurrentIds: Set<string>;
+    afterSavedGradeOtherIds: Set<string>;
+  };
   deletingLastCardBackfills: boolean;
   deletingSavedCardBackfillIds: Set<string>;
   deletingLastCardBackfillsOther: boolean;
@@ -2535,6 +2544,21 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     };
 
     const primary = buildForFilter(langFilter);
+    const speakSnoozedActive = !canSpeak && speakSnoozedUntil !== null;
+    const listenSnoozedActive = !canListen && listenSnoozedUntil !== null;
+    const snoozeAudioOverride =
+      speakSnoozedActive || listenSnoozedActive
+        ? {
+            canSpeak: canSpeak || speakSnoozedActive,
+            canListen: canListen || listenSnoozedActive,
+          }
+        : undefined;
+    const hasSnoozedAudioItems = (res: { queue: StudyItem[]; waitingLearnAhead: StudyItem[] }) =>
+      [...res.queue, ...res.waitingLearnAhead].some(
+        (item) =>
+          (speakSnoozedActive && item.exerciseType === "speak") ||
+          (listenSnoozedActive && item.exerciseType === "listen")
+      );
     const backfillsOnDelete = (() => {
       if (focusUnitId || primary.queue.length !== 1 || primary.waitingLearnAhead.length > 0) {
         return false;
@@ -2544,7 +2568,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         ? state.reviewStates[soleItem.id]
         : undefined;
       if (!isNewStudyItem(soleRev)) return false;
-      const afterDelete = buildForFilter(langFilter, soleItem.id);
+      const afterDelete = buildForFilter(langFilter, soleItem.id, undefined, snoozeAudioOverride);
       return afterDelete.queue.length > 0 || afterDelete.waitingLearnAhead.length > 0;
     })();
     const backfillsOnSavedDeleteIds = new Set<string>();
@@ -2554,7 +2578,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           ? state.reviewStates[savedId]
           : undefined;
         if (!isNewStudyItem(savedRev)) continue;
-        const afterDelete = buildForFilter(langFilter, savedId);
+        const afterDelete = buildForFilter(langFilter, savedId, undefined, snoozeAudioOverride);
         if (afterDelete.queue.length > 0 || afterDelete.waitingLearnAhead.length > 0) {
           backfillsOnSavedDeleteIds.add(savedId);
         }
@@ -2607,16 +2631,18 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     }
     const buildOtherQueue = (
       excludeItemId?: string,
-      budgetDelta?: { regular?: number; koreader?: number }
+      budgetDelta?: { regular?: number; koreader?: number },
+      audioOverride?: { canSpeak: boolean; canListen: boolean }
     ): StudyItem[] => {
       if (focusUnitId || activeStudyLanguages !== "BOTH" || langFilter === "ALL") return [];
       const coreOther = buildForFilter(
         langFilter === "JP" ? "FR" : "JP",
         excludeItemId,
-        budgetDelta
+        budgetDelta,
+        audioOverride
       ).queue;
       if (!isAdmin || !state.settings.showAllLang) return coreOther;
-      const allResult = buildForFilter("ALL", excludeItemId, budgetDelta);
+      const allResult = buildForFilter("ALL", excludeItemId, budgetDelta, audioOverride);
       const isNonCore = (item: StudyItem) =>
         isKoreaderStudyItem(item) &&
         koreaderCardMatchesCoreLanguage(item.koreaderMeta?.bcp47 ?? "") === null;
@@ -2643,7 +2669,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         ? state.reviewStates[soleItem.id]
         : undefined;
       if (!isNewStudyItem(soleRev)) return false;
-      return buildOtherQueue(soleItem.id).length > 0;
+      return buildOtherQueue(soleItem.id, undefined, snoozeAudioOverride).length > 0;
     })();
     const backfillsOtherOnSavedDeleteIds = new Set<string>();
     if (
@@ -2659,7 +2685,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           ? state.reviewStates[savedId]
           : undefined;
         if (!isNewStudyItem(savedRev)) continue;
-        if (buildOtherQueue(savedId).length > 0) {
+        if (buildOtherQueue(savedId, undefined, snoozeAudioOverride).length > 0) {
           backfillsOtherOnSavedDeleteIds.add(savedId);
         }
       }
@@ -2719,45 +2745,94 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       }
     }
 
-    const speakSnoozedActive = !canSpeak && speakSnoozedUntil !== null;
-    const listenSnoozedActive = !canListen && listenSnoozedUntil !== null;
     let snoozedSpeakCount = 0;
     let snoozedListenCount = 0;
     let snoozedOtherPending = false;
+    let snoozedAfterGradeCurrent = false;
+    let snoozedAfterGradeOther = false;
+    const snoozedAfterSavedGradeCurrentIds = new Set<string>();
+    const snoozedAfterSavedGradeOtherIds = new Set<string>();
     if (
-      (speakSnoozedActive || listenSnoozedActive) &&
+      snoozeAudioOverride &&
       primary.queue.length <= 1 &&
       primary.waitingLearnAhead.length === 0
     ) {
-      const audioOverride = {
-        canSpeak: canSpeak || speakSnoozedActive,
-        canListen: canListen || listenSnoozedActive,
-      };
-      const withSnoozedPrimary = buildForFilter(langFilter, undefined, undefined, audioOverride);
+      const withSnoozedPrimary = buildForFilter(langFilter, undefined, undefined, snoozeAudioOverride);
       for (const item of [...withSnoozedPrimary.queue, ...withSnoozedPrimary.waitingLearnAhead]) {
         if (speakSnoozedActive && item.exerciseType === "speak") snoozedSpeakCount += 1;
         if (listenSnoozedActive && item.exerciseType === "listen") snoozedListenCount += 1;
       }
-      if (
+      const checkOtherSnoozed =
         !focusUnitId &&
         activeStudyLanguages === "BOTH" &&
         langFilter !== "ALL" &&
-        otherQueue.length === 0
-      ) {
-        const withSnoozedOther = buildForFilter(
-          langFilter === "JP" ? "FR" : "JP",
-          undefined,
-          undefined,
-          audioOverride
+        otherQueue.length === 0;
+      const otherLang: LanguageFilter = langFilter === "JP" ? "FR" : "JP";
+      if (checkOtherSnoozed) {
+        snoozedOtherPending = hasSnoozedAudioItems(
+          buildForFilter(otherLang, undefined, undefined, snoozeAudioOverride)
         );
-        snoozedOtherPending = [
-          ...withSnoozedOther.queue,
-          ...withSnoozedOther.waitingLearnAhead,
-        ].some(
-          (item) =>
-            (speakSnoozedActive && item.exerciseType === "speak") ||
-            (listenSnoozedActive && item.exerciseType === "listen")
+      }
+
+      if (primary.queue.length === 1) {
+        const soleItem = primary.queue[0];
+        const soleRev = Object.hasOwn(state.reviewStates, soleItem.id)
+          ? state.reviewStates[soleItem.id]
+          : undefined;
+        const soleBudgetDelta = isNewStudyItem(soleRev)
+          ? isKoreaderStudyItem(soleItem) || isReaderVocabStudyItem(soleItem)
+            ? { koreader: -1 }
+            : { regular: -1 }
+          : undefined;
+        snoozedAfterGradeCurrent = hasSnoozedAudioItems(
+          buildForFilter(langFilter, soleItem.id, soleBudgetDelta, snoozeAudioOverride)
         );
+        if (checkOtherSnoozed) {
+          snoozedAfterGradeOther = hasSnoozedAudioItems(
+            buildForFilter(otherLang, soleItem.id, soleBudgetDelta, snoozeAudioOverride)
+          );
+        }
+      } else {
+        snoozedAfterGradeCurrent = snoozedSpeakCount > 0 || snoozedListenCount > 0;
+        snoozedAfterGradeOther = snoozedOtherPending;
+        if (!focusUnitId && (snoozedSpeakCount > 0 || snoozedListenCount > 0 || snoozedOtherPending)) {
+          for (const savedId of savedForLaterIds) {
+            const savedRev = Object.hasOwn(state.reviewStates, savedId)
+              ? state.reviewStates[savedId]
+              : undefined;
+            const isKoreaderSaved =
+              isAdmin && activeKoreaderCards.some((card) => card.external_id === savedId);
+            const savedItem = allItems.find((item) => item.id === savedId);
+            const usesReadingPool =
+              isKoreaderSaved ||
+              (savedItem
+                ? isKoreaderStudyItem(savedItem) || isReaderVocabStudyItem(savedItem)
+                : false);
+            const savedBudgetDelta = isNewStudyItem(savedRev)
+              ? usesReadingPool
+                ? { koreader: -1 }
+                : { regular: -1 }
+              : undefined;
+            if (snoozedSpeakCount > 0 || snoozedListenCount > 0) {
+              if (
+                hasSnoozedAudioItems(
+                  buildForFilter(langFilter, savedId, savedBudgetDelta, snoozeAudioOverride)
+                )
+              ) {
+                snoozedAfterSavedGradeCurrentIds.add(savedId);
+              }
+            }
+            if (checkOtherSnoozed && snoozedOtherPending) {
+              if (
+                hasSnoozedAudioItems(
+                  buildForFilter(otherLang, savedId, savedBudgetDelta, snoozeAudioOverride)
+                )
+              ) {
+                snoozedAfterSavedGradeOtherIds.add(savedId);
+              }
+            }
+          }
+        }
       }
     }
 
@@ -2770,6 +2845,10 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         listen: snoozedListenCount,
         otherLang: snoozedOtherPending,
         anyLang: snoozedSpeakCount > 0 || snoozedListenCount > 0 || snoozedOtherPending,
+        afterGradeCurrent: snoozedAfterGradeCurrent,
+        afterGradeOther: snoozedAfterGradeOther,
+        afterSavedGradeCurrentIds: snoozedAfterSavedGradeCurrentIds,
+        afterSavedGradeOtherIds: snoozedAfterSavedGradeOtherIds,
       },
       deletingLastCardBackfills: backfillsOnDelete,
       deletingSavedCardBackfillIds: backfillsOnSavedDeleteIds,
@@ -5095,6 +5174,12 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         authoritativeHasMoreOlder?: boolean;
       }
     ) => {
+      if (
+        (options?.authoritativeComplete || options?.authoritativeHasMoreOlder) &&
+        (restoringBackupRef.current || restoreFailedRef.current)
+      ) {
+        return;
+      }
       const prev = stateRef.current;
       const nextSettings = { ...prev.settings, askLogs: logs };
       const nextState: NookStoreState = { ...prev, settings: nextSettings };

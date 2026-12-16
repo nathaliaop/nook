@@ -1,7 +1,9 @@
 import { getLessonRecap } from "@/data/lesson-recaps";
 import { localizeUnit } from "@/i18n/localize";
 import {
+  findDefiSubLessonIndexByLabel,
   getDefiSprintLessonIndices,
+  getDefiSubLessonStatus,
   getDefiVocabPrepLessonIndices,
   getUnlockedDefiLessonIndices,
   isDefiUnitId,
@@ -220,6 +222,23 @@ export function selectUnlockedGrammarNudges(params: {
 
   for (const nudge of params.preferredNudges) {
     if (!isUnitUnlocked(params.unitStates, nudge.unitId, defi)) continue;
+    if (isDefiUnitId(nudge.unitId) && defi) {
+      const subIdx = findDefiSubLessonIndexByLabel(nudge.unitId, nudge.label);
+      if (subIdx !== null) {
+        const unitStatus = Object.hasOwn(params.unitStates, nudge.unitId)
+          ? params.unitStates[nudge.unitId]
+          : "locked";
+        const subStatus = getDefiSubLessonStatus(
+          nudge.unitId,
+          subIdx,
+          unitStatus,
+          defi.defiUnlockedLessons,
+          defi.defiSprintLessons,
+          defi.defiVocabPrepLessons
+        );
+        if (subStatus !== "sprint" && subStatus !== "maintenance") continue;
+      }
+    }
     kept.push(nudge);
     seenUnits.add(nudge.unitId);
     if (kept.length >= maxCount) return kept;

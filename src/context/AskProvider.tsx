@@ -345,6 +345,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
   const activeAskUserIdRef = useRef<string | null>(null);
   const localAskMutationEpochRef = useRef(0);
   const pendingAskWriteCountRef = useRef(0);
+  const preSyncUpsertedIdsRef = useRef<Set<string>>(new Set());
 
   const localAskLogs = useMemo(() => state.settings.askLogs ?? [], [state.settings.askLogs]);
   const askLogs = useMemo(
@@ -362,6 +363,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
     localAskLogsRef.current = localAskLogs;
     if (localAskLogs === ownedLocalAskLogsRef.current) return;
     ownedLocalAskLogsRef.current = localAskLogs;
+    preSyncUpsertedIdsRef.current.clear();
     askLogsSyncReqIdRef.current += 1;
     askLogsSyncInFlightRef.current = false;
     localAskMutationEpochRef.current += 1;
@@ -433,10 +435,21 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
         const allowBackfill =
           !skipInitialBackfillRef.current && !hasAskLogsSyncedForUser(userId);
 
-        // First-time migration only: when the cloud table is empty, push existing local logs up.
+        // First-time migration only: when the cloud table is empty (or contains only
+        // single-row upserts sent by this session before initial sync finished), push
+        // existing local logs up so unmigrated local threads are never wiped.
         // Skip backfill after a prior cloud sync for this account or right after switching accounts
         // so cross-device deletions propagate cleanly instead of being resurrected from local cache.
-        if (allowBackfill && res.logs.length === 0 && !res.hasMoreOlder && currentLocal.length > 0) {
+        const cloudOnlyHasPreSyncUpserts =
+          res.logs.length === 0 ||
+          (preSyncUpsertedIdsRef.current.size > 0 &&
+            res.logs.every((l) => preSyncUpsertedIdsRef.current.has(l.id)));
+        if (
+          allowBackfill &&
+          cloudOnlyHasPreSyncUpserts &&
+          !res.hasMoreOlder &&
+          currentLocal.length > 0
+        ) {
           try {
             await upsertAskLogsBatch(client, userId, currentLocal);
           } catch (err) {
@@ -446,6 +459,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
           if (activeAskUserIdRef.current !== userId) {
             return;
           }
+          preSyncUpsertedIdsRef.current.clear();
           lastAskLogsSyncMsRef.current = Date.now();
           skipInitialBackfillRef.current = true;
           markAskLogsSyncedForUser(userId);
@@ -454,6 +468,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
           }
           return;
         }
+        preSyncUpsertedIdsRef.current.clear();
         lastAskLogsSyncMsRef.current = Date.now();
         skipInitialBackfillRef.current = true;
         markAskLogsSyncedForUser(userId);
@@ -505,6 +520,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
       askLogsSyncReqIdRef.current += 1;
       askLogsSyncInFlightRef.current = false;
       pendingAskWriteCountRef.current = 0;
+      preSyncUpsertedIdsRef.current.clear();
       lastAskLogsSyncMsRef.current = 0;
       olderLogsEpochRef.current += 1;
       loadingOlderLogsRef.current = false;
@@ -859,6 +875,13 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
       if (savedEntry && userId && isSupabaseConfigured() && !isRestoreBlockedRef.current) {
         const client = createSupabaseBrowserClient();
         if (client) {
+          if (
+            lastAskLogsSyncMsRef.current === 0 &&
+            !skipInitialBackfillRef.current &&
+            !hasAskLogsSyncedForUser(userId)
+          ) {
+            preSyncUpsertedIdsRef.current.add(savedEntry.id);
+          }
           trackAskCloudWrite(userId, "upsert", () => upsertAskLogRow(client, userId, savedEntry));
         }
       }
@@ -896,6 +919,13 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
       if (updated && userId && isSupabaseConfigured() && !isRestoreBlockedRef.current) {
         const client = createSupabaseBrowserClient();
         if (client) {
+          if (
+            lastAskLogsSyncMsRef.current === 0 &&
+            !skipInitialBackfillRef.current &&
+            !hasAskLogsSyncedForUser(userId)
+          ) {
+            preSyncUpsertedIdsRef.current.add(updated.id);
+          }
           trackAskCloudWrite(userId, "star sync", () => upsertAskLogRow(client, userId, updated));
         }
       }
@@ -934,6 +964,13 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
       if (updated && userId && isSupabaseConfigured() && !isRestoreBlockedRef.current) {
         const client = createSupabaseBrowserClient();
         if (client) {
+          if (
+            lastAskLogsSyncMsRef.current === 0 &&
+            !skipInitialBackfillRef.current &&
+            !hasAskLogsSyncedForUser(userId)
+          ) {
+            preSyncUpsertedIdsRef.current.add(updated.id);
+          }
           trackAskCloudWrite(userId, "rename sync", () => upsertAskLogRow(client, userId, updated));
         }
       }

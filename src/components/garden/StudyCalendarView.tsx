@@ -298,6 +298,8 @@ export function StudyCalendarView() {
                 type="button"
                 onClick={() => {
                   setHovered(null);
+                  setManualCursor({ year: cursorYear, monthIndex: cursorMonth });
+                  setManualSelectedDateKey(selectedDateKey);
                   setManualViewMode(mode);
                   const dateForUrl =
                     mode === "year"
