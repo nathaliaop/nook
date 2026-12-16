@@ -23,7 +23,7 @@ import {
 import { BOTANICAL_SPECIES, clampPlantStage, isBotanicalSpeciesId } from "@/lib/garden";
 import { sanitizeReadingProgress, type ReadingProgressState } from "@/lib/reading-progress";
 import { sanitizeStudyCalendarLog } from "@/lib/study-calendar";
-import { isGrammarPatternVocabCard } from "@/lib/vocab-filter";
+import { isGrammarPatternVocabCard, isValidDocSyncStudyItem } from "@/lib/vocab-filter";
 import type {
   CompositionEntry,
   DailyEffortState,
@@ -635,8 +635,8 @@ export function parseBackupPayload(
         isRecord(rawHashes) && Array.isArray(rawHashes.items)
           ? {
               ...rawHashes,
-              items: (rawHashes.items as StudyItem[]).filter(
-                (i) => !isGrammarPatternVocabCard(i)
+              items: rawHashes.items.filter(
+                (i): i is StudyItem => isValidDocSyncStudyItem(i) && !isGrammarPatternVocabCard(i)
               ),
             }
           : rawHashes;

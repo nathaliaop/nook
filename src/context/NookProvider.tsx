@@ -495,9 +495,11 @@ interface NookContextValue {
   canSpeak: boolean;
   speakSnoozedUntil: number | null;
   snoozeSpeakOneHour: () => void;
+  resumeSpeak: () => void;
   canListen: boolean;
   listenSnoozedUntil: number | null;
   snoozeListenOneHour: () => void;
+  resumeListen: () => void;
   focusUnitId: string | null;
   setFocusUnitId: (unitId: string | null) => void;
   dayCompleteVisible: boolean;
@@ -674,6 +676,7 @@ interface NookContextValue {
   cloudSyncReady: boolean;
   syncStatus: CloudSyncStatus;
   syncError: string | null;
+  isRestoreBlocked: boolean;
   pendingOfflineCount: number;
   signOutCloud: () => Promise<void>;
   getLessonKaiwaAudioUrl: (unitId: string) => Promise<string | null>;
@@ -704,6 +707,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   const restoringBackupRef = useRef(false);
   const restoreEpochRef = useRef(0);
   const restoreFailedRef = useRef(false);
+  const [isRestoreBlocked, setIsRestoreBlocked] = useState(false);
   const [backupExtrasVersion, setBackupExtrasVersion] = useState(0);
   const [restoreCompletedVersion, setRestoreCompletedVersion] = useState(0);
   const [adminBirthday, setAdminBirthday] = useState<BirthdayMonthDay | null>(null);
@@ -737,16 +741,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   const [speakSnoozedUntil, setSpeakSnoozedUntil] = useState<number | null>(null);
   const [canListen, setCanListenState] = useState(true);
   const [listenSnoozedUntil, setListenSnoozedUntil] = useState<number | null>(null);
-
-  const snoozeSpeakOneHour = useCallback(() => {
-    setCanSpeakState(false);
-    setSpeakSnoozedUntil(Date.now() + SPEAK_SNOOZE_MS);
-  }, []);
-
-  const snoozeListenOneHour = useCallback(() => {
-    setCanListenState(false);
-    setListenSnoozedUntil(Date.now() + LISTEN_SNOOZE_MS);
-  }, []);
   const [focusUnitId, setFocusUnitId] = useState<string | null>(null);
   const [dayCompleteVisible, setDayCompleteVisible] = useState(false);
   const [pendingSpecialBlooms, setPendingSpecialBlooms] = useState<GardenBloomEvent[]>([]);
@@ -848,6 +842,28 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
+  const snoozeSpeakOneHour = useCallback(() => {
+    clearRepUndo();
+    setCanSpeakState(false);
+    setSpeakSnoozedUntil(Date.now() + SPEAK_SNOOZE_MS);
+  }, [clearRepUndo]);
+
+  const resumeSpeak = useCallback(() => {
+    setCanSpeakState(true);
+    setSpeakSnoozedUntil(null);
+  }, []);
+
+  const snoozeListenOneHour = useCallback(() => {
+    clearRepUndo();
+    setCanListenState(false);
+    setListenSnoozedUntil(Date.now() + LISTEN_SNOOZE_MS);
+  }, [clearRepUndo]);
+
+  const resumeListen = useCallback(() => {
+    setCanListenState(true);
+    setListenSnoozedUntil(null);
+  }, []);
+
   useEffect(() => {
     stateRef.current = state;
   }, [state]);
@@ -871,6 +887,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       koreaderCardsLoadedForUserRef.current = null;
       restoringBackupRef.current = false;
       restoreFailedRef.current = false;
+      setIsRestoreBlocked(false);
       restoreEpochRef.current += 1;
       setHasLocalCache(false);
       const freshState = buildDefaultState(new Date());
@@ -1097,19 +1114,23 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
 
   const flushOfflineQueue = useCallback(
     async (client: SupabaseClient, userId: string): Promise<number> => {
+      const isFlushAborted = () =>
+        cloudUserRef.current?.id !== userId ||
+        restoringBackupRef.current ||
+        restoreFailedRef.current;
       const runFlush = async (): Promise<number> => {
         const skippedPermanentIds = new Set<string>();
         while (true) {
-          if (cloudUserRef.current?.id !== userId) return -1;
+          if (isFlushAborted()) return -1;
           const queued = await safeListOfflineMutations();
-          if (cloudUserRef.current?.id !== userId) return -1;
+          if (isFlushAborted()) return -1;
           let remaining = queued.length;
           setPendingOfflineCount(remaining);
           const actionable = queued.filter((m) => !skippedPermanentIds.has(m.id));
           if (actionable.length === 0) return remaining;
 
           for (const mut of actionable) {
-            if (cloudUserRef.current?.id !== userId) return -1;
+            if (isFlushAborted()) return -1;
             if (mut.userId && mut.userId !== userId) {
               let removed = true;
               await removeOfflineMutation(mut.id).catch(() => {
@@ -1151,7 +1172,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
               }
               throw err;
             }
-            if (cloudUserRef.current?.id !== userId) return -1;
+            if (isFlushAborted()) return -1;
             let removed = true;
             await removeOfflineMutation(mut.id).catch(() => {
               removed = false;
@@ -1222,6 +1243,16 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         const activeClient = supabaseRef.current;
         const activeUser = cloudUserRef.current;
         if (!activeClient || !activeUser || activeUser.id !== user.id) return;
+        if (restoringBackupRef.current) return;
+        if (restoreFailedRef.current) {
+          const remaining = await safeListOfflineMutations();
+          if (cloudUserRef.current?.id !== activeUser.id) return;
+          setPendingOfflineCount(remaining.length);
+          setSyncStatus(
+            typeof navigator !== "undefined" && !navigator.onLine ? "offline" : "error"
+          );
+          return;
+        }
 
         if (typeof navigator !== "undefined" && !navigator.onLine) {
           const remaining = await safeListOfflineMutations();
@@ -1266,7 +1297,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       for (let attempt = 0; attempt < MAX_PULL_ATTEMPTS; attempt += 1) {
         let needsRetry = false;
         await enqueueCloudWork(async () => {
-          if (cloudUserRef.current?.id !== user.id) return;
+          if (cloudUserRef.current?.id !== user.id || restoringBackupRef.current) return;
           if (typeof navigator !== "undefined" && !navigator.onLine) {
             setSyncStatus("offline");
             return;
@@ -1382,6 +1413,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
             }
             if (cloudUserRef.current?.id !== user.id) return;
             restoreFailedRef.current = false;
+            setIsRestoreBlocked(false);
             lastVisibilitySyncRef.current = Date.now();
             setSyncStatus("synced");
           } catch (err) {
@@ -1885,6 +1917,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
 
     const onVisibilityChange = () => {
       if (document.visibilityState !== "visible") return;
+      if (restoringBackupRef.current || restoreFailedRef.current) return;
       const user = cloudUserRef.current;
       if (!user) return;
       if (Date.now() - lastVisibilitySyncRef.current < 15_000) return;
@@ -1892,6 +1925,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     };
 
     const onOnline = () => {
+      if (restoringBackupRef.current || restoreFailedRef.current) return;
       const user = cloudUserRef.current;
       if (!user) return;
       void syncDownForUser(client, user);
@@ -2866,15 +2900,22 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           const unitObj = units.find((u) => u.id === item.unitId);
           const gradLabel = unitObj ? `${unitObj.code} ${defiSub.code}` : defiSub.code;
           unitGraduated = gradLabel;
-          const speciesId = getMilestoneSpecies(item.language, "lesson");
-          graduationBloom = {
-            id: createUuid(),
-            speciesId,
-            language: item.language,
-            reason: `Graduated ${gradLabel}`,
-            bloomedAt: nowIso,
-          };
-          nextBlooms.unshift(graduationBloom);
+          const graduatedReason = `Graduated ${gradLabel}`;
+          const masteredReason = `Mastered ${gradLabel}`;
+          const alreadyAwarded = prev.gardenBlooms.some(
+            (b) => b.reason === graduatedReason || b.reason === masteredReason
+          );
+          if (!alreadyAwarded) {
+            const speciesId = getMilestoneSpecies(item.language, "lesson");
+            graduationBloom = {
+              id: createUuid(),
+              speciesId,
+              language: item.language,
+              reason: graduatedReason,
+              bloomedAt: nowIso,
+            };
+            nextBlooms.unshift(graduationBloom);
+          }
         }
       } else {
         const stats = getUnitMasteryStats(item.unitId, allItems, nextReviewStates, {
@@ -2884,16 +2925,24 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         if (stats.isComplete) {
           nextUnitStates[item.unitId] = "maintenance";
           const unitObj = units.find((u) => u.id === item.unitId);
-          unitGraduated = unitObj ? `${unitObj.code}` : item.unitId;
-          const speciesId = getMilestoneSpecies(item.language, "lesson");
-          graduationBloom = {
-            id: createUuid(),
-            speciesId,
-            language: item.language,
-            reason: `Graduated ${unitObj?.code ?? item.unitId}`,
-            bloomedAt: nowIso,
-          };
-          nextBlooms.unshift(graduationBloom);
+          const gradLabel = unitObj ? `${unitObj.code}` : item.unitId;
+          unitGraduated = gradLabel;
+          const graduatedReason = `Graduated ${gradLabel}`;
+          const masteredReason = `Mastered ${gradLabel}`;
+          const alreadyAwarded = prev.gardenBlooms.some(
+            (b) => b.reason === graduatedReason || b.reason === masteredReason
+          );
+          if (!alreadyAwarded) {
+            const speciesId = getMilestoneSpecies(item.language, "lesson");
+            graduationBloom = {
+              id: createUuid(),
+              speciesId,
+              language: item.language,
+              reason: graduatedReason,
+              bloomedAt: nowIso,
+            };
+            nextBlooms.unshift(graduationBloom);
+          }
         }
       }
     } else if (effectiveStatus === "maintenance" && isRight && !isReadingPool) {
@@ -3214,17 +3263,17 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         ],
       },
     ];
+    if (nextUnitStates[item.unitId] !== rawUnitStatus) {
+      mutations.push({
+        id: createUuid(),
+        createdAt: nowIso,
+        kind: "upsert_unit",
+        unitId: item.unitId,
+        status: nextUnitStates[item.unitId],
+      });
+    }
     if (graduationBloom) {
       setPendingSpecialBlooms((prevQueue) => [...prevQueue, graduationBloom]);
-      if (nextUnitStates[item.unitId] !== rawUnitStatus) {
-        mutations.push({
-          id: createUuid(),
-          createdAt: nowIso,
-          kind: "upsert_unit",
-          unitId: item.unitId,
-          status: nextUnitStates[item.unitId],
-        });
-      }
       mutations.push({
         id: createUuid(),
         createdAt: nowIso,
@@ -3412,28 +3461,31 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         studyCalendarDelta,
       });
     }
+    if (snap.prevDefiSprintLessons !== undefined) {
+      mutations.push({
+        id: createUuid(),
+        createdAt: nowIso,
+        kind: "upsert_settings",
+        settings: revertedState.settings,
+        columns: ["defi_unlocked_lessons", "defi_vocab_prep_lessons"],
+      });
+    }
+    if (
+      snap.prevUnitStatus !== undefined &&
+      beforeUndo.unitStates[snap.unitId] !== snap.prevUnitStatus
+    ) {
+      mutations.push({
+        id: createUuid(),
+        createdAt: nowIso,
+        kind: "upsert_unit",
+        unitId: snap.unitId,
+        status: snap.prevUnitStatus,
+      });
+    }
     if (snap.createdGraduationBloomId) {
       setPendingSpecialBlooms((prevQueue) =>
         prevQueue.filter((b) => b.id !== snap.createdGraduationBloomId)
       );
-      if (snap.prevDefiSprintLessons !== undefined) {
-        mutations.push({
-          id: createUuid(),
-          createdAt: nowIso,
-          kind: "upsert_settings",
-          settings: revertedState.settings,
-          columns: ["defi_unlocked_lessons", "defi_vocab_prep_lessons"],
-        });
-      }
-      if (snap.prevUnitStatus !== undefined) {
-        mutations.push({
-          id: createUuid(),
-          createdAt: nowIso,
-          kind: "upsert_unit",
-          unitId: snap.unitId,
-          status: snap.prevUnitStatus,
-        });
-      }
       mutations.push({
         id: createUuid(),
         createdAt: nowIso,
@@ -6187,6 +6239,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       const restoreCutoffSeq = nextMutationSeq();
       restoringBackupRef.current = true;
       restoreFailedRef.current = false;
+      setIsRestoreBlocked(true);
       localMutationEpochRef.current += 1;
       clearRepUndo();
       stateRef.current = restored;
@@ -6309,112 +6362,123 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
 
       try {
         await enqueueCloudWork(async () => {
-          if (
-            (cloudUserRef.current?.id ?? null) !== expectedUserId ||
-            restoreEpochRef.current !== thisRestoreEpoch
-          ) {
-            return;
-          }
-          const runRestore = async () => {
+          try {
             if (
               (cloudUserRef.current?.id ?? null) !== expectedUserId ||
               restoreEpochRef.current !== thisRestoreEpoch
             ) {
               return;
             }
-            // Remove only pre-restore offline mutations so post-restore mutations
-            // queued while waiting for cloudWriteChainRef are preserved.
-            let remainingPending = 0;
-            try {
-              const queued = await listOfflineMutations();
-              for (const m of queued) {
-                if (m.seq === undefined || m.seq <= restoreCutoffSeq) {
-                  await removeOfflineMutation(m.id).catch(() => {});
-                } else if (!expectedUserId || !m.userId || m.userId === expectedUserId) {
-                  remainingPending += 1;
+            const runRestore = async () => {
+              if (
+                (cloudUserRef.current?.id ?? null) !== expectedUserId ||
+                restoreEpochRef.current !== thisRestoreEpoch
+              ) {
+                return;
+              }
+              // Remove only pre-restore offline mutations so post-restore mutations
+              // queued while waiting for cloudWriteChainRef are preserved.
+              let remainingPending = 0;
+              try {
+                const queued = await listOfflineMutations();
+                for (const m of queued) {
+                  if (m.seq === undefined || m.seq <= restoreCutoffSeq) {
+                    await removeOfflineMutation(m.id).catch(() => {});
+                  } else if (!expectedUserId || !m.userId || m.userId === expectedUserId) {
+                    remainingPending += 1;
+                  }
                 }
+              } catch {
+                // Ignore IndexedDB read errors before cloud restore upload
               }
-            } catch {
-              // Ignore IndexedDB read errors before cloud restore upload
-            }
-            if (
-              (cloudUserRef.current?.id ?? null) !== expectedUserId ||
-              restoreEpochRef.current !== thisRestoreEpoch
-            ) {
-              return;
-            }
-            setPendingOfflineCount(remainingPending);
-
-            const client = supabaseRef.current;
-            const user = cloudUserRef.current;
-            if (!client || !user || user.id !== expectedUserId) return;
-
-            setSyncStatus("syncing");
-            setSyncError(null);
-            try {
-              const syncResult = await syncRestoredBackupToCloud(
-                client,
-                user.id,
-                restored,
-                restoredReadingSnapshot
-              );
               if (
-                cloudUserRef.current?.id !== user.id ||
+                (cloudUserRef.current?.id ?? null) !== expectedUserId ||
                 restoreEpochRef.current !== thisRestoreEpoch
               ) {
                 return;
               }
-              const bloomRemaps = syncResult.remappedBloomIds;
-              const compRemaps = syncResult.remappedCompositionIds;
-              if (
-                Object.keys(bloomRemaps).length > 0 ||
-                Object.keys(compRemaps).length > 0
-              ) {
-                const cur = stateRef.current;
-                const patched: NookStoreState = {
-                  ...cur,
-                  gardenBlooms: cur.gardenBlooms.map((b) =>
-                    Object.hasOwn(bloomRemaps, b.id) ? { ...b, id: bloomRemaps[b.id] } : b
-                  ),
-                  compositions: cur.compositions.map((c) =>
-                    Object.hasOwn(compRemaps, c.id) ? { ...c, id: compRemaps[c.id] } : c
-                  ),
-                };
-                stateRef.current = patched;
-                setState(patched);
+              setPendingOfflineCount(remainingPending);
+
+              const client = supabaseRef.current;
+              const user = cloudUserRef.current;
+              if (!client || !user || user.id !== expectedUserId) return;
+
+              setSyncStatus("syncing");
+              setSyncError(null);
+              try {
+                const syncResult = await syncRestoredBackupToCloud(
+                  client,
+                  user.id,
+                  restored,
+                  restoredReadingSnapshot
+                );
+                if (
+                  cloudUserRef.current?.id !== user.id ||
+                  restoreEpochRef.current !== thisRestoreEpoch
+                ) {
+                  return;
+                }
+                const bloomRemaps = syncResult.remappedBloomIds;
+                const compRemaps = syncResult.remappedCompositionIds;
+                if (
+                  Object.keys(bloomRemaps).length > 0 ||
+                  Object.keys(compRemaps).length > 0
+                ) {
+                  const cur = stateRef.current;
+                  const patched: NookStoreState = {
+                    ...cur,
+                    gardenBlooms: cur.gardenBlooms.map((b) =>
+                      Object.hasOwn(bloomRemaps, b.id) ? { ...b, id: bloomRemaps[b.id] } : b
+                    ),
+                    compositions: cur.compositions.map((c) =>
+                      Object.hasOwn(compRemaps, c.id) ? { ...c, id: compRemaps[c.id] } : c
+                    ),
+                  };
+                  stateRef.current = patched;
+                  setState(patched);
+                }
+                lastVisibilitySyncRef.current = Date.now();
+                restoringBackupRef.current = false;
+                restoreFailedRef.current = false;
+                setIsRestoreBlocked(false);
+                backupExtrasFetchedForUserRef.current = null;
+                setSyncStatus("synced");
+              } catch (err) {
+                if (
+                  cloudUserRef.current?.id !== user.id ||
+                  restoreEpochRef.current !== thisRestoreEpoch
+                ) {
+                  return;
+                }
+                restoreFailedRef.current = true;
+                setIsRestoreBlocked(true);
+                backupExtrasFetchedForUserRef.current = null;
+                koreaderCardsLoadedForUserRef.current = null;
+                docCursorsBackupLoadedForUserRef.current = null;
+                askLogsBackupCompleteForUserRef.current = null;
+                setSyncStatus("error");
+                setSyncError(err instanceof Error ? err.message : "Unable to sync restored backup");
+                throw err;
               }
-              lastVisibilitySyncRef.current = Date.now();
+            };
+
+            if (typeof navigator !== "undefined" && navigator.locks?.request) {
+              await navigator.locks.request(OFFLINE_SYNC_LOCK_NAME, async () => runRestore());
+            } else {
+              await runRestore();
+            }
+          } finally {
+            if (restoreEpochRef.current === thisRestoreEpoch) {
               restoringBackupRef.current = false;
-              restoreFailedRef.current = false;
-              backupExtrasFetchedForUserRef.current = null;
-              setSyncStatus("synced");
-            } catch (err) {
-              if (
-                cloudUserRef.current?.id !== user.id ||
-                restoreEpochRef.current !== thisRestoreEpoch
-              ) {
-                return;
-              }
-              restoreFailedRef.current = true;
-              backupExtrasFetchedForUserRef.current = null;
-              koreaderCardsLoadedForUserRef.current = null;
-              docCursorsBackupLoadedForUserRef.current = null;
-              askLogsBackupCompleteForUserRef.current = null;
-              setSyncStatus("error");
-              setSyncError(err instanceof Error ? err.message : "Unable to sync restored backup");
-              throw err;
             }
-          };
-
-          if (typeof navigator !== "undefined" && navigator.locks?.request) {
-            await navigator.locks.request(OFFLINE_SYNC_LOCK_NAME, async () => runRestore());
-          } else {
-            await runRestore();
           }
         });
       } finally {
         if (restoreEpochRef.current === thisRestoreEpoch) {
           restoringBackupRef.current = false;
+          if (!restoreFailedRef.current) {
+            setIsRestoreBlocked(false);
+          }
           setRestoreCompletedVersion((v) => v + 1);
         }
       }
@@ -6439,9 +6503,11 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         canSpeak,
         speakSnoozedUntil,
         snoozeSpeakOneHour,
+        resumeSpeak,
         canListen,
         listenSnoozedUntil,
         snoozeListenOneHour,
+        resumeListen,
         focusUnitId,
         setFocusUnitId,
         dayCompleteVisible,
@@ -6533,6 +6599,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         cloudSyncReady,
         syncStatus,
         syncError,
+        isRestoreBlocked,
         pendingOfflineCount,
         signOutCloud,
         getLessonKaiwaAudioUrl,
