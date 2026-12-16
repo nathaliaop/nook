@@ -373,15 +373,15 @@ export default function GardenPage() {
                       </div>
                     </div>
 
-                    {/* Calm 5-segment growth bar matching JP/FR plants */}
+                    {/* Calm 4-step growth bar (Seed → Sprout → Flowering → Ripening → Harvest) */}
                     <div
                       className="flex items-center gap-1.5"
                       role="img"
                       aria-label={`${name}: ${stageLabel}`}
                     >
-                      {orchardStageLabels.map((label, idx) => {
-                        const reached = idx <= plant.stage;
-                        const growingNext = idx === plant.stage + 1 && wateringNext;
+                      {orchardStageLabels.slice(1).map((label, idx) => {
+                        const reached = idx < plant.stage;
+                        const growingNext = idx === plant.stage && wateringNext;
                         return (
                           <span
                             key={label}

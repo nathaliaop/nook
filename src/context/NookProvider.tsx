@@ -2966,9 +2966,14 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       unlockedJp > 0 && unlockedFr > 0
         ? { JP: unlockedJp, FR: unlockedFr }
         : { JP: totalJp, FR: totalFr };
+    const koreaderCoreLang = isKoreader
+      ? koreaderCardMatchesCoreLanguage(item.koreaderMeta?.bcp47 ?? "")
+      : null;
+    const effortLanguage: Language | null = isKoreader ? koreaderCoreLang : item.language;
+    const shouldAwardCoreEffort = isRight && effortLanguage !== null;
     const plantWateringMultiplier = isDualLanguageMode
       ? getLanguageWateringMultiplier(
-          item.language,
+          effortLanguage ?? item.language,
           unlockedJp > 0 && unlockedFr > 0
             ? cardCountsForRatio
             : unlockedJp > 0 || unlockedFr > 0
@@ -2976,14 +2981,14 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
               : cardCountsForRatio
         )
       : 1;
-    const effortRes = isRight && !isKoreader
+    const effortRes = shouldAwardCoreEffort
       ? applyStudyEffort(
           prev.dailyEffort,
           prev.gardenActive,
           item.exerciseType,
           now,
           {
-            language: item.language,
+            language: effortLanguage,
             plantWateringMultiplier,
             effortMultiplier: getActiveEffortMultiplier(now),
             uncappedPlantWatering: true,
@@ -3168,7 +3173,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       ...(orchardChanged ? ["koreader_sync_settings"] : []),
     ];
     const mutations: OfflineMutation[] = [
-      ...(isRight && !isKoreader
+      ...(shouldAwardCoreEffort
         ? [
             { id: createUuid(), createdAt: nowIso, kind: "upsert_effort" as const, effort: effortRes.dailyEffort },
             { id: createUuid(), createdAt: nowIso, kind: "upsert_garden_active" as const, active: effortRes.gardenActive },
