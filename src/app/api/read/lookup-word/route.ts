@@ -5,6 +5,7 @@ import {
   translateHighlightSelection,
 } from "@/lib/ai/openrouter";
 import { requireAllowedAiUser } from "@/lib/supabase/ai-auth";
+import { normalizeCardDefinition } from "@/lib/typography";
 
 const schema = z.object({
   word: z.string().trim().min(1).max(420),
@@ -138,7 +139,7 @@ export async function POST(req: Request) {
             sentence: cleanContext,
             uiLocale,
           });
-          const cleanedMeaning = def.meaning?.trim() ?? "";
+          const cleanedMeaning = normalizeCardDefinition(def.meaning ?? "");
           if (cleanedMeaning && !PLACEHOLDER_MEANINGS.has(cleanedMeaning.toLowerCase())) {
             return NextResponse.json({
               word: cleanWord,
