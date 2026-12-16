@@ -1789,7 +1789,7 @@ export function AskDrawer() {
             })
           )}
 
-          {loading && (
+          {loading && !error && (
             <div className="flex justify-start">
               <div className="rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2.5 text-xs text-[var(--nook-ink-muted)]">
                 {t.study.thinking}
@@ -1832,12 +1832,12 @@ export function AskDrawer() {
                   )}
                   <span>{micError ?? error}</span>
                 </div>
-                {error && !micError && canRetry && !loading && (
+                {error && !micError && canRetry && (
                   <button
                     type="button"
-                    disabled={busy || recording}
+                    disabled={busy || loading || recording}
                     onClick={() => {
-                      if (busy || recording) return;
+                      if (busy || loading || recording) return;
                       void retryLastQuestion();
                     }}
                     title={isPt ? "Tentar novamente" : "Retry"}
@@ -1853,6 +1853,7 @@ export function AskDrawer() {
                       strokeWidth="2"
                       strokeLinecap="round"
                       strokeLinejoin="round"
+                      className={loading ? "animate-spin" : undefined}
                       aria-hidden="true"
                     >
                       <path d="M21 12a9 9 0 1 1-2.64-6.36" />

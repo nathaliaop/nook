@@ -1339,14 +1339,22 @@ export function ChatPracticePanel({
     ) {
       return;
     }
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      setLastFailedTurn(opts);
+      setError(
+        localizeClientError(new TypeError("offline"), locale, {
+          en: "Could not send your reply right now.",
+          pt: "Não foi possível enviar sua resposta agora.",
+        })
+      );
+      return;
+    }
     const gen = sessionGenRef.current;
     const targetUserId = cloudUserIdRef.current;
     const clampedLimit = Math.min(40, Math.max(MAX_TURNS, Math.floor(turnLimit)));
     const nextTurn = Math.min(40, Math.max(1, Math.floor(userTurnCount) + 1));
     sendingRef.current = true;
     setSending(true);
-    setError(null);
-    setLastFailedTurn(null);
 
     try {
       const clampedHistory = messages.slice(-AI_INPUT_LIMITS.chatMaxTurns).map((m) => ({
@@ -1408,6 +1416,8 @@ export function ChatPracticePanel({
           return;
         }
       }
+      setError(null);
+      setLastFailedTurn(null);
       setMessages((prev) => [
         ...prev,
         { role: "user", text: userLine },
@@ -2162,7 +2172,7 @@ export function ChatPracticePanel({
             </div>
           );
         })}
-        {sending && (
+        {sending && !error && (
           <div className="flex justify-start">
             <div className="rounded-2xl rounded-tl-sm border border-[var(--nook-border)] bg-[var(--nook-bg)] px-4 py-2.5 text-xs text-[var(--nook-ink-muted)]">
               {isPt ? "Ouvindo e respondendo..." : "Listening and replying..."}
@@ -2182,7 +2192,7 @@ export function ChatPracticePanel({
               onClick={() => void submitTurnPayload(lastFailedTurn)}
               className="shrink-0 font-semibold underline decoration-dotted underline-offset-2 hover:opacity-80 disabled:opacity-50"
             >
-              {t.common.retry}
+              {sending ? t.common.checking : t.common.retry}
             </button>
           )}
         </div>

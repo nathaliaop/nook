@@ -2083,11 +2083,18 @@ export function StudyStream() {
         setRevealed(true);
         return;
       }
+      if (typeof navigator !== "undefined" && !navigator.onLine) {
+        setEvalError(
+          locale === "pt"
+            ? "Erro de rede ao verificar sua resposta. Toque em Tentar novamente."
+            : "Network error while checking your answer. Tap Retry."
+        );
+        return;
+      }
       evalAbortRef.current?.abort();
       const controller = new AbortController();
       evalAbortRef.current = controller;
       setEvaluating(true);
-      setEvalError(null);
       try {
         const res = await fetch("/api/ai/evaluate", {
           method: "POST",
@@ -2126,6 +2133,7 @@ export function StudyStream() {
           );
           return;
         }
+        setEvalError(null);
         setEvalResult({
           passed: data.passed,
           feedback: data.feedback ?? p.explanation,

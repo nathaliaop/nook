@@ -178,11 +178,19 @@ export function SpeakCard({
   };
 
   const evaluateRecordedAudio = async (base64Wav: string) => {
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      setErrorMsg(
+        localizeClientError(new TypeError("offline"), locale, {
+          en: "Could not check your recording right now. Please try again.",
+          pt: "Não foi possível verificar sua gravação agora. Tente novamente.",
+        })
+      );
+      return;
+    }
     evalAbortRef.current?.abort();
     const controller = new AbortController();
     evalAbortRef.current = controller;
     setChecking(true);
-    setErrorMsg(null);
     try {
       const res = await fetch("/api/ai/evaluate-speech", {
         method: "POST",
@@ -225,6 +233,7 @@ export function SpeakCard({
         );
       }
       const heard = (data.transcript ?? "").trim();
+      setErrorMsg(null);
       setLastAudioBase64(null);
       setTranscript(heard);
       setResult({
