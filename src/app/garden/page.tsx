@@ -445,7 +445,7 @@ export default function GardenPage() {
                       locale
                     )
                   : new Date(latestWithWindow.bloomedAt).toLocaleDateString(
-                      locale === "pt" ? "pt-BR" : undefined,
+                      locale === "pt" ? "pt-BR" : "en-US",
                       {
                         month: "short",
                         day: "numeric",
@@ -521,7 +521,7 @@ export default function GardenPage() {
                 ? latest.plantedAt
                   ? formatGrowWindow(latest.plantedAt, latest.harvestedAt, locale)
                   : new Date(latest.harvestedAt).toLocaleDateString(
-                      locale === "pt" ? "pt-BR" : undefined,
+                      locale === "pt" ? "pt-BR" : "en-US",
                       {
                         month: "short",
                         day: "numeric",
@@ -643,7 +643,7 @@ export default function GardenPage() {
                     {ev.plantedAt
                       ? formatGrowWindow(ev.plantedAt, ev.bloomedAt, locale)
                       : new Date(ev.bloomedAt).toLocaleDateString(
-                          locale === "pt" ? "pt-BR" : undefined,
+                          locale === "pt" ? "pt-BR" : "en-US",
                           {
                             month: "short",
                             day: "numeric",
@@ -723,7 +723,7 @@ export default function GardenPage() {
                     {ev.plantedAt
                       ? formatGrowWindow(ev.plantedAt, ev.harvestedAt, locale)
                       : new Date(ev.harvestedAt).toLocaleDateString(
-                          locale === "pt" ? "pt-BR" : undefined,
+                          locale === "pt" ? "pt-BR" : "en-US",
                           {
                             month: "short",
                             day: "numeric",

@@ -658,6 +658,8 @@ export function buildReadingWordLookup(opts: {
       const payload = item.payload as VocabPayload;
       const rawWord = payload.word.trim();
       if (!rawWord) continue;
+      // Skip bound suffix/counter cards (e.g. 〜人, 〜足, 〜回, 〜年) so they never shadow standalone words
+      if (/^[〜～]/.test(rawWord)) continue;
       // Strip parenthetical annotations like "〜" or "(を)"
       const cleanWord = rawWord.replace(/[〜～]/g, "").replace(/[（(][^）)]*[）)]/g, "").trim();
       if (!cleanWord) continue;
@@ -688,10 +690,12 @@ export function buildReadingWordLookup(opts: {
       if (cleanReading && cleanReading !== cleanWord) {
         registerJpKanaStems(cleanReading, entry);
       }
-      // Register standalone 3+ char pure-hiragana curriculum words (e.g. わたし, ゆっくり, きょう)
+      // Register standalone 3+ char pure-hiragana curriculum words (e.g. わたし, ゆっくり, ありがとう).
+      // For kanji-written words, require 4+ char readings so 3-char kango/verb readings
+      // (e.g. 子弟 してい, 小 しょう, 割れる われる) do not split verb auxiliaries mid-word.
       if (JP_PURE_HIRAGANA_RE.test(cleanWord) && cleanWord.length >= 3) {
         registerInline(cleanWord, entry);
-      } else if (cleanReading && JP_PURE_HIRAGANA_RE.test(cleanReading) && cleanReading.length >= 3) {
+      } else if (cleanReading && JP_PURE_HIRAGANA_RE.test(cleanReading) && cleanReading.length >= 4) {
         registerInline(cleanReading, entry);
       }
     }
@@ -801,6 +805,50 @@ export function extractJpLookupTarget(
   return { word: kanji, isCompound: false };
 }
 
+function normalizeKanaForCompare(text: string): string {
+  return text
+    .replace(/[（(][^）)]*[）)]/g, "")
+    .replace(/[〜～・\s、。,.!?！？「」『』]/g, "")
+    .replace(/[\u30A1-\u30F6]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0x60));
+}
+
+function matchesKanaWithOptionalRendaku(candidate: string, actual: string): boolean {
+  if (!candidate || !actual) return false;
+  if (candidate === actual) return true;
+  if (candidate.length === actual.length && candidate.slice(1) === actual.slice(1)) {
+    return candidate[0].normalize("NFD")[0] === actual[0].normalize("NFD")[0];
+  }
+  return false;
+}
+
+function jpReadingMatchesFurigana(
+  entryReading: string | undefined,
+  furigana: string | undefined
+): boolean {
+  const actual = furigana ? normalizeKanaForCompare(furigana) : "";
+  if (!actual || !entryReading?.trim()) return true;
+  const variants = entryReading
+    .split(/[/／、,・]/)
+    .map((part) => normalizeKanaForCompare(part))
+    .filter(Boolean);
+  if (variants.length === 0) return true;
+  return variants.some((v) => matchesKanaWithOptionalRendaku(v, actual));
+}
+
+const JP_TE_AUX_STEMS = new Set([
+  "しま",
+  "しまっ",
+  "しまい",
+  "しまわ",
+  "しまえ",
+  "しまお",
+  "いき",
+  "いか",
+  "いっ",
+  "いけ",
+  "いこ",
+]);
+
 /**
  * Look up a definition for a Japanese kanji segment, checking full-sentence compound
  * spans (e.g. 落ち着いた -> 落ち着く) and conjugated okurigana before bare kanji.
@@ -809,14 +857,14 @@ export function lookupJpKanjiDefinition(
   kanji: string,
   followingText: string,
   lookup: ReadingWordLookup,
-  sentenceContext?: { plainSentence: string; start: number; end: number }
+  sentenceContext?: { plainSentence: string; start: number; end: number; furigana?: string }
 ): WordDefinitionEntry | undefined {
   const cleanKanji = kanji.trim();
   if (!cleanKanji) return undefined;
 
   // 1. Span-aware check across full plain sentence (handles compound verbs like 落ち着いた -> 落ち着く)
   if (sentenceContext) {
-    const { plainSentence, start, end } = sentenceContext;
+    const { plainSentence, start, end, furigana } = sentenceContext;
     const compound = findSpanningCompoundChunk(plainSentence, start, end);
     const scanFrom = Math.max(0, compound ? compound.start : start - 4);
     let bestSpan: { len: number; entry: WordDefinitionEntry } | null = null;
@@ -846,6 +894,15 @@ export function lookupJpKanjiDefinition(
         const candidate = plainSentence.slice(pos, pos + len);
         const hit = lookup.exactMap.get(candidate);
         if (hit && isAllowedCompoundMatch(pos, len)) {
+          if (
+            pos === start &&
+            pos + len === end &&
+            !hit.fromGlossary &&
+            furigana &&
+            !jpReadingMatchesFurigana(hit.reading, furigana)
+          ) {
+            continue;
+          }
           if (
             !bestSpan ||
             len > bestSpan.len ||
@@ -881,7 +938,16 @@ export function lookupJpKanjiDefinition(
 
   // 4. Exact standalone kanji match (nouns/compounds like 棚, 文房具屋, 顔)
   const direct = lookup.exactMap.get(cleanKanji);
-  if (direct) return direct;
+  if (direct) {
+    if (
+      !direct.fromGlossary &&
+      sentenceContext?.furigana &&
+      !jpReadingMatchesFurigana(direct.reading, sentenceContext.furigana)
+    ) {
+      return undefined;
+    }
+    return direct;
+  }
 
   return undefined;
 }
@@ -924,6 +990,15 @@ export function tokenizeTextWithGlossary(
       if (stemBucket) {
         for (const cand of stemBucket) {
           if (!text.startsWith(cand.stem, pos)) continue;
+          // Skip 〜てしまう / 〜ていく auxiliary verb endings matching unrelated verbs (閉まる, 生きる)
+          if (
+            !cand.entry.fromGlossary &&
+            pos > 0 &&
+            (text[pos - 1] === "て" || text[pos - 1] === "で") &&
+            JP_TE_AUX_STEMS.has(cand.stem)
+          ) {
+            continue;
+          }
           const tailSlice = text.slice(pos + cand.stem.length);
           const tailMatch =
             cand.kind === "verb"

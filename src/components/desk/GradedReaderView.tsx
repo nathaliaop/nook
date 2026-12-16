@@ -507,6 +507,7 @@ function InteractiveReadingParagraph({
               plainSentence: plainFull,
               start,
               end: start + len,
+              furigana: seg.furigana,
             })
           : undefined;
         const isGlossary = Boolean(defEntry?.fromGlossary);

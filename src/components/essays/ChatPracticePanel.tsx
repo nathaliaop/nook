@@ -542,6 +542,8 @@ export function ChatPracticePanel({
       const item = localizeStudyItem(rawItem, locale);
       const p = item.payload as VocabPayload;
       if (!p.word || !p.meaning) continue;
+      const rawWordTrim = p.word.trim();
+      const isLeadingAffix = language === "JP" && /^[～〜]/.test(rawWordTrim);
       const entry = {
         baseWord: p.word,
         reading: p.reading && p.reading !== p.word ? p.reading : undefined,
@@ -550,11 +552,17 @@ export function ChatPracticePanel({
       const normWord =
         language === "FR"
           ? p.word.replace(/^(le |la |l’|l'|les |un |une |des |se |s’|s')/i, "").trim().toLowerCase()
-          : p.word.replace(/[～〜・]/g, "").trim();
+          : isLeadingAffix
+            ? ""
+            : p.word.replace(/[～〜・]/g, "").trim();
       if (normWord && !map.has(normWord)) map.set(normWord, entry);
-      if (language === "JP" && p.reading) {
-        const normReading = p.reading.replace(/[～〜・]/g, "").trim();
-        if (normReading && !map.has(normReading)) map.set(normReading, entry);
+      if (language === "JP" && !isLeadingAffix && p.reading) {
+        const rawReadingTrim = p.reading.trim();
+        const isPureKanaHeadword = /^[\u3040-\u309F\u30A0-\u30FFー・]+$/.test(normWord);
+        if (isPureKanaHeadword && !/^[～〜]/.test(rawReadingTrim)) {
+          const normReading = rawReadingTrim.replace(/[～〜・]/g, "").trim();
+          if (normReading && !map.has(normReading)) map.set(normReading, entry);
+        }
       }
     }
     return map;
