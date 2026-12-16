@@ -1185,10 +1185,13 @@ export async function loadOrBootstrapCloudState(
 
   const mergedExtraItems = [...mergedReaderVocab, ...extraItemsFromDocs];
 
+  let finalGardenBlooms = gardenBlooms;
+  let finalCompositions = compositions;
+
   // If a prior bootstrap was interrupted before writing user_settings, finish uploading the
   // merged cloud+local snapshot now so every missing table and user_settings are persisted.
   if (isPartialBootstrap) {
-    await bootstrapNewCloudUser(
+    const bootstrapResult = await bootstrapNewCloudUser(
       supabase,
       userId,
       {
@@ -1210,6 +1213,18 @@ export async function loadOrBootstrapCloudState(
           }
         : localReading
     );
+    const bloomRemaps = bootstrapResult.remappedBloomIds;
+    const compRemaps = bootstrapResult.remappedCompositionIds;
+    if (Object.keys(bloomRemaps).length > 0) {
+      finalGardenBlooms = gardenBlooms.map((b) =>
+        Object.hasOwn(bloomRemaps, b.id) ? { ...b, id: bloomRemaps[b.id] } : b
+      );
+    }
+    if (Object.keys(compRemaps).length > 0) {
+      finalCompositions = compositions.map((c) =>
+        Object.hasOwn(compRemaps, c.id) ? { ...c, id: compRemaps[c.id] } : c
+      );
+    }
   }
 
   return {
@@ -1220,8 +1235,8 @@ export async function loadOrBootstrapCloudState(
       reviewStates,
       dailyEffort,
       gardenActive,
-      gardenBlooms,
-      compositions,
+      gardenBlooms: finalGardenBlooms,
+      compositions: finalCompositions,
       settings,
       extraItems: mergedExtraItems,
     },
@@ -1242,9 +1257,9 @@ async function detectGlobalIdCollisions(
   if (!Array.isArray(insertedRows)) return new Set();
   const insertedIds = new Set<string>();
   for (const row of insertedRows) {
-    if (typeof row?.id === "string") insertedIds.add(row.id);
+    if (typeof row?.id === "string") insertedIds.add(row.id.toLowerCase());
   }
-  const missingIds = candidateIds.filter((id) => !insertedIds.has(id));
+  const missingIds = candidateIds.filter((id) => !insertedIds.has(id.toLowerCase()));
   if (missingIds.length === 0) return new Set();
 
   const ownedIds = new Set<string>();
@@ -1258,13 +1273,13 @@ async function detectGlobalIdCollisions(
       .in("id", chunk);
     if (error) throw error;
     for (const row of (data ?? []) as Array<{ id?: unknown }>) {
-      if (typeof row?.id === "string") ownedIds.add(row.id);
+      if (typeof row?.id === "string") ownedIds.add(row.id.toLowerCase());
     }
   }
 
   const colliding = new Set<string>();
   for (const id of missingIds) {
-    if (!ownedIds.has(id)) colliding.add(id);
+    if (!ownedIds.has(id.toLowerCase())) colliding.add(id.toLowerCase());
   }
   return colliding;
 }
@@ -1299,7 +1314,7 @@ async function upsertGardenBloomsBatch(
 ): Promise<{ keptIds: string[]; remappedIds: Record<string, string> }> {
   if (blooms.length === 0) return { keptIds: [], remappedIds: {} };
   const baseRows = blooms.map((b) => ({
-    id: isUuid(b.id) ? b.id : createUuid(),
+    id: isUuid(b.id) ? b.id.toLowerCase() : createUuid(),
     user_id: userId,
     species_id: b.speciesId,
     language: b.language,
@@ -1340,7 +1355,7 @@ async function upsertGardenBloomsBatch(
   const remappedRows: Array<Record<string, unknown>> = [];
   for (let i = 0; i < usedRows.length; i += 1) {
     const row = usedRows[i];
-    if (colliding.has(row.id)) {
+    if (colliding.has(row.id.toLowerCase())) {
       const freshId = createUuid();
       remappedIds[blooms[i].id] = freshId;
       keptIds.push(freshId);
@@ -1368,7 +1383,7 @@ async function upsertCompositionsBatch(
 ): Promise<{ keptIds: string[]; remappedIds: Record<string, string> }> {
   if (compositions.length === 0) return { keptIds: [], remappedIds: {} };
   const compRows = compositions.map((c) => ({
-    id: isUuid(c.id) ? c.id : createUuid(),
+    id: isUuid(c.id) ? c.id.toLowerCase() : createUuid(),
     user_id: userId,
     language: c.language,
     prompt: c.prompt,
@@ -1395,7 +1410,7 @@ async function upsertCompositionsBatch(
   const remappedRows: Array<Record<string, unknown>> = [];
   for (let i = 0; i < compRows.length; i += 1) {
     const row = compRows[i];
-    if (colliding.has(row.id)) {
+    if (colliding.has(row.id.toLowerCase())) {
       const freshId = createUuid();
       remappedIds[compositions[i].id] = freshId;
       keptIds.push(freshId);

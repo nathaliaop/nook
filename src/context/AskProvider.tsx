@@ -260,9 +260,14 @@ function getDefaultRouteContext(
 
 export function AskProvider({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() || "/";
-  const { state, units, langFilter, weakSpots, aiAllowed, cloudUser, saveAskLogs } = useNook();
+  const { state, units, langFilter, weakSpots, aiAllowed, cloudUser, syncStatus, saveAskLogs } =
+    useNook();
   const { locale } = useMessages();
   const isPt = locale === "pt";
+  const syncStatusRef = useRef(syncStatus);
+  React.useEffect(() => {
+    syncStatusRef.current = syncStatus;
+  }, [syncStatus]);
 
   // Keying open state by pathname closes the drawer on navigation, while storing
   // conversation threads in memory by activeThreadKey (card-scoped on Study until
@@ -295,6 +300,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
   const lastFailedByKeyRef = useRef<Record<string, FailedAskRequest | null>>(lastFailedByKey);
   const [activeLogIdByKey, setActiveLogIdByKey] = useState<Record<string, string>>({});
   const activeLogIdByKeyRef = useRef<Record<string, string>>(activeLogIdByKey);
+  const openedLogSnapshotByKeyRef = useRef<Record<string, AskLogEntry>>({});
   const inFlightByKeyRef = useRef<Set<string>>(new Set());
   const [draft, setDraft] = useState("");
   const [quotedText, setQuotedText] = useState<string | null>(null);
@@ -318,6 +324,15 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
   const olderLogsEpochRef = useRef(0);
   const skipInitialBackfillRef = useRef(false);
 
+  // Hydrate Ask logs from dedicated Supabase `user_ask_logs` table on sign-in,
+  // when opening the Ask drawer, and when returning to the tab/PWA.
+  const askLogsSyncInFlightRef = useRef(false);
+  const askLogsSyncReqIdRef = useRef(0);
+  const lastAskLogsSyncMsRef = useRef(0);
+  const activeAskUserIdRef = useRef<string | null>(null);
+  const localAskMutationEpochRef = useRef(0);
+  const pendingAskWriteCountRef = useRef(0);
+
   const localAskLogs = useMemo(() => state.settings.askLogs ?? [], [state.settings.askLogs]);
   const askLogs = useMemo(
     () => (olderRemoteLogs.length > 0 ? mergeAskLogs(localAskLogs, olderRemoteLogs) : localAskLogs),
@@ -334,6 +349,9 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
     localAskLogsRef.current = localAskLogs;
     if (localAskLogs === ownedLocalAskLogsRef.current) return;
     ownedLocalAskLogsRef.current = localAskLogs;
+    askLogsSyncReqIdRef.current += 1;
+    askLogsSyncInFlightRef.current = false;
+    localAskMutationEpochRef.current += 1;
     olderLogsEpochRef.current += 1;
     loadingOlderLogsRef.current = false;
     olderRemoteLogsRef.current = [];
@@ -341,6 +359,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
     const keysToBump = new Set<string>([
       ...Object.keys(threadsByKeyRef.current),
       ...Object.keys(activeLogIdByKeyRef.current),
+      ...Object.keys(openedLogSnapshotByKeyRef.current),
       ...inFlightByKeyRef.current,
     ]);
     for (const k of keysToBump) {
@@ -349,6 +368,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
     inFlightByKeyRef.current.clear();
     threadsByKeyRef.current = {};
     activeLogIdByKeyRef.current = {};
+    openedLogSnapshotByKeyRef.current = {};
     lastFailedByKeyRef.current = {};
     let cancelled = false;
     queueMicrotask(() => {
@@ -367,17 +387,11 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
     };
   }, [localAskLogs]);
 
-  // Hydrate Ask logs from dedicated Supabase `user_ask_logs` table on sign-in,
-  // when opening the Ask drawer, and when returning to the tab/PWA.
-  const askLogsSyncInFlightRef = useRef(false);
-  const askLogsSyncReqIdRef = useRef(0);
-  const lastAskLogsSyncMsRef = useRef(0);
-  const activeAskUserIdRef = useRef<string | null>(null);
-  const localAskMutationEpochRef = useRef(0);
-
   const syncAskLogsFromCloud = useCallback(
     async (userId: string, options?: { force?: boolean }) => {
       if (!isSupabaseConfigured()) return;
+      const isCloudSyncing = () => syncStatusRef.current === "syncing";
+      if (isCloudSyncing() || pendingAskWriteCountRef.current > 0) return;
       const nowMs = Date.now();
       if (askLogsSyncInFlightRef.current && !options?.force) return;
       if (!options?.force && nowMs - lastAskLogsSyncMsRef.current < 15_000) return;
@@ -394,7 +408,9 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
           askLogsSyncReqIdRef.current !== syncReqId ||
           activeAskUserIdRef.current !== userId ||
           !res.tableAvailable ||
-          localAskMutationEpochRef.current !== pullEpoch
+          localAskMutationEpochRef.current !== pullEpoch ||
+          isCloudSyncing() ||
+          pendingAskWriteCountRef.current > 0
         ) {
           return;
         }
@@ -473,6 +489,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
       activeAskUserIdRef.current = userId;
       askLogsSyncReqIdRef.current += 1;
       askLogsSyncInFlightRef.current = false;
+      pendingAskWriteCountRef.current = 0;
       lastAskLogsSyncMsRef.current = 0;
       olderLogsEpochRef.current += 1;
       loadingOlderLogsRef.current = false;
@@ -487,6 +504,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
         ...Object.keys(threadGenRef.current),
         ...Object.keys(threadsByKeyRef.current),
         ...Object.keys(activeLogIdByKeyRef.current),
+        ...Object.keys(openedLogSnapshotByKeyRef.current),
         ...inFlightByKeyRef.current,
       ]);
       for (const key of allKeys) {
@@ -496,6 +514,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
       threadsByKeyRef.current = {};
       lastFailedByKeyRef.current = {};
       activeLogIdByKeyRef.current = {};
+      openedLogSnapshotByKeyRef.current = {};
       olderRemoteLogsRef.current = [];
       queueMicrotask(() => {
         if (cancelled) return;
@@ -537,6 +556,12 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
       document.removeEventListener("visibilitychange", onVisibility);
     };
   }, [cloudUser?.id, saveAskLogs, syncAskLogsFromCloud]);
+
+  React.useEffect(() => {
+    const userId = cloudUser?.id ?? null;
+    if (!userId || syncStatus !== "synced" || lastAskLogsSyncMsRef.current !== 0) return;
+    void syncAskLogsFromCloud(userId, { force: true });
+  }, [cloudUser?.id, syncStatus, syncAskLogsFromCloud]);
 
   React.useEffect(() => {
     const userId = cloudUser?.id ?? null;
@@ -645,6 +670,11 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
       activeLogIdByKeyRef.current = nextIds;
       setActiveLogIdByKey(nextIds);
     }
+    if (threadKey in openedLogSnapshotByKeyRef.current) {
+      const nextSnapshots = { ...openedLogSnapshotByKeyRef.current };
+      delete nextSnapshots[threadKey];
+      openedLogSnapshotByKeyRef.current = nextSnapshots;
+    }
     setLoadingByKey((prev) => {
       if (!prev[threadKey]) return prev;
       const next = { ...prev };
@@ -710,6 +740,24 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
     [saveAskLogs]
   );
 
+  const trackAskCloudWrite = useCallback(
+    (userId: string, label: string, writeFn: () => Promise<void>) => {
+      pendingAskWriteCountRef.current += 1;
+      void writeFn()
+        .catch((err) => {
+          console.error(`[ask-logs] ${label} failed:`, err);
+        })
+        .finally(() => {
+          if (activeAskUserIdRef.current === userId) {
+            pendingAskWriteCountRef.current = Math.max(0, pendingAskWriteCountRef.current - 1);
+            localAskMutationEpochRef.current += 1;
+            lastAskLogsSyncMsRef.current = Date.now();
+          }
+        });
+    },
+    []
+  );
+
   const persistThreadToLog = useCallback(
     (
       requestKey: string,
@@ -730,7 +778,14 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
         activeLogIdByKeyRef.current = { ...activeLogIdByKeyRef.current, [requestKey]: logId };
         setActiveLogIdByKey(activeLogIdByKeyRef.current);
       }
-      const nextLogs = upsertAskLogEntry(askLogsRef.current, {
+      const snapshot = openedLogSnapshotByKeyRef.current[requestKey];
+      const baseLogs =
+        existingId &&
+        !askLogsRef.current.some((l) => l.id === existingId) &&
+        snapshot?.id === existingId
+          ? [...askLogsRef.current, snapshot]
+          : askLogsRef.current;
+      const nextLogs = upsertAskLogEntry(baseLogs, {
         id: logId,
         threadKey: requestKey,
         title: deriveAskLogTitle(firstUser.text, meta.contextLabel),
@@ -741,17 +796,21 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
       commitAskLogs(nextLogs);
 
       const savedEntry = nextLogs.find((l) => l.id === logId);
+      if (savedEntry && openedLogSnapshotByKeyRef.current[requestKey]?.id === logId) {
+        openedLogSnapshotByKeyRef.current = {
+          ...openedLogSnapshotByKeyRef.current,
+          [requestKey]: savedEntry,
+        };
+      }
       const userId = cloudUser?.id;
       if (savedEntry && userId && isSupabaseConfigured()) {
         const client = createSupabaseBrowserClient();
         if (client) {
-          void upsertAskLogRow(client, userId, savedEntry).catch((err) => {
-            console.error("[ask-logs] upsert failed:", err);
-          });
+          trackAskCloudWrite(userId, "upsert", () => upsertAskLogRow(client, userId, savedEntry));
         }
       }
     },
-    [cloudUser?.id, commitAskLogs]
+    [cloudUser?.id, commitAskLogs, trackAskCloudWrite]
   );
 
   const toggleStarLog = useCallback(
@@ -759,18 +818,26 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
       const nextLogs = toggleAskLogStar(askLogsRef.current, logId);
       const updated = nextLogs.find((l) => l.id === logId);
       commitAskLogs(nextLogs, updated ? { updatedEntries: [updated] } : undefined);
+      if (updated) {
+        for (const [k, snap] of Object.entries(openedLogSnapshotByKeyRef.current)) {
+          if (snap.id === logId) {
+            openedLogSnapshotByKeyRef.current = {
+              ...openedLogSnapshotByKeyRef.current,
+              [k]: updated,
+            };
+          }
+        }
+      }
 
       const userId = cloudUser?.id;
       if (updated && userId && isSupabaseConfigured()) {
         const client = createSupabaseBrowserClient();
         if (client) {
-          void upsertAskLogRow(client, userId, updated).catch((err) => {
-            console.error("[ask-logs] star sync failed:", err);
-          });
+          trackAskCloudWrite(userId, "star sync", () => upsertAskLogRow(client, userId, updated));
         }
       }
     },
-    [cloudUser?.id, commitAskLogs]
+    [cloudUser?.id, commitAskLogs, trackAskCloudWrite]
   );
 
   const renameLog = useCallback(
@@ -779,18 +846,26 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
       if (nextLogs === askLogsRef.current) return;
       const updated = nextLogs.find((l) => l.id === logId);
       commitAskLogs(nextLogs, updated ? { updatedEntries: [updated] } : undefined);
+      if (updated) {
+        for (const [k, snap] of Object.entries(openedLogSnapshotByKeyRef.current)) {
+          if (snap.id === logId) {
+            openedLogSnapshotByKeyRef.current = {
+              ...openedLogSnapshotByKeyRef.current,
+              [k]: updated,
+            };
+          }
+        }
+      }
 
       const userId = cloudUser?.id;
       if (updated && userId && isSupabaseConfigured()) {
         const client = createSupabaseBrowserClient();
         if (client) {
-          void upsertAskLogRow(client, userId, updated).catch((err) => {
-            console.error("[ask-logs] rename sync failed:", err);
-          });
+          trackAskCloudWrite(userId, "rename sync", () => upsertAskLogRow(client, userId, updated));
         }
       }
     },
-    [cloudUser?.id, commitAskLogs]
+    [cloudUser?.id, commitAskLogs, trackAskCloudWrite]
   );
 
   const deleteLog = useCallback(
@@ -802,9 +877,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
       if (userId && isSupabaseConfigured()) {
         const client = createSupabaseBrowserClient();
         if (client) {
-          void deleteAskLogRow(client, userId, logId).catch((err) => {
-            console.error("[ask-logs] delete sync failed:", err);
-          });
+          trackAskCloudWrite(userId, "delete sync", () => deleteAskLogRow(client, userId, logId));
         }
       }
       for (const [key, mappedLogId] of Object.entries(activeLogIdByKeyRef.current)) {
@@ -812,8 +885,15 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
           clearThread(key);
         }
       }
+      for (const [key, snap] of Object.entries(openedLogSnapshotByKeyRef.current)) {
+        if (snap.id === logId) {
+          const nextSnaps = { ...openedLogSnapshotByKeyRef.current };
+          delete nextSnaps[key];
+          openedLogSnapshotByKeyRef.current = nextSnaps;
+        }
+      }
     },
-    [clearThread, cloudUser?.id, commitAskLogs]
+    [clearThread, cloudUser?.id, commitAskLogs, trackAskCloudWrite]
   );
 
   const openLogEntry = useCallback(
@@ -830,6 +910,10 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
       setThreadsByKey(nextThreads);
       activeLogIdByKeyRef.current = { ...activeLogIdByKeyRef.current, [activeThreadKey]: entry.id };
       setActiveLogIdByKey(activeLogIdByKeyRef.current);
+      openedLogSnapshotByKeyRef.current = {
+        ...openedLogSnapshotByKeyRef.current,
+        [activeThreadKey]: entry,
+      };
       setErrorByKey((prev) => ({ ...prev, [activeThreadKey]: null }));
       setLoadingByKey((prev) => {
         if (!prev[activeThreadKey]) return prev;
@@ -896,8 +980,10 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
   const resolveAskRequestContext = useCallback(
     (requestKey: string) => {
       const mappedLogId = activeLogIdByKeyRef.current[requestKey];
+      const snapshot = openedLogSnapshotByKeyRef.current[requestKey];
       const activeLog = mappedLogId
-        ? askLogsRef.current.find((l) => l.id === mappedLogId)
+        ? askLogsRef.current.find((l) => l.id === mappedLogId) ??
+          (snapshot?.id === mappedLogId ? snapshot : undefined)
         : undefined;
       const isCrossOriginHistory = Boolean(activeLog && activeLog.threadKey !== requestKey);
       const effectiveLang: Language | "ALL" = isCrossOriginHistory

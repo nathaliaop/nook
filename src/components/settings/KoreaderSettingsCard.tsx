@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { SettingsToggle } from "@/components/settings/SettingsToggle";
+import { localizeClientError } from "@/lib/audio/recorder";
 import {
   DEFAULT_KOREADER_SYNC_SETTINGS,
   formatBcp47LanguageLabel,
@@ -150,11 +151,10 @@ export function KoreaderSettingsCard({
     } catch (err) {
       if (controller.signal.aborted) return;
       setBackfillError(
-        err instanceof Error
-          ? err.message
-          : isPt
-            ? "Não foi possível gerar os exemplos agora."
-            : "Could not generate examples right now."
+        localizeClientError(err, uiLocale, {
+          en: "Could not generate examples right now.",
+          pt: "Não foi possível gerar os exemplos agora.",
+        })
       );
     } finally {
       if (!controller.signal.aborted) {
