@@ -144,6 +144,24 @@ export async function POST(req: Request) {
     );
   }
 
+  const configuredCount = Object.values(docIds).filter(
+    (id): id is string => typeof id === "string" && id.trim().length > 0
+  ).length;
+  if (
+    configuredCount > 0 &&
+    outcome.failedExtractions >= configuredCount &&
+    outcome.newlyAddedCount === 0
+  ) {
+    return NextResponse.json(
+      {
+        error: isPt
+          ? "Não foi possível sincronizar o Google Docs agora. Tente novamente."
+          : "Could not sync Google Docs right now. Please try again.",
+      },
+      { status: 502 }
+    );
+  }
+
   return NextResponse.json({
     mode: "live",
     syncedAt: outcome.syncedAt,

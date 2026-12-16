@@ -8,6 +8,7 @@ import {
   type NookBackupFile,
 } from "@/lib/backup";
 import { todayIsoDate } from "@/lib/fsrs";
+import { isEssayEntry } from "@/lib/garden";
 import type { ReadingProgressState } from "@/lib/reading-progress";
 import type { NookStoreState } from "@/types/nook";
 
@@ -58,7 +59,7 @@ function summarizeState(state: NookStoreState, exportedAt: string): BackupSummar
     exportedAt,
     reviewCount: Object.keys(state.reviewStates).length,
     bloomCount: state.gardenBlooms.length,
-    essayCount: state.compositions.length,
+    essayCount: state.compositions.filter((c) => isEssayEntry(c)).length,
     studiedUnitCount: Object.values(state.unitStates).filter((s) => s !== "locked").length,
   };
 }

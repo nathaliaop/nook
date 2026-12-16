@@ -193,7 +193,27 @@ const NAMED_ENTITIES: Record<string, string> = {
   iacute: "í",
   oacute: "ó",
   uacute: "ú",
+  Eacute: "É",
+  Egrave: "È",
+  Ecirc: "Ê",
+  Agrave: "À",
+  Acirc: "Â",
+  Ccedil: "Ç",
+  Ocirc: "Ô",
+  Ugrave: "Ù",
+  Ucirc: "Û",
+  Icirc: "Î",
+  Iuml: "Ï",
+  OElig: "Œ",
+  Atilde: "Ã",
+  Otilde: "Õ",
+  Aacute: "Á",
+  Iacute: "Í",
+  Oacute: "Ó",
+  Uacute: "Ú",
 };
+
+const CASE_INSENSITIVE_ENTITIES = new Set(["amp", "lt", "gt", "quot", "apos", "nbsp"]);
 
 export function decodeHtmlEntities(input: string): string {
   return input
@@ -210,8 +230,12 @@ export function decodeHtmlEntities(input: string): string {
         : "";
     })
     .replace(/\u0026([a-z]+);/gi, (full, name: string) => {
+      if (Object.hasOwn(NAMED_ENTITIES, name)) return NAMED_ENTITIES[name];
       const lower = name.toLowerCase();
-      return Object.hasOwn(NAMED_ENTITIES, lower) ? NAMED_ENTITIES[lower] : full;
+      if (CASE_INSENSITIVE_ENTITIES.has(lower) && Object.hasOwn(NAMED_ENTITIES, lower)) {
+        return NAMED_ENTITIES[lower];
+      }
+      return full;
     });
 }
 

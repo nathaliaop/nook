@@ -456,16 +456,20 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
             console.error("[ask-logs] backfill failed:", err);
             return;
           }
-          if (activeAskUserIdRef.current !== userId) {
+          if (
+            askLogsSyncReqIdRef.current !== syncReqId ||
+            activeAskUserIdRef.current !== userId ||
+            localAskMutationEpochRef.current !== pullEpoch ||
+            isCloudBlocked() ||
+            pendingAskWriteCountRef.current > 0
+          ) {
             return;
           }
           preSyncUpsertedIdsRef.current.clear();
           lastAskLogsSyncMsRef.current = Date.now();
           skipInitialBackfillRef.current = true;
           markAskLogsSyncedForUser(userId);
-          if (askLogsSyncReqIdRef.current === syncReqId) {
-            setHasMoreOlderLogs(false);
-          }
+          setHasMoreOlderLogs(false);
           return;
         }
         preSyncUpsertedIdsRef.current.clear();

@@ -37,13 +37,16 @@ export async function GET(req?: Request) {
     const localizedFallback = isPt
       ? "Não foi possível carregar os créditos do OpenRouter agora."
       : "Could not load OpenRouter credits right now.";
+    const isKnownPtCreditsError = (msg: string) =>
+      msg.startsWith("Falha ao consultar a chave do OpenRouter") ||
+      msg.startsWith("A consulta da chave do OpenRouter");
     const safeErrorMessage =
       err instanceof Error && err.message.trim()
-        ? isPt && !/OpenRouter|JSON/i.test(err.message)
-          ? localizedFallback
-          : isPt && err.message.startsWith("OpenRouter key lookup")
-            ? localizedFallback
-            : err.message
+        ? isPt
+          ? isKnownPtCreditsError(err.message)
+            ? err.message
+            : localizedFallback
+          : err.message
         : localizedFallback;
     return NextResponse.json(
       {

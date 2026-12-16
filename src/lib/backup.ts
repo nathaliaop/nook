@@ -20,7 +20,12 @@ import {
   sanitizeSkippedStudyCards,
   sanitizeStudyStreamLock,
 } from "@/lib/saved-for-later";
-import { BOTANICAL_SPECIES, clampPlantStage, isBotanicalSpeciesId } from "@/lib/garden";
+import {
+  BOTANICAL_SPECIES,
+  clampPlantStage,
+  isBotanicalSpeciesId,
+  isEssayEntry,
+} from "@/lib/garden";
 import { sanitizeReadingProgress, type ReadingProgressState } from "@/lib/reading-progress";
 import { sanitizeStudyCalendarLog } from "@/lib/study-calendar";
 import { isGrammarPatternVocabCard, isValidDocSyncStudyItem } from "@/lib/vocab-filter";
@@ -676,7 +681,7 @@ export function parseBackupPayload(
       exportedAt,
       reviewCount: Object.keys(reviewStates).length,
       bloomCount: gardenBlooms.length,
-      essayCount: compositions.length,
+      essayCount: compositions.filter((c) => isEssayEntry(c)).length,
       studiedUnitCount,
     },
   };

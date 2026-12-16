@@ -1435,18 +1435,13 @@ async function upsertCompositionsBatch(
   return { keptIds, remappedIds };
 }
 
-async function bootstrapNewCloudUser(
+async function upsertUnitStatesBatch(
   supabase: SupabaseClient,
   userId: string,
-  localState: NookStoreState,
-  localReading?: LocalReadingSnapshot
-): Promise<{
-  remappedBloomIds: Record<string, string>;
-  remappedCompositionIds: Record<string, string>;
-}> {
-  const nowIso = new Date().toISOString();
-
-  const unitRows = Object.entries(localState.unitStates)
+  unitStates: Record<string, UnitStatus>,
+  nowIso: string
+): Promise<string[]> {
+  const unitRows = Object.entries(unitStates)
     .filter(
       ([unitId]) =>
         unitId !== "koreader" && unitId !== "reader-vocab" && !UNSAFE_SYNC_KEYS.has(unitId)
@@ -1458,6 +1453,41 @@ async function bootstrapNewCloudUser(
       updated_at: nowIso,
     }));
 
+  const keptUnitIds = unitRows.map((u) => u.unit_id);
+  if (unitRows.length === 0) return keptUnitIds;
+  const { error } = await supabase
+    .from("user_unit_states")
+    .upsert(unitRows, { onConflict: "user_id,unit_id" });
+  if (!error) return keptUnitIds;
+
+  // On pre-0030 databases where user_unit_states_unit_id_fkey still rejects newly added
+  // local units (e.g. kana-h1..kana-k5) with Postgres FK 23503, sync valid rows one-by-one
+  // so bootstrap and backup restore do not abort.
+  if (error.code === "23503") {
+    for (const row of unitRows) {
+      const { error: rowErr } = await supabase
+        .from("user_unit_states")
+        .upsert(row, { onConflict: "user_id,unit_id" });
+      if (rowErr && rowErr.code !== "23503") {
+        throw rowErr;
+      }
+    }
+    return keptUnitIds;
+  }
+  throw error;
+}
+
+async function bootstrapNewCloudUser(
+  supabase: SupabaseClient,
+  userId: string,
+  localState: NookStoreState,
+  localReading?: LocalReadingSnapshot
+): Promise<{
+  remappedBloomIds: Record<string, string>;
+  remappedCompositionIds: Record<string, string>;
+}> {
+  const nowIso = new Date().toISOString();
+
   const allReviews = Object.values(localState.reviewStates).filter(
     (r) => typeof r.itemId === "string" && !UNSAFE_SYNC_KEYS.has(r.itemId)
   );
@@ -1468,14 +1498,7 @@ async function bootstrapNewCloudUser(
   const [, , , , bloomResult, compResult] = await Promise.all([
     upsertGardenActive(supabase, userId, localState.gardenActive),
     upsertDailyEffort(supabase, userId, localState.dailyEffort),
-    unitRows.length > 0
-      ? supabase
-          .from("user_unit_states")
-          .upsert(unitRows, { onConflict: "user_id,unit_id" })
-          .then(({ error }) => {
-            if (error) throw error;
-          })
-      : Promise.resolve(),
+    upsertUnitStatesBatch(supabase, userId, localState.unitStates, nowIso),
     upsertReviewStates(supabase, userId, allReviews),
     upsertGardenBloomsBatch(supabase, userId, localState.gardenBlooms),
     upsertCompositionsBatch(supabase, userId, localState.compositions),
@@ -1568,32 +1591,18 @@ export async function syncRestoredBackupToCloud(
 }> {
   const nowIso = new Date().toISOString();
 
-  const unitRows = Object.entries(restoredState.unitStates)
-    .filter(([unitId]) => unitId !== "koreader" && unitId !== "reader-vocab")
-    .map(([unitId, status]) => ({
-      user_id: userId,
-      unit_id: unitId,
-      status,
-      updated_at: nowIso,
-    }));
-
-  const allReviews = Object.values(restoredState.reviewStates);
+  const allReviews = Object.values(restoredState.reviewStates).filter(
+    (r) => typeof r.itemId === "string" && !UNSAFE_SYNC_KEYS.has(r.itemId)
+  );
   const restoredReaderVocab = restoredState.extraItems.filter((item) =>
     item.id.startsWith("read-vocab-")
   );
 
-  await Promise.all([
+  const [, , , keptUnitIds] = await Promise.all([
     upsertUserSettings(supabase, userId, restoredState.settings),
     upsertGardenActive(supabase, userId, restoredState.gardenActive),
     upsertDailyEffort(supabase, userId, restoredState.dailyEffort),
-    unitRows.length > 0
-      ? supabase
-          .from("user_unit_states")
-          .upsert(unitRows, { onConflict: "user_id,unit_id" })
-          .then(({ error }) => {
-            if (error) throw error;
-          })
-      : Promise.resolve(),
+    upsertUnitStatesBatch(supabase, userId, restoredState.unitStates, nowIso),
     restoredReading
       ? upsertReadingProgress(supabase, userId, restoredReading.readingProgress)
       : Promise.resolve(),
@@ -1650,7 +1659,7 @@ export async function syncRestoredBackupToCloud(
       "user_unit_states",
       "unit_id",
       userId,
-      new Set(unitRows.map((u) => u.unit_id))
+      new Set(keptUnitIds)
     ),
     restoredReading?.askLogsComplete === true
       ? pruneStaleUserRows(
