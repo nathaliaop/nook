@@ -221,25 +221,27 @@ export function buildUnifiedSavedWords(params: {
   }
 
   // 3. Google Docs class notes cards (admin/synced notes)
-  for (const item of allItems) {
-    if (!isClassNotesStudyItem(item)) continue;
-    if (langFilter !== "ALL" && item.language !== langFilter) continue;
-    const rev = Object.hasOwn(reviewStates, item.id) ? reviewStates[item.id] : undefined;
-    const overrides = rev?.customOverrides;
-    const extracted = extractItemFrontAndMeaning(item);
-    rows.push({
-      id: item.id,
-      source: "notes",
-      languageTag: item.language,
-      front: overrides?.front?.trim() || extracted.front,
-      reading: extracted.reading,
-      meaning: overrides?.meaning?.trim() || extracted.meaning,
-      baseFront: extracted.front,
-      baseMeaning: extracted.meaning,
-      subtitle: localizeClassNotesSourceRef(item.sourceRef, isPt),
-      status: resolveStatus(rev),
-      canEdit: extracted.canEdit,
-    });
+  if (isAdmin) {
+    for (const item of allItems) {
+      if (!isClassNotesStudyItem(item)) continue;
+      if (langFilter !== "ALL" && item.language !== langFilter) continue;
+      const rev = Object.hasOwn(reviewStates, item.id) ? reviewStates[item.id] : undefined;
+      const overrides = rev?.customOverrides;
+      const extracted = extractItemFrontAndMeaning(item);
+      rows.push({
+        id: item.id,
+        source: "notes",
+        languageTag: item.language,
+        front: overrides?.front?.trim() || extracted.front,
+        reading: extracted.reading,
+        meaning: overrides?.meaning?.trim() || extracted.meaning,
+        baseFront: extracted.front,
+        baseMeaning: extracted.meaning,
+        subtitle: localizeClassNotesSourceRef(item.sourceRef, isPt),
+        status: resolveStatus(rev),
+        canEdit: extracted.canEdit,
+      });
+    }
   }
 
   return rows;

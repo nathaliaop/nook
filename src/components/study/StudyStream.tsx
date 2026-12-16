@@ -278,6 +278,7 @@ export function StudyStream() {
     studyQueue,
     waitingLearnAheadQueue,
     otherLanguageQueue,
+    snoozedAudioPending,
     deletingLastCardBackfills,
     deletingSavedCardBackfillIds,
     deletingLastCardBackfillsOther,
@@ -287,9 +288,13 @@ export function StudyStream() {
     gradingLastCardBackfillsOther,
     gradingSavedCardBackfillOtherIds,
     canSpeak,
+    speakSnoozedUntil,
     snoozeSpeakOneHour,
+    resumeSpeak,
     canListen,
+    listenSnoozedUntil,
     snoozeListenOneHour,
+    resumeListen,
     focusUnitId,
     setFocusUnitId,
     setDayCompleteVisible,
@@ -547,8 +552,8 @@ export function StudyStream() {
       }
       if (studyItemMatchesLangFilter(item, langFilter)) return false;
       if (skippedIdSet.has(item.id)) return false;
-      if (!canSpeak && item.exerciseType === "speak") return false;
-      if (!canListen && item.exerciseType === "listen") return false;
+      if (!canSpeak && speakSnoozedUntil === null && item.exerciseType === "speak") return false;
+      if (!canListen && listenSnoozedUntil === null && item.exerciseType === "listen") return false;
       if (!aiAllowed && isAiOnlyExerciseType(item.exerciseType)) return false;
       return true;
     });
@@ -558,10 +563,12 @@ export function StudyStream() {
     canSpeak,
     isDualStudyMode,
     langFilter,
+    listenSnoozedUntil,
     otherLangHasRegularPending,
     savedForLaterIds,
     savedLookupItems,
     skippedIdSet,
+    speakSnoozedUntil,
     state.settings.defiSprintLessons,
     state.settings.defiUnlockedLessons,
     state.settings.defiVocabPrepLessons,
@@ -2015,6 +2022,29 @@ export function StudyStream() {
     }
   };
 
+  const speakSnoozedActive = !canSpeak && speakSnoozedUntil !== null;
+  const listenSnoozedActive = !canListen && listenSnoozedUntil !== null;
+  const snoozedSavedSpeakCount = speakSnoozedActive
+    ? savedItems.filter(
+        (item) =>
+          item.exerciseType === "speak" &&
+          !skippedIdSet.has(item.id) &&
+          (aiAllowed || !isAiOnlyExerciseType(item.exerciseType))
+      ).length
+    : 0;
+  const snoozedSavedListenCount = listenSnoozedActive
+    ? savedItems.filter(
+        (item) =>
+          item.exerciseType === "listen" &&
+          !skippedIdSet.has(item.id) &&
+          (aiAllowed || !isAiOnlyExerciseType(item.exerciseType))
+      ).length
+    : 0;
+  const snoozedCurrentSpeakTotal = snoozedAudioPending.speak + snoozedSavedSpeakCount;
+  const snoozedCurrentListenTotal = snoozedAudioPending.listen + snoozedSavedListenCount;
+  const hasSnoozedPending =
+    snoozedAudioPending.anyLang || snoozedSavedSpeakCount > 0 || snoozedSavedListenCount > 0;
+
   const hasAnyUnlockedUnit = units.some(
     (u) => (state.unitStates[u.id] ?? "locked") !== "locked"
   );
@@ -2023,6 +2053,7 @@ export function StudyStream() {
     (hasLocalCache || cloudSyncReady) &&
     skippedLoaded &&
     allLanguagesClear &&
+    !hasSnoozedPending &&
     hasUnlockedUnits &&
     !focusUnitId &&
     !effectiveSavedMode &&
@@ -2825,6 +2856,67 @@ export function StudyStream() {
                       ? `Estudar salvos (${visibleSavedItems.length})`
                       : `Study saved cards (${visibleSavedItems.length})`}
                   </button>
+                </div>
+              </div>
+            );
+          })() : snoozedCurrentSpeakTotal > 0 || snoozedCurrentListenTotal > 0 ? (() => {
+            const pausedSpeak = snoozedCurrentSpeakTotal > 0;
+            const pausedListen = snoozedCurrentListenTotal > 0;
+            const pausedCount = snoozedCurrentSpeakTotal + snoozedCurrentListenTotal;
+            const pausedTitle =
+              pausedSpeak && pausedListen
+                ? locale === "pt"
+                  ? "Cartões de fala e escuta pausados"
+                  : "Speak and Listen cards paused"
+                : pausedSpeak
+                  ? locale === "pt"
+                    ? "Cartões de fala pausados"
+                    : "Speak cards paused"
+                  : locale === "pt"
+                    ? "Cartões de escuta pausados"
+                    : "Listen cards paused";
+            const pausedSubtitle =
+              locale === "pt"
+                ? `${pausedCount} ${pausedCount === 1 ? "cartão restante volta" : "cartões restantes voltam"} automaticamente em 1 hora, ou você pode retomar agora.`
+                : `${pausedCount} remaining ${pausedCount === 1 ? "card will return" : "cards will return"} automatically in 1 hour, or you can resume now.`;
+            return (
+              <div className="space-y-4 py-1">
+                <div className="space-y-1.5">
+                  <div className="text-xs font-medium text-[var(--nook-accent)]">
+                    {locale === "pt" ? "Pausado por 1 hora" : "Paused for 1 hour"}
+                  </div>
+                  <h3 className="text-lg font-semibold text-[var(--nook-ink)]">
+                    {pausedTitle}
+                  </h3>
+                  <p className="mx-auto max-w-sm text-xs leading-relaxed text-[var(--nook-ink-muted)]">
+                    {pausedSubtitle}
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+                  {pausedSpeak && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSpeakSnoozeToastOpen(false);
+                        resumeSpeak();
+                      }}
+                      className="inline-flex items-center rounded-xl bg-[var(--nook-accent)] px-4 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] transition-opacity hover:opacity-90"
+                    >
+                      {locale === "pt" ? "Retomar fala agora" : "Resume Speak now"}
+                    </button>
+                  )}
+                  {pausedListen && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setListenSnoozeToastOpen(false);
+                        resumeListen();
+                      }}
+                      className="inline-flex items-center rounded-xl bg-[var(--nook-accent)] px-4 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] transition-opacity hover:opacity-90"
+                    >
+                      {locale === "pt" ? "Retomar escuta agora" : "Resume Listen now"}
+                    </button>
+                  )}
                 </div>
               </div>
             );
