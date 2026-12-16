@@ -28,6 +28,8 @@ export interface GrammarFormation {
 
 export interface GrammarRelatedLink {
   label: string;
+  /** Original unlocalized label preserved when localized so Défi sub-lesson lookups stay exact. */
+  sourceLabel?: string;
   unitId: string;
   unitCode: string;
 }

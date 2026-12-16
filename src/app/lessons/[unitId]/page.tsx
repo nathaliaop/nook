@@ -650,7 +650,10 @@ function GrammarPointCard({
             {isPt ? "Baseado em:" : "Built on:"}
           </span>
           {point.relatedLessons.map((rel) => {
-            const defiLessonIdx = findDefiSubLessonIndexByLabel(rel.unitId, rel.label);
+            const defiLessonIdx = findDefiSubLessonIndexByLabel(
+              rel.unitId,
+              rel.sourceLabel ?? rel.label
+            );
             const relHref = buildDefiLessonHref(
               rel.unitId,
               defiLessonIdx,
@@ -658,7 +661,7 @@ function GrammarPointCard({
             );
             return (
               <Link
-                key={`${rel.unitId}-${rel.label}`}
+                key={`${rel.unitId}-${rel.sourceLabel ?? rel.label}`}
                 href={relHref}
                 className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2.5 py-1 text-xs transition-colors hover:border-[var(--nook-border-strong)] hover:bg-[var(--nook-surface-2)]"
               >

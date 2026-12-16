@@ -33,6 +33,15 @@ let itemPtOverlays: Record<string, StudyItemPtOverlay> = {
   ...BUNDLED_READER_VOCAB_PT_OVERLAYS,
 };
 let recapPtOverlays: Record<string, LessonRecapPtOverlay> = {};
+let recapFormationPt: {
+  localizeRelatedLessonLabelPt: (label: string) => string;
+  localizeFormationExampleVerbPt: (value: string) => string;
+  localizeFormationRowLabelPt: (label: string) => string;
+  localizeFormationRowValuePt: (value: string) => string;
+  localizeFormationIrregularsPt: (value: string) => string;
+  localizeFormationDrillHintPt: (hint: string) => string;
+  localizeFormationDrillPromptPt: (text: string) => string;
+} | null = null;
 let readingPtOverlays: Record<string, GradedReadingPtOverlay> = {};
 
 let studyItemPtLoaded = false;
@@ -138,13 +147,15 @@ export function loadLessonRecapPtOverlays(): Promise<void> {
       import("./overlays/pt-recaps-mnn"),
       import("./overlays/pt-recaps-defi"),
       import("./overlays/pt-recaps-defi-1"),
+      import("./overlays/pt-recap-formations"),
     ])
-      .then(([mnnRecaps, defiRecaps, defi1Recaps]) => {
+      .then(([mnnRecaps, defiRecaps, defi1Recaps, recapFormations]) => {
         recapPtOverlays = {
           ...mnnRecaps.PT_MNN_RECAP_OVERLAYS,
           ...defi1Recaps.PT_DEFI_1_RECAP_OVERLAYS,
           ...defiRecaps.PT_DEFI_RECAP_OVERLAYS,
         };
+        recapFormationPt = recapFormations;
         recapPtLoaded = true;
       })
       .catch((err) => {
@@ -357,7 +368,7 @@ export function localizeStudyItem(item: StudyItem, locale: UiLocale): StudyItem 
 
 /**
  * Localize a LessonRecap directly into Brazilian Portuguese while preserving Japanese/French
- * grammar patterns, formation rows, and quick drills.
+ * grammar patterns and original Défi prerequisite matching labels.
  */
 export function localizeLessonRecap(
   unitId: string,
@@ -366,25 +377,79 @@ export function localizeLessonRecap(
 ): LessonRecap | null {
   if (!recap || locale !== "pt") return recap;
   const overlay = Object.hasOwn(recapPtOverlays, unitId) ? recapPtOverlays[unitId] : undefined;
-  if (!overlay) return recap;
+  const fm = recapFormationPt;
+  if (!overlay && !fm) return recap;
 
   return {
     ...recap,
     grammarPoints: recap.grammarPoints.map((pt, idx) => {
-      const ov = overlay.grammarPoints[idx];
-      if (!ov) return pt;
+      const ov = overlay?.grammarPoints[idx];
+      const nextFormation = pt.formation
+        ? {
+            ...pt.formation,
+            rule: ov?.formation || pt.formation.rule,
+            ...(pt.formation.exampleVerb
+              ? {
+                  exampleVerb: fm
+                    ? fm.localizeFormationExampleVerbPt(pt.formation.exampleVerb)
+                    : pt.formation.exampleVerb,
+                }
+              : {}),
+            rows: fm
+              ? pt.formation.rows.map((row) => ({
+                  label: fm.localizeFormationRowLabelPt(row.label),
+                  value: fm.localizeFormationRowValuePt(row.value),
+                }))
+              : pt.formation.rows,
+            ...(pt.formation.irregulars
+              ? {
+                  irregulars: fm
+                    ? fm.localizeFormationIrregularsPt(pt.formation.irregulars)
+                    : pt.formation.irregulars,
+                }
+              : {}),
+            ...(pt.formation.drills
+              ? {
+                  drills: fm
+                    ? pt.formation.drills.map((drill) => ({
+                        ...drill,
+                        prompt: fm.localizeFormationDrillPromptPt(drill.prompt),
+                        ...(drill.promptRuby
+                          ? {
+                              promptRuby: fm.localizeFormationDrillPromptPt(
+                                drill.promptRuby
+                              ),
+                            }
+                          : {}),
+                        ...(drill.hint
+                          ? { hint: fm.localizeFormationDrillHintPt(drill.hint) }
+                          : {}),
+                      }))
+                    : pt.formation.drills,
+                }
+              : {}),
+          }
+        : undefined;
+
+      const nextRelatedLessons = pt.relatedLessons
+        ? pt.relatedLessons.map((rel) => {
+            const sourceLabel = rel.sourceLabel ?? rel.label;
+            return {
+              ...rel,
+              sourceLabel,
+              label: fm ? fm.localizeRelatedLessonLabelPt(sourceLabel) : rel.label,
+            };
+          })
+        : undefined;
+
       return {
         ...pt,
-        summary: ov.summary || pt.summary,
-        formation: pt.formation
-          ? {
-              ...pt.formation,
-              rule: ov.formation || pt.formation.rule,
-            }
-          : undefined,
+        summary: ov?.summary || pt.summary,
+        formation: nextFormation,
+        ...(nextRelatedLessons ? { relatedLessons: nextRelatedLessons } : {}),
         examples: pt.examples.map((ex, exIdx) => ({
           ...ex,
-          translation: ov.exampleTranslations[exIdx] || ex.translation,
+          translation: ov?.exampleTranslations[exIdx] || ex.translation,
         })),
       };
     }),
