@@ -2203,6 +2203,28 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     askHint:
       "Tempos que permanecem inalterados no discurso indireto no passado: imparfait, plus-que-parfait, conditionnel présent e subjonctif (présent e passé).",
   },
+  "defi36-nuance-3": {
+    prompt:
+      "Em uma reportagem escrita formal (discurso indireto no passado), qual é a melhor forma de relatar « l’année prochaine » considerando o registro entre « suivante » e « d’après »?",
+    optionExplanations: [
+      "Correto! Tanto l’année suivante quanto l’année d’après estão corretas, mas suivant(e) é mais formal e escrito (enquanto d’après é mais cotidiano/oral).",
+      "Faltou o d’: a forma falada exige d’ (l’année d’après), nunca l’année après sem preposição.",
+      "No discurso indireto no passado, l’année prochaine precisa mudar para l’année suivante (mais formal/escrito) ou l’année d’après (mais oral).",
+    ],
+    askHint:
+      "Registro no discurso indireto no passado: suivant(e) é mais formal/escrito e concorda em gênero (le mois suivant, la semaine suivante); d’après é mais oral/cotidiano e invariável (le mois d’après, la semaine d’après).",
+  },
+  "defi36-nuance-4": {
+    prompt:
+      "Em uma reportagem escrita formal (discurso indireto no passado), qual é a melhor forma de relatar « la semaine dernière » considerando o registro entre « précédente » e « d’avant »?",
+    optionExplanations: [
+      "Correto! Tanto la semaine précédente quanto la semaine d’avant são válidas, mas précédent(e) é mais formal e preferido na escrita (enquanto d’avant é mais cotidiano/oral).",
+      "Faltou o d’: a forma cotidiana exige d’ (la semaine d’avant), não la semaine avant.",
+      "No discurso indireto no passado, la semaine dernière precisa mudar para la semaine précédente (mais formal/escrito) ou la semaine d’avant (mais oral).",
+    ],
+    askHint:
+      "Registro no discurso indireto no passado: précédent(e) é mais formal/escrito e concorda em gênero (le mois précédent, la semaine précédente); d’avant é mais oral/cotidiano e invariável (le mois d’avant, la semaine d’avant).",
+  },
   "defi36-produce-2": {
     cue: "Esta oficina de consertos do bairro foi criada por voluntários e é apreciada por todos.",
     placeholder: PRODUCE_PLACEHOLDER_PT,
