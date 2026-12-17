@@ -630,10 +630,6 @@ export function AskDrawer() {
       return;
     }
     setEncodingAudio(false);
-    if (mobileHeightRef.current < EXPANDED_MOBILE_HEIGHT_DVH) {
-      mobileHeightRef.current = EXPANDED_MOBILE_HEIGHT_DVH;
-      setMobileHeightDvh(EXPANDED_MOBILE_HEIGHT_DVH);
-    }
     await sendVoiceQuestion(base64Wav);
   }, [isPt, sendVoiceQuestion]);
 
@@ -720,15 +716,16 @@ export function AskDrawer() {
     return () => window.clearInterval(id);
   }, [recording, stopAndSendRecording]);
 
-  // Auto-expand mobile sheet to 84dvh as soon as a question is sent or an existing thread is opened
+  // Auto-expand mobile sheet to 84dvh once the first answer arrives (or when reopening an answered thread)
+  const hasAssistantReply = messages.some((m) => m.role === "assistant");
   useEffect(() => {
-    if (askOpen && messages.length > 0 && mobileHeightRef.current < EXPANDED_MOBILE_HEIGHT_DVH) {
+    if (askOpen && hasAssistantReply && mobileHeightRef.current < EXPANDED_MOBILE_HEIGHT_DVH) {
       mobileHeightRef.current = EXPANDED_MOBILE_HEIGHT_DVH;
       queueMicrotask(() => {
         setMobileHeightDvh(EXPANDED_MOBILE_HEIGHT_DVH);
       });
     }
-  }, [askOpen, messages.length]);
+  }, [askOpen, hasAssistantReply]);
 
   // Ensure mic is released and history view resets if the drawer closes or unmounts
   useEffect(() => {
