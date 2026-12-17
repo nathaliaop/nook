@@ -274,7 +274,37 @@ export function KanjiCanvas({
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <div className="flex items-baseline gap-2.5">
           <span className="text-2xl font-semibold text-[var(--nook-ink)] sm:text-3xl">
-            {payload.promptKana}
+            {passedUnassisted ? (() => {
+              const bracketMatch = /^(.*?)\[([^\]]+)\](.*)$/.exec(payload.promptKana);
+              if (bracketMatch) {
+                const [, before, reading, after] = bracketMatch;
+                return (
+                  <>
+                    {before}
+                    <ruby className="nook-auto-ruby">
+                      {payload.targetKanji}
+                      <rt className="text-[0.42em] font-normal tracking-normal text-[var(--nook-accent)] select-none">
+                        {reading}
+                      </rt>
+                    </ruby>
+                    {after}
+                  </>
+                );
+              }
+              if (payload.fullWord && payload.fullWord !== payload.promptKana) {
+                return (
+                  <ruby className="nook-auto-ruby">
+                    {payload.fullWord}
+                    <rt className="text-[0.42em] font-normal tracking-normal text-[var(--nook-accent)] select-none">
+                      {payload.promptKana}
+                    </rt>
+                  </ruby>
+                );
+              }
+              return payload.targetKanji;
+            })() : (
+              payload.promptKana
+            )}
           </span>
           {payload.promptMeaning.trim().length > 0 && (
             <span className="text-sm text-[var(--nook-ink-muted)]">({payload.promptMeaning})</span>
@@ -330,8 +360,8 @@ export function KanjiCanvas({
               setDrawing(false);
               const turningOnGuided = mode !== "guided";
               setMode(turningOnGuided ? "guided" : "freestyle");
-              setStrokes([]);
               if (!passedUnassisted) {
+                setStrokes([]);
                 setFreestyleChecked(false);
                 setFreestylePassed(false);
                 setFeedback(null);
