@@ -138,13 +138,13 @@ describe("Living Garden effort, 7-stage growth, 18-species catalog & 4-tier cond
     expect(clampPlantStage(99)).toBe(6);
 
     // 2) Desk bonuses water the plant without mutating daily card effortPoints
-    let bonusActive: GardenActiveState = {
+    const bonusActive: GardenActiveState = {
       speciesId: "sakura",
       language: "JP",
       stage: 0,
       effortInStage: 0,
     };
-    let bonusDaily: DailyEffortState = {
+    const bonusDaily: DailyEffortState = {
       studyDate: "2026-12-01",
       effortPoints: 0,
       dailyStageAwarded: false,
