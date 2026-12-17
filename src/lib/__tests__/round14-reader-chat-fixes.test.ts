@@ -479,6 +479,56 @@ describe("Round 14 Batch B: Japanese reader segmentation, compounds, suru-verbs,
         segmentJpPlainTappableWords("食べてしまわずに残した。").map((s) => s.text)[0]
       ).toBe("食べてしまわず");
     });
+
+    it("handles 今きていたんです, single-kanji 〜ずに verbs, and negative desiderative 〜たくない/たくなかった", () => {
+      expect(segmentJpPlainTappableWords("今きていたんです。").map((s) => s.text)).toEqual([
+        "今",
+        "きていたんです",
+      ]);
+      expect(segmentJpPlainTappableWords("今きていたんだ。").map((s) => s.text)).toEqual([
+        "今",
+        "きていたんだ",
+      ]);
+      expect(
+        segmentJpPlainTappableWords("きていたんです。", { leadingKanji: "今" }).map((s) => s.text)
+      ).toEqual(["きていたんです"]);
+      expect(segmentJpPlainTappableWords("食べずに帰った。").map((s) => s.text)).toEqual([
+        "食べず",
+        "帰った",
+      ]);
+      expect(segmentJpPlainTappableWords("行かずに帰った。").map((s) => s.text)).toEqual([
+        "行かず",
+        "帰った",
+      ]);
+      expect(segmentJpPlainTappableWords("話さずに帰った。").map((s) => s.text)).toEqual([
+        "話さず",
+        "帰った",
+      ]);
+      expect(segmentJpPlainTappableWords("買わずに帰った。").map((s) => s.text)).toEqual([
+        "買わず",
+        "帰った",
+      ]);
+      expect(segmentJpPlainTappableWords("泳がずに帰った。").map((s) => s.text)).toEqual([
+        "泳がず",
+        "帰った",
+      ]);
+      expect(segmentJpPlainTappableWords("読まずに帰った。").map((s) => s.text)).toEqual([
+        "読まず",
+        "帰った",
+      ]);
+      expect(segmentJpPlainTappableWords("食べたくなかった。").map((s) => s.text)).toEqual([
+        "食べたくなかった",
+      ]);
+      expect(segmentJpPlainTappableWords("食べたくない。").map((s) => s.text)).toEqual([
+        "食べたくない",
+      ]);
+      expect(segmentJpPlainTappableWords("行きたくなかった。").map((s) => s.text)).toEqual([
+        "行きたくなかった",
+      ]);
+      expect(segmentJpPlainTappableWords("見たくなかった。").map((s) => s.text)).toEqual([
+        "見たくなかった",
+      ]);
+    });
   });
 
   describe("extractJpLookupTarget and lookupJpKanjiDefinition", () => {
