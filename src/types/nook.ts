@@ -471,6 +471,8 @@ export interface UserSettings {
   koreaderSync?: KoreaderSyncSettings;
   /** Orchard fruit progress and harvests for PT & EN reading vocabulary. */
   orchard?: OrchardState;
+  /** Schema version for garden effort/stage scaling (2 = 1/2 card pts, 250 pts/stage). */
+  gardenScaleVersion?: number;
   autoGuidedKanji: boolean;
   /** When false (default), Study stays quiet until you tap Listen once in a session. */
   autoPlayAudio?: boolean;

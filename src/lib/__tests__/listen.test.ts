@@ -109,8 +109,8 @@ describe("Audio-first Listening exercises", () => {
     expect(withoutListen).toHaveLength(0);
   });
 
-  it("awards 5 Garden effort points for Listen cards (matching Vocab, Nuance, and Reading)", () => {
-    expect(getExerciseEffortPoints("listen")).toBe(5);
+  it("awards 1 Garden effort point for Listen cards (matching Vocab, Nuance, and Reading)", () => {
+    expect(getExerciseEffortPoints("listen")).toBe(1);
   });
 
   it("writes all Study Listening stems and answer choices in the target language with full JP furigana", async () => {

@@ -4,6 +4,16 @@ import { useState } from "react";
 import { ExerciseExampleCard } from "@/components/about/ExerciseExampleCard";
 import { useNook } from "@/context/NookProvider";
 import { useMessages } from "@/i18n/useMessages";
+import {
+  ESSAY_EFFORT_POINTS,
+  MAX_PLANT_STAGE,
+  PLANT_STAGE_EFFORT,
+  PRODUCTION_CARD_EFFORT_POINTS,
+  RECALL_CARD_EFFORT_POINTS,
+  SHORT_READ_EFFORT_POINTS,
+  VOICE_CHAT_EFFORT_POINTS,
+  WATCH_VIDEO_EFFORT_POINTS,
+} from "@/lib/garden";
 import type { ExerciseType, UiLocale } from "@/types/nook";
 
 interface ExercisePreview {
@@ -209,8 +219,8 @@ export default function AboutPage() {
           </h2>
           <span className="text-xs text-[var(--nook-ink-subtle)]">
             {locale === "pt"
-              ? "1 estágio = 600 pts, 6 estágios até florir, as plantas nunca murcham"
-              : "1 stage = 600 pts, 6 stages to bloom, never wilts"}
+              ? `1 estágio = ${PLANT_STAGE_EFFORT} pts, ${MAX_PLANT_STAGE} estágios até florir, as plantas nunca murcham`
+              : `1 stage = ${PLANT_STAGE_EFFORT} pts, ${MAX_PLANT_STAGE} stages to bloom, never wilts`}
           </span>
         </div>
 
@@ -222,7 +232,7 @@ export default function AboutPage() {
                 : "Recall cards (right)"}
             </span>
             <span className="shrink-0 whitespace-nowrap font-mono text-xs font-medium text-[var(--nook-ink)]">
-              5 pts
+              {RECALL_CARD_EFFORT_POINTS} {RECALL_CARD_EFFORT_POINTS === 1 ? "pt" : "pts"}
             </span>
           </div>
 
@@ -233,7 +243,7 @@ export default function AboutPage() {
                 : "Production cards (right)"}
             </span>
             <span className="shrink-0 whitespace-nowrap font-mono text-xs font-medium text-[var(--nook-ink)]">
-              10 pts
+              {PRODUCTION_CARD_EFFORT_POINTS} pts
             </span>
           </div>
 
@@ -244,7 +254,7 @@ export default function AboutPage() {
                 : "Reading or chapter (up to 2× / week)"}
             </span>
             <span className="shrink-0 whitespace-nowrap font-mono text-xs font-medium text-[var(--nook-accent)]">
-              +150 pts
+              +{SHORT_READ_EFFORT_POINTS} pts
             </span>
           </div>
 
@@ -255,7 +265,7 @@ export default function AboutPage() {
                 : "Video watched (up to 2× / week)"}
             </span>
             <span className="shrink-0 whitespace-nowrap font-mono text-xs font-medium text-[var(--nook-accent)]">
-              +150 pts
+              +{WATCH_VIDEO_EFFORT_POINTS} pts
             </span>
           </div>
 
@@ -266,7 +276,18 @@ export default function AboutPage() {
                 : "Voice chat (up to 2× / week)"}
             </span>
             <span className="shrink-0 whitespace-nowrap font-mono text-xs font-medium text-[var(--nook-accent)]">
-              +150 pts
+              +{VOICE_CHAT_EFFORT_POINTS} pts
+            </span>
+          </div>
+
+          <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2.5">
+            <span className="text-xs text-[var(--nook-ink-muted)]">
+              {locale === "pt"
+                ? "Redação concluída"
+                : "Completed essay"}
+            </span>
+            <span className="shrink-0 whitespace-nowrap font-mono text-xs font-medium text-[var(--nook-accent)]">
+              +{ESSAY_EFFORT_POINTS} pts
             </span>
           </div>
 

@@ -53,12 +53,14 @@ import {
   clampPlantStage,
   countWeeklyCalendarActivities,
   countWeeklyCompletedChats,
+  GARDEN_SCALE_VERSION,
   getActiveGardenPlants,
   getLanguageWateringMultiplier,
   getMilestoneSpecies,
   getStudiedLanguages,
   isCompletedChatEntry,
   MAX_PLANT_STAGE,
+  migrateGardenScaleToV2,
   shouldAwardCompositionMilestoneBloom,
   startOfIsoWeekIsoDate,
   WEEKLY_CHAT_GOAL,
@@ -463,6 +465,7 @@ export function buildDefaultState(
         enabled: DEFAULT_KOREADER_SYNC_SETTINGS.enabled,
         languages: [...DEFAULT_KOREADER_SYNC_SETTINGS.languages],
       },
+      gardenScaleVersion: GARDEN_SCALE_VERSION,
       autoGuidedKanji: true,
       autoPlayAudio: false,
       tripModeStartedAt: null,
@@ -1532,6 +1535,19 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
             Number.isFinite(parsed.gardenActive.stage)
               ? { ...defaults.gardenActive, ...parsed.gardenActive }
               : defaults.gardenActive;
+          const parsedSettings: Partial<UserSettings> = isPlain(parsed.settings)
+            ? (parsed.settings as Partial<UserSettings>)
+            : {};
+          const rawGardenScaleVersion =
+            typeof parsedSettings.gardenScaleVersion === "number" &&
+            Number.isFinite(parsedSettings.gardenScaleVersion)
+              ? parsedSettings.gardenScaleVersion
+              : undefined;
+          const gardenScaleMig = migrateGardenScaleToV2({
+            gardenActive: validGardenActive,
+            dailyEffort: validDailyEffort,
+            gardenScaleVersion: rawGardenScaleVersion,
+          });
           const merged = applyWeeklyCreditAccrual(
             {
               ...defaults,
@@ -1542,8 +1558,8 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
               reviewStates: isPlain(parsed.reviewStates)
                 ? parsed.reviewStates
                 : defaults.reviewStates,
-              dailyEffort: validDailyEffort,
-              gardenActive: validGardenActive,
+              dailyEffort: gardenScaleMig.dailyEffort,
+              gardenActive: gardenScaleMig.gardenActive,
               gardenBlooms: Array.isArray(parsed.gardenBlooms)
                 ? parsed.gardenBlooms
                 : defaults.gardenBlooms,
@@ -1555,7 +1571,8 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
                 : defaults.extraItems,
               settings: {
                 ...defaults.settings,
-                ...(isPlain(parsed.settings) ? parsed.settings : {}),
+                ...parsedSettings,
+                gardenScaleVersion: gardenScaleMig.gardenScaleVersion,
               },
             },
             liveNow.getTime()
@@ -3310,8 +3327,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
             language: effortLanguage,
             plantWateringMultiplier,
             effortMultiplier: getActiveEffortMultiplier(now),
-            uncappedPlantWatering: true,
-            deferDailyComplete: true,
           }
         )
       : {
@@ -5500,8 +5515,8 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       return false;
     }
 
-    // Essays award cumulative per-language milestone blooms (3 essays scoring 80+ -> Moss Bowl / Grapevine).
-    // Completed Voice Chats award weekly active-plant growth (+150 pts, up to 2/week), matching Read & Watch.
+    // Essays award +15 pts to the active plant plus cumulative per-language milestone blooms (3 essays scoring 80+ -> Moss Bowl / Grapevine).
+    // Completed Voice Chats award weekly active-plant growth (+10 pts, up to 2/week), matching Read & Watch.
     const milestone = shouldAwardCompositionMilestoneBloom({
       newComp: comp,
       priorCompositions: prev.compositions,
@@ -5520,12 +5535,17 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     const weeklyChatsBefore = isChat ? countWeeklyCompletedChats(prev.compositions, today) : 0;
     const canAwardChatGrowth = isChat && weeklyChatsBefore < WEEKLY_CHAT_GOAL;
 
-    const chatEffortRes = canAwardChatGrowth
+    const compEffortRes = canAwardChatGrowth
       ? applyStudyEffort(prev.dailyEffort, prev.gardenActive, "voice_chat", now, {
           language: entry.language,
           effortMultiplier: getActiveEffortMultiplier(now),
         })
-      : null;
+      : !isChat
+        ? applyStudyEffort(prev.dailyEffort, prev.gardenActive, "essay", now, {
+            language: entry.language,
+            effortMultiplier: getActiveEffortMultiplier(now),
+          })
+        : null;
 
     const existingNextMs = new Date(prev.settings.essayNextCreditAt).getTime();
     const preservedNextCreditAt =
@@ -5533,30 +5553,31 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         ? prev.settings.essayNextCreditAt
         : nextWeek;
 
-    const nextCalendar = chatEffortRes
+    const nextCalendar = compEffortRes
       ? recordStudyCalendarEffort(prev.settings.studyCalendar, today, {
-          effortPoints: chatEffortRes.dailyEffort.effortPoints,
+          effortPoints: compEffortRes.dailyEffort.effortPoints,
           language: entry.language,
-          dailyGoalReached: chatEffortRes.dailyEffort.dailyStageAwarded,
+          dailyGoalReached: compEffortRes.dailyEffort.dailyStageAwarded,
         })
       : prev.settings.studyCalendar;
 
     const nextSettings: UserSettings = isChat
-      ? chatEffortRes
+      ? compEffortRes
         ? { ...prev.settings, studyCalendar: nextCalendar }
         : prev.settings
       : {
           ...prev.settings,
+          studyCalendar: nextCalendar,
           essayCredits: Math.max(0, prev.settings.essayCredits - 1),
           essayNextCreditAt: preservedNextCreditAt,
         };
 
     const nextState: NookStoreState = {
       ...prev,
-      ...(chatEffortRes
+      ...(compEffortRes
         ? {
-            dailyEffort: chatEffortRes.dailyEffort,
-            gardenActive: chatEffortRes.gardenActive,
+            dailyEffort: compEffortRes.dailyEffort,
+            gardenActive: compEffortRes.gardenActive,
           }
         : {}),
       compositions: [comp, ...prev.compositions],
@@ -5565,9 +5586,11 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     };
     stateRef.current = nextState;
     setState(nextState);
-    if (chatEffortRes) {
+    if (compEffortRes) {
       setClientNow(now);
-      maybeEnqueueWeeklyBoost("chat", entry.language, chatEffortRes.gardenActive);
+      if (isChat) {
+        maybeEnqueueWeeklyBoost("chat", entry.language, compEffortRes.gardenActive);
+      }
     }
     if (bloom) {
       setPendingSpecialBlooms((prevQueue) => [...prevQueue, bloom]);
@@ -5579,19 +5602,19 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     if (bloom) {
       mutations.push({ id: createUuid(), createdAt: nowIso, kind: "insert_bloom", bloom });
     }
-    if (chatEffortRes) {
+    if (compEffortRes) {
       mutations.push(
         {
           id: createUuid(),
           createdAt: nowIso,
           kind: "upsert_effort",
-          effort: chatEffortRes.dailyEffort,
+          effort: compEffortRes.dailyEffort,
         },
         {
           id: createUuid(),
           createdAt: nowIso,
           kind: "upsert_garden_active",
-          active: chatEffortRes.gardenActive,
+          active: compEffortRes.gardenActive,
         },
         {
           id: createUuid(),

@@ -10,8 +10,14 @@ import type {
 } from "@/types/nook";
 import { isoDateStartMs, resolveEffectiveStudyDate, studyDateForTimestamp, todayIsoDate } from "./fsrs";
 
-export const DAILY_EFFORT_TARGET = 300;
-export const PLANT_STAGE_EFFORT = 600;
+/** Reference daily effort for calendar dot shading on the 1/2 card-point scale. */
+export const DAILY_EFFORT_TARGET = 60;
+export const PLANT_STAGE_EFFORT = 250;
+export const GARDEN_SCALE_VERSION = 2;
+export const LEGACY_PLANT_STAGE_EFFORT = 600;
+export const LEGACY_EFFORT_DIVISOR = 5;
+export const RECALL_CARD_EFFORT_POINTS = 1;
+export const PRODUCTION_CARD_EFFORT_POINTS = 2;
 export const MAX_PLANT_WATERING_MULTIPLIER = 10;
 export const MAX_PLANT_STAGE: PlantStage = 6;
 
@@ -498,17 +504,19 @@ export function pluralizeUnit(noun: string, count: number): string {
   return `${noun}s`;
 }
 
-/** Finishing a graded Short Read or chapter awards +150 pts (1/4 of a 600-pt plant stage), capped once per day. */
-export const SHORT_READ_EFFORT_POINTS = 150;
-/** Watching a Desk Watch video awards +150 pts (1/4 of a 600-pt plant stage), capped once per day. */
-export const WATCH_VIDEO_EFFORT_POINTS = 150;
-/** Completing a Desk Voice Chat awards +150 pts (1/4 of a 600-pt plant stage), up to 2/week. */
-export const VOICE_CHAT_EFFORT_POINTS = 150;
+/** Finishing a graded Short Read or chapter awards +5 pts (up to 2×/week). */
+export const SHORT_READ_EFFORT_POINTS = 5;
+/** Watching a Desk Watch video awards +5 pts (up to 2×/week). */
+export const WATCH_VIDEO_EFFORT_POINTS = 5;
+/** Completing a Desk Voice Chat awards +10 pts (up to 2×/week). */
+export const VOICE_CHAT_EFFORT_POINTS = 10;
+/** Completing a Desk Essay awards +15 pts. */
+export const ESSAY_EFFORT_POINTS = 15;
 
 export function getExerciseEffortPoints(
   type: ExerciseType | "essay" | "short_read" | "watch_video" | "voice_chat"
 ): number {
-  if (type === "essay") return DAILY_EFFORT_TARGET;
+  if (type === "essay") return ESSAY_EFFORT_POINTS;
   if (type === "short_read") return SHORT_READ_EFFORT_POINTS;
   if (type === "watch_video") return WATCH_VIDEO_EFFORT_POINTS;
   if (type === "voice_chat") return VOICE_CHAT_EFFORT_POINTS;
@@ -518,16 +526,16 @@ export function getExerciseEffortPoints(
     type === "transform" ||
     type === "produce"
   ) {
-    return 10; // full session cards
+    return PRODUCTION_CARD_EFFORT_POINTS; // production cards (2 pts)
   }
-  return 5; // quick-only cards: vocab, nuance, reading, speak, listen
+  return RECALL_CARD_EFFORT_POINTS; // recall cards: vocab, nuance, reading, speak, listen (1 pt)
 }
 
 /**
  * Compute how much a study card in `language` waters its matching plant when studying
  * both JP and FR proportionally to their card counts:
  * - e.g. if JP has 85% of cards and FR has 15%, JP gets ~1.18x and FR gets ~6.67x,
- *   so completing a balanced 300-pt day in All mode waters BOTH plants 300 pts (half a stage/day).
+ *   so balanced study in All mode waters both plants at a comparable pace.
  * - If only one language has cards, returns 1.
  */
 export function getLanguageWateringMultiplier(
@@ -550,10 +558,11 @@ export interface EffortUpdateResult {
 }
 
 /**
- * Apply effort points to today's daily goal and water the matching language's active plant.
- * - Each plant stage requires PLANT_STAGE_EFFORT (600 pts; 6 stages = 3,600 pts to Full Bloom).
- * - First Short Read/chapter of the day (+150 pts = +1/4 stage) and first Watch video of the day (+150 pts = +1/4 stage)
- *   water the matching language's plant outside the card cap (8 days with either, 6 days with both).
+ * Apply study effort points and water the matching language's active plant.
+ * - Card reviews award 1 pt (recall) or 2 pts (production) with no daily cap.
+ * - Desk bonuses award +5 pts (Short Read / Watch, up to 2×/week), +10 pts (Voice Chat, up to 2×/week),
+ *   and +15 pts (Essay).
+ * - Each plant stage requires PLANT_STAGE_EFFORT (250 pts; 6 stages = 1,500 pts to Full Bloom).
  * - Missing days never wilts or resets a plant's stage or accumulated effort.
  */
 export function applyStudyEffort(
@@ -565,8 +574,6 @@ export function applyStudyEffort(
     language?: Language;
     plantWateringMultiplier?: number;
     effortMultiplier?: number;
-    uncappedPlantWatering?: boolean;
-    deferDailyComplete?: boolean;
   }
 ): EffortUpdateResult {
   const today = resolveEffectiveStudyDate(currentDaily, now);
@@ -575,105 +582,140 @@ export function applyStudyEffort(
       ? { ...currentDaily }
       : { studyDate: today, effortPoints: 0, dailyStageAwarded: false };
 
-  const prevEffort = daily.effortPoints;
   const effortBoost =
     options?.effortMultiplier && options.effortMultiplier > 0
       ? options.effortMultiplier
       : 1;
   const delta = Math.round(getExerciseEffortPoints(exerciseType) * effortBoost);
-  const isSeparateImmersionBonus =
+  const isDeskBonus =
     exerciseType === "short_read" ||
     exerciseType === "watch_video" ||
-    exerciseType === "voice_chat";
-  const remainingToday = Math.max(0, DAILY_EFFORT_TARGET - prevEffort);
-  const effectiveDelta =
-    isSeparateImmersionBonus || options?.uncappedPlantWatering
-      ? delta
-      : Math.min(delta, remainingToday);
-  if (!isSeparateImmersionBonus) {
-    daily.effortPoints = options?.uncappedPlantWatering
-      ? prevEffort + delta
-      : Math.min(DAILY_EFFORT_TARGET, prevEffort + delta);
+    exerciseType === "voice_chat" ||
+    exerciseType === "essay";
+
+  if (!isDeskBonus) {
+    daily.effortPoints = daily.effortPoints + delta;
   }
 
   const multiplier =
-    !isSeparateImmersionBonus &&
+    !isDeskBonus &&
     options?.plantWateringMultiplier &&
     options.plantWateringMultiplier > 0
       ? options.plantWateringMultiplier
       : 1;
-  const plantDelta = isSeparateImmersionBonus
-    ? delta
-    : Math.round((options?.uncappedPlantWatering ? delta : effectiveDelta) * multiplier);
+  const plantDelta = isDeskBonus ? delta : Math.round(delta * multiplier);
 
   const nextActive: GardenActiveState = { ...currentActive };
-
   const primaryLang = BOTANICAL_SPECIES[nextActive.speciesId].language;
-  const targetLang = options?.language;
+  const targetLang = options?.language ?? primaryLang;
 
-  if (targetLang) {
-    // Language-matched watering mode
-    if (plantDelta > 0) {
-      if (targetLang === primaryLang) {
-        let stage = nextActive.stage;
-        let effort = (nextActive.effortInStage ?? 0) + plantDelta;
-        while (stage < MAX_PLANT_STAGE && effort >= PLANT_STAGE_EFFORT) {
-          effort -= PLANT_STAGE_EFFORT;
-          stage = clampPlantStage(stage + 1);
-          if (stage === MAX_PLANT_STAGE) {
-            effort = 0;
-          }
+  if (plantDelta > 0) {
+    if (targetLang === primaryLang) {
+      let stage = nextActive.stage;
+      let effort = (nextActive.effortInStage ?? 0) + plantDelta;
+      while (stage < MAX_PLANT_STAGE && effort >= PLANT_STAGE_EFFORT) {
+        effort -= PLANT_STAGE_EFFORT;
+        stage = clampPlantStage(stage + 1);
+        if (stage === MAX_PLANT_STAGE) {
+          effort = 0;
         }
-        nextActive.stage = stage;
-        nextActive.effortInStage = stage >= MAX_PLANT_STAGE ? 0 : effort;
-      } else {
-        const companionSpecies =
-          nextActive.secondarySpeciesId &&
-          BOTANICAL_SPECIES[nextActive.secondarySpeciesId].language === targetLang
-            ? nextActive.secondarySpeciesId
-            : DEFAULT_ACTIVE_SPECIES_BY_LANG[targetLang];
-        nextActive.secondarySpeciesId = companionSpecies;
-        let stage = nextActive.secondaryStage ?? nextActive.stage;
-        let effort = (nextActive.secondaryEffortInStage ?? 0) + plantDelta;
-        while (stage < MAX_PLANT_STAGE && effort >= PLANT_STAGE_EFFORT) {
-          effort -= PLANT_STAGE_EFFORT;
-          stage = clampPlantStage(stage + 1);
-          if (stage === MAX_PLANT_STAGE) {
-            effort = 0;
-          }
+      }
+      nextActive.stage = stage;
+      nextActive.effortInStage = stage >= MAX_PLANT_STAGE ? 0 : effort;
+    } else {
+      const companionSpecies =
+        nextActive.secondarySpeciesId &&
+        BOTANICAL_SPECIES[nextActive.secondarySpeciesId].language === targetLang
+          ? nextActive.secondarySpeciesId
+          : DEFAULT_ACTIVE_SPECIES_BY_LANG[targetLang];
+      nextActive.secondarySpeciesId = companionSpecies;
+      let stage = nextActive.secondaryStage ?? nextActive.stage;
+      let effort = (nextActive.secondaryEffortInStage ?? 0) + plantDelta;
+      while (stage < MAX_PLANT_STAGE && effort >= PLANT_STAGE_EFFORT) {
+        effort -= PLANT_STAGE_EFFORT;
+        stage = clampPlantStage(stage + 1);
+        if (stage === MAX_PLANT_STAGE) {
+          effort = 0;
         }
-        nextActive.secondaryStage = stage;
-        nextActive.secondaryEffortInStage = stage >= MAX_PLANT_STAGE ? 0 : effort;
       }
+      nextActive.secondaryStage = stage;
+      nextActive.secondaryEffortInStage = stage >= MAX_PLANT_STAGE ? 0 : effort;
     }
-
-    if (
-      !isSeparateImmersionBonus &&
-      !options?.deferDailyComplete &&
-      daily.effortPoints >= DAILY_EFFORT_TARGET &&
-      !daily.dailyStageAwarded
-    ) {
-      daily.dailyStageAwarded = true;
-    }
-  } else if (!isSeparateImmersionBonus && daily.effortPoints >= DAILY_EFFORT_TARGET && !daily.dailyStageAwarded) {
-    // Legacy single-plant caller without explicit card language
-    daily.dailyStageAwarded = true;
-    let stage = nextActive.stage;
-    let effort = (nextActive.effortInStage ?? 0) + DAILY_EFFORT_TARGET;
-    while (stage < MAX_PLANT_STAGE && effort >= PLANT_STAGE_EFFORT) {
-      effort -= PLANT_STAGE_EFFORT;
-      stage = clampPlantStage(stage + 1);
-      if (stage === MAX_PLANT_STAGE) {
-        effort = 0;
-      }
-    }
-    nextActive.stage = stage;
-    nextActive.effortInStage = stage >= MAX_PLANT_STAGE ? 0 : effort;
   }
 
   return {
     dailyEffort: daily,
     gardenActive: nextActive,
+  };
+}
+
+function rescalePlantToV2(
+  stage: PlantStage,
+  effortInStage?: number
+): { stage: PlantStage; effortInStage: number } {
+  const legacyPts =
+    Math.max(0, stage) * LEGACY_PLANT_STAGE_EFFORT + Math.max(0, effortInStage ?? 0);
+  const newPts = Math.round(legacyPts / LEGACY_EFFORT_DIVISOR);
+  const nextStage = clampPlantStage(Math.floor(newPts / PLANT_STAGE_EFFORT));
+  const nextEffort = nextStage >= MAX_PLANT_STAGE ? 0 : newPts % PLANT_STAGE_EFFORT;
+  return { stage: nextStage, effortInStage: nextEffort };
+}
+
+/**
+ * One-time migration from v1 garden effort scale (5/10 card pts, 600 pts/stage)
+ * to v2 (1/2 card pts, 250 pts/stage).
+ * Rescales active plants (primary + companion) and current daily effort points
+ * without removing any already-bloomed plants.
+ */
+export function migrateGardenScaleToV2(input: {
+  gardenActive: GardenActiveState;
+  dailyEffort: DailyEffortState;
+  gardenScaleVersion?: number;
+}): {
+  migrated: boolean;
+  gardenActive: GardenActiveState;
+  dailyEffort: DailyEffortState;
+  gardenScaleVersion: number;
+} {
+  if ((input.gardenScaleVersion ?? 1) >= GARDEN_SCALE_VERSION) {
+    return {
+      migrated: false,
+      gardenActive: input.gardenActive,
+      dailyEffort: input.dailyEffort,
+      gardenScaleVersion: input.gardenScaleVersion ?? GARDEN_SCALE_VERSION,
+    };
+  }
+
+  const primary = rescalePlantToV2(input.gardenActive.stage, input.gardenActive.effortInStage);
+  const nextActive: GardenActiveState = {
+    ...input.gardenActive,
+    stage: primary.stage,
+    effortInStage: primary.effortInStage,
+  };
+
+  if (
+    input.gardenActive.secondarySpeciesId !== undefined ||
+    input.gardenActive.secondaryStage !== undefined ||
+    input.gardenActive.secondaryEffortInStage !== undefined
+  ) {
+    const secondary = rescalePlantToV2(
+      input.gardenActive.secondaryStage ?? 0,
+      input.gardenActive.secondaryEffortInStage
+    );
+    nextActive.secondaryStage = secondary.stage;
+    nextActive.secondaryEffortInStage = secondary.effortInStage;
+  }
+
+  const nextDaily: DailyEffortState = {
+    ...input.dailyEffort,
+    effortPoints: Math.round(Math.max(0, input.dailyEffort.effortPoints) / LEGACY_EFFORT_DIVISOR),
+  };
+
+  return {
+    migrated: true,
+    gardenActive: nextActive,
+    dailyEffort: nextDaily,
+    gardenScaleVersion: GARDEN_SCALE_VERSION,
   };
 }
 

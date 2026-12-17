@@ -12,6 +12,8 @@ import {
   DAILY_EFFORT_TARGET,
   ESSAY_BLOOM_GOAL,
   ESSAY_BLOOM_MIN_SCORE,
+  ESSAY_EFFORT_POINTS,
+  GARDEN_SCALE_VERSION,
   getActiveGardenPlants,
   getCondenseTier,
   getDailySeedSpeciesByLanguage,
@@ -22,6 +24,7 @@ import {
   getStudiedLanguages,
   isCompletedChatEntry,
   MAX_PLANT_STAGE,
+  migrateGardenScaleToV2,
   MILESTONE_ONLY_SPECIES,
   pickLanguageMatchedSeeds,
   PLANT_STAGE_EFFORT,
@@ -72,25 +75,28 @@ describe("Living Garden effort, 7-stage growth, 18-species catalog & 4-tier cond
   });
 
   it("assigns expected effort weights by exercise type", () => {
-    expect(getExerciseEffortPoints("vocab")).toBe(5);
-    expect(getExerciseEffortPoints("nuance")).toBe(5);
-    expect(getExerciseEffortPoints("reading")).toBe(5);
-    expect(getExerciseEffortPoints("speak")).toBe(5);
-    expect(getExerciseEffortPoints("listen")).toBe(5);
-    expect(getExerciseEffortPoints("kanji")).toBe(10);
-    expect(getExerciseEffortPoints("cloze")).toBe(10);
-    expect(getExerciseEffortPoints("transform")).toBe(10);
-    expect(getExerciseEffortPoints("produce")).toBe(10);
-    expect(getExerciseEffortPoints("short_read")).toBe(150);
-    expect(getExerciseEffortPoints("watch_video")).toBe(150);
-    expect(getExerciseEffortPoints("essay")).toBe(DAILY_EFFORT_TARGET);
-    expect(DAILY_EFFORT_TARGET).toBe(300);
-    expect(PLANT_STAGE_EFFORT).toBe(600);
-    expect(SHORT_READ_EFFORT_POINTS).toBe(150);
-    expect(WATCH_VIDEO_EFFORT_POINTS).toBe(150);
+    expect(getExerciseEffortPoints("vocab")).toBe(1);
+    expect(getExerciseEffortPoints("nuance")).toBe(1);
+    expect(getExerciseEffortPoints("reading")).toBe(1);
+    expect(getExerciseEffortPoints("speak")).toBe(1);
+    expect(getExerciseEffortPoints("listen")).toBe(1);
+    expect(getExerciseEffortPoints("kanji")).toBe(2);
+    expect(getExerciseEffortPoints("cloze")).toBe(2);
+    expect(getExerciseEffortPoints("transform")).toBe(2);
+    expect(getExerciseEffortPoints("produce")).toBe(2);
+    expect(getExerciseEffortPoints("short_read")).toBe(5);
+    expect(getExerciseEffortPoints("watch_video")).toBe(5);
+    expect(getExerciseEffortPoints("voice_chat")).toBe(10);
+    expect(getExerciseEffortPoints("essay")).toBe(15);
+    expect(DAILY_EFFORT_TARGET).toBe(60);
+    expect(PLANT_STAGE_EFFORT).toBe(250);
+    expect(SHORT_READ_EFFORT_POINTS).toBe(5);
+    expect(WATCH_VIDEO_EFFORT_POINTS).toBe(5);
+    expect(VOICE_CHAT_EFFORT_POINTS).toBe(10);
+    expect(ESSAY_EFFORT_POINTS).toBe(15);
   });
 
-  it("grows across 7 stages (0..6) in 12 days with cards alone, 8 days with Read, and 6 days with Read + Watch", () => {
+  it("grows across 7 stages (0..6) at 250 pts/stage (1,500 pts to Full Bloom) with uncapped cards and Desk bonuses", () => {
     expect(MAX_PLANT_STAGE).toBe(6);
     expect(STAGE_LABELS).toEqual([
       "Seed",
@@ -102,7 +108,7 @@ describe("Living Garden effort, 7-stage growth, 18-species catalog & 4-tier cond
       "Full Bloom",
     ]);
 
-    // 1) Cards alone (300/day -> 1/2 stage/day -> 12 days to Full Bloom)
+    // 1) Cards alone: 125 production cards (250 pts) = 1 stage; 6 stages = 1,500 pts to Full Bloom
     let active: GardenActiveState = {
       speciesId: "sakura",
       language: "JP",
@@ -115,87 +121,51 @@ describe("Living Garden effort, 7-stage growth, 18-species catalog & 4-tier cond
       dailyStageAwarded: false,
     };
 
-    for (let day = 1; day <= 12; day++) {
+    for (let day = 1; day <= 6; day++) {
       const dateStr = `2026-11-${String(day).padStart(2, "0")}`;
       const date = new Date(`${dateStr}T14:00:00Z`);
-      const res = applyStudyEffort(
-        { ...daily, studyDate: dateStr, effortPoints: DAILY_EFFORT_TARGET - 5, dailyStageAwarded: false },
-        active,
-        "vocab",
-        date
-      );
-      expect(res.dailyEffort.dailyStageAwarded).toBe(true);
-      expect(res.gardenActive.stage).toBe(Math.floor(day / 2));
-
-      // Extra reps on the exact same day never double-grow the plant
-      const sameDayExtra = applyStudyEffort(res.dailyEffort, res.gardenActive, "produce", date);
-      expect(sameDayExtra.gardenActive.effortInStage).toBe(res.gardenActive.effortInStage);
-      expect(sameDayExtra.gardenActive.stage).toBe(Math.floor(day / 2));
-
-      active = res.gardenActive;
-      daily = res.dailyEffort;
+      for (let i = 0; i < 125; i++) {
+        const res = applyStudyEffort(daily, active, "produce", date, { language: "JP" });
+        active = res.gardenActive;
+        daily = res.dailyEffort;
+      }
+      expect(active.stage).toBe(day);
+      expect(active.effortInStage).toBe(0);
     }
 
     expect(active.stage).toBe(6);
     expect(clampPlantStage(-2)).toBe(0);
     expect(clampPlantStage(99)).toBe(6);
 
-    // 2) Cards (300) + Read (+150) = 450/day -> exact 8 days to Full Bloom (and Read never fills daily card cap)
-    let readActive: GardenActiveState = {
+    // 2) Desk bonuses water the plant without mutating daily card effortPoints
+    let bonusActive: GardenActiveState = {
       speciesId: "sakura",
       language: "JP",
       stage: 0,
       effortInStage: 0,
     };
-    let readDaily: DailyEffortState = {
+    let bonusDaily: DailyEffortState = {
       studyDate: "2026-12-01",
       effortPoints: 0,
       dailyStageAwarded: false,
     };
-    for (let day = 1; day <= 8; day++) {
-      const dateStr = `2026-12-${String(day).padStart(2, "0")}`;
-      const date = new Date(`${dateStr}T14:00:00Z`);
-      const rRead = applyStudyEffort(readDaily, readActive, "short_read", date, { language: "JP" });
-      expect(rRead.dailyEffort.effortPoints).toBe(0);
-      readDaily = rRead.dailyEffort;
-      readActive = rRead.gardenActive;
-      for (let i = 0; i < 30; i++) {
-        const rCard = applyStudyEffort(readDaily, readActive, "produce", date, { language: "JP" });
-        readDaily = rCard.dailyEffort;
-        readActive = rCard.gardenActive;
-      }
-    }
-    expect(readActive.stage).toBe(6);
-
-    // 3) Cards (300) + Read (+150) + Watch (+150) = 600/day -> exact 6 days to Full Bloom (1 full stage/day)
-    let fullActive: GardenActiveState = {
-      speciesId: "sakura",
+    const date = new Date("2026-12-01T14:00:00Z");
+    const rRead = applyStudyEffort(bonusDaily, bonusActive, "short_read", date, { language: "JP" });
+    expect(rRead.dailyEffort.effortPoints).toBe(0);
+    expect(rRead.gardenActive.effortInStage).toBe(5);
+    const rWatch = applyStudyEffort(rRead.dailyEffort, rRead.gardenActive, "watch_video", date, {
       language: "JP",
-      stage: 0,
-      effortInStage: 0,
-    };
-    let fullDaily: DailyEffortState = {
-      studyDate: "2026-12-01",
-      effortPoints: 0,
-      dailyStageAwarded: false,
-    };
-    for (let day = 1; day <= 6; day++) {
-      const dateStr = `2026-12-${String(day).padStart(2, "0")}`;
-      const date = new Date(`${dateStr}T14:00:00Z`);
-      for (let i = 0; i < 30; i++) {
-        const rCard = applyStudyEffort(fullDaily, fullActive, "produce", date, { language: "JP" });
-        fullDaily = rCard.dailyEffort;
-        fullActive = rCard.gardenActive;
-      }
-      const rRead = applyStudyEffort(fullDaily, fullActive, "short_read", date, { language: "JP" });
-      fullDaily = rRead.dailyEffort;
-      fullActive = rRead.gardenActive;
-      const rWatch = applyStudyEffort(fullDaily, fullActive, "watch_video", date, { language: "JP" });
-      fullDaily = rWatch.dailyEffort;
-      fullActive = rWatch.gardenActive;
-      expect(fullActive.stage).toBe(day);
-    }
-    expect(fullActive.stage).toBe(6);
+    });
+    expect(rWatch.gardenActive.effortInStage).toBe(10);
+    const rChat = applyStudyEffort(rWatch.dailyEffort, rWatch.gardenActive, "voice_chat", date, {
+      language: "JP",
+    });
+    expect(rChat.gardenActive.effortInStage).toBe(20);
+    const rEssay = applyStudyEffort(rChat.dailyEffort, rChat.gardenActive, "essay", date, {
+      language: "JP",
+    });
+    expect(rEssay.dailyEffort.effortPoints).toBe(0);
+    expect(rEssay.gardenActive.effortInStage).toBe(35);
   });
 
   it("evolves specimens across 4 tiers (1-2, 3-5, 6-11, 12+) and ALWAYS shows exact total counts", () => {
@@ -390,26 +360,22 @@ describe("Living Garden effort, 7-stage growth, 18-species catalog & 4-tier cond
       dailyStageAwarded: false,
     };
 
-    for (let day = 1; day <= 24; day++) {
+    for (let day = 1; day <= 25; day++) {
       const date = new Date(`2026-11-${String(day).padStart(2, "0")}T14:00:00Z`);
-      // 15 JP produce cards (150 pts) + 15 FR cloze cards (150 pts)
-      for (let i = 0; i < 15; i++) {
+      // 30 JP produce cards (60 pts) + 30 FR cloze cards (60 pts) -> 25 days = 1,500 pts each
+      for (let i = 0; i < 30; i++) {
         const rJp = applyStudyEffort(daily, active, "produce", date, { language: "JP" });
         daily = rJp.dailyEffort;
         active = rJp.gardenActive;
       }
-      for (let i = 0; i < 15; i++) {
+      for (let i = 0; i < 30; i++) {
         const rFr = applyStudyEffort(daily, active, "cloze", date, { language: "FR" });
         daily = rFr.dailyEffort;
         active = rFr.gardenActive;
       }
-
-      // Extra reps past 300 on the same day never double-water either plant
-      const extra = applyStudyEffort(daily, active, "produce", date, { language: "JP" });
-      expect(extra.gardenActive).toEqual(active);
     }
 
-    // After 24 shared days at 50/50, BOTH reach stage 6 -> 2 blooms in 24 days (same 1/12 cards-only rate!)
+    // After 25 shared days at 60 pts each, BOTH reach stage 6 (1,500 pts)
     expect(active.stage).toBe(6);
     expect(active.secondaryStage).toBe(6);
 
@@ -428,9 +394,9 @@ describe("Living Garden effort, 7-stage growth, 18-species catalog & 4-tier cond
       effortPoints: 0,
       dailyStageAwarded: false,
     };
-    for (let day = 1; day <= 12; day++) {
+    for (let day = 1; day <= 15; day++) {
       const date = new Date(`2026-12-${String(day).padStart(2, "0")}T14:00:00Z`);
-      for (let i = 0; i < 30; i++) {
+      for (let i = 0; i < 50; i++) {
         const res = applyStudyEffort(jpOnlyDaily, jpOnlyActive, "produce", date, { language: "JP" });
         jpOnlyDaily = res.dailyEffort;
         jpOnlyActive = res.gardenActive;
@@ -444,7 +410,7 @@ describe("Living Garden effort, 7-stage growth, 18-species catalog & 4-tier cond
     ]);
   });
 
-  it("scales plant watering proportionally to each language's card-count share and caps single-language card growth at half a stage/day", () => {
+  it("scales plant watering proportionally to each language's card-count share", () => {
     // 80% JP / 20% FR card ratio -> JP gets 1.25x, FR gets 5x
     const counts = { JP: 800, FR: 200 };
     const jpMult = getLanguageWateringMultiplier("JP", counts);
@@ -469,7 +435,7 @@ describe("Living Garden effort, 7-stage growth, 18-species catalog & 4-tier cond
     };
     const date = new Date("2026-12-10T14:00:00Z");
 
-    // Balanced 300-pt All-mode session: 24 JP active cards (240 raw pts) + 6 FR active cards (60 raw pts)
+    // Balanced 60-pt All-mode session: 24 JP produce cards (48 raw pts) + 6 FR cloze cards (12 raw pts)
     for (let i = 0; i < 24; i++) {
       const r = applyStudyEffort(daily, active, "produce", date, {
         language: "JP",
@@ -487,12 +453,12 @@ describe("Living Garden effort, 7-stage growth, 18-species catalog & 4-tier cond
       active = r.gardenActive;
     }
 
-    // Both plants water proportionally on the same 300-pt day (24 * round(10 * 1.25) = 312 JP, 6 * 50 = 300 FR)
-    expect(daily.effortPoints).toBe(300);
+    // 24 * round(2 * 1.25) = 24 * 3 = 72 JP, 6 * round(2 * 5) = 60 FR
+    expect(daily.effortPoints).toBe(60);
     expect(active.stage).toBe(0);
-    expect(active.effortInStage).toBe(312);
+    expect(active.effortInStage).toBe(72);
     expect(active.secondaryStage).toBe(0);
-    expect(active.secondaryEffortInStage).toBe(300);
+    expect(active.secondaryEffortInStage).toBe(60);
   });
 
   it("keeps unfinished previous day open until 04:00 BRT, while starting a new day at 00:00 BRT if yesterday was already finished", () => {
@@ -506,29 +472,28 @@ describe("Living Garden effort, 7-stage growth, 18-species catalog & 4-tier cond
     // 2026-11-30 00:43 BRT === 2026-11-30 03:43 UTC
     const lateNight = new Date("2026-11-30T03:43:00Z");
 
-    // 1) Yesterday (2026-11-29) was unfinished at 290 pts -> finishing at 00:43 BRT completes 2026-11-29
+    // 1) Yesterday (2026-11-29) was unfinished -> studying at 00:43 BRT still counts toward 2026-11-29
     const unfinishedYesterday: DailyEffortState = {
       studyDate: "2026-11-29",
-      effortPoints: 290,
+      effortPoints: 58,
       dailyStageAwarded: false,
     };
     const resFinishYesterday = applyStudyEffort(unfinishedYesterday, active, "cloze", lateNight, {
       language: "JP",
     });
     expect(resFinishYesterday.dailyEffort.studyDate).toBe("2026-11-29");
-    expect(resFinishYesterday.dailyEffort.effortPoints).toBe(300);
-    expect(resFinishYesterday.dailyEffort.dailyStageAwarded).toBe(true);
+    expect(resFinishYesterday.dailyEffort.effortPoints).toBe(60);
 
-    // 2) Now that 2026-11-29 is already completed, studying again at 00:45 BRT starts 2026-11-30 immediately
+    // 2) Once 2026-11-29 is marked complete (queue cleared), studying again at 00:45 BRT starts 2026-11-30 immediately
     const resStartTodayEarly = applyStudyEffort(
-      resFinishYesterday.dailyEffort,
+      { ...resFinishYesterday.dailyEffort, dailyStageAwarded: true },
       resFinishYesterday.gardenActive,
       "vocab",
       new Date("2026-11-30T03:45:00Z"),
       { language: "JP" }
     );
     expect(resStartTodayEarly.dailyEffort.studyDate).toBe("2026-11-30");
-    expect(resStartTodayEarly.dailyEffort.effortPoints).toBe(5);
+    expect(resStartTodayEarly.dailyEffort.effortPoints).toBe(1);
     expect(resStartTodayEarly.dailyEffort.dailyStageAwarded).toBe(false);
 
     // 3) At 04:00 BRT, even an unfinished 2026-11-29 rolls over cleanly to a fresh 2026-11-30
@@ -537,7 +502,7 @@ describe("Living Garden effort, 7-stage growth, 18-species catalog & 4-tier cond
       language: "JP",
     });
     expect(resAfterCutoff.dailyEffort.studyDate).toBe("2026-11-30");
-    expect(resAfterCutoff.dailyEffort.effortPoints).toBe(5);
+    expect(resAfterCutoff.dailyEffort.effortPoints).toBe(1);
   });
 
   it("formats special Greenhouse bloom reasons cleanly in English and Portuguese", () => {
@@ -578,8 +543,8 @@ describe("Living Garden effort, 7-stage growth, 18-species catalog & 4-tier cond
     expect(ESSAY_BLOOM_GOAL).toBe(3);
     expect(CHAT_BLOOM_GOAL).toBe(15);
     expect(WEEKLY_CHAT_GOAL).toBe(2);
-    expect(VOICE_CHAT_EFFORT_POINTS).toBe(150);
-    expect(getExerciseEffortPoints("voice_chat")).toBe(150);
+    expect(VOICE_CHAT_EFFORT_POINTS).toBe(10);
+    expect(getExerciseEffortPoints("voice_chat")).toBe(10);
 
     const dailyJp = getDailySeedSpeciesByLanguage("JP");
     const dailyFr = getDailySeedSpeciesByLanguage("FR");
@@ -699,7 +664,7 @@ describe("Living Garden effort, 7-stage growth, 18-species catalog & 4-tier cond
     });
   });
 
-  it("waters plants without a 300-pt cap when uncappedPlantWatering is enabled", () => {
+  it("waters plants without any daily cap", () => {
     const date = new Date("2026-12-12T14:00:00Z");
     let daily: DailyEffortState = {
       studyDate: "2026-12-12",
@@ -716,16 +681,55 @@ describe("Living Garden effort, 7-stage growth, 18-species catalog & 4-tier cond
       const r = applyStudyEffort(daily, active, "produce", date, {
         language: "JP",
         plantWateringMultiplier: 1,
-        uncappedPlantWatering: true,
-        deferDailyComplete: true,
       });
       daily = r.dailyEffort;
       active = r.gardenActive;
     }
-    expect(daily.effortPoints).toBe(450);
+    expect(daily.effortPoints).toBe(90);
     expect(daily.dailyStageAwarded).toBe(false);
     expect(active.stage).toBe(0);
-    expect(active.effortInStage).toBe(450);
+    expect(active.effortInStage).toBe(90);
+  });
+
+  it("migrates active v1 plants and daily effort to v2 scale once without touching blooms", () => {
+    // Primary (JP): Sprout (stage 1) + 300/600 = 900 old pts -> 180 new pts -> Seed (stage 0) + 180/250
+    // Secondary (FR): Seedling (stage 2) + 300/600 = 1,500 old pts -> 300 new pts -> Sprout (stage 1) + 50/250
+    const v1Active: GardenActiveState = {
+      speciesId: "wisteria",
+      language: "JP",
+      stage: 1,
+      effortInStage: 300,
+      secondarySpeciesId: "rose",
+      secondaryStage: 2,
+      secondaryEffortInStage: 300,
+    };
+    const v1Daily: DailyEffortState = {
+      studyDate: "2026-12-16",
+      effortPoints: 450,
+      dailyStageAwarded: false,
+    };
+
+    const res = migrateGardenScaleToV2({
+      gardenActive: v1Active,
+      dailyEffort: v1Daily,
+    });
+    expect(res.migrated).toBe(true);
+    expect(res.gardenScaleVersion).toBe(GARDEN_SCALE_VERSION);
+    expect(res.gardenActive.stage).toBe(0);
+    expect(res.gardenActive.effortInStage).toBe(180);
+    expect(res.gardenActive.secondaryStage).toBe(1);
+    expect(res.gardenActive.secondaryEffortInStage).toBe(50);
+    expect(res.dailyEffort.effortPoints).toBe(90);
+
+    // Idempotent once gardenScaleVersion === GARDEN_SCALE_VERSION
+    const second = migrateGardenScaleToV2({
+      gardenActive: res.gardenActive,
+      dailyEffort: res.dailyEffort,
+      gardenScaleVersion: res.gardenScaleVersion,
+    });
+    expect(second.migrated).toBe(false);
+    expect(second.gardenActive).toEqual(res.gardenActive);
+    expect(second.dailyEffort).toEqual(res.dailyEffort);
   });
 
   it("computes inclusive plant grow days and formats consistent day/days windows in EN and PT", async () => {

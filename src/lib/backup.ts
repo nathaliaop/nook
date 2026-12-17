@@ -458,6 +458,11 @@ export function parseBackupPayload(
     ...(rawSettings.orchard !== undefined
       ? { orchard: sanitizeOrchardState(rawSettings.orchard) }
       : {}),
+    ...(typeof rawSettings.gardenScaleVersion === "number" &&
+    Number.isFinite(rawSettings.gardenScaleVersion) &&
+    rawSettings.gardenScaleVersion >= 1
+      ? { gardenScaleVersion: Math.floor(rawSettings.gardenScaleVersion) }
+      : {}),
     autoGuidedKanji:
       typeof rawSettings.autoGuidedKanji === "boolean"
         ? rawSettings.autoGuidedKanji
