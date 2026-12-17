@@ -33,7 +33,23 @@ const JP_QUOTING_VERB_FRAGMENT_RE =
  * are intentionally excluded.
  */
 const JP_PLACEHOLDER_GRAMMAR_RE =
-  /^[〜～…・]+[\s　]*(?:から|まで|までに|と[〜～…]|が[、,][〜～…]|や[〜～…](?:など)?|か[〜～…]|けど|けれど|けれども|のに|ので|なら|たら|ても|でも|ながら|たり|ば(?=$|[\s　〜～…、,。！？!?（(]|いい|よ[いかく])|について|によって|によると|による|に関して|に対して|にとって|として|しか|だけ|ばかり|ほど|ぐらい|くらい|ごろ|ずつ|という|といった|がする|方|の方|の一つ|の所|て(?:います|いました|いる|いた|ください|しまう|しまった|おく|おいた|みる|みた|ある|あった|くる|きた|いく|いった|ほしい|もらう|もらえる|あげる|くれる|いただけませんか|もいい|はいけない)|なければ|なくても|ほうがいい|かもしれない|かもしれません|にちがいない|ように|ことに|はず|つもり|らしい|みたい|そうだ|ようだ|ました|ません|ましょう)/;
+  /^[〜～…・]+[\s　]*(?:から|まで|までに|より|と[〜～…]|が[、,][〜～…]|や[〜～…](?:など)?|か[〜～…]|けど|けれど|けれども|のに|ので|なら|たら|ても|でも|ながら|たり|ば(?=$|[\s　〜～…、,。！？!?（(]|いい|よ[いかく])|について|によって|によると|による|に関して|に対して|にとって|として|しか|だけ|ばかり|ほど|ぐらい|くらい|ごろ|ずつ|という|といった|がする|方|の方|の一つ|の所|て(?:います|いました|いる|いた|ください|しまう|しまった|おく|おいた|みる|みた|ある|あった|くる|きた|いく|いった|ほしい|もらう|もらえる|あげる|くれる|いただけませんか|もいい|はいけない)|なければ|なくても|ほうがいい|かもしれない|かもしれません|にちがいない|ように|ことに|はず|つもり|らしい|みたい|そうだ|ようだ|ました|ません|ましょう)/;
+
+/**
+ * Bare standalone Japanese grammar particles, conjunctive particles, and
+ * auxiliary grammar endings that belong in grammar exercises rather than vocab
+ * (e.g. `より`, `から`, `まで`, `ほど`, `しか`, `だけ`, `のに`, `ので`, `について`).
+ * Standalone lexical conjunctions (`でも`, `では`) and nouns (`ころ`) are excluded.
+ */
+const JP_BARE_GRAMMAR_PARTICLE_RE =
+  /^(?:は|が|を|に|で|へ|と|や|も|の|か|ね|よ|わ|ぞ|ぜ|さ|から|まで|までに|より|ほど|ばかり|だけ|しか|くらい|ぐらい|ごろ|ずつ|など|なんか|なんて|のに|ので|けど|けれど|けれども|ながら|たり|たら|なら|ば|ても|ては|って|て|について|によって|によると|による|に関して|に対して|にとって|として|という|といった|ために|ように|はず|つもり|らしい|みたい|そうだ|ようだ|かもしれない|かもしれません|にちがいない|ほうがいい|のほうが|ほうが|なければ|なくても|ことができる|ことがある|ことになる|ことにする|てしまう|ておく|てみる|てある|てくる|ていく|てほしい|てもらう|てあげる|てくれる|てください|てもいい|てはいけない|ています|ている)[。！？!?]*$/;
+
+/**
+ * Bare French grammar particles, negation frames, and relative/object pronouns
+ * that belong in grammar exercises rather than standalone vocab.
+ */
+const FR_BARE_GRAMMAR_RE =
+  /^(?:ne\s*(?:\.\.\.|…)\s*(?:pas|plus|jamais|rien|personne|que)|qui|que|dont|où|lequel|laquelle|lesquels|lesquelles|auquel|duquel|en|y|se|ne|pas|à|de|du|des|au|aux)$/i;
 
 /**
  * Bracketed grammar slot notation (e.g. `[〜を] ください。`, `[〜は] いかがですか。`).
@@ -94,8 +110,13 @@ export function isGrammarPatternVocabWord(word: string, language: "JP" | "FR"): 
     if (JP_LEADING_PARTICLE_SPACE_RE.test(trimmed)) return true;
     if (JP_QUOTING_VERB_FRAGMENT_RE.test(trimmed)) return true;
     if (JP_PLACEHOLDER_GRAMMAR_RE.test(trimmed)) return true;
+    if (JP_BARE_GRAMMAR_PARTICLE_RE.test(trimmed)) return true;
     if (JP_BRACKET_SLOT_RE.test(trimmed)) return true;
     if (JP_SPLIT_GRAMMAR_FRAME_RE.test(trimmed)) return true;
+  }
+
+  if (language === "FR") {
+    if (FR_BARE_GRAMMAR_RE.test(trimmed)) return true;
   }
 
   return false;
