@@ -704,6 +704,14 @@ export const JP_ESSAY_PROMPTS: StructuredJpEssayPrompt[] = [
 ];
 
 export const FR_ESSAY_PROMPTS: StructuredFrEssayPrompt[] = [
+  // 0. Défi 3 U7 L3 — formal letter of concern (environment / local issue)
+  {
+    text: "Écrivez une lettre formelle au maire de votre ville ou au rédacteur en chef d’un journal pour lui faire part de votre inquiétude face à un problème environnemental dans votre quartier. Incluez une formule d’appel, l’objet de votre courrier, l’explication du problème (ses causes et conséquences), vos propositions ou souhaits, ainsi qu’une formule de politesse finale et une signature.",
+    nudges: [
+      { label: "inquiétude et peur (craindre que + subjonctif)", unitId: "defi-3-7", unitCode: "Défi 3 U7" },
+      { label: "cause et conséquence", unitId: "defi-3-7", unitCode: "Défi 3 U7" },
+    ],
+  },
   // 1. Original — slow journalism / digital disconnection
   {
     text: "Le journalisme lent ou la déconnexion numérique : qu’en pensez-vous ?",
