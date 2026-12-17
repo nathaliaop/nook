@@ -341,6 +341,45 @@ describe("Round 14 Batch B: Japanese reader segmentation, compounds, suru-verbs,
         "舞い上がったり",
       ]);
     });
+
+    it("handles 今きて, compound 飛び上がった/飛び上がって, 起きたんです/書いたんです/食べたんです, and 小さくなかった", () => {
+      expect(segmentJpPlainTappableWords("今きて。").map((s) => s.text)).toEqual(["今", "きて"]);
+      expect(
+        segmentJpPlainTappableWords("きて。", { leadingKanji: "今" }).map((s) => s.text)
+      ).toEqual(["きて"]);
+      expect(segmentJpPlainTappableWords("飛び上がった。").map((s) => s.text)).toEqual([
+        "飛び上がった",
+      ]);
+      expect(segmentJpPlainTappableWords("飛び上がって。").map((s) => s.text)).toEqual([
+        "飛び上がって",
+      ]);
+      expect(segmentJpPlainTappableWords("起き上がった。").map((s) => s.text)).toEqual([
+        "起き上がった",
+      ]);
+      expect(segmentJpPlainTappableWords("這い上がった。").map((s) => s.text)).toEqual([
+        "這い上がった",
+      ]);
+      expect(segmentJpPlainTappableWords("起きたんです。").map((s) => s.text)).toEqual([
+        "起きたんです",
+      ]);
+      expect(segmentJpPlainTappableWords("きたんです。", { leadingKanji: "起" })).toEqual([]);
+      expect(segmentJpPlainTappableWords("書いたんです。").map((s) => s.text)).toEqual([
+        "書いたんです",
+      ]);
+      expect(segmentJpPlainTappableWords("歩いたんです。").map((s) => s.text)).toEqual([
+        "歩いたんです",
+      ]);
+      expect(segmentJpPlainTappableWords("食べたんです。").map((s) => s.text)).toEqual([
+        "食べたんです",
+      ]);
+      expect(segmentJpPlainTappableWords("開けたんです。").map((s) => s.text)).toEqual([
+        "開けたんです",
+      ]);
+      expect(segmentJpPlainTappableWords("小さくなかった。").map((s) => s.text)).toEqual([
+        "小さくなかった",
+      ]);
+      expect(segmentJpPlainTappableWords("さくなかった。", { leadingKanji: "小" })).toEqual([]);
+    });
   });
 
   describe("extractJpLookupTarget and lookupJpKanjiDefinition", () => {
