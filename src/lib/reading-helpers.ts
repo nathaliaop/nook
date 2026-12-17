@@ -450,12 +450,26 @@ export function segmentJpPlainTappableWords(
           continue;
         }
         if (
+          curText !== "今" &&
+          next.text === "く" &&
+          (/^(?:ない|なかった|なく|て)$/.test(afterNext.text) ||
+            (afterNext.text === "なか" && after2Contig && after2.text === "っ"))
+        ) {
+          curEnd = next.end;
+          curText += next.text;
+          i += 1;
+          continue;
+        }
+        if (
           (next.text === "しか" && afterNext.text === "っ") ||
           (next.text === "しく" && /^(?:ない|なか|て)$/.test(afterNext.text)) ||
           (next.text === "たか" && afterNext.text === "っ") ||
           (isSingleKanji &&
             ((next.text === "たく" && /^(?:ない|なか|なく|て)$/.test(afterNext.text)) ||
               (next.text === "さく" && curText === "小" && /^(?:ない|なか|て)$/.test(afterNext.text)) ||
+              (curText === "少" &&
+                ((next.text === "なか" && afterNext.text === "っ") ||
+                  (next.text === "なく" && /^(?:ない|なか|て)$/.test(afterNext.text)))) ||
               (next.text === "べら" && /^れ/.test(afterNext.text)) ||
               (next.text === "つけ" &&
                 /^[見気思受付]$/.test(curText) &&
@@ -468,8 +482,23 @@ export function segmentJpPlainTappableWords(
         }
       }
 
-      // Godan -su / suru polite endings (話しました, 消しました, 成長しました, 注文しました)
+      // Godan -su / suru polite & desiderative endings (話しました, 消しました, 成長しました, 注文しました, 勉強したかった, 勉強したくない)
       if (hasKanji && next.text === "しま" && afterNextContig && JP_MASU_SUFFIX_RE.test(afterNext.text)) {
+        curEnd = afterNext.end;
+        curText += next.text + afterNext.text;
+        i += 2;
+        continue;
+      }
+      if (
+        hasKanji &&
+        curText !== "今" &&
+        next.text === "した" &&
+        afterNextContig &&
+        ((afterNext.text === "く" &&
+          after2Contig &&
+          /^(?:ない|なか|なく|て)$/.test(after2.text)) ||
+          (afterNext.text === "か" && after2Contig && after2.text === "っ"))
+      ) {
         curEnd = afterNext.end;
         curText += next.text + afterNext.text;
         i += 2;
@@ -488,6 +517,12 @@ export function segmentJpPlainTappableWords(
           curEnd = afterNext.end;
           curText += next.text + afterNext.text;
           i += 2;
+          continue;
+        }
+        if (next.text === "いなか" && afterNextContig && afterNext.text === "っ") {
+          curEnd = next.end;
+          curText += next.text;
+          i += 1;
           continue;
         }
         if (next.text === "いま" && afterNextContig && JP_MASU_SUFFIX_RE.test(afterNext.text)) {
@@ -578,18 +613,6 @@ export function segmentJpPlainTappableWords(
           afterNext.text === "たか" &&
           after2Contig &&
           after2.text === "っ"
-        ) {
-          curEnd = afterNext.end;
-          curText += next.text + afterNext.text;
-          i += 2;
-          continue;
-        }
-        if (
-          next.text === "した" &&
-          ((afterNext.text === "く" &&
-            after2Contig &&
-            /^(?:ない|なか|なく|て)$/.test(after2.text)) ||
-            (afterNext.text === "か" && after2Contig && after2.text === "っ"))
         ) {
           curEnd = afterNext.end;
           curText += next.text + afterNext.text;

@@ -632,6 +632,50 @@ describe("Round 14 Batch B: Japanese reader segmentation, compounds, suru-verbs,
       expect(lookupJpKanjiDefinition("死", "なない", shinuLookup)?.word).toBe("死ぬ");
       expect(lookupJpKanjiDefinition("死", "ななかった", shinuLookup)?.word).toBe("死ぬ");
     });
+
+    it("handles 〜っていなかった, 少なかった/少なくない, multi-kanji i-adj く, and suru-verb したくない/したかった", () => {
+      expect(segmentJpPlainTappableWords("待っていなかった。").map((s) => s.text)).toEqual([
+        "待っていなかった",
+      ]);
+      expect(segmentJpPlainTappableWords("読んでいなかった。").map((s) => s.text)).toEqual([
+        "読んでいなかった",
+      ]);
+      expect(segmentJpPlainTappableWords("泳いでいなかった。").map((s) => s.text)).toEqual([
+        "泳いでいなかった",
+      ]);
+      expect(segmentJpPlainTappableWords("っていなかった。", { leadingKanji: "待" })).toEqual([]);
+      expect(segmentJpPlainTappableWords("少なかった。").map((s) => s.text)).toEqual([
+        "少なかった",
+      ]);
+      expect(segmentJpPlainTappableWords("少なくない。").map((s) => s.text)).toEqual([
+        "少なくない",
+      ]);
+      expect(segmentJpPlainTappableWords("少なくなかった。").map((s) => s.text)).toEqual([
+        "少なくなかった",
+      ]);
+      expect(segmentJpPlainTappableWords("なくない。", { leadingKanji: "少" })).toEqual([]);
+      expect(segmentJpPlainTappableWords("なくなかった。", { leadingKanji: "少" })).toEqual([]);
+      expect(segmentJpPlainTappableWords("面白くない。").map((s) => s.text)).toEqual([
+        "面白くない",
+      ]);
+      expect(segmentJpPlainTappableWords("面白くなかった。").map((s) => s.text)).toEqual([
+        "面白くなかった",
+      ]);
+      expect(segmentJpPlainTappableWords("面白くて。").map((s) => s.text)).toEqual(["面白くて"]);
+      expect(segmentJpPlainTappableWords("くない。", { leadingKanji: "面白" })).toEqual([]);
+      expect(segmentJpPlainTappableWords("勉強したくない。").map((s) => s.text)).toEqual([
+        "勉強したくない",
+      ]);
+      expect(segmentJpPlainTappableWords("勉強したかった。").map((s) => s.text)).toEqual([
+        "勉強したかった",
+      ]);
+      expect(segmentJpPlainTappableWords("勉強したくなかった。").map((s) => s.text)).toEqual([
+        "勉強したくなかった",
+      ]);
+      expect(segmentJpPlainTappableWords("勉強したくて。").map((s) => s.text)).toEqual([
+        "勉強したくて",
+      ]);
+    });
   });
 
   describe("extractJpLookupTarget and lookupJpKanjiDefinition", () => {
