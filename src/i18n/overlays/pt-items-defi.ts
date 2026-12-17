@@ -2126,27 +2126,6 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     askHint:
       "Certeza (je suis sûr que) → indicatif. Dúvida (je doute que) → subjonctif.",
   },
-  "defi36-cloze-3": {
-    cue: "Ligue o verbo introdutor à ação (discurso indireto no passado)",
-    explanation:
-      "No discurso indireto no passado, demander à quelqu’un pede de + infinitif (de baisser), nunca que + verbo conjugado.",
-    askHint:
-      "Verbos introdutores de pedido (demander à quelqu’un) ligam-se à ação com de + infinitivo.",
-  },
-  "defi36-cloze-4": {
-    cue: "Ligue o verbo introdutor à ação (discurso indireto no passado)",
-    explanation:
-      "No discurso indireto no passado, conseiller à quelqu’un pede de + infinitif (de comparer), nunca que + verbo conjugado.",
-    askHint:
-      "Verbos introdutores de conselho (conseiller à quelqu’un) ligam-se à ação com de + infinitivo.",
-  },
-  "defi36-cloze-5": {
-    cue: "Ligue o verbo introdutor à ação (discurso indireto no passado)",
-    explanation:
-      "Ao relatar uma ordem ou instrução no discurso indireto no passado, dire à quelqu’un pede de + infinitif (de vérifier) em vez de que.",
-    askHint:
-      "Verbos introdutores: dire à quelqu’un que + afirmação, mas dire à quelqu’un de + infinitivo para ordem ou instrução.",
-  },
   "defi36-nuance-1": {
     prompt:
       "Qual frase contrasta corretamente certeza (indicatif) e dúvida (subjonctif) ao avaliar uma reportagem?",

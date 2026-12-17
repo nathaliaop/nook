@@ -1009,66 +1009,6 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
     },
   },
   {
-    id: "defi36-cloze-3",
-    unitId: "defi-3-6",
-    language: "FR",
-    exerciseType: "cloze",
-    isQuickEligible: false,
-    sourceRef: "Défi 3 U6 - Cloze",
-    payload: {
-      cue: "Connect the reporting verb to the action (past reported speech)",
-      before: "La bibliothécaire a demandé aux visiteurs",
-      baseVerb: "baisser",
-      after: "la voix dans la salle de lecture.",
-      acceptedAnswers: ["de baisser"],
-      answerDisplay: "de baisser",
-      explanation:
-        "In discours rapporté au passé, demander à quelqu’un takes de + infinitif (de baisser), never que + conjugated verb.",
-      askHint:
-        "Verbes introducteurs of request (demander à quelqu’un) bridge to the action with de + infinitif.",
-    },
-  },
-  {
-    id: "defi36-cloze-4",
-    unitId: "defi-3-6",
-    language: "FR",
-    exerciseType: "cloze",
-    isQuickEligible: false,
-    sourceRef: "Défi 3 U6 - Cloze",
-    payload: {
-      cue: "Connect the reporting verb to the action (past reported speech)",
-      before: "Le vendeur a conseillé à ses clients",
-      baseVerb: "comparer",
-      after: "les prix avant d’acheter.",
-      acceptedAnswers: ["de comparer"],
-      answerDisplay: "de comparer",
-      explanation:
-        "In discours rapporté au passé, conseiller à quelqu’un takes de + infinitif (de comparer), never que + conjugated verb.",
-      askHint:
-        "Verbes introducteurs of advice (conseiller à quelqu’un) bridge to the action with de + infinitif.",
-    },
-  },
-  {
-    id: "defi36-cloze-5",
-    unitId: "defi-3-6",
-    language: "FR",
-    exerciseType: "cloze",
-    isQuickEligible: false,
-    sourceRef: "Défi 3 U6 - Cloze",
-    payload: {
-      cue: "Connect the reporting verb to the action (past reported speech)",
-      before: "La rédactrice a dit au journaliste",
-      baseVerb: "vérifier",
-      after: "cette information avant la publication.",
-      acceptedAnswers: ["de vérifier"],
-      answerDisplay: "de vérifier",
-      explanation:
-        "When reporting an order or instruction in discours rapporté au passé, dire à quelqu’un takes de + infinitif (de vérifier) instead of que.",
-      askHint:
-        "Verbes introducteurs: dire à quelqu’un que + statement, but dire à quelqu’un de + infinitif for an order or instruction.",
-    },
-  },
-  {
     id: "defi36-nuance-1",
     unitId: "defi-3-6",
     language: "FR",

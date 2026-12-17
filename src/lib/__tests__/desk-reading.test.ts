@@ -487,9 +487,9 @@ describe("Desk Graded Reading library & Garden rewards", () => {
     );
   });
 
-  it("ships 52 weekly essay prompts (26 JP + 26 FR) with valid curriculum nudges and EN/PT glosses", () => {
+  it("ships 53 weekly essay prompts (26 JP + 27 FR) with valid curriculum nudges and EN/PT glosses", () => {
     expect(JP_ESSAY_PROMPTS).toHaveLength(26);
-    expect(FR_ESSAY_PROMPTS).toHaveLength(26);
+    expect(FR_ESSAY_PROMPTS).toHaveLength(27);
 
     const validUnitIds = new Set(CURRICULUM_UNITS.map((u) => u.id));
 
