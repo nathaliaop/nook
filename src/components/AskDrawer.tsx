@@ -43,10 +43,10 @@ import type {
 } from "@/types/nook";
 
 const MAX_ASK_VOICE_SECONDS = 30;
-const DEFAULT_MOBILE_HEIGHT_DVH = 56;
+const DEFAULT_MOBILE_HEIGHT_DVH = 84;
+const COMPACT_MOBILE_HEIGHT_DVH = 56;
 const MIN_MOBILE_HEIGHT_DVH = 30;
 const MAX_MOBILE_HEIGHT_DVH = 88;
-const EXPANDED_MOBILE_HEIGHT_DVH = MAX_MOBILE_HEIGHT_DVH - 4;
 const DISMISS_MOBILE_HEIGHT_DVH = 22;
 
 interface HistoryOriginContext {
@@ -716,17 +716,6 @@ export function AskDrawer() {
     return () => window.clearInterval(id);
   }, [recording, stopAndSendRecording]);
 
-  // Auto-expand mobile sheet to 84dvh once the first answer arrives (or when reopening an answered thread)
-  const hasAssistantReply = messages.some((m) => m.role === "assistant");
-  useEffect(() => {
-    if (askOpen && hasAssistantReply && mobileHeightRef.current < EXPANDED_MOBILE_HEIGHT_DVH) {
-      mobileHeightRef.current = EXPANDED_MOBILE_HEIGHT_DVH;
-      queueMicrotask(() => {
-        setMobileHeightDvh(EXPANDED_MOBILE_HEIGHT_DVH);
-      });
-    }
-  }, [askOpen, hasAssistantReply]);
-
   // Ensure mic is released and history view resets if the drawer closes or unmounts
   useEffect(() => {
     if (!askOpen) {
@@ -864,7 +853,7 @@ export function AskDrawer() {
 
     if (Math.abs(deltaY) < 6 && drag.startedOnHandle) {
       const toggled =
-        currentDvh >= 72 ? DEFAULT_MOBILE_HEIGHT_DVH : MAX_MOBILE_HEIGHT_DVH - 4;
+        currentDvh >= 72 ? COMPACT_MOBILE_HEIGHT_DVH : DEFAULT_MOBILE_HEIGHT_DVH;
       mobileHeightRef.current = toggled;
       setMobileHeightDvh(toggled);
       return;
