@@ -46,7 +46,10 @@ import {
   getActiveGardenPlants,
   MAX_PLANT_STAGE,
 } from "@/lib/garden";
-import { resolveExerciseVariant } from "@/lib/exercise-variants";
+import {
+  getActiveExerciseVariantSlot,
+  resolveExerciseVariant,
+} from "@/lib/exercise-variants";
 import {
   canonicalizeBcp47Tag,
   sanitizeKoreaderSyncSettings,
@@ -738,6 +741,13 @@ export function StudyStream() {
     cursor,
   ]);
   const rawCurrentItem = activeQueue.length > 0 ? activeQueue[activeIndex] : null;
+  const liveVariantSlot = useMemo(
+    () =>
+      rawCurrentItem
+        ? getActiveExerciseVariantSlot(rawCurrentItem, state.reviewStates[rawCurrentItem.id])
+        : 0,
+    [rawCurrentItem, state.reviewStates]
+  );
   const liveResolvedItem = useMemo(
     () =>
       rawCurrentItem
@@ -856,7 +866,7 @@ export function StudyStream() {
         : undefined;
     setPageContext({
       label: `${t.nav.study}: ${unitCode} (${shortHead})`,
-      threadKey: getStudyThreadKey(currentItem.id),
+      threadKey: getStudyThreadKey(currentItem.id, liveVariantSlot),
       contextText: JSON.stringify({
         unit: koreaderMeta
           ? `${koreaderMeta.bcp47.toUpperCase()} Kindle${koreaderMeta.book ? ` (${koreaderMeta.book})` : ""}`
@@ -884,6 +894,7 @@ export function StudyStream() {
   }, [
     currentItem,
     evalResult,
+    liveVariantSlot,
     locale,
     revealed,
     revealedUserAnswer,
@@ -1046,7 +1057,7 @@ export function StudyStream() {
       if (!currentItem || pendingAdvance) return;
       clearStudyInputDraft(currentItem.id);
       captureSessionQueueOrder();
-      clearThread(getStudyThreadKey(currentItem.id));
+      clearThread(getStudyThreadKey(currentItem.id, liveVariantSlot));
       setPendingUndoItemId(null);
       setLastSkippedUndo(null);
       setLastDeletedUndo(null);
@@ -1174,6 +1185,7 @@ export function StudyStream() {
       gradingSavedCardBackfillIds,
       gradingSavedCardBackfillOtherIds,
       langFilter,
+      liveVariantSlot,
       locale,
       lockStreamOnFinish,
       mutateSkippedStudyCards,
@@ -1196,7 +1208,7 @@ export function StudyStream() {
   const handleSaveCurrentForLater = useCallback(() => {
     if (!currentItem) return;
     stopAllAudio();
-    clearThread(getStudyThreadKey(currentItem.id));
+    clearThread(getStudyThreadKey(currentItem.id, liveVariantSlot));
     setCardMenuOpen(false);
     setPendingAdvance(null);
     setToastMsg(null);
@@ -1240,6 +1252,7 @@ export function StudyStream() {
     focusUnitId,
     hasRegularSnoozedCurrent,
     langFilter,
+    liveVariantSlot,
     lockStreamOnFinish,
     mutateSkippedStudyCards,
     regularQueue.length,
@@ -1250,7 +1263,7 @@ export function StudyStream() {
   const handleSkipCurrent = useCallback(() => {
     if (!currentItem) return;
     stopAllAudio();
-    clearThread(getStudyThreadKey(currentItem.id));
+    clearThread(getStudyThreadKey(currentItem.id, liveVariantSlot));
     setCardMenuOpen(false);
     setPendingAdvance(null);
     setToastMsg(null);
@@ -1340,6 +1353,7 @@ export function StudyStream() {
     hasSnoozedPending,
     hasUnlockedUnits,
     langFilter,
+    liveVariantSlot,
     lockStreamOnFinish,
     mutateSkippedStudyCards,
     regularQueue.length,

@@ -12,11 +12,14 @@ import {
   getLessonPracticeThreadKey,
   getLessonRecapThreadKey,
   getStudyThreadKey,
+  parseStudyThreadKey,
   removeMessageFromThread,
   updateMessageInThread,
   type AskMessage,
   type AskThreadStore,
 } from "@/lib/ask-threads";
+import { inferExerciseVariantForMessages } from "@/lib/exercise-variants";
+import type { ProducePayload, StudyItem } from "@/types/nook";
 
 function msg(id: string, role: "user" | "assistant", text: string): AskMessage {
   return { id, role, text };
@@ -140,5 +143,77 @@ describe("Ask Nook item-scoped thread persistence (Option 1)", () => {
 
     const cleaned = removeMessageFromThread(store, key, "voice-1");
     expect(cleaned[key]).toEqual([]);
+  });
+
+  it("encodes and parses study variant slots without breaking legacy keys", () => {
+    expect(getStudyThreadKey("defi36-produce-1")).toBe("study:defi36-produce-1");
+    expect(getStudyThreadKey("defi36-produce-1", 0)).toBe("study:defi36-produce-1");
+    expect(getStudyThreadKey("defi36-produce-1", 1)).toBe("study:defi36-produce-1:v1");
+    expect(parseStudyThreadKey("study:defi36-produce-1")).toEqual({
+      itemId: "defi36-produce-1",
+      variantSlot: null,
+    });
+    expect(parseStudyThreadKey("study:defi36-produce-1:v1")).toEqual({
+      itemId: "defi36-produce-1",
+      variantSlot: 1,
+    });
+    expect(parseStudyThreadKey("practice:defi-3-6:defi36-produce-1:v2")).toEqual({
+      itemId: "defi36-produce-1",
+      variantSlot: 2,
+    });
+  });
+
+  it("infers the matching exercise variant for legacy Ask logs from chat messages", () => {
+    const item: StudyItem = {
+      id: "defi36-produce-1",
+      unitId: "defi-3-6",
+      language: "FR",
+      exerciseType: "produce",
+      isQuickEligible: false,
+      sourceRef: "Défi 3 U6 - Produce",
+      payload: {
+        cue: "My friend (feminine) explained to me that she now buys her clothes secondhand.",
+        patternHint: "Pattern: Il / Elle m’a dit / a expliqué que + [imparfait]",
+        placeholder: "Write your own French sentence...",
+        sampleAnswer:
+          "Mon amie m’a expliqué qu’elle achetait désormais ses vêtements de seconde main.",
+        requiredKeywords: ["expliqué qu"],
+        explanation: "Backshift rule.",
+        variants: [
+          {
+            cue: "The journalist said that the investigation would continue next week.",
+            patternHint: "Pattern: Le/La journaliste a dit que + [conditionnel présent]",
+            placeholder: "Write your own French sentence...",
+            sampleAnswer: "La journaliste a dit que l’enquête continuerait la semaine suivante.",
+            requiredKeywords: ["dit qu"],
+            explanation: "Futur simple shifts to conditionnel présent.",
+          },
+          {
+            cue: "He told me that he had already read the article.",
+            patternHint: "Pattern: Il m’a dit que + [plus-que-parfait]",
+            placeholder: "Write your own French sentence...",
+            sampleAnswer: "Il m’a dit qu’il avait déjà lu l’article.",
+            requiredKeywords: ["dit qu"],
+            explanation: "Passé composé shifts to plus-que-parfait.",
+          },
+        ],
+      },
+    };
+
+    const resolved = inferExerciseVariantForMessages(item, [
+      {
+        text: "Why does 'would continue' translate as continuerait here?",
+      },
+      {
+        text: "In French, the conditionnel présent matches English 'would + verb', so 'would continue' translates directly as continuerait.",
+      },
+    ]);
+    const payload = resolved.payload as ProducePayload;
+    expect(payload.cue).toBe(
+      "The journalist said that the investigation would continue next week."
+    );
+    expect(payload.sampleAnswer).toBe(
+      "La journaliste a dit que l’enquête continuerait la semaine suivante."
+    );
   });
 });

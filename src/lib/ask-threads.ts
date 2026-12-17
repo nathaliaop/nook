@@ -7,8 +7,35 @@ export interface AskMessage {
 
 export type AskThreadStore = Record<string, AskMessage[]>;
 
-export function getStudyThreadKey(itemId: string): string {
+export function getStudyThreadKey(itemId: string, variantSlot?: number): string {
+  if (typeof variantSlot === "number" && Number.isFinite(variantSlot) && variantSlot > 0) {
+    return `study:${itemId}:v${Math.floor(variantSlot)}`;
+  }
   return `study:${itemId}`;
+}
+
+export function parseStudyThreadKey(
+  threadKey: string
+): { itemId: string; variantSlot: number | null } | null {
+  let raw: string | null = null;
+  if (threadKey.startsWith("study:")) {
+    raw = threadKey.slice("study:".length);
+  } else if (threadKey.startsWith("practice:")) {
+    const rest = threadKey.slice("practice:".length);
+    const sep = rest.indexOf(":");
+    if (sep >= 0) {
+      raw = rest.slice(sep + 1);
+    }
+  }
+  if (!raw) return null;
+  const match = raw.match(/^(.*):v(\d+)$/);
+  if (match && match[1]) {
+    return {
+      itemId: match[1],
+      variantSlot: Number.parseInt(match[2], 10),
+    };
+  }
+  return { itemId: raw, variantSlot: null };
 }
 
 export function getLessonRecapThreadKey(unitId: string, defiLessonIndex?: number): string {

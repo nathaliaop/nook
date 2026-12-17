@@ -156,3 +156,150 @@ export function attachExerciseVariants(
     return item;
   });
 }
+
+/**
+ * Returns the active variant slot index (0 for primary payload, 1..N for variants[0..N-1]).
+ * Always returns 0 for items without exercise variants.
+ */
+export function getActiveExerciseVariantSlot(
+  item: StudyItem,
+  reviewState?: ReviewState,
+  explicitIndex?: number
+): number {
+  const rawIdx =
+    typeof explicitIndex === "number" && Number.isFinite(explicitIndex)
+      ? Math.max(0, Math.floor(explicitIndex))
+      : getExerciseVariantIndex(reviewState);
+
+  if (
+    item.exerciseType === "cloze" ||
+    item.exerciseType === "transform" ||
+    item.exerciseType === "nuance" ||
+    item.exerciseType === "produce"
+  ) {
+    const variants = (item.payload as { variants?: unknown[] }).variants;
+    if (!variants || variants.length === 0) return 0;
+    return rawIdx % (1 + variants.length);
+  }
+  return 0;
+}
+
+function normalizeVariantMatchText(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/[’‘`]/g, "'")
+    .replace(/[“”]/g, '"')
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function extractVariantPhrases(item: StudyItem): string[] {
+  if (item.exerciseType === "produce") {
+    const p = item.payload as ProducePayload;
+    return [p.cue, p.sampleAnswer].filter(Boolean);
+  }
+  if (item.exerciseType === "transform") {
+    const p = item.payload as TransformPayload;
+    return [p.sourceSentence, p.sampleAnswer].filter(Boolean);
+  }
+  if (item.exerciseType === "cloze") {
+    const p = item.payload as ClozePayload;
+    return [p.answerDisplay, `${p.before} ${p.after}`].filter(Boolean);
+  }
+  if (item.exerciseType === "nuance") {
+    const p = item.payload as NuancePayload;
+    return [p.prompt, ...p.options.map((o) => o.text)].filter(Boolean);
+  }
+  return [];
+}
+
+function extractVariantTokens(phrases: string[]): Set<string> {
+  const tokens = new Set<string>();
+  for (const raw of phrases) {
+    const norm = normalizeVariantMatchText(raw);
+    const matches = norm.match(/[\p{L}\p{N}]{4,}/gu) ?? [];
+    for (const token of matches) {
+      tokens.add(token);
+    }
+    const jpMatches = norm.match(/[\u3040-\u30ff\u3400-\u9fff]{2,}/g) ?? [];
+    for (const token of jpMatches) {
+      tokens.add(token);
+    }
+  }
+  return tokens;
+}
+
+/**
+ * Infers which variant of a StudyItem an Ask conversation was about when
+ * opening a legacy log whose threadKey did not encode the variant slot.
+ * Falls back to the learner's current reviewState variant when messages are ambiguous.
+ */
+export function inferExerciseVariantForMessages(
+  item: StudyItem,
+  messages: Array<{ text: string }>,
+  fallbackReviewState?: ReviewState
+): StudyItem {
+  if (
+    item.exerciseType !== "cloze" &&
+    item.exerciseType !== "transform" &&
+    item.exerciseType !== "nuance" &&
+    item.exerciseType !== "produce"
+  ) {
+    return item;
+  }
+  const variants = (item.payload as { variants?: unknown[] }).variants;
+  if (!variants || variants.length === 0) {
+    return item;
+  }
+
+  const total = 1 + variants.length;
+  const candidates = Array.from({ length: total }, (_, slot) =>
+    resolveExerciseVariant(item, undefined, slot)
+  );
+  const haystack = normalizeVariantMatchText(messages.map((m) => m.text).join("\n"));
+
+  if (haystack.length > 0) {
+    const candidatePhrases = candidates.map((c) =>
+      extractVariantPhrases(c).map(normalizeVariantMatchText)
+    );
+    const candidateTokens = candidatePhrases.map((phrases) => extractVariantTokens(phrases));
+
+    const tokenDocFreq = new Map<string, number>();
+    for (const tokenSet of candidateTokens) {
+      for (const token of tokenSet) {
+        tokenDocFreq.set(token, (tokenDocFreq.get(token) ?? 0) + 1);
+      }
+    }
+
+    let bestSlot = -1;
+    let bestScore = 0;
+    let tied = false;
+
+    for (let slot = 0; slot < total; slot++) {
+      let score = 0;
+      for (const phrase of candidatePhrases[slot]) {
+        if (phrase.length >= 4 && haystack.includes(phrase)) {
+          score += 10;
+        }
+      }
+      for (const token of candidateTokens[slot]) {
+        if ((tokenDocFreq.get(token) ?? 0) === 1 && haystack.includes(token)) {
+          score += 3;
+        }
+      }
+      if (score > bestScore) {
+        bestScore = score;
+        bestSlot = slot;
+        tied = false;
+      } else if (score > 0 && score === bestScore) {
+        tied = true;
+      }
+    }
+
+    if (bestSlot >= 0 && bestScore > 0 && !tied) {
+      return candidates[bestSlot];
+    }
+  }
+
+  return resolveExerciseVariant(item, fallbackReviewState);
+}
