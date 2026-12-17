@@ -13,19 +13,24 @@ import { extractUiLocale, requireAllowedAiUser } from "@/lib/supabase/ai-auth";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type { Language, StudyItem } from "@/types/nook";
 
+export const maxDuration = 60;
+
 export async function POST(req: Request) {
   let rawBody: {
     activeUnitIds?: Partial<Record<Language, unknown>>;
     uiLocale?: unknown;
+    reset?: unknown;
   } | null = null;
   try {
     rawBody = (await req.json().catch(() => null)) as {
       activeUnitIds?: Partial<Record<Language, unknown>>;
       uiLocale?: unknown;
+      reset?: unknown;
     } | null;
   } catch {
     rawBody = null;
   }
+  const reset = rawBody?.reset === true;
   const uiLocale = extractUiLocale(rawBody);
   const isPt = uiLocale === "pt";
 
@@ -115,6 +120,7 @@ export async function POST(req: Request) {
     docIds,
     requestedUnits,
     uiLocale,
+    reset,
   });
 
   // If the user's short-lived OAuth provider_token expired, fall back transparently to the Service Account for configured users
@@ -128,6 +134,7 @@ export async function POST(req: Request) {
         docIds,
         requestedUnits,
         uiLocale,
+        reset,
       });
     } catch {
       // Fall through to normal reconnect response

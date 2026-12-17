@@ -681,7 +681,11 @@ interface NookContextValue {
     language?: Language,
     meta?: { title?: string; bookFinished?: boolean }
   ) => void;
-  mergeSyncedDocItems: (items: StudyItem[], syncedAt: string) => void;
+  mergeSyncedDocItems: (
+    items: StudyItem[],
+    syncedAt: string,
+    options?: { replaceDocItems?: boolean }
+  ) => void;
   restoreBackupState: (
     restored: NookStoreState,
     reading?: Partial<LocalReadingSnapshot>
@@ -6558,18 +6562,25 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     ]
   );
 
-  const mergeSyncedDocItems = (items: StudyItem[], syncedAt: string) => {
+  const mergeSyncedDocItems = (
+    items: StudyItem[],
+    syncedAt: string,
+    options?: { replaceDocItems?: boolean }
+  ) => {
     const targetUserId = cloudUserRef.current?.id ?? null;
     if (!targetUserId || signingOutRef.current) return;
     localMutationEpochRef.current += 1;
     const prev = stateRef.current;
+    const baseExtras = options?.replaceDocItems
+      ? prev.extraItems.filter((i) => !i.id.startsWith("doc-"))
+      : prev.extraItems;
     const existingIds = new Set(
-      [...SEED_STUDY_ITEMS, ...remoteItems, ...prev.extraItems].map((i) => i.id)
+      [...SEED_STUDY_ITEMS, ...remoteItems, ...baseExtras].map((i) => i.id)
     );
     const fresh = items.filter((i) => !existingIds.has(i.id));
     const nextState: NookStoreState = {
       ...prev,
-      extraItems: [...prev.extraItems, ...fresh],
+      extraItems: [...baseExtras, ...fresh],
       settings: { ...prev.settings, lastDocsSyncedAt: syncedAt },
     };
     stateRef.current = nextState;
