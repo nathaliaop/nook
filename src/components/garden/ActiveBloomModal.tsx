@@ -320,8 +320,10 @@ export function ActiveBloomModal({
     );
   }
 
-  const needsJpPick = Boolean(jpBloom);
-  const needsFrPick = Boolean(frBloom);
+  const jpWaiting = state.settings.gardenWaitingQueue?.JP?.[0] ?? null;
+  const frWaiting = state.settings.gardenWaitingQueue?.FR?.[0] ?? null;
+  const needsJpPick = Boolean(jpBloom) && !jpWaiting;
+  const needsFrPick = Boolean(frBloom) && !frWaiting;
   const selectedJp =
     needsJpPick && pickedJp && jpChoices.includes(pickedJp) ? pickedJp : null;
   const selectedFr =
@@ -345,6 +347,25 @@ export function ActiveBloomModal({
     setSnoozedSignature(null);
     dismissDayCompleteAndPlant(first, second);
   };
+
+  const renderWaitingRow = (label: string, speciesId: BotanicalSpeciesId) => (
+    <div className="space-y-2 text-left">
+      <div className="text-xs font-medium text-[var(--nook-ink-muted)]">{label}</div>
+      <div className="flex items-center gap-3 rounded-xl border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-3 py-2 text-left">
+        <SpecimenSvg speciesId={speciesId} tier={1} className="h-9 w-9 shrink-0" />
+        <div className="min-w-0">
+          <div className="truncate text-xs font-semibold text-[var(--nook-accent)]">
+            {getName(speciesId)}
+          </div>
+          <div className="text-[11px] text-[var(--nook-ink-muted)]">
+            {isPt
+              ? "Vai ser plantada automaticamente da Bancada."
+              : "Will be planted automatically from the Potting Bench."}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
 
   const renderSeedRow = (
     label: string,
@@ -420,20 +441,30 @@ export function ActiveBloomModal({
         </div>
 
         <div className="space-y-3 pt-1">
-          {needsJpPick &&
-            renderSeedRow(
-              t.study.celebration.nextJpSeed,
-              jpChoices,
-              selectedJp,
-              setPickedJp
-            )}
-          {needsFrPick &&
-            renderSeedRow(
-              t.study.celebration.nextFrSeed,
-              frChoices,
-              selectedFr,
-              setPickedFr
-            )}
+          {Boolean(jpBloom) &&
+            (jpWaiting
+              ? renderWaitingRow(
+                  isPt ? "Próxima da Bancada (Japonês)" : "Next from Potting Bench (Japanese)",
+                  jpWaiting.speciesId
+                )
+              : renderSeedRow(
+                  t.study.celebration.nextJpSeed,
+                  jpChoices,
+                  selectedJp,
+                  setPickedJp
+                ))}
+          {Boolean(frBloom) &&
+            (frWaiting
+              ? renderWaitingRow(
+                  isPt ? "Próxima da Bancada (Francês)" : "Next from Potting Bench (French)",
+                  frWaiting.speciesId
+                )
+              : renderSeedRow(
+                  t.study.celebration.nextFrSeed,
+                  frChoices,
+                  selectedFr,
+                  setPickedFr
+                ))}
           <div className="flex items-center gap-2 pt-1">
             <button
               type="button"

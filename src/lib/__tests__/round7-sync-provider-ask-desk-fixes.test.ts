@@ -19,6 +19,7 @@ function makeSettings(): UserSettings {
     essayCredits: 2,
     essayNextCreditAt: "2026-12-22T00:00:00.000Z",
     lastDocsSyncedAt: null,
+    gardenScaleVersion: 4,
   };
 }
 

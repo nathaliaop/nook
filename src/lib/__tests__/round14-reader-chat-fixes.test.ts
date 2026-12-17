@@ -798,6 +798,25 @@ describe("Round 14 Batch B: Japanese reader segmentation, compounds, suru-verbs,
       expect(segmentJpPlainTappableWords("揺らいだのです。").map((s) => s.text)).toEqual([
         "揺らいだ",
       ]);
+
+      // Round 34: -shisou, godan volitional -ou, 見つめ/見つけ/終わり/挽ける, adverbial -ku, 金はいりません
+      expect(segmentJpPlainTappableWords("しそうな", { leadingKanji: "優" })).toEqual([]);
+      expect(segmentJpPlainTappableWords("優しそうな").map((s) => s.text)).toEqual(["優しそう"]);
+      expect(segmentJpPlainTappableWords("おうと", { leadingKanji: "会" })).toEqual([]);
+      expect(segmentJpPlainTappableWords("こうと", { leadingKanji: "行" })).toEqual([]);
+      expect(segmentJpPlainTappableWords("ろう。", { leadingKanji: "語" })).toEqual([]);
+      expect(segmentJpPlainTappableWords("ぼうね", { leadingKanji: "遊" })).toEqual([]);
+      expect(segmentJpPlainTappableWords("つめました。", { leadingKanji: "見" })).toEqual([]);
+      expect(segmentJpPlainTappableWords("つけ、", { leadingKanji: "見" })).toEqual([]);
+      expect(segmentJpPlainTappableWords("つけないよう", { leadingKanji: "傷" }).map((s) => s.text)).toEqual(["よう"]);
+      expect(segmentJpPlainTappableWords("わり、", { leadingKanji: "終" })).toEqual([]);
+      expect(segmentJpPlainTappableWords("けるのは", { leadingKanji: "挽" })).toEqual([]);
+      expect(segmentJpPlainTappableWords("さく", { leadingKanji: "小" })).toEqual([]);
+      expect(segmentJpPlainTappableWords("たく", { leadingKanji: "冷" })).toEqual([]);
+      expect(segmentJpPlainTappableWords("なくなり、", { leadingKanji: "少" }).map((s) => s.text)).not.toContain("なく");
+      expect(segmentJpPlainTappableWords("くして", { leadingKanji: "丸" })).toEqual([]);
+      expect(segmentJpPlainTappableWords("くうなずき、", { leadingKanji: "深" }).map((s) => s.text)).not.toContain("くう");
+      expect(segmentJpPlainTappableWords("はいりません。", { leadingKanji: "金" }).map((s) => s.text)).not.toContain("はい");
     });
   });
 

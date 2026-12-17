@@ -530,11 +530,8 @@ export function computeInlineSentenceDiff(
       const afterNext = merged[cIdx + 2];
       if (afterNext && afterNext.type !== "equal" && (next.typed ?? "").trim() === "") {
         const ws = next.typed ?? "";
-        if (typed && (afterNext.typed ?? "")) typed += ws;
-        else if (typed && !afterNext.typed) typed += "";
-        if (corrected && (afterNext.corrected ?? "")) corrected += ws;
-        typed += afterNext.typed ?? "";
-        corrected += afterNext.corrected ?? "";
+        typed += ws + (afterNext.typed ?? "");
+        corrected += ws + (afterNext.corrected ?? "");
         cIdx += 2;
         continue;
       }

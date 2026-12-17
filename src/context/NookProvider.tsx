@@ -1223,6 +1223,10 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   );
 
   const cloudGardenScaleSyncedRef = useRef<string | null>(null);
+  const pendingLocalGardenMigRef = useRef<{ migrated: boolean; removedBloomIds: string[] }>({
+    migrated: false,
+    removedBloomIds: [],
+  });
 
   const persistCloudMutations = useCallback(
     (mutations: OfflineMutation[]) => {
@@ -1237,28 +1241,45 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         return;
       }
 
-      // If this signed-in client writes v2-scaled effort/garden_active before initial
-      // syncDownForUser has confirmed cloud is on v2, append a targeted gardenScaleVersion
-      // stamp so loadOrBootstrapCloudState won't double-migrate the replayed v2 values.
+      // If this signed-in client migrated local pre-v4 garden state on hydration and writes
+      // rescaled effort/garden_active before initial syncDownForUser completes, delete the
+      // unbloomed daily-study rows first and then stamp gardenScaleVersion + gardenWaitingQueue
+      // so loadOrBootstrapCloudState won't double-migrate or resurrect unbloomed cloud rows.
+      // Fresh devices with no local pre-v4 migration must NOT stamp gardenScaleVersion pre-sync.
       const hasEffortWrite = mutations.some((m) => m.kind === "upsert_effort");
       const hasGardenActiveWrite = mutations.some((m) => m.kind === "upsert_garden_active");
-      const effectiveMutations: OfflineMutation[] =
+      const shouldFlushLocalGardenMig =
         hasEffortWrite &&
         hasGardenActiveWrite &&
         cloudGardenScaleSyncedRef.current !== user.id &&
-        (stateRef.current.settings.gardenScaleVersion ?? 1) >= GARDEN_SCALE_VERSION
-          ? [
+        pendingLocalGardenMigRef.current.migrated &&
+        (stateRef.current.settings.gardenScaleVersion ?? 1) >= GARDEN_SCALE_VERSION;
+      const effectiveMutations: OfflineMutation[] = shouldFlushLocalGardenMig
+        ? (() => {
+            const removedIds = pendingLocalGardenMigRef.current.removedBloomIds;
+            pendingLocalGardenMigRef.current = { migrated: false, removedBloomIds: [] };
+            const migNowIso = new Date().toISOString();
+            return [
+              ...removedIds.map(
+                (bloomId): OfflineMutation => ({
+                  id: createUuid(),
+                  createdAt: migNowIso,
+                  kind: "delete_bloom",
+                  bloomId,
+                })
+              ),
               ...mutations,
               {
                 id: createUuid(),
-                createdAt: new Date().toISOString(),
+                createdAt: migNowIso,
                 kind: "upsert_settings",
                 settings: stateRef.current.settings,
                 columns: ["koreader_sync_settings"],
                 koreaderSettingsField: "gardenScaleVersion",
               },
-            ]
-          : mutations;
+            ];
+          })()
+        : mutations;
 
       // Write-ahead: assign monotonic sequence numbers synchronously and enqueue into
       // IndexedDB immediately before any network call so swipe-closing never drops or reorders writes.
@@ -1591,6 +1612,12 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
             gardenWaitingQueue: parsedSettings.gardenWaitingQueue,
             gardenScaleVersion: rawGardenScaleVersion,
           });
+          if (gardenScaleMig.migrated) {
+            pendingLocalGardenMigRef.current = {
+              migrated: true,
+              removedBloomIds: gardenScaleMig.removedBloomIds,
+            };
+          }
           const merged = applyWeeklyCreditAccrual(
             {
               ...defaults,
@@ -4058,6 +4085,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
             kind: "upsert_settings",
             settings: nextSettings,
             columns: ["koreader_sync_settings"],
+            koreaderSettingsField: "gardenWaitingQueue",
           });
         }
         persistCloudMutations(harvestMutations);
@@ -6689,6 +6717,8 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       const gardenScaleMig = migrateGardenScaleToV2({
         gardenActive: rawRestored.gardenActive,
         dailyEffort: rawRestored.dailyEffort,
+        gardenBlooms: rawRestored.gardenBlooms,
+        gardenWaitingQueue: rawRestored.settings.gardenWaitingQueue,
         gardenScaleVersion: rawRestored.settings.gardenScaleVersion,
       });
       const restored: NookStoreState = gardenScaleMig.migrated
@@ -6696,9 +6726,11 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
             ...rawRestored,
             gardenActive: gardenScaleMig.gardenActive,
             dailyEffort: gardenScaleMig.dailyEffort,
+            gardenBlooms: gardenScaleMig.gardenBlooms ?? rawRestored.gardenBlooms,
             settings: {
               ...rawRestored.settings,
               gardenScaleVersion: gardenScaleMig.gardenScaleVersion,
+              gardenWaitingQueue: gardenScaleMig.gardenWaitingQueue,
             },
           }
         : rawRestored;

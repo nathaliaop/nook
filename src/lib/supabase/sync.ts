@@ -1684,10 +1684,16 @@ export async function syncRestoredBackupToCloud(
   const gardenScaleMig = migrateGardenScaleToV2({
     gardenActive: restoredState.gardenActive,
     dailyEffort: restoredState.dailyEffort,
+    gardenBlooms: restoredState.gardenBlooms,
+    gardenWaitingQueue: restoredState.settings.gardenWaitingQueue,
     gardenScaleVersion: restoredState.settings.gardenScaleVersion,
   });
   const effectiveSettings = gardenScaleMig.migrated
-    ? { ...restoredState.settings, gardenScaleVersion: gardenScaleMig.gardenScaleVersion }
+    ? {
+        ...restoredState.settings,
+        gardenScaleVersion: gardenScaleMig.gardenScaleVersion,
+        gardenWaitingQueue: gardenScaleMig.gardenWaitingQueue,
+      }
     : restoredState.settings;
   const effectiveGardenActive = gardenScaleMig.migrated
     ? gardenScaleMig.gardenActive
@@ -1695,6 +1701,10 @@ export async function syncRestoredBackupToCloud(
   const effectiveDailyEffort = gardenScaleMig.migrated
     ? gardenScaleMig.dailyEffort
     : restoredState.dailyEffort;
+  const effectiveGardenBlooms =
+    gardenScaleMig.migrated && gardenScaleMig.gardenBlooms
+      ? gardenScaleMig.gardenBlooms
+      : restoredState.gardenBlooms;
 
   const allReviews = Object.values(restoredState.reviewStates).filter(
     (r) => typeof r.itemId === "string" && !UNSAFE_SYNC_KEYS.has(r.itemId)
@@ -1730,7 +1740,7 @@ export async function syncRestoredBackupToCloud(
 
   // Upsert blooms and compositions by UUID, re-minting any IDs that collide with another account
   const [bloomResult, compResult] = await Promise.all([
-    upsertGardenBloomsBatch(supabase, userId, restoredState.gardenBlooms),
+    upsertGardenBloomsBatch(supabase, userId, effectiveGardenBlooms),
     upsertCompositionsBatch(supabase, userId, restoredState.compositions),
   ]);
 
@@ -1940,7 +1950,7 @@ export async function upsertUserSettings(
     replaceStudyCalendarDate?: string;
     studyCalendarDelta?: StudyCalendarSyncDelta;
     studyCalendarMutationId?: string;
-    koreaderSettingsField?: "koreaderSync" | "orchard" | "gardenScaleVersion";
+    koreaderSettingsField?: "koreaderSync" | "orchard" | "gardenScaleVersion" | "gardenWaitingQueue";
     replaceOrchard?: boolean;
     replaceStudyStreamLock?: boolean;
   }
@@ -2240,7 +2250,10 @@ export async function upsertUserSettings(
                 )
               : undefined;
           const nextWaitingQueue =
-            sanitizeGardenWaitingQueue(settings.gardenWaitingQueue) ?? cloudWaitingQueue;
+            options.koreaderSettingsField === "gardenWaitingQueue" ||
+            options.koreaderSettingsField === "gardenScaleVersion"
+              ? sanitizeGardenWaitingQueue(settings.gardenWaitingQueue)
+              : cloudWaitingQueue;
           partialRow.koreader_sync_settings = {
             ...nextBase,
             ...(nextOrchard &&
