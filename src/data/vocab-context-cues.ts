@@ -168,4 +168,78 @@ export const VOCAB_CONTEXT_CUES: Record<string, string> = {
   "mnn-38-v-counter-for-books-and-26": "小説",
   "mnn-11-v-counter-for-flat-obj-19": "切手",
   "mnn-11-v-counter-for-machines-18": "パソコン",
+
+  // 前 (front in space vs before/ago in time) & 遅く (late in time vs slow)
+  "mnn-10-v-front-before-34": "駅の前",
+  "mnn-32-v-before-ago-in-time-37": "三年前",
+  "mnn-32-v-late-in-time-38": "夜遅くまで",
+
+  // 先生 (teacher — completes pair with 病院の先生) & 合う (size fit — completes pair with 服が合う)
+  "mnn-1-v-teacher-instructor-7": "日本語の先生",
+  "mnn-40-v-to-fit-size-suit-4": "サイズが合う",
+
+  // お茶 (green tea vs tea ceremony)
+  "mnn-6-v-tea-green-tea-23": "お茶を飲む",
+  "mnn-19-v-tea-ceremony-12": "お茶を習う",
+
+  // 見る (see/watch vs check/examine)
+  "mnn-6-v-to-see-look-at-watch-4": "映画を見る",
+  "mnn-26-v-check-inspect-examin-1": "レポートを見る",
+
+  // こちら / そちら / どちら (direction vs this/which one vs my/your place)
+  "mnn-3-v-this-way-here-polite-5": "受付はこちら",
+  "mnn-22-v-this-one-polite-equi-23": "こちらのマンション",
+  "mnn-46-v-my-place-my-side-here-12": "こちらは夕方六時",
+  "mnn-3-v-that-way-there-polit-6": "階段はそちら",
+  "mnn-4-v-your-place-there-52": "そちらは今何時",
+  "mnn-3-v-which-way-where-poli-8": "お国はどちら",
+  "mnn-12-v-which-one-of-two-40": "サッカーと野球とどちら",
+
+  // 〜中 (〜ちゅう during vs 〜じゅう all over)
+  "mnn-33-v-in-the-middle-of-dur-34": "授業中",
+  "mnn-37-v-suffix-juu-2ed": "世界中",
+
+  // 開く (あく intransitive open vs ひらく open/hold)
+  "mnn-27-v-open-hold-a-class-co-6": "料理教室を開く",
+  "mnn-29-v-open-intransitive-e--1": "ドアが開く",
+  "bkb-13-v-to-open-33": "ドアが開く",
+  "bkb-13-v-to-open-34": "本を開く",
+
+  // 十 (とお ten things vs じゅう ten)
+  "bkb-3-v-ten-things-38": "りんごが十",
+  "bkb-3-v-ten-67": "十円",
+
+  // どうも (thanks vs it appears that / somehow)
+  "mnn-3-v-thanks-38": "あ、どうも",
+  "mnn-47-v-it-appears-that-someho-21": "どうも風邪のようだ",
+
+  // 入る (enter a place vs enter university vs take a bath)
+  "mnn-14-v-to-enter-a-place-18": "喫茶店に入る",
+  "mnn-16-v-to-enter-a-universit-8": "大学に入る",
+  "mnn-17-v-to-take-a-bath-14": "お風呂に入る",
+
+  // 出す (hand in/send vs put out trash vs run a fever)
+  "mnn-16-v-to-take-out-hand-in--6": "レポートを出す",
+  "mnn-26-v-put-out-take-out-the-31": "ごみを出す",
+  "mnn-49-v-to-run-a-fever-24": "熱を出す",
+
+  // 押す (push/press vs stamp a seal)
+  "mnn-16-v-to-push-press-10": "ボタンを押す",
+  "mnn-38-v-to-affix-a-seal-stamp-28": "はんこを押す",
+
+  // 飲む (drink vs take medicine)
+  "mnn-6-v-to-drink-2": "水を飲む",
+  "mnn-17-v-to-take-medicine-13": "薬を飲む",
+
+  // 〜さん (name suffix vs occupation/title suffix)
+  "mnn-1-v-mr-ms-mrs-polite-nam-4": "ミラーさん",
+  "mnn-41-v-polite-title-suffix-2ed": "本屋さん",
+
+  // いただく (receive vs eat/drink/receive humble)
+  "mnn-41-v-to-receive-humble-equi-1": "プレゼントをいただく",
+  "mnn-50-v-to-eat-drink-receive-h-3": "お茶をいただく",
+
+  // 〜点 / 〜点〜 (decimal point vs score points)
+  "mnn-3-v-decimal-point-appendix": "十七点五キロ",
+  "mnn-38-v-points-score-37": "九十五点",
 };
