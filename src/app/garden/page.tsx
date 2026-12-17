@@ -265,15 +265,16 @@ export default function GardenPage() {
                       </div>
                     </div>
 
-                    {/* Calm 7-segment growth bar */}
+                    {/* Calm 6-segment growth bar (Sprout → Full Bloom; Seed starts at 0/6) */}
                     <div
                       className="flex items-center gap-1.5"
                       role="img"
                       aria-label={`${name}: ${stageName}`}
                     >
-                      {stageLabels.map((label, idx) => {
-                        const reached = idx <= plant.stage;
-                        const growingNext = idx === plant.stage + 1 && wateringNext;
+                      {stageLabels.slice(1).map((label, idx) => {
+                        const step = idx + 1;
+                        const reached = step <= plant.stage;
+                        const growingNext = step === plant.stage + 1 && wateringNext;
                         return (
                           <span
                             key={label}
@@ -359,7 +360,7 @@ export default function GardenPage() {
                         role="img"
                         aria-label={`${wName}: ${locale === "pt" ? "Aguardando" : "Waiting"}`}
                       >
-                        {stageLabels.map((label) => (
+                        {stageLabels.slice(1).map((label) => (
                           <span
                             key={label}
                             title={label}
