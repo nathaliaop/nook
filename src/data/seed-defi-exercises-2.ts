@@ -965,7 +965,7 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
         "raconté qu",
       ],
       explanation:
-        "After a past reporting verb (a dit, a expliqué), shift présent → imparfait, passé composé → plus-que-parfait, and futur simple → conditionnel présent.",
+        "In past reported speech (discours rapporté au passé), after a past reporting verb (a dit, a expliqué), shift présent → imparfait, passé composé → plus-que-parfait, and futur simple → conditionnel présent.",
       askHint:
         "Example: « Il m’a promis qu’il réduirait ses achats en ligne » (futur → conditionnel).",
     },
@@ -1115,7 +1115,7 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
       sampleAnswer: "La marque a promis qu’elle réduirait ses emballages plastiques dès l’an prochain.",
       requiredKeywords: ["promis qu", "réduirait"],
       explanation:
-        "With a past reporting verb (a promis), futur simple (réduirons) backshifts to conditionnel présent (réduirait), and pronouns adjust (nous → elle, nos → ses).",
+        "In past reported speech (discours rapporté au passé), with a past reporting verb (a promis), futur simple (réduirons) backshifts to conditionnel présent (réduirait), and pronouns adjust (nous → elle, nos → ses).",
       askHint: "Backshift rule: futur simple → conditionnel présent (réduirons → elle réduirait).",
     },
   },
@@ -1133,7 +1133,7 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
       sampleAnswer: "La gérante a affirmé qu’elle avait ouvert cet atelier pour lutter contre le gaspillage.",
       requiredKeywords: ["affirmé qu", "avait ouvert"],
       explanation:
-        "After a past reporting verb (a affirmé que), passé composé (ai ouvert) shifts back to plus-que-parfait (avait ouvert), and je becomes elle.",
+        "In past reported speech (discours rapporté au passé), after a past reporting verb (a affirmé que), passé composé (ai ouvert) shifts back to plus-que-parfait (avait ouvert), and je becomes elle.",
       askHint: "Backshift rule: passé composé → plus-que-parfait (j’ai ouvert → qu’elle avait ouvert).",
     },
   },
@@ -1151,7 +1151,7 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
       sampleAnswer: "Le technicien a conseillé à ses clients d’éteindre complètement leurs appareils le soir.",
       requiredKeywords: ["conseillé", "d’éteindre", "d'éteindre"],
       explanation:
-        "In reported speech, an imperative (Éteignez !) becomes de + infinitif (d’éteindre), and vos shifts to leurs.",
+        "In past reported speech (discours rapporté au passé), an imperative (Éteignez !) becomes de + infinitif (d’éteindre), and vos shifts to leurs.",
       askHint: "Impératif in reported speech always becomes de + infinitif: conseiller à quelqu’un de + infinitif.",
     },
   },
@@ -1187,7 +1187,7 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
       sampleAnswer: "Le libraire a annoncé qu’il allait organiser un échange de livres samedi.",
       requiredKeywords: ["annoncé qu", "allait organiser"],
       explanation:
-        "After a past reporting verb (a annoncé que), futur proche (vais organiser) shifts to aller in the imparfait + infinitif (allait organiser), and je becomes il.",
+        "In past reported speech (discours rapporté au passé), after a past reporting verb (a annoncé que), futur proche (vais organiser) shifts to aller in the imparfait + infinitif (allait organiser), and je becomes il.",
       askHint:
         "Backshift rule: futur proche (aller au présent + infinitif) → aller à l’imparfait + infinitif (je vais organiser → qu’il allait organiser).",
     },
