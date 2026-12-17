@@ -5,6 +5,7 @@ import {
   jpReadingMatchesFurigana,
   lookupJpKanjiDefinition,
   segmentJpPlainTappableWords,
+  tokenizeTextWithGlossary,
 } from "@/lib/reading-helpers";
 import { resolveVocabSpeechText } from "@/lib/audio/tts";
 import type { StudyItem } from "@/types/nook";
@@ -528,6 +529,70 @@ describe("Round 14 Batch B: Japanese reader segmentation, compounds, suru-verbs,
       expect(segmentJpPlainTappableWords("見たくなかった。").map((s) => s.text)).toEqual([
         "見たくなかった",
       ]);
+    });
+
+    it("handles み bridge, -たくなくて, 話したくなかった/言いたくなかった/温かくなかった, and desiderative lookup", () => {
+      expect(segmentJpPlainTappableWords("飲みました。").map((s) => s.text)).toEqual(["飲みました"]);
+      expect(segmentJpPlainTappableWords("飲みます。").map((s) => s.text)).toEqual(["飲みます"]);
+      expect(segmentJpPlainTappableWords("飲みたくない。").map((s) => s.text)).toEqual([
+        "飲みたくない",
+      ]);
+      expect(segmentJpPlainTappableWords("飲みたくなかった。").map((s) => s.text)).toEqual([
+        "飲みたくなかった",
+      ]);
+      expect(segmentJpPlainTappableWords("住みたくない。").map((s) => s.text)).toEqual([
+        "住みたくない",
+      ]);
+      expect(segmentJpPlainTappableWords("食べたくなくて泣いた。").map((s) => s.text)).toEqual([
+        "食べたくなくて",
+        "泣いた",
+      ]);
+      expect(segmentJpPlainTappableWords("話したくなかった。").map((s) => s.text)).toEqual([
+        "話したくなかった",
+      ]);
+      expect(segmentJpPlainTappableWords("話したくない。").map((s) => s.text)).toEqual([
+        "話したくない",
+      ]);
+      expect(segmentJpPlainTappableWords("言いたくない。").map((s) => s.text)).toEqual([
+        "言いたくない",
+      ]);
+      expect(segmentJpPlainTappableWords("言いたくなかった。").map((s) => s.text)).toEqual([
+        "言いたくなかった",
+      ]);
+      expect(segmentJpPlainTappableWords("温かくなかった。").map((s) => s.text)).toEqual([
+        "温かくなかった",
+      ]);
+
+      const lookup = buildReadingWordLookup({
+        language: "JP",
+        glossary: [],
+        allItems: [
+          makeJpVocabItem("v-taberu", "食べる", "たべる", "to eat"),
+          makeJpVocabItem("v-aruku", "歩く", "あるく", "to walk"),
+          makeJpVocabItem("v-nomu", "飲む", "のむ", "to drink"),
+          makeJpVocabItem("v-hanasu", "話す", "はなす", "to speak"),
+        ],
+      });
+      expect(lookupJpKanjiDefinition("歩", "きたくなかった", lookup)?.word).toBe("歩く");
+      expect(lookupJpKanjiDefinition("飲", "みたくなかった", lookup)?.word).toBe("飲む");
+      expect(
+        tokenizeTextWithGlossary("たべたくなかった", "JP", lookup).map((t) => ({
+          text: t.text,
+          word: t.entry?.word,
+        }))
+      ).toEqual([{ text: "たべたくなかった", word: "食べる" }]);
+      expect(
+        tokenizeTextWithGlossary("あるきたくなかった", "JP", lookup).map((t) => ({
+          text: t.text,
+          word: t.entry?.word,
+        }))
+      ).toEqual([{ text: "あるきたくなかった", word: "歩く" }]);
+      expect(
+        tokenizeTextWithGlossary("はなしたくなかった", "JP", lookup).map((t) => ({
+          text: t.text,
+          word: t.entry?.word,
+        }))
+      ).toEqual([{ text: "はなしたくなかった", word: "話す" }]);
     });
   });
 

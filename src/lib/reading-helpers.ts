@@ -226,7 +226,7 @@ const JP_GA_VERB_FOLLOW_RE = /^(?:ない|なか|ず|れる|れた|れ|ます|ま
 const JP_RENYOU_KANJI_PREFIX_RE =
   /^[\u4e00-\u9faf\u3005]+[いきぎしじちぢにひびぴみりえけげせぜねへべぺめれっ]$/;
 const JP_OKURIGANA_BRIDGE_RE =
-  /^[かきくけさしせちりべめえれわぎびぐぶげぜぷぺこすつぬふむゆるらたなばま]$/;
+  /^[かきくけさしせちりべめえれわぎびぐぶげぜぷぺこすつぬふむゆるらたなばまみ]$/;
 const JP_MASU_SUFFIX_RE = /^(?:した|せん|す(?:ね|よ|か)?|しょう)$/;
 
 /**
@@ -572,6 +572,23 @@ export function segmentJpPlainTappableWords(
           i += 1;
           continue;
         }
+        if (
+          next.text === "した" &&
+          afterNext.text === "く" &&
+          after2Contig &&
+          /^(?:ない|なか|なく|て)$/.test(after2.text)
+        ) {
+          curEnd = afterNext.end;
+          curText += next.text + afterNext.text;
+          i += 2;
+          continue;
+        }
+        if (next.text === "いたく" && /^(?:ない|なか|なく|て)$/.test(afterNext.text)) {
+          curEnd = next.end;
+          curText += next.text;
+          i += 1;
+          continue;
+        }
         if (next.text === "いま" && JP_MASU_SUFFIX_RE.test(afterNext.text)) {
           curEnd = afterNext.end;
           curText += next.text + afterNext.text;
@@ -675,10 +692,10 @@ export function segmentJpPlainTappableWords(
           continue;
         }
         if (
-          curText.endsWith("た") &&
+          (curText.endsWith("た") || curText.endsWith("か")) &&
           next.text === "く" &&
           afterNextContig &&
-          /^(?:ない|なか|て)$/.test(afterNext.text)
+          /^(?:ない|なか|なく|て)$/.test(afterNext.text)
         ) {
           curEnd = next.end;
           curText += next.text;
@@ -1065,7 +1082,7 @@ export function segmentJpPlainTappableWords(
 
 // Ordered longest-first so compound tails like ている / ました / れていました match completely
 const JP_VERB_TAIL_RE =
-  /^(?:ていました|ていません|てしまった|てください|ませんでした|れていました|れていません|れませんでした|ています|ていない|ておいた|ていった|てしまう|てきた|ていて|ておく|てくる|ていく|てみる|ている|ていた|でいました|でいません|でいます|でいる|でいた|でない|れています|れていた|れている|れました|れません|れなかった|なければ|なかった|たかった|たくない|られない|させない|ました|ません|ましょう|ながら|なくて|られる|られた|させる|させた|れます|れない|れて|れた|れる|ます|ない|たい|たら|たり|ても|だら|だり|でも|れば|よう|て|で|た|だ|る|ば|れ)/;
+  /^(?:たくなかった|たくなくて|ていました|ていません|てしまった|てください|ませんでした|れていました|れていません|れませんでした|ています|ていない|ておいた|ていった|てしまう|てきた|ていて|ておく|てくる|ていく|てみる|ている|ていた|でいました|でいません|でいます|でいる|でいた|でない|れています|れていた|れている|れました|れません|れなかった|なければ|なかった|たかった|たくない|られない|させない|ました|ません|ましょう|ながら|なくて|たくて|られる|られた|させる|させた|れます|れない|れて|れた|れる|ます|ない|たい|たら|たり|ても|だら|だり|でも|れば|よう|て|で|た|だ|る|ば|れ)/;
 
 const JP_I_ADJ_TAIL_RE =
   /^(?:くなかった|かったです|くなくて|ければ|くない|かった|くて|そう|く|い|さ)/;
@@ -1091,8 +1108,8 @@ interface JpConjugatedStem {
 function isValidJpVerbStemTail(role: JpVerbStemRole | undefined, tail: string): boolean {
   if (!role) return true;
   const isVoicedTeTa = /^(?:で|だ)/.test(tail);
-  const isUnvoicedTeTa = /^(?:て|た(?!い|かった|くない))/.test(tail);
-  const isDesiderative = /^(?:たい|たかった|たくない)$/.test(tail);
+  const isUnvoicedTeTa = /^(?:て|た(?!い|かった|くない|くなかった|くなくて|くて))/.test(tail);
+  const isDesiderative = /^(?:たい|たかった|たくない|たくなかった|たくなくて|たくて)$/.test(tail);
   const isMasu = /^(?:ます|ました|ません|ましょう|ませんでした)$/.test(tail);
   const isNai = /^(?:ない|なかった|なくて|なければ)$/.test(tail);
   const isGodanPassive = /^れ(?!ば)/.test(tail);
