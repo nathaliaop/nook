@@ -185,6 +185,8 @@ export function SpeakCard({
           pt: "Não foi possível verificar sua gravação agora. Tente novamente.",
         })
       );
+      setChecking(false);
+      setRecordSeconds(0);
       return;
     }
     evalAbortRef.current?.abort();
