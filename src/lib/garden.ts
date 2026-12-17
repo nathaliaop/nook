@@ -812,7 +812,7 @@ export function migrateGardenScaleToV2(input: {
       const curStage = isPrimary
         ? nextActive.stage
         : hasActiveForLang
-          ? (nextActive.secondaryStage ?? 0)
+          ? (nextActive.secondaryStage ?? nextActive.stage)
           : 0;
       const curEffort = isPrimary
         ? (nextActive.effortInStage ?? 0)

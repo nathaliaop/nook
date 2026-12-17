@@ -755,6 +755,7 @@ describe("Supabase cloud sync mappers", () => {
           essayCredits: 1,
           essayNextCreditAt: "2026-12-19T00:00:00.000Z",
           lastDocsSyncedAt: null,
+          gardenScaleVersion: 4,
         },
         extraItems: [
           {

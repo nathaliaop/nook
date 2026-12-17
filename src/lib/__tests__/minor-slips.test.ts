@@ -241,6 +241,24 @@ describe("Minor spelling and accent slip helpers", () => {
       typed: "Peut etre demain nous irons.",
       corrected: "Peut-être demain nous irons.",
     });
+    expect(
+      reconstruct(computeInlineSentenceDiff("Il semble content.", "Il est très content.", "FR"))
+    ).toEqual({
+      typed: "Il semble content.",
+      corrected: "Il est très content.",
+    });
+    expect(
+      reconstruct(computeInlineSentenceDiff("Oui, tu viens.", "Oui vous venez.", "FR"))
+    ).toEqual({
+      typed: "Oui, tu viens.",
+      corrected: "Oui vous venez.",
+    });
+    expect(
+      reconstruct(computeInlineSentenceDiff("Oui tu viens.", "Oui, vous venez.", "FR"))
+    ).toEqual({
+      typed: "Oui tu viens.",
+      corrected: "Oui, vous venez.",
+    });
 
     // Full rewrite falls back cleanly to null
     expect(

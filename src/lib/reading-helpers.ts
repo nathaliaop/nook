@@ -214,7 +214,7 @@ const JP_KANJI_OR_KANA_INFLECTION_RE = /^(?:んで|んだ|って|った|てい|�
 const JP_DIRECT_INFLECTION_RE =
   /^(?:ます(?:ね|よ|か)?|ました|ません|ましょう|ない|なかった|なく|ず|にくい|やすい|すぎる|すぎた|たい|たかった|たく|れる|れた|られる|られた|させる|させた|れ)$/;
 const JP_SINGLE_KANJI_DIRECT_INFLECTION_RE =
-  /^(?:かれる|かれた|かせる|かせた|かせない|ませる|ませた|られる|られた|られない|われる|われた|われない|まれる|まれた|まれない|たれる|たれた|たれない|しく|かって|かった|さって|さった|まして|[べけきげえてめせねれ][たて])$/;
+  /^(?:かれる|かれた|かせる|かせた|かせない|ませる|ませた|られる|られた|られない|われる|われた|われない|まれる|まれた|まれない|たれる|たれた|たれない|ける|しく|かって|かった|さって|さった|まして|おうと|[おこごとのぼもろ]う|[べけきげえてめせねれ][たて])$/;
 const JP_SINGLE_KANJI_RE = /^[\u4e00-\u9faf\u3005]$/;
 const JP_ENDS_WITH_KANA_RE = /[\u3041-\u3096]$/;
 const JP_TE_DE_END_RE = /[てで]$/;
@@ -261,15 +261,54 @@ export function segmentJpPlainTappableWords(
     return out;
   }
 
-  const parts: Array<{ start: number; end: number; text: string; isWordLike: boolean }> = [];
+  const rawParts: Array<{ start: number; end: number; text: string; isWordLike: boolean }> = [];
   for (const part of segmenter.segment(workText)) {
     const isPureNum = /^[0-9０-９]+$/.test(part.segment);
-    parts.push({
+    rawParts.push({
       start: part.index,
       end: part.index + part.segment.length,
       text: part.segment,
       isWordLike: Boolean(part.isWordLike) && !isPureNum,
     });
+  }
+
+  // Split known Intl.Segmenter cross-morpheme fusions after kanji stems:
+  // - 丸|くし|て -> 丸|く|し|て (adverbial -く + して)
+  // - 深|くう|な|ず|き / 力強|くう|な|ずい -> 深|く|う|な|ず|き (adverbial -く + うなずく)
+  // - 金|はい|り|ま|せん -> 金|は|い|り|ま|せん (topic particle は + いりません)
+  const parts: Array<{ start: number; end: number; text: string; isWordLike: boolean }> = [];
+  for (let idx = 0; idx < rawParts.length; idx++) {
+    const part = rawParts[idx];
+    const prev = parts.length > 0 ? parts[parts.length - 1] : null;
+    const next = idx + 1 < rawParts.length ? rawParts[idx + 1] : null;
+    const afterNext = idx + 2 < rawParts.length ? rawParts[idx + 2] : null;
+    const prevHasKanji =
+      prev !== null && prev.isWordLike && prev.end === part.start && JP_HAS_KANJI_RE.test(prev.text);
+    const nextContig = next !== null && next.isWordLike && next.start === part.end;
+    const afterNextContig =
+      nextContig && afterNext !== null && afterNext.isWordLike && afterNext.start === next.end;
+    if (
+      prevHasKanji &&
+      part.isWordLike &&
+      nextContig &&
+      ((part.text === "くし" &&
+        /^(?:て|た|たら|たり|ます|ました|ません|ましょう|ま)/.test(next.text)) ||
+        (part.text === "くう" &&
+          next.text === "な" &&
+          afterNextContig &&
+          /^ず/.test(afterNext.text)) ||
+        (part.text === "はい" &&
+          next.text === "り" &&
+          afterNextContig &&
+          /^(?:ます|ました|ません|ましょう|ま)/.test(afterNext.text)))
+    ) {
+      parts.push(
+        { start: part.start, end: part.start + 1, text: part.text.slice(0, 1), isWordLike: true },
+        { start: part.start + 1, end: part.end, text: part.text.slice(1), isWordLike: true }
+      );
+      continue;
+    }
+    parts.push(part);
   }
 
   const out: Array<{ start: number; end: number; text: string }> = [];
@@ -465,7 +504,11 @@ export function segmentJpPlainTappableWords(
           curText !== "今" &&
           next.text === "く" &&
           (/^(?:ない|なかった|なく|て)$/.test(afterNext.text) ||
-            (afterNext.text === "なか" && after2Contig && after2.text === "っ"))
+            (afterNext.text === "なか" && after2Contig && after2.text === "っ") ||
+            (afterNext.text === "し" &&
+              after2Contig &&
+              /^(?:て|た|たら|たり|ます|ました|ません|ましょう|ま)/.test(after2.text)) ||
+            (afterNext.text === "う" && after2Contig && after2.text === "な"))
         ) {
           curEnd = next.end;
           curText += next.text;
@@ -475,13 +518,14 @@ export function segmentJpPlainTappableWords(
         if (
           (next.text === "しか" && afterNext.text === "っ") ||
           (next.text === "しく" && /^(?:ない|なか|て)$/.test(afterNext.text)) ||
+          (next.text === "しそう" && /^(?:な|に|だ|です)/.test(afterNext.text)) ||
           (next.text === "たか" && afterNext.text === "っ") ||
           (isSingleKanji &&
             ((next.text === "たく" && /^(?:ない|なか|なく|て)$/.test(afterNext.text)) ||
               (next.text === "さく" && curText === "小" && /^(?:ない|なか|て)$/.test(afterNext.text)) ||
               (curText === "少" &&
                 ((next.text === "なか" && afterNext.text === "っ") ||
-                  (next.text === "なく" && /^(?:ない|なか|て)$/.test(afterNext.text)))) ||
+                  (next.text === "なく" && /^(?:ない|なか|て|なり|なっ|なる|な)/.test(afterNext.text)))) ||
               (/^[わまたかさばなが]れ$/.test(next.text) &&
                 /^(?:た|たら|たり|て|てい|てく|ない|なか|ず|ます|ました|ません|ましょう|ま)/.test(
                   afterNext.text
@@ -496,8 +540,11 @@ export function segmentJpPlainTappableWords(
               (next.text === "かけ" &&
                 /^(?:ます|ました|ません|ましょう|ま|て|た|ない|なか)/.test(afterNext.text)) ||
               (next.text === "つけ" &&
-                /^[見気思受付]$/.test(curText) &&
-                /^(?:ま|ます|ました|ません|ましょう|て|た|な)/.test(afterNext.text))))
+                /^[見気思受付傷]$/.test(curText) &&
+                /^(?:ま|ます|ました|ません|ましょう|て|た|な)/.test(afterNext.text)) ||
+              (next.text === "つめ" &&
+                curText === "見" &&
+                /^(?:ま|ます|ました|ません|ましょう|て|た|な|ながら|る)/.test(afterNext.text))))
         ) {
           curEnd = next.end;
           curText += next.text;
@@ -505,7 +552,24 @@ export function segmentJpPlainTappableWords(
           continue;
         }
       }
-      if (isSingleKanji && curText !== "今" && next.text === "まり" && !afterNextContig) {
+      if (hasKanji && next.text === "しそう" && !afterNextContig) {
+        curEnd = next.end;
+        curText += next.text;
+        i += 1;
+        continue;
+      }
+      if (
+        isSingleKanji &&
+        curText !== "今" &&
+        !afterNextContig &&
+        (next.text === "まり" ||
+          (next.text === "わり" && curText === "終") ||
+          (next.text === "つけ" && /^[見気思受付傷]$/.test(curText)) ||
+          (next.text === "つめ" && curText === "見") ||
+          (next.text === "さく" && curText === "小") ||
+          (next.text === "たく" && curText === "冷") ||
+          (next.text === "なく" && curText === "少"))
+      ) {
         curEnd = next.end;
         curText += next.text;
         i += 1;
