@@ -1239,7 +1239,35 @@ export async function loadOrBootstrapCloudState(
   let finalGardenBlooms = gardenBlooms;
   let finalCompositions = compositions;
 
-  // If a prior bootstrap was interrupted before writing user_settings, finish uploading the
+  let finalDailyEffort = dailyEffort;
+  let finalGardenActive = gardenActive;
+  let finalSettings = settings;
+  let gardenScaleMigrated = false;
+  let gardenScaleRemovedBloomIds: string[] = [];
+  if (!isPartialBootstrap) {
+    const gardenScaleMig = migrateGardenScaleToV2({
+      gardenActive,
+      dailyEffort,
+      gardenBlooms: finalGardenBlooms,
+      gardenWaitingQueue: settings.gardenWaitingQueue,
+      gardenScaleVersion: settings.gardenScaleVersion,
+    });
+    if (gardenScaleMig.migrated) {
+      gardenScaleMigrated = true;
+      gardenScaleRemovedBloomIds = gardenScaleMig.removedBloomIds;
+      finalDailyEffort = gardenScaleMig.dailyEffort;
+      finalGardenActive = gardenScaleMig.gardenActive;
+      if (gardenScaleMig.gardenBlooms) {
+        finalGardenBlooms = gardenScaleMig.gardenBlooms;
+      }
+      finalSettings = {
+        ...settings,
+        gardenScaleVersion: gardenScaleMig.gardenScaleVersion,
+        gardenWaitingQueue: gardenScaleMig.gardenWaitingQueue,
+      };
+    }
+  }
+
   // merged cloud+local snapshot now so every missing table and user_settings are persisted.
   if (isPartialBootstrap) {
     const bootstrapResult = await bootstrapNewCloudUser(
@@ -1248,12 +1276,12 @@ export async function loadOrBootstrapCloudState(
       {
         unitStates,
         reviewStates,
-        dailyEffort,
-        gardenActive,
-        gardenBlooms,
+        dailyEffort: finalDailyEffort,
+        gardenActive: finalGardenActive,
+        gardenBlooms: finalGardenBlooms,
         compositions,
         extraItems: mergedExtraItems,
-        settings,
+        settings: finalSettings,
       },
       readingProgress || customReadings || customVideos
         ? {
@@ -1267,7 +1295,7 @@ export async function loadOrBootstrapCloudState(
     const bloomRemaps = bootstrapResult.remappedBloomIds;
     const compRemaps = bootstrapResult.remappedCompositionIds;
     if (Object.keys(bloomRemaps).length > 0) {
-      finalGardenBlooms = gardenBlooms.map((b) =>
+      finalGardenBlooms = finalGardenBlooms.map((b) =>
         Object.hasOwn(bloomRemaps, b.id) ? { ...b, id: bloomRemaps[b.id] } : b
       );
     }
@@ -1276,42 +1304,20 @@ export async function loadOrBootstrapCloudState(
         Object.hasOwn(compRemaps, c.id) ? { ...c, id: compRemaps[c.id] } : c
       );
     }
-  }
-
-  let finalDailyEffort = dailyEffort;
-  let finalGardenActive = gardenActive;
-  let finalSettings = settings;
-  if (!isPartialBootstrap) {
-    const gardenScaleMig = migrateGardenScaleToV2({
-      gardenActive,
-      dailyEffort,
-      gardenBlooms: finalGardenBlooms,
-      gardenWaitingQueue: settings.gardenWaitingQueue,
-      gardenScaleVersion: settings.gardenScaleVersion,
-    });
-    if (gardenScaleMig.migrated) {
-      finalDailyEffort = gardenScaleMig.dailyEffort;
-      finalGardenActive = gardenScaleMig.gardenActive;
-      if (gardenScaleMig.gardenBlooms) {
-        finalGardenBlooms = gardenScaleMig.gardenBlooms;
-      }
-      finalSettings = {
-        ...settings,
-        gardenScaleVersion: gardenScaleMig.gardenScaleVersion,
-        gardenWaitingQueue: gardenScaleMig.gardenWaitingQueue,
-      };
-      try {
-        await Promise.all([
-          upsertGardenActive(supabase, userId, finalGardenActive),
-          upsertDailyEffort(supabase, userId, finalDailyEffort),
-          upsertUserSettings(supabase, userId, finalSettings, ["koreader_sync_settings"]),
-          ...gardenScaleMig.removedBloomIds.map((bloomId) =>
-            deleteGardenBloom(supabase, userId, bloomId)
-          ),
-        ]);
-      } catch {
-        // Best-effort cloud persistence; local state is migrated and will sync on next write.
-      }
+  } else if (gardenScaleMigrated) {
+    try {
+      await Promise.all([
+        upsertGardenActive(supabase, userId, finalGardenActive),
+        upsertDailyEffort(supabase, userId, finalDailyEffort),
+        ...gardenScaleRemovedBloomIds.map((bloomId) =>
+          deleteGardenBloom(supabase, userId, bloomId)
+        ),
+      ]);
+      await upsertUserSettings(supabase, userId, finalSettings, ["koreader_sync_settings"], {
+        koreaderSettingsField: "gardenScaleVersion",
+      });
+    } catch {
+      // Best-effort cloud persistence; local state is migrated and will sync on next write.
     }
   }
 
@@ -1675,6 +1681,21 @@ export async function syncRestoredBackupToCloud(
 }> {
   const nowIso = new Date().toISOString();
 
+  const gardenScaleMig = migrateGardenScaleToV2({
+    gardenActive: restoredState.gardenActive,
+    dailyEffort: restoredState.dailyEffort,
+    gardenScaleVersion: restoredState.settings.gardenScaleVersion,
+  });
+  const effectiveSettings = gardenScaleMig.migrated
+    ? { ...restoredState.settings, gardenScaleVersion: gardenScaleMig.gardenScaleVersion }
+    : restoredState.settings;
+  const effectiveGardenActive = gardenScaleMig.migrated
+    ? gardenScaleMig.gardenActive
+    : restoredState.gardenActive;
+  const effectiveDailyEffort = gardenScaleMig.migrated
+    ? gardenScaleMig.dailyEffort
+    : restoredState.dailyEffort;
+
   const allReviews = Object.values(restoredState.reviewStates).filter(
     (r) => typeof r.itemId === "string" && !UNSAFE_SYNC_KEYS.has(r.itemId)
   );
@@ -1683,9 +1704,9 @@ export async function syncRestoredBackupToCloud(
   );
 
   const [, , , keptUnitIds] = await Promise.all([
-    upsertUserSettings(supabase, userId, restoredState.settings),
-    upsertGardenActive(supabase, userId, restoredState.gardenActive),
-    upsertDailyEffort(supabase, userId, restoredState.dailyEffort),
+    upsertUserSettings(supabase, userId, effectiveSettings),
+    upsertGardenActive(supabase, userId, effectiveGardenActive),
+    upsertDailyEffort(supabase, userId, effectiveDailyEffort),
     upsertUnitStatesBatch(supabase, userId, restoredState.unitStates, nowIso),
     restoredReading
       ? upsertReadingProgress(supabase, userId, restoredReading.readingProgress)
@@ -1919,7 +1940,7 @@ export async function upsertUserSettings(
     replaceStudyCalendarDate?: string;
     studyCalendarDelta?: StudyCalendarSyncDelta;
     studyCalendarMutationId?: string;
-    koreaderSettingsField?: "koreaderSync" | "orchard";
+    koreaderSettingsField?: "koreaderSync" | "orchard" | "gardenScaleVersion";
     replaceOrchard?: boolean;
     replaceStudyStreamLock?: boolean;
   }
@@ -2194,20 +2215,21 @@ export async function upsertUserSettings(
             typeof rawCloudKs === "object" &&
             !Array.isArray(rawCloudKs) &&
             "_gardenScaleVersion" in rawCloudKs &&
-            typeof (rawCloudKs as { _gardenScaleVersion?: unknown })._gardenScaleVersion === "number"
+            typeof (rawCloudKs as { _gardenScaleVersion?: unknown })._gardenScaleVersion ===
+              "number" &&
+            Number.isFinite((rawCloudKs as { _gardenScaleVersion: number })._gardenScaleVersion)
               ? Math.floor((rawCloudKs as { _gardenScaleVersion: number })._gardenScaleVersion)
-              : 1;
+              : undefined;
           const localScaleVer =
             typeof settings.gardenScaleVersion === "number" &&
-            Number.isFinite(settings.gardenScaleVersion)
+            Number.isFinite(settings.gardenScaleVersion) &&
+            settings.gardenScaleVersion >= 1
               ? Math.floor(settings.gardenScaleVersion)
               : undefined;
           const nextScaleVer =
-            localScaleVer !== undefined
-              ? Math.max(cloudScaleVer, localScaleVer)
-              : cloudScaleVer > 1
-                ? cloudScaleVer
-                : undefined;
+            options.koreaderSettingsField === "gardenScaleVersion"
+              ? Math.max(cloudScaleVer ?? 1, localScaleVer ?? GARDEN_SCALE_VERSION)
+              : cloudScaleVer;
           const cloudWaitingQueue =
             rawCloudKs &&
             typeof rawCloudKs === "object" &&

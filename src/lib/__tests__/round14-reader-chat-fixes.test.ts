@@ -763,6 +763,42 @@ describe("Round 14 Batch B: Japanese reader segmentation, compounds, suru-verbs,
         "立ったままだ",
       ]);
     });
+
+    it("handles <e-row>ら+れ, かせる/かされ/かしながら, -してきた, and まり/かけ/らい okurigana stems", () => {
+      expect(
+        segmentJpPlainTappableWords("けられていないようでした。", { leadingKanji: "開" }).map(
+          (s) => s.text
+        )
+      ).toEqual(["よう"]);
+      expect(segmentJpPlainTappableWords("開けられていないようでした。").map((s) => s.text)).toEqual([
+        "開けられていない",
+        "よう",
+      ]);
+      expect(
+        segmentJpPlainTappableWords("かせるのではなく、", { leadingKanji: "書" }).map((s) => s.text)
+      ).not.toContain("かせる");
+      expect(segmentJpPlainTappableWords("書かせるのではなく、").map((s) => s.text)[0]).toBe(
+        "書かせる"
+      );
+      expect(segmentJpPlainTappableWords("かされた。", { leadingKanji: "驚" })).toEqual([]);
+      expect(segmentJpPlainTappableWords("驚かされた。").map((s) => s.text)).toEqual(["驚かされた"]);
+      expect(
+        segmentJpPlainTappableWords("かしながら、", { leadingKanji: "動" }).map((s) => s.text)
+      ).toEqual(["ながら"]);
+      expect(segmentJpPlainTappableWords("してきたのは、", { leadingKanji: "出" })).toEqual([]);
+      expect(segmentJpPlainTappableWords("出してきたのは、").map((s) => s.text)).toEqual([
+        "出してきた",
+      ]);
+      expect(segmentJpPlainTappableWords("まります。", { leadingKanji: "染" })).toEqual([]);
+      expect(segmentJpPlainTappableWords("染まります。").map((s) => s.text)).toEqual(["染まります"]);
+      expect(segmentJpPlainTappableWords("まり、", { leadingKanji: "早" })).toEqual([]);
+      expect(segmentJpPlainTappableWords("かけます。", { leadingKanji: "出" })).toEqual([]);
+      expect(segmentJpPlainTappableWords("出かけます。").map((s) => s.text)).toEqual(["出かけます"]);
+      expect(segmentJpPlainTappableWords("らいだのです。", { leadingKanji: "揺" })).toEqual([]);
+      expect(segmentJpPlainTappableWords("揺らいだのです。").map((s) => s.text)).toEqual([
+        "揺らいだ",
+      ]);
+    });
   });
 
   describe("extractJpLookupTarget and lookupJpKanjiDefinition", () => {

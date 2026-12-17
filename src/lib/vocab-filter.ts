@@ -216,7 +216,7 @@ function normalizeJpTerm(raw: string | undefined): string {
   return raw
     .replace(/[（(][^）)]*[）)]/g, "")
     .replace(/[\[\]]/g, "")
-    .replace(/[\s~～・、。！？!?,.\-「」『』/／]/g, "")
+    .replace(/[\s~～〜・、。！？!?,.\-「」『』/／]/g, "")
     .trim();
 }
 
@@ -230,6 +230,8 @@ function normalizeFrTerm(raw: string | undefined): string {
   if (!raw) return "";
   let text = raw
     .toLowerCase()
+    .replace(/œ/g, "oe")
+    .replace(/æ/g, "ae")
     .replace(/[’‘`]/g, "'")
     .replace(/\([^)]*\)/g, " ")
     .normalize("NFD")

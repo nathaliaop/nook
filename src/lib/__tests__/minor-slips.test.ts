@@ -208,6 +208,40 @@ describe("Minor spelling and accent slip helpers", () => {
       { type: "delete", typed: "-là" },
     ]);
 
+    // Space <-> hyphen replacement never fabricates or doubles spaces
+    const reconstruct = (ops: ReturnType<typeof computeInlineSentenceDiff>) => ({
+      typed: (ops ?? []).map((o) => o.typed ?? "").join(""),
+      corrected: (ops ?? []).map((o) => o.corrected ?? "").join(""),
+    });
+    expect(
+      reconstruct(
+        computeInlineSentenceDiff("Est ce que tu viens demain?", "Est-ce que tu viens demain?", "FR")
+      )
+    ).toEqual({
+      typed: "Est ce que tu viens demain?",
+      corrected: "Est-ce que tu viens demain?",
+    });
+    expect(
+      reconstruct(
+        computeInlineSentenceDiff("Est-ce que tu viens demain?", "Est ce que tu viens demain?", "FR")
+      )
+    ).toEqual({
+      typed: "Est-ce que tu viens demain?",
+      corrected: "Est ce que tu viens demain?",
+    });
+    expect(
+      reconstruct(
+        computeInlineSentenceDiff(
+          "Peut etre demain nous irons.",
+          "Peut-être demain nous irons.",
+          "FR"
+        )
+      )
+    ).toEqual({
+      typed: "Peut etre demain nous irons.",
+      corrected: "Peut-être demain nous irons.",
+    });
+
     // Full rewrite falls back cleanly to null
     expect(
       computeInlineSentenceDiff(

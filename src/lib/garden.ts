@@ -659,6 +659,9 @@ function rescalePlantToV2(
   stage: PlantStage,
   effortInStage?: number
 ): { stage: PlantStage; effortInStage: number } {
+  if (stage >= MAX_PLANT_STAGE) {
+    return { stage: MAX_PLANT_STAGE, effortInStage: 0 };
+  }
   const legacyPts =
     Math.max(0, stage) * LEGACY_PLANT_STAGE_EFFORT + Math.max(0, effortInStage ?? 0);
   const newPts = Math.round(legacyPts / LEGACY_EFFORT_DIVISOR);
@@ -768,7 +771,7 @@ export function migrateGardenScaleToV2(input: {
       nextActive.secondaryEffortInStage !== undefined
     ) {
       const secondary = rescalePlantToV2(
-        nextActive.secondaryStage ?? 0,
+        nextActive.secondaryStage ?? input.gardenActive.stage,
         nextActive.secondaryEffortInStage
       );
       nextActive.secondaryStage = secondary.stage;

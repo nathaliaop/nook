@@ -214,7 +214,7 @@ const JP_KANJI_OR_KANA_INFLECTION_RE = /^(?:んで|んだ|って|った|てい|�
 const JP_DIRECT_INFLECTION_RE =
   /^(?:ます(?:ね|よ|か)?|ました|ません|ましょう|ない|なかった|なく|ず|にくい|やすい|すぎる|すぎた|たい|たかった|たく|れる|れた|られる|られた|させる|させた|れ)$/;
 const JP_SINGLE_KANJI_DIRECT_INFLECTION_RE =
-  /^(?:かれる|かれた|ませる|ませた|られる|られた|られない|われる|われた|われない|まれる|まれた|まれない|たれる|たれた|たれない|しく|かって|かった|さって|さった|まして|[べけきげえてめせねれ][たて])$/;
+  /^(?:かれる|かれた|かせる|かせた|かせない|ませる|ませた|られる|られた|られない|われる|われた|われない|まれる|まれた|まれない|たれる|たれた|たれない|しく|かって|かった|さって|さった|まして|[べけきげえてめせねれ][たて])$/;
 const JP_SINGLE_KANJI_RE = /^[\u4e00-\u9faf\u3005]$/;
 const JP_ENDS_WITH_KANA_RE = /[\u3041-\u3096]$/;
 const JP_TE_DE_END_RE = /[てで]$/;
@@ -486,7 +486,15 @@ export function segmentJpPlainTappableWords(
                 /^(?:た|たら|たり|て|てい|てく|ない|なか|ず|ます|ました|ません|ましょう|ま)/.test(
                   afterNext.text
                 )) ||
-              (next.text === "べら" && /^れ/.test(afterNext.text)) ||
+              (/^[べけせめてねげぜでぺ]ら$/.test(next.text) && /^れ/.test(afterNext.text)) ||
+              (next.text === "かさ" && /^れ/.test(afterNext.text)) ||
+              (next.text === "かし" && afterNext.text === "ながら") ||
+              (next.text === "してき" &&
+                /^(?:た|たら|たり|て|ます|ました|ません|ましょう|ま)/.test(afterNext.text)) ||
+              (next.text === "まり" &&
+                /^(?:ます|ました|ません|ましょう|ま|て|た)/.test(afterNext.text)) ||
+              (next.text === "かけ" &&
+                /^(?:ます|ました|ません|ましょう|ま|て|た|ない|なか)/.test(afterNext.text)) ||
               (next.text === "つけ" &&
                 /^[見気思受付]$/.test(curText) &&
                 /^(?:ま|ます|ました|ません|ましょう|て|た|な)/.test(afterNext.text))))
@@ -496,6 +504,12 @@ export function segmentJpPlainTappableWords(
           i += 1;
           continue;
         }
+      }
+      if (isSingleKanji && curText !== "今" && next.text === "まり" && !afterNextContig) {
+        curEnd = next.end;
+        curText += next.text;
+        i += 1;
+        continue;
       }
 
       // Godan -su / suru polite & desiderative endings (話しました, 消しました, 成長しました, 注文しました, 勉強したかった, 勉強したくない)
@@ -555,7 +569,10 @@ export function segmentJpPlainTappableWords(
         }
       }
       if (isSingleKanji && curText !== "今" && afterNextContig) {
-        if (next.text === "い" && /^(?:で|だ|て|た|たら|たり|てい|てく)$/.test(afterNext.text)) {
+        if (
+          (next.text === "い" && /^(?:で|だ|て|た|たら|たり|てい|てく)$/.test(afterNext.text)) ||
+          (next.text === "らい" && /^(?:だ|で|だら|だり)/.test(afterNext.text))
+        ) {
           curEnd = afterNext.end;
           curText += next.text + afterNext.text;
           i += 2;
