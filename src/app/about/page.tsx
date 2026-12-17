@@ -10,6 +10,7 @@ import {
   PLANT_STAGE_EFFORT,
   PRODUCTION_CARD_EFFORT_POINTS,
   RECALL_CARD_EFFORT_POINTS,
+  SENTENCE_CARD_EFFORT_POINTS,
   SHORT_READ_EFFORT_POINTS,
   VOICE_CHAT_EFFORT_POINTS,
   WATCH_VIDEO_EFFORT_POINTS,
@@ -239,11 +240,22 @@ export default function AboutPage() {
           <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2.5">
             <span className="text-xs text-[var(--nook-ink-muted)]">
               {locale === "pt"
-                ? "Cartões de produção (acerto)"
-                : "Production cards (right)"}
+                ? "Lacuna, Escrita de Kanji e Fala (acerto)"
+                : "Cloze, Kanji Write & Speak (right)"}
             </span>
             <span className="shrink-0 whitespace-nowrap font-mono text-xs font-medium text-[var(--nook-ink)]">
               {PRODUCTION_CARD_EFFORT_POINTS} pts
+            </span>
+          </div>
+
+          <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2.5">
+            <span className="text-xs text-[var(--nook-ink-muted)]">
+              {locale === "pt"
+                ? "Transformação e Produção (acerto)"
+                : "Transform & Produce (right)"}
+            </span>
+            <span className="shrink-0 whitespace-nowrap font-mono text-xs font-medium text-[var(--nook-ink)]">
+              {SENTENCE_CARD_EFFORT_POINTS} pts
             </span>
           </div>
 
