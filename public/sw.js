@@ -214,7 +214,12 @@ async function listQueuedOfflineMutations() {
     return rows.sort((a, b) => {
       const aSeq = typeof a.seq === "number" && Number.isFinite(a.seq) ? a.seq : null;
       const bSeq = typeof b.seq === "number" && Number.isFinite(b.seq) ? b.seq : null;
-      if (aSeq !== null && bSeq !== null && aSeq !== bSeq) return aSeq - bSeq;
+      if (aSeq !== null && bSeq !== null) {
+        if (aSeq !== bSeq) return aSeq - bSeq;
+        const aSub = typeof a.subSeq === "number" && Number.isFinite(a.subSeq) ? a.subSeq : 0;
+        const bSub = typeof b.subSeq === "number" && Number.isFinite(b.subSeq) ? b.subSeq : 0;
+        if (aSub !== bSub) return aSub - bSub;
+      }
       const byTime = String(a.createdAt || "").localeCompare(String(b.createdAt || ""));
       if (byTime !== 0) return byTime;
       return (aSeq ?? 0) - (bSeq ?? 0);

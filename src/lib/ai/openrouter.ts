@@ -1452,11 +1452,11 @@ export async function gradeWeeklyComposition(params: {
       [/予定|よてい/, "〜予定です (MNN L31)"],
       [/ので/, "〜ので (MNN L39)"],
       [
-        /と思っ(?:てい|てる|てた|てます|てませ|てない|てなか)|とおもっ(?:てい|てる|てた|てます|てませ|てない|てなか)/,
+        /と思っ(?:てい|てる|てた|てます|てませ|てまし|てない|てなか|てて)|とおもっ(?:てい|てる|てた|てます|てませ|てまし|てない|てなか|てて)/,
         "〜と思っています (MNN L31)",
       ],
       [
-        /と思いま|とおもいま|と思わ|とおもわ|と思う|とおもう|と思っ(?:た|て(?!い|る|た|ます|ませ|ない|なか))|とおもっ(?:た|て(?!い|る|た|ます|ませ|ない|なか))/,
+        /と思いま|とおもいま|と思わ|とおもわ|と思う|とおもう|と思っ(?:た|て(?!い|る|た|ます|ませ|まし|ない|なか|て))|とおもっ(?:た|て(?!い|る|た|ます|ませ|まし|ない|なか|て))/,
         "〜と思います (MNN L21)",
       ],
     ];
@@ -1486,7 +1486,7 @@ export async function gradeWeeklyComposition(params: {
     [/malgr[ée]/i, "malgré + nom (Défi 3 U5)"],
     [/surprend que|[ée]tonne que|scandaleux que/i, "surprise + subjonctif (Défi 3 U5)"],
     [
-      /\b(?:aie|aies|ait|sois|soit|ayons|soyons|ayez|soyez|aient|soient)\s+\p{L}+[éeiu]/iu,
+      /\b(?:aie|aies|ait|sois|soit|ayons|soyons|ayez|soyez|aient|soient)\s+(?!(?:vrai|aussi|ici|oui|qui|quoi|lui|moi|toi|soi|peu|beau|nouveau|lieu|feu|jeu|dieu|merci|ami|demi|midi|joli|poli|petit|gratuit|nuit|bruit|fruit)e?s?(?!\p{L}))(?:\p{L}+ée?s?|(?:eu|vu|lu|bu|pu|su|dû|cru)e?s?|\p{L}{2,}[iuû]e?s?|\p{L}+(?:is|it|ert|ort|int)e?s?)(?!\p{L})/iu,
       "subjonctif passé (Défi 3 U5)",
     ],
     [/il faut/i, "il faut + infinitif / subjonctif (Défi 3 U2)"],

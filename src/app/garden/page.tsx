@@ -299,9 +299,13 @@ export default function GardenPage() {
                         }
                         className="w-full rounded-xl bg-[var(--nook-accent)] py-2 text-xs font-semibold text-[var(--nook-accent-ink)] transition-opacity hover:opacity-90"
                       >
-                        {locale === "pt"
-                          ? "Colher e escolher nova semente"
-                          : "Harvest and pick new seed"}
+                        {(state.settings.gardenWaitingQueue?.[plant.language]?.length ?? 0) > 0
+                          ? locale === "pt"
+                            ? "Colher e plantar próxima"
+                            : "Harvest and plant next"
+                          : locale === "pt"
+                            ? "Colher e escolher nova semente"
+                            : "Harvest and pick new seed"}
                       </button>
                     )}
                   </div>

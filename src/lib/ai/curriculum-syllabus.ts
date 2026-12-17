@@ -94,7 +94,7 @@ function resolveUnitIdFromCode(lessonCode: string, language: Language | "ALL"): 
   if (!clean) return null;
 
   const defiMatch = clean.match(
-    /(?:^|\b)(?:defi[\s-–]*([1-3])\s*(?:,|[-–])?\s*(?:u|unit|unite|unidade)?\s*(\d{1,2})|(?:defi[\s-–]+)?d([1-3])\s*(?:,|[-–])?\s*u\s*(\d{1,2}))\b/
+    /(?:^|\b)(?:defi[\s-–]*([1-3])(?:\s*(?:,|[-–])?\s*(?:u|unit|unite|unidade)\s*|(?:\s*(?:,|[-–])\s*|\s+))(\d{1,2})|(?:defi[\s-–]+)?d([1-3])\s*(?:,|[-–])?\s*(?:u|unit|unite|unidade)\s*(\d{1,2}))\b/
   );
   if (defiMatch) {
     const book = defiMatch[1] ?? defiMatch[3];
@@ -103,11 +103,15 @@ function resolveUnitIdFromCode(lessonCode: string, language: Language | "ALL"): 
   }
   if (
     clean.includes("defi") ||
-    /\bd\d?\s*(?:,|[-–])?\s*(?:u|unit|unite|unidade|l|lesson|lecon|licao)\s*\d/.test(clean)
+    /\bd\d*\s*(?:,|[-–])?\s*(?:u|unit|unite|unidade|l|lesson|lecon|licao)\s*\d/.test(clean)
   ) {
     return null;
   }
-  if (/\bbkb\b|kanji|\b(?:kana|hiragana|katakana)\b|\b[kha]\s*[-–]\s*l\s*\d/.test(clean)) {
+  if (
+    /\bbkb\b|kanji|\b(?:kana|hiragana|katakana)\b|^[kha](?:\s*[-–]\s*|\s+)(?:l|lesson|licao)\s*\d/.test(
+      clean
+    )
+  ) {
     return null;
   }
 

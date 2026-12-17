@@ -207,7 +207,7 @@ function getJaWordSegmenter(): Intl.Segmenter | null {
 }
 
 const JP_PLAIN_NON_TAPPABLE_RE =
-  /^(?:[\u3041-\u3096]|です|ですね|ですよ|ですか|でしょう|のでしょう|のですね|のですよ|のですか|なのでしょう|なのですね|なのですよ|なのですか|なんでしょう|なんですね|なんですよ|なんですか|んでしょう|んですね|んですよ|んですか|たんです|たんですね|たんですよ|たんですか|たんでした|たんでしょう|たんだ|ます|ますね|ますよ|ますか|ました|ません|ませんでした|ましょう|でした|した|して|します|しますね|しますよ|しますか|しました|しません|しましょう|しませんでした|くだ|さい|って|った|ったら|ったり|んで|んだ|てい|ていて|ている|ていた|ていたら|ていたり|ています|ていますね|ていますよ|ていますか|ていました|ていません|ていない|ていなくて|いますね|いますよ|いますか|いました|いません|しまいました|しまいません|しまいます|しまった|しまって|しまったら|しまったり|しまい|しまわ(?:ない|なくて|なかった(?:ら|り|んだ|んです(?:ね|よ|か)?|んでした|んでしょう)?|ず)|なかった|なかったら|なかったり|なかったんだ|なかったんです(?:ね|よ|か)?|なかったんでした|なかったんでしょう|たら|たり|てくれ(?:た(?:ら|り|んだ|んです(?:ね|よ|か)?|んでした|んでしょう)?|て(?:い(?:る|た(?:ら|り)?|て|ます(?:ね|よ|か)?|ました|ません(?:でした)?|ましょう|ない|なくて|なかった(?:ら|り|んだ|んです(?:ね|よ|か)?|んでした|んでしょう)?))?|る|ます(?:ね|よ|か)?|ました|ません(?:でした)?|ましょう|ない|なくて|なかった(?:ら|り|んだ|んです(?:ね|よ|か)?|んでした|んでしょう)?))$/;
+  /^(?:[\u3041-\u3096]|です|ですね|ですよ|ですか|でしょう|のでしょう|のですね|のですよ|のですか|なのでしょう|なのですね|なのですよ|なのですか|なんでしょう|なんですね|なんですよ|なんですか|んでしょう|んですね|んですよ|んですか|たんです|たんですね|たんですよ|たんですか|たんでした|たんでしょう|たんだ|ます|ますね|ますよ|ますか|ました|ません|ませんでした|ましょう|でした|した|して|します|しますね|しますよ|しますか|しました|しません|しましょう|しませんでした|くだ|さい|って|った|ったら|ったり|んで|んだ|てい|ていて|ている|ていた|ていたら|ていたり|ています|ていますね|ていますよ|ていますか|ていました|ていません|ていない|ていなくて?|いますね|いますよ|いますか|いました|いません|しまいました|しまいません|しまいます|しまった|しまって|しまったら|しまったり|しまい|しまわ(?:ない|なくて?|なかろう|なかった(?:ら|り|んだ|んです(?:ね|よ|か)?|んでした|んでしょう)?|ず)|なかった|なかったら|なかったり|なかったんだ|なかったんです(?:ね|よ|か)?|なかったんでした|なかったんでしょう|たら|たり|おいた|おいて|おいたら|おいたり|てくれ(?:た(?:ら|り|んだ|んです(?:ね|よ|か)?|んでした|んでしょう)?|て(?:い(?:る|た(?:ら|り|んだ|んです(?:ね|よ|か)?|んでした|んでしょう)?|て|ます(?:ね|よ|か)?|ました|ません(?:でした)?|ましょう|ない|なくて?|なかろう|なかった(?:ら|り|んだ|んです(?:ね|よ|か)?|んでした|んでしょう)?)?)?|る|ます(?:ね|よ|か)?|ました|ません(?:でした)?|ましょう|ない|なくて?|なかろう|なかった(?:ら|り|んだ|んです(?:ね|よ|か)?|んでした|んでしょう)?))$/;
 const JP_TE_ONLY_PROGRESSIVE_RE =
   /^(?:いる|いた|います|いました|いません|いない|いなかった)$/;
 const JP_KANJI_OR_KANA_INFLECTION_RE = /^(?:んで|んだ|って|った|てい|て|たら|たり|た)$/;
@@ -325,6 +325,12 @@ export function segmentJpPlainTappableWords(
     const p = parts[i];
     if (!p.isWordLike) continue;
     const curStart = p.start;
+    const prevPart = i > 0 ? parts[i - 1] : null;
+    const curPrevEndsWithTeDe =
+      prevPart !== null &&
+      prevPart.isWordLike &&
+      prevPart.end === curStart &&
+      JP_TE_DE_END_RE.test(prevPart.text);
     let curEnd = p.end;
     let curText = p.text;
 
@@ -1147,7 +1153,10 @@ export function segmentJpPlainTappableWords(
           if (
             next.text === "わ" &&
             afterNextContig &&
-            /^(?:ない|なか|なく|ず)$/.test(afterNext.text)
+            (/^(?:ない|なく|ず)$/.test(afterNext.text) ||
+              (afterNext.text === "なか" &&
+                after2Contig &&
+                (after2.text === "っ" || after2.text === "ろう")))
           ) {
             curEnd = afterNext.end;
             curText += next.text + afterNext.text;
@@ -1175,9 +1184,12 @@ export function segmentJpPlainTappableWords(
         }
         if (curText === "きてい" || curText === "てくれてい") {
           if (
-            /^(?:る|た|たら|たり|て|ます(?:ね|よ|か)?|ました|ません|ましょう|ない|なか|なく)$/.test(
+            /^(?:る|た|たら|たり|て|ます(?:ね|よ|か)?|ました|ません|ましょう|ない|なく)$/.test(
               next.text
-            )
+            ) ||
+            (next.text === "なか" &&
+              (curText === "きてい" ||
+                (afterNextContig && (afterNext.text === "っ" || afterNext.text === "ろう"))))
           ) {
             curEnd = next.end;
             curText += next.text;
@@ -1191,7 +1203,6 @@ export function segmentJpPlainTappableWords(
             continue;
           }
           if (
-            curText === "きてい" &&
             next.text === "たん" &&
             afterNextContig &&
             /^(?:です(?:ね|よ|か)?|でした|でしょう|だ)$/.test(afterNext.text)
@@ -1396,9 +1407,12 @@ export function segmentJpPlainTappableWords(
         }
         if (curText === "てくれ") {
           if (
-            /^(?:た|たら|たり|て|てい|たん|る|ない|なか|なく|ます(?:ね|よ|か)?|ました|ません|ましょう)$/.test(
+            /^(?:た|たら|たり|て|てい|たん|る|ない|なく|ます(?:ね|よ|か)?|ました|ません|ましょう)$/.test(
               next.text
-            )
+            ) ||
+            (next.text === "なか" &&
+              afterNextContig &&
+              (afterNext.text === "っ" || afterNext.text === "ろう"))
           ) {
             curEnd = next.end;
             curText += next.text;
@@ -1412,17 +1426,49 @@ export function segmentJpPlainTappableWords(
             continue;
           }
         }
+        if (
+          (curText === "てくれなか" || curText === "てくれていなか" || curText === "しまわなか") &&
+          next.text === "ろう"
+        ) {
+          curEnd = next.end;
+          curText += next.text;
+          i += 1;
+          continue;
+        }
         if (curText === "てくれて" && JP_TE_ONLY_PROGRESSIVE_RE.test(next.text)) {
           curEnd = next.end;
           curText += next.text;
           i += 1;
           continue;
         }
+        if (curText === "おい") {
+          if (
+            (next.text === "しか" && afterNextContig && afterNext.text === "っ") ||
+            next.text === "しく" ||
+            next.text === "しそう" ||
+            (curPrevEndsWithTeDe && /^(?:た|て|たら|たり)$/.test(next.text))
+          ) {
+            curEnd = next.end;
+            curText += next.text;
+            i += 1;
+            continue;
+          }
+          if (next.text === "し" && afterNextContig && /^そう/.test(afterNext.text)) {
+            curEnd = afterNext.end;
+            curText += next.text + afterNext.text;
+            i += 2;
+            continue;
+          }
+        }
+        if (curText === "う" && next.text === "ご" && afterNextContig && /^めい/.test(afterNext.text)) {
+          curEnd = afterNext.end;
+          curText += next.text + afterNext.text;
+          i += 2;
+          continue;
+        }
         if (
-          curText === "おい" &&
-          next.text === "しか" &&
-          afterNextContig &&
-          afterNext.text === "っ"
+          curText === "うごめいてい" &&
+          /^(?:る|た|ます(?:ね|よ|か)?|ました|ません|ない)$/.test(next.text)
         ) {
           curEnd = next.end;
           curText += next.text;
@@ -2493,7 +2539,7 @@ function jpStemReadingMatchesFurigana(
 // Complete 〜て / 〜で auxiliary verb phrases skipped as plain text so neither their
 // leading stem (閉まる, 生きる, 降りる, 痛い) nor inner substrings (参る inside しまいました) match.
 const JP_TE_AUX_SPAN_RE =
-  /^(?:しま(?:いました|いません|います|った|って|う|わな(?:い|かった)|えば|おう|い)|い(?:きました|きません|きます|った|って|く|かな(?:い|かった)|けば|こう)|き(?:ました|ません|ます|た|て)|く(?:る|れば)|こ(?:ない|なかった|よう)|お(?:りました|りません|ります|った|って|る|らな(?:い|かった)|れば)|いたそう(?:だ|です|な|に)?)/;
+  /^(?:しま(?:いました|いません|います|った|って|う|わな(?:い|かった)|えば|おう|い)|い(?:きました|きません|きます|った|って|く|かな(?:い|かった)|けば|こう)|き(?:ました|ません|ます|た|て)|く(?:る|れば)|こ(?:ない|なかった|よう)|お(?:いた|いて|りました|りません|ります|った|って|る|らな(?:い|かった)|れば)|いたそう(?:だ|です|な|に)?)/;
 
 const JP_POST_KANJI_BOUNDARY_RE =
   /[はがをにへとでのもやば、。！？「」『』（）()\s]|[^\u3041-\u3096ー]/;

@@ -37,6 +37,7 @@ import {
   ClozeFeedbackCard,
   ClozeSlippedInline,
   ProductionFeedbackCard,
+  resolveJapaneseModelKana,
   SlippedAnswerPreview,
   WrongAnswerInlineDiff,
 } from "@/components/study/ProductionFeedbackCard";
@@ -1232,9 +1233,9 @@ export function LessonPracticeDeck({
                     {particleHint && !revealed && (
                       <div
                         role="status"
-                        className="rounded-xl border border-[var(--nook-warning-border,rgba(217,119,6,0.4))] bg-[var(--nook-warning-soft,rgba(217,119,6,0.1))] px-3.5 py-2.5 text-xs leading-relaxed text-[var(--nook-ink)]"
+                        className="rounded-xl border border-[var(--nook-warn-border)] bg-[var(--nook-warn-soft)] px-3.5 py-2.5 text-xs leading-relaxed text-[var(--nook-ink)]"
                       >
-                        <strong className="font-semibold text-[var(--nook-warning,#d97706)]">
+                        <strong className="font-semibold text-[var(--nook-warn)]">
                           {locale === "pt" ? "Dica de digitação:" : "Typing tip:"}
                         </strong>{" "}
                         {locale === "pt" ? (
@@ -1306,14 +1307,19 @@ export function LessonPracticeDeck({
                     ? evalResult.minorSlips
                     : null;
                 const resolvedModelAnswer = evalResult?.modelAnswer ?? p.sampleAnswer;
-                const wrongInlineDiff =
-                  revealed && evalResult && !evalResult.passed
-                    ? computeInlineSentenceDiff(
-                        textInput,
-                        resolvedModelAnswer,
-                        currentItem.language
-                      )
-                    : null;
+                const wrongInlineDiff = (() => {
+                  if (!revealed || !evalResult || evalResult.passed) return null;
+                  const isJp = currentItem.language === "JP";
+                  const diffTarget =
+                    isJp && !/[\u3400-\u9fff\uf900-\ufaff々〆]/.test(textInput)
+                      ? (resolveJapaneseModelKana(
+                          resolvedModelAnswer,
+                          evalResult.modelAnswerKana
+                        ) ?? resolvedModelAnswer)
+                      : resolvedModelAnswer;
+                  if (isJp && /\[[^\]]*\]/.test(diffTarget)) return null;
+                  return computeInlineSentenceDiff(textInput, diffTarget, currentItem.language);
+                })();
                 return (
                   <div className="space-y-3.5">
                     {isProduce ? (

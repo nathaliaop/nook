@@ -97,6 +97,7 @@ import {
   ClozeFeedbackCard,
   ClozeSlippedInline,
   ProductionFeedbackCard,
+  resolveJapaneseModelKana,
   SlippedAnswerPreview,
   WrongAnswerInlineDiff,
 } from "./ProductionFeedbackCard";
@@ -2762,14 +2763,25 @@ export function StudyStream() {
                 {t.study.studyAllUnlocked}
               </button>
             </>
-          ) : !hasAnyUnlockedUnit ? (
+          ) : !hasAnyUnlockedUnit ? (() => {
+            const studyLangs = state.settings.studyLanguages ?? "BOTH";
+            const showJpSeed = studyLangs !== "FR";
+            const showFrSeed = studyLangs !== "JP";
+            const isBothSeeds = showJpSeed && showFrSeed;
+            return (
             <div className="mx-auto max-w-sm space-y-4 text-center">
               <div className="space-y-1">
                 <div className="text-xs font-medium text-[var(--nook-accent)]">
                   {t.study.welcomeTitle}
                 </div>
                 <div className="text-base font-semibold text-[var(--nook-ink)]">
-                  {locale === "pt" ? "Plante suas primeiras sementes" : "Plant your first seeds"}
+                  {locale === "pt"
+                    ? isBothSeeds
+                      ? "Plante suas primeiras sementes"
+                      : "Plante sua primeira semente"
+                    : isBothSeeds
+                      ? "Plant your first seeds"
+                      : "Plant your first seed"}
                 </div>
                 <p className="text-xs leading-relaxed text-[var(--nook-ink-muted)]">
                   {cloudUser
@@ -2777,12 +2789,17 @@ export function StudyStream() {
                       ? "Escolha o que quer cultivar primeiro e depois marque em Lições o que já estudou."
                       : "Pick what you want to grow first, then check off your studied lessons to begin."
                     : locale === "pt"
-                      ? "Escolha suas sementes iniciais e abra Lições para começar, ou entre para sincronizar."
-                      : "Pick your starter seeds and open Lessons to begin, or sign in to sync your progress."}
+                      ? isBothSeeds
+                        ? "Escolha suas sementes iniciais e abra Lições para começar, ou entre para sincronizar."
+                        : "Escolha sua semente inicial e abra Lições para começar, ou entre para sincronizar."
+                      : isBothSeeds
+                        ? "Pick your starter seeds and open Lessons to begin, or sign in to sync your progress."
+                        : "Pick your starter seed and open Lessons to begin, or sign in to sync your progress."}
                 </p>
               </div>
 
               <div className="space-y-2.5 text-left">
+                {showJpSeed && (
                 <div className="space-y-1.5">
                   <div className="text-[11px] font-medium text-[var(--nook-ink-muted)]">
                     {locale === "pt" ? "Semente japonesa" : "Japanese seed"}
@@ -2812,7 +2829,9 @@ export function StudyStream() {
                     })}
                   </div>
                 </div>
+                )}
 
+                {showFrSeed && (
                 <div className="space-y-1.5">
                   <div className="text-[11px] font-medium text-[var(--nook-ink-muted)]">
                     {locale === "pt" ? "Semente francesa" : "French seed"}
@@ -2842,6 +2861,7 @@ export function StudyStream() {
                     })}
                   </div>
                 </div>
+                )}
               </div>
 
               <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
@@ -2862,7 +2882,8 @@ export function StudyStream() {
                 )}
               </div>
             </div>
-          ) : !hasUnlockedUnits ? (
+            );
+          })() : !hasUnlockedUnits ? (
             <div className="mx-auto max-w-sm space-y-3 text-center">
               <div className="text-sm font-medium text-[var(--nook-ink)]">
                 {locale === "pt"
@@ -3986,9 +4007,9 @@ export function StudyStream() {
                     {particleHint && !revealed && (
                       <div
                         role="status"
-                        className="rounded-xl border border-[var(--nook-warning-border,rgba(217,119,6,0.4))] bg-[var(--nook-warning-soft,rgba(217,119,6,0.1))] px-3.5 py-2.5 text-xs leading-relaxed text-[var(--nook-ink)]"
+                        className="rounded-xl border border-[var(--nook-warn-border)] bg-[var(--nook-warn-soft)] px-3.5 py-2.5 text-xs leading-relaxed text-[var(--nook-ink)]"
                       >
-                        <strong className="font-semibold text-[var(--nook-warning,#d97706)]">
+                        <strong className="font-semibold text-[var(--nook-warn)]">
                           {locale === "pt" ? "Dica de digitação:" : "Typing tip:"}
                         </strong>{" "}
                         {locale === "pt" ? (
@@ -4059,14 +4080,19 @@ export function StudyStream() {
                     ? evalResult.minorSlips
                     : null;
                 const resolvedModelAnswer = evalResult?.modelAnswer ?? p.sampleAnswer;
-                const wrongInlineDiff =
-                  revealed && evalResult && !evalResult.passed
-                    ? computeInlineSentenceDiff(
-                        textInput,
-                        resolvedModelAnswer,
-                        currentItem.language
-                      )
-                    : null;
+                const wrongInlineDiff = (() => {
+                  if (!revealed || !evalResult || evalResult.passed) return null;
+                  const isJp = currentItem.language === "JP";
+                  const diffTarget =
+                    isJp && !/[\u3400-\u9fff\uf900-\ufaff々〆]/.test(textInput)
+                      ? (resolveJapaneseModelKana(
+                          resolvedModelAnswer,
+                          evalResult.modelAnswerKana
+                        ) ?? resolvedModelAnswer)
+                      : resolvedModelAnswer;
+                  if (isJp && /\[[^\]]*\]/.test(diffTarget)) return null;
+                  return computeInlineSentenceDiff(textInput, diffTarget, currentItem.language);
+                })();
                 return (
                   <div className="space-y-3.5">
                     {isProduce ? (

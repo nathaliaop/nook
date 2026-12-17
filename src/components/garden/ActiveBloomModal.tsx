@@ -246,19 +246,43 @@ export function ActiveBloomModal({
             <div className="text-xs font-medium text-[var(--nook-accent)]">
               {isPt ? "Colheita" : "Harvest"}
             </div>
-            <h2
-              id="orchard-harvest-title"
-              className="text-base font-semibold text-[var(--nook-ink)] sm:text-lg"
-            >
-              {isPt
-                ? `${fruitHeadlineNames} pronta para colher`
-                : `Your ${fruitHeadlineNames} is ready to harvest`}
-            </h2>
-            <p className="text-xs leading-relaxed text-[var(--nook-ink-muted)]">
-              {isPt
-                ? "Adicionada ao seu pomar. Escolha a próxima fruta para plantar."
-                : "Added to your orchard. Pick a fresh fruit to plant next."}
-            </p>
+            {(() => {
+              const isDual = readyOrchardPlants.length === 2;
+              const hasMasculine = readyOrchardPlants.some(
+                (p) => p.speciesId === "maracuja" || p.speciesId === "caju" || p.speciesId === "strawberry"
+              );
+              const ptReady = isDual
+                ? hasMasculine
+                  ? "prontos"
+                  : "prontas"
+                : hasMasculine
+                  ? "pronto"
+                  : "pronta";
+              const ptAdded = isDual
+                ? hasMasculine
+                  ? "Adicionados"
+                  : "Adicionadas"
+                : hasMasculine
+                  ? "Adicionado"
+                  : "Adicionada";
+              return (
+                <>
+                  <h2
+                    id="orchard-harvest-title"
+                    className="text-base font-semibold text-[var(--nook-ink)] sm:text-lg"
+                  >
+                    {isPt
+                      ? `${fruitHeadlineNames} ${ptReady} para colher`
+                      : `Your ${fruitHeadlineNames} ${isDual ? "are" : "is"} ready to harvest`}
+                  </h2>
+                  <p className="text-xs leading-relaxed text-[var(--nook-ink-muted)]">
+                    {isPt
+                      ? `${ptAdded} ao seu pomar. Escolha ${isDual ? "as próximas frutas" : "a próxima fruta"} para plantar.`
+                      : `Added to your orchard. Pick ${isDual ? "fresh fruits" : "a fresh fruit"} to plant next.`}
+                  </p>
+                </>
+              );
+            })()}
           </div>
 
           <div className="flex items-center justify-center gap-6">
@@ -425,7 +449,19 @@ export function ActiveBloomModal({
             {t.study.celebration.bloomedHeadline(bloomNamesHeadline)}
           </h2>
           <p className="text-xs leading-relaxed text-[var(--nook-ink-muted)]">
-            {t.study.celebration.bloomSub}
+            {(() => {
+              const pickCount = Number(needsJpPick) + Number(needsFrPick);
+              if (pickCount === 2) return t.study.celebration.dualBloomSub;
+              if (pickCount === 1) return t.study.celebration.bloomSub;
+              const isDual = bloomingPlants.length === 2;
+              return isPt
+                ? isDual
+                  ? "Já na sua estufa. Suas próximas plantas da Bancada estão prontas para plantar."
+                  : "Já na sua estufa. Sua próxima planta da Bancada está pronta para plantar."
+                : isDual
+                  ? "Added to your greenhouse. Your next plants on the Potting Bench are ready to plant."
+                  : "Added to your greenhouse. Your next plant on the Potting Bench is ready to plant.";
+            })()}
           </p>
         </div>
 

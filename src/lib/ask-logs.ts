@@ -1,13 +1,28 @@
-import type { AskLogEntry, AskLogMessage, Language } from "@/types/nook";
+import type { AskLogEntry, AskLogMessage, Language, UiLocale } from "@/types/nook";
 
 export const LOCAL_CACHE_RECENT_ASK_LOGS = 50;
+export const DEFAULT_ASK_LOG_TITLE_EN = "Ask nook note";
+export const DEFAULT_ASK_LOG_TITLE_PT = "Nota do Perguntar ao nook";
 const MAX_TITLE_CHARS = 58;
+
+export function formatAskLogTitle(title: string | undefined, locale: UiLocale = "en"): string {
+  const trimmed = (title ?? "").trim();
+  const isPt = locale === "pt";
+  if (!trimmed) return isPt ? DEFAULT_ASK_LOG_TITLE_PT : DEFAULT_ASK_LOG_TITLE_EN;
+  if (isPt && trimmed === DEFAULT_ASK_LOG_TITLE_EN) return DEFAULT_ASK_LOG_TITLE_PT;
+  if (!isPt && trimmed === DEFAULT_ASK_LOG_TITLE_PT) return DEFAULT_ASK_LOG_TITLE_EN;
+  return trimmed;
+}
 
 /**
  * Derive a short, readable title for an Ask nook thread from its first user message
  * (with fallback to the page context label). Runs synchronously with zero extra AI calls.
  */
-export function deriveAskLogTitle(firstUserText: string, contextLabel?: string): string {
+export function deriveAskLogTitle(
+  firstUserText: string,
+  contextLabel?: string,
+  locale: UiLocale = "en"
+): string {
   const cleaned = firstUserText
     .replace(/\s+/g, " ")
     .replace(/^["'“”‘’]+|["'“”‘’]+$/g, "")
@@ -18,7 +33,8 @@ export function deriveAskLogTitle(firstUserText: string, contextLabel?: string):
     .replace(/[?!.]+$/g, "")
     .trim();
 
-  const base = cleaned || (contextLabel ?? "").trim() || "Ask nook note";
+  const fallbackTitle = locale === "pt" ? DEFAULT_ASK_LOG_TITLE_PT : DEFAULT_ASK_LOG_TITLE_EN;
+  const base = cleaned || (contextLabel ?? "").trim() || fallbackTitle;
   const capitalized = base.charAt(0).toUpperCase() + base.slice(1);
   if (capitalized.length <= MAX_TITLE_CHARS) return capitalized;
   return `${capitalized.slice(0, MAX_TITLE_CHARS - 1).trimEnd()}…`;
