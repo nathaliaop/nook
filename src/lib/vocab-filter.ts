@@ -199,10 +199,94 @@ function getItemWordAndReading(item: StudyItem): { word: string; reading: string
   return null;
 }
 
+export interface CurriculumVocabIndex {
+  existingIds: Set<string>;
+  jpKanjiWords: Set<string>;
+  jpKanaWords: Set<string>;
+  jpAllReadings: Set<string>;
+  frTerms: Set<string>;
+}
+
+function addTermToCurriculumIndex(
+  index: CurriculumVocabIndex,
+  language: "JP" | "FR",
+  word: string | undefined,
+  reading?: string
+): void {
+  if (language === "JP") {
+    const normWord = normalizeJpTerm(word);
+    const normReading = normalizeJpKana(
+      reading || (DEDUP_KANJI_REGEX.test(normWord) ? "" : normWord)
+    );
+    if (normWord) {
+      if (DEDUP_KANJI_REGEX.test(normWord)) {
+        index.jpKanjiWords.add(normWord);
+      } else {
+        const kanaWord = normalizeJpKana(normWord);
+        if (kanaWord) index.jpKanaWords.add(kanaWord);
+      }
+    }
+    if (normReading && !DEDUP_KANJI_REGEX.test(normReading)) {
+      index.jpAllReadings.add(normReading);
+    }
+  } else if (language === "FR") {
+    const normFr = normalizeFrTerm(word);
+    if (normFr) index.frTerms.add(normFr);
+  }
+}
+
+export function buildCurriculumVocabIndex(items: StudyItem[]): CurriculumVocabIndex {
+  const index: CurriculumVocabIndex = {
+    existingIds: new Set<string>(),
+    jpKanjiWords: new Set<string>(),
+    jpKanaWords: new Set<string>(),
+    jpAllReadings: new Set<string>(),
+    frTerms: new Set<string>(),
+  };
+  for (const item of items) {
+    index.existingIds.add(item.id);
+    const terms = getItemWordAndReading(item);
+    if (!terms) continue;
+    addTermToCurriculumIndex(index, item.language, terms.word, terms.reading);
+  }
+  return index;
+}
+
+export function isWordInCurriculumIndex(
+  word: string | undefined,
+  reading: string | undefined,
+  language: "JP" | "FR",
+  index: CurriculumVocabIndex
+): boolean {
+  if (language === "JP") {
+    const normWord = normalizeJpTerm(word);
+    const normReading = normalizeJpKana(
+      reading || (DEDUP_KANJI_REGEX.test(normWord) ? "" : normWord)
+    );
+    if (!normWord) return false;
+    if (DEDUP_KANJI_REGEX.test(normWord)) {
+      if (index.jpKanjiWords.has(normWord)) return true;
+      if (
+        normReading &&
+        !DEDUP_KANJI_REGEX.test(normReading) &&
+        index.jpKanaWords.has(normReading)
+      ) {
+        return true;
+      }
+      return false;
+    }
+    const kanaWord = normalizeJpKana(normWord);
+    return Boolean(kanaWord && (index.jpKanaWords.has(kanaWord) || index.jpAllReadings.has(kanaWord)));
+  }
+
+  const normFr = normalizeFrTerm(word);
+  return Boolean(normFr && index.frTerms.has(normFr));
+}
+
 /**
- * Filter Google Docs cards so they never duplicate words/expressions
+ * Filter Google Docs, Story, or extra vocab cards so they never duplicate words/expressions
  * already present in the textbook curriculum (`SEED_STUDY_ITEMS`), previously synced
- * Doc cursors, or earlier cards from the same sync run.
+ * Doc cursors, or earlier cards from the same list.
  *
  * - JP: matches kanji-bearing words by normalized kanji form (preserving homophones
  *   like 橋 vs 箸) and kana-only entries against existing kana words or readings.
@@ -213,85 +297,22 @@ export function deduplicateExtractedDocItems(
   extracted: StudyItem[],
   existingItems: StudyItem[]
 ): StudyItem[] {
-  const existingIds = new Set<string>();
-  const jpKanjiWords = new Set<string>();
-  const jpKanaWords = new Set<string>();
-  const jpAllReadings = new Set<string>();
-  const frTerms = new Set<string>();
-
-  const indexItem = (item: StudyItem) => {
-    existingIds.add(item.id);
-    const terms = getItemWordAndReading(item);
-    if (!terms) return;
-
-    if (item.language === "JP") {
-      const normWord = normalizeJpTerm(terms.word);
-      const normReading = normalizeJpKana(
-        terms.reading || (DEDUP_KANJI_REGEX.test(normWord) ? "" : normWord)
-      );
-      if (normWord) {
-        if (DEDUP_KANJI_REGEX.test(normWord)) {
-          jpKanjiWords.add(normWord);
-        } else {
-          const kanaWord = normalizeJpKana(normWord);
-          if (kanaWord) jpKanaWords.add(kanaWord);
-        }
-      }
-      if (normReading && !DEDUP_KANJI_REGEX.test(normReading)) {
-        jpAllReadings.add(normReading);
-      }
-    } else if (item.language === "FR") {
-      const normFr = normalizeFrTerm(terms.word);
-      if (normFr) frTerms.add(normFr);
-    }
-  };
-
-  for (const item of existingItems) {
-    indexItem(item);
-  }
+  const index = buildCurriculumVocabIndex(existingItems);
 
   const kept: StudyItem[] = [];
   for (const item of extracted) {
-    if (existingIds.has(item.id)) continue;
+    if (index.existingIds.has(item.id)) continue;
 
     const terms = getItemWordAndReading(item);
-    let isDuplicate = false;
-
-    if (terms) {
-      if (item.language === "JP") {
-        const normWord = normalizeJpTerm(terms.word);
-        const normReading = normalizeJpKana(
-          terms.reading || (DEDUP_KANJI_REGEX.test(normWord) ? "" : normWord)
-        );
-        if (normWord) {
-          if (DEDUP_KANJI_REGEX.test(normWord)) {
-            if (jpKanjiWords.has(normWord)) {
-              isDuplicate = true;
-            } else if (
-              normReading &&
-              !DEDUP_KANJI_REGEX.test(normReading) &&
-              jpKanaWords.has(normReading)
-            ) {
-              isDuplicate = true;
-            }
-          } else {
-            const kanaWord = normalizeJpKana(normWord);
-            if (kanaWord && (jpKanaWords.has(kanaWord) || jpAllReadings.has(kanaWord))) {
-              isDuplicate = true;
-            }
-          }
-        }
-      } else if (item.language === "FR") {
-        const normFr = normalizeFrTerm(terms.word);
-        if (normFr && frTerms.has(normFr)) {
-          isDuplicate = true;
-        }
-      }
+    if (terms && isWordInCurriculumIndex(terms.word, terms.reading, item.language, index)) {
+      continue;
     }
 
-    if (isDuplicate) continue;
     kept.push(item);
-    indexItem(item);
+    index.existingIds.add(item.id);
+    if (terms) {
+      addTermToCurriculumIndex(index, item.language, terms.word, terms.reading);
+    }
   }
 
   return kept;

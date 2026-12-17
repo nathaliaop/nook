@@ -50,8 +50,15 @@ import {
   getReadingSourceLabel,
 } from "@/lib/reading-source";
 import { normalizeCardDefinition } from "@/lib/typography";
-import { isGrammarPatternVocabWord } from "@/lib/vocab-filter";
+import { SEED_STUDY_ITEMS } from "@/data/curriculum-seed";
+import {
+  buildCurriculumVocabIndex,
+  isGrammarPatternVocabWord,
+  isWordInCurriculumIndex,
+} from "@/lib/vocab-filter";
 import type { Language } from "@/types/nook";
+
+const SEED_CURRICULUM_VOCAB_INDEX = buildCurriculumVocabIndex(SEED_STUDY_ITEMS);
 import { ReadingComprehensionPanel } from "./ReadingComprehensionPanel";
 
 interface GradedReaderViewProps {
@@ -2057,7 +2064,13 @@ export function GradedReaderView({
                   const canAdd =
                     isEligibleVocabHighlight(activePopover.entry.word) &&
                     isEligibleVocabHighlight(studyWord) &&
-                    !isGrammarPatternVocabWord(studyWord, reading.language);
+                    !isGrammarPatternVocabWord(studyWord, reading.language) &&
+                    !isWordInCurriculumIndex(
+                      studyWord,
+                      activePopover.entry.reading,
+                      reading.language,
+                      SEED_CURRICULUM_VOCAB_INDEX
+                    );
                   const levelTag = activePopover.entry.level;
                   if (!canAdd && !levelTag) return null;
 
