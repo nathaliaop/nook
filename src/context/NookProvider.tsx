@@ -102,7 +102,12 @@ import {
   type LocalReadingSnapshot,
 } from "@/lib/supabase/sync";
 import { normalizeCardDefinition } from "@/lib/typography";
-import { deduplicateExtractedDocItems, isGrammarPatternVocabCard } from "@/lib/vocab-filter";
+import {
+  buildCurriculumVocabIndex,
+  deduplicateExtractedDocItems,
+  isGrammarPatternVocabCard,
+  isWordInCurriculumIndex,
+} from "@/lib/vocab-filter";
 import {
   LISTEN_SNOOZE_MS,
   readStudyTogglePrefs,
@@ -2399,22 +2404,21 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     [state.settings.deletedItemIds]
   );
 
+  const seedVocabIndex = useMemo(() => buildCurriculumVocabIndex(SEED_STUDY_ITEMS), []);
+
   const allItems = useMemo(() => {
     void ptItemsReady;
     const validUnitIds = new Set(units.map((u) => u.id));
     const mergedCatalog = mergeCatalogItems(SEED_STUDY_ITEMS, remoteItems, validUnitIds);
     const extraIds = new Set(state.extraItems.map((i) => i.id));
     const bundledReader = BUNDLED_READER_VOCAB_ITEMS.filter((i) => !extraIds.has(i.id));
-    const nonDocExtras = state.extraItems.filter((i) => !i.id.startsWith("doc-"));
-    const docExtras = deduplicateExtractedDocItems(
-      state.extraItems.filter((i) => i.id.startsWith("doc-")),
+    const dedupedExtras = deduplicateExtractedDocItems(
+      [...bundledReader, ...state.extraItems],
       mergedCatalog
     );
     return [
       ...mergedCatalog,
-      ...bundledReader,
-      ...nonDocExtras,
-      ...docExtras,
+      ...dedupedExtras,
     ]
       .filter((item) => !deletedItemIdSet.has(item.id) && !isGrammarPatternVocabCard(item))
       .map((item) => localizeStudyItem(item, uiLocale));
@@ -2422,10 +2426,18 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
 
   const activeKoreaderCards = useMemo(
     () =>
-      deletedItemIdSet.size > 0
-        ? koreaderCards.filter((card) => !deletedItemIdSet.has(card.external_id))
-        : koreaderCards,
-    [koreaderCards, deletedItemIdSet]
+      koreaderCards.filter((card) => {
+        if (deletedItemIdSet.has(card.external_id)) return false;
+        const coreLang = koreaderCardMatchesCoreLanguage(card.language);
+        if (
+          coreLang &&
+          isWordInCurriculumIndex(card.word, card.phonetic ?? undefined, coreLang, seedVocabIndex)
+        ) {
+          return false;
+        }
+        return true;
+      }),
+    [koreaderCards, deletedItemIdSet, seedVocabIndex]
   );
 
   const koreaderEnabled = state.settings.koreaderSync?.enabled ?? true;

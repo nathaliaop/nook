@@ -165,13 +165,22 @@ describe("isGrammarPatternVocabCard", () => {
     expect(isGrammarPatternVocabCard(goodNuance)).toBe(false);
   });
 
-  it("deduplicates old doc-sync vocab cards like いくら against bundled SEED_STUDY_ITEMS", async () => {
-    const { deduplicateExtractedDocItems } = await import("@/lib/vocab-filter");
+  it("deduplicates old doc-sync, Story, and KOReader vocab against bundled SEED_STUDY_ITEMS", async () => {
+    const {
+      buildCurriculumVocabIndex,
+      deduplicateExtractedDocItems,
+      isWordInCurriculumIndex,
+    } = await import("@/lib/vocab-filter");
     const dupIkura = makeVocab("いくら", "JP");
     const uniqueDocWord = makeVocab("ぜんぜんちがうたんご", "JP");
     uniqueDocWord.id = "doc-test-2";
     const kept = deduplicateExtractedDocItems([dupIkura, uniqueDocWord], SEED_STUDY_ITEMS);
     expect(kept.map((i) => i.id)).toEqual(["doc-test-2"]);
+
+    const index = buildCurriculumVocabIndex(SEED_STUDY_ITEMS);
+    expect(isWordInCurriculumIndex("いくら", "いくら", "JP", index)).toBe(true);
+    expect(isWordInCurriculumIndex("ぜんぜんちがうたんご", undefined, "JP", index)).toBe(false);
+    expect(isWordInCurriculumIndex("un mot inventé xyz", undefined, "FR", index)).toBe(false);
   });
 
   it("confirms zero bundled SEED_STUDY_ITEMS vocab or nuance cards are filtered", () => {
