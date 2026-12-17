@@ -234,6 +234,59 @@ describe("Round 14 Batch B: Japanese reader segmentation, compounds, suru-verbs,
         "行かなかったんだ",
       ]);
     });
+
+    it("handles -んでした, -てしまったんです, i-adj -かったんです, negative -なか/-ら stems, and compound -がったり", () => {
+      expect(segmentJpPlainTappableWords("食べなかったんでした。").map((s) => s.text)).toEqual([
+        "食べなかった",
+      ]);
+      expect(segmentJpPlainTappableWords("行かなかったんでした。").map((s) => s.text)).toEqual([
+        "行かなかった",
+      ]);
+      expect(segmentJpPlainTappableWords("食べてしまったんでした。").map((s) => s.text)).toEqual([
+        "食べてしまった",
+      ]);
+      expect(segmentJpPlainTappableWords("食べてしまったんです。").map((s) => s.text)).toEqual([
+        "食べてしまったんです",
+      ]);
+      expect(segmentJpPlainTappableWords("忘れてしまったんだ。").map((s) => s.text)).toEqual([
+        "忘れてしまったんだ",
+      ]);
+      expect(segmentJpPlainTappableWords("来てしまったんです。").map((s) => s.text)).toEqual([
+        "来てしまったんです",
+      ]);
+      expect(segmentJpPlainTappableWords("楽しかったんです。").map((s) => s.text)).toEqual([
+        "楽しかったんです",
+      ]);
+      expect(segmentJpPlainTappableWords("寒かったんです。").map((s) => s.text)).toEqual([
+        "寒かったんです",
+      ]);
+      expect(segmentJpPlainTappableWords("面白かったんです。").map((s) => s.text)).toEqual([
+        "面白かったんです",
+      ]);
+      expect(segmentJpPlainTappableWords("話さなかった。").map((s) => s.text)).toEqual([
+        "話さなかった",
+      ]);
+      expect(segmentJpPlainTappableWords("起きなかった。").map((s) => s.text)).toEqual([
+        "起きなかった",
+      ]);
+      expect(segmentJpPlainTappableWords("分からない。").map((s) => s.text)).toEqual(["分からない"]);
+      expect(segmentJpPlainTappableWords("分からなかった。").map((s) => s.text)).toEqual([
+        "分からなかった",
+      ]);
+      expect(segmentJpPlainTappableWords("終わらなかった。").map((s) => s.text)).toEqual([
+        "終わらなかった",
+      ]);
+      expect(segmentJpPlainTappableWords("朝からなかった。").map((s) => s.text)).toEqual([
+        "朝",
+        "から",
+      ]);
+      expect(segmentJpPlainTappableWords("立ち上がったり。").map((s) => s.text)).toEqual([
+        "立ち上がったり",
+      ]);
+      expect(segmentJpPlainTappableWords("盛り上がったり。").map((s) => s.text)).toEqual([
+        "盛り上がったり",
+      ]);
+    });
   });
 
   describe("extractJpLookupTarget and lookupJpKanjiDefinition", () => {
