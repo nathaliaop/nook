@@ -1,3 +1,5 @@
+import { annotateJapaneseText } from "@/lib/furigana";
+
 export interface MinorSlip {
   typed: string;
   corrected: string;
@@ -478,9 +480,38 @@ export function computeInlineSentenceDiff(
     }
   }
 
-  // Merge adjacent equal ops created by whitespace extraction
+  // For Japanese, never strike out a learner's valid kana just because the model
+  // answer used kanji (e.g. すずき vs 鈴木) or vice versa when both have the exact same reading.
+  const normalizedOps: InlineDiffOp[] =
+    language === "JP"
+      ? (() => {
+          const JP_KANJI_RE = /[\u4e00-\u9fff\u3400-\u4dbf々]/;
+          const EMPTY_SET = new Set<string>();
+          const toReading = (text: string) =>
+            annotateJapaneseText(text, EMPTY_SET, true)
+              .map((seg) => seg.furigana ?? seg.text)
+              .join("");
+          return ops.map((op) => {
+            if (
+              op.type === "replace" &&
+              op.typed &&
+              op.corrected &&
+              (JP_KANJI_RE.test(op.typed) || JP_KANJI_RE.test(op.corrected))
+            ) {
+              const typedReading = toReading(op.typed);
+              const correctedReading = toReading(op.corrected);
+              if (typedReading && typedReading === correctedReading) {
+                return { type: "equal" as const, typed: op.typed, corrected: op.typed };
+              }
+            }
+            return op;
+          });
+        })()
+      : ops;
+
+  // Merge adjacent equal ops created by whitespace extraction or JP script normalization
   const merged: InlineDiffOp[] = [];
-  for (const op of ops) {
+  for (const op of normalizedOps) {
     const prev = merged[merged.length - 1];
     if (op.type === "equal" && prev?.type === "equal") {
       prev.typed = (prev.typed ?? "") + (op.typed ?? "");

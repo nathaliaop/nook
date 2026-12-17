@@ -185,6 +185,21 @@ describe("Minor spelling and accent slip helpers", () => {
       { type: "equal", typed: "勉強します。", corrected: "勉強します。" },
     ]);
 
+    const jpKanaScriptOps = computeInlineSentenceDiff(
+      "すずきさんは金曜日までにレポートを出しましていました。",
+      "鈴木さんは金曜日までにレポートを出すと言っていました。",
+      "JP"
+    );
+    expect(jpKanaScriptOps).toEqual([
+      {
+        type: "equal",
+        typed: "すずきさんは金曜日までにレポートを出",
+        corrected: "すずきさんは金曜日までにレポートを出",
+      },
+      { type: "replace", typed: "しまし", corrected: "すと言っ" },
+      { type: "equal", typed: "ていました。", corrected: "ていました。" },
+    ]);
+
     const multiFixFrOps = computeInlineSentenceDiff(
       "La librarie ancienne a été renové par la ville et est aimé des toute voisins.",
       "L'ancienne bibliothèque a été rénovée par la ville et est aimée de tout le quartier.",
