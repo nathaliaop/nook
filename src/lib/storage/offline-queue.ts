@@ -72,6 +72,8 @@ export type OfflineMutation = OfflineMutationPayload & {
   userId?: string;
   /** Strictly monotonic insertion sequence to break same-millisecond createdAt ties */
   seq?: number;
+  /** Optional integer sub-sequence to order batch mutations sharing a reserved seq without float loss */
+  subSeq?: number;
   /** Number of failed replay attempts for permanent-error / poison-pill tracking */
   attempts?: number;
 };
@@ -93,7 +95,12 @@ export function nextMutationSeq(): number {
 function compareOfflineMutations(a: OfflineMutation, b: OfflineMutation): number {
   const aSeq = typeof a.seq === "number" && Number.isFinite(a.seq) ? a.seq : null;
   const bSeq = typeof b.seq === "number" && Number.isFinite(b.seq) ? b.seq : null;
-  if (aSeq !== null && bSeq !== null && aSeq !== bSeq) return aSeq - bSeq;
+  if (aSeq !== null && bSeq !== null) {
+    if (aSeq !== bSeq) return aSeq - bSeq;
+    const aSub = typeof a.subSeq === "number" && Number.isFinite(a.subSeq) ? a.subSeq : 0;
+    const bSub = typeof b.subSeq === "number" && Number.isFinite(b.subSeq) ? b.subSeq : 0;
+    if (aSub !== bSub) return aSub - bSub;
+  }
   const byTime = a.createdAt.localeCompare(b.createdAt);
   if (byTime !== 0) return byTime;
   return (aSeq ?? 0) - (bSeq ?? 0);
@@ -142,12 +149,12 @@ function putInMemoryQueue(ordered: OfflineMutation): void {
   memoryQueue = [...memoryQueue.filter((m) => m.id !== ordered.id), ordered];
 }
 
-export async function enqueueOfflineMutation(mutation: OfflineMutation): Promise<void> {
+export async function enqueueOfflineMutation(mutation: OfflineMutation): Promise<boolean> {
   const ordered: OfflineMutation =
     mutation.seq !== undefined ? mutation : { ...mutation, seq: nextMutationSeq() };
   if (!hasIndexedDb()) {
     putInMemoryQueue(ordered);
-    return;
+    return false;
   }
   let db: IDBDatabase | null = null;
   try {
@@ -163,8 +170,10 @@ export async function enqueueOfflineMutation(mutation: OfflineMutation): Promise
     // Ensure stale fallback copy for this ID is removed once IDB write succeeds
     memoryQueue = memoryQueue.filter((m) => m.id !== ordered.id);
     requestBackgroundSync();
+    return true;
   } catch {
     putInMemoryQueue(ordered);
+    return false;
   } finally {
     db?.close();
   }

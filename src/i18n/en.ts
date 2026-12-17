@@ -261,7 +261,7 @@ export const EN_MESSAGES: Messages = {
     miniBook: "Mini-book",
     shortRead: "Short",
     emptyReadShelf: "Stories and mini-books you finish will rest quietly here.",
-    emptyUnreadShelf: "You’ve read everything on this shelf. Revisit any favorite under Done.",
+    emptyUnreadShelf: "You’ve read everything on this shelf. Revisit any favorite under Completed.",
     backToShelf: "Back to shelf",
     prevChapter: "Previous chapter",
     nextChapter: "Next chapter",

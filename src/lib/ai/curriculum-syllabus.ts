@@ -101,8 +101,15 @@ function resolveUnitIdFromCode(lessonCode: string, language: Language | "ALL"): 
     const unit = defiMatch[2] ?? defiMatch[4];
     return `defi-${Number(book)}-${Number(unit)}`;
   }
-  if (clean.includes("defi") || /\bd[1-3]\s*(?:,|[-–])?\s*u\s*\d{1,2}\b/.test(clean)) return null;
-  if (/\bbkb\b|kanji|\b(?:kana|hiragana|katakana)\b/.test(clean)) return null;
+  if (
+    clean.includes("defi") ||
+    /\bd\d?\s*(?:,|[-–])?\s*(?:u|unit|unite|unidade|l|lesson|lecon|licao)\s*\d/.test(clean)
+  ) {
+    return null;
+  }
+  if (/\bbkb\b|kanji|\b(?:kana|hiragana|katakana)\b|\b[kha]\s*[-–]\s*l\s*\d/.test(clean)) {
+    return null;
+  }
 
   const mnnExplicit = clean.match(/(?:^|\b)(?:l|lesson|licao)\s*(\d{1,2})\b/);
   const mnnBare = clean.match(

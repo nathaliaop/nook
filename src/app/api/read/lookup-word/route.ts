@@ -10,7 +10,11 @@ import { normalizeCardDefinition } from "@/lib/typography";
 const schema = z.object({
   word: z.string().trim().min(1).max(420),
   language: z.enum(["JP", "FR"]),
-  contextSentence: z.string().max(420).optional(),
+  contextSentence: z
+    .string()
+    .max(8_000)
+    .transform((s) => s.slice(0, 420))
+    .optional(),
   isSelection: z.boolean().optional(),
   uiLocale: z.enum(["en", "pt"]).optional(),
 });

@@ -94,7 +94,7 @@ export const PT_MESSAGES: Messages = {
     miniBook: "Minilivro",
     shortRead: "Leitura curta",
     emptyReadShelf: "As histórias e minilivros concluídos ficam guardados aqui.",
-    emptyUnreadShelf: "Você já leu toda esta estante. Releia seus favoritos em Feitos.",
+    emptyUnreadShelf: "Você já leu toda esta estante. Releia seus favoritos em Concluídos.",
     backToShelf: "Voltar à estante",
     prevChapter: "Capítulo anterior",
     nextChapter: "Próximo capítulo",

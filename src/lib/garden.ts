@@ -841,8 +841,6 @@ export function migrateGardenScaleToV2(input: {
       const keepCount = Math.min(dailyBlooms.length, Math.floor(totalPts / FULL_BLOOM_EFFORT));
       const unbloomed = dailyBlooms.slice(keepCount);
 
-      if (unbloomed.length === 0) continue;
-
       for (const b of unbloomed) {
         removedIdSet.add(b.id);
         removedBloomIds.push(b.id);
@@ -858,6 +856,8 @@ export function migrateGardenScaleToV2(input: {
           : []),
         ...(nextQueue[lang] ?? []),
       ];
+
+      if (benchLineup.length === 0) continue;
 
       const [growingFirst, ...waitingRest] = benchLineup;
       const remPts = Math.max(0, totalPts - keepCount * FULL_BLOOM_EFFORT);
