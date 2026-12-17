@@ -15,12 +15,17 @@ import {
 import { useMessages } from "@/i18n/useMessages";
 import { AI_INPUT_LIMITS } from "@/lib/ai/input-limits";
 import { extractAskLessonPills } from "@/lib/ask-lesson-links";
+import { parseStudyThreadKey } from "@/lib/ask-threads";
 import {
   isVoiceRecordingSupported,
   localizeClientError,
   startVoiceRecording,
   type VoiceRecordingHandle,
 } from "@/lib/audio/recorder";
+import {
+  inferExerciseVariantForMessages,
+  resolveExerciseVariant,
+} from "@/lib/exercise-variants";
 import type {
   AskLogEntry,
   ClozePayload,
@@ -30,6 +35,7 @@ import type {
   NuancePayload,
   ProducePayload,
   ReadingPayload,
+  ReviewState,
   SpeakPayload,
   StudyItem,
   TransformPayload,
@@ -57,27 +63,35 @@ interface HistoryOriginContext {
 function resolveHistoryOriginContext(params: {
   entry: AskLogEntry;
   allItems: StudyItem[];
+  reviewStates: Record<string, ReviewState>;
   units: CurriculumUnit[];
   exerciseLabels: Record<StudyItem["exerciseType"], string>;
   isPt: boolean;
 }): HistoryOriginContext | null {
-  const { entry, allItems, units, exerciseLabels, isPt } = params;
+  const { entry, allItems, reviewStates, units, exerciseLabels, isPt } = params;
   const threadKey = entry.threadKey ?? "";
 
-  let studyItemId: string | null = null;
-  if (threadKey.startsWith("study:")) {
-    studyItemId = threadKey.slice("study:".length);
-  } else if (threadKey.startsWith("practice:")) {
-    const rest = threadKey.slice("practice:".length);
-    const sep = rest.indexOf(":");
-    if (sep >= 0) {
-      studyItemId = rest.slice(sep + 1);
-    }
-  }
-
-  if (studyItemId) {
-    const item = allItems.find((candidate) => candidate.id === studyItemId);
-    if (item) {
+  const parsedStudyKey = parseStudyThreadKey(threadKey);
+  if (parsedStudyKey) {
+    const baseItem =
+      allItems.find((candidate) => candidate.id === parsedStudyKey.itemId) ??
+      (parsedStudyKey.variantSlot !== null
+        ? allItems.find(
+            (candidate) =>
+              candidate.id === `${parsedStudyKey.itemId}:v${parsedStudyKey.variantSlot}`
+          )
+        : undefined);
+    if (baseItem) {
+      const explicitSlot =
+        baseItem.id === parsedStudyKey.itemId ? parsedStudyKey.variantSlot : null;
+      const item =
+        explicitSlot !== null
+          ? resolveExerciseVariant(baseItem, undefined, explicitSlot)
+          : inferExerciseVariantForMessages(
+              baseItem,
+              entry.messages,
+              reviewStates[baseItem.id]
+            );
       const unit = units.find((u) => u.id === item.unitId);
       const unitMeta = unit ? `${item.language} ${unit.code}` : item.language;
       const isJp = item.language === "JP";
@@ -468,7 +482,7 @@ export function AskDrawer() {
     quotedText,
     setQuotedText,
   } = useAsk();
-  const { units, allItems } = useNook();
+  const { state, units, allItems } = useNook();
   const { t, locale } = useMessages();
   const isPt = locale === "pt";
 
@@ -489,11 +503,20 @@ export function AskDrawer() {
     return resolveHistoryOriginContext({
       entry: activeLogEntry,
       allItems,
+      reviewStates: state.reviewStates,
       units,
       exerciseLabels: t.exerciseTypes,
       isPt,
     });
-  }, [activeLogEntry, allItems, isPt, openedHistoryLogId, t.exerciseTypes, units]);
+  }, [
+    activeLogEntry,
+    allItems,
+    isPt,
+    openedHistoryLogId,
+    state.reviewStates,
+    t.exerciseTypes,
+    units,
+  ]);
   const historyOriginHasDetails = Boolean(
     historyOriginContext &&
       (historyOriginContext.detailCue ||
