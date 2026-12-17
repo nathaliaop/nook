@@ -13,7 +13,7 @@ import { isoDateStartMs, resolveEffectiveStudyDate, studyDateForTimestamp, today
 /** Reference daily effort for calendar dot shading on the 1/2 card-point scale. */
 export const DAILY_EFFORT_TARGET = 60;
 export const PLANT_STAGE_EFFORT = 250;
-export const GARDEN_SCALE_VERSION = 2;
+export const GARDEN_SCALE_VERSION = 3;
 export const LEGACY_PLANT_STAGE_EFFORT = 600;
 export const LEGACY_EFFORT_DIVISOR = 5;
 export const RECALL_CARD_EFFORT_POINTS = 1;
