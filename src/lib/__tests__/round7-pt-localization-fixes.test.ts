@@ -274,7 +274,7 @@ describe("Round 7 Batch C1: Portuguese localization hardening", () => {
       locale: "pt",
     });
     expect(ptChatTopics[0].title).toBe(mnn5PtTitle);
-    expect(ptChatTopics[0].targetGrammar).toBe(`MNN L5: ${mnn5PtTitle}`);
+    expect(ptChatTopics[0].targetGrammar).toBe(`MNN M-L5: ${mnn5PtTitle}`);
   });
 
   it("localizes OpenRouter credit lookup failures and lookup-word 400 validation errors in PT mode", async () => {

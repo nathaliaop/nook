@@ -181,6 +181,14 @@ describe("isGrammarPatternVocabCard", () => {
     expect(isWordInCurriculumIndex("いくら", "いくら", "JP", index)).toBe(true);
     expect(isWordInCurriculumIndex("ぜんぜんちがうたんご", undefined, "JP", index)).toBe(false);
     expect(isWordInCurriculumIndex("un mot inventé xyz", undefined, "FR", index)).toBe(false);
+    // French ligatures œ/æ expand to oe/ae instead of being dropped
+    expect(isWordInCurriculumIndex("une oeuvre d'art", undefined, "FR", index)).toBe(true);
+    expect(isWordInCurriculumIndex("un clin d'oeil", undefined, "FR", index)).toBe(true);
+    const surOnlyIndex = buildCurriculumVocabIndex([makeVocab("sûr", "FR")]);
+    expect(isWordInCurriculumIndex("la sœur", undefined, "FR", surOnlyIndex)).toBe(false);
+    // Japanese wave dash 〜 (U+301C) normalizes identically to ～ and bare stem
+    expect(isWordInCurriculumIndex("この～", "この～", "JP", index)).toBe(true);
+    expect(isWordInCurriculumIndex("この", "この", "JP", index)).toBe(true);
   });
 
   it("flags malformed Cloze cards with formula placeholders like Vて [___] ください", () => {

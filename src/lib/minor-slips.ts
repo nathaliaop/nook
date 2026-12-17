@@ -446,18 +446,31 @@ export function computeInlineSentenceDiff(
         ops.push({ type: "equal", typed: ins || del, corrected: ins || del });
         continue;
       }
-      // Preserve leading/trailing whitespace outside strike/insert spans
-      const leadSpace = (del.match(/^\s+/)?.[0] ?? ins.match(/^\s+/)?.[0] ?? "");
-      const trailSpace = (del.match(/\s+$/)?.[0] ?? ins.match(/\s+$/)?.[0] ?? "");
+      // Preserve leading/trailing whitespace outside replace spans only when both
+      // sides have non-empty content and share that whitespace (never fabricate or double spaces).
+      const delLead = del.match(/^\s+/)?.[0] ?? "";
+      const insLead = ins.match(/^\s+/)?.[0] ?? "";
+      const delTrail = del.match(/\s+$/)?.[0] ?? "";
+      const insTrail = ins.match(/\s+$/)?.[0] ?? "";
+      const leadSpace = delTrim && insTrim && delLead && insLead ? insLead : "";
+      const trailSpace = delTrim && insTrim && delTrail && insTrail ? insTrail : "";
+      const delCore = del.slice(
+        leadSpace ? delLead.length : 0,
+        trailSpace ? del.length - delTrail.length : del.length
+      );
+      const insCore = ins.slice(
+        leadSpace ? insLead.length : 0,
+        trailSpace ? ins.length - insTrail.length : ins.length
+      );
       if (leadSpace) {
         ops.push({ type: "equal", typed: leadSpace, corrected: leadSpace });
       }
-      if (delTrim && insTrim) {
-        ops.push({ type: "replace", typed: delTrim, corrected: insTrim });
-      } else if (delTrim) {
-        ops.push({ type: "delete", typed: delTrim });
-      } else {
-        ops.push({ type: "insert", corrected: insTrim });
+      if (delCore && insCore) {
+        ops.push({ type: "replace", typed: delCore, corrected: insCore });
+      } else if (delCore) {
+        ops.push({ type: "delete", typed: delCore });
+      } else if (insCore) {
+        ops.push({ type: "insert", corrected: insCore });
       }
       if (trailSpace) {
         ops.push({ type: "equal", typed: trailSpace, corrected: trailSpace });
@@ -527,14 +540,12 @@ export function computeInlineSentenceDiff(
       }
       break;
     }
-    const typedTrim = typed.trim();
-    const correctedTrim = corrected.trim();
-    if (typedTrim && correctedTrim) {
-      coalesced.push({ type: "replace", typed: typedTrim, corrected: correctedTrim });
-    } else if (typedTrim) {
-      coalesced.push({ type: "delete", typed: typedTrim });
-    } else if (correctedTrim) {
-      coalesced.push({ type: "insert", corrected: correctedTrim });
+    if (typed && corrected) {
+      coalesced.push({ type: "replace", typed, corrected });
+    } else if (typed) {
+      coalesced.push({ type: "delete", typed });
+    } else if (corrected) {
+      coalesced.push({ type: "insert", corrected });
     }
     cIdx += 1;
   }

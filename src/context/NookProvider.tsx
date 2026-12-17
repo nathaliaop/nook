@@ -1221,6 +1221,8 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     [safeListOfflineMutations]
   );
 
+  const cloudGardenScaleSyncedRef = useRef<string | null>(null);
+
   const persistCloudMutations = useCallback(
     (mutations: OfflineMutation[]) => {
       localMutationEpochRef.current += 1;
@@ -1234,10 +1236,33 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         return;
       }
 
+      // If this signed-in client writes v2-scaled effort/garden_active before initial
+      // syncDownForUser has confirmed cloud is on v2, append a targeted gardenScaleVersion
+      // stamp so loadOrBootstrapCloudState won't double-migrate the replayed v2 values.
+      const hasEffortWrite = mutations.some((m) => m.kind === "upsert_effort");
+      const hasGardenActiveWrite = mutations.some((m) => m.kind === "upsert_garden_active");
+      const effectiveMutations: OfflineMutation[] =
+        hasEffortWrite &&
+        hasGardenActiveWrite &&
+        cloudGardenScaleSyncedRef.current !== user.id &&
+        (stateRef.current.settings.gardenScaleVersion ?? 1) >= GARDEN_SCALE_VERSION
+          ? [
+              ...mutations,
+              {
+                id: createUuid(),
+                createdAt: new Date().toISOString(),
+                kind: "upsert_settings",
+                settings: stateRef.current.settings,
+                columns: ["koreader_sync_settings"],
+                koreaderSettingsField: "gardenScaleVersion",
+              },
+            ]
+          : mutations;
+
       // Write-ahead: assign monotonic sequence numbers synchronously and enqueue into
       // IndexedDB immediately before any network call so swipe-closing never drops or reorders writes.
       // Strip askLogs from upsert_settings (synced separately via user_ask_logs) to keep IDB payloads compact.
-      const sequenced = mutations.map((m) => {
+      const sequenced = effectiveMutations.map((m) => {
         if (m.kind === "upsert_settings" && m.settings.askLogs !== undefined) {
           const { askLogs: _omitAskLogs, ...cleanSettings } = m.settings;
           void _omitAskLogs;
@@ -1413,6 +1438,13 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
             if (localMutationEpochRef.current !== pullEpoch) {
               needsRetry = true;
               return;
+            }
+            if (
+              (res.statePatch.settings?.gardenScaleVersion ??
+                stateRef.current.settings.gardenScaleVersion ??
+                1) >= GARDEN_SCALE_VERSION
+            ) {
+              cloudGardenScaleSyncedRef.current = user.id;
             }
             if (Object.keys(res.statePatch).length > 0) {
               const prev = stateRef.current;
@@ -2414,18 +2446,23 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     void ptItemsReady;
     const validUnitIds = new Set(units.map((u) => u.id));
     const mergedCatalog = mergeCatalogItems(SEED_STUDY_ITEMS, remoteItems, validUnitIds);
-    const extraIds = new Set(state.extraItems.map((i) => i.id));
-    const bundledReader = BUNDLED_READER_VOCAB_ITEMS.filter((i) => !extraIds.has(i.id));
+    const activeExtras = state.extraItems.filter(
+      (i) => !deletedItemIdSet.has(i.id) && !isGrammarPatternVocabCard(i)
+    );
+    const extraIds = new Set(activeExtras.map((i) => i.id));
+    const bundledReader = BUNDLED_READER_VOCAB_ITEMS.filter(
+      (i) => !deletedItemIdSet.has(i.id) && !extraIds.has(i.id) && !isGrammarPatternVocabCard(i)
+    );
     const dedupedExtras = deduplicateExtractedDocItems(
-      [...bundledReader, ...state.extraItems],
+      [...bundledReader, ...activeExtras],
       mergedCatalog
     );
     return [
-      ...mergedCatalog,
+      ...mergedCatalog.filter(
+        (item) => !deletedItemIdSet.has(item.id) && !isGrammarPatternVocabCard(item)
+      ),
       ...dedupedExtras,
-    ]
-      .filter((item) => !deletedItemIdSet.has(item.id) && !isGrammarPatternVocabCard(item))
-      .map((item) => localizeStudyItem(item, uiLocale));
+    ].map((item) => localizeStudyItem(item, uiLocale));
   }, [units, remoteItems, state.extraItems, uiLocale, ptItemsReady, deletedItemIdSet]);
 
   const activeKoreaderCards = useMemo(
@@ -6641,7 +6678,23 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   );
 
   const restoreBackupState = useCallback(
-    async (restored: NookStoreState, reading?: Partial<LocalReadingSnapshot>) => {
+    async (rawRestored: NookStoreState, reading?: Partial<LocalReadingSnapshot>) => {
+      const gardenScaleMig = migrateGardenScaleToV2({
+        gardenActive: rawRestored.gardenActive,
+        dailyEffort: rawRestored.dailyEffort,
+        gardenScaleVersion: rawRestored.settings.gardenScaleVersion,
+      });
+      const restored: NookStoreState = gardenScaleMig.migrated
+        ? {
+            ...rawRestored,
+            gardenActive: gardenScaleMig.gardenActive,
+            dailyEffort: gardenScaleMig.dailyEffort,
+            settings: {
+              ...rawRestored.settings,
+              gardenScaleVersion: gardenScaleMig.gardenScaleVersion,
+            },
+          }
+        : rawRestored;
       const expectedUserId = cloudUserRef.current?.id ?? null;
       const thisRestoreEpoch = ++restoreEpochRef.current;
       const restoreCutoffSeq = nextMutationSeq();

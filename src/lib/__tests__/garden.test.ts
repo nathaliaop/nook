@@ -881,4 +881,39 @@ describe("Living Garden effort, 7-stage growth, 18-species catalog & 4-tier cond
       })
     ).toBe(true);
   });
+
+  it("preserves Full Bloom stage 6 and inherits primary stage for undefined secondaryStage in migrateGardenScaleToV2", () => {
+    const bloomed = migrateGardenScaleToV2({
+      gardenActive: {
+        speciesId: "camellia",
+        language: "JP",
+        stage: 6,
+        effortInStage: 0,
+        secondarySpeciesId: "poppy",
+        secondaryStage: 6,
+        secondaryEffortInStage: 0,
+      },
+      dailyEffort: { studyDate: "2026-12-16", effortPoints: 0, dailyStageAwarded: false },
+    });
+    expect(bloomed.migrated).toBe(true);
+    expect(bloomed.gardenActive.stage).toBe(6);
+    expect(bloomed.gardenActive.effortInStage).toBe(0);
+    expect(bloomed.gardenActive.secondaryStage).toBe(6);
+    expect(bloomed.gardenActive.secondaryEffortInStage).toBe(0);
+
+    const legacyCompanion = migrateGardenScaleToV2({
+      gardenActive: {
+        speciesId: "camellia",
+        language: "JP",
+        stage: 5,
+        effortInStage: 0,
+        secondarySpeciesId: "poppy",
+      },
+      dailyEffort: { studyDate: "2026-12-16", effortPoints: 0, dailyStageAwarded: false },
+    });
+    expect(legacyCompanion.gardenActive.stage).toBe(2);
+    expect(legacyCompanion.gardenActive.effortInStage).toBe(100);
+    expect(legacyCompanion.gardenActive.secondaryStage).toBe(2);
+    expect(legacyCompanion.gardenActive.secondaryEffortInStage).toBe(100);
+  });
 });

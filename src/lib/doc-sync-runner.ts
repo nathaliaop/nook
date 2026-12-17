@@ -535,7 +535,7 @@ export async function runDocsSyncForUser(params: {
     ok: true,
     syncedAt: nowIso,
     docsChecked,
-    allSavedDocItems,
+    allSavedDocItems: deduplicateExtractedDocItems(allSavedDocItems, SEED_STUDY_ITEMS),
     newlyAddedCount: newlyExtractedItems.length,
     remainingUnprocessedBlocks,
     failedExtractions,
