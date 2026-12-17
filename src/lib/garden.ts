@@ -510,14 +510,14 @@ export function pluralizeUnit(noun: string, count: number): string {
   return `${noun}s`;
 }
 
-/** Finishing a graded Short Read or chapter awards +5 pts (up to 2×/week). */
-export const SHORT_READ_EFFORT_POINTS = 5;
-/** Watching a Desk Watch video awards +5 pts (up to 2×/week). */
-export const WATCH_VIDEO_EFFORT_POINTS = 5;
-/** Completing a Desk Voice Chat awards +10 pts (up to 2×/week). */
-export const VOICE_CHAT_EFFORT_POINTS = 10;
-/** Completing a Desk Essay awards +15 pts. */
-export const ESSAY_EFFORT_POINTS = 15;
+/** Finishing a graded Short Read or chapter awards +15 pts (up to 2×/week). */
+export const SHORT_READ_EFFORT_POINTS = 15;
+/** Watching a Desk Watch video awards +15 pts (up to 2×/week). */
+export const WATCH_VIDEO_EFFORT_POINTS = 15;
+/** Completing a Desk Voice Chat awards +25 pts (up to 2×/week). */
+export const VOICE_CHAT_EFFORT_POINTS = 25;
+/** Completing a Desk Essay awards +40 pts. */
+export const ESSAY_EFFORT_POINTS = 40;
 
 export function getExerciseEffortPoints(
   type: ExerciseType | "essay" | "short_read" | "watch_video" | "voice_chat"
@@ -566,8 +566,8 @@ export interface EffortUpdateResult {
 /**
  * Apply study effort points and water the matching language's active plant.
  * - Card reviews award 1 pt (recall) or 2 pts (production) with no daily cap.
- * - Desk bonuses award +5 pts (Short Read / Watch, up to 2×/week), +10 pts (Voice Chat, up to 2×/week),
- *   and +15 pts (Essay).
+ * - Desk bonuses award +15 pts (Short Read / Watch, up to 2×/week), +25 pts (Voice Chat, up to 2×/week),
+ *   and +40 pts (Essay).
  * - Each plant stage requires PLANT_STAGE_EFFORT (250 pts; 6 stages = 1,500 pts to Full Bloom).
  * - Missing days never wilts or resets a plant's stage or accumulated effort.
  */

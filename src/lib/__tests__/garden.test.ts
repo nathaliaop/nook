@@ -84,16 +84,16 @@ describe("Living Garden effort, 7-stage growth, 18-species catalog & 4-tier cond
     expect(getExerciseEffortPoints("cloze")).toBe(2);
     expect(getExerciseEffortPoints("transform")).toBe(2);
     expect(getExerciseEffortPoints("produce")).toBe(2);
-    expect(getExerciseEffortPoints("short_read")).toBe(5);
-    expect(getExerciseEffortPoints("watch_video")).toBe(5);
-    expect(getExerciseEffortPoints("voice_chat")).toBe(10);
-    expect(getExerciseEffortPoints("essay")).toBe(15);
+    expect(getExerciseEffortPoints("short_read")).toBe(15);
+    expect(getExerciseEffortPoints("watch_video")).toBe(15);
+    expect(getExerciseEffortPoints("voice_chat")).toBe(25);
+    expect(getExerciseEffortPoints("essay")).toBe(40);
     expect(DAILY_EFFORT_TARGET).toBe(60);
     expect(PLANT_STAGE_EFFORT).toBe(250);
-    expect(SHORT_READ_EFFORT_POINTS).toBe(5);
-    expect(WATCH_VIDEO_EFFORT_POINTS).toBe(5);
-    expect(VOICE_CHAT_EFFORT_POINTS).toBe(10);
-    expect(ESSAY_EFFORT_POINTS).toBe(15);
+    expect(SHORT_READ_EFFORT_POINTS).toBe(15);
+    expect(WATCH_VIDEO_EFFORT_POINTS).toBe(15);
+    expect(VOICE_CHAT_EFFORT_POINTS).toBe(25);
+    expect(ESSAY_EFFORT_POINTS).toBe(40);
   });
 
   it("grows across 7 stages (0..6) at 250 pts/stage (1,500 pts to Full Bloom) with uncapped cards and Desk bonuses", () => {
@@ -152,20 +152,20 @@ describe("Living Garden effort, 7-stage growth, 18-species catalog & 4-tier cond
     const date = new Date("2026-12-01T14:00:00Z");
     const rRead = applyStudyEffort(bonusDaily, bonusActive, "short_read", date, { language: "JP" });
     expect(rRead.dailyEffort.effortPoints).toBe(0);
-    expect(rRead.gardenActive.effortInStage).toBe(5);
+    expect(rRead.gardenActive.effortInStage).toBe(15);
     const rWatch = applyStudyEffort(rRead.dailyEffort, rRead.gardenActive, "watch_video", date, {
       language: "JP",
     });
-    expect(rWatch.gardenActive.effortInStage).toBe(10);
+    expect(rWatch.gardenActive.effortInStage).toBe(30);
     const rChat = applyStudyEffort(rWatch.dailyEffort, rWatch.gardenActive, "voice_chat", date, {
       language: "JP",
     });
-    expect(rChat.gardenActive.effortInStage).toBe(20);
+    expect(rChat.gardenActive.effortInStage).toBe(55);
     const rEssay = applyStudyEffort(rChat.dailyEffort, rChat.gardenActive, "essay", date, {
       language: "JP",
     });
     expect(rEssay.dailyEffort.effortPoints).toBe(0);
-    expect(rEssay.gardenActive.effortInStage).toBe(35);
+    expect(rEssay.gardenActive.effortInStage).toBe(95);
   });
 
   it("evolves specimens across 4 tiers (1-2, 3-5, 6-11, 12+) and ALWAYS shows exact total counts", () => {
@@ -543,8 +543,8 @@ describe("Living Garden effort, 7-stage growth, 18-species catalog & 4-tier cond
     expect(ESSAY_BLOOM_GOAL).toBe(3);
     expect(CHAT_BLOOM_GOAL).toBe(15);
     expect(WEEKLY_CHAT_GOAL).toBe(2);
-    expect(VOICE_CHAT_EFFORT_POINTS).toBe(10);
-    expect(getExerciseEffortPoints("voice_chat")).toBe(10);
+    expect(VOICE_CHAT_EFFORT_POINTS).toBe(25);
+    expect(getExerciseEffortPoints("voice_chat")).toBe(25);
 
     const dailyJp = getDailySeedSpeciesByLanguage("JP");
     const dailyFr = getDailySeedSpeciesByLanguage("FR");
