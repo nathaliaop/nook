@@ -311,12 +311,12 @@ describe("Round 5 Batch A — Cloud sync bootstrap and backup payload completene
       exerciseType: "vocab",
       isQuickEligible: true,
       payload: {
-        word: "犬",
-        reading: "いぬ",
-        meaning: "dog",
-        contextSentence: "犬と散歩します。",
-        exampleSentence: "犬が走っています。",
-        exampleEnglish: "The dog is running.",
+        word: "木漏れ日",
+        reading: "こもれび",
+        meaning: "sunlight filtering through trees",
+        contextSentence: "森の中で木漏れ日を見た。",
+        exampleSentence: "木漏れ日がきれいです。",
+        exampleEnglish: "The sunlight through the trees is pretty.",
       },
     };
     const client = makeQueryMock({
