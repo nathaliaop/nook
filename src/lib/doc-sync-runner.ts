@@ -220,8 +220,17 @@ export async function runDocsSyncForUser(params: {
   docIds: ConfiguredDocIds;
   requestedUnits?: Partial<Record<Language, string>>;
   uiLocale?: "en" | "pt";
+  reset?: boolean;
 }): Promise<DocSyncRunOutcome> {
-  const { supabase, userId, accessToken, docIds, requestedUnits = {}, uiLocale } = params;
+  const {
+    supabase,
+    userId,
+    accessToken,
+    docIds,
+    requestedUnits = {},
+    uiLocale,
+    reset = false,
+  } = params;
   const isPt = uiLocale === "pt";
 
   const [
@@ -294,11 +303,13 @@ export async function runDocsSyncForUser(params: {
   const docs = buildConfiguredDocs(docIds, activeUnitIds);
 
   const cursorByDoc = new Map<string, StoredCursorPayload>();
-  for (const row of cursorRows ?? []) {
-    cursorByDoc.set(row.doc_id as string, {
-      ...parseCursorPayload(row.synced_block_hashes),
-      lastSyncedAt: typeof row.last_synced_at === "string" ? row.last_synced_at : null,
-    });
+  if (!reset) {
+    for (const row of cursorRows ?? []) {
+      cursorByDoc.set(row.doc_id as string, {
+        ...parseCursorPayload(row.synced_block_hashes),
+        lastSyncedAt: typeof row.last_synced_at === "string" ? row.last_synced_at : null,
+      });
+    }
   }
 
   const baselineExistingItems: StudyItem[] = [
