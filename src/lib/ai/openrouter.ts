@@ -35,19 +35,20 @@ function feedbackLanguageRule(uiLocale: UiLocale | undefined, targetLanguage: La
   return `Write all feedback, notes, and explanations in clear, concise, non-academic English. ${CLEAN_TYPOGRAPHY_RULE}`;
 }
 
-export const DEFAULT_FAST_MODEL = "google/gemini-3.5-flash-lite";
-export const SECONDARY_FAST_MODEL = "google/gemini-3.8-flash";
-export const DEFAULT_ASK_MODEL = SECONDARY_FAST_MODEL;
 export const DEFAULT_ESSAY_MODEL = "anthropic/claude-sonnet-5.5";
+export const DEFAULT_FAST_MODEL = DEFAULT_ESSAY_MODEL;
+export const DEFAULT_ASK_MODEL = DEFAULT_ESSAY_MODEL;
+export const DEFAULT_AUDIO_MODEL = "google/gemini-4-hydrogen";
+export const SECONDARY_FAST_MODEL = "google/gemini-3.8-flash";
 
 // Known OpenRouter slugs retired by Google/Anthropic in 2026 so stale Vercel env vars
 // self-heal automatically instead of returning HTTP 404.
 const RETIRED_OPENROUTER_MODEL_ALIASES: Record<string, string> = {
-  "google/gemini-2.5-flash": DEFAULT_FAST_MODEL,
-  "google/gemini-2.5-flash-lite": DEFAULT_FAST_MODEL,
+  "google/gemini-2.5-flash": DEFAULT_AUDIO_MODEL,
+  "google/gemini-2.5-flash-lite": DEFAULT_AUDIO_MODEL,
   "google/gemini-2.5-pro": SECONDARY_FAST_MODEL,
-  "google/gemini-2.0-flash": DEFAULT_FAST_MODEL,
-  "google/gemini-2.0-flash-lite": DEFAULT_FAST_MODEL,
+  "google/gemini-2.0-flash": DEFAULT_AUDIO_MODEL,
+  "google/gemini-2.0-flash-lite": DEFAULT_AUDIO_MODEL,
   "anthropic/claude-sonnet-4": DEFAULT_ESSAY_MODEL,
   "anthropic/claude-sonnet-4.5": DEFAULT_ESSAY_MODEL,
 };
@@ -60,6 +61,10 @@ export function resolveOpenRouterModel(raw: string | undefined, fallback: string
 
 function getFastModel(): string {
   return resolveOpenRouterModel(process.env.OPENROUTER_FAST_MODEL, DEFAULT_FAST_MODEL);
+}
+
+function getAudioModel(): string {
+  return resolveOpenRouterModel(process.env.OPENROUTER_AUDIO_MODEL, DEFAULT_AUDIO_MODEL);
 }
 
 function getAskModel(): string {
@@ -388,7 +393,7 @@ async function callOpenRouter(params: {
     if (!creditsIssue && res.status !== 401) {
       const fastModel = getFastModel();
       const fallbacks = Array.from(
-        new Set([fastModel, DEFAULT_FAST_MODEL, SECONDARY_FAST_MODEL])
+        new Set([fastModel, DEFAULT_FAST_MODEL, DEFAULT_AUDIO_MODEL, SECONDARY_FAST_MODEL])
       ).filter((candidate) => candidate !== activeModel);
 
       for (const fallbackModel of fallbacks) {
@@ -895,8 +900,13 @@ async function callOpenRouterAskWithTools(params: {
         }
 
         if (!isOpenRouterCreditsError(res.status, errorBody) && res.status !== 401) {
+          const hasAudio = Array.isArray(params.userContent);
           const fallbacks = Array.from(
-            new Set([getFastModel(), DEFAULT_FAST_MODEL, SECONDARY_FAST_MODEL])
+            new Set(
+              hasAudio
+                ? [getAudioModel(), DEFAULT_AUDIO_MODEL, SECONDARY_FAST_MODEL]
+                : [getFastModel(), DEFAULT_FAST_MODEL, DEFAULT_AUDIO_MODEL, SECONDARY_FAST_MODEL]
+            )
           ).filter((candidate) => candidate !== activeModel);
 
           for (const fallbackModel of fallbacks) {
@@ -1218,7 +1228,7 @@ export async function askNookTutorWithAudio(params: {
   const history = (params.history ?? []).slice(-16);
 
   const raw = await callOpenRouterAskWithTools({
-    model: getAskModel(),
+    model: getAudioModel(),
     defaultLanguage: params.language,
     expectJsonFinal: true,
     source: params.source,
@@ -1786,7 +1796,7 @@ async function callOpenRouterWithAudio(params: {
 
       if (!res.ok && !isOpenRouterCreditsError(res.status, errorBody) && res.status !== 401) {
         const fallbacks = Array.from(
-          new Set([DEFAULT_FAST_MODEL, SECONDARY_FAST_MODEL])
+          new Set([DEFAULT_AUDIO_MODEL, SECONDARY_FAST_MODEL])
         ).filter((candidate) => candidate !== activeModel);
 
         for (const fallbackModel of fallbacks) {
@@ -1956,7 +1966,7 @@ export async function runConversationTurn(params: {
       : `Start the conversation on topic: "${params.topic}".`;
 
   const raw = await callOpenRouterWithAudio({
-    model: getFastModel(),
+    model: getAudioModel(),
     surface: "chat",
     uiLocale: params.uiLocale,
     system: systemPrompt,
@@ -2213,7 +2223,7 @@ export async function evaluateSpokenAudio(params: {
   });
 
   const raw = await callOpenRouterWithAudio({
-    model: getFastModel(),
+    model: getAudioModel(),
     surface: "speech",
     uiLocale: params.uiLocale,
     system,
