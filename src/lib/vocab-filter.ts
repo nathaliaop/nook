@@ -160,6 +160,7 @@ export function isMalformedClozeCard(item: StudyItem | null | undefined): boolea
     | {
         before?: unknown;
         after?: unknown;
+        baseVerb?: unknown;
         answerDisplay?: unknown;
         acceptedAnswers?: unknown;
       }
@@ -167,6 +168,7 @@ export function isMalformedClozeCard(item: StudyItem | null | undefined): boolea
   if (!payload || typeof payload !== "object") return true;
   const before = typeof payload.before === "string" ? payload.before.trim() : "";
   const after = typeof payload.after === "string" ? payload.after.trim() : "";
+  const baseVerb = typeof payload.baseVerb === "string" ? payload.baseVerb.trim() : "";
   const answerDisplay =
     typeof payload.answerDisplay === "string" ? payload.answerDisplay.trim() : "";
   const accepted = Array.isArray(payload.acceptedAnswers)
@@ -184,7 +186,17 @@ export function isMalformedClozeCard(item: StudyItem | null | undefined): boolea
   ) {
     return true;
   }
-  if (item.language === "JP" && !JP_SCRIPT_RE.test(answerDisplay)) {
+  if (item.language === "JP") {
+    if (!JP_SCRIPT_RE.test(answerDisplay)) return true;
+    // Reject romaji-only Japanese sentences (e.g. "Akaunt ga ii, [___] ashita mo yasumi desu.")
+    if (!JP_SCRIPT_RE.test(`${before}${after}`)) return true;
+  }
+  // Reject Cloze cards whose baseVerb literally gives away the exact answer
+  if (
+    baseVerb &&
+    (baseVerb.toLowerCase() === answerDisplay.toLowerCase() ||
+      accepted.some((a) => a.trim().toLowerCase() === baseVerb.toLowerCase()))
+  ) {
     return true;
   }
   return false;
