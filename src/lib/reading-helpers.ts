@@ -452,8 +452,9 @@ export function segmentJpPlainTappableWords(
         if (
           (next.text === "しか" && afterNext.text === "っ") ||
           (next.text === "しく" && /^(?:ない|なか|て)$/.test(afterNext.text)) ||
+          (next.text === "たか" && afterNext.text === "っ") ||
           (isSingleKanji &&
-            ((next.text === "たか" && afterNext.text === "っ") ||
+            ((next.text === "たく" && /^(?:ない|なか|なく|て)$/.test(afterNext.text)) ||
               (next.text === "さく" && curText === "小" && /^(?:ない|なか|て)$/.test(afterNext.text)) ||
               (next.text === "べら" && /^れ/.test(afterNext.text)) ||
               (next.text === "つけ" &&
@@ -573,10 +574,22 @@ export function segmentJpPlainTappableWords(
           continue;
         }
         if (
-          next.text === "した" &&
-          afterNext.text === "く" &&
+          next.text === "い" &&
+          afterNext.text === "たか" &&
           after2Contig &&
-          /^(?:ない|なか|なく|て)$/.test(after2.text)
+          after2.text === "っ"
+        ) {
+          curEnd = afterNext.end;
+          curText += next.text + afterNext.text;
+          i += 2;
+          continue;
+        }
+        if (
+          next.text === "した" &&
+          ((afterNext.text === "く" &&
+            after2Contig &&
+            /^(?:ない|なか|なく|て)$/.test(after2.text)) ||
+            (afterNext.text === "か" && after2Contig && after2.text === "っ"))
         ) {
           curEnd = afterNext.end;
           curText += next.text + afterNext.text;
@@ -1254,6 +1267,7 @@ function extractJpKanaConjugationStems(
     if (last === "ぬ") {
       add(`${root}に`, "verb", "masu");
       add(`${root}ん`, "verb", "te_voiced");
+      add(`${root}な`, "verb", "a_stem");
       return out;
     }
     if (last === "ぶ") {
@@ -1489,6 +1503,7 @@ function extractJpKanjiConjugationStems(
     } else if (last === "ぬ") {
       add(`${root}に`, "verb", "masu");
       add(`${root}ん`, "verb", "te_voiced");
+      add(`${root}な`, "verb", "a_stem");
     } else if (last === "ぶ") {
       add(`${root}び`, "verb", "masu");
       add(`${root}ん`, "verb", "te_voiced");
