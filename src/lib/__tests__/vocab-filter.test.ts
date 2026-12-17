@@ -183,9 +183,45 @@ describe("isGrammarPatternVocabCard", () => {
     expect(isWordInCurriculumIndex("un mot inventé xyz", undefined, "FR", index)).toBe(false);
   });
 
-  it("confirms zero bundled SEED_STUDY_ITEMS vocab or nuance cards are filtered", () => {
+  it("flags malformed Cloze cards with formula placeholders like Vて [___] ください", () => {
+    const badCloze: StudyItem = {
+      id: "doc-jp_teacher-bad-cloze",
+      unitId: "mnn-33",
+      language: "JP",
+      exerciseType: "cloze",
+      isQuickEligible: true,
+      sourceRef: "Google Docs (jp_teacher)",
+      payload: {
+        cue: "Please do something within the person job scope or normal duty",
+        before: "Vて",
+        baseVerb: "",
+        after: "ください",
+        acceptedAnswers: ["+"],
+        answerDisplay: "+",
+        explanation: "test",
+      },
+    };
+    expect(isGrammarPatternVocabCard(badCloze)).toBe(true);
+
+    const goodCloze: StudyItem = {
+      ...badCloze,
+      id: "doc-jp_teacher-good-cloze",
+      payload: {
+        cue: "Please write your name here.",
+        before: "ここに名前を",
+        baseVerb: "書く",
+        after: "ください。",
+        acceptedAnswers: ["書いて", "かいて"],
+        answerDisplay: "書いて",
+        explanation: "Use the て-form + ください for polite requests.",
+      },
+    };
+    expect(isGrammarPatternVocabCard(goodCloze)).toBe(false);
+  });
+
+  it("confirms zero bundled SEED_STUDY_ITEMS vocab, cloze, or nuance cards are filtered", () => {
     const offenders = SEED_STUDY_ITEMS.filter((item) => isGrammarPatternVocabCard(item)).map(
-      (i) => `${i.id}: ${(i.payload as { word?: string; prompt?: string }).word ?? (i.payload as { prompt?: string }).prompt}`
+      (i) => `${i.id}: ${(i.payload as { word?: string; prompt?: string; before?: string }).word ?? (i.payload as { prompt?: string }).prompt ?? (i.payload as { before?: string }).before}`
     );
     expect(offenders).toEqual([]);
   });
