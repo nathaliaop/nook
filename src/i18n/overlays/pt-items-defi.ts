@@ -2177,6 +2177,32 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     askHint:
       "Concordância de tempos: futur proche (aller no presente + infinitif) → aller no imparfait + infinitif (je vais organiser → qu’il allait organiser).",
   },
+  "defi36-cloze-time": {
+    cue: "Adapte o marcador de tempo « demain » para o discurso indireto no passado",
+    explanation:
+      "No discurso indireto no passado (discours rapporté au passé), os marcadores de tempo mudam em relação ao momento passado: demain → le lendemain (e après-demain → le surlendemain).",
+    askHint:
+      "Mudanças de tempo essenciais: aujourd’hui → ce jour-là, hier → la veille, demain → le lendemain.",
+  },
+  "defi36-transform-6": {
+    cue: "Passe esta pergunta para o discurso indireto no passado usando « vouloir savoir » (atenção a « qu’est-ce que » e ao marcador de tempo).",
+    placeholder: TRANSFORM_PLACEHOLDER_PT,
+    explanation:
+      "No discurso indireto no passado, vouloir savoir introduz perguntas com naturalidade, Qu’est-ce que vira ce que, o passé composé (ont appris) recua para o plus-que-parfait (avaient appris), e cette année vira cette année-là.",
+    askHint:
+      "Verbos para relatar perguntas: demander, se demander, vouloir savoir. Perguntas abertas: Qu’est-ce que → ce que, Qu’est-ce qui → ce qui.",
+  },
+  "defi36-nuance-2": {
+    prompt:
+      "Como relatar « Le président voudrait proposer une nouvelle loi ce mois-ci » no discurso indireto no passado?",
+    optionExplanations: [
+      "Correto! No discurso indireto no passado, o conditionnel présent (voudrait) permanece inalterado, enquanto ce mois-ci muda para ce mois-là.",
+      "Não recue o conditionnel présent para imparfait (voulait muda o sentido de 'gostaria' para 'queria').",
+      "O conditionnel présent nunca passa para conditionnel passé no discurso indireto, e ce mois-ci deve virar ce mois-là.",
+    ],
+    askHint:
+      "Tempos que permanecem inalterados no discurso indireto no passado: imparfait, plus-que-parfait, conditionnel présent e subjonctif (présent e passé).",
+  },
   "defi36-produce-2": {
     cue: "Esta oficina de consertos do bairro foi criada por voluntários e é apreciada por todos.",
     placeholder: PRODUCE_PLACEHOLDER_PT,
