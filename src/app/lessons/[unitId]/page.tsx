@@ -802,7 +802,7 @@ function LessonRecapContent() {
   const [ptRecapsVersion, setPtRecapsVersion] = useState(0);
 
   useEffect(() => {
-    if (locale !== "pt" || areLessonRecapPtOverlaysLoaded()) return;
+    if (locale !== "pt" || (ptRecapsReady && areLessonRecapPtOverlaysLoaded())) return;
     let cancelled = false;
     const load = () => {
       void loadLessonRecapPtOverlays()
@@ -822,7 +822,7 @@ function LessonRecapContent() {
       cancelled = true;
       window.removeEventListener("online", load);
     };
-  }, [locale, ptRecapsVersion]);
+  }, [locale, ptRecapsReady, ptRecapsVersion]);
 
   const recap = useMemo(() => {
     void ptRecapsReady;

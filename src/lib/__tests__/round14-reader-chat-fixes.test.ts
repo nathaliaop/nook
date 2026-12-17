@@ -380,6 +380,57 @@ describe("Round 14 Batch B: Japanese reader segmentation, compounds, suru-verbs,
       ]);
       expect(segmentJpPlainTappableWords("さくなかった。", { leadingKanji: "小" })).toEqual([]);
     });
+
+    it("handles きたんだ/んです, negative -garu verbs, and 今きます/きました/きません/きていた", () => {
+      expect(segmentJpPlainTappableWords("戻ってきたんだなあ。").map((s) => s.text)).toEqual([
+        "戻って",
+        "きたんだ",
+        "なあ",
+      ]);
+      expect(
+        segmentJpPlainTappableWords("ってきたんだなあ」。", { leadingKanji: "戻" }).map((s) => s.text)
+      ).toEqual(["きたんだ", "なあ"]);
+      expect(segmentJpPlainTappableWords("見てきたんです。").map((s) => s.text)).toEqual([
+        "見て",
+        "きたんです",
+      ]);
+      expect(segmentJpPlainTappableWords("今きたんです。").map((s) => s.text)).toEqual([
+        "今",
+        "きたんです",
+      ]);
+      expect(
+        segmentJpPlainTappableWords("きたんです。", { leadingKanji: "今" }).map((s) => s.text)
+      ).toEqual(["きたんです"]);
+      expect(segmentJpPlainTappableWords("飛び上がらない。").map((s) => s.text)).toEqual([
+        "飛び上がらない",
+      ]);
+      expect(segmentJpPlainTappableWords("飛び上がらなかった。").map((s) => s.text)).toEqual([
+        "飛び上がらなかった",
+      ]);
+      expect(segmentJpPlainTappableWords("立ち上がらない。").map((s) => s.text)).toEqual([
+        "立ち上がらない",
+      ]);
+      expect(segmentJpPlainTappableWords("上がらない。").map((s) => s.text)).toEqual(["上がらない"]);
+      expect(segmentJpPlainTappableWords("上がらなかった。").map((s) => s.text)).toEqual([
+        "上がらなかった",
+      ]);
+      expect(segmentJpPlainTappableWords("今きます。").map((s) => s.text)).toEqual(["今", "きます"]);
+      expect(segmentJpPlainTappableWords("今きました。").map((s) => s.text)).toEqual([
+        "今",
+        "きました",
+      ]);
+      expect(segmentJpPlainTappableWords("今きません。").map((s) => s.text)).toEqual([
+        "今",
+        "きません",
+      ]);
+      expect(segmentJpPlainTappableWords("今きていた。").map((s) => s.text)).toEqual([
+        "今",
+        "きていた",
+      ]);
+      expect(
+        segmentJpPlainTappableWords("きます。", { leadingKanji: "今" }).map((s) => s.text)
+      ).toEqual(["きます"]);
+    });
   });
 
   describe("extractJpLookupTarget and lookupJpKanjiDefinition", () => {
