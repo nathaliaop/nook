@@ -2092,7 +2092,7 @@ export function StudyStream() {
         setEvalError(null);
         setEvalResult({
           passed: true,
-          feedback: p.explanation,
+          feedback: locale === "pt" ? "Muito bem!" : "Good job!",
           modelAnswer: p.sampleAnswer,
         });
         setRevealed(true);
