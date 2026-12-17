@@ -3144,15 +3144,19 @@ export function StudyStream() {
               </span>
               {isKoreaderStudyItem(currentItem) && currentItem.koreaderMeta ? (
                 <span className="truncate rounded-md px-1.5 py-0.5 text-xs text-[var(--nook-ink-muted)]">
-                  {currentItem.koreaderMeta.bcp47.toUpperCase()} / Kindle
-                  {currentItem.koreaderMeta.book ? ` / ${currentItem.koreaderMeta.book}` : ""}
+                  {(() => {
+                    const base = currentItem.koreaderMeta.bcp47.toLowerCase().split("-")[0];
+                    const langCode = base === "ja" ? "JP" : base.toUpperCase();
+                    return `${langCode} / KOReader`;
+                  })()}
                 </span>
               ) : isReaderVocabStudyItem(currentItem) ? (
                 <span className="truncate rounded-md px-1.5 py-0.5 text-xs text-[var(--nook-ink-muted)]">
-                  {currentItem.language} / {locale === "pt" ? "Leitura" : "Reader"}
-                  {currentItem.sourceRef && currentItem.sourceRef !== "Reader"
-                    ? ` / ${currentItem.sourceRef === "Stories" && locale === "pt" ? "Histórias" : currentItem.sourceRef}`
-                    : ""}
+                  {currentItem.language} / {locale === "pt" ? "Histórias" : "Stories"}
+                </span>
+              ) : currentItem.id.startsWith("doc-") ? (
+                <span className="truncate rounded-md px-1.5 py-0.5 text-xs text-[var(--nook-ink-muted)]">
+                  {currentItem.language} / {locale === "pt" ? "Notas" : "Notes"}
                 </span>
               ) : (
                 <Link
@@ -3169,14 +3173,7 @@ export function StudyStream() {
                   className="truncate rounded-md border border-transparent px-1.5 py-0.5 text-xs text-[var(--nook-ink-muted)] transition-colors hover:border-[var(--nook-border)] hover:bg-[var(--nook-surface-2)] hover:text-[var(--nook-ink)]"
                 >
                   {currentItem.language} / {unit ? unit.code : currentItem.unitId}
-                  {defiSubLesson ? ` ${defiSubLesson.code}` : ""} /{" "}
-                  {unitStatus === "vocab_prep"
-                    ? t.lessons.vocabPrep
-                    : unitStatus === "sprint"
-                      ? t.lessons.sprint
-                      : locale === "pt"
-                        ? "Manut."
-                        : "Maint"}
+                  {defiSubLesson ? ` ${defiSubLesson.code}` : ""}
                 </Link>
               )}
             </div>
