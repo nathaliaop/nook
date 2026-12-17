@@ -64,6 +64,25 @@ describe("Défi grammar-point lesson structure", () => {
     expect(allLessonNumbers).toHaveLength(96);
   });
 
+  it("assigns all Défi 3 U6 reported-speech cards (including defi36-transform-5) to L86", () => {
+    const unitItems = SEED_STUDY_ITEMS.filter(
+      (i) => i.unitId === "defi-3-6" && !isStudyStreamExcludedType(i.exerciseType)
+    );
+    const subLessons = getDefiSubLessons("defi-3-6", unitItems);
+    expect(subLessons).toHaveLength(3);
+    const l86Ids = new Set(subLessons[2].itemIds);
+    for (const id of [
+      "defi36-produce-1",
+      "defi36-transform-1",
+      "defi36-transform-2",
+      "defi36-transform-3",
+      "defi36-transform-4",
+      "defi36-transform-5",
+    ]) {
+      expect(l86Ids.has(id), `${id} should be assigned to defi-3-6 sub-lesson 2 (L86)`).toBe(true);
+    }
+  });
+
   it("preserves full unlock for existing studied Défi units and clamps out-of-range indices cleanly", () => {
     // defi-3-6 has 3 merged Construire grammar-point lessons; defi-3-8 has 4
     expect(getUnlockedDefiLessonIndices("defi-3-6", "sprint", undefined)).toEqual([0, 1, 2]);

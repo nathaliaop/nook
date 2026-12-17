@@ -287,6 +287,60 @@ describe("Round 14 Batch B: Japanese reader segmentation, compounds, suru-verbs,
         "盛り上がったり",
       ]);
     });
+
+    it("handles ら/く bridges, 2-kana ichidan past/te, single-kanji たんです/んだんです, 美味しい/大きい/冷たい, and split-renyou -がったり", () => {
+      expect(segmentJpPlainTappableWords("知らなかった。").map((s) => s.text)).toEqual([
+        "知らなかった",
+      ]);
+      expect(segmentJpPlainTappableWords("知らない。").map((s) => s.text)).toEqual(["知らない"]);
+      expect(segmentJpPlainTappableWords("見られなかった。").map((s) => s.text)).toEqual([
+        "見られなかった",
+      ]);
+      expect(segmentJpPlainTappableWords("安くなかった。").map((s) => s.text)).toEqual([
+        "安くなかった",
+      ]);
+      expect(segmentJpPlainTappableWords("安くない。").map((s) => s.text)).toEqual(["安くない"]);
+      expect(segmentJpPlainTappableWords("食べた。").map((s) => s.text)).toEqual(["食べた"]);
+      expect(segmentJpPlainTappableWords("食べたんでした。").map((s) => s.text)).toEqual(["食べた"]);
+      expect(segmentJpPlainTappableWords("開けた。").map((s) => s.text)).toEqual(["開けた"]);
+      expect(segmentJpPlainTappableWords("起きた。").map((s) => s.text)).toEqual(["起きた"]);
+      expect(segmentJpPlainTappableWords("変えて。").map((s) => s.text)).toEqual(["変えて"]);
+      expect(segmentJpPlainTappableWords("行ったんです。").map((s) => s.text)).toEqual([
+        "行ったんです",
+      ]);
+      expect(segmentJpPlainTappableWords("読んだんです。").map((s) => s.text)).toEqual(["読んだ"]);
+      expect(segmentJpPlainTappableWords("泳いだんです。").map((s) => s.text)).toEqual(["泳いだ"]);
+      expect(segmentJpPlainTappableWords("見たんです。").map((s) => s.text)).toEqual(["見たんです"]);
+      expect(segmentJpPlainTappableWords("来たんです。").map((s) => s.text)).toEqual(["来たんです"]);
+      expect(segmentJpPlainTappableWords("美味しかった。").map((s) => s.text)).toEqual([
+        "美味しかった",
+      ]);
+      expect(segmentJpPlainTappableWords("美味しかったんです。").map((s) => s.text)).toEqual([
+        "美味しかったんです",
+      ]);
+      expect(segmentJpPlainTappableWords("美味しくなかったんです。").map((s) => s.text)).toEqual([
+        "美味しくなかったんです",
+      ]);
+      expect(segmentJpPlainTappableWords("大きかった。").map((s) => s.text)).toEqual(["大きかった"]);
+      expect(segmentJpPlainTappableWords("小さかったんです。").map((s) => s.text)).toEqual([
+        "小さかったんです",
+      ]);
+      expect(segmentJpPlainTappableWords("冷たかったんです。").map((s) => s.text)).toEqual([
+        "冷たかったんです",
+      ]);
+      expect(segmentJpPlainTappableWords("飛び上がったり。").map((s) => s.text)).toEqual([
+        "飛び上がったり",
+      ]);
+      expect(segmentJpPlainTappableWords("起き上がったり。").map((s) => s.text)).toEqual([
+        "起き上がったり",
+      ]);
+      expect(segmentJpPlainTappableWords("這い上がったり。").map((s) => s.text)).toEqual([
+        "這い上がったり",
+      ]);
+      expect(segmentJpPlainTappableWords("舞い上がったり。").map((s) => s.text)).toEqual([
+        "舞い上がったり",
+      ]);
+    });
   });
 
   describe("extractJpLookupTarget and lookupJpKanjiDefinition", () => {
