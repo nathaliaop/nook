@@ -376,7 +376,7 @@ export function computeInlineSentenceDiff(
     if (language === "JP") {
       return Array.from(text);
     }
-    return text.match(/[\p{L}\p{N}]+(?:['’'-][\p{L}\p{N}]+)*|\s+|[^\s\p{L}\p{N}]+/gu) ?? [text];
+    return text.match(/[\p{L}\p{N}]+(?:['’'][\p{L}\p{N}]+)*|\s+|[^\s\p{L}\p{N}]+/gu) ?? [text];
   };
 
   const a = tokenize(cleanUser);
