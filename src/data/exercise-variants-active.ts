@@ -751,6 +751,15 @@ export const ACTIVE_UNIT_EXERCISE_VARIANTS: ExerciseVariantsRegistry = {
         explanation:
           "After a past reporting verb (a dit), passé composé shifts back to plus-que-parfait (a lu → avait lu).",
       },
+      {
+        cue: "She told me that she was going to repair her old bike.",
+        patternHint: "Pattern: Elle m’a dit que + [imparfait de aller + infinitif]",
+        placeholder: "Write your own French sentence...",
+        sampleAnswer: "Elle m’a dit qu’elle allait réparer son vieux vélo.",
+        requiredKeywords: ["dit qu", "expliqué qu", "raconté qu", "allait"],
+        explanation:
+          "After a past reporting verb (a dit), futur proche (va réparer) shifts to aller in the imparfait + infinitif (allait réparer), matching English 'was going to'.",
+      },
     ],
   },
 
@@ -1030,6 +1039,30 @@ export const ACTIVE_UNIT_EXERCISE_VARIANTS: ExerciseVariantsRegistry = {
         requiredKeywords: ["demandé", "avait"],
         explanation:
           "A closed question uses si (s’il before il), and passé composé (avez testé) shifts back to plus-que-parfait (avait testé).",
+      },
+    ],
+  },
+
+  "defi36-transform-5": {
+    exerciseType: "transform",
+    variants: [
+      {
+        cue: "Report this in past reported speech.",
+        sourceSentence: "La mairie explique : « Nous allons installer des bacs de compost dans le quartier. »",
+        placeholder: "Type the rewritten French sentence...",
+        sampleAnswer: "La mairie a expliqué qu’elle allait installer des bacs de compost dans le quartier.",
+        requiredKeywords: ["expliqué qu", "allait installer"],
+        explanation:
+          "After a past reporting verb (a expliqué que), futur proche (allons installer) shifts to aller in the imparfait + infinitif (allait installer), and nous becomes elle (la mairie).",
+      },
+      {
+        cue: "Report this in past reported speech.",
+        sourceSentence: "Mes amis me disent : « Nous allons réduire nos achats en ligne cette année. »",
+        placeholder: "Type the rewritten French sentence...",
+        sampleAnswer: "Mes amis m’ont dit qu’ils allaient réduire leurs achats en ligne cette année-là.",
+        requiredKeywords: ["dit qu", "allaient réduire"],
+        explanation:
+          "After ont dit que, futur proche (allons réduire) shifts to aller in the imparfait + infinitif (allaient réduire), and nous / nos become ils / leurs.",
       },
     ],
   },

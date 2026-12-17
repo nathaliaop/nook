@@ -2190,6 +2190,14 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     askHint:
       "Perguntas fechadas usam si (nunca est-ce que) no discurso indireto, além de présent → imparfait.",
   },
+  "defi36-transform-5": {
+    cue: "Passe para o discurso indireto no passado.",
+    placeholder: TRANSFORM_PLACEHOLDER_PT,
+    explanation:
+      "Após um verbo introdutor no passado (a annoncé que), o futur proche (vais organiser) passa para aller no imparfait + infinitif (allait organiser), e je vira il.",
+    askHint:
+      "Concordância de tempos: futur proche (aller no presente + infinitif) → aller no imparfait + infinitif (je vais organiser → qu’il allait organiser).",
+  },
   "defi36-produce-2": {
     cue: "Esta oficina de consertos do bairro foi criada por voluntários e é apreciada por todos.",
     placeholder: PRODUCE_PLACEHOLDER_PT,

@@ -1174,6 +1174,25 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
     },
   },
   {
+    id: "defi36-transform-5",
+    unitId: "defi-3-6",
+    language: "FR",
+    exerciseType: "transform",
+    isQuickEligible: false,
+    sourceRef: "Défi 3 U6 - Transform",
+    payload: {
+      cue: "Report this in past reported speech.",
+      sourceSentence: "Le libraire annonce : « Je vais organiser un échange de livres samedi. »",
+      placeholder: "Type the rewritten French sentence...",
+      sampleAnswer: "Le libraire a annoncé qu’il allait organiser un échange de livres samedi.",
+      requiredKeywords: ["annoncé qu", "allait organiser"],
+      explanation:
+        "After a past reporting verb (a annoncé que), futur proche (vais organiser) shifts to aller in the imparfait + infinitif (allait organiser), and je becomes il.",
+      askHint:
+        "Backshift rule: futur proche (aller au présent + infinitif) → aller à l’imparfait + infinitif (je vais organiser → qu’il allait organiser).",
+    },
+  },
+  {
     id: "defi36-produce-2",
     unitId: "defi-3-6",
     language: "FR",
