@@ -13,13 +13,19 @@ import { isoDateStartMs, resolveEffectiveStudyDate, studyDateForTimestamp, today
 /** Reference daily effort for calendar dot shading on the 1/2 card-point scale. */
 export const DAILY_EFFORT_TARGET = 60;
 export const PLANT_STAGE_EFFORT = 250;
-export const GARDEN_SCALE_VERSION = 3;
+export const GARDEN_SCALE_VERSION = 4;
 export const LEGACY_PLANT_STAGE_EFFORT = 600;
 export const LEGACY_EFFORT_DIVISOR = 5;
 export const RECALL_CARD_EFFORT_POINTS = 1;
 export const PRODUCTION_CARD_EFFORT_POINTS = 2;
 export const MAX_PLANT_WATERING_MULTIPLIER = 10;
 export const MAX_PLANT_STAGE: PlantStage = 6;
+/** New-scale points equivalent of one v1 daily-study bloom (6 * 600 / 5 = 720 pts). */
+export const LEGACY_BLOOM_NEW_POINTS = Math.round(
+  (MAX_PLANT_STAGE * LEGACY_PLANT_STAGE_EFFORT) / LEGACY_EFFORT_DIVISOR
+);
+/** New-scale points required for one Full Bloom (6 * 250 = 1,500 pts). */
+export const FULL_BLOOM_EFFORT = MAX_PLANT_STAGE * PLANT_STAGE_EFFORT;
 
 export type CondenseTier = 1 | 2 | 3 | 4;
 
@@ -661,60 +667,234 @@ function rescalePlantToV2(
   return { stage: nextStage, effortInStage: nextEffort };
 }
 
+export type GardenWaitingQueue = Partial<
+  Record<Language, Array<{ speciesId: BotanicalSpeciesId; plantedAt?: string }>>
+>;
+
+export function sanitizeGardenWaitingQueue(raw: unknown): GardenWaitingQueue | undefined {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return undefined;
+  const obj = raw as Record<string, unknown>;
+  const out: GardenWaitingQueue = {};
+  for (const lang of ["JP", "FR"] as const) {
+    const arr = obj[lang];
+    if (!Array.isArray(arr) || arr.length === 0) continue;
+    const valid: Array<{ speciesId: BotanicalSpeciesId; plantedAt?: string }> = [];
+    for (const entry of arr) {
+      if (!entry || typeof entry !== "object" || Array.isArray(entry)) continue;
+      const e = entry as { speciesId?: unknown; plantedAt?: unknown };
+      if (
+        typeof e.speciesId === "string" &&
+        isBotanicalSpeciesId(e.speciesId) &&
+        BOTANICAL_SPECIES[e.speciesId].language === lang
+      ) {
+        valid.push({
+          speciesId: e.speciesId,
+          ...(typeof e.plantedAt === "string" && e.plantedAt.trim()
+            ? { plantedAt: e.plantedAt }
+            : {}),
+        });
+      }
+    }
+    if (valid.length > 0) {
+      out[lang] = valid;
+    }
+  }
+  return Object.keys(out).length > 0 ? out : undefined;
+}
+
+export function isDailyStudyBloom(bloom: GardenBloomEvent): boolean {
+  if (MILESTONE_ONLY_SPECIES.has(bloom.speciesId)) return false;
+  const r = (bloom.reason ?? "").trim();
+  if (/^(?:Graduated|Mastered|Weekly|Essay Milestone|Chat Milestone)/i.test(r)) {
+    return false;
+  }
+  return true;
+}
+
 /**
  * One-time migration from v1 garden effort scale (5/10 card pts, 600 pts/stage)
- * to v2 (1/2 card pts, 250 pts/stage).
- * Rescales active plants (primary + companion) and current daily effort points
- * without removing any already-bloomed plants.
+ * to v2/v4 (1/2 card pts, 250 pts/stage, 1,500 pts/bloom):
+ * - v1/v2 -> v3: rescales active plants (primary + companion) and current daily effort points.
+ * - v3 -> v4: rescales past daily-study blooms per language (720 new pts each) without deleting
+ *   any plant — oldest blooms that reach 1,500 pts stay Full Bloom, the next oldest becomes the
+ *   active growing plant on the Potting Bench with leftover points, and any remaining plants
+ *   (including the prior active plant if bumped) wait on the Potting Bench until it's their turn.
  */
 export function migrateGardenScaleToV2(input: {
   gardenActive: GardenActiveState;
   dailyEffort: DailyEffortState;
+  gardenBlooms?: GardenBloomEvent[];
+  gardenWaitingQueue?: GardenWaitingQueue;
   gardenScaleVersion?: number;
 }): {
   migrated: boolean;
   gardenActive: GardenActiveState;
   dailyEffort: DailyEffortState;
+  gardenBlooms?: GardenBloomEvent[];
+  gardenWaitingQueue?: GardenWaitingQueue;
+  removedBloomIds: string[];
   gardenScaleVersion: number;
 } {
-  if ((input.gardenScaleVersion ?? 1) >= GARDEN_SCALE_VERSION) {
+  const currentVersion = input.gardenScaleVersion ?? 1;
+  if (currentVersion >= GARDEN_SCALE_VERSION) {
     return {
       migrated: false,
       gardenActive: input.gardenActive,
       dailyEffort: input.dailyEffort,
-      gardenScaleVersion: input.gardenScaleVersion ?? GARDEN_SCALE_VERSION,
+      ...(input.gardenBlooms !== undefined ? { gardenBlooms: input.gardenBlooms } : {}),
+      ...(input.gardenWaitingQueue !== undefined
+        ? { gardenWaitingQueue: input.gardenWaitingQueue }
+        : {}),
+      removedBloomIds: [],
+      gardenScaleVersion: currentVersion,
     };
   }
 
-  const primary = rescalePlantToV2(input.gardenActive.stage, input.gardenActive.effortInStage);
-  const nextActive: GardenActiveState = {
-    ...input.gardenActive,
-    stage: primary.stage,
-    effortInStage: primary.effortInStage,
-  };
+  let nextActive: GardenActiveState = { ...input.gardenActive };
+  let nextDaily: DailyEffortState = { ...input.dailyEffort };
 
-  if (
-    input.gardenActive.secondarySpeciesId !== undefined ||
-    input.gardenActive.secondaryStage !== undefined ||
-    input.gardenActive.secondaryEffortInStage !== undefined
-  ) {
-    const secondary = rescalePlantToV2(
-      input.gardenActive.secondaryStage ?? 0,
-      input.gardenActive.secondaryEffortInStage
-    );
-    nextActive.secondaryStage = secondary.stage;
-    nextActive.secondaryEffortInStage = secondary.effortInStage;
+  // Step 1 (v1/v2 -> v3): rescale active plants and daily effort from 600/stage (5/10 pts) to 250/stage (1/2 pts)
+  if (currentVersion < 3) {
+    const primary = rescalePlantToV2(nextActive.stage, nextActive.effortInStage);
+    nextActive = {
+      ...nextActive,
+      stage: primary.stage,
+      effortInStage: primary.effortInStage,
+    };
+
+    if (
+      nextActive.secondarySpeciesId !== undefined ||
+      nextActive.secondaryStage !== undefined ||
+      nextActive.secondaryEffortInStage !== undefined
+    ) {
+      const secondary = rescalePlantToV2(
+        nextActive.secondaryStage ?? 0,
+        nextActive.secondaryEffortInStage
+      );
+      nextActive.secondaryStage = secondary.stage;
+      nextActive.secondaryEffortInStage = secondary.effortInStage;
+    }
+
+    nextDaily = {
+      ...nextDaily,
+      effortPoints: Math.round(Math.max(0, nextDaily.effortPoints) / LEGACY_EFFORT_DIVISOR),
+    };
   }
 
-  const nextDaily: DailyEffortState = {
-    ...input.dailyEffort,
-    effortPoints: Math.round(Math.max(0, input.dailyEffort.effortPoints) / LEGACY_EFFORT_DIVISOR),
+  // Step 2 (v3 -> v4): rescale past daily-study blooms into Full Bloom + Potting Bench waiting queue
+  let nextBlooms = input.gardenBlooms;
+  const nextQueue: GardenWaitingQueue = {
+    ...(input.gardenWaitingQueue?.JP ? { JP: [...input.gardenWaitingQueue.JP] } : {}),
+    ...(input.gardenWaitingQueue?.FR ? { FR: [...input.gardenWaitingQueue.FR] } : {}),
   };
+  const removedBloomIds: string[] = [];
+
+  if (currentVersion < 4 && Array.isArray(input.gardenBlooms) && input.gardenBlooms.length > 0) {
+    const primaryLang = BOTANICAL_SPECIES[nextActive.speciesId].language;
+    const removedIdSet = new Set<string>();
+
+    for (const lang of ["JP", "FR"] as const) {
+      const dailyBlooms = input.gardenBlooms
+        .filter((b) => b.language === lang && isDailyStudyBloom(b))
+        .sort((a, b) => a.bloomedAt.localeCompare(b.bloomedAt)); // oldest first
+
+      if (dailyBlooms.length === 0) continue;
+
+      const isPrimary = lang === primaryLang;
+      const hasActiveForLang =
+        isPrimary ||
+        (nextActive.secondarySpeciesId !== undefined &&
+          BOTANICAL_SPECIES[nextActive.secondarySpeciesId].language === lang);
+
+      const curStage = isPrimary
+        ? nextActive.stage
+        : hasActiveForLang
+          ? (nextActive.secondaryStage ?? 0)
+          : 0;
+      const curEffort = isPrimary
+        ? (nextActive.effortInStage ?? 0)
+        : hasActiveForLang
+          ? (nextActive.secondaryEffortInStage ?? 0)
+          : 0;
+      const curSpecies = isPrimary
+        ? nextActive.speciesId
+        : hasActiveForLang
+          ? nextActive.secondarySpeciesId!
+          : DEFAULT_ACTIVE_SPECIES_BY_LANG[lang];
+      const curPlantedAt = isPrimary
+        ? nextActive.plantedAt
+        : hasActiveForLang
+          ? nextActive.secondaryPlantedAt
+          : undefined;
+
+      const activePts = curStage * PLANT_STAGE_EFFORT + curEffort;
+      const totalPts = dailyBlooms.length * LEGACY_BLOOM_NEW_POINTS + activePts;
+      const keepCount = Math.min(dailyBlooms.length, Math.floor(totalPts / FULL_BLOOM_EFFORT));
+      const unbloomed = dailyBlooms.slice(keepCount);
+
+      if (unbloomed.length === 0) continue;
+
+      for (const b of unbloomed) {
+        removedIdSet.add(b.id);
+        removedBloomIds.push(b.id);
+      }
+
+      const benchLineup: Array<{ speciesId: BotanicalSpeciesId; plantedAt?: string }> = [
+        ...unbloomed.map((b) => ({
+          speciesId: b.speciesId,
+          plantedAt: b.plantedAt ?? b.bloomedAt,
+        })),
+        ...(hasActiveForLang
+          ? [{ speciesId: curSpecies, ...(curPlantedAt ? { plantedAt: curPlantedAt } : {}) }]
+          : []),
+        ...(nextQueue[lang] ?? []),
+      ];
+
+      const [growingFirst, ...waitingRest] = benchLineup;
+      const remPts = Math.max(0, totalPts - keepCount * FULL_BLOOM_EFFORT);
+      const nextStage = clampPlantStage(Math.floor(remPts / PLANT_STAGE_EFFORT));
+      const nextEffort = nextStage >= MAX_PLANT_STAGE ? 0 : remPts % PLANT_STAGE_EFFORT;
+
+      if (isPrimary) {
+        nextActive = {
+          ...nextActive,
+          speciesId: growingFirst.speciesId,
+          language: lang,
+          stage: nextStage,
+          effortInStage: nextEffort,
+          ...(growingFirst.plantedAt ? { plantedAt: growingFirst.plantedAt } : {}),
+        };
+      } else {
+        nextActive = {
+          ...nextActive,
+          secondarySpeciesId: growingFirst.speciesId,
+          secondaryStage: nextStage,
+          secondaryEffortInStage: nextEffort,
+          ...(growingFirst.plantedAt ? { secondaryPlantedAt: growingFirst.plantedAt } : {}),
+        };
+      }
+
+      if (waitingRest.length > 0) {
+        nextQueue[lang] = waitingRest;
+      } else {
+        delete nextQueue[lang];
+      }
+    }
+
+    if (removedIdSet.size > 0) {
+      nextBlooms = input.gardenBlooms.filter((b) => !removedIdSet.has(b.id));
+    }
+  }
+
+  const finalQueue = Object.keys(nextQueue).length > 0 ? nextQueue : undefined;
 
   return {
     migrated: true,
     gardenActive: nextActive,
     dailyEffort: nextDaily,
+    ...(nextBlooms !== undefined ? { gardenBlooms: nextBlooms } : {}),
+    ...(finalQueue !== undefined ? { gardenWaitingQueue: finalQueue } : {}),
+    removedBloomIds,
     gardenScaleVersion: GARDEN_SCALE_VERSION,
   };
 }

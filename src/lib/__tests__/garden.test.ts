@@ -730,6 +730,57 @@ describe("Living Garden effort, 7-stage growth, 18-species catalog & 4-tier cond
     expect(second.migrated).toBe(false);
     expect(second.gardenActive).toEqual(res.gardenActive);
     expect(second.dailyEffort).toEqual(res.dailyEffort);
+
+    // v3 -> v4: rescale daily-study blooms (720 pts each) without deleting any plant;
+    // oldest un-bloomed grows first, newer ones wait on the Potting Bench, milestone blooms untouched
+    const blooms: GardenBloomEvent[] = [
+      {
+        id: "bloom-jp-2",
+        speciesId: "camellia",
+        language: "JP",
+        reason: "Bloomed from daily study",
+        bloomedAt: "2026-12-10T10:00:00Z",
+        plantedAt: "2026-12-01T10:00:00Z",
+      },
+      {
+        id: "bloom-jp-1",
+        speciesId: "sakura",
+        language: "JP",
+        reason: "Bloomed from daily study",
+        bloomedAt: "2026-11-30T10:00:00Z",
+        plantedAt: "2026-11-20T10:00:00Z",
+      },
+      {
+        id: "bloom-milestone",
+        speciesId: "bamboo",
+        language: "JP",
+        reason: "Graduated M-L32",
+        bloomedAt: "2026-12-12T10:00:00Z",
+      },
+    ];
+    // Already at v3: active Wisteria has 180 pts + 2 daily blooms * 720 = 1,620 pts
+    // -> 1 full bloom kept (sakura, oldest), camellia grows first with 120 pts, wisteria waits!
+    const v4 = migrateGardenScaleToV2({
+      gardenActive: {
+        speciesId: "wisteria",
+        language: "JP",
+        stage: 0,
+        effortInStage: 180,
+        plantedAt: "2026-12-15T10:00:00Z",
+      },
+      dailyEffort: { studyDate: "2026-12-16", effortPoints: 90, dailyStageAwarded: false },
+      gardenBlooms: blooms,
+      gardenScaleVersion: 3,
+    });
+    expect(v4.migrated).toBe(true);
+    expect(v4.removedBloomIds).toEqual(["bloom-jp-2"]);
+    expect(v4.gardenBlooms?.map((b) => b.id)).toEqual(["bloom-jp-1", "bloom-milestone"]);
+    expect(v4.gardenActive.speciesId).toBe("camellia");
+    expect(v4.gardenActive.stage).toBe(0);
+    expect(v4.gardenActive.effortInStage).toBe(120);
+    expect(v4.gardenWaitingQueue?.JP).toEqual([
+      { speciesId: "wisteria", plantedAt: "2026-12-15T10:00:00Z" },
+    ]);
   });
 
   it("computes inclusive plant grow days and formats consistent day/days windows in EN and PT", async () => {

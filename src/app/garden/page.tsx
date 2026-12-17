@@ -315,6 +315,70 @@ export default function GardenPage() {
                 </div>
               );
             })}
+
+            {visibleActivePlants.flatMap((plant) =>
+              (state.settings.gardenWaitingQueue?.[plant.language] ?? []).map((waiting, wIdx) => {
+                const wName = getLocalizedSpeciesName(waiting.speciesId, locale, 1);
+                const wPriorCount = state.gardenBlooms.filter(
+                  (b) => b.speciesId === waiting.speciesId
+                ).length;
+                const wFact = getLocalizedPlantFact(waiting.speciesId, wPriorCount, locale);
+                return (
+                  <div
+                    key={`${plant.language}-waiting-${waiting.speciesId}-${wIdx}`}
+                    className="flex flex-col justify-between gap-3.5 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-4 opacity-80 sm:p-5"
+                  >
+                    <div className="space-y-3">
+                      <div className="flex items-center gap-3.5">
+                        <div className="flex h-12 w-12 shrink-0 items-center justify-center">
+                          <StageBotanicalSvg stage={0} className="h-12 w-12" />
+                        </div>
+
+                        <div className="min-w-0 flex-1 space-y-0.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <h3 className="truncate text-sm font-semibold text-[var(--nook-ink)]">
+                              {wName}
+                            </h3>
+                            <span className="shrink-0 font-mono text-xs text-[var(--nook-ink-subtle)]">
+                              {plant.language}
+                            </span>
+                          </div>
+                          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-xs text-[var(--nook-ink-muted)]">
+                            <span>{locale === "pt" ? "Aguardando" : "Waiting"}</span>
+                            {waiting.plantedAt && (
+                              <span className="text-[var(--nook-ink-subtle)]">
+                                {formatPlantedSince(waiting.plantedAt, new Date(nowMs), locale)}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div
+                        className="flex items-center gap-1.5"
+                        role="img"
+                        aria-label={`${wName}: ${locale === "pt" ? "Aguardando" : "Waiting"}`}
+                      >
+                        {stageLabels.map((label) => (
+                          <span
+                            key={label}
+                            title={label}
+                            className="h-1.5 flex-1 rounded-full border border-[var(--nook-border-strong)] bg-transparent"
+                          />
+                        ))}
+                      </div>
+                    </div>
+
+                    <p className="border-t border-[var(--nook-border)] pt-3 text-xs leading-relaxed text-[var(--nook-ink-muted)]">
+                      <span className="font-semibold text-[var(--nook-ink)]">
+                        {t.garden.didYouKnow}
+                      </span>{" "}
+                      {wFact}
+                    </p>
+                  </div>
+                );
+              })
+            )}
           </div>
         ) : (
           <div className="rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] px-5 py-6 text-center text-xs text-[var(--nook-ink-muted)]">
