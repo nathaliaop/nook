@@ -56,7 +56,10 @@ export type DocSyncRunOutcome =
       ok: false;
       status: number;
       needsReconnect?: boolean;
-      persistedDocIds?: string[];
+      fullyPersistedDocIds?: string[];
+      partiallyPersistedDocIds?: string[];
+      newlyAddedCount?: number;
+      docsChecked?: number;
       error: string;
     };
 
@@ -223,6 +226,9 @@ export async function runDocsSyncForUser(params: {
   uiLocale?: "en" | "pt";
   reset?: boolean;
   skipResetDocIds?: string[];
+  skipFetchDocIds?: string[];
+  priorNewlyAddedCount?: number;
+  priorDocsChecked?: number;
 }): Promise<DocSyncRunOutcome> {
   const {
     supabase,
@@ -233,6 +239,9 @@ export async function runDocsSyncForUser(params: {
     uiLocale,
     reset = false,
     skipResetDocIds = [],
+    skipFetchDocIds = [],
+    priorNewlyAddedCount = 0,
+    priorDocsChecked = 0,
   } = params;
   const isPt = uiLocale === "pt";
 
@@ -306,6 +315,7 @@ export async function runDocsSyncForUser(params: {
   const docs = buildConfiguredDocs(docIds, activeUnitIds);
 
   const skipResetSet = new Set(skipResetDocIds);
+  const skipFetchSet = new Set(skipFetchDocIds);
   const storedCursorByDoc = new Map<string, StoredCursorPayload>();
   for (const row of cursorRows ?? []) {
     storedCursorByDoc.set(row.doc_id as string, {
@@ -317,14 +327,15 @@ export async function runDocsSyncForUser(params: {
   const baselineExistingItems: StudyItem[] = [
     ...SEED_STUDY_ITEMS,
     ...Array.from(storedCursorByDoc.entries())
-      .filter(([docId]) => !reset || skipResetSet.has(docId))
+      .filter(([docId]) => !reset || skipResetSet.has(docId) || skipFetchSet.has(docId))
       .flatMap(([, c]) => c.items),
   ];
 
   const newlyExtractedItems: StudyItem[] = [];
   const allSavedDocItems: StudyItem[] = [];
-  const persistedDocIds: string[] = [];
-  let docsChecked = 0;
+  const fullyPersistedDocIds: string[] = [];
+  const partiallyPersistedDocIds: string[] = [];
+  let docsChecked = priorDocsChecked;
   let failedExtractions = 0;
   const remainingUnprocessedBlocks: number = 0;
   const nowIso = new Date().toISOString();
@@ -335,6 +346,10 @@ export async function runDocsSyncForUser(params: {
       items: [],
       lastSyncedAt: null,
     };
+    if (skipFetchSet.has(doc.id)) {
+      allSavedDocItems.push(...storedCursor.items);
+      continue;
+    }
     const shouldResetDoc = reset && !skipResetSet.has(doc.id);
     const existingCursor = shouldResetDoc
       ? { hashes: [], items: [], lastSyncedAt: null }
@@ -355,7 +370,12 @@ export async function runDocsSyncForUser(params: {
         ok: false,
         status: 401,
         needsReconnect: true,
-        ...(persistedDocIds.length > 0 ? { persistedDocIds } : {}),
+        ...(fullyPersistedDocIds.length > 0 ? { fullyPersistedDocIds } : {}),
+        ...(partiallyPersistedDocIds.length > 0 ? { partiallyPersistedDocIds } : {}),
+        ...(priorNewlyAddedCount + newlyExtractedItems.length > 0
+          ? { newlyAddedCount: priorNewlyAddedCount + newlyExtractedItems.length }
+          : {}),
+        ...(docsChecked > 0 ? { docsChecked } : {}),
         error: isPt
           ? "A permissão do Google Docs expirou ou está ausente. Clique em “Reconectar com Google” abaixo e marque a permissão de leitura do Docs."
           : "Google Docs permission expired or missing. Click “Reconnect Google” below and check the Docs read-only box.",
@@ -498,7 +518,7 @@ export async function runDocsSyncForUser(params: {
     // On partial extraction failure, save succeeded chunks while preserving prior last_synced_at
     // so scheduled cron retries only re-process failed blocks without losing completed ones.
     let persisted = false;
-    if (!docExtractionFailed || hasSucceededChunk) {
+    if (!docExtractionFailed || (!shouldResetDoc && hasSucceededChunk)) {
       const { error: cursorError } = await supabase.from("doc_sync_cursors").upsert(
         {
           user_id: userId,
@@ -528,7 +548,11 @@ export async function runDocsSyncForUser(params: {
     }
 
     if (persisted) {
-      persistedDocIds.push(doc.id);
+      if (docExtractionFailed) {
+        partiallyPersistedDocIds.push(doc.id);
+      } else {
+        fullyPersistedDocIds.push(doc.id);
+      }
       newlyExtractedItems.push(...dedupedFreshForDoc);
       allSavedDocItems.push(...mergedDocItems);
     } else {
@@ -536,6 +560,7 @@ export async function runDocsSyncForUser(params: {
     }
   }
 
+  const totalNewlyAdded = priorNewlyAddedCount + newlyExtractedItems.length;
   const suffixParts: string[] = [];
   if (remainingUnprocessedBlocks > 0) {
     suffixParts.push(
@@ -562,15 +587,15 @@ export async function runDocsSyncForUser(params: {
     syncedAt: nowIso,
     docsChecked,
     allSavedDocItems: deduplicateExtractedDocItems(allSavedDocItems, SEED_STUDY_ITEMS),
-    newlyAddedCount: newlyExtractedItems.length,
+    newlyAddedCount: totalNewlyAdded,
     remainingUnprocessedBlocks,
     failedExtractions,
     message: isPt
-      ? newlyExtractedItems.length > 0
-        ? `Sincronizou ${docsChecked} Google Docs: adicionou ${newlyExtractedItems.length} ${newlyExtractedItems.length === 1 ? "novo item" : "novos itens"} ao Sprint${suffix}`
+      ? totalNewlyAdded > 0
+        ? `Sincronizou ${docsChecked} Google Docs: adicionou ${totalNewlyAdded} ${totalNewlyAdded === 1 ? "novo item" : "novos itens"} ao Sprint${suffix}`
         : `Verificou ${docsChecked} Google Docs: tudo já está atualizado${suffix}`
-      : newlyExtractedItems.length > 0
-        ? `Synced ${docsChecked} Google Docs: added ${newlyExtractedItems.length} new ${newlyExtractedItems.length === 1 ? "item" : "items"} into Sprint${suffix}`
+      : totalNewlyAdded > 0
+        ? `Synced ${docsChecked} Google Docs: added ${totalNewlyAdded} new ${totalNewlyAdded === 1 ? "item" : "items"} into Sprint${suffix}`
         : `Checked ${docsChecked} Google Docs: everything is already up to date${suffix}`,
   };
 }

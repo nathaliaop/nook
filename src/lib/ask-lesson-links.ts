@@ -11,7 +11,7 @@ export interface AskLessonPill {
 }
 
 const LESSON_REF_RE =
-  /\b(?:(?:MNN|Minna\s+no\s+Nihongo)(?:\s+(?:I{1,2}|[12]))?\s*(?:,|[-–])?\s*(?:L|Lesson|Li[çc][ãa]o)\s*(\d{1,2})|(?:BKB|Basic\s+Kanji\s+Book)\s*(?:,|[-–])?\s*(?:L|Lesson|Li[çc][ãa]o)\s*(\d{1,2})|D[ée]fi\s*([123])\s*(?:,|[-–])?\s*(?:U|Unit|Unit[ée]|Unidade)\s*(\d{1,2})(?:\s*(?:,|[-–])?\s*(?:L|Lesson|Le[çc]on|Li[çc][ãa]o)\s*(\d{1,3}))?)\b/gi;
+  /\b(?:(?:MNN|Minna\s+no\s+Nihongo)(?:\s+(?:I{1,2}|[12]))?\s*(?:,|[-–])?\s*(?:L|Lesson|Li[çc][ãa]o)\s*(\d{1,2})|(?:BKB|Basic\s+Kanji\s+Book)\s*(?:,|[-–])?\s*(?:L|Lesson|Li[çc][ãa]o)\s*(\d{1,2})|(?:D[ée]fi\s*D?|D)([123])\s*(?:,|[-–])?\s*(?:U|Unit|Unit[ée]|Unidade)\s*(\d{1,2})(?:\s*(?:,|[-–])?\s*(?:L|Lesson|Le[çc]on|Li[çc][ãa]o)\s*(\d{1,3}))?)\b/gi;
 
 const MAX_PILLS_PER_MESSAGE = 4;
 

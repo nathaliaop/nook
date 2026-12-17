@@ -94,12 +94,14 @@ function resolveUnitIdFromCode(lessonCode: string, language: Language | "ALL"): 
   if (!clean) return null;
 
   const defiMatch = clean.match(
-    /defi[\s-–]*([1-3])\s*(?:,|[-–])?\s*(?:u|unit|unite|unidade)?\s*(\d{1,2})\b/
+    /(?:^|\b)(?:defi[\s-–]*([1-3])\s*(?:,|[-–])?\s*(?:u|unit|unite|unidade)?\s*(\d{1,2})|(?:defi[\s-–]+)?d([1-3])\s*(?:,|[-–])?\s*u\s*(\d{1,2}))\b/
   );
   if (defiMatch) {
-    return `defi-${Number(defiMatch[1])}-${Number(defiMatch[2])}`;
+    const book = defiMatch[1] ?? defiMatch[3];
+    const unit = defiMatch[2] ?? defiMatch[4];
+    return `defi-${Number(book)}-${Number(unit)}`;
   }
-  if (clean.includes("defi")) return null;
+  if (clean.includes("defi") || /\bd[1-3]\s*(?:,|[-–])?\s*u\s*\d{1,2}\b/.test(clean)) return null;
   if (/\bbkb\b|kanji|\b(?:kana|hiragana|katakana)\b/.test(clean)) return null;
 
   const mnnExplicit = clean.match(/(?:^|\b)(?:l|lesson|licao)\s*(\d{1,2})\b/);
