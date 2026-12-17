@@ -951,6 +951,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       setDayCompleteVisible(false);
       setFocusUnitId(null);
       setPendingOfflineCount(0);
+      setSyncError(null);
       dailyNewCardsRef.current = { date: "", regular: 0, koreader: 0 };
       setDailyNewCards({ date: "", regular: 0, koreader: 0 });
       dailyPlantGrowthRef.current = { date: "", growths: {} };
@@ -1740,7 +1741,9 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
             }
           } catch (err) {
             if (cloudUserRef.current?.id !== user.id) return;
-            setSyncStatus("error");
+            setSyncStatus(
+              typeof navigator !== "undefined" && !navigator.onLine ? "offline" : "error"
+            );
             setSyncError(err instanceof Error ? err.message : "Unable to sync with cloud");
           }
         });
@@ -2248,6 +2251,9 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     const { data: sub } = client.auth.onAuthStateChange((event, session) => {
       if (!active) return;
       if (session?.user) {
+        if (signingOutRef.current && event !== "SIGNED_IN") {
+          return;
+        }
         signingOutRef.current = false;
         const syncAuthEpoch = ++authEpochRef.current;
         const info: CloudUserInfo = {
@@ -7169,13 +7175,20 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
               }
               // Remove only pre-restore offline mutations so post-restore mutations
               // queued while waiting for cloudWriteChainRef are preserved.
+              const isPreRestoreStale = () =>
+                (cloudUserRef.current?.id ?? null) !== expectedUserId ||
+                restoreEpochRef.current !== thisRestoreEpoch;
               let remainingPending = 0;
               try {
                 const queued = await listOfflineMutations();
+                if (isPreRestoreStale()) return;
                 for (const m of queued) {
-                  if (m.seq === undefined || m.seq <= restoreCutoffSeq) {
+                  if (isPreRestoreStale()) return;
+                  const belongsToRestoreUser =
+                    !expectedUserId || !m.userId || m.userId === expectedUserId;
+                  if (belongsToRestoreUser && (m.seq === undefined || m.seq <= restoreCutoffSeq)) {
                     await removeOfflineMutation(m.id).catch(() => {});
-                  } else if (!expectedUserId || !m.userId || m.userId === expectedUserId) {
+                  } else if (belongsToRestoreUser) {
                     remainingPending += 1;
                   }
                 }

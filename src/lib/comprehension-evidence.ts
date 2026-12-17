@@ -58,7 +58,7 @@ function normalizeWithIndexMap(
   for (let i = 0; i < text.length; i++) {
     let ch = text[i];
     if (ch === "’" || ch === "‘" || ch === "`") ch = "'";
-    if (ch === "　" || ch === "\u00a0" || ch === "\t" || ch === "\n") ch = " ";
+    if (ch === "　" || ch === "\u00a0" || ch === "\u202f" || ch === "\t" || ch === "\n" || ch === "\r") ch = " ";
 
     if (language === "JP") {
       // Ignore spaces and sentence punctuation in normalized JP matching
@@ -74,7 +74,7 @@ function normalizeWithIndexMap(
         }
         continue;
       }
-      if (/[.,!?«»"()…]/.test(ch)) continue;
+      if (/[.,!?:;«»"()…]/.test(ch)) continue;
       prevSpace = false;
       norm += ch.toLowerCase();
       map.push(i);

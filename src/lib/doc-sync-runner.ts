@@ -321,15 +321,24 @@ export async function runDocsSyncForUser(params: {
     });
   }
 
+  const configuredDocIdSet = new Set(docs.map((d) => d.id));
   const baselineExistingItems: StudyItem[] = [
     ...SEED_STUDY_ITEMS,
     ...Array.from(storedCursorByDoc.entries())
-      .filter(([docId]) => !reset || skipResetSet.has(docId) || skipFetchSet.has(docId))
+      .filter(
+        ([docId]) =>
+          !configuredDocIdSet.has(docId) ||
+          !reset ||
+          skipResetSet.has(docId) ||
+          skipFetchSet.has(docId)
+      )
       .flatMap(([, c]) => c.items),
   ];
 
   const newlyExtractedItems: StudyItem[] = [];
-  const allSavedDocItems: StudyItem[] = [];
+  const allSavedDocItems: StudyItem[] = Array.from(storedCursorByDoc.entries())
+    .filter(([docId]) => !configuredDocIdSet.has(docId))
+    .flatMap(([, c]) => c.items);
   const fullyPersistedDocIds: string[] = [];
   const partiallyPersistedDocIds: string[] = [];
   let docsChecked = 0;

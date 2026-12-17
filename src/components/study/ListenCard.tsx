@@ -139,7 +139,6 @@ export function ListenCard({
     }, 180);
     return () => {
       window.clearTimeout(timer);
-      stopAllAudio();
     };
   }, [autoPlay, itemId, language, session]);
 
