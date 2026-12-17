@@ -377,7 +377,7 @@ function CalendarDayPreviewBody({
   return (
     <div className="space-y-1.5">
       {day && day.items.length > 0 ? (
-        day.items.slice(0, 6).map((item) => (
+        day.items.slice(0, 7).map((item) => (
           <div
             key={item.id}
             className="flex items-start gap-2 leading-snug text-[var(--nook-ink-muted)]"
@@ -401,11 +401,11 @@ function CalendarDayPreviewBody({
               : "Study cards reviewed."}
         </p>
       )}
-      {day && day.items.length > 6 && (
+      {day && day.items.length > 7 && (
         <p className="text-[11px] text-[var(--nook-ink-subtle)]">
           {isPt
-            ? `+${day.items.length - 6} mais`
-            : `+${day.items.length - 6} more`}
+            ? `+${day.items.length - 7} mais`
+            : `+${day.items.length - 7} more`}
         </p>
       )}
     </div>
