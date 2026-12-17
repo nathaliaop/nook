@@ -127,8 +127,8 @@ describe("v2 Speech evaluator, Offline queue & Essay learned-kanji detector", ()
     expect(filtered).toEqual([{ kana: "やま", kanji: "山", unitCode: "BKB L1" }]);
 
     const jpSummary = summarizeUnlockedCurriculum(CURRICULUM_UNITS, onlyBkbL1, "JP");
-    expect(jpSummary).toContain("M-L5");
-    expect(jpSummary).toContain("K-L1");
+    expect(jpSummary).toContain("MNN L5");
+    expect(jpSummary).toContain("BKB L1");
     expect(jpSummary).not.toContain("L33");
   });
 
@@ -202,7 +202,7 @@ describe("v2 Speech evaluator, Offline queue & Essay learned-kanji detector", ()
     expect(profile.studiedKanji).toContain("薬");
     expect(profile.studiedKanjiUnitCodes["薬"]).toBe("BKB L18");
     expect(profile.summary).toContain("current Sprint:");
-    expect(profile.summary).toContain("K-L18");
-    expect(profile.summary).toContain("M-L34");
+    expect(profile.summary).toContain("BKB L18");
+    expect(profile.summary).toContain("MNN L34");
   });
 });

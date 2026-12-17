@@ -23,7 +23,6 @@ import {
   INITIAL_UNIT_STATES,
   SEED_STUDY_ITEMS,
 } from "@/data/curriculum-seed";
-import { getUnitDisplayCode } from "@/data/curriculum-units";
 import {
   buildStudyQueueDetailed,
   canStartTomorrowEarly,
@@ -2525,14 +2524,8 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     () =>
       mergeCatalogUnits(CURRICULUM_UNITS, remoteUnits)
         .filter((u) => !u.hiddenInV1)
-        .map((u) => {
-          const localized = localizeUnit(u, uiLocale);
-          const displayCode = getUnitDisplayCode(localized, isAdmin);
-          return displayCode === localized.code
-            ? localized
-            : { ...localized, code: displayCode };
-        }),
-    [remoteUnits, uiLocale, isAdmin]
+        .map((u) => localizeUnit(u, uiLocale)),
+    [remoteUnits, uiLocale]
   );
 
   const deletedItemIdSet = useMemo(
