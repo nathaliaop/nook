@@ -126,6 +126,15 @@ export function isGrammarPatternVocabWord(word: string, language: "JP" | "FR"): 
 const JP_SCRIPT_RE = /[\u3040-\u30ff\u3400-\u9fff]/;
 
 /**
+ * Grammar formula / placeholder notation that should never appear inside a Cloze
+ * sentence's `before` or `after` text (e.g. `Vて [___] ください`, `Sub + [___]`, `〜て`).
+ */
+const CLOZE_FORMULA_PLACEHOLDER_RE =
+  /(?:^|[\s　])(?:V(?:て|た|ない|る|ます|じ|辞書|普通)|Adj\.?|Sub\.?|N\d?)(?=$|[\s　+＋→・(（])|(?:^|[\s　])[+＋→](?:$|[\s　])|\[blank\]|_{3,}|[〜～]/i;
+
+const CLOZE_SYMBOL_ONLY_ANSWER_RE = /^[\s+＋→\-〜～.,。、!?！？()（）\[\]]+$/;
+
+/**
  * Returns true if a `nuance` card is malformed (for JP, any option written
  * purely in English grammar trivia or romaji without Japanese script).
  */
@@ -141,14 +150,58 @@ export function isMalformedNuanceCard(item: StudyItem | null | undefined): boole
 }
 
 /**
+ * Returns true if a `cloze` card is malformed (e.g. a raw grammar formula like
+ * `Vて [___] ください`, symbol-only answer like `+`, or romaji-only JP cloze).
+ */
+export function isMalformedClozeCard(item: StudyItem | null | undefined): boolean {
+  if (!item || typeof item !== "object") return false;
+  if (item.exerciseType !== "cloze") return false;
+  const payload = item.payload as
+    | {
+        before?: unknown;
+        after?: unknown;
+        answerDisplay?: unknown;
+        acceptedAnswers?: unknown;
+      }
+    | undefined;
+  if (!payload || typeof payload !== "object") return true;
+  const before = typeof payload.before === "string" ? payload.before.trim() : "";
+  const after = typeof payload.after === "string" ? payload.after.trim() : "";
+  const answerDisplay =
+    typeof payload.answerDisplay === "string" ? payload.answerDisplay.trim() : "";
+  const accepted = Array.isArray(payload.acceptedAnswers)
+    ? payload.acceptedAnswers.filter((a): a is string => typeof a === "string" && a.trim().length > 0)
+    : [];
+
+  if (!before && !after) return true;
+  if (!answerDisplay || accepted.length === 0) return true;
+  if (CLOZE_FORMULA_PLACEHOLDER_RE.test(before) || CLOZE_FORMULA_PLACEHOLDER_RE.test(after)) {
+    return true;
+  }
+  if (
+    CLOZE_SYMBOL_ONLY_ANSWER_RE.test(answerDisplay) ||
+    accepted.every((a) => CLOZE_SYMBOL_ONLY_ANSWER_RE.test(a.trim()))
+  ) {
+    return true;
+  }
+  if (item.language === "JP" && !JP_SCRIPT_RE.test(answerDisplay)) {
+    return true;
+  }
+  return false;
+}
+
+/**
  * Returns true if the given StudyItem is a `vocab` card whose headword is
  * actually a grammar pattern (not a standalone word or fixed expression), or
- * a malformed JP `nuance` card with English/romaji-only options.
+ * a malformed doc-sync `nuance` or `cloze` card.
  */
 export function isGrammarPatternVocabCard(item: StudyItem | null | undefined): boolean {
   if (!item || typeof item !== "object") return false;
   if (item.exerciseType === "nuance") {
     return isMalformedNuanceCard(item);
+  }
+  if (item.exerciseType === "cloze") {
+    return isMalformedClozeCard(item);
   }
   if (item.exerciseType !== "vocab") return false;
   const payload = item.payload as VocabPayload | undefined;
