@@ -5,6 +5,7 @@ import {
   KANJI_GEOMETRIES,
   resolveKanjiGrade,
   validateKanjiFreestyle,
+  type FreestyleStrokeDiagnosis,
   type Point,
 } from "@/lib/kanjivg";
 import { useMessages } from "@/i18n/useMessages";
@@ -37,9 +38,14 @@ export function KanjiCanvas({
   const [feedback, setFeedback] = useState<string | null>(null);
   const [freestyleChecked, setFreestyleChecked] = useState(false);
   const [freestylePassed, setFreestylePassed] = useState(false);
+  const [wrongDiagnosis, setWrongDiagnosis] = useState<FreestyleStrokeDiagnosis | null>(null);
   const [themeRevision, setThemeRevision] = useState(0);
 
-  const redraw = (currentStrokes: Point[][], currentMode: "freestyle" | "guided") => {
+  const redraw = (
+    currentStrokes: Point[][],
+    currentMode: "freestyle" | "guided",
+    currentDiagnosis: FreestyleStrokeDiagnosis | null
+  ) => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext("2d");
@@ -49,7 +55,13 @@ export function KanjiCanvas({
     const gridColor = styles.getPropertyValue("--nook-canvas-grid").trim() || "rgba(255,255,255,0.08)";
     const ghostColor = styles.getPropertyValue("--nook-ghost").trim() || "rgba(134,184,154,0.3)";
     const accentColor = styles.getPropertyValue("--nook-accent").trim() || "#86B89A";
+    const warnColor = styles.getPropertyValue("--nook-warn").trim() || "#FBBF24";
     const strokeColor = styles.getPropertyValue("--nook-stroke").trim() || "#F2F3F5";
+
+    const closeDiag = currentDiagnosis?.isClose ? currentDiagnosis : null;
+    const missingSet = new Set(closeDiag?.missingGhostStrokeIndices ?? []);
+    const expectedSet = new Set(closeDiag?.expectedGhostStrokeIndices ?? []);
+    const wrongUserSet = new Set(closeDiag?.wrongUserStrokeIndices ?? []);
 
     ctx.clearRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
 
@@ -73,11 +85,23 @@ export function KanjiCanvas({
         : undefined;
       if (geom) {
         ctx.save();
-        ctx.strokeStyle = ghostColor;
         ctx.lineWidth = 14;
         ctx.lineCap = "round";
         ctx.lineJoin = "round";
-        for (const s of geom.strokes) {
+        geom.strokes.forEach((s, strokeIdx) => {
+          const isMissing = missingSet.has(strokeIdx);
+          const isExpected = expectedSet.has(strokeIdx);
+          ctx.save();
+          if (isMissing) {
+            ctx.strokeStyle = warnColor;
+            ctx.globalAlpha = 0.85;
+            ctx.setLineDash([12, 9]);
+          } else if (isExpected) {
+            ctx.strokeStyle = accentColor;
+            ctx.globalAlpha = 0.65;
+          } else {
+            ctx.strokeStyle = ghostColor;
+          }
           ctx.beginPath();
           s.points.forEach((pt, idx) => {
             const x = pt.x * CANVAS_SIZE;
@@ -86,31 +110,39 @@ export function KanjiCanvas({
             else ctx.lineTo(x, y);
           });
           ctx.stroke();
-        }
-        ctx.fillStyle = accentColor;
+          ctx.restore();
+        });
         ctx.font = "600 14px sans-serif";
-        for (const s of geom.strokes) {
+        geom.strokes.forEach((s, strokeIdx) => {
           const start = s.points[0];
+          ctx.fillStyle = missingSet.has(strokeIdx) ? warnColor : accentColor;
           ctx.fillText(s.guideLabel, start.x * CANVAS_SIZE + 6, start.y * CANVAS_SIZE - 6);
-        }
+        });
         ctx.restore();
       }
     }
 
     // Render user strokes (including single-tap dot strokes like 丶 / top of 主)
+    const dimFarAttempt = Boolean(currentDiagnosis && !currentDiagnosis.isClose);
     ctx.save();
-    ctx.strokeStyle = strokeColor;
-    ctx.fillStyle = strokeColor;
     ctx.lineWidth = 8.5;
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
-    for (const s of currentStrokes) {
-      if (s.length === 0) continue;
+    currentStrokes.forEach((s, strokeIdx) => {
+      if (s.length === 0) return;
+      const isWrongStroke = wrongUserSet.has(strokeIdx);
+      ctx.save();
+      ctx.strokeStyle = isWrongStroke ? warnColor : strokeColor;
+      ctx.fillStyle = isWrongStroke ? warnColor : strokeColor;
+      if (dimFarAttempt) {
+        ctx.globalAlpha = 0.32;
+      }
       if (s.length === 1) {
         ctx.beginPath();
         ctx.arc(s[0].x, s[0].y, 4.25, 0, Math.PI * 2);
         ctx.fill();
-        continue;
+        ctx.restore();
+        return;
       }
       ctx.beginPath();
       ctx.moveTo(s[0].x, s[0].y);
@@ -118,7 +150,8 @@ export function KanjiCanvas({
         ctx.lineTo(s[i].x, s[i].y);
       }
       ctx.stroke();
-    }
+      ctx.restore();
+    });
     ctx.restore();
   };
 
@@ -136,9 +169,9 @@ export function KanjiCanvas({
 
   useEffect(() => {
     strokesCountRef.current = strokes.length;
-    redraw(strokes, mode);
+    redraw(strokes, mode, wrongDiagnosis);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [strokes, mode, payload.targetKanji, themeRevision]);
+  }, [strokes, mode, wrongDiagnosis, payload.targetKanji, themeRevision]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -163,6 +196,7 @@ export function KanjiCanvas({
           setFeedback(null);
           setFreestyleChecked(false);
           setFreestylePassed(false);
+          setWrongDiagnosis(null);
         }
       }
     };
@@ -194,7 +228,13 @@ export function KanjiCanvas({
     setDrawing(true);
     setFeedback(null);
     setFreestyleChecked(false);
-    setStrokes((prev) => [...prev, [p]]);
+    if (wrongDiagnosis) {
+      // Auto-clear the failed overlay on first touch so the learner starts tracing cleanly right away
+      setWrongDiagnosis(null);
+      setStrokes([[p]]);
+    } else {
+      setStrokes((prev) => [...prev, [p]]);
+    }
   };
 
   const handlePointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
@@ -229,6 +269,7 @@ export function KanjiCanvas({
     setFeedback(null);
     setFreestyleChecked(false);
     setFreestylePassed(false);
+    setWrongDiagnosis(null);
   };
 
   const undoLastStroke = () => {
@@ -238,6 +279,7 @@ export function KanjiCanvas({
     setFeedback(null);
     setFreestyleChecked(false);
     setFreestylePassed(false);
+    setWrongDiagnosis(null);
   };
 
   const checkFreestyle = () => {
@@ -247,6 +289,7 @@ export function KanjiCanvas({
     if (res.passed) {
       setFreestylePassed(true);
       setPassedUnassisted(true);
+      setWrongDiagnosis(null);
       setFeedback(
         locale === "pt"
           ? "Ótimo traçado: ordem e direção certinhas."
@@ -254,6 +297,14 @@ export function KanjiCanvas({
       );
     } else {
       setFreestylePassed(false);
+      setWrongDiagnosis(
+        res.diagnosis ?? {
+          isClose: false,
+          wrongUserStrokeIndices: [],
+          missingGhostStrokeIndices: [],
+          expectedGhostStrokeIndices: [],
+        }
+      );
       setFeedback(
         locale === "pt"
           ? "A ordem dos traços não bateu. Tente de novo ou ative o guia."
@@ -263,7 +314,6 @@ export function KanjiCanvas({
         activePointerIdRef.current = null;
         setDrawing(false);
         setMode("guided");
-        setStrokes([]);
         setFreestyleChecked(false);
       }
     }
@@ -365,6 +415,7 @@ export function KanjiCanvas({
                 setFreestyleChecked(false);
                 setFreestylePassed(false);
                 setFeedback(null);
+                setWrongDiagnosis(null);
               }
             }}
             className={`justify-self-start rounded-lg border px-2.5 py-1.5 text-xs transition-colors ${

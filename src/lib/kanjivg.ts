@@ -159,10 +159,43 @@ function directionCosine(aStart: Point, aEnd: Point, bStart: Point, bEnd: Point)
   return (ax * bx + ay * by) / mag;
 }
 
+export interface FreestyleStrokeDiagnosis {
+  /** True when the attempt is close enough (<= 3 problem strokes) to highlight specific strokes. */
+  isClose: boolean;
+  /** Indices in the learner's drawn strokes that were off (reversed, off-shape, or extra). */
+  wrongUserStrokeIndices: number[];
+  /** Indices in the reference KanjiVG strokes that were missed (not drawn). */
+  missingGhostStrokeIndices: number[];
+  /** Indices in the reference KanjiVG strokes matching wrongUserStrokeIndices. */
+  expectedGhostStrokeIndices: number[];
+}
+
 export interface FreestyleValidationResult {
   passed: boolean;
   reason?: string;
   failedStrokeIndex?: number;
+  diagnosis?: FreestyleStrokeDiagnosis;
+}
+
+function alignUserStrokesToRef(
+  rawStrokes: Point[][],
+  refStrokes: Point[][],
+  canvasSize: number
+): Point[][] {
+  const rawNormUser = rawStrokes.map((s) =>
+    stripHaneHook(s.map((p) => ({ x: p.x / canvasSize, y: p.y / canvasSize })))
+  );
+  const refBox = computeBoundingBox(refStrokes);
+  const userBox = computeBoundingBox(rawNormUser);
+  const refSpan = Math.max(refBox.width, refBox.height, 0.15);
+  const userSpan = Math.max(userBox.width, userBox.height, 0.05);
+  const scale = refSpan / userSpan;
+  return rawNormUser.map((stroke) =>
+    stroke.map((p) => ({
+      x: refBox.cx + (p.x - userBox.cx) * scale,
+      y: refBox.cy + (p.y - userBox.cy) * scale,
+    }))
+  );
 }
 
 /**
@@ -192,43 +225,108 @@ export function validateKanjiFreestyle(
     };
   }
 
+  const refStrokes = geom.strokes.map((s) => stripHaneHook(s.points));
+
   if (rawStrokes.length !== geom.strokes.length) {
+    const countDiff = Math.abs(rawStrokes.length - geom.strokes.length);
+    const farDiagnosis: FreestyleStrokeDiagnosis = {
+      isClose: false,
+      wrongUserStrokeIndices: [],
+      missingGhostStrokeIndices: [],
+      expectedGhostStrokeIndices: [],
+    };
+    if (
+      rawStrokes.length === 0 ||
+      countDiff > 3 ||
+      rawStrokes.length < Math.ceil(geom.strokes.length * 0.5)
+    ) {
+      return {
+        passed: false,
+        reason: `Expected ${geom.strokes.length} strokes, drew ${rawStrokes.length}.`,
+        diagnosis: farDiagnosis,
+      };
+    }
+
+    // Close stroke count: greedily match each user stroke to its closest reference stroke
+    // so we can highlight the exact missing ghost stroke(s) or extra user stroke(s).
+    const alignedUser = alignUserStrokesToRef(rawStrokes, refStrokes, canvasSize);
+    const rSamplesList = refStrokes.map((pts) => resamplePolyline(pts, 6));
+    const uSamplesList = alignedUser.map((pts) =>
+      pts.length >= 2 ? resamplePolyline(pts, 6) : null
+    );
+
+    const pairs: Array<{ u: number; r: number; drift: number }> = [];
+    for (let u = 0; u < uSamplesList.length; u++) {
+      const uSamples = uSamplesList[u];
+      if (!uSamples) continue;
+      for (let r = 0; r < rSamplesList.length; r++) {
+        const rSamples = rSamplesList[r];
+        let fwd = 0;
+        let rev = 0;
+        for (let k = 0; k < rSamples.length; k++) {
+          fwd += dist(uSamples[k], rSamples[k]);
+          rev += dist(uSamples[rSamples.length - 1 - k], rSamples[k]);
+        }
+        const drift = Math.min(fwd, rev) / rSamples.length;
+        if (drift <= 0.3) {
+          pairs.push({ u, r, drift });
+        }
+      }
+    }
+    pairs.sort((a, b) => a.drift - b.drift);
+
+    const matchedUsers = new Set<number>();
+    const matchedRefs = new Set<number>();
+    for (const pair of pairs) {
+      if (matchedUsers.has(pair.u) || matchedRefs.has(pair.r)) continue;
+      matchedUsers.add(pair.u);
+      matchedRefs.add(pair.r);
+    }
+
+    const missingGhostStrokeIndices: number[] = [];
+    for (let r = 0; r < refStrokes.length; r++) {
+      if (!matchedRefs.has(r)) missingGhostStrokeIndices.push(r);
+    }
+    const wrongUserStrokeIndices: number[] = [];
+    for (let u = 0; u < rawStrokes.length; u++) {
+      if (!matchedUsers.has(u)) wrongUserStrokeIndices.push(u);
+    }
+
+    const totalProblems = missingGhostStrokeIndices.length + wrongUserStrokeIndices.length;
+    const isClose = totalProblems > 0 && totalProblems <= 3;
+
+    let reason = `Expected ${geom.strokes.length} strokes, drew ${rawStrokes.length}.`;
+    if (isClose && missingGhostStrokeIndices.length === 1 && wrongUserStrokeIndices.length === 0) {
+      reason = `Expected ${geom.strokes.length} strokes, drew ${rawStrokes.length} — stroke ${missingGhostStrokeIndices[0] + 1} missing.`;
+    }
+
     return {
       passed: false,
-      reason: `Expected ${geom.strokes.length} strokes, drew ${rawStrokes.length}.`,
+      reason,
+      diagnosis: isClose
+        ? {
+            isClose: true,
+            wrongUserStrokeIndices,
+            missingGhostStrokeIndices,
+            expectedGhostStrokeIndices: [],
+          }
+        : farDiagnosis,
     };
   }
 
-  const refStrokes = geom.strokes.map((s) => stripHaneHook(s.points));
-  const rawNormUser = rawStrokes.map((s) =>
-    stripHaneHook(s.map((p) => ({ x: p.x / canvasSize, y: p.y / canvasSize })))
-  );
+  const alignedUserStrokes = alignUserStrokesToRef(rawStrokes, refStrokes, canvasSize);
 
-  // Uniformly align the whole drawn character's bounding box to the reference bounding box
-  // so natural size and placement differences don't trigger false fails.
-  const refBox = computeBoundingBox(refStrokes);
-  const userBox = computeBoundingBox(rawNormUser);
-  const refSpan = Math.max(refBox.width, refBox.height, 0.15);
-  const userSpan = Math.max(userBox.width, userBox.height, 0.05);
-  const scale = refSpan / userSpan;
-
-  const alignedUserStrokes = rawNormUser.map((stroke) =>
-    stroke.map((p) => ({
-      x: refBox.cx + (p.x - userBox.cx) * scale,
-      y: refBox.cy + (p.y - userBox.cy) * scale,
-    }))
-  );
+  const failedIndices: number[] = [];
+  let firstFailureReason: string | undefined;
 
   for (let i = 0; i < refStrokes.length; i++) {
     const refPts = refStrokes[i];
     const normUser = alignedUserStrokes[i];
 
     if (normUser.length < 2 || polylineLength(normUser) < 0.02) {
-      return {
-        passed: false,
-        failedStrokeIndex: i,
-        reason: `Stroke ${i + 1} was too short.`,
-      };
+      failedIndices.push(i);
+      if (!firstFailureReason) firstFailureReason = `Stroke ${i + 1} was too short.`;
+      continue;
     }
 
     const uStart = normUser[0];
@@ -241,11 +339,14 @@ export function validateKanjiFreestyle(
     if (refChord > 0.1) {
       const cos = directionCosine(uStart, uEnd, rStart, rEnd);
       if (cos < 0.45) {
-        return {
-          passed: false,
-          failedStrokeIndex: i,
-          reason: "Stroke order didn’t match.",
-        };
+        failedIndices.push(i);
+        if (!firstFailureReason) {
+          firstFailureReason =
+            cos < -0.35
+              ? `Stroke ${i + 1} went the wrong direction.`
+              : "Stroke order didn’t match.";
+        }
+        continue;
       }
     }
 
@@ -262,11 +363,9 @@ export function validateKanjiFreestyle(
     const avgDrift = totalDrift / rSamples.length;
 
     if (avgDrift > 0.24 || maxDrift > 0.34) {
-      return {
-        passed: false,
-        failedStrokeIndex: i,
-        reason: "Stroke order didn’t match.",
-      };
+      failedIndices.push(i);
+      if (!firstFailureReason) firstFailureReason = "Stroke order didn’t match.";
+      continue;
     }
 
     // Corner / curve bend check: catches drawing a straight diagonal slash for bent strokes (e.g. ┐ in 口/日/田)
@@ -277,13 +376,28 @@ export function validateKanjiFreestyle(
       const userChord = dist(uStart, uEnd);
       const userBendRatio = userLen / Math.max(userChord, 0.05);
       if (userBendRatio < 1.09) {
-        return {
-          passed: false,
-          failedStrokeIndex: i,
-          reason: "Stroke order didn’t match.",
-        };
+        failedIndices.push(i);
+        if (!firstFailureReason) firstFailureReason = "Stroke order didn’t match.";
+        continue;
       }
     }
+  }
+
+  if (failedIndices.length > 0) {
+    const isClose =
+      failedIndices.length <= 3 &&
+      (failedIndices.length < refStrokes.length || refStrokes.length <= 3);
+    return {
+      passed: false,
+      failedStrokeIndex: failedIndices[0],
+      reason: firstFailureReason ?? "Stroke order didn’t match.",
+      diagnosis: {
+        isClose,
+        wrongUserStrokeIndices: isClose ? failedIndices : [],
+        missingGhostStrokeIndices: [],
+        expectedGhostStrokeIndices: isClose ? failedIndices : [],
+      },
+    };
   }
 
   return { passed: true };
