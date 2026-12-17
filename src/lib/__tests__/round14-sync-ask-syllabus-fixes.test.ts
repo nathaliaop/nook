@@ -43,10 +43,12 @@ describe("Round 14 Batch A fixes", () => {
 
   describe("lookupCurriculumSyllabus BKB/kanji/kana course isolation", () => {
     it("does not misroute BKB, kanji, or kana lesson codes to MNN lessons", () => {
-      for (const code of ["BKB L5", "BKB 5", "Kanji Lesson 5", "Kana L2"]) {
+      for (const code of ["BKB L5", "BKB 5", "Kanji Lesson 5", "Kana L2", "Hiragana L1", "Katakana L3"]) {
         const result = lookupCurriculumSyllabus({ language: "JP", lessonCode: code });
         expect(result).not.toContain("MNN L5 (");
         expect(result).not.toContain("MNN L2 (");
+        expect(result).not.toContain("MNN L1 (");
+        expect(result).not.toContain("MNN L3 (");
       }
     });
 

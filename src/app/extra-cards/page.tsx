@@ -63,21 +63,32 @@ export default function ExtraCardsPage() {
 
   useEffect(() => {
     if (!langMenuOpen) return;
-    const handlePointerDown = (event: MouseEvent) => {
-      if (langMenuRef.current && !langMenuRef.current.contains(event.target as Node)) {
+    const handlePointerDown = (event: PointerEvent) => {
+      if (!langMenuRef.current || !langMenuRef.current.contains(event.target as Node)) {
         setLangMenuOpen(false);
       }
     };
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") setLangMenuOpen(false);
     };
-    document.addEventListener("mousedown", handlePointerDown);
+    document.addEventListener("pointerdown", handlePointerDown);
     document.addEventListener("keydown", handleKeyDown);
     return () => {
-      document.removeEventListener("mousedown", handlePointerDown);
+      document.removeEventListener("pointerdown", handlePointerDown);
       document.removeEventListener("keydown", handleKeyDown);
     };
   }, [langMenuOpen]);
+
+  useEffect(() => {
+    if (openWordMenuKey === null) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpenWordMenuKey(null);
+    };
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [openWordMenuKey]);
 
   const savedWords = useMemo(
     () =>
@@ -380,7 +391,13 @@ export default function ExtraCardsPage() {
                         <div
                           role="listbox"
                           aria-label={isPt ? "Idiomas" : "Languages"}
-                          className="absolute right-0 top-full z-20 mt-1.5 w-28 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-1 shadow-lg"
+                          className={`absolute top-full z-20 mt-1.5 w-28 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-1 shadow-lg ${
+                            savedWords.length > 5 || wordSearch.length > 0
+                              ? "right-0"
+                              : activeWordSourceCount > 1
+                                ? "left-0 sm:left-auto sm:right-0"
+                                : "left-0"
+                          }`}
                         >
                           {["ALL", ...availableLanguages].map((lang) => {
                             const active = effectiveCardLangFilter === lang;

@@ -56,6 +56,7 @@ export type DocSyncRunOutcome =
       ok: false;
       status: number;
       needsReconnect?: boolean;
+      persistedDocIds?: string[];
       error: string;
     };
 
@@ -221,6 +222,7 @@ export async function runDocsSyncForUser(params: {
   requestedUnits?: Partial<Record<Language, string>>;
   uiLocale?: "en" | "pt";
   reset?: boolean;
+  skipResetDocIds?: string[];
 }): Promise<DocSyncRunOutcome> {
   const {
     supabase,
@@ -230,6 +232,7 @@ export async function runDocsSyncForUser(params: {
     requestedUnits = {},
     uiLocale,
     reset = false,
+    skipResetDocIds = [],
   } = params;
   const isPt = uiLocale === "pt";
 
@@ -302,34 +305,40 @@ export async function runDocsSyncForUser(params: {
 
   const docs = buildConfiguredDocs(docIds, activeUnitIds);
 
-  const cursorByDoc = new Map<string, StoredCursorPayload>();
-  if (!reset) {
-    for (const row of cursorRows ?? []) {
-      cursorByDoc.set(row.doc_id as string, {
-        ...parseCursorPayload(row.synced_block_hashes),
-        lastSyncedAt: typeof row.last_synced_at === "string" ? row.last_synced_at : null,
-      });
-    }
+  const skipResetSet = new Set(skipResetDocIds);
+  const storedCursorByDoc = new Map<string, StoredCursorPayload>();
+  for (const row of cursorRows ?? []) {
+    storedCursorByDoc.set(row.doc_id as string, {
+      ...parseCursorPayload(row.synced_block_hashes),
+      lastSyncedAt: typeof row.last_synced_at === "string" ? row.last_synced_at : null,
+    });
   }
 
   const baselineExistingItems: StudyItem[] = [
     ...SEED_STUDY_ITEMS,
-    ...Array.from(cursorByDoc.values()).flatMap((c) => c.items),
+    ...Array.from(storedCursorByDoc.entries())
+      .filter(([docId]) => !reset || skipResetSet.has(docId))
+      .flatMap(([, c]) => c.items),
   ];
 
   const newlyExtractedItems: StudyItem[] = [];
   const allSavedDocItems: StudyItem[] = [];
+  const persistedDocIds: string[] = [];
   let docsChecked = 0;
   let failedExtractions = 0;
   const remainingUnprocessedBlocks: number = 0;
   const nowIso = new Date().toISOString();
 
   for (const doc of docs) {
-    const existingCursor = cursorByDoc.get(doc.id) ?? {
+    const storedCursor = storedCursorByDoc.get(doc.id) ?? {
       hashes: [],
       items: [],
       lastSyncedAt: null,
     };
+    const shouldResetDoc = reset && !skipResetSet.has(doc.id);
+    const existingCursor = shouldResetDoc
+      ? { hashes: [], items: [], lastSyncedAt: null }
+      : storedCursor;
     let res: Response;
     try {
       res = await fetch(`https://docs.googleapis.com/v1/documents/${doc.id}`, {
@@ -338,7 +347,7 @@ export async function runDocsSyncForUser(params: {
       });
     } catch {
       failedExtractions += 1;
-      allSavedDocItems.push(...existingCursor.items);
+      allSavedDocItems.push(...storedCursor.items);
       continue;
     }
     if (res.status === 401 || res.status === 403) {
@@ -346,6 +355,7 @@ export async function runDocsSyncForUser(params: {
         ok: false,
         status: 401,
         needsReconnect: true,
+        ...(persistedDocIds.length > 0 ? { persistedDocIds } : {}),
         error: isPt
           ? "A permissão do Google Docs expirou ou está ausente. Clique em “Reconectar com Google” abaixo e marque a permissão de leitura do Docs."
           : "Google Docs permission expired or missing. Click “Reconnect Google” below and check the Docs read-only box.",
@@ -353,7 +363,7 @@ export async function runDocsSyncForUser(params: {
     }
     if (!res.ok) {
       failedExtractions += 1;
-      allSavedDocItems.push(...existingCursor.items);
+      allSavedDocItems.push(...storedCursor.items);
       continue;
     }
     docsChecked += 1;
@@ -363,12 +373,12 @@ export async function runDocsSyncForUser(params: {
       json = await res.json();
     } catch {
       failedExtractions += 1;
-      allSavedDocItems.push(...existingCursor.items);
+      allSavedDocItems.push(...storedCursor.items);
       continue;
     }
     if (!json || typeof json !== "object" || Array.isArray(json)) {
       failedExtractions += 1;
-      allSavedDocItems.push(...existingCursor.items);
+      allSavedDocItems.push(...storedCursor.items);
       continue;
     }
     const rawText = flattenGoogleDocText(json);
@@ -518,10 +528,11 @@ export async function runDocsSyncForUser(params: {
     }
 
     if (persisted) {
+      persistedDocIds.push(doc.id);
       newlyExtractedItems.push(...dedupedFreshForDoc);
       allSavedDocItems.push(...mergedDocItems);
     } else {
-      allSavedDocItems.push(...existingCursor.items);
+      allSavedDocItems.push(...storedCursor.items);
     }
   }
 
@@ -535,9 +546,13 @@ export async function runDocsSyncForUser(params: {
   }
   if (failedExtractions > 0) {
     suffixParts.push(
-      isPt
-        ? `${failedExtractions} ${failedExtractions === 1 ? "documento tentará" : "documentos tentarão"} novamente na próxima sincronização`
-        : `${failedExtractions} doc(s) will retry on next sync`
+      reset
+        ? isPt
+          ? `${failedExtractions} ${failedExtractions === 1 ? "documento manteve" : "documentos mantiveram"} os cartões antigos, execute a ressincronização do zero novamente para tentar de novo`
+          : `${failedExtractions} doc(s) kept existing cards, run Re-sync from scratch again to retry`
+        : isPt
+          ? `${failedExtractions} ${failedExtractions === 1 ? "documento tentará" : "documentos tentarão"} novamente na próxima sincronização`
+          : `${failedExtractions} doc(s) will retry on next sync`
     );
   }
   const suffix = suffixParts.length > 0 ? ` (${suffixParts.join(", ")}).` : ".";

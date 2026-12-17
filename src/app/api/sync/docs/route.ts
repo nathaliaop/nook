@@ -135,6 +135,7 @@ export async function POST(req: Request) {
         requestedUnits,
         uiLocale,
         reset,
+        skipResetDocIds: outcome.persistedDocIds,
       });
     } catch {
       // Fall through to normal reconnect response
@@ -175,6 +176,7 @@ export async function POST(req: Request) {
     docsChecked: outcome.docsChecked,
     newItems: outcome.allSavedDocItems,
     newlyAddedCount: outcome.newlyAddedCount,
+    failedExtractions: outcome.failedExtractions,
     message: outcome.message,
   });
 }

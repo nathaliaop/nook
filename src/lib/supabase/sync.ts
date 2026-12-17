@@ -379,6 +379,8 @@ export interface CloudLoadResult {
   customReadings?: GradedReadingItem[];
   customVideos?: WatchVideoItem[];
   bootstrappedNewAccount: boolean;
+  gardenScaleMigrated?: boolean;
+  gardenScaleMigrationPending?: { removedBloomIds: string[] };
 }
 
 export interface DbDailyEffortRow {
@@ -1269,6 +1271,7 @@ export async function loadOrBootstrapCloudState(
   }
 
   // merged cloud+local snapshot now so every missing table and user_settings are persisted.
+  let gardenScalePersistFailed = false;
   if (isPartialBootstrap) {
     const bootstrapResult = await bootstrapNewCloudUser(
       supabase,
@@ -1317,7 +1320,8 @@ export async function loadOrBootstrapCloudState(
         koreaderSettingsField: "gardenScaleVersion",
       });
     } catch {
-      // Best-effort cloud persistence; local state is migrated and will sync on next write.
+      // Best-effort cloud persistence; surface pending status so the client retries on next write.
+      gardenScalePersistFailed = true;
     }
   }
 
@@ -1338,6 +1342,10 @@ export async function loadOrBootstrapCloudState(
     ...(customReadings ? { customReadings } : {}),
     ...(customVideos ? { customVideos } : {}),
     bootstrappedNewAccount: false,
+    ...(gardenScaleMigrated ? { gardenScaleMigrated: true } : {}),
+    ...(gardenScalePersistFailed
+      ? { gardenScaleMigrationPending: { removedBloomIds: gardenScaleRemovedBloomIds } }
+      : {}),
   };
 }
 

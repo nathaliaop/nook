@@ -3762,23 +3762,37 @@ export function StudyStream() {
                         const optionInner = (
                           <div className="text-sm font-medium leading-loose">
                             {diffPart ? (
-                              <>
-                                {diffPart.prefix && (
-                                  <span className="font-normal text-[var(--nook-ink-muted)]">
-                                    {renderNuanceText(diffPart.prefix)}
-                                  </span>
-                                )}
-                                {diffPart.diff && (
-                                  <span className="font-semibold text-[var(--nook-ink)]">
-                                    {renderNuanceText(diffPart.diff)}
-                                  </span>
-                                )}
-                                {diffPart.suffix && (
-                                  <span className="font-normal text-[var(--nook-ink-muted)]">
-                                    {renderNuanceText(diffPart.suffix)}
-                                  </span>
-                                )}
-                              </>
+                              currentItem.language === "JP" ? (
+                                <RubyText
+                                  text={opt.text}
+                                  studiedKanji={studiedBkbKanji}
+                                  masteredWords={masteredWords}
+                                  highlightRange={{
+                                    start: diffPart.prefix.length,
+                                    end: opt.text.length - diffPart.suffix.length,
+                                    className: "font-semibold text-[var(--nook-ink)]",
+                                    dimClassName: "font-normal text-[var(--nook-ink-muted)]",
+                                  }}
+                                />
+                              ) : (
+                                <>
+                                  {diffPart.prefix && (
+                                    <span className="font-normal text-[var(--nook-ink-muted)]">
+                                      {renderNuanceText(diffPart.prefix)}
+                                    </span>
+                                  )}
+                                  {diffPart.diff && (
+                                    <span className="font-semibold text-[var(--nook-ink)]">
+                                      {renderNuanceText(diffPart.diff)}
+                                    </span>
+                                  )}
+                                  {diffPart.suffix && (
+                                    <span className="font-normal text-[var(--nook-ink-muted)]">
+                                      {renderNuanceText(diffPart.suffix)}
+                                    </span>
+                                  )}
+                                </>
+                              )
                             ) : (
                               renderNuanceText(opt.text)
                             )}

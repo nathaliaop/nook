@@ -947,6 +947,17 @@ export function segmentJpPlainTappableWords(
         continue;
       }
 
+      if (
+        isSingleKanji &&
+        next.text === "もう" &&
+        /^[読飲住休進頼組包積踏編潜望噛挑沈澄染済悩励]$/.test(curText)
+      ) {
+        curEnd = next.end;
+        curText += next.text;
+        i += 1;
+        continue;
+      }
+
       // Detached kana-only boilerplate auxiliaries (e.g. ていました, しまいました, なかった, ませんでした, てくれた)
       // while preserving standalone words いま, しま, なか, せん when not followed by auxiliary endings.
       if (!hasKanji) {
@@ -967,14 +978,28 @@ export function segmentJpPlainTappableWords(
           i += 1;
           continue;
         }
-        if (curText === "うなずき" && next.text === "ま" && afterNextContig && JP_MASU_SUFFIX_RE.test(afterNext.text)) {
-          curEnd = afterNext.end;
-          curText += next.text + afterNext.text;
-          i += 2;
+        if (curText === "うなずか" && (next.text === "ない" || next.text === "なか")) {
+          curEnd = next.end;
+          curText += next.text;
+          i += 1;
           continue;
         }
+        if (curText === "うなずき") {
+          if (/^(?:ます(?:ね|よ|か)?|ました|ません|ましょう)$/.test(next.text)) {
+            curEnd = next.end;
+            curText += next.text;
+            i += 1;
+            continue;
+          }
+          if (next.text === "ま" && afterNextContig && JP_MASU_SUFFIX_RE.test(afterNext.text)) {
+            curEnd = afterNext.end;
+            curText += next.text + afterNext.text;
+            i += 2;
+            continue;
+          }
+        }
         if (curText === "うなずい") {
-          if (/^(?:て|た|たら|たり)$/.test(next.text)) {
+          if (/^(?:て|てい|た|たら|たり)$/.test(next.text)) {
             curEnd = next.end;
             curText += next.text;
             i += 1;
@@ -983,7 +1008,26 @@ export function segmentJpPlainTappableWords(
           if (next.text === "てく") {
             curEnd = next.start + 1;
             curText += "て";
+            parts[i + 1] = { ...next, start: next.start + 1, text: next.text.slice(1) };
             break;
+          }
+        }
+        if (curText === "うなずいてい") {
+          if (
+            /^(?:る|た|たら|たり|て|ます(?:ね|よ|か)?|ました|ません|ましょう|ない|なか)$/.test(
+              next.text
+            )
+          ) {
+            curEnd = next.end;
+            curText += next.text;
+            i += 1;
+            continue;
+          }
+          if (next.text === "ま" && afterNextContig && JP_MASU_SUFFIX_RE.test(afterNext.text)) {
+            curEnd = afterNext.end;
+            curText += next.text + afterNext.text;
+            i += 2;
+            continue;
           }
         }
         if (
@@ -998,7 +1042,11 @@ export function segmentJpPlainTappableWords(
           continue;
         }
         if (
-          (curText === "いま" || curText === "ま" || curText === "ありま") &&
+          (curText === "いま" ||
+            curText === "ま" ||
+            curText === "ありま" ||
+            curText === "いけま" ||
+            curText === "うなずきま") &&
           JP_MASU_SUFFIX_RE.test(next.text)
         ) {
           curEnd = next.end;
@@ -1148,7 +1196,11 @@ export function segmentJpPlainTappableWords(
           continue;
         }
         if (
-          (curText === "なか" || curText === "いなか") &&
+          (curText === "なか" ||
+            curText === "いなか" ||
+            curText === "いけなか" ||
+            curText === "うなずかなか" ||
+            curText === "うなずいていなか") &&
           next.text === "っ" &&
           afterNextContig &&
           /^(?:た|たら|たり|て)$/.test(afterNext.text)
@@ -1159,7 +1211,11 @@ export function segmentJpPlainTappableWords(
           continue;
         }
         if (
-          (curText === "なか" || curText === "いなか") &&
+          (curText === "なか" ||
+            curText === "いなか" ||
+            curText === "いけなか" ||
+            curText === "うなずかなか" ||
+            curText === "うなずいていなか") &&
           next.text === "っ" &&
           afterNextContig &&
           afterNext.text === "たん" &&
@@ -1208,7 +1264,11 @@ export function segmentJpPlainTappableWords(
           }
         }
         if (
-          (curText === "ません" || curText === "ありません") &&
+          (curText === "ません" ||
+            curText === "ありません" ||
+            curText === "いけません" ||
+            curText === "うなずきません" ||
+            curText === "うなずいていません") &&
           next.text === "で" &&
           afterNextContig &&
           afterNext.text === "した"

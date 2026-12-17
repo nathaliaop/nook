@@ -46,6 +46,16 @@ describe("computeNuanceOptionDiffs", () => {
     ]);
   });
 
+  it("does not pull a shared kanji stem into diff when only a preceding particle differs", () => {
+    const parts = computeNuanceOptionDiffs(
+      ["来週、京都で大きいお祭りがあります。", "来週、京都に大きいお祭りがあります。"],
+      "JP"
+    );
+    expect(parts).not.toBeNull();
+    expect(parts![0].suffix.startsWith("大きい")).toBe(true);
+    expect(parts![1].suffix.startsWith("大きい")).toBe(true);
+  });
+
   it("returns null when sentences are genuinely different (< 40% overlap)", () => {
     expect(
       computeNuanceOptionDiffs(["ごちそうさまでした。", "いただきます。"], "JP")

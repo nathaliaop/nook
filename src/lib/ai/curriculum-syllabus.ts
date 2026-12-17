@@ -100,7 +100,7 @@ function resolveUnitIdFromCode(lessonCode: string, language: Language | "ALL"): 
     return `defi-${Number(defiMatch[1])}-${Number(defiMatch[2])}`;
   }
   if (clean.includes("defi")) return null;
-  if (/\bbkb\b|kanji|\bkana\b/.test(clean)) return null;
+  if (/\bbkb\b|kanji|\b(?:kana|hiragana|katakana)\b/.test(clean)) return null;
 
   const mnnExplicit = clean.match(/(?:^|\b)(?:l|lesson|licao)\s*(\d{1,2})\b/);
   const mnnBare = clean.match(
