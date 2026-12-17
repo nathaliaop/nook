@@ -68,7 +68,7 @@ export function resolveGrammarConceptForItem(
       return {
         key: `/lessons/${item.unitId}?lesson=${sub.index}`,
         title,
-        lessonCode: `${(unit?.code ?? item.unitId).replace(/-U\d+$/i, "")}-${sub.code}`,
+        lessonCode: `D-${sub.code}`,
         href: `/lessons/${item.unitId}?lesson=${sub.index}`,
       };
     }
@@ -124,7 +124,7 @@ export function groupWeakSpots(
         ? `/lessons/${item.unitId}?lesson=${sub.index}`
         : `/lessons/${item.unitId}`;
       const lessonCode = sub
-        ? `${(unit?.code ?? item.unitId).replace(/-U\d+$/i, "")}-${sub.code}`
+        ? `D-${sub.code}`
         : unit?.code ?? item.unitId;
 
       if (item.exerciseType === "vocab" || item.exerciseType === "kanji_read") {

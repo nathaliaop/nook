@@ -186,7 +186,7 @@ export function extractAskLessonPills(
         explicitDefiLesson
       );
       if (matchedSub) {
-        code = `${unit.code.replace(/-U\d+$/i, "")}-${matchedSub.code}`;
+        code = `D-${matchedSub.code}`;
         title = cleanPillTitle(matchedSub.topic || unit.title);
         href = buildDefiLessonHref(unit.id, matchedSub.index);
         dedupeKey = `${unit.id}:${matchedSub.index}`;

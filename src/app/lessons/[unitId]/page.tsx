@@ -868,7 +868,7 @@ function LessonRecapContent() {
 
   const displayCode =
     unit && isDefi && activeDefiSub
-      ? `${unit.code.replace(/-U\d+$/i, "")}-${activeDefiSub.code}`
+      ? `D-${activeDefiSub.code}`
       : (unit?.code ?? "");
 
   const displayTitle =
