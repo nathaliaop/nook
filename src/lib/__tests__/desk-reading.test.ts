@@ -146,9 +146,9 @@ describe("Desk Graded Reading library & Garden rewards", () => {
     expect(totalQuestions).toBe(270);
   });
 
-  it("awards 150 pts (language-matched) for Short Reads", () => {
-    expect(SHORT_READ_EFFORT_POINTS).toBe(150);
-    expect(getExerciseEffortPoints("short_read")).toBe(150);
+  it("awards 5 pts (language-matched) for Short Reads", () => {
+    expect(SHORT_READ_EFFORT_POINTS).toBe(5);
+    expect(getExerciseEffortPoints("short_read")).toBe(5);
 
     const now = new Date("2026-11-29T14:00:00Z");
     const daily: DailyEffortState = {
@@ -168,7 +168,7 @@ describe("Desk Graded Reading library & Garden rewards", () => {
 
     const jpShort = applyStudyEffort(daily, active, "short_read", now, { language: "JP" });
     expect(jpShort.dailyEffort.effortPoints).toBe(0);
-    expect(jpShort.gardenActive.effortInStage).toBe(160);
+    expect(jpShort.gardenActive.effortInStage).toBe(15);
     expect(jpShort.gardenActive.secondaryEffortInStage).toBe(20);
 
     const frShort = applyStudyEffort(
@@ -179,8 +179,7 @@ describe("Desk Graded Reading library & Garden rewards", () => {
       { language: "FR" }
     );
     expect(frShort.dailyEffort.effortPoints).toBe(DAILY_EFFORT_TARGET);
-    // Counts separately outside the 300 pts/day study card cap
-    expect(frShort.gardenActive.secondaryEffortInStage).toBe(170);
+    expect(frShort.gardenActive.secondaryEffortInStage).toBe(25);
   });
 
   it("persists reading shelf progress, chapter bookmarks, and completed chapters cleanly", () => {

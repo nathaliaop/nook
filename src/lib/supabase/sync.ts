@@ -59,7 +59,9 @@ import {
 import {
   BOTANICAL_SPECIES,
   clampPlantStage,
+  GARDEN_SCALE_VERSION,
   isBotanicalSpeciesId,
+  migrateGardenScaleToV2,
 } from "@/lib/garden";
 import {
   hasAnyReadingProgress,
@@ -953,6 +955,24 @@ export async function loadOrBootstrapCloudState(
           }
           return localState.settings.orchard;
         })(),
+        gardenScaleVersion: (() => {
+          if ("koreader_sync_settings" in settingsRes.data) {
+            const rawKs = settingsRes.data.koreader_sync_settings;
+            if (
+              rawKs &&
+              typeof rawKs === "object" &&
+              !Array.isArray(rawKs) &&
+              "_gardenScaleVersion" in rawKs
+            ) {
+              const v = (rawKs as { _gardenScaleVersion?: unknown })._gardenScaleVersion;
+              if (typeof v === "number" && Number.isFinite(v) && v >= 1) {
+                return Math.floor(v);
+              }
+            }
+            return undefined;
+          }
+          return localState.settings.gardenScaleVersion;
+        })(),
         autoGuidedKanji: Boolean(settingsRes.data.auto_guided_kanji),
         autoPlayAudio:
           "auto_play_audio" in settingsRes.data
@@ -1231,17 +1251,45 @@ export async function loadOrBootstrapCloudState(
     }
   }
 
+  let finalDailyEffort = dailyEffort;
+  let finalGardenActive = gardenActive;
+  let finalSettings = settings;
+  if (!isPartialBootstrap) {
+    const gardenScaleMig = migrateGardenScaleToV2({
+      gardenActive,
+      dailyEffort,
+      gardenScaleVersion: settings.gardenScaleVersion,
+    });
+    if (gardenScaleMig.migrated) {
+      finalDailyEffort = gardenScaleMig.dailyEffort;
+      finalGardenActive = gardenScaleMig.gardenActive;
+      finalSettings = {
+        ...settings,
+        gardenScaleVersion: gardenScaleMig.gardenScaleVersion,
+      };
+      try {
+        await Promise.all([
+          upsertGardenActive(supabase, userId, finalGardenActive),
+          upsertDailyEffort(supabase, userId, finalDailyEffort),
+          upsertUserSettings(supabase, userId, finalSettings, ["koreader_sync_settings"]),
+        ]);
+      } catch {
+        // Best-effort cloud persistence; local state is migrated and will sync on next write.
+      }
+    }
+  }
+
   return {
     catalogUnits,
     catalogItems,
     statePatch: {
       unitStates,
       reviewStates,
-      dailyEffort,
-      gardenActive,
+      dailyEffort: finalDailyEffort,
+      gardenActive: finalGardenActive,
       gardenBlooms: finalGardenBlooms,
       compositions: finalCompositions,
-      settings,
+      settings: finalSettings,
       extraItems: mergedExtraItems,
     },
     ...(readingProgress ? { readingProgress } : {}),
@@ -1848,13 +1896,20 @@ export async function upsertUserSettings(
     koreader_sync_settings: (() => {
       const base = sanitizeKoreaderSyncSettings(settings.koreaderSync);
       const orchard = settings.orchard ? sanitizeOrchardState(settings.orchard) : null;
-      if (
-        orchard &&
+      const scaleVer =
+        typeof settings.gardenScaleVersion === "number" &&
+        Number.isFinite(settings.gardenScaleVersion) &&
+        settings.gardenScaleVersion >= 1
+          ? Math.floor(settings.gardenScaleVersion)
+          : GARDEN_SCALE_VERSION;
+      return {
+        ...base,
+        ...(orchard &&
         (Object.keys(orchard.active).length > 0 || orchard.harvests.length > 0)
-      ) {
-        return { ...base, _orchard: orchard };
-      }
-      return base;
+          ? { _orchard: orchard }
+          : {}),
+        _gardenScaleVersion: scaleVer,
+      };
     })(),
     auto_guided_kanji: settings.autoGuidedKanji,
     auto_play_audio: Boolean(settings.autoPlayAudio),
@@ -2096,11 +2151,28 @@ export async function upsertUserSettings(
                   : undefined
                 : mergeOrchardStates(cloudOrchard, settings.orchard)
               : cloudOrchard;
-          partialRow.koreader_sync_settings =
-            nextOrchard &&
+          const cloudScaleVer =
+            rawCloudKs &&
+            typeof rawCloudKs === "object" &&
+            !Array.isArray(rawCloudKs) &&
+            "_gardenScaleVersion" in rawCloudKs &&
+            typeof (rawCloudKs as { _gardenScaleVersion?: unknown })._gardenScaleVersion === "number"
+              ? Math.floor((rawCloudKs as { _gardenScaleVersion: number })._gardenScaleVersion)
+              : 1;
+          const localScaleVer =
+            typeof settings.gardenScaleVersion === "number" &&
+            Number.isFinite(settings.gardenScaleVersion)
+              ? Math.floor(settings.gardenScaleVersion)
+              : GARDEN_SCALE_VERSION;
+          const nextScaleVer = Math.max(cloudScaleVer, localScaleVer);
+          partialRow.koreader_sync_settings = {
+            ...nextBase,
+            ...(nextOrchard &&
             (Object.keys(nextOrchard.active).length > 0 || nextOrchard.harvests.length > 0)
-              ? { ...nextBase, _orchard: nextOrchard }
-              : nextBase;
+              ? { _orchard: nextOrchard }
+              : {}),
+            _gardenScaleVersion: nextScaleVer,
+          };
         }
       }
     }
@@ -3297,13 +3369,22 @@ export async function fetchCloudBackupPayload(
         : DEFAULT_KOREADER_SYNC_SETTINGS,
     ...(() => {
       const rawKs = settingsRes.data?.koreader_sync_settings;
-      if (rawKs && typeof rawKs === "object" && !Array.isArray(rawKs) && "_orchard" in rawKs) {
-        const orchard = sanitizeOrchardState((rawKs as { _orchard?: unknown })._orchard);
-        if (Object.keys(orchard.active).length > 0 || orchard.harvests.length > 0) {
-          return { orchard };
+      const out: Partial<UserSettings> = {};
+      if (rawKs && typeof rawKs === "object" && !Array.isArray(rawKs)) {
+        if ("_orchard" in rawKs) {
+          const orchard = sanitizeOrchardState((rawKs as { _orchard?: unknown })._orchard);
+          if (Object.keys(orchard.active).length > 0 || orchard.harvests.length > 0) {
+            out.orchard = orchard;
+          }
+        }
+        if ("_gardenScaleVersion" in rawKs) {
+          const v = (rawKs as { _gardenScaleVersion?: unknown })._gardenScaleVersion;
+          if (typeof v === "number" && Number.isFinite(v) && v >= 1) {
+            out.gardenScaleVersion = Math.floor(v);
+          }
         }
       }
-      return {};
+      return out;
     })(),
     autoGuidedKanji: Boolean(settingsRes.data?.auto_guided_kanji),
     autoPlayAudio: Boolean(settingsRes.data?.auto_play_audio),
