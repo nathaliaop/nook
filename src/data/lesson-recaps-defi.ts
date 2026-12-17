@@ -896,7 +896,7 @@ export const DEFI_LESSON_RECAPS: Record<string, LessonRecap> = {
             { label: "Futur proche → aller (imparfait) + inf.", value: "« On va partir » → Il a dit qu’ils allaient partir." },
             { label: "Unchanged tenses", value: "Imparfait, plus-que-parfait, conditionnel présent, and subjonctif (présent & passé) stay unchanged." },
             { label: "Questions & Impératif", value: "Est-ce que → si, Qu’est-ce que → ce que, Impératif → de + infinitif (demander, se demander, vouloir savoir)." },
-            { label: "Time markers", value: "aujourd’hui → ce jour-là, hier → la veille, avant-hier → l’avant-veille, demain → le lendemain, après-demain → le surlendemain, il y a un an → un an avant / plus tôt, dans un an → un an après / plus tard, la semaine/l’année/le mois prochain(e) → suivant(e) / d’après, dernier(ère) → précédent(e) / d’avant, ce mois / cette année → ce mois-là / cette année-là." },
+            { label: "Time markers", value: "aujourd’hui → ce jour-là, hier → la veille, avant-hier → l’avant-veille, demain → le lendemain, après-demain → le surlendemain, il y a un an → un an avant / plus tôt, dans un an → un an après / plus tard, prochain(e) → suivant(e) (formal/written) / d’après (spoken), dernier(ère) → précédent(e) (formal/written) / d’avant (spoken), ce mois / cette année → ce mois-là / cette année-là." },
           ],
         },
         relatedLessons: [

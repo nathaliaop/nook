@@ -1206,6 +1206,74 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
     },
   },
   {
+    id: "defi36-nuance-3",
+    unitId: "defi-3-6",
+    language: "FR",
+    exerciseType: "nuance",
+    isQuickEligible: true,
+    sourceRef: "Défi 3 U6 and discours-raporte-au-passe.pdf",
+    payload: {
+      prompt:
+        "In a formal written news article (discours rapporté au passé), how is « l’année prochaine » best reported when contrasting register between « suivante » and « d’après »?",
+      options: [
+        {
+          text: "Le blogueur a annoncé qu’un jeune Français traverserait l’Atlantique l’année suivante.",
+          correct: true,
+          explanation:
+            "Correct! Both l’année suivante and l’année d’après are grammatically right, but suivant(e) is more formal and standard in written French (whereas d’après is more everyday/spoken).",
+        },
+        {
+          text: "Le blogueur a annoncé qu’un jeune Français traverserait l’Atlantique l’année après.",
+          correct: false,
+          explanation:
+            "Missing d’: the spoken form requires d’ (l’année d’après), never bare l’année après.",
+        },
+        {
+          text: "Le blogueur a annoncé qu’un jeune Français traverserait l’Atlantique l’année prochaine.",
+          correct: false,
+          explanation:
+            "In discours rapporté au passé, l’année prochaine must shift to l’année suivante (more formal/written) or l’année d’après (more spoken).",
+        },
+      ],
+      askHint:
+        "Register nuance in discours rapporté au passé: suivant(e) is more formal/written and agrees in gender (le mois suivant, la semaine suivante), while d’après is more everyday/spoken and invariable (le mois d’après, la semaine d’après).",
+    },
+  },
+  {
+    id: "defi36-nuance-4",
+    unitId: "defi-3-6",
+    language: "FR",
+    exerciseType: "nuance",
+    isQuickEligible: true,
+    sourceRef: "Défi 3 U6 and discours-raporte-au-passe.pdf",
+    payload: {
+      prompt:
+        "In a formal written news report (discours rapporté au passé), how is « la semaine dernière » best reported when contrasting register between « précédente » and « d’avant »?",
+      options: [
+        {
+          text: "Le journaliste a déclaré qu’un avion avait disparu la semaine précédente.",
+          correct: true,
+          explanation:
+            "Correct! Both la semaine précédente and la semaine d’avant are valid, but précédent(e) is more formal and preferred in written French (whereas d’avant is more everyday/spoken).",
+        },
+        {
+          text: "Le journaliste a déclaré qu’un avion avait disparu la semaine avant.",
+          correct: false,
+          explanation:
+            "Missing d’: the everyday spoken form requires d’ (la semaine d’avant), not bare la semaine avant.",
+        },
+        {
+          text: "Le journaliste a déclaré qu’un avion avait disparu la semaine dernière.",
+          correct: false,
+          explanation:
+            "In discours rapporté au passé, la semaine dernière must shift to la semaine précédente (more formal/written) or la semaine d’avant (more spoken).",
+        },
+      ],
+      askHint:
+        "Register nuance in discours rapporté au passé: précédent(e) is more formal/written and agrees in gender (le mois précédent, la semaine précédente), while d’avant is more everyday/spoken and invariable (le mois d’avant, la semaine d’avant).",
+    },
+  },
+  {
     id: "defi36-produce-2",
     unitId: "defi-3-6",
     language: "FR",

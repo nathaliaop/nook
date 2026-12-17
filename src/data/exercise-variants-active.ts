@@ -1187,6 +1187,114 @@ export const ACTIVE_UNIT_EXERCISE_VARIANTS: ExerciseVariantsRegistry = {
     ],
   },
 
+  "defi36-nuance-3": {
+    exerciseType: "nuance",
+    variants: [
+      {
+        prompt:
+          "Which statement accurately compares « la semaine suivante » and « la semaine d’après » in discours rapporté au passé?",
+        options: [
+          {
+            text: "Both translate « la semaine prochaine »: « la semaine suivante » is more formal/written, while « la semaine d’après » is more everyday/spoken.",
+            correct: true,
+            explanation:
+              "Correct! They share the exact same meaning, differing mainly in register (suivant(e) = formal/written + agrees in gender; d’après = everyday/spoken + invariable).",
+          },
+          {
+            text: "« La semaine suivante » is for the future and « la semaine d’après » is for the past.",
+            correct: false,
+            explanation:
+              "Both refer to the following week (shifting « la semaine prochaine »); for the past (« la semaine dernière »), use précédente or d’avant.",
+          },
+          {
+            text: "« La semaine d’après » is grammatically wrong; only « la semaine suivante » is accepted in French.",
+            correct: false,
+            explanation:
+              "Both are standard French — d’après is simply more natural in everyday speech, while suivant(e) sounds more formal or journalistic.",
+          },
+        ],
+      },
+      {
+        prompt:
+          "You are telling a friend in casual spoken French what your colleague said about « le mois prochain ». Which phrasing is both natural and grammatically right?",
+        options: [
+          {
+            text: "Il m’a dit qu’il déménagerait le mois d’après.",
+            correct: true,
+            explanation:
+              "Correct! « le mois d’après » is the natural everyday/spoken shift for « le mois prochain » (and d’après is invariable).",
+          },
+          {
+            text: "Il m’a dit qu’il déménagerait le mois suivante.",
+            correct: false,
+            explanation:
+              "Wrong gender agreement: mois is masculine, so the formal equivalent must be « le mois suivant » (not suivante).",
+          },
+          {
+            text: "Il m’a dit qu’il déménagerait le mois d’avant.",
+            correct: false,
+            explanation:
+              "« le mois d’avant » means the previous month (« le mois dernier »), not the following month (« le mois prochain »).",
+          },
+        ],
+      },
+    ],
+  },
+
+  "defi36-nuance-4": {
+    exerciseType: "nuance",
+    variants: [
+      {
+        prompt:
+          "Which statement accurately compares « l’année précédente » and « l’année d’avant » in discours rapporté au passé?",
+        options: [
+          {
+            text: "Both translate « l’année dernière »: « l’année précédente » is more formal/written, while « l’année d’avant » is more everyday/spoken.",
+            correct: true,
+            explanation:
+              "Correct! Same meaning, different register: précédent(e) is more formal/written and agrees in gender, while d’avant is more everyday/spoken and invariable.",
+          },
+          {
+            text: "« L’année d’avant » is more formal than « l’année précédente ».",
+            correct: false,
+            explanation:
+              "It is the reverse: précédent(e) is the more formal/written choice, and d’avant is the more everyday/spoken choice.",
+          },
+          {
+            text: "« L’année précédente » is invariable, whereas « l’année d’avant » changes with gender.",
+            correct: false,
+            explanation:
+              "It is the reverse: précédent(e) agrees in gender (le mois précédent / l’année précédente), while d’avant never changes.",
+          },
+        ],
+      },
+      {
+        prompt:
+          "You are chatting with a friend and reporting what your neighbor said about « le mois dernier ». Which phrasing is both natural in speech and grammatically right?",
+        options: [
+          {
+            text: "Elle m’a raconté qu’elle avait vendu sa voiture le mois d’avant.",
+            correct: true,
+            explanation:
+              "Correct! « le mois d’avant » is the natural spoken/everyday shift for « le mois dernier » (while « le mois précédent » is more formal/written).",
+          },
+          {
+            text: "Elle m’a raconté qu’elle avait vendu sa voiture le mois précédente.",
+            correct: false,
+            explanation:
+              "Wrong gender agreement: mois is masculine, so the formal form must be « le mois précédent » (not précédente).",
+          },
+          {
+            text: "Elle m’a raconté qu’elle avait vendu sa voiture le mois avant.",
+            correct: false,
+            explanation:
+              "Do not drop d’ in the spoken form: say « le mois d’avant » (not bare « le mois avant »).",
+          },
+        ],
+      },
+    ],
+  },
+
   "defi36-produce-2": {
     exerciseType: "produce",
     variants: [
