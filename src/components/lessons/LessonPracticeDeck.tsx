@@ -16,6 +16,7 @@ import {
   type JpParticleTypingHint,
 } from "@/lib/formation-drill";
 import { convertJapaneseRomajiAtCaret, finalizeJapaneseRomaji } from "@/lib/romaji";
+import { computeNuanceOptionDiffs } from "@/lib/nuance-diff";
 import { stopAllAudio } from "@/lib/audio/cached-audio";
 import { resolveExerciseVariant } from "@/lib/exercise-variants";
 import {
@@ -944,6 +945,20 @@ export function LessonPracticeDeck({
                 const p = currentItem.payload as NuancePayload;
                 const pickedOpt = selectedNuance !== null ? p.options[selectedNuance] : null;
                 const correctOpt = p.options.find((o) => o.correct) ?? null;
+                const nuanceDiffs = computeNuanceOptionDiffs(
+                  p.options.map((o) => o.text),
+                  currentItem.language
+                );
+                const renderNuanceText = (text: string) =>
+                  currentItem.language === "JP" ? (
+                    <RubyText
+                      text={text}
+                      studiedKanji={studiedKanji}
+                      masteredWords={masteredWords}
+                    />
+                  ) : (
+                    text
+                  );
                 const combinedWrongExplanation = pickedOpt
                   ? [
                       pickedOpt.explanation.trim(),
@@ -984,16 +999,29 @@ export function LessonPracticeDeck({
                           }
                         }
                         const optionClass = `w-full rounded-xl border p-3.5 text-left transition-colors ${cls}`;
+                        const diffPart = nuanceDiffs?.[idx] ?? null;
                         const optionInner = (
                           <div className="text-sm font-medium leading-loose">
-                            {currentItem.language === "JP" ? (
-                              <RubyText
-                                text={opt.text}
-                                studiedKanji={studiedKanji}
-                                masteredWords={masteredWords}
-                              />
+                            {diffPart ? (
+                              <>
+                                {diffPart.prefix && (
+                                  <span className="font-normal text-[var(--nook-ink-muted)]">
+                                    {renderNuanceText(diffPart.prefix)}
+                                  </span>
+                                )}
+                                {diffPart.diff && (
+                                  <span className="font-semibold text-[var(--nook-ink)]">
+                                    {renderNuanceText(diffPart.diff)}
+                                  </span>
+                                )}
+                                {diffPart.suffix && (
+                                  <span className="font-normal text-[var(--nook-ink-muted)]">
+                                    {renderNuanceText(diffPart.suffix)}
+                                  </span>
+                                )}
+                              </>
                             ) : (
-                              opt.text
+                              renderNuanceText(opt.text)
                             )}
                           </div>
                         );
