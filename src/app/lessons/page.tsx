@@ -260,7 +260,7 @@ export default function LessonsPage() {
           const subLessons = getDefiSubLessons(unit.id, unitItems);
           // Reverse within unit so L68 -> L1 matches MNN L50 -> L1 ordering
           return [...subLessons].reverse().map((sub) => {
-            const lessonCode = `${unit.code}-${sub.code}`;
+            const lessonCode = `${unit.code.replace(/-U\d+$/i, "")}-${sub.code}`;
             const rowTitle = formatDefiLessonTitle(unit.title, sub, locale);
             const searchText = buildDefiSubLessonSearchText({
               unit,

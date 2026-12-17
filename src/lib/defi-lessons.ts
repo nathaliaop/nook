@@ -994,3 +994,11 @@ export function buildDefiLessonHref(
   return qs ? `/lessons/${unitId}?${qs}` : `/lessons/${unitId}`;
 }
 
+/**
+ * Format a compact Défi lesson code without the unit number (e.g. `D3-U7` + `L87` -> `D3-L87`).
+ */
+export function formatDefiLessonCode(unitCode: string, subCode: string): string {
+  const bookPrefix = unitCode.replace(/-U\d+$/i, "").trim();
+  return `${bookPrefix}-${subCode}`;
+}
+
