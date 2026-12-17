@@ -1548,9 +1548,14 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
             Number.isFinite(parsedSettings.gardenScaleVersion)
               ? parsedSettings.gardenScaleVersion
               : undefined;
+          const rawGardenBlooms = Array.isArray(parsed.gardenBlooms)
+            ? parsed.gardenBlooms
+            : defaults.gardenBlooms;
           const gardenScaleMig = migrateGardenScaleToV2({
             gardenActive: validGardenActive,
             dailyEffort: validDailyEffort,
+            gardenBlooms: rawGardenBlooms,
+            gardenWaitingQueue: parsedSettings.gardenWaitingQueue,
             gardenScaleVersion: rawGardenScaleVersion,
           });
           const merged = applyWeeklyCreditAccrual(
@@ -1565,9 +1570,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
                 : defaults.reviewStates,
               dailyEffort: gardenScaleMig.dailyEffort,
               gardenActive: gardenScaleMig.gardenActive,
-              gardenBlooms: Array.isArray(parsed.gardenBlooms)
-                ? parsed.gardenBlooms
-                : defaults.gardenBlooms,
+              gardenBlooms: gardenScaleMig.gardenBlooms ?? rawGardenBlooms,
               compositions: Array.isArray(parsed.compositions)
                 ? parsed.compositions
                 : defaults.compositions,
@@ -1578,6 +1581,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
                 ...defaults.settings,
                 ...parsedSettings,
                 gardenScaleVersion: gardenScaleMig.gardenScaleVersion,
+                gardenWaitingQueue: gardenScaleMig.gardenWaitingQueue,
               },
             },
             liveNow.getTime()
@@ -3902,30 +3906,119 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       }
 
       const primaryLang = BOTANICAL_SPECIES[prev.gardenActive.speciesId].language;
+      const nextWaitingQueue: NonNullable<UserSettings["gardenWaitingQueue"]> = {
+        ...(prev.settings.gardenWaitingQueue?.JP
+          ? { JP: [...prev.settings.gardenWaitingQueue.JP] }
+          : {}),
+        ...(prev.settings.gardenWaitingQueue?.FR
+          ? { FR: [...prev.settings.gardenWaitingQueue.FR] }
+          : {}),
+      };
+      let waitingQueueChanged = false;
 
       for (const plant of bloomingPlants) {
-        const pickedForLang =
-          picks.find((id) => BOTANICAL_SPECIES[id].language === plant.language) ??
-          plant.speciesId;
+        const queuedForLang = nextWaitingQueue[plant.language];
+        let nextSpecies: BotanicalSpeciesId;
+        let nextPlantedAt = nowIso;
+        if (queuedForLang && queuedForLang.length > 0) {
+          const [promoted, ...rest] = queuedForLang;
+          nextSpecies = promoted.speciesId;
+          nextPlantedAt = promoted.plantedAt ?? nowIso;
+          if (rest.length > 0) {
+            nextWaitingQueue[plant.language] = rest;
+          } else {
+            delete nextWaitingQueue[plant.language];
+          }
+          waitingQueueChanged = true;
+        } else {
+          nextSpecies =
+            picks.find((id) => BOTANICAL_SPECIES[id].language === plant.language) ??
+            plant.speciesId;
+        }
         if (plant.language === primaryLang) {
           nextActive = {
             ...nextActive,
-            speciesId: pickedForLang,
-            language: BOTANICAL_SPECIES[pickedForLang].language,
+            speciesId: nextSpecies,
+            language: BOTANICAL_SPECIES[nextSpecies].language,
             stage: 0,
             effortInStage: 0,
-            plantedAt: nowIso,
+            plantedAt: nextPlantedAt,
           };
         } else {
           nextActive = {
             ...nextActive,
-            secondarySpeciesId: pickedForLang,
+            secondarySpeciesId: nextSpecies,
             secondaryStage: 0,
             secondaryEffortInStage: 0,
-            secondaryPlantedAt: nowIso,
+            secondaryPlantedAt: nextPlantedAt,
           };
         }
       }
+
+      const finalWaitingQueue =
+        Object.keys(nextWaitingQueue).length > 0 ? nextWaitingQueue : undefined;
+      const nextSettings: UserSettings = waitingQueueChanged
+        ? { ...prev.settings, gardenWaitingQueue: finalWaitingQueue }
+        : prev.settings;
+
+      const nextState: NookStoreState = {
+        ...prev,
+        gardenActive: nextActive,
+        gardenBlooms: nextBlooms,
+        settings: nextSettings,
+      };
+      stateRef.current = nextState;
+      setState(nextState);
+
+      let nextGrowthRec: { date: string; growths: DailyPlantGrowths } = { date: "", growths: {} };
+      if (dailyPlantGrowthRef.current.date) {
+        const harvestedLangs = new Set<Language>(bloomingPlants.map((p) => p.language));
+        const remainingGrowths: DailyPlantGrowths = {};
+        for (const lang of ["JP", "FR"] as const) {
+          if (dailyPlantGrowthRef.current.growths[lang] && !harvestedLangs.has(lang)) {
+            remainingGrowths[lang] = dailyPlantGrowthRef.current.growths[lang];
+          }
+        }
+        if (Object.keys(remainingGrowths).length > 0) {
+          nextGrowthRec = { date: dailyPlantGrowthRef.current.date, growths: remainingGrowths };
+        }
+      }
+      dailyPlantGrowthRef.current = nextGrowthRec;
+      setDailyPlantGrowthRecord(nextGrowthRec);
+      try {
+        if (nextGrowthRec.date) {
+          window.localStorage.setItem(DAILY_PLANT_GROWTH_KEY, JSON.stringify(nextGrowthRec));
+        } else {
+          window.localStorage.removeItem(DAILY_PLANT_GROWTH_KEY);
+        }
+      } catch {
+        // Ignore storage write errors
+      }
+
+      if (createdBlooms.length > 0) {
+        const harvestMutations: OfflineMutation[] = [
+          ...createdBlooms.map(
+            (bloom): OfflineMutation => ({
+              id: createUuid(),
+              createdAt: nowIso,
+              kind: "insert_bloom",
+              bloom,
+            })
+          ),
+          { id: createUuid(), createdAt: nowIso, kind: "upsert_garden_active", active: nextActive },
+        ];
+        if (waitingQueueChanged) {
+          harvestMutations.push({
+            id: createUuid(),
+            createdAt: nowIso,
+            kind: "upsert_settings",
+            settings: nextSettings,
+            columns: ["koreader_sync_settings"],
+          });
+        }
+        persistCloudMutations(harvestMutations);
+      }
+      return;
     }
 
     const nextState: NookStoreState = {
@@ -3935,45 +4028,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     };
     stateRef.current = nextState;
     setState(nextState);
-
-    let nextGrowthRec: { date: string; growths: DailyPlantGrowths } = { date: "", growths: {} };
-    if (bloomingPlants.length > 0 && dailyPlantGrowthRef.current.date) {
-      const harvestedLangs = new Set<Language>(bloomingPlants.map((p) => p.language));
-      const remainingGrowths: DailyPlantGrowths = {};
-      for (const lang of ["JP", "FR"] as const) {
-        if (dailyPlantGrowthRef.current.growths[lang] && !harvestedLangs.has(lang)) {
-          remainingGrowths[lang] = dailyPlantGrowthRef.current.growths[lang];
-        }
-      }
-      if (Object.keys(remainingGrowths).length > 0) {
-        nextGrowthRec = { date: dailyPlantGrowthRef.current.date, growths: remainingGrowths };
-      }
-    }
-    dailyPlantGrowthRef.current = nextGrowthRec;
-    setDailyPlantGrowthRecord(nextGrowthRec);
-    try {
-      if (nextGrowthRec.date) {
-        window.localStorage.setItem(DAILY_PLANT_GROWTH_KEY, JSON.stringify(nextGrowthRec));
-      } else {
-        window.localStorage.removeItem(DAILY_PLANT_GROWTH_KEY);
-      }
-    } catch {
-      // Ignore storage write errors
-    }
-
-    if (createdBlooms.length > 0) {
-      persistCloudMutations([
-        ...createdBlooms.map(
-          (bloom): OfflineMutation => ({
-            id: createUuid(),
-            createdAt: nowIso,
-            kind: "insert_bloom",
-            bloom,
-          })
-        ),
-        { id: createUuid(), createdAt: nowIso, kind: "upsert_garden_active", active: nextActive },
-      ]);
-    }
   };
 
   const markDailyQueueComplete = useCallback(() => {

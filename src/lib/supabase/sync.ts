@@ -67,6 +67,7 @@ import {
   GARDEN_SCALE_VERSION,
   isBotanicalSpeciesId,
   migrateGardenScaleToV2,
+  sanitizeGardenWaitingQueue,
 } from "@/lib/garden";
 import {
   hasAnyReadingProgress,
@@ -982,6 +983,23 @@ export async function loadOrBootstrapCloudState(
           }
           return localState.settings.gardenScaleVersion;
         })(),
+        gardenWaitingQueue: (() => {
+          if ("koreader_sync_settings" in settingsRes.data) {
+            const rawKs = settingsRes.data.koreader_sync_settings;
+            if (
+              rawKs &&
+              typeof rawKs === "object" &&
+              !Array.isArray(rawKs) &&
+              "_gardenWaitingQueue" in rawKs
+            ) {
+              return sanitizeGardenWaitingQueue(
+                (rawKs as { _gardenWaitingQueue?: unknown })._gardenWaitingQueue
+              );
+            }
+            return undefined;
+          }
+          return localState.settings.gardenWaitingQueue;
+        })(),
         autoGuidedKanji: Boolean(settingsRes.data.auto_guided_kanji),
         autoPlayAudio:
           "auto_play_audio" in settingsRes.data
@@ -1267,20 +1285,29 @@ export async function loadOrBootstrapCloudState(
     const gardenScaleMig = migrateGardenScaleToV2({
       gardenActive,
       dailyEffort,
+      gardenBlooms: finalGardenBlooms,
+      gardenWaitingQueue: settings.gardenWaitingQueue,
       gardenScaleVersion: settings.gardenScaleVersion,
     });
     if (gardenScaleMig.migrated) {
       finalDailyEffort = gardenScaleMig.dailyEffort;
       finalGardenActive = gardenScaleMig.gardenActive;
+      if (gardenScaleMig.gardenBlooms) {
+        finalGardenBlooms = gardenScaleMig.gardenBlooms;
+      }
       finalSettings = {
         ...settings,
         gardenScaleVersion: gardenScaleMig.gardenScaleVersion,
+        gardenWaitingQueue: gardenScaleMig.gardenWaitingQueue,
       };
       try {
         await Promise.all([
           upsertGardenActive(supabase, userId, finalGardenActive),
           upsertDailyEffort(supabase, userId, finalDailyEffort),
           upsertUserSettings(supabase, userId, finalSettings, ["koreader_sync_settings"]),
+          ...gardenScaleMig.removedBloomIds.map((bloomId) =>
+            deleteGardenBloom(supabase, userId, bloomId)
+          ),
         ]);
       } catch {
         // Best-effort cloud persistence; local state is migrated and will sync on next write.
@@ -1905,6 +1932,7 @@ export async function upsertUserSettings(
     koreader_sync_settings: (() => {
       const base = sanitizeKoreaderSyncSettings(settings.koreaderSync);
       const orchard = settings.orchard ? sanitizeOrchardState(settings.orchard) : null;
+      const waitingQueue = sanitizeGardenWaitingQueue(settings.gardenWaitingQueue);
       const scaleVer =
         typeof settings.gardenScaleVersion === "number" &&
         Number.isFinite(settings.gardenScaleVersion) &&
@@ -1918,6 +1946,7 @@ export async function upsertUserSettings(
           ? { _orchard: orchard }
           : {}),
         ...(scaleVer !== undefined ? { _gardenScaleVersion: scaleVer } : {}),
+        ...(waitingQueue ? { _gardenWaitingQueue: waitingQueue } : {}),
       };
     })(),
     auto_guided_kanji: settings.autoGuidedKanji,
@@ -2179,6 +2208,17 @@ export async function upsertUserSettings(
               : cloudScaleVer > 1
                 ? cloudScaleVer
                 : undefined;
+          const cloudWaitingQueue =
+            rawCloudKs &&
+            typeof rawCloudKs === "object" &&
+            !Array.isArray(rawCloudKs) &&
+            "_gardenWaitingQueue" in rawCloudKs
+              ? sanitizeGardenWaitingQueue(
+                  (rawCloudKs as { _gardenWaitingQueue?: unknown })._gardenWaitingQueue
+                )
+              : undefined;
+          const nextWaitingQueue =
+            sanitizeGardenWaitingQueue(settings.gardenWaitingQueue) ?? cloudWaitingQueue;
           partialRow.koreader_sync_settings = {
             ...nextBase,
             ...(nextOrchard &&
@@ -2186,6 +2226,7 @@ export async function upsertUserSettings(
               ? { _orchard: nextOrchard }
               : {}),
             ...(nextScaleVer !== undefined ? { _gardenScaleVersion: nextScaleVer } : {}),
+            ...(nextWaitingQueue ? { _gardenWaitingQueue: nextWaitingQueue } : {}),
           };
         }
       }
@@ -3395,6 +3436,14 @@ export async function fetchCloudBackupPayload(
           const v = (rawKs as { _gardenScaleVersion?: unknown })._gardenScaleVersion;
           if (typeof v === "number" && Number.isFinite(v) && v >= 1) {
             out.gardenScaleVersion = Math.floor(v);
+          }
+        }
+        if ("_gardenWaitingQueue" in rawKs) {
+          const q = sanitizeGardenWaitingQueue(
+            (rawKs as { _gardenWaitingQueue?: unknown })._gardenWaitingQueue
+          );
+          if (q) {
+            out.gardenWaitingQueue = q;
           }
         }
       }

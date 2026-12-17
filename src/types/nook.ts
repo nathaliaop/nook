@@ -471,8 +471,10 @@ export interface UserSettings {
   koreaderSync?: KoreaderSyncSettings;
   /** Orchard fruit progress and harvests for PT & EN reading vocabulary. */
   orchard?: OrchardState;
-  /** Schema version for garden effort/stage scaling (2 = 1/2 card pts, 250 pts/stage). */
+  /** Schema version for garden effort/stage scaling (4 = v2 scale + daily blooms rescaled into waiting bench). */
   gardenScaleVersion?: number;
+  /** Temporary per-language queue of plants waiting on the Potting Bench while the oldest plant grows first. */
+  gardenWaitingQueue?: Partial<Record<Language, Array<{ speciesId: BotanicalSpeciesId; plantedAt?: string }>>>;
   autoGuidedKanji: boolean;
   /** When false (default), Study stays quiet until you tap Listen once in a session. */
   autoPlayAudio?: boolean;

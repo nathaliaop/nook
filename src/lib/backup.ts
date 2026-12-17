@@ -25,6 +25,7 @@ import {
   clampPlantStage,
   isBotanicalSpeciesId,
   isEssayEntry,
+  sanitizeGardenWaitingQueue,
 } from "@/lib/garden";
 import { sanitizeReadingProgress, type ReadingProgressState } from "@/lib/reading-progress";
 import { sanitizeStudyCalendarLog } from "@/lib/study-calendar";
@@ -462,6 +463,12 @@ export function parseBackupPayload(
     Number.isFinite(rawSettings.gardenScaleVersion) &&
     rawSettings.gardenScaleVersion >= 1
       ? { gardenScaleVersion: Math.floor(rawSettings.gardenScaleVersion) }
+      : {}),
+    ...(rawSettings.gardenWaitingQueue !== undefined
+      ? (() => {
+          const q = sanitizeGardenWaitingQueue(rawSettings.gardenWaitingQueue);
+          return q ? { gardenWaitingQueue: q } : {};
+        })()
       : {}),
     autoGuidedKanji:
       typeof rawSettings.autoGuidedKanji === "boolean"
