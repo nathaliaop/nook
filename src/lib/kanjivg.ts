@@ -235,6 +235,7 @@ export function validateKanjiFreestyle(
       missingGhostStrokeIndices: [],
       expectedGhostStrokeIndices: [],
     };
+    const strokeWord = geom.strokes.length === 1 ? "stroke" : "strokes";
     if (
       rawStrokes.length === 0 ||
       countDiff > 3 ||
@@ -242,7 +243,7 @@ export function validateKanjiFreestyle(
     ) {
       return {
         passed: false,
-        reason: `Expected ${geom.strokes.length} strokes, drew ${rawStrokes.length}.`,
+        reason: `Expected ${geom.strokes.length} ${strokeWord}, drew ${rawStrokes.length}.`,
         diagnosis: farDiagnosis,
       };
     }
@@ -315,9 +316,9 @@ export function validateKanjiFreestyle(
     const totalProblems = bestMatch.totalProblems;
     const isClose = totalProblems > 0 && totalProblems <= 3;
 
-    let reason = `Expected ${geom.strokes.length} strokes, drew ${rawStrokes.length}.`;
+    let reason = `Expected ${geom.strokes.length} ${strokeWord}, drew ${rawStrokes.length}.`;
     if (isClose && missingGhostStrokeIndices.length === 1 && wrongUserStrokeIndices.length === 0) {
-      reason = `Expected ${geom.strokes.length} strokes, drew ${rawStrokes.length}: stroke ${missingGhostStrokeIndices[0] + 1} missing.`;
+      reason = `Expected ${geom.strokes.length} ${strokeWord}, drew ${rawStrokes.length}: stroke ${missingGhostStrokeIndices[0] + 1} missing.`;
     }
 
     return {

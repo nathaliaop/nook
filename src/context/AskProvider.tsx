@@ -886,7 +886,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
       const nextLogs = upsertAskLogEntry(baseLogs, {
         id: logId,
         threadKey: requestKey,
-        title: deriveAskLogTitle(firstUser.text, meta.contextLabel),
+        title: deriveAskLogTitle(firstUser.text, meta.contextLabel, locale),
         language: meta.language,
         contextLabel: meta.contextLabel,
         messages: cleanMessages,
@@ -917,7 +917,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
         }
       }
     },
-    [cloudUser?.id, commitAskLogs, trackAskCloudWrite]
+    [cloudUser?.id, commitAskLogs, locale, trackAskCloudWrite]
   );
 
   const toggleStarLog = useCallback(

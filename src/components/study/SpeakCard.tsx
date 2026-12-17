@@ -147,6 +147,7 @@ export function SpeakCard({
   }, [autoPlay, language, payload.targetText]);
 
   const handlePlayTarget = () => {
+    if (listening || browserRecRef.current) return;
     hasPlayedRef.current = true;
     if (!isTtsSupported()) return;
     speakText(payload.targetText, language, {
@@ -561,7 +562,7 @@ export function SpeakCard({
                     : "Tap to speak"}
           </button>
 
-          {listening && activeMicMode === "ai" ? (
+          {listening ? (
             <button
               type="button"
               onClick={handleCancelRecording}

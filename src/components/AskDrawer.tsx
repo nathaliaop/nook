@@ -15,6 +15,7 @@ import {
 import { useMessages } from "@/i18n/useMessages";
 import { AI_INPUT_LIMITS } from "@/lib/ai/input-limits";
 import { extractAskLessonPills } from "@/lib/ask-lesson-links";
+import { formatAskLogTitle } from "@/lib/ask-logs";
 import { parseStudyThreadKey } from "@/lib/ask-threads";
 import {
   isVoiceRecordingSupported,
@@ -1360,7 +1361,7 @@ export function AskDrawer() {
               const visibleLogs = q
                 ? tabLogs.filter(
                     (l) =>
-                      l.title.toLowerCase().includes(q) ||
+                      formatAskLogTitle(l.title, locale).toLowerCase().includes(q) ||
                       l.contextLabel.toLowerCase().includes(q) ||
                       l.language.toLowerCase().includes(q) ||
                       l.messages.some((m) => m.text.toLowerCase().includes(q))
@@ -1523,7 +1524,7 @@ export function AskDrawer() {
                                 className="min-w-0 flex-1 text-left"
                               >
                                 <div className="truncate text-xs font-medium text-[var(--nook-ink)] sm:text-[13px]">
-                                  {entry.title}
+                                  {formatAskLogTitle(entry.title, locale)}
                                 </div>
                                 <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[11px] text-[var(--nook-ink-muted)]">
                                   {entry.language !== "ALL" && (
@@ -1616,7 +1617,7 @@ export function AskDrawer() {
                                         onClick={() => {
                                           setMenuLogId(null);
                                           setRenamingLogId(entry.id);
-                                          setRenameDraft(entry.title);
+                                          setRenameDraft(formatAskLogTitle(entry.title, locale));
                                         }}
                                         className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs text-[var(--nook-ink)] transition-colors hover:bg-[var(--nook-surface-2)]"
                                       >
