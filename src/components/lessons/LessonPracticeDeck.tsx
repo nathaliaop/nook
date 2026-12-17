@@ -564,7 +564,7 @@ export function LessonPracticeDeck({
         setEvalError(null);
         setEvalResult({
           passed: true,
-          feedback: locale === "pt" ? "Muito bem!" : "Good job!",
+          feedback: currentItem.language === "JP" ? "よくできました！" : "Bien joué !",
           modelAnswer: p.sampleAnswer,
         });
         setRevealed(true);
