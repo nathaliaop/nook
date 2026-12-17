@@ -335,7 +335,7 @@ export async function sendBackupEmailViaResend(params: {
   summary: Required<BackupEmailSummary>;
   now?: Date;
 }): Promise<
-  { ok: true } | { ok: false; status: number; error: string; failureKind?: BackupFailureKind }
+  { ok: true; filename: string } | { ok: false; status: number; error: string; failureKind?: BackupFailureKind }
 > {
   const { toEmail, isPt, filename, content, summary } = params;
   const now = params.now ?? new Date();
@@ -428,7 +428,7 @@ export async function sendBackupEmailViaResend(params: {
       };
     }
 
-    return { ok: true };
+    return { ok: true, filename: prepared.filename };
   } catch (err) {
     const netDetail =
       err instanceof Error && err.message.trim()

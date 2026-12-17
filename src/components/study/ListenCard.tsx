@@ -126,6 +126,7 @@ export function ListenCard({
       ? getListeningAudioKey(language, itemId, session.variantIndex)
       : null;
     const timer = window.setTimeout(() => {
+      if (hasPlayedRef.current) return;
       hasPlayedRef.current = true;
       playCachedAudioOrTts({
         objectKey,

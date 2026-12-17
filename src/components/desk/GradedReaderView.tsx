@@ -160,7 +160,7 @@ const PHRASE_GLOW_CLASS =
   "rounded-none bg-[var(--nook-accent)]/22 py-0.5 text-[var(--nook-ink)] transition-colors";
 
 const FR_TAPPABLE_WORD_RE =
-  /([A-Za-zÀ-ÖØ-öø-ÿŒœ]{2,}(?:-[A-Za-zÀ-ÖØ-öø-ÿŒœ]+)*|[A-Za-zÀ-ÖØ-öø-ÿŒœ]+-[A-Za-zÀ-ÖØ-öø-ÿŒœ]+)/g;
+  /([A-Za-zÀ-ÖØ-öø-ÿŒœ]{2,}(?:-[A-Za-zÀ-ÖØ-öø-ÿŒœ]+)*|[A-Za-zÀ-ÖØ-öø-ÿŒœ]+(?:-[A-Za-zÀ-ÖØ-öø-ÿŒœ]+)+)/g;
 
 function overlapsHighlight(
   segStart: number,

@@ -536,6 +536,8 @@ export function AskDrawer() {
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const isNearBottomRef = useRef(true);
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
+  const drawerPanelRef = useRef<HTMLElement | null>(null);
+  const previouslyFocusedRef = useRef<HTMLElement | null>(null);
   const recorderRef = useRef<VoiceRecordingHandle | null>(null);
   const recordStartRef = useRef<number>(0);
   const autoStoppingRef = useRef(false);
@@ -870,8 +872,51 @@ export function AskDrawer() {
 
   useEffect(() => {
     if (!askOpen) return;
+    const active = document.activeElement;
+    previouslyFocusedRef.current = active instanceof HTMLElement ? active : null;
+    const timer = window.setTimeout(() => {
+      if (window.matchMedia("(min-width: 640px)").matches) {
+        inputRef.current?.focus({ preventScroll: true });
+      }
+    }, 60);
+    return () => {
+      window.clearTimeout(timer);
+      const prev = previouslyFocusedRef.current;
+      previouslyFocusedRef.current = null;
+      if (prev && prev.isConnected) {
+        prev.focus({ preventScroll: true });
+      }
+    };
+  }, [askOpen]);
+
+  useEffect(() => {
+    if (!askOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key !== "Escape" || e.isComposing || e.keyCode === 229) return;
+      if (e.isComposing || e.keyCode === 229) return;
+      if (e.key === "Tab") {
+        const panel = drawerPanelRef.current;
+        if (!panel) return;
+        const focusable = Array.from(
+          panel.querySelectorAll<HTMLElement>(
+            'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
+          )
+        ).filter((el) => el.offsetParent !== null || el === document.activeElement);
+        if (focusable.length === 0) return;
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        const current = document.activeElement;
+        if (e.shiftKey) {
+          if (!panel.contains(current) || current === first) {
+            e.preventDefault();
+            last.focus();
+          }
+        } else if (!panel.contains(current) || current === last) {
+          e.preventDefault();
+          first.focus();
+        }
+        return;
+      }
+      if (e.key !== "Escape") return;
       if (renamingLogId !== null) {
         e.preventDefault();
         setRenamingLogId(null);
@@ -885,14 +930,8 @@ export function AskDrawer() {
       handleClose();
     };
     window.addEventListener("keydown", onKeyDown);
-    const timer = window.setTimeout(() => {
-      if (window.matchMedia("(min-width: 640px)").matches) {
-        inputRef.current?.focus({ preventScroll: true });
-      }
-    }, 60);
     return () => {
       window.removeEventListener("keydown", onKeyDown);
-      window.clearTimeout(timer);
     };
   }, [askOpen, handleClose, menuLogId, renamingLogId]);
 
@@ -1010,6 +1049,7 @@ export function AskDrawer() {
       {/* Subtle backdrop (no blur so the Study card or article above stays crisp) */}
       <button
         type="button"
+        tabIndex={-1}
         aria-label={t.common.close}
         onClick={handleClose}
         className="fixed inset-0 bg-black/20 transition-opacity sm:bg-black/35"
@@ -1017,6 +1057,7 @@ export function AskDrawer() {
 
       {/* Mobile draggable floating card / Desktop right slide-over panel */}
       <aside
+        ref={drawerPanelRef}
         style={{ ["--ask-mobile-h" as string]: `${mobileHeightDvh}dvh` }}
         className={`relative z-10 flex h-[var(--ask-mobile-h,56dvh)] max-h-[88dvh] w-full flex-col overflow-hidden rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] shadow-2xl sm:h-full sm:max-h-none sm:max-w-md sm:rounded-none sm:border-0 sm:border-l ${
           draggingSheet ? "" : "transition-[height] duration-150 ease-out"

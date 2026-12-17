@@ -54,13 +54,21 @@ export function stopSpeaking(): void {
   synth.cancel();
 }
 
+function normalizeBcp47(tag: string): string {
+  return tag.trim().toLowerCase().replace(/_/g, "-");
+}
+
+function getPrimarySubtag(normalizedTag: string): string {
+  return normalizedTag.split("-")[0] ?? normalizedTag;
+}
+
 export function scoreVoiceForLanguage(
   voice: Pick<SpeechSynthesisVoice, "name" | "lang" | "localService" | "default">,
   language: Language
 ): number {
-  const lang = voice.lang.toLowerCase();
+  const lang = normalizeBcp47(voice.lang);
   const prefix = language === "JP" ? "ja" : "fr";
-  if (!lang.startsWith(prefix)) return -1000;
+  if (getPrimarySubtag(lang) !== prefix) return -1000;
 
   let score = 0;
   const name = voice.name;
@@ -123,7 +131,7 @@ export function resolveSpeechBcp47(
   bcp47: string | undefined,
   fallbackLanguage: Language
 ): string {
-  const clean = bcp47?.trim();
+  const clean = bcp47?.trim().replace(/_/g, "-");
   if (!clean) return fallbackLanguage === "JP" ? "ja-JP" : "fr-FR";
   const lower = clean.toLowerCase();
   if (DEFAULT_REGION_FOR_SUBTAG[lower]) {
@@ -136,13 +144,13 @@ export function scoreVoiceForBcp47(
   voice: Pick<SpeechSynthesisVoice, "name" | "lang" | "localService" | "default">,
   bcp47: string
 ): number {
-  const target = bcp47.toLowerCase();
-  const primary = target.split("-")[0] ?? target;
+  const target = normalizeBcp47(bcp47);
+  const primary = getPrimarySubtag(target);
   if (primary === "ja") return scoreVoiceForLanguage(voice, "JP");
   if (primary === "fr") return scoreVoiceForLanguage(voice, "FR");
 
-  const lang = voice.lang.toLowerCase();
-  if (!lang.startsWith(primary)) return -1000;
+  const lang = normalizeBcp47(voice.lang);
+  if (getPrimarySubtag(lang) !== primary) return -1000;
 
   let score = 0;
   const name = voice.name;
@@ -165,8 +173,8 @@ export function scoreVoiceForBcp47(
 function pickBestVoice(language: Language, bcp47?: string): SpeechSynthesisVoice | null {
   const voices = refreshVoices();
   const target = resolveSpeechBcp47(bcp47, language);
-  const primary = target.toLowerCase().split("-")[0] ?? (language === "JP" ? "ja" : "fr");
-  const matching = voices.filter((v) => v.lang.toLowerCase().startsWith(primary));
+  const primary = getPrimarySubtag(normalizeBcp47(target)) || (language === "JP" ? "ja" : "fr");
+  const matching = voices.filter((v) => getPrimarySubtag(normalizeBcp47(v.lang)) === primary);
   if (matching.length === 0) return null;
 
   let best = matching[0];

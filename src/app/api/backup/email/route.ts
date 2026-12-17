@@ -139,5 +139,8 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: result.error }, { status: result.status });
   }
 
-  return NextResponse.json({ ok: true, email: user.email, filename }, { status: 200 });
+  return NextResponse.json(
+    { ok: true, email: user.email, filename: result.filename },
+    { status: 200 }
+  );
 }
