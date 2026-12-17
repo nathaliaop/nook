@@ -147,7 +147,7 @@ export function SpeakCard({
   }, [autoPlay, language, payload.targetText]);
 
   const handlePlayTarget = () => {
-    if (listening || browserRecRef.current) return;
+    if (listening || browserRecRef.current || voiceRecRef.current || startingMicRef.current) return;
     hasPlayedRef.current = true;
     if (!isTtsSupported()) return;
     speakText(payload.targetText, language, {
@@ -176,6 +176,7 @@ export function SpeakCard({
     setActiveMicMode(null);
     setChecking(false);
     setRecordSeconds(0);
+    setTranscript("");
   };
 
   const evaluateRecordedAudio = async (base64Wav: string) => {
@@ -348,6 +349,8 @@ export function SpeakCard({
         handle.cancel();
         return;
       }
+      stopSpeaking();
+      setSpeakingTts(false);
       voiceRecRef.current = handle;
       setActiveMicMode("ai");
       setListening(true);

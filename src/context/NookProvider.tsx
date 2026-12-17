@@ -2197,8 +2197,24 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
             ? { id: cachedSessionUser.id, email: cachedSessionUser.email ?? null }
             : readCachedCloudUser();
           if (fallbackUser) {
+            const prevUserId = cloudUserRef.current?.id ?? null;
+            const switchedAccount = Boolean(prevUserId && prevUserId !== fallbackUser.id);
+            const isNewSessionUser = prevUserId !== fallbackUser.id;
+            if (switchedAccount) {
+              localMutationEpochRef.current += 1;
+              resetAccountScopedState();
+            }
+            if (isNewSessionUser) {
+              setAiStatusLoaded(false);
+            }
+            if (cachedSessionUser) {
+              writeCachedCloudUser(fallbackUser);
+            }
             setCloudUser(fallbackUser);
             cloudUserRef.current = fallbackUser;
+            if (switchedAccount) {
+              scheduleAccountIndexedDbCleanup(fallbackUser.id, true);
+            }
             if (typeof navigator !== "undefined" && !navigator.onLine) {
               setSyncStatus("offline");
             }
@@ -3352,9 +3368,10 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   const signOutCloud = useCallback(async () => {
     const client = supabaseRef.current;
     if (!client) return;
+    const signedOutUserId = cloudUserRef.current?.id ?? null;
     signingOutRef.current = true;
     const signOutSeq = ++signOutSeqRef.current;
-    const signOutEpoch = ++authEpochRef.current;
+    authEpochRef.current += 1;
     localMutationEpochRef.current += 1;
     try {
       // Wipe in-memory state, localStorage, and sessionStorage before clearing cached
@@ -3364,32 +3381,53 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       setAiStatusLoaded(true);
       clearCachedCloudUser();
       setCloudUser(null);
+      setSyncStatus("local");
+      setSyncError(null);
       setCloudSyncReady(true);
+      const cleanupPromise = enqueueCloudWork(async () => {
+        const nextId = cloudUserRef.current?.id ?? null;
+        if (!nextId) {
+          await clearOfflineMutations().catch(() => {
+            // Ignore IndexedDB errors on sign-out
+          });
+          if (!cloudUserRef.current) {
+            await clearDailyBackupSnapshots().catch(() => {
+              // Ignore IndexedDB errors on sign-out
+            });
+          }
+          if (!cloudUserRef.current) setPendingOfflineCount(0);
+          return;
+        }
+        const queued = await safeListOfflineMutations();
+        let remaining = queued.length;
+        for (const m of queued) {
+          if (m.userId !== nextId) {
+            await removeOfflineMutation(m.id).catch(() => {});
+            remaining = Math.max(0, remaining - 1);
+          }
+        }
+        if (signedOutUserId && nextId !== signedOutUserId && cloudUserRef.current?.id === nextId) {
+          await clearDailyBackupSnapshots().catch(() => {
+            // Ignore IndexedDB errors on sign-out
+          });
+        }
+        if (cloudUserRef.current?.id === nextId) {
+          setPendingOfflineCount(remaining);
+        }
+      });
       const { error: signOutErr } = await client.auth
         .signOut()
         .catch((err: unknown) => ({ error: err }));
       if (signOutErr) {
         await client.auth.signOut({ scope: "local" }).catch(() => {});
       }
-      await enqueueCloudWork(async () => {
-        if (authEpochRef.current !== signOutEpoch || cloudUserRef.current) return;
-        await clearOfflineMutations().catch(() => {
-          // Ignore IndexedDB errors on sign-out
-        });
-        await clearDailyBackupSnapshots().catch(() => {
-          // Ignore IndexedDB errors on sign-out
-        });
-      });
-      if (authEpochRef.current === signOutEpoch && !cloudUserRef.current) {
-        setSyncStatus("local");
-        setSyncError(null);
-      }
+      await cleanupPromise;
     } finally {
       if (signOutSeqRef.current === signOutSeq) {
         signingOutRef.current = false;
       }
     }
-  }, [enqueueCloudWork, resetAccountScopedState]);
+  }, [enqueueCloudWork, resetAccountScopedState, safeListOfflineMutations]);
 
   const getLessonKaiwaAudioUrl = useCallback(async (unitId: string) => {
     return getSignedMnnKaiwaUrl(supabaseRef.current, unitId);

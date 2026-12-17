@@ -318,15 +318,33 @@ export function parseBackupPayload(
     ...(secondaryPlantedAt ? { secondaryPlantedAt } : {}),
   };
 
-  // Sanitize gardenBlooms
-  const gardenBlooms: GardenBloomEvent[] = [];
+  // Sanitize gardenBlooms (deduplicated by trimmed id, avoiding synthetic restored-* collisions)
+  const gardenBloomsById = new Map<string, GardenBloomEvent>();
+  const explicitBloomIds = new Set<string>();
+  for (const b of rawState.gardenBlooms) {
+    if (!isRecord(b)) continue;
+    const rawId = typeof b.id === "string" ? b.id.trim() : "";
+    if (rawId) explicitBloomIds.add(rawId);
+  }
+  let nextSyntheticBloomIdx = 0;
   for (const b of rawState.gardenBlooms) {
     if (!isRecord(b)) continue;
     const sp = typeof b.speciesId === "string" ? b.speciesId : "";
     if (!isBotanicalSpeciesId(sp)) continue;
     const bloomPlantedAt = parseValidTimestamp(b.plantedAt);
-    gardenBlooms.push({
-      id: typeof b.id === "string" && b.id.trim() ? b.id : `restored-${gardenBlooms.length}`,
+    let bloomId = typeof b.id === "string" ? b.id.trim() : "";
+    if (!bloomId) {
+      while (
+        explicitBloomIds.has(`restored-${nextSyntheticBloomIdx}`) ||
+        gardenBloomsById.has(`restored-${nextSyntheticBloomIdx}`)
+      ) {
+        nextSyntheticBloomIdx += 1;
+      }
+      bloomId = `restored-${nextSyntheticBloomIdx}`;
+      nextSyntheticBloomIdx += 1;
+    }
+    gardenBloomsById.set(bloomId, {
+      id: bloomId,
       speciesId: sp,
       language: BOTANICAL_SPECIES[sp].language,
       reason: typeof b.reason === "string" ? b.reason : "Garden bloom",
@@ -334,20 +352,32 @@ export function parseBackupPayload(
       ...(bloomPlantedAt ? { plantedAt: bloomPlantedAt } : {}),
     });
   }
+  const gardenBlooms = Array.from(gardenBloomsById.values());
 
-  // Sanitize compositions
-  const compositions: CompositionEntry[] = Array.isArray(rawState.compositions)
-    ? (rawState.compositions.filter(
-        (c) =>
-          isRecord(c) &&
-          typeof c.id === "string" &&
-          (c.language === "JP" || c.language === "FR") &&
-          typeof c.prompt === "string" &&
-          typeof c.essayText === "string" &&
-          isRecord(c.grading) &&
-          parseValidTimestamp(c.createdAt) !== null
-      ) as unknown as CompositionEntry[])
-    : [];
+  // Sanitize compositions (require non-empty trimmed id, deduplicated by id)
+  const compositionsById = new Map<string, CompositionEntry>();
+  if (Array.isArray(rawState.compositions)) {
+    for (const c of rawState.compositions) {
+      if (
+        !isRecord(c) ||
+        typeof c.id !== "string" ||
+        c.id.trim().length === 0 ||
+        (c.language !== "JP" && c.language !== "FR") ||
+        typeof c.prompt !== "string" ||
+        typeof c.essayText !== "string" ||
+        !isRecord(c.grading) ||
+        parseValidTimestamp(c.createdAt) === null
+      ) {
+        continue;
+      }
+      const trimmedId = c.id.trim();
+      compositionsById.set(trimmedId, {
+        ...(c as unknown as CompositionEntry),
+        id: trimmedId,
+      });
+    }
+  }
+  const compositions = Array.from(compositionsById.values());
 
   // Sanitize settings
   const rawSettings = isRecord(rawState.settings) ? rawState.settings : {};
