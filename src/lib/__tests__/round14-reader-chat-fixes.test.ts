@@ -817,6 +817,31 @@ describe("Round 14 Batch B: Japanese reader segmentation, compounds, suru-verbs,
       expect(segmentJpPlainTappableWords("くして", { leadingKanji: "丸" })).toEqual([]);
       expect(segmentJpPlainTappableWords("くうなずき、", { leadingKanji: "深" }).map((s) => s.text)).not.toContain("くう");
       expect(segmentJpPlainTappableWords("はいりません。", { leadingKanji: "金" }).map((s) => s.text)).not.toContain("はい");
+
+      // Round 35: もう, 終わりました, -しそうでした, 懐かしそうに, うなずいて/うなずきました, てはいけない
+      expect(segmentJpPlainTappableWords("今もう遅いです。").map((s) => s.text)).toEqual([
+        "今",
+        "もう",
+        "遅い",
+      ]);
+      expect(segmentJpPlainTappableWords("もう行きます。", { leadingKanji: "私" }).map((s) => s.text)).toEqual([
+        "もう",
+        "行きます",
+      ]);
+      expect(segmentJpPlainTappableWords("終わりました。").map((s) => s.text)).toEqual(["終わりました"]);
+      expect(segmentJpPlainTappableWords("わります。", { leadingKanji: "終" })).toEqual([]);
+      expect(segmentJpPlainTappableWords("嬉しそうでした。").map((s) => s.text)).toEqual(["嬉しそう"]);
+      expect(segmentJpPlainTappableWords("かしそうに", { leadingKanji: "懐" })).toEqual([]);
+      expect(
+        segmentJpPlainTappableWords("くうなずいてくれました。", { leadingKanji: "力強" }).map((s) => s.text)
+      ).toEqual(["うなずいて"]);
+      expect(segmentJpPlainTappableWords("深くうなずきました。").map((s) => s.text)).toEqual([
+        "深く",
+        "うなずきました",
+      ]);
+      expect(
+        segmentJpPlainTappableWords("してはいけないよ」。", { leadingKanji: "出" }).map((s) => s.text)
+      ).not.toContain("はい");
     });
   });
 

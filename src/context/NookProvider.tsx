@@ -233,6 +233,7 @@ const LAST_REP_UNDO_KEY = "nook_last_rep_undo_v1";
 const KOREADER_CARDS_CACHE_KEY = "nook_koreader_cards_v1";
 const LAST_CLOUD_USER_KEY = "nook_cloud_user_v1";
 const WEEKLY_AWARDED_ACTIVITIES_KEY = "nook_weekly_awarded_activities_v1";
+const PENDING_GARDEN_MIG_STORAGE_KEY = "nook_pending_garden_mig_v4";
 const STATIC_SEED_ISO = "2026-11-28T12:00:00Z";
 
 const PER_USER_LOCAL_STORAGE_KEYS = [
@@ -243,6 +244,7 @@ const PER_USER_LOCAL_STORAGE_KEYS = [
   DAILY_NEW_CARDS_KEY,
   LAST_REP_UNDO_KEY,
   WEEKLY_AWARDED_ACTIVITIES_KEY,
+  PENDING_GARDEN_MIG_STORAGE_KEY,
   "nook_pinned_study_cards_v1",
   "nook_reading_progress_v1",
   "nook_custom_readings_v1",
@@ -897,6 +899,11 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   const signingOutRef = useRef(false);
   const signOutSeqRef = useRef(0);
   const weeklyAwardedRef = useRef<{ weekStart: string; ids: Set<string> } | null>(null);
+  const cloudGardenScaleSyncedRef = useRef<string | null>(null);
+  const pendingLocalGardenMigRef = useRef<{ migrated: boolean; removedBloomIds: string[] }>({
+    migrated: false,
+    removedBloomIds: [],
+  });
 
   const resetAccountScopedState = useCallback(
     (options?: { keepAiStatusLoaded?: boolean }) => {
@@ -917,6 +924,8 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       restoreFailedRef.current = false;
       setIsRestoreBlocked(false);
       restoreEpochRef.current += 1;
+      cloudGardenScaleSyncedRef.current = null;
+      pendingLocalGardenMigRef.current = { migrated: false, removedBloomIds: [] };
       setHasLocalCache(false);
       const freshState = buildDefaultState(new Date());
       const freshReading: ReadingProgressState = {
@@ -1222,12 +1231,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     [safeListOfflineMutations]
   );
 
-  const cloudGardenScaleSyncedRef = useRef<string | null>(null);
-  const pendingLocalGardenMigRef = useRef<{ migrated: boolean; removedBloomIds: string[] }>({
-    migrated: false,
-    removedBloomIds: [],
-  });
-
   const persistCloudMutations = useCallback(
     (mutations: OfflineMutation[]) => {
       localMutationEpochRef.current += 1;
@@ -1248,9 +1251,12 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       // Fresh devices with no local pre-v4 migration must NOT stamp gardenScaleVersion pre-sync.
       const hasEffortWrite = mutations.some((m) => m.kind === "upsert_effort");
       const hasGardenActiveWrite = mutations.some((m) => m.kind === "upsert_garden_active");
+      const hasGardenScaleWrite =
+        hasEffortWrite ||
+        hasGardenActiveWrite ||
+        mutations.some((m) => m.kind === "insert_bloom" || m.kind === "delete_bloom");
       const shouldFlushLocalGardenMig =
-        hasEffortWrite &&
-        hasGardenActiveWrite &&
+        hasGardenScaleWrite &&
         cloudGardenScaleSyncedRef.current !== user.id &&
         pendingLocalGardenMigRef.current.migrated &&
         (stateRef.current.settings.gardenScaleVersion ?? 1) >= GARDEN_SCALE_VERSION;
@@ -1258,7 +1264,29 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         ? (() => {
             const removedIds = pendingLocalGardenMigRef.current.removedBloomIds;
             pendingLocalGardenMigRef.current = { migrated: false, removedBloomIds: [] };
+            try {
+              window.localStorage.removeItem(PENDING_GARDEN_MIG_STORAGE_KEY);
+            } catch {
+              // Ignore storage errors
+            }
             const migNowIso = new Date().toISOString();
+            const migSnapshot: OfflineMutation[] = [];
+            if (!hasGardenActiveWrite) {
+              migSnapshot.push({
+                id: createUuid(),
+                createdAt: migNowIso,
+                kind: "upsert_garden_active",
+                active: stateRef.current.gardenActive,
+              });
+            }
+            if (!hasEffortWrite) {
+              migSnapshot.push({
+                id: createUuid(),
+                createdAt: migNowIso,
+                kind: "upsert_effort",
+                effort: stateRef.current.dailyEffort,
+              });
+            }
             return [
               ...removedIds.map(
                 (bloomId): OfflineMutation => ({
@@ -1268,6 +1296,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
                   bloomId,
                 })
               ),
+              ...migSnapshot,
               ...mutations,
               {
                 id: createUuid(),
@@ -1467,6 +1496,12 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
                 1) >= GARDEN_SCALE_VERSION
             ) {
               cloudGardenScaleSyncedRef.current = user.id;
+              pendingLocalGardenMigRef.current = { migrated: false, removedBloomIds: [] };
+              try {
+                window.localStorage.removeItem(PENDING_GARDEN_MIG_STORAGE_KEY);
+              } catch {
+                // Ignore storage errors
+              }
             }
             if (Object.keys(res.statePatch).length > 0) {
               const prev = stateRef.current;
@@ -1613,10 +1648,41 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
             gardenScaleVersion: rawGardenScaleVersion,
           });
           if (gardenScaleMig.migrated) {
-            pendingLocalGardenMigRef.current = {
+            const pendingMig = {
               migrated: true,
               removedBloomIds: gardenScaleMig.removedBloomIds,
             };
+            pendingLocalGardenMigRef.current = pendingMig;
+            try {
+              window.localStorage.setItem(
+                PENDING_GARDEN_MIG_STORAGE_KEY,
+                JSON.stringify(pendingMig)
+              );
+            } catch {
+              // Ignore storage errors
+            }
+          } else {
+            try {
+              const rawPendingMig = window.localStorage.getItem(PENDING_GARDEN_MIG_STORAGE_KEY);
+              if (rawPendingMig) {
+                const parsedMig = JSON.parse(rawPendingMig) as {
+                  migrated?: unknown;
+                  removedBloomIds?: unknown;
+                };
+                if (parsedMig && parsedMig.migrated === true) {
+                  pendingLocalGardenMigRef.current = {
+                    migrated: true,
+                    removedBloomIds: Array.isArray(parsedMig.removedBloomIds)
+                      ? parsedMig.removedBloomIds.filter(
+                          (id): id is string => typeof id === "string"
+                        )
+                      : [],
+                  };
+                }
+              }
+            } catch {
+              // Ignore storage errors
+            }
           }
           const merged = applyWeeklyCreditAccrual(
             {
@@ -6738,6 +6804,12 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       const thisRestoreEpoch = ++restoreEpochRef.current;
       const restoreCutoffSeq = nextMutationSeq();
       restoringBackupRef.current = true;
+      pendingLocalGardenMigRef.current = { migrated: false, removedBloomIds: [] };
+      try {
+        window.localStorage.removeItem(PENDING_GARDEN_MIG_STORAGE_KEY);
+      } catch {
+        // Ignore storage errors
+      }
       restoreFailedRef.current = false;
       setIsRestoreBlocked(true);
       localMutationEpochRef.current += 1;
@@ -6939,6 +7011,13 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
                   };
                   stateRef.current = patched;
                   setState(patched);
+                }
+                cloudGardenScaleSyncedRef.current = user.id;
+                pendingLocalGardenMigRef.current = { migrated: false, removedBloomIds: [] };
+                try {
+                  window.localStorage.removeItem(PENDING_GARDEN_MIG_STORAGE_KEY);
+                } catch {
+                  // Ignore storage errors
                 }
                 lastVisibilitySyncRef.current = Date.now();
                 restoringBackupRef.current = false;

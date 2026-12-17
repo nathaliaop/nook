@@ -340,8 +340,10 @@ export function ActiveBloomModal({
 
   const handleConfirmPlant = () => {
     if (!canPlant) return;
-    const first = selectedJp ?? selectedFr ?? undefined;
-    const second = selectedJp && selectedFr ? selectedFr : undefined;
+    const jpTarget = jpBloom ? (selectedJp ?? jpWaiting?.speciesId ?? null) : null;
+    const frTarget = frBloom ? (selectedFr ?? frWaiting?.speciesId ?? null) : null;
+    const first = jpTarget ?? frTarget ?? undefined;
+    const second = jpTarget && frTarget ? frTarget : undefined;
     setPickedJp(null);
     setPickedFr(null);
     setSnoozedSignature(null);

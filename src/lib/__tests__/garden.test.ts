@@ -939,5 +939,43 @@ describe("Living Garden effort, 7-stage growth, 18-species catalog & 4-tier cond
     expect(v3Companion.migrated).toBe(true);
     expect(v3Companion.removedBloomIds).toEqual([]);
     expect(v3Companion.gardenBlooms).toHaveLength(1);
+
+    const v3Both = migrateGardenScaleToV2({
+      gardenScaleVersion: 3,
+      gardenActive: {
+        speciesId: "camellia",
+        language: "JP",
+        stage: 4,
+        effortInStage: 0,
+        secondarySpeciesId: "poppy",
+      },
+      dailyEffort: { studyDate: "2026-12-16", effortPoints: 0, dailyStageAwarded: false },
+      gardenBlooms: [
+        {
+          id: "jp-bloom-1",
+          speciesId: "sakura",
+          language: "JP",
+          reason: "Daily study",
+          bloomedAt: "2026-12-08T10:00:00.000Z",
+        },
+        {
+          id: "jp-bloom-2",
+          speciesId: "maple",
+          language: "JP",
+          reason: "Daily study",
+          bloomedAt: "2026-12-09T10:00:00.000Z",
+        },
+        {
+          id: "fr-bloom-2",
+          speciesId: "lavender",
+          language: "FR",
+          reason: "Daily study",
+          bloomedAt: "2026-12-10T10:00:00.000Z",
+        },
+      ],
+    });
+    expect(v3Both.migrated).toBe(true);
+    expect(v3Both.gardenBlooms?.map((b) => b.id)).toContain("fr-bloom-2");
+    expect(v3Both.removedBloomIds).not.toContain("fr-bloom-2");
   });
 });
