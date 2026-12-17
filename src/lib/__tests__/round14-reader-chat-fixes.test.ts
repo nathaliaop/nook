@@ -181,6 +181,34 @@ describe("Round 14 Batch B: Japanese reader segmentation, compounds, suru-verbs,
       expect(segmentJpPlainTappableWords("さったよ。", { leadingKanji: "刺" })).toEqual([]);
       expect(segmentJpPlainTappableWords("刺さったよ。").map((s) => s.text)).toEqual(["刺さった"]);
     });
+
+    it("merges -たら/-たり conditional/listing suffixes and あったんだ/あったんです cleanly", () => {
+      expect(segmentJpPlainTappableWords("けていたら", { leadingKanji: "片付" })).toEqual([]);
+      expect(segmentJpPlainTappableWords("片付けていたら").map((s) => s.text)).toEqual([
+        "片付けていたら",
+      ]);
+      expect(segmentJpPlainTappableWords("いたら、", { leadingKanji: "開" })).toEqual([]);
+      expect(segmentJpPlainTappableWords("開いたら、").map((s) => s.text)).toEqual(["開いたら"]);
+      expect(segmentJpPlainTappableWords("したり", { leadingKanji: "殺" })).toEqual([]);
+      expect(segmentJpPlainTappableWords("殺したり").map((s) => s.text)).toEqual(["殺したり"]);
+      expect(segmentJpPlainTappableWords("れてしまったら、", { leadingKanji: "切" })).toEqual([]);
+      expect(segmentJpPlainTappableWords("っていたら、", { leadingKanji: "黙" })).toEqual([]);
+      expect(segmentJpPlainTappableWords("をしていたら、", { leadingKanji: "散歩" })).toEqual([]);
+      expect(segmentJpPlainTappableWords("分かったら。").map((s) => s.text)).toEqual(["分かったら"]);
+      expect(segmentJpPlainTappableWords("なかったら。")).toEqual([]);
+
+      expect(
+        segmentJpPlainTappableWords("れがあったんだよ。", { leadingKanji: "離" }).map((s) => s.text)
+      ).toEqual(["あったんだ"]);
+      expect(segmentJpPlainTappableWords("それがあったんだよ。").map((s) => s.text)).toEqual([
+        "それ",
+        "あったんだ",
+      ]);
+      expect(segmentJpPlainTappableWords("それがあったんです。").map((s) => s.text)).toEqual([
+        "それ",
+        "あったんです",
+      ]);
+    });
   });
 
   describe("extractJpLookupTarget and lookupJpKanjiDefinition", () => {
