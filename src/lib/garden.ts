@@ -18,6 +18,7 @@ export const LEGACY_PLANT_STAGE_EFFORT = 600;
 export const LEGACY_EFFORT_DIVISOR = 5;
 export const RECALL_CARD_EFFORT_POINTS = 1;
 export const PRODUCTION_CARD_EFFORT_POINTS = 2;
+export const SENTENCE_CARD_EFFORT_POINTS = 3;
 export const MAX_PLANT_WATERING_MULTIPLIER = 10;
 export const MAX_PLANT_STAGE: PlantStage = 6;
 /** New-scale points equivalent of one v1 daily-study bloom (6 * 600 / 5 = 720 pts). */
@@ -526,15 +527,13 @@ export function getExerciseEffortPoints(
   if (type === "short_read") return SHORT_READ_EFFORT_POINTS;
   if (type === "watch_video") return WATCH_VIDEO_EFFORT_POINTS;
   if (type === "voice_chat") return VOICE_CHAT_EFFORT_POINTS;
-  if (
-    type === "kanji" ||
-    type === "cloze" ||
-    type === "transform" ||
-    type === "produce"
-  ) {
-    return PRODUCTION_CARD_EFFORT_POINTS; // production cards (2 pts)
+  if (type === "transform" || type === "produce") {
+    return SENTENCE_CARD_EFFORT_POINTS; // full-sentence writing (3 pts)
   }
-  return RECALL_CARD_EFFORT_POINTS; // recall cards: vocab, nuance, reading, speak, listen (1 pt)
+  if (type === "kanji" || type === "cloze" || type === "speak") {
+    return PRODUCTION_CARD_EFFORT_POINTS; // active recall / short production (2 pts)
+  }
+  return RECALL_CARD_EFFORT_POINTS; // quick recall: vocab, kanji_read, nuance, reading, listen (1 pt)
 }
 
 /**

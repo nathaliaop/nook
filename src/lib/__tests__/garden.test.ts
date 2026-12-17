@@ -78,12 +78,12 @@ describe("Living Garden effort, 7-stage growth, 18-species catalog & 4-tier cond
     expect(getExerciseEffortPoints("vocab")).toBe(1);
     expect(getExerciseEffortPoints("nuance")).toBe(1);
     expect(getExerciseEffortPoints("reading")).toBe(1);
-    expect(getExerciseEffortPoints("speak")).toBe(1);
     expect(getExerciseEffortPoints("listen")).toBe(1);
+    expect(getExerciseEffortPoints("speak")).toBe(2);
     expect(getExerciseEffortPoints("kanji")).toBe(2);
     expect(getExerciseEffortPoints("cloze")).toBe(2);
-    expect(getExerciseEffortPoints("transform")).toBe(2);
-    expect(getExerciseEffortPoints("produce")).toBe(2);
+    expect(getExerciseEffortPoints("transform")).toBe(3);
+    expect(getExerciseEffortPoints("produce")).toBe(3);
     expect(getExerciseEffortPoints("short_read")).toBe(15);
     expect(getExerciseEffortPoints("watch_video")).toBe(15);
     expect(getExerciseEffortPoints("voice_chat")).toBe(25);
@@ -108,7 +108,7 @@ describe("Living Garden effort, 7-stage growth, 18-species catalog & 4-tier cond
       "Full Bloom",
     ]);
 
-    // 1) Cards alone: 125 production cards (250 pts) = 1 stage; 6 stages = 1,500 pts to Full Bloom
+    // 1) Cards alone: 125 cloze cards (2 pts each = 250 pts) = 1 stage; 6 stages = 1,500 pts to Full Bloom
     let active: GardenActiveState = {
       speciesId: "sakura",
       language: "JP",
@@ -125,7 +125,7 @@ describe("Living Garden effort, 7-stage growth, 18-species catalog & 4-tier cond
       const dateStr = `2026-11-${String(day).padStart(2, "0")}`;
       const date = new Date(`${dateStr}T14:00:00Z`);
       for (let i = 0; i < 125; i++) {
-        const res = applyStudyEffort(daily, active, "produce", date, { language: "JP" });
+        const res = applyStudyEffort(daily, active, "cloze", date, { language: "JP" });
         active = res.gardenActive;
         daily = res.dailyEffort;
       }
@@ -435,7 +435,7 @@ describe("Living Garden effort, 7-stage growth, 18-species catalog & 4-tier cond
     };
     const date = new Date("2026-12-10T14:00:00Z");
 
-    // Balanced 60-pt All-mode session: 24 JP produce cards (48 raw pts) + 6 FR cloze cards (12 raw pts)
+    // Balanced All-mode session: 24 JP produce cards (72 raw pts) + 6 FR cloze cards (12 raw pts)
     for (let i = 0; i < 24; i++) {
       const r = applyStudyEffort(daily, active, "produce", date, {
         language: "JP",
@@ -453,10 +453,10 @@ describe("Living Garden effort, 7-stage growth, 18-species catalog & 4-tier cond
       active = r.gardenActive;
     }
 
-    // 24 * round(2 * 1.25) = 24 * 3 = 72 JP, 6 * round(2 * 5) = 60 FR
-    expect(daily.effortPoints).toBe(60);
+    // 24 * round(3 * 1.25) = 24 * 4 = 96 JP, 6 * round(2 * 5) = 60 FR
+    expect(daily.effortPoints).toBe(84);
     expect(active.stage).toBe(0);
-    expect(active.effortInStage).toBe(72);
+    expect(active.effortInStage).toBe(96);
     expect(active.secondaryStage).toBe(0);
     expect(active.secondaryEffortInStage).toBe(60);
   });
@@ -685,10 +685,10 @@ describe("Living Garden effort, 7-stage growth, 18-species catalog & 4-tier cond
       daily = r.dailyEffort;
       active = r.gardenActive;
     }
-    expect(daily.effortPoints).toBe(90);
+    expect(daily.effortPoints).toBe(135);
     expect(daily.dailyStageAwarded).toBe(false);
     expect(active.stage).toBe(0);
-    expect(active.effortInStage).toBe(90);
+    expect(active.effortInStage).toBe(135);
   });
 
   it("migrates active v1 plants and daily effort to v2 scale once without touching blooms", () => {
