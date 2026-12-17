@@ -2744,24 +2744,6 @@ export function StudyStream() {
         </div>
       )}
 
-      {/* Quiet inline Skip Undo banner */}
-      {lastSkippedUndo && (
-        <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-surface)] px-3.5 py-2 text-xs">
-          <span className="text-[var(--nook-ink-muted)]">
-            {locale === "pt"
-              ? "Cartão pulado nesta sessão."
-              : "Skipped for this session."}
-          </span>
-          <button
-            type="button"
-            onClick={handleUndoSkip}
-            className="shrink-0 rounded-lg border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-2.5 py-1 font-semibold text-[var(--nook-accent)] transition-opacity hover:opacity-85"
-          >
-            {t.common.undo}
-          </button>
-        </div>
-      )}
-
       {/* Bar-free Primary Study Card */}
       {!currentItem ? (
         <div className="space-y-4 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-8 text-center sm:p-10">
