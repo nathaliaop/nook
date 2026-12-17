@@ -77,12 +77,12 @@ export const CURRICULUM_UNITS: CurriculumUnit[] = [
   { id: "bkb-2", track: "bkb", language: "JP", sortOrder: 2, code: "K-L2", title: "Pictographs II (火・水・金・土・子・女・学・生・先・私)" },
   { id: "bkb-1", track: "bkb", language: "JP", sortOrder: 1, code: "K-L1", title: "Pictographs I (日・月・木・山・川・田・人・口・車・門)" },
 
-  // ==================== Kana (Hiragana H1–H5 & Katakana K1–K5) ====================
-  { id: "kana-k5", track: "kana", language: "JP", sortOrder: 10, code: "A-L5", title: "ラ and ワ families + ン (ラ・リ・ル・レ・ロ・ワ・ヲ・ン)" },
-  { id: "kana-k4", track: "kana", language: "JP", sortOrder: 9, code: "A-L4", title: "マ and ヤ families (マ・ミ・ム・メ・モ・ヤ・ユ・ヨ)" },
-  { id: "kana-k3", track: "kana", language: "JP", sortOrder: 8, code: "A-L3", title: "ナ and ハ families (ナ・ニ・ヌ・ネ・ノ・ハ・ヒ・フ・ヘ・ホ)" },
-  { id: "kana-k2", track: "kana", language: "JP", sortOrder: 7, code: "A-L2", title: "サ and タ families (サ・シ・ス・セ・ソ・タ・チ・ツ・テ・ト)" },
-  { id: "kana-k1", track: "kana", language: "JP", sortOrder: 6, code: "A-L1", title: "ア and カ families (ア・イ・ウ・エ・オ・カ・キ・ク・ケ・コ)" },
+  // ==================== Kana (Hiragana H-L1–H-L5 & Katakana H-L6–H-L10; H-L1–H-L5 for admin) ====================
+  { id: "kana-k5", track: "kana", language: "JP", sortOrder: 10, code: "H-L10", title: "ラ and ワ families + ン (ラ・リ・ル・レ・ロ・ワ・ヲ・ン)" },
+  { id: "kana-k4", track: "kana", language: "JP", sortOrder: 9, code: "H-L9", title: "マ and ヤ families (マ・ミ・ム・メ・モ・ヤ・ユ・ヨ)" },
+  { id: "kana-k3", track: "kana", language: "JP", sortOrder: 8, code: "H-L8", title: "ナ and ハ families (ナ・ニ・ヌ・ネ・ノ・ハ・ヒ・フ・ヘ・ホ)" },
+  { id: "kana-k2", track: "kana", language: "JP", sortOrder: 7, code: "H-L7", title: "サ and タ families (サ・シ・ス・セ・ソ・タ・チ・ツ・テ・ト)" },
+  { id: "kana-k1", track: "kana", language: "JP", sortOrder: 6, code: "H-L6", title: "ア and カ families (ア・イ・ウ・エ・オ・カ・キ・ク・ケ・コ)" },
   { id: "kana-h5", track: "kana", language: "JP", sortOrder: 5, code: "H-L5", title: "ら and わ families + ん (ら・り・る・れ・ろ・わ・を・ん)" },
   { id: "kana-h4", track: "kana", language: "JP", sortOrder: 4, code: "H-L4", title: "ま and や families (ま・み・む・め・も・や・ゆ・よ)" },
   { id: "kana-h3", track: "kana", language: "JP", sortOrder: 3, code: "H-L3", title: "な and は families (な・に・ぬ・ね・の・は・ひ・ふ・へ・ほ)" },
@@ -122,3 +122,20 @@ export const CURRICULUM_UNITS: CurriculumUnit[] = [
 export const INITIAL_UNIT_STATES: Record<string, UnitStatus> = Object.fromEntries(
   CURRICULUM_UNITS.map((u) => [u.id, "locked" as UnitStatus])
 );
+
+/**
+ * Display code for a curriculum unit. Regular accounts see Hiragana H-L1..H-L5
+ * followed by Katakana H-L6..H-L10; admin hides Hiragana so Katakana starts at H-L1..H-L5.
+ */
+export function getUnitDisplayCode(
+  unit: Pick<CurriculumUnit, "id" | "track" | "code">,
+  isAdmin: boolean
+): string {
+  if (isAdmin && unit.track === "kana" && unit.id.startsWith("kana-k")) {
+    const num = Number.parseInt(unit.id.slice("kana-k".length), 10);
+    if (Number.isFinite(num) && num >= 1) {
+      return `H-L${num}`;
+    }
+  }
+  return unit.code;
+}
