@@ -491,17 +491,22 @@ export function computeInlineSentenceDiff(
             annotateJapaneseText(text, EMPTY_SET, true)
               .map((seg) => seg.furigana ?? seg.text)
               .join("");
-          return ops.map((op) => {
-            if (
-              op.type === "replace" &&
-              op.typed &&
-              op.corrected &&
-              (JP_KANJI_RE.test(op.typed) || JP_KANJI_RE.test(op.corrected))
-            ) {
-              const typedReading = toReading(op.typed);
-              const correctedReading = toReading(op.corrected);
-              if (typedReading && typedReading === correctedReading) {
-                return { type: "equal" as const, typed: op.typed, corrected: op.typed };
+          return ops.map((op, idx) => {
+            if (op.type === "replace" && op.typed && op.corrected) {
+              const hasTypedKanji = JP_KANJI_RE.test(op.typed);
+              const hasCorrectedKanji = JP_KANJI_RE.test(op.corrected);
+              if (hasTypedKanji !== hasCorrectedKanji) {
+                const prevOp = idx > 0 ? ops[idx - 1] : null;
+                const nextOp = idx + 1 < ops.length ? ops[idx + 1] : null;
+                const prevCtx =
+                  prevOp?.type === "equal" ? (prevOp.corrected ?? "").slice(-4) : "";
+                const nextCtx =
+                  nextOp?.type === "equal" ? (nextOp.corrected ?? "").slice(0, 6) : "";
+                const typedReading = toReading(prevCtx + op.typed + nextCtx);
+                const correctedReading = toReading(prevCtx + op.corrected + nextCtx);
+                if (typedReading && typedReading === correctedReading) {
+                  return { type: "equal" as const, typed: op.typed, corrected: op.typed };
+                }
               }
             }
             return op;

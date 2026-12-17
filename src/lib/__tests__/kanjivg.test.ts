@@ -134,4 +134,21 @@ describe("KanjiVG Freestyle validation & Guided invariant", () => {
     expect(validateKanjiFreestyle("ソ", drawCanonical("ン"), CANVAS).passed).toBe(false);
     expect(validateKanjiFreestyle("ン", drawCanonical("ソ"), CANVAS).passed).toBe(false);
   });
+
+  it("identifies the exact omitted outer stroke without blaming drawn strokes", () => {
+    const drawWithout = (ch: string, dropIdx: number) =>
+      KANJI_GEOMETRIES[ch].strokes
+        .filter((_, idx) => idx !== dropIdx)
+        .map((s) => s.points.map((p) => ({ x: p.x * CANVAS, y: p.y * CANVAS })));
+
+    const michi = validateKanjiFreestyle("道", drawWithout("道", 11), CANVAS);
+    expect(michi.passed).toBe(false);
+    expect(michi.diagnosis?.missingGhostStrokeIndices).toEqual([11]);
+    expect(michi.diagnosis?.wrongUserStrokeIndices).toEqual([]);
+
+    const han = validateKanjiFreestyle("半", drawWithout("半", 4), CANVAS);
+    expect(han.passed).toBe(false);
+    expect(han.diagnosis?.missingGhostStrokeIndices).toEqual([4]);
+    expect(han.diagnosis?.wrongUserStrokeIndices).toEqual([]);
+  });
 });

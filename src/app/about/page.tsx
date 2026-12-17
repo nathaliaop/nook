@@ -241,7 +241,7 @@ export default function AboutPage() {
             <span className="text-xs text-[var(--nook-ink-muted)]">
               {locale === "pt"
                 ? "Lacuna, Escrita de Kanji e Fala (acerto)"
-                : "Cloze, Kanji Write & Speak (right)"}
+                : "Cloze, Kanji Write and Speak (right)"}
             </span>
             <span className="shrink-0 whitespace-nowrap font-mono text-xs font-medium text-[var(--nook-ink)]">
               {PRODUCTION_CARD_EFFORT_POINTS} pts
@@ -252,7 +252,7 @@ export default function AboutPage() {
             <span className="text-xs text-[var(--nook-ink-muted)]">
               {locale === "pt"
                 ? "Transformação e Produção (acerto)"
-                : "Transform & Produce (right)"}
+                : "Transform and Produce (right)"}
             </span>
             <span className="shrink-0 whitespace-nowrap font-mono text-xs font-medium text-[var(--nook-ink)]">
               {SENTENCE_CARD_EFFORT_POINTS} pts

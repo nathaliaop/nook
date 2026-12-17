@@ -757,8 +757,10 @@ export default function SettingsPage() {
         body: JSON.stringify({ activeUnitIds, uiLocale, ...(reset ? { reset: true } : {}) }),
       });
       const data = (await res.json().catch(() => ({}))) as {
+        mode?: string;
         syncedAt?: string;
         newItems?: StudyItem[];
+        failedExtractions?: number;
         message?: string;
         error?: string;
         needsReconnect?: boolean;
@@ -774,10 +776,12 @@ export default function SettingsPage() {
           setNeedsGoogleReconnect(true);
         }
       } else {
+        const shouldReplaceDocItems =
+          reset && data.mode === "live" && (data.failedExtractions ?? 0) === 0;
         mergeSyncedDocItems(
           data.newItems ?? [],
           data.syncedAt ?? new Date().toISOString(),
-          reset ? { replaceDocItems: true } : undefined
+          shouldReplaceDocItems ? { replaceDocItems: true } : undefined
         );
         setSyncMessage(
           data.message ?? (isPt ? "Google Docs verificado." : "Google Docs checked.")
@@ -1187,7 +1191,7 @@ export default function SettingsPage() {
               <span className="text-[var(--nook-ink-muted)]">
                 {isPt
                   ? "Regenerar todos os cartões de notas com Claude"
-                  : "Wipe old note cards & regenerate with Claude"}
+                  : "Wipe old note cards and regenerate with Claude"}
               </span>
               {confirmResetDocs ? (
                 <div className="flex items-center gap-1.5">

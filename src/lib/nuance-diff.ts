@@ -78,7 +78,11 @@ export function computeNuanceOptionDiffs(
     }
     while (
       suffixLen > 0 &&
-      KANJI_RE.test(texts[0][texts[0].length - suffixLen])
+      KANJI_RE.test(texts[0][texts[0].length - suffixLen]) &&
+      texts.some((t) => {
+        const idx = t.length - suffixLen - 1;
+        return idx >= prefixLen && KANJI_RE.test(t[idx]);
+      })
     ) {
       suffixLen -= 1;
     }

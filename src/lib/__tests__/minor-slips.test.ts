@@ -275,6 +275,20 @@ describe("Minor spelling and accent slip helpers", () => {
       corrected: "Oui, vous venez.",
     });
 
+    // Wrong JP homophone kanji must NOT be hidden as equal
+    const homophoneDiff = computeInlineSentenceDiff(
+      "私は橋を買います。",
+      "私は箸を買いました。",
+      "JP"
+    );
+    expect(homophoneDiff?.some((op) => op.type === "replace" && op.typed === "橋" && op.corrected === "箸")).toBe(
+      true
+    );
+    // Valid JP kana for okurigana-bearing verb stems must NOT be struck out
+    expect(
+      computeInlineSentenceDiff("おすしをたべました。", "おすしを食べました。", "JP")
+    ).toBeNull();
+
     // Full rewrite falls back cleanly to null
     expect(
       computeInlineSentenceDiff(

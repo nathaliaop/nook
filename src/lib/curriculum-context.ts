@@ -85,7 +85,7 @@ export function isUnitUnlocked(
 }
 
 export function formatUnitDisplayCode(unit: Pick<CurriculumUnit, "track" | "code">): string {
-  if (/^(?:[MKHA]|D\d?)-/i.test(unit.code)) return unit.code;
+  if (/^(?:(?:[MKHA]|D\d?)-|(?:hiragana|katakana)\b)/i.test(unit.code)) return unit.code;
   const label = TRACK_LABELS[unit.track] ?? unit.track.toUpperCase();
   return unit.code.toLowerCase().startsWith(label.toLowerCase())
     ? unit.code

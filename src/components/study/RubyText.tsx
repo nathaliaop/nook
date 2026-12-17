@@ -26,6 +26,13 @@ interface RubyTextProps {
   showAll?: boolean;
   /** Visual scale of furigana text relative to base text */
   scale?: "display" | "body";
+  /** Optional character range in `text` to highlight while annotating the full sentence once */
+  highlightRange?: {
+    start: number;
+    end: number;
+    className?: string;
+    dimClassName?: string;
+  };
   className?: string;
 }
 
@@ -38,6 +45,7 @@ export function RubyText({
   masteredWords,
   showAll = false,
   scale = "body",
+  highlightRange,
   className,
 }: RubyTextProps) {
   const segments: RubySegment[] = kanjiReadMode
@@ -50,6 +58,56 @@ export function RubyText({
     scale === "display"
       ? "text-[0.36em] font-normal tracking-normal text-[var(--nook-ink-muted)] select-none"
       : "text-[0.62em] font-normal tracking-normal text-[var(--nook-ink-muted)] select-none";
+
+  if (highlightRange) {
+    const { start, end, className: hiClass, dimClassName: dimClass } = highlightRange;
+    const nodes: React.ReactNode[] = [];
+    let offset = 0;
+    segments.forEach((seg, idx) => {
+      const segStart = offset;
+      const segEnd = segStart + seg.text.length;
+      offset = segEnd;
+      if (seg.furigana) {
+        const isHighlighted = segEnd > start && segStart < end;
+        nodes.push(
+          <ruby
+            key={idx}
+            className={`nook-auto-ruby ${isHighlighted ? (hiClass ?? "") : (dimClass ?? "")}`.trim()}
+          >
+            {seg.text}
+            <rt className={rtClass}>{seg.furigana}</rt>
+          </ruby>
+        );
+        return;
+      }
+      const beforeEnd = Math.min(segEnd, start);
+      if (beforeEnd > segStart) {
+        nodes.push(
+          <span key={`${idx}-b`} className={dimClass}>
+            {seg.text.slice(0, beforeEnd - segStart)}
+          </span>
+        );
+      }
+      const hiStart = Math.max(segStart, start);
+      const hiEnd = Math.min(segEnd, end);
+      if (hiEnd > hiStart) {
+        nodes.push(
+          <span key={`${idx}-h`} className={hiClass}>
+            {seg.text.slice(hiStart - segStart, hiEnd - segStart)}
+          </span>
+        );
+      }
+      const afterStart = Math.max(segStart, end);
+      if (segEnd > afterStart) {
+        nodes.push(
+          <span key={`${idx}-a`} className={dimClass}>
+            {seg.text.slice(afterStart - segStart)}
+          </span>
+        );
+      }
+    });
+    return <span className={className}>{nodes}</span>;
+  }
 
   return (
     <span className={className}>

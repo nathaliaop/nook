@@ -160,11 +160,13 @@ export function summarizeUnlockedCurriculum(
     defi: "Défi",
   };
 
+  const isAlreadyPrefixed = (code: string, label: string) =>
+    code.toLowerCase().startsWith(label.toLowerCase()) ||
+    /^(?:hiragana|katakana)\b/i.test(code);
+
   const formatCode = (u: { track: string; code: string }) => {
     const label = TRACK_LABELS[u.track] ?? u.track.toUpperCase();
-    return u.code.toLowerCase().startsWith(label.toLowerCase())
-      ? u.code
-      : `${label} ${u.code}`;
+    return isAlreadyPrefixed(u.code, label) ? u.code : `${label} ${u.code}`;
   };
 
   const parts: string[] = [];
@@ -173,8 +175,7 @@ export function summarizeUnlockedCurriculum(
     const last = list[list.length - 1];
     const label = TRACK_LABELS[track] ?? track.toUpperCase();
     const range = list.length === 1 ? first.code : `${first.code}–${last.code}`;
-    const alreadyPrefixed = first.code.toLowerCase().startsWith(label.toLowerCase());
-    parts.push(alreadyPrefixed ? range : `${label} ${range}`);
+    parts.push(isAlreadyPrefixed(first.code, label) ? range : `${label} ${range}`);
   }
 
   const sprintUnits = unlocked.filter(

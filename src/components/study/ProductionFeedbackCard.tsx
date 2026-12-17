@@ -39,10 +39,17 @@ function normalizeProductionForCompare(text: string, language: Language): string
     .replace(/[.!?。！？…]+$/g, "")
     .trim();
 
-  if (language === "FR") {
+  if (language === "JP") {
+    normalized = normalized.replace(/[、・〜～,]/g, "");
+  } else {
     normalized = normalized
       .replace(/\s+([?!;:])/g, "$1")
       .replace(/\s*'\s*/g, "'")
+      .replace(/[,;:]/g, "")
+      .replace(/œ/gi, "oe")
+      .replace(/æ/gi, "ae")
+      .replace(/\s+/g, " ")
+      .trim()
       .toLowerCase();
   }
 

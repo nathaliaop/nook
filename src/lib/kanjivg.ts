@@ -249,55 +249,75 @@ export function validateKanjiFreestyle(
 
     // Close stroke count: greedily match each user stroke to its closest reference stroke
     // so we can highlight the exact missing ghost stroke(s) or extra user stroke(s).
-    const alignedUser = alignUserStrokesToRef(rawStrokes, refStrokes, canvasSize);
+    // Compare both bbox-aligned strokes (handles small/off-center drawing) and raw normalized
+    // strokes (avoids shifting an incomplete drawing when an outer stroke is omitted).
     const rSamplesList = refStrokes.map((pts) => resamplePolyline(pts, 6));
-    const uSamplesList = alignedUser.map((pts) =>
-      pts.length >= 2 ? resamplePolyline(pts, 6) : null
-    );
-
-    const pairs: Array<{ u: number; r: number; drift: number }> = [];
-    for (let u = 0; u < uSamplesList.length; u++) {
-      const uSamples = uSamplesList[u];
-      if (!uSamples) continue;
-      for (let r = 0; r < rSamplesList.length; r++) {
-        const rSamples = rSamplesList[r];
-        let fwd = 0;
-        let rev = 0;
-        for (let k = 0; k < rSamples.length; k++) {
-          fwd += dist(uSamples[k], rSamples[k]);
-          rev += dist(uSamples[rSamples.length - 1 - k], rSamples[k]);
-        }
-        const drift = Math.min(fwd, rev) / rSamples.length;
-        if (drift <= 0.3) {
-          pairs.push({ u, r, drift });
+    const matchCandidate = (candidateUser: Point[][]) => {
+      const uSamplesList = candidateUser.map((pts) =>
+        pts.length >= 2 ? resamplePolyline(pts, 6) : null
+      );
+      const pairs: Array<{ u: number; r: number; drift: number }> = [];
+      for (let u = 0; u < uSamplesList.length; u++) {
+        const uSamples = uSamplesList[u];
+        if (!uSamples) continue;
+        for (let r = 0; r < rSamplesList.length; r++) {
+          const rSamples = rSamplesList[r];
+          let fwd = 0;
+          let rev = 0;
+          for (let k = 0; k < rSamples.length; k++) {
+            fwd += dist(uSamples[k], rSamples[k]);
+            rev += dist(uSamples[rSamples.length - 1 - k], rSamples[k]);
+          }
+          const drift = Math.min(fwd, rev) / rSamples.length;
+          if (drift <= 0.3) {
+            pairs.push({ u, r, drift });
+          }
         }
       }
-    }
-    pairs.sort((a, b) => a.drift - b.drift);
+      pairs.sort((a, b) => a.drift - b.drift);
 
-    const matchedUsers = new Set<number>();
-    const matchedRefs = new Set<number>();
-    for (const pair of pairs) {
-      if (matchedUsers.has(pair.u) || matchedRefs.has(pair.r)) continue;
-      matchedUsers.add(pair.u);
-      matchedRefs.add(pair.r);
-    }
+      const matchedUsers = new Set<number>();
+      const matchedRefs = new Set<number>();
+      let totalDrift = 0;
+      for (const pair of pairs) {
+        if (matchedUsers.has(pair.u) || matchedRefs.has(pair.r)) continue;
+        matchedUsers.add(pair.u);
+        matchedRefs.add(pair.r);
+        totalDrift += pair.drift;
+      }
 
-    const missingGhostStrokeIndices: number[] = [];
-    for (let r = 0; r < refStrokes.length; r++) {
-      if (!matchedRefs.has(r)) missingGhostStrokeIndices.push(r);
-    }
-    const wrongUserStrokeIndices: number[] = [];
-    for (let u = 0; u < rawStrokes.length; u++) {
-      if (!matchedUsers.has(u)) wrongUserStrokeIndices.push(u);
-    }
+      const missing: number[] = [];
+      for (let r = 0; r < refStrokes.length; r++) {
+        if (!matchedRefs.has(r)) missing.push(r);
+      }
+      const wrong: number[] = [];
+      for (let u = 0; u < rawStrokes.length; u++) {
+        if (!matchedUsers.has(u)) wrong.push(u);
+      }
+      return { missing, wrong, totalProblems: missing.length + wrong.length, totalDrift };
+    };
 
-    const totalProblems = missingGhostStrokeIndices.length + wrongUserStrokeIndices.length;
+    const rawNormUser = rawStrokes.map((s) =>
+      stripHaneHook(s.map((p) => ({ x: p.x / canvasSize, y: p.y / canvasSize })))
+    );
+    const alignedUser = alignUserStrokesToRef(rawStrokes, refStrokes, canvasSize);
+    const rawMatch = matchCandidate(rawNormUser);
+    const alignedMatch = matchCandidate(alignedUser);
+    const bestMatch =
+      rawMatch.totalProblems < alignedMatch.totalProblems ||
+      (rawMatch.totalProblems === alignedMatch.totalProblems &&
+        rawMatch.totalDrift <= alignedMatch.totalDrift)
+        ? rawMatch
+        : alignedMatch;
+
+    const missingGhostStrokeIndices = bestMatch.missing;
+    const wrongUserStrokeIndices = bestMatch.wrong;
+    const totalProblems = bestMatch.totalProblems;
     const isClose = totalProblems > 0 && totalProblems <= 3;
 
     let reason = `Expected ${geom.strokes.length} strokes, drew ${rawStrokes.length}.`;
     if (isClose && missingGhostStrokeIndices.length === 1 && wrongUserStrokeIndices.length === 0) {
-      reason = `Expected ${geom.strokes.length} strokes, drew ${rawStrokes.length} — stroke ${missingGhostStrokeIndices[0] + 1} missing.`;
+      reason = `Expected ${geom.strokes.length} strokes, drew ${rawStrokes.length}: stroke ${missingGhostStrokeIndices[0] + 1} missing.`;
     }
 
     return {

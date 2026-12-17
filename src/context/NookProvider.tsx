@@ -1493,7 +1493,21 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
               needsRetry = true;
               return;
             }
-            if (
+            if (res.gardenScaleMigrationPending) {
+              const pendingMig = {
+                migrated: true,
+                removedBloomIds: res.gardenScaleMigrationPending.removedBloomIds,
+              };
+              pendingLocalGardenMigRef.current = pendingMig;
+              try {
+                window.localStorage.setItem(
+                  PENDING_GARDEN_MIG_STORAGE_KEY,
+                  JSON.stringify(pendingMig)
+                );
+              } catch {
+                // Ignore storage errors
+              }
+            } else if (
               (res.statePatch.settings?.gardenScaleVersion ??
                 stateRef.current.settings.gardenScaleVersion ??
                 1) >= GARDEN_SCALE_VERSION
@@ -1505,6 +1519,9 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
               } catch {
                 // Ignore storage errors
               }
+            }
+            if (res.gardenScaleMigrated) {
+              clearRepUndo();
             }
             if (Object.keys(res.statePatch).length > 0) {
               const prev = stateRef.current;
@@ -1661,6 +1678,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
                 PENDING_GARDEN_MIG_STORAGE_KEY,
                 JSON.stringify(pendingMig)
               );
+              window.localStorage.removeItem(LAST_REP_UNDO_KEY);
             } catch {
               // Ignore storage errors
             }
@@ -3364,10 +3382,26 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           const gradLabel = unitObj ? `${unitObj.code}` : item.unitId;
           unitGraduated = gradLabel;
           const graduatedReason = `Graduated ${gradLabel}`;
-          const masteredReason = `Mastered ${gradLabel}`;
-          const alreadyAwarded = prev.gardenBlooms.some(
-            (b) => b.reason === graduatedReason || b.reason === masteredReason
-          );
+          const candidateLabels = new Set<string>([gradLabel]);
+          if (unitObj?.track === "mnn") {
+            const m = unitObj.code.match(/^MNN\s+L(\d+)$/i);
+            if (m) candidateLabels.add(`M-L${m[1]}`);
+          } else if (unitObj?.track === "bkb") {
+            const m = unitObj.code.match(/^BKB\s+L(\d+)$/i);
+            if (m) candidateLabels.add(`K-L${m[1]}`);
+          } else if (unitObj?.track === "kana") {
+            const hm = unitObj.code.match(/^Hiragana\s+L(\d+)$/i);
+            if (hm) candidateLabels.add(`H-L${hm[1]}`);
+            const km = unitObj.code.match(/^Katakana\s+L(\d+)$/i);
+            if (km) {
+              candidateLabels.add(`H-L${Number(km[1]) + 5}`);
+              if (isAdmin) candidateLabels.add(`H-L${km[1]}`);
+            }
+          }
+          const alreadyAwarded = prev.gardenBlooms.some((b) => {
+            const m = b.reason.match(/^(?:Graduated|Mastered)\s+(.+)$/);
+            return m ? candidateLabels.has(m[1]) : false;
+          });
           if (!alreadyAwarded) {
             const speciesId = getMilestoneSpecies(item.language, "lesson");
             graduationBloom = {
@@ -3402,10 +3436,28 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
             : defiSub.code
           : (unitObj?.code ?? item.unitId);
         const masteredReason = `Mastered ${lessonLabel}`;
-        const graduatedReason = `Graduated ${lessonLabel}`;
-        const alreadyAwarded = prev.gardenBlooms.some(
-          (b) => b.reason === masteredReason || b.reason === graduatedReason
-        );
+        const candidateLabels = new Set<string>([lessonLabel]);
+        if (!defiSub) {
+          if (unitObj?.track === "mnn") {
+            const m = unitObj.code.match(/^MNN\s+L(\d+)$/i);
+            if (m) candidateLabels.add(`M-L${m[1]}`);
+          } else if (unitObj?.track === "bkb") {
+            const m = unitObj.code.match(/^BKB\s+L(\d+)$/i);
+            if (m) candidateLabels.add(`K-L${m[1]}`);
+          } else if (unitObj?.track === "kana") {
+            const hm = unitObj.code.match(/^Hiragana\s+L(\d+)$/i);
+            if (hm) candidateLabels.add(`H-L${hm[1]}`);
+            const km = unitObj.code.match(/^Katakana\s+L(\d+)$/i);
+            if (km) {
+              candidateLabels.add(`H-L${Number(km[1]) + 5}`);
+              if (isAdmin) candidateLabels.add(`H-L${km[1]}`);
+            }
+          }
+        }
+        const alreadyAwarded = prev.gardenBlooms.some((b) => {
+          const m = b.reason.match(/^(?:Graduated|Mastered)\s+(.+)$/);
+          return m ? candidateLabels.has(m[1]) : false;
+        });
         if (!alreadyAwarded) {
           const speciesId = getMilestoneSpecies(item.language, "backlog");
           graduationBloom = {

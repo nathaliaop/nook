@@ -842,6 +842,40 @@ describe("Round 14 Batch B: Japanese reader segmentation, compounds, suru-verbs,
       expect(
         segmentJpPlainTappableWords("してはいけないよ」。", { leadingKanji: "出" }).map((s) => s.text)
       ).not.toContain("はい");
+
+      // Round 36: godan -mu もう, non-overlapping うなずいてくれます, polite/past てはいけない, うなず stems
+      expect(segmentJpPlainTappableWords("休もう。").map((s) => s.text)).toEqual(["休もう"]);
+      expect(segmentJpPlainTappableWords("もう。", { leadingKanji: "休" })).toEqual([]);
+      expect(segmentJpPlainTappableWords("読もう。").map((s) => s.text)).toEqual(["読もう"]);
+      const unazuiteKuremasu = segmentJpPlainTappableWords("深くうなずいてくれます。");
+      for (let i = 1; i < unazuiteKuremasu.length; i++) {
+        expect(unazuiteKuremasu[i].start).toBeGreaterThanOrEqual(unazuiteKuremasu[i - 1].end);
+      }
+      expect(unazuiteKuremasu.map((s) => s.text)).not.toContain("てくれます");
+      expect(segmentJpPlainTappableWords("出してはいけません。").map((s) => s.text)).toEqual([
+        "出して",
+        "いけません",
+      ]);
+      expect(segmentJpPlainTappableWords("出してはいけませんでした。").map((s) => s.text)).toEqual([
+        "出して",
+        "いけませんでした",
+      ]);
+      expect(segmentJpPlainTappableWords("出してはいけなかった。").map((s) => s.text)).toEqual([
+        "出して",
+        "いけなかった",
+      ]);
+      expect(segmentJpPlainTappableWords("深くうなずかなかった。").map((s) => s.text)).toEqual([
+        "深く",
+        "うなずかなかった",
+      ]);
+      expect(segmentJpPlainTappableWords("深くうなずかない。").map((s) => s.text)).toEqual([
+        "深く",
+        "うなずかない",
+      ]);
+      expect(segmentJpPlainTappableWords("深くうなずいています。").map((s) => s.text)).toEqual([
+        "深く",
+        "うなずいています",
+      ]);
     });
   });
 
