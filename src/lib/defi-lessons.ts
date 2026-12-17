@@ -995,9 +995,9 @@ export function buildDefiLessonHref(
 }
 
 /**
- * Format a compact Défi lesson code without the book/unit number (e.g. `L87` -> `D-L87`).
+ * Format a compact Défi lesson code without the book/unit number (e.g. `L87` -> `Défi L87`).
  */
 export function formatDefiLessonCode(_unitCode: string, subCode: string): string {
-  return `D-${subCode}`;
+  return `Défi ${subCode}`;
 }
 

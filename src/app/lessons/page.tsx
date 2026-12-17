@@ -260,7 +260,7 @@ export default function LessonsPage() {
           const subLessons = getDefiSubLessons(unit.id, unitItems);
           // Reverse within unit so L68 -> L1 matches MNN L50 -> L1 ordering
           return [...subLessons].reverse().map((sub) => {
-            const lessonCode = `D-${sub.code}`;
+            const lessonCode = `Défi ${sub.code}`;
             const rowTitle = formatDefiLessonTitle(unit.title, sub, locale);
             const searchText = buildDefiSubLessonSearchText({
               unit,
@@ -619,7 +619,7 @@ export default function LessonsPage() {
                           <div className="min-w-0 flex-1">
                             <div className="text-sm font-medium leading-snug text-[var(--nook-ink)] sm:truncate">
                               <span className="mr-2 font-mono text-xs text-[var(--nook-ink-muted)]">
-                                {lessonCode}
+                                {sub.code}
                               </span>
                               {rowTitle}
                             </div>
@@ -721,7 +721,9 @@ export default function LessonsPage() {
                         <div className="min-w-0 flex-1">
                           <div className="text-sm font-medium leading-snug text-[var(--nook-ink)] sm:truncate">
                             <span className="mr-2 font-mono text-xs text-[var(--nook-ink-muted)]">
-                              {unit.code}
+                              {book.track === "kana" && !isAdmin
+                                ? unit.code
+                                : unit.code.replace(/^(?:MNN|BKB|Katakana|Hiragana)\s+/i, "")}
                             </span>
                             {unit.title}
                           </div>

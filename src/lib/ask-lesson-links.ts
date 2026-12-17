@@ -186,16 +186,16 @@ export function extractAskLessonPills(
         explicitDefiLesson
       );
       if (matchedSub) {
-        code = `D-${matchedSub.code}`;
+        code = `Défi ${matchedSub.code}`;
         title = cleanPillTitle(matchedSub.topic || unit.title);
         href = buildDefiLessonHref(unit.id, matchedSub.index);
         dedupeKey = `${unit.id}:${matchedSub.index}`;
       } else {
         const subs = getDefiSubLessons(unit.id, []);
         if (subs.length === 1) {
-          code = `D-${subs[0].code}`;
+          code = `Défi ${subs[0].code}`;
         } else if (subs.length > 1) {
-          code = `D-${subs[0].code}–${subs[subs.length - 1].code}`;
+          code = `Défi ${subs[0].code}–${subs[subs.length - 1].code}`;
         }
       }
     }

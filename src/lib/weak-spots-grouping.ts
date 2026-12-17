@@ -68,7 +68,7 @@ export function resolveGrammarConceptForItem(
       return {
         key: `/lessons/${item.unitId}?lesson=${sub.index}`,
         title,
-        lessonCode: `D-${sub.code}`,
+        lessonCode: `Défi ${sub.code}`,
         href: `/lessons/${item.unitId}?lesson=${sub.index}`,
       };
     }
@@ -124,7 +124,7 @@ export function groupWeakSpots(
         ? `/lessons/${item.unitId}?lesson=${sub.index}`
         : `/lessons/${item.unitId}`;
       const lessonCode = sub
-        ? `D-${sub.code}`
+        ? `Défi ${sub.code}`
         : unit?.code ?? item.unitId;
 
       if (item.exerciseType === "vocab" || item.exerciseType === "kanji_read") {
