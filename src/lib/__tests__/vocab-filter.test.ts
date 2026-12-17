@@ -165,6 +165,15 @@ describe("isGrammarPatternVocabCard", () => {
     expect(isGrammarPatternVocabCard(goodNuance)).toBe(false);
   });
 
+  it("deduplicates old doc-sync vocab cards like いくら against bundled SEED_STUDY_ITEMS", async () => {
+    const { deduplicateExtractedDocItems } = await import("@/lib/vocab-filter");
+    const dupIkura = makeVocab("いくら", "JP");
+    const uniqueDocWord = makeVocab("ぜんぜんちがうたんご", "JP");
+    uniqueDocWord.id = "doc-test-2";
+    const kept = deduplicateExtractedDocItems([dupIkura, uniqueDocWord], SEED_STUDY_ITEMS);
+    expect(kept.map((i) => i.id)).toEqual(["doc-test-2"]);
+  });
+
   it("confirms zero bundled SEED_STUDY_ITEMS vocab or nuance cards are filtered", () => {
     const offenders = SEED_STUDY_ITEMS.filter((item) => isGrammarPatternVocabCard(item)).map(
       (i) => `${i.id}: ${(i.payload as { word?: string; prompt?: string }).word ?? (i.payload as { prompt?: string }).prompt}`

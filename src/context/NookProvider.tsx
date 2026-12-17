@@ -102,7 +102,7 @@ import {
   type LocalReadingSnapshot,
 } from "@/lib/supabase/sync";
 import { normalizeCardDefinition } from "@/lib/typography";
-import { isGrammarPatternVocabCard } from "@/lib/vocab-filter";
+import { deduplicateExtractedDocItems, isGrammarPatternVocabCard } from "@/lib/vocab-filter";
 import {
   LISTEN_SNOOZE_MS,
   readStudyTogglePrefs,
@@ -2402,12 +2402,19 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   const allItems = useMemo(() => {
     void ptItemsReady;
     const validUnitIds = new Set(units.map((u) => u.id));
+    const mergedCatalog = mergeCatalogItems(SEED_STUDY_ITEMS, remoteItems, validUnitIds);
     const extraIds = new Set(state.extraItems.map((i) => i.id));
     const bundledReader = BUNDLED_READER_VOCAB_ITEMS.filter((i) => !extraIds.has(i.id));
+    const nonDocExtras = state.extraItems.filter((i) => !i.id.startsWith("doc-"));
+    const docExtras = deduplicateExtractedDocItems(
+      state.extraItems.filter((i) => i.id.startsWith("doc-")),
+      mergedCatalog
+    );
     return [
-      ...mergeCatalogItems(SEED_STUDY_ITEMS, remoteItems, validUnitIds),
+      ...mergedCatalog,
       ...bundledReader,
-      ...state.extraItems,
+      ...nonDocExtras,
+      ...docExtras,
     ]
       .filter((item) => !deletedItemIdSet.has(item.id) && !isGrammarPatternVocabCard(item))
       .map((item) => localizeStudyItem(item, uiLocale));

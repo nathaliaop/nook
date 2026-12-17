@@ -23,8 +23,13 @@ import {
   encodeDefiLessonsForDb,
   sanitizeDefiLessonIndexMap,
 } from "@/lib/defi-lessons";
+import { SEED_STUDY_ITEMS } from "@/data/curriculum-seed";
 import { sanitizeWeeklyDocSyncSchedule } from "@/lib/doc-sync-schedule";
-import { isGrammarPatternVocabCard, isValidDocSyncStudyItem } from "@/lib/vocab-filter";
+import {
+  deduplicateExtractedDocItems,
+  isGrammarPatternVocabCard,
+  isValidDocSyncStudyItem,
+} from "@/lib/vocab-filter";
 import {
   DEFAULT_KOREADER_SYNC_SETTINGS,
   DEFAULT_STUDY_LANGUAGES,
@@ -653,12 +658,12 @@ export async function loadOrBootstrapCloudState(
   );
   const catalogItems = allItemRows.map((r) => mapDbStudyItemRow(r));
 
-  const extraItemsFromDocs: StudyItem[] = [];
+  const rawExtraItemsFromDocs: StudyItem[] = [];
   let latestDocSyncIso: string | null = null;
   for (const row of docCursorsRes.data ?? []) {
     const raw = row.synced_block_hashes as { items?: unknown[] } | null;
     if (raw && !Array.isArray(raw) && Array.isArray(raw.items)) {
-      extraItemsFromDocs.push(
+      rawExtraItemsFromDocs.push(
         ...raw.items.filter(
           (i): i is StudyItem => isValidDocSyncStudyItem(i) && !isGrammarPatternVocabCard(i)
         )
@@ -669,6 +674,10 @@ export async function loadOrBootstrapCloudState(
       latestDocSyncIso = syncedAt;
     }
   }
+  const extraItemsFromDocs = deduplicateExtractedDocItems(
+    rawExtraItemsFromDocs,
+    SEED_STUDY_ITEMS
+  );
 
   const hasCloudAccountData = Boolean(
     settingsRes.data ||
