@@ -212,7 +212,7 @@ const JP_TE_ONLY_PROGRESSIVE_RE =
   /^(?:いる|いた|います|いました|いません|いない|いなかった)$/;
 const JP_KANJI_OR_KANA_INFLECTION_RE = /^(?:んで|んだ|って|った|てい|て|たら|たり|た)$/;
 const JP_DIRECT_INFLECTION_RE =
-  /^(?:ます(?:ね|よ|か)?|ました|ません|ましょう|ない|なかった|なく|にくい|やすい|すぎる|すぎた|たい|たかった|れる|れた|られる|られた|させる|させた|れ)$/;
+  /^(?:ます(?:ね|よ|か)?|ました|ません|ましょう|ない|なかった|なく|ず|にくい|やすい|すぎる|すぎた|たい|たかった|れる|れた|られる|られた|させる|させた|れ)$/;
 const JP_SINGLE_KANJI_DIRECT_INFLECTION_RE =
   /^(?:かれる|かれた|ませる|ませた|られる|られた|られない|しく|かって|かった|さって|さった|まして|[べけきげえてめせねれ][たて])$/;
 const JP_SINGLE_KANJI_RE = /^[\u4e00-\u9faf\u3005]$/;
@@ -824,19 +824,44 @@ export function segmentJpPlainTappableWords(
             continue;
           }
         }
-        if (
-          curText === "きてい" &&
-          /^(?:る|た|たら|たり|て|ます(?:ね|よ|か)?|ました|ません|ましょう|ない|なか)$/.test(
-            next.text
-          )
-        ) {
-          curEnd = next.end;
-          curText += next.text;
-          i += 1;
-          continue;
+        if (curText === "きてい") {
+          if (
+            /^(?:る|た|たら|たり|て|ます(?:ね|よ|か)?|ました|ません|ましょう|ない|なか)$/.test(
+              next.text
+            )
+          ) {
+            curEnd = next.end;
+            curText += next.text;
+            i += 1;
+            continue;
+          }
+          if (next.text === "ま" && afterNextContig && JP_MASU_SUFFIX_RE.test(afterNext.text)) {
+            curEnd = afterNext.end;
+            curText += next.text + afterNext.text;
+            i += 2;
+            continue;
+          }
+        }
+        if (curText === "きていなか" && next.text === "っ" && afterNextContig) {
+          if (/^(?:た|たら|たり|て)$/.test(afterNext.text)) {
+            curEnd = afterNext.end;
+            curText += next.text + afterNext.text;
+            i += 2;
+            continue;
+          }
+          if (
+            afterNext.text === "たん" &&
+            after2Contig &&
+            /^(?:です(?:ね|よ|か)?|でした|でしょう|だ)$/.test(after2.text)
+          ) {
+            curEnd = after2.end;
+            curText += next.text + afterNext.text + after2.text;
+            i += 3;
+            continue;
+          }
         }
         if (
-          curText === "きません" &&
+          (curText === "きません" || curText === "きていません") &&
           next.text === "で" &&
           afterNextContig &&
           afterNext.text === "した"
