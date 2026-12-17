@@ -31,6 +31,9 @@ export default function ExtraCardsPage() {
 
   const [wordSourceFilter, setWordSourceFilter] = useState<"all" | WordSource>("all");
   const [wordSearch, setWordSearch] = useState("");
+  const [cardLangFilter, setCardLangFilter] = useState<string>("ALL");
+  const [langMenuOpen, setLangMenuOpen] = useState(false);
+  const langMenuRef = useRef<HTMLDivElement | null>(null);
   const [editingWordId, setEditingWordId] = useState<string | null>(null);
   const [openWordMenuKey, setOpenWordMenuKey] = useState<string | null>(null);
   const [editFront, setEditFront] = useState("");
@@ -50,11 +53,31 @@ export default function ExtraCardsPage() {
       setEditMeaning("");
       setWordSearch("");
       setWordSourceFilter("all");
+      setCardLangFilter("ALL");
+      setLangMenuOpen(false);
     });
     return () => {
       cancelled = true;
     };
   }, [cloudUser?.id]);
+
+  useEffect(() => {
+    if (!langMenuOpen) return;
+    const handlePointerDown = (event: MouseEvent) => {
+      if (langMenuRef.current && !langMenuRef.current.contains(event.target as Node)) {
+        setLangMenuOpen(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setLangMenuOpen(false);
+    };
+    document.addEventListener("mousedown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [langMenuOpen]);
 
   const savedWords = useMemo(
     () =>
@@ -100,6 +123,30 @@ export default function ExtraCardsPage() {
       ? "all"
       : wordSourceFilter;
 
+  const availableLanguages = useMemo(() => {
+    const langs = new Set<string>();
+    for (const row of savedWords) {
+      if (effectiveWordSourceFilter !== "all" && row.source !== effectiveWordSourceFilter) {
+        continue;
+      }
+      if (row.languageTag) langs.add(row.languageTag);
+    }
+    const order = ["JP", "FR", "EN", "PT"];
+    return Array.from(langs).sort((a, b) => {
+      const ia = order.indexOf(a);
+      const ib = order.indexOf(b);
+      if (ia !== -1 && ib !== -1) return ia - ib;
+      if (ia !== -1) return -1;
+      if (ib !== -1) return 1;
+      return a.localeCompare(b);
+    });
+  }, [effectiveWordSourceFilter, savedWords]);
+
+  const effectiveCardLangFilter =
+    cardLangFilter !== "ALL" && !availableLanguages.includes(cardLangFilter)
+      ? "ALL"
+      : cardLangFilter;
+
   const filteredSavedWords = useMemo(() => {
     const rawQ = wordSearch.trim();
     const fold = (value: string) =>
@@ -121,6 +168,9 @@ export default function ExtraCardsPage() {
 
     return savedWords.filter((row) => {
       if (effectiveWordSourceFilter !== "all" && row.source !== effectiveWordSourceFilter) {
+        return false;
+      }
+      if (effectiveCardLangFilter !== "ALL" && row.languageTag !== effectiveCardLangFilter) {
         return false;
       }
       if (!q) return true;
@@ -150,7 +200,7 @@ export default function ExtraCardsPage() {
       }
       return false;
     });
-  }, [effectiveWordSourceFilter, savedWords, wordSearch]);
+  }, [effectiveCardLangFilter, effectiveWordSourceFilter, savedWords, wordSearch]);
 
   if (!hydrated || (!hasLocalCache && !cloudSyncReady)) {
     return (
@@ -201,7 +251,10 @@ export default function ExtraCardsPage() {
         </div>
       ) : (
         <div className="space-y-3">
-          {(activeWordSourceCount > 1 || savedWords.length > 5 || wordSearch.length > 0) && (
+          {(activeWordSourceCount > 1 ||
+            savedWords.length > 5 ||
+            wordSearch.length > 0 ||
+            availableLanguages.length > 1) && (
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
               {activeWordSourceCount > 1 && (() => {
                 const visibleChips = (
@@ -254,6 +307,7 @@ export default function ExtraCardsPage() {
                             setWordSourceFilter(chip.id);
                             setEditingWordId(null);
                             setOpenWordMenuKey(null);
+                            setLangMenuOpen(false);
                           }}
                           className={`whitespace-nowrap rounded-lg px-2 py-1.5 text-center text-[11.5px] transition-colors sm:px-2.5 sm:py-1 sm:text-xs ${
                             active
@@ -272,15 +326,108 @@ export default function ExtraCardsPage() {
                 );
               })()}
 
-              {(savedWords.length > 5 || wordSearch.length > 0) && (
-                <input
-                  type="search"
-                  value={wordSearch}
-                  onChange={(e) => setWordSearch(e.target.value)}
-                  placeholder={isPt ? "Buscar cartões extras..." : "Search extra cards..."}
-                  aria-label={isPt ? "Buscar cartões extras" : "Search extra cards"}
-                  className="w-full rounded-xl border border-[var(--nook-border)] bg-[var(--nook-surface)] px-3 py-1.5 text-xs text-[var(--nook-ink)] placeholder:text-[var(--nook-ink-subtle)] focus:border-[var(--nook-accent-border)] focus:outline-none sm:w-52"
-                />
+              {(savedWords.length > 5 ||
+                wordSearch.length > 0 ||
+                availableLanguages.length > 1) && (
+                <div className="flex items-center gap-2">
+                  {(savedWords.length > 5 || wordSearch.length > 0) && (
+                    <input
+                      type="search"
+                      value={wordSearch}
+                      onChange={(e) => setWordSearch(e.target.value)}
+                      placeholder={isPt ? "Buscar cartões extras..." : "Search extra cards..."}
+                      aria-label={isPt ? "Buscar cartões extras" : "Search extra cards"}
+                      className="min-w-0 flex-1 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-surface)] px-3 py-1.5 text-xs text-[var(--nook-ink)] placeholder:text-[var(--nook-ink-subtle)] focus:border-[var(--nook-accent-border)] focus:outline-none sm:w-52 sm:flex-none"
+                    />
+                  )}
+
+                  {availableLanguages.length > 1 && (
+                    <div ref={langMenuRef} className="relative shrink-0">
+                      <button
+                        type="button"
+                        aria-haspopup="listbox"
+                        aria-expanded={langMenuOpen}
+                        aria-label={isPt ? "Filtrar por idioma" : "Filter by language"}
+                        onClick={() => setLangMenuOpen((prev) => !prev)}
+                        className="inline-flex min-w-[68px] cursor-pointer items-center justify-between gap-2 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-surface)] px-3 py-1.5 text-xs font-medium text-[var(--nook-ink)] transition-colors hover:border-[var(--nook-border-strong)] focus:border-[var(--nook-accent-border)] focus:outline-none"
+                      >
+                        <span>
+                          {effectiveCardLangFilter === "ALL"
+                            ? isPt
+                              ? "Todos"
+                              : "All"
+                            : effectiveCardLangFilter}
+                        </span>
+                        <svg
+                          className={`text-[var(--nook-ink-muted)] transition-transform duration-150 ${
+                            langMenuOpen ? "rotate-180" : ""
+                          }`}
+                          width="12"
+                          height="12"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2.2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          aria-hidden="true"
+                        >
+                          <path d="m6 9 6 6 6-6" />
+                        </svg>
+                      </button>
+
+                      {langMenuOpen && (
+                        <div
+                          role="listbox"
+                          aria-label={isPt ? "Idiomas" : "Languages"}
+                          className="absolute right-0 top-full z-20 mt-1.5 w-28 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-1 shadow-lg"
+                        >
+                          {["ALL", ...availableLanguages].map((lang) => {
+                            const active = effectiveCardLangFilter === lang;
+                            const label =
+                              lang === "ALL" ? (isPt ? "Todos" : "All") : lang;
+                            return (
+                              <button
+                                key={lang}
+                                type="button"
+                                role="option"
+                                aria-selected={active}
+                                onClick={() => {
+                                  setCardLangFilter(lang);
+                                  setLangMenuOpen(false);
+                                  setEditingWordId(null);
+                                  setOpenWordMenuKey(null);
+                                }}
+                                className={`flex w-full cursor-pointer items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs transition-colors ${
+                                  active
+                                    ? "bg-[var(--nook-accent-soft)] font-semibold text-[var(--nook-accent)]"
+                                    : "text-[var(--nook-ink)] hover:bg-[var(--nook-surface-2)]"
+                                }`}
+                              >
+                                <span>{label}</span>
+                                {active && (
+                                  <svg
+                                    width="12"
+                                    height="12"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    strokeWidth="2.5"
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                    aria-hidden="true"
+                                  >
+                                    <path d="M20 6 9 17l-5-5" />
+                                  </svg>
+                                )}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
               )}
             </div>
           )}
