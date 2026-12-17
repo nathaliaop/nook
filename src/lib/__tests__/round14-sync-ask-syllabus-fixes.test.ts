@@ -58,6 +58,15 @@ describe("Round 14 Batch A fixes", () => {
 
       const defi = lookupCurriculumSyllabus({ language: "FR", lessonCode: "Défi 3 U5" });
       expect(defi).toContain("Défi 3 U5");
+      expect(lookupCurriculumSyllabus({ language: "FR", lessonCode: "D3-U5" })).toContain(
+        "Défi 3 U5"
+      );
+      expect(lookupCurriculumSyllabus({ language: "FR", lessonCode: "Défi D3-U5" })).toContain(
+        "Défi 3 U5"
+      );
+      const defiAll = lookupCurriculumSyllabus({ language: "ALL", lessonCode: "D1-U5 L17" });
+      expect(defiAll).toContain("Défi 1 U5");
+      expect(defiAll).not.toContain("MNN L17");
     });
   });
 

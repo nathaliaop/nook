@@ -124,7 +124,12 @@ export async function POST(req: Request) {
   });
 
   // If the user's short-lived OAuth provider_token expired, fall back transparently to the Service Account for configured users
+  let priorPersistedAny = false;
   if (!outcome.ok && outcome.needsReconnect && !usedServiceAccount && canUseServiceAccount) {
+    const firstOutcome = outcome;
+    const firstFullyPersisted = firstOutcome.fullyPersistedDocIds ?? [];
+    const firstPartiallyPersisted = firstOutcome.partiallyPersistedDocIds ?? [];
+    priorPersistedAny = firstFullyPersisted.length > 0 || firstPartiallyPersisted.length > 0;
     try {
       const saToken = await fetchGoogleServiceAccountAccessToken(GOOGLE_DOCS_READONLY_SCOPE);
       outcome = await runDocsSyncForUser({
@@ -135,7 +140,10 @@ export async function POST(req: Request) {
         requestedUnits,
         uiLocale,
         reset,
-        skipResetDocIds: outcome.persistedDocIds,
+        skipFetchDocIds: firstFullyPersisted,
+        skipResetDocIds: firstPartiallyPersisted,
+        priorNewlyAddedCount: firstOutcome.newlyAddedCount ?? 0,
+        priorDocsChecked: firstOutcome.docsChecked ?? 0,
       });
     } catch {
       // Fall through to normal reconnect response
@@ -157,6 +165,7 @@ export async function POST(req: Request) {
   ).length;
   if (
     configuredCount > 0 &&
+    !priorPersistedAny &&
     outcome.failedExtractions >= configuredCount &&
     outcome.newlyAddedCount === 0
   ) {

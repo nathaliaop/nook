@@ -1266,12 +1266,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       const effectiveMutations: OfflineMutation[] = shouldFlushLocalGardenMig
         ? (() => {
             const removedIds = pendingLocalGardenMigRef.current.removedBloomIds;
-            pendingLocalGardenMigRef.current = { migrated: false, removedBloomIds: [] };
-            try {
-              window.localStorage.removeItem(PENDING_GARDEN_MIG_STORAGE_KEY);
-            } catch {
-              // Ignore storage errors
-            }
             const migNowIso = new Date().toISOString();
             const migSnapshot: OfflineMutation[] = [];
             if (!hasGardenActiveWrite) {
@@ -1344,6 +1338,14 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
             await enqueueOfflineMutation(m);
           } catch {
             enqueueFailed = true;
+          }
+        }
+        if (shouldFlushLocalGardenMig && !enqueueFailed && cloudUserRef.current?.id === user.id) {
+          pendingLocalGardenMigRef.current = { migrated: false, removedBloomIds: [] };
+          try {
+            window.localStorage.removeItem(PENDING_GARDEN_MIG_STORAGE_KEY);
+          } catch {
+            // Ignore storage errors
           }
         }
       };
@@ -1487,27 +1489,107 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
             if (cloudUserRef.current?.id !== user.id) return;
             if (res.catalogUnits.length > 0) setRemoteUnits(res.catalogUnits);
             if (res.catalogItems.length > 0) setRemoteItems(res.catalogItems);
+            if (res.gardenScaleMigrated) {
+              clearRepUndo();
+            }
+            let migrationStillPending = false;
+            if (res.gardenScaleMigrationPending) {
+              migrationStillPending = true;
+              cloudGardenScaleSyncedRef.current = null;
+              const removedIds = res.gardenScaleMigrationPending.removedBloomIds;
+              const migNowIso = new Date().toISOString();
+              const migSettings = res.statePatch.settings ?? {
+                ...stateRef.current.settings,
+                gardenScaleVersion: GARDEN_SCALE_VERSION,
+              };
+              const { askLogs: _omitAskLogs, ...cleanMigSettings } = migSettings;
+              void _omitAskLogs;
+              const migMutations: OfflineMutation[] = [
+                ...removedIds.map(
+                  (bloomId): OfflineMutation => ({
+                    id: createUuid(),
+                    createdAt: migNowIso,
+                    kind: "delete_bloom",
+                    bloomId,
+                    userId: user.id,
+                    seq: nextMutationSeq(),
+                  })
+                ),
+                {
+                  id: createUuid(),
+                  createdAt: migNowIso,
+                  kind: "upsert_garden_active",
+                  active: res.statePatch.gardenActive ?? stateRef.current.gardenActive,
+                  userId: user.id,
+                  seq: nextMutationSeq(),
+                },
+                {
+                  id: createUuid(),
+                  createdAt: migNowIso,
+                  kind: "upsert_effort",
+                  effort: res.statePatch.dailyEffort ?? stateRef.current.dailyEffort,
+                  userId: user.id,
+                  seq: nextMutationSeq(),
+                },
+                {
+                  id: createUuid(),
+                  createdAt: migNowIso,
+                  kind: "upsert_settings",
+                  settings: cleanMigSettings,
+                  columns: ["koreader_sync_settings"],
+                  koreaderSettingsField: "gardenScaleVersion",
+                  userId: user.id,
+                  seq: nextMutationSeq(),
+                },
+              ];
+              let migEnqueueOk = true;
+              for (const m of migMutations) {
+                try {
+                  await enqueueOfflineMutation(m);
+                } catch {
+                  migEnqueueOk = false;
+                }
+              }
+              if (migEnqueueOk) {
+                pendingLocalGardenMigRef.current = { migrated: false, removedBloomIds: [] };
+                try {
+                  window.localStorage.removeItem(PENDING_GARDEN_MIG_STORAGE_KEY);
+                } catch {
+                  // Ignore storage errors
+                }
+              } else {
+                const pendingMig = { migrated: true, removedBloomIds: removedIds };
+                pendingLocalGardenMigRef.current = pendingMig;
+                try {
+                  window.localStorage.setItem(
+                    PENDING_GARDEN_MIG_STORAGE_KEY,
+                    JSON.stringify(pendingMig)
+                  );
+                } catch {
+                  // Ignore storage errors
+                }
+              }
+              if (cloudUserRef.current?.id !== user.id) return;
+              const queuedNow = await safeListOfflineMutations();
+              if (cloudUserRef.current?.id !== user.id) return;
+              setPendingOfflineCount(
+                queuedNow.filter((m) => !m.userId || m.userId === user.id).length
+              );
+            }
             // If a local rep/undo/backup/setting mutation occurred while the pull was in flight,
             // skip applying the pre-mutation snapshot and re-pull after the queued mutation flushes.
             if (localMutationEpochRef.current !== pullEpoch) {
+              if (migrationStillPending) {
+                setSyncStatus(
+                  typeof navigator !== "undefined" && !navigator.onLine ? "offline" : "error"
+                );
+                setSyncError("Some changes remain queued offline for retry");
+              }
               needsRetry = true;
               return;
             }
-            if (res.gardenScaleMigrationPending) {
-              const pendingMig = {
-                migrated: true,
-                removedBloomIds: res.gardenScaleMigrationPending.removedBloomIds,
-              };
-              pendingLocalGardenMigRef.current = pendingMig;
-              try {
-                window.localStorage.setItem(
-                  PENDING_GARDEN_MIG_STORAGE_KEY,
-                  JSON.stringify(pendingMig)
-                );
-              } catch {
-                // Ignore storage errors
-              }
-            } else if (
+            if (
+              !migrationStillPending &&
               (res.statePatch.settings?.gardenScaleVersion ??
                 stateRef.current.settings.gardenScaleVersion ??
                 1) >= GARDEN_SCALE_VERSION
@@ -1519,9 +1601,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
               } catch {
                 // Ignore storage errors
               }
-            }
-            if (res.gardenScaleMigrated) {
-              clearRepUndo();
             }
             if (Object.keys(res.statePatch).length > 0) {
               const prev = stateRef.current;
@@ -1604,7 +1683,14 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
             restoreFailedRef.current = false;
             setIsRestoreBlocked(false);
             lastVisibilitySyncRef.current = Date.now();
-            setSyncStatus("synced");
+            if (migrationStillPending) {
+              setSyncStatus(
+                typeof navigator !== "undefined" && !navigator.onLine ? "offline" : "error"
+              );
+              setSyncError("Some changes remain queued offline for retry");
+            } else {
+              setSyncStatus("synced");
+            }
           } catch (err) {
             if (cloudUserRef.current?.id !== user.id) return;
             setSyncStatus("error");
@@ -1674,11 +1760,15 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
             };
             pendingLocalGardenMigRef.current = pendingMig;
             try {
+              window.localStorage.removeItem(LAST_REP_UNDO_KEY);
+            } catch {
+              // Ignore storage errors
+            }
+            try {
               window.localStorage.setItem(
                 PENDING_GARDEN_MIG_STORAGE_KEY,
                 JSON.stringify(pendingMig)
               );
-              window.localStorage.removeItem(LAST_REP_UNDO_KEY);
             } catch {
               // Ignore storage errors
             }

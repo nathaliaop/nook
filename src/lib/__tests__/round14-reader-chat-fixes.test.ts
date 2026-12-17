@@ -876,6 +876,30 @@ describe("Round 14 Batch B: Japanese reader segmentation, compounds, suru-verbs,
         "深く",
         "うなずいています",
       ]);
+
+      // Round 37: detached てくれ auxiliaries, なくて continuations, うなずいていたんです
+      expect(segmentJpPlainTappableWords("じさせてくれます。", { leadingKanji: "感" })).toEqual([]);
+      expect(segmentJpPlainTappableWords("じさせてくれません。", { leadingKanji: "感" })).toEqual([]);
+      expect(
+        segmentJpPlainTappableWords("じさせてくれませんでした。", { leadingKanji: "感" })
+      ).toEqual([]);
+      expect(segmentJpPlainTappableWords("じさせてくれない。", { leadingKanji: "感" })).toEqual([]);
+      expect(segmentJpPlainTappableWords("出してはいけなくて。").map((s) => s.text)).toEqual([
+        "出して",
+        "いけなくて",
+      ]);
+      expect(segmentJpPlainTappableWords("深くうなずかなくて。").map((s) => s.text)).toEqual([
+        "深く",
+        "うなずかなくて",
+      ]);
+      expect(segmentJpPlainTappableWords("深くうなずいていなくて。").map((s) => s.text)).toEqual([
+        "深く",
+        "うなずいていなくて",
+      ]);
+      expect(segmentJpPlainTappableWords("深くうなずいていたんです。").map((s) => s.text)).toEqual([
+        "深く",
+        "うなずいていたんです",
+      ]);
     });
   });
 

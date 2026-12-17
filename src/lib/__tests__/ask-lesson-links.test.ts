@@ -29,12 +29,19 @@ describe("extractAskLessonPills", () => {
     expect(pills[0]?.href).toBe("/lessons/defi-3-5?lesson=3");
   });
 
-  it("supports explicit Défi sub-lesson codes like Défi 3 U5 L80", () => {
+  it("supports explicit Défi sub-lesson codes like Défi 3 U5 L80 and canonical D#-U# codes", () => {
     const reply = "Concession with bien que is taught in Défi 3 U5 L80.";
     const pills = extractAskLessonPills(reply, CURRICULUM_UNITS);
     expect(pills).toHaveLength(1);
     expect(pills[0]?.code).toBe("Défi L80");
     expect(pills[0]?.href).toBe("/lessons/defi-3-5?lesson=0");
+
+    expect(extractAskLessonPills("See D3-U5 for details.", CURRICULUM_UNITS)[0]?.unitId).toBe(
+      "defi-3-5"
+    );
+    expect(extractAskLessonPills("See Défi D3-U5 for details.", CURRICULUM_UNITS)[0]?.unitId).toBe(
+      "defi-3-5"
+    );
   });
 
   it("ignores invalid lesson numbers and supports Portuguese phrasing", () => {

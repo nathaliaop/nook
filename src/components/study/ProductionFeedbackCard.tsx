@@ -5,6 +5,7 @@ import { RubyText } from "@/components/study/RubyText";
 import { useMessages } from "@/i18n/useMessages";
 import { toHiragana } from "wanakana";
 import { finalizeJapaneseRomaji } from "@/lib/romaji";
+import { matchesSampleAnswerExactly } from "@/lib/formation-drill";
 import {
   applyMinorSlipsToSentence,
   computeInlineSentenceDiff,
@@ -62,6 +63,9 @@ export function isSameProductionAnswer(
   language: Language
 ): boolean {
   if (!userAnswer || !modelAnswer) return false;
+  if (matchesSampleAnswerExactly({ userInput: userAnswer, sampleAnswer: modelAnswer, language })) {
+    return true;
+  }
   const a = normalizeProductionForCompare(userAnswer, language);
   const b = normalizeProductionForCompare(modelAnswer, language);
   return a.length > 0 && a === b;

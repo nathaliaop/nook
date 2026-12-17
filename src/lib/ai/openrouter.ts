@@ -1451,7 +1451,11 @@ export async function gradeWeeklyComposition(params: {
       [/つもり/, "〜つもりです (MNN L31)"],
       [/予定|よてい/, "〜予定です (MNN L31)"],
       [/ので/, "〜ので (MNN L39)"],
-      [/と思|とおも/, "〜と思っています (MNN L31)"],
+      [/と思ってい|とおもってい/, "〜と思っています (MNN L31)"],
+      [
+        /と思いま|とおもいま|と思わ|とおもわ|と思う|とおもう|と思っ(?:た|て(?!い))|とおもっ(?:た|て(?!い))/,
+        "〜と思います (MNN L21)",
+      ],
     ];
     for (const [re, label] of jpChecks) {
       if (re.test(params.essayText)) patterns.push(label);
