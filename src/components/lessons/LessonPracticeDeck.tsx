@@ -1115,9 +1115,11 @@ export function LessonPracticeDeck({
                 const p = currentItem.payload as ClozePayload;
                 return (
                   <div className="space-y-4">
-                    <div className="text-sm leading-snug text-[var(--nook-ink-muted)]">
-                      <LinkedCueText text={p.cue} language={currentItem.language} />
-                    </div>
+                    {p.cue && !/\[blank\]|_{2,}/i.test(p.cue) && (
+                      <div className="text-sm leading-snug text-[var(--nook-ink-muted)]">
+                        <LinkedCueText text={p.cue} language={currentItem.language} />
+                      </div>
+                    )}
                     <div className="flex flex-wrap items-center gap-2 text-lg leading-loose text-[var(--nook-ink)] sm:text-xl">
                       <span>
                         {currentItem.language === "JP" ? (
