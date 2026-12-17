@@ -209,6 +209,31 @@ describe("Round 14 Batch B: Japanese reader segmentation, compounds, suru-verbs,
         "あったんです",
       ]);
     });
+
+    it("suppresses detached ったら/ったり, merges split-sokuon -garu verbs, and merges なかったんだ/んです", () => {
+      expect(
+        segmentJpPlainTappableWords("よかったら、わたしが手伝いましょうか").map((s) => s.text)
+      ).not.toContain("ったら");
+      expect(segmentJpPlainTappableWords("だったら。")).toEqual([]);
+      expect(segmentJpPlainTappableWords("だったり。")).toEqual([]);
+      expect(segmentJpPlainTappableWords("上がった。").map((s) => s.text)).toEqual(["上がった"]);
+      expect(segmentJpPlainTappableWords("立ち上がった。").map((s) => s.text)).toEqual([
+        "立ち上がった",
+      ]);
+      expect(segmentJpPlainTappableWords("立ち上がったら。").map((s) => s.text)).toEqual([
+        "立ち上がったら",
+      ]);
+      expect(segmentJpPlainTappableWords("なかったんです。")).toEqual([]);
+      expect(segmentJpPlainTappableWords("できなかったんです。").map((s) => s.text)).toEqual([
+        "でき",
+      ]);
+      expect(segmentJpPlainTappableWords("食べなかったんです。").map((s) => s.text)).toEqual([
+        "食べなかったんです",
+      ]);
+      expect(segmentJpPlainTappableWords("行かなかったんだ。").map((s) => s.text)).toEqual([
+        "行かなかったんだ",
+      ]);
+    });
   });
 
   describe("extractJpLookupTarget and lookupJpKanjiDefinition", () => {
