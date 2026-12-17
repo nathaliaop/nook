@@ -1478,7 +1478,7 @@ export function StudyStream() {
       !(state.dailyEffort.studyDate === liveToday && state.dailyEffort.dailyStageAwarded);
 
     clearStudyInputDraft(deletedId);
-    clearThread(getStudyThreadKey(deletedId));
+    clearThread(getStudyThreadKey(deletedId, liveVariantSlot));
     setPendingUndoItemId(null);
     setLastSkippedUndo(null);
     setLastSavedActionUndo(null);
@@ -1515,6 +1515,7 @@ export function StudyStream() {
     hasUnlockedUnits,
     isAdmin,
     langFilter,
+    liveVariantSlot,
     lockStreamOnFinish,
     mutateSkippedStudyCards,
     regularQueue.length,
@@ -1704,13 +1705,14 @@ export function StudyStream() {
       setDismissedPin(null);
       setPendingUndoItemId({ slot: streamCardStorageKey, id: unsavedId });
     } else {
-      clearThread(getStudyThreadKey(unsavedId));
+      clearThread(getStudyThreadKey(unsavedId, liveVariantSlot));
       advance(false);
     }
   }, [
     advance,
     clearThread,
     currentItem,
+    liveVariantSlot,
     removeFromSavedForLater,
     resetLocalCard,
     setPinnedStudyCard,
