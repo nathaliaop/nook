@@ -794,6 +794,13 @@ export function migrateGardenScaleToV2(input: {
 
   if (currentVersion < 4 && Array.isArray(input.gardenBlooms) && input.gardenBlooms.length > 0) {
     const primaryLang = BOTANICAL_SPECIES[nextActive.speciesId].language;
+    const preStep2PrimaryStage = nextActive.stage;
+    if (nextActive.secondarySpeciesId !== undefined && nextActive.secondaryStage === undefined) {
+      nextActive = {
+        ...nextActive,
+        secondaryStage: preStep2PrimaryStage,
+      };
+    }
     const removedIdSet = new Set<string>();
 
     for (const lang of ["JP", "FR"] as const) {
@@ -812,7 +819,7 @@ export function migrateGardenScaleToV2(input: {
       const curStage = isPrimary
         ? nextActive.stage
         : hasActiveForLang
-          ? (nextActive.secondaryStage ?? nextActive.stage)
+          ? (nextActive.secondaryStage ?? preStep2PrimaryStage)
           : 0;
       const curEffort = isPrimary
         ? (nextActive.effortInStage ?? 0)
