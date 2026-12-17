@@ -5726,8 +5726,8 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       return false;
     }
 
-    // Essays award +15 pts to the active plant plus cumulative per-language milestone blooms (3 essays scoring 80+ -> Moss Bowl / Grapevine).
-    // Completed Voice Chats award weekly active-plant growth (+10 pts, up to 2/week), matching Read & Watch.
+    // Essays award +40 pts to the active plant plus cumulative per-language milestone blooms (3 essays scoring 80+ -> Moss Bowl / Grapevine).
+    // Completed Voice Chats award weekly active-plant growth (+25 pts, up to 2/week), matching Read & Watch.
     const milestone = shouldAwardCompositionMilestoneBloom({
       newComp: comp,
       priorCompositions: prev.compositions,
