@@ -1910,14 +1910,14 @@ export async function upsertUserSettings(
         Number.isFinite(settings.gardenScaleVersion) &&
         settings.gardenScaleVersion >= 1
           ? Math.floor(settings.gardenScaleVersion)
-          : GARDEN_SCALE_VERSION;
+          : undefined;
       return {
         ...base,
         ...(orchard &&
         (Object.keys(orchard.active).length > 0 || orchard.harvests.length > 0)
           ? { _orchard: orchard }
           : {}),
-        _gardenScaleVersion: scaleVer,
+        ...(scaleVer !== undefined ? { _gardenScaleVersion: scaleVer } : {}),
       };
     })(),
     auto_guided_kanji: settings.autoGuidedKanji,
@@ -2172,15 +2172,20 @@ export async function upsertUserSettings(
             typeof settings.gardenScaleVersion === "number" &&
             Number.isFinite(settings.gardenScaleVersion)
               ? Math.floor(settings.gardenScaleVersion)
-              : GARDEN_SCALE_VERSION;
-          const nextScaleVer = Math.max(cloudScaleVer, localScaleVer);
+              : undefined;
+          const nextScaleVer =
+            localScaleVer !== undefined
+              ? Math.max(cloudScaleVer, localScaleVer)
+              : cloudScaleVer > 1
+                ? cloudScaleVer
+                : undefined;
           partialRow.koreader_sync_settings = {
             ...nextBase,
             ...(nextOrchard &&
             (Object.keys(nextOrchard.active).length > 0 || nextOrchard.harvests.length > 0)
               ? { _orchard: nextOrchard }
               : {}),
-            _gardenScaleVersion: nextScaleVer,
+            ...(nextScaleVer !== undefined ? { _gardenScaleVersion: nextScaleVer } : {}),
           };
         }
       }
