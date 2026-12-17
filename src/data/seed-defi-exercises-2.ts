@@ -1133,6 +1133,79 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
     },
   },
   {
+    id: "defi36-cloze-time",
+    unitId: "defi-3-6",
+    language: "FR",
+    exerciseType: "cloze",
+    isQuickEligible: false,
+    sourceRef: "Défi 3 U6 and discours-raporte-au-passe.pdf",
+    payload: {
+      cue: "Shift the time marker « demain » for past reported speech (discours rapporté au passé)",
+      before: "L’animateur a informé le public que le concert serait diffusé en direct",
+      baseVerb: "demain",
+      after: "sur Internet.",
+      acceptedAnswers: ["le lendemain"],
+      answerDisplay: "le lendemain",
+      explanation:
+        "In past reported speech (discours rapporté au passé), time markers shift relative to the past moment: demain → le lendemain (and après-demain → le surlendemain).",
+      askHint:
+        "Key time shifts in discours rapporté au passé: aujourd’hui → ce jour-là, hier → la veille, demain → le lendemain.",
+    },
+  },
+  {
+    id: "defi36-transform-6",
+    unitId: "defi-3-6",
+    language: "FR",
+    exerciseType: "transform",
+    isQuickEligible: false,
+    sourceRef: "Défi 3 U6 and discours-raporte-au-passe.pdf",
+    payload: {
+      cue: "Report this question in past reported speech using « vouloir savoir » (watch « qu’est-ce que » and the time marker).",
+      sourceSentence: "Les parents veulent savoir : « Qu’est-ce que les enfants ont appris à l’école cette année ? »",
+      placeholder: "Type the rewritten French sentence...",
+      sampleAnswer: "Les parents ont voulu savoir ce que les enfants avaient appris à l’école cette année-là.",
+      requiredKeywords: ["ce que", "avaient appris", "cette année-là"],
+      explanation:
+        "In past reported speech (discours rapporté au passé), vouloir savoir introduces questions cleanly, Qu’est-ce que becomes ce que, passé composé (ont appris) shifts to plus-que-parfait (avaient appris), and cette année becomes cette année-là.",
+      askHint:
+        "Question reporting verbs: demander, se demander, vouloir savoir. Open questions: Qu’est-ce que → ce que, Qu’est-ce qui → ce qui.",
+    },
+  },
+  {
+    id: "defi36-nuance-2",
+    unitId: "defi-3-6",
+    language: "FR",
+    exerciseType: "nuance",
+    isQuickEligible: true,
+    sourceRef: "Défi 3 U6 and discours-raporte-au-passe.pdf",
+    payload: {
+      prompt:
+        "How do you report « Le président voudrait proposer une nouvelle loi ce mois-ci » in past reported speech (discours rapporté au passé)?",
+      options: [
+        {
+          text: "Un journaliste a annoncé que le président voudrait proposer une nouvelle loi ce mois-là.",
+          correct: true,
+          explanation:
+            "Correct! In discours rapporté au passé, the conditionnel présent (voudrait) stays unchanged, while ce mois-ci shifts to ce mois-là.",
+        },
+        {
+          text: "Un journaliste a annoncé que le président voulait proposer une nouvelle loi ce mois-là.",
+          correct: false,
+          explanation:
+            "Do not backshift the conditionnel présent to imparfait (voulait changes the meaning from 'would like' to 'wanted').",
+        },
+        {
+          text: "Un journaliste a annoncé que le président aurait voulu proposer une nouvelle loi ce mois-ci.",
+          correct: false,
+          explanation:
+            "Conditionnel présent never shifts to conditionnel passé in reported speech, and ce mois-ci should become ce mois-là.",
+        },
+      ],
+      askHint:
+        "Tenses that stay unchanged in discours rapporté au passé: imparfait, plus-que-parfait, conditionnel présent, and subjonctif (présent & passé).",
+    },
+  },
+  {
     id: "defi36-produce-2",
     unitId: "defi-3-6",
     language: "FR",

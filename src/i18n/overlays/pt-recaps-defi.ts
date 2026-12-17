@@ -558,15 +558,15 @@ export const PT_DEFI_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
       },
       {
         summary:
-          "Substitua o genérico dire por verbos introdutores precisos (affirmer, préciser, déclarer, reprocher, promettre) e, quando o verbo introdutor está no passado, recue um degrau o tempo verbal da fala original.",
+          "Substitua o genérico dire por verbos introdutores precisos (annoncer, déclarer, considérer, entendre dire, informer, raconter, répondre, préciser, affirmer, expliquer, ajouter, constater; para perguntas: demander, se demander, vouloir savoir) e recue tempos e marcadores temporais no passado.",
         formation:
-          "Présent → imparfait, Passé composé → plus-que-parfait, Futur simple → conditionnel présent.",
+          "Présent → imparfait, Passé composé → plus-que-parfait, Futur simple → conditionnel présent, Futur proche → aller (imparfait) + inf. Não mudam: imparfait, plus-que-parfait, conditionnel présent e subjonctif (présent e passé). Tempo: aujourd’hui → ce jour-là, hier → la veille, avant-hier → l’avant-veille, demain → le lendemain, après-demain → le surlendemain, il y a X → X avant/plus tôt, dans X → X après/plus tard, prochain(e) → suivant(e)/d’après, dernier(ère) → précédent(e)/d’avant, ce/cette → ce/cette ...-là.",
         exampleTranslations: [
           "A associação critica as marcas por mirarem nas crianças e afirma que uma lei é necessária.",
           "Ela explicou que sempre verificava suas fontes antes de compartilhar um artigo.",
           "Ele prometeu que reduziria o número de anúncios.",
         ],
-        tip: "Reprocher segue a estrutura reprocher à quelqu’un de + infinitivo, e a concordância temporal é quase idêntica à do português (“vou reduzir” → “prometeu que reduziria”).",
+        tip: "Est-ce que vira si, Qu’est-ce que vira ce que, e o imperativo vira de + infinitivo. A concordância temporal é quase idêntica à do português (“vou reduzir” → “prometeu que reduziria”).",
       },
     ],
   },

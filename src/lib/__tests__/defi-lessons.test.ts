@@ -78,6 +78,9 @@ describe("Défi grammar-point lesson structure", () => {
       "defi36-transform-3",
       "defi36-transform-4",
       "defi36-transform-5",
+      "defi36-cloze-time",
+      "defi36-transform-6",
+      "defi36-nuance-2",
     ]) {
       expect(l86Ids.has(id), `${id} should be assigned to defi-3-6 sub-lesson 2 (L86)`).toBe(true);
     }

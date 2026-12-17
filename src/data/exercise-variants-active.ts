@@ -989,6 +989,204 @@ export const ACTIVE_UNIT_EXERCISE_VARIANTS: ExerciseVariantsRegistry = {
     ],
   },
 
+  "defi36-cloze-time": {
+    exerciseType: "cloze",
+    variants: [
+      {
+        cue: "Shift the time marker « aujourd’hui » for past reported speech (discours rapporté au passé)",
+        before: "Il a constaté que le nombre de toilettes était insuffisant",
+        baseVerb: "aujourd’hui",
+        after: ".",
+        acceptedAnswers: ["ce jour-là", "ce jour-la"],
+        answerDisplay: "ce jour-là",
+        explanation:
+          "In past reported speech (discours rapporté au passé), aujourd’hui shifts to ce jour-là (constater = to note / observe).",
+      },
+      {
+        cue: "Shift the time marker « hier » for past reported speech (discours rapporté au passé)",
+        before: "Elle a précisé que le colis était arrivé",
+        baseVerb: "hier",
+        after: "en fin d’après-midi.",
+        acceptedAnswers: ["la veille"],
+        answerDisplay: "la veille",
+        explanation:
+          "In past reported speech (discours rapporté au passé), hier shifts to la veille.",
+      },
+      {
+        cue: "Shift the time marker « avant-hier » for past reported speech (discours rapporté au passé)",
+        before: "Le porte-parole a déclaré que la panne avait commencé",
+        baseVerb: "avant-hier",
+        after: ".",
+        acceptedAnswers: ["l’avant-veille", "l'avant-veille"],
+        answerDisplay: "l’avant-veille",
+        explanation:
+          "In past reported speech (discours rapporté au passé), avant-hier shifts to l’avant-veille.",
+      },
+      {
+        cue: "Shift the time marker « après-demain » for past reported speech (discours rapporté au passé)",
+        before: "La directrice a ajouté que les résultats seraient publiés",
+        baseVerb: "après-demain",
+        after: ".",
+        acceptedAnswers: ["le surlendemain"],
+        answerDisplay: "le surlendemain",
+        explanation:
+          "In past reported speech (discours rapporté au passé), après-demain shifts to le surlendemain.",
+      },
+      {
+        cue: "Shift the time marker « il y a un an » for past reported speech (discours rapporté au passé)",
+        before: "J’ai entendu dire qu’il avait quitté son poste",
+        baseVerb: "il y a un an",
+        after: ".",
+        acceptedAnswers: ["un an plus tôt", "un an avant", "un an plus tot"],
+        answerDisplay: "un an plus tôt",
+        explanation:
+          "In past reported speech (discours rapporté au passé), il y a un an shifts to un an plus tôt (or un an avant).",
+      },
+      {
+        cue: "Shift the time marker « dans un an » for past reported speech (discours rapporté au passé)",
+        before: "Le maire a répondu que le nouveau parc ouvrirait",
+        baseVerb: "dans un an",
+        after: ".",
+        acceptedAnswers: ["un an plus tard", "un an après", "un an apres"],
+        answerDisplay: "un an plus tard",
+        explanation:
+          "In past reported speech (discours rapporté au passé), dans un an shifts to un an plus tard (or un an après).",
+      },
+      {
+        cue: "Shift the time marker « l’année prochaine » for past reported speech (discours rapporté au passé)",
+        before: "Les experts ont considéré que la situation s’améliorerait",
+        baseVerb: "l’année prochaine",
+        after: ".",
+        acceptedAnswers: ["l’année suivante", "l'année suivante", "l’année d’après", "l'année d'après"],
+        answerDisplay: "l’année suivante",
+        explanation:
+          "In past reported speech (discours rapporté au passé), l’année prochaine shifts to l’année suivante (or l’année d’après).",
+      },
+      {
+        cue: "Shift the time marker « la semaine dernière » for past reported speech (discours rapporté au passé)",
+        before: "Le journaliste a raconté qu’un nouvel avion avait disparu",
+        baseVerb: "la semaine dernière",
+        after: ".",
+        acceptedAnswers: ["la semaine précédente", "la semaine d’avant", "la semaine d'avant"],
+        answerDisplay: "la semaine précédente",
+        explanation:
+          "In past reported speech (discours rapporté au passé), la semaine dernière shifts to la semaine précédente (or la semaine d’avant).",
+      },
+      {
+        cue: "Shift the time marker « cette année » for past reported speech (discours rapporté au passé)",
+        before: "La maire a affirmé qu’on avait besoin de 100 millions d’euros pour rénover les parcs",
+        baseVerb: "cette année",
+        after: ".",
+        acceptedAnswers: ["cette année-là", "cette année-la"],
+        answerDisplay: "cette année-là",
+        explanation:
+          "In past reported speech (discours rapporté au passé), cette année / ce mois shifts to cette année-là / ce mois-là.",
+      },
+    ],
+  },
+
+  "defi36-transform-6": {
+    exerciseType: "transform",
+    variants: [
+      {
+        cue: "Report this question in past reported speech using « se demander » (watch « qu’est-ce que » and the time marker).",
+        sourceSentence: "Un journaliste se demande : « Qu’est-ce que la ville va changer l’année prochaine ? »",
+        placeholder: "Type the rewritten French sentence...",
+        sampleAnswer: "Un journaliste s’est demandé ce que la ville allait changer l’année suivante.",
+        requiredKeywords: ["demandé", "ce que", "allait changer"],
+        explanation:
+          "se demander introduces an internal question, Qu’est-ce que becomes ce que, futur proche (va changer) shifts to allait changer, and l’année prochaine becomes l’année suivante.",
+      },
+      {
+        cue: "Report this question in past reported speech (watch « qu’est-ce qui » and the time marker).",
+        sourceSentence: "La cliente demande au vendeur : « Qu’est-ce qui a changé depuis la semaine dernière ? »",
+        placeholder: "Type the rewritten French sentence...",
+        sampleAnswer: "La cliente a demandé au vendeur ce qui avait changé depuis la semaine précédente.",
+        requiredKeywords: ["demandé", "ce qui", "avait changé"],
+        explanation:
+          "Qu’est-ce qui (subject question) becomes ce qui, passé composé (a changé) shifts to plus-que-parfait (avait changé), and la semaine dernière becomes la semaine précédente.",
+      },
+    ],
+  },
+
+  "defi36-nuance-2": {
+    exerciseType: "nuance",
+    variants: [
+      {
+        prompt:
+          "How do you report « Les commerçants étaient contents parce que le Parlement avait baissé les taxes » in past reported speech?",
+        options: [
+          {
+            text: "On a rapporté que les commerçants étaient contents parce que le Parlement avait baissé les taxes.",
+            correct: true,
+            explanation:
+              "Correct! Both imparfait (étaient) and plus-que-parfait (avait baissé) stay unchanged in past reported speech.",
+          },
+          {
+            text: "On a rapporté que les commerçants avaient été contents parce que le Parlement avait baissé les taxes.",
+            correct: false,
+            explanation:
+              "Do not change imparfait (étaient) into plus-que-parfait: imparfait stays imparfait in discours rapporté au passé.",
+          },
+          {
+            text: "On a rapporté que les commerçants seraient contents parce que le Parlement baissait les taxes.",
+            correct: false,
+            explanation:
+              "Neither tense should shift here: imparfait and plus-que-parfait remain unchanged.",
+          },
+        ],
+      },
+      {
+        prompt:
+          "How do you report « Il faut qu’on fasse la queue pendant la journée » in past reported speech?",
+        options: [
+          {
+            text: "L’astronaute a expliqué qu’il fallait qu’ils fassent la queue pendant la journée.",
+            correct: true,
+            explanation:
+              "Correct! Présent (il faut) shifts to imparfait (il fallait), while the subjonctif présent (fassent) stays in the subjonctif présent.",
+          },
+          {
+            text: "L’astronaute a expliqué qu’il fallait qu’ils faisaient la queue pendant la journée.",
+            correct: false,
+            explanation:
+              "Keep the subjonctif présent (fassent) after il fallait que — never replace it with imparfait (faisaient).",
+          },
+          {
+            text: "L’astronaute a expliqué qu’il faut qu’ils fassent la queue pendant la journée.",
+            correct: false,
+            explanation:
+              "The main verb il faut (présent) must backshift to imparfait (il fallait) after a expliqué que.",
+          },
+        ],
+      },
+      {
+        prompt:
+          "How do you report « Je suis content qu’elle ait réussi son examen » in past reported speech?",
+        options: [
+          {
+            text: "Il a dit qu’il était content qu’elle ait réussi son examen.",
+            correct: true,
+            explanation:
+              "Correct! Présent (je suis) shifts to imparfait (il était), while the subjonctif passé (ait réussi) stays in the subjonctif passé.",
+          },
+          {
+            text: "Il a dit qu’il était content qu’elle avait réussi son examen.",
+            correct: false,
+            explanation:
+              "Do not replace the subjonctif passé (ait réussi) with the plus-que-parfait de l’indicatif (avait réussi) after être content que.",
+          },
+          {
+            text: "Il a dit qu’il est content qu’elle ait réussi son examen.",
+            correct: false,
+            explanation:
+              "The main clause présent (suis) must backshift to imparfait (était) after a dit que, while ait réussi stays unchanged.",
+          },
+        ],
+      },
+    ],
+  },
+
   "defi36-produce-2": {
     exerciseType: "produce",
     variants: [
