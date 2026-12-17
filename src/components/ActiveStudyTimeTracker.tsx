@@ -32,15 +32,13 @@ export function dispatchStudyCardActive(active: boolean) {
   window.dispatchEvent(new CustomEvent(STUDY_CARD_ACTIVE_EVENT, { detail: { active } }));
 }
 
-function resolveCategory(
+function resolveBaseCategory(
   pathname: string | null,
   dailyGoalDone: boolean,
   studyCardActive: boolean,
   lessonPracticeActive: boolean,
-  deskActivity: DeskActivityCategory,
-  askOpen: boolean
+  deskActivity: DeskActivityCategory
 ): StudyTimeCategory | null {
-  if (askOpen) return "ask";
   if (!pathname) return null;
   if (pathname === "/") {
     if (!studyCardActive) return null;
@@ -56,12 +54,33 @@ function resolveCategory(
   return null;
 }
 
+function resolveCategory(
+  pathname: string | null,
+  dailyGoalDone: boolean,
+  studyCardActive: boolean,
+  lessonPracticeActive: boolean,
+  deskActivity: DeskActivityCategory,
+  askOpen: boolean
+): StudyTimeCategory | null {
+  const baseCategory = resolveBaseCategory(
+    pathname,
+    dailyGoalDone,
+    studyCardActive,
+    lessonPracticeActive,
+    deskActivity
+  );
+  if (!baseCategory) return null;
+  if (askOpen) return "ask";
+  return baseCategory;
+}
+
 /**
  * Quiet background active-time tracker.
  * Counts active seconds across Study, Extra study, Lessons (granularly stored as
  * lesson_recap, lesson_practice, and weak_spots), Read, Watch, Chat, Essays, and Ask nook,
  * waiting for real interaction before counting and pausing when idle or hidden.
- * When the Ask nook drawer is open, active time is attributed to "ask" separately from cards.
+ * When the Ask nook drawer is open on a page/state that counts toward study time,
+ * active time is attributed to "ask" separately from the underlying activity.
  * On Study, only counts while an active card is on screen (not on empty caught-up screens).
  * On Lessons, only counts inside /lessons/[unitId] (not while browsing the /lessons index).
  * On Desk, only counts once the learner opens a story/video, starts a chat,
