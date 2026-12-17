@@ -122,12 +122,33 @@ export function isGrammarPatternVocabWord(word: string, language: "JP" | "FR"): 
   return false;
 }
 
+const JP_SCRIPT_RE = /[\u3040-\u30ff\u3400-\u9fff]/;
+
+/**
+ * Returns true if a `nuance` card is malformed (for JP, any option written
+ * purely in English grammar trivia or romaji without Japanese script).
+ */
+export function isMalformedNuanceCard(item: StudyItem | null | undefined): boolean {
+  if (!item || typeof item !== "object") return false;
+  if (item.exerciseType !== "nuance") return false;
+  if (item.language !== "JP") return false;
+  const payload = item.payload as { options?: Array<{ text?: unknown }> } | undefined;
+  if (!payload || !Array.isArray(payload.options) || payload.options.length === 0) return true;
+  return payload.options.some(
+    (opt) => typeof opt?.text !== "string" || !JP_SCRIPT_RE.test(opt.text)
+  );
+}
+
 /**
  * Returns true if the given StudyItem is a `vocab` card whose headword is
- * actually a grammar pattern (not a standalone word or fixed expression).
+ * actually a grammar pattern (not a standalone word or fixed expression), or
+ * a malformed JP `nuance` card with English/romaji-only options.
  */
 export function isGrammarPatternVocabCard(item: StudyItem | null | undefined): boolean {
   if (!item || typeof item !== "object") return false;
+  if (item.exerciseType === "nuance") {
+    return isMalformedNuanceCard(item);
+  }
   if (item.exerciseType !== "vocab") return false;
   const payload = item.payload as VocabPayload | undefined;
   if (!payload || typeof payload.word !== "string") return false;
