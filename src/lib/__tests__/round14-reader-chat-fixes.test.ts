@@ -594,6 +594,44 @@ describe("Round 14 Batch B: Japanese reader segmentation, compounds, suru-verbs,
         }))
       ).toEqual([{ text: "はなしたくなかった", word: "話す" }]);
     });
+
+    it("handles godan -たかった/-たかったんです, 冷たくなかった/冷たくなくて, and 死ぬ a_stem lookup", () => {
+      expect(segmentJpPlainTappableWords("行きたかった。").map((s) => s.text)).toEqual([
+        "行きたかった",
+      ]);
+      expect(segmentJpPlainTappableWords("歩きたかった。").map((s) => s.text)).toEqual([
+        "歩きたかった",
+      ]);
+      expect(segmentJpPlainTappableWords("飲みたかった。").map((s) => s.text)).toEqual([
+        "飲みたかった",
+      ]);
+      expect(segmentJpPlainTappableWords("言いたかった。").map((s) => s.text)).toEqual([
+        "言いたかった",
+      ]);
+      expect(segmentJpPlainTappableWords("話したかった。").map((s) => s.text)).toEqual([
+        "話したかった",
+      ]);
+      expect(segmentJpPlainTappableWords("行きたかったんです。").map((s) => s.text)).toEqual([
+        "行きたかったんです",
+      ]);
+      expect(segmentJpPlainTappableWords("きたかった。", { leadingKanji: "行" })).toEqual([]);
+      expect(segmentJpPlainTappableWords("冷たくなかった。").map((s) => s.text)).toEqual([
+        "冷たくなかった",
+      ]);
+      expect(segmentJpPlainTappableWords("冷たくなくて。").map((s) => s.text)).toEqual([
+        "冷たくなくて",
+      ]);
+      expect(segmentJpPlainTappableWords("たくなかった。", { leadingKanji: "冷" })).toEqual([]);
+      expect(segmentJpPlainTappableWords("たくなくて。", { leadingKanji: "冷" })).toEqual([]);
+
+      const shinuLookup = buildReadingWordLookup({
+        language: "JP",
+        glossary: [],
+        allItems: [makeJpVocabItem("v-shinu", "死ぬ", "しぬ", "to die")],
+      });
+      expect(lookupJpKanjiDefinition("死", "なない", shinuLookup)?.word).toBe("死ぬ");
+      expect(lookupJpKanjiDefinition("死", "ななかった", shinuLookup)?.word).toBe("死ぬ");
+    });
   });
 
   describe("extractJpLookupTarget and lookupJpKanjiDefinition", () => {
