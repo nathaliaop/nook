@@ -431,6 +431,54 @@ describe("Round 14 Batch B: Japanese reader segmentation, compounds, suru-verbs,
         segmentJpPlainTappableWords("きます。", { leadingKanji: "今" }).map((s) => s.text)
       ).toEqual(["きます"]);
     });
+
+    it("handles きていました/きていません/きていなかった and negative 〜ずに forms", () => {
+      expect(segmentJpPlainTappableWords("今きていました。").map((s) => s.text)).toEqual([
+        "今",
+        "きていました",
+      ]);
+      expect(segmentJpPlainTappableWords("今きていません。").map((s) => s.text)).toEqual([
+        "今",
+        "きていません",
+      ]);
+      expect(segmentJpPlainTappableWords("今きていませんでした。").map((s) => s.text)).toEqual([
+        "今",
+        "きていませんでした",
+      ]);
+      expect(segmentJpPlainTappableWords("今きていなかった。").map((s) => s.text)).toEqual([
+        "今",
+        "きていなかった",
+      ]);
+      expect(segmentJpPlainTappableWords("今きていなかったんです。").map((s) => s.text)).toEqual([
+        "今",
+        "きていなかったんです",
+      ]);
+      expect(
+        segmentJpPlainTappableWords("きていました。", { leadingKanji: "今" }).map((s) => s.text)
+      ).toEqual(["きていました"]);
+      expect(
+        segmentJpPlainTappableWords("きていなかった。", { leadingKanji: "今" }).map((s) => s.text)
+      ).toEqual(["きていなかった"]);
+      expect(segmentJpPlainTappableWords("立ち上がらずに歩いた。").map((s) => s.text)).toEqual([
+        "立ち上がらず",
+        "歩いた",
+      ]);
+      expect(segmentJpPlainTappableWords("飛び上がらずに待った。").map((s) => s.text)).toEqual([
+        "飛び上がらず",
+        "待った",
+      ]);
+      expect(segmentJpPlainTappableWords("上がらずに待った。").map((s) => s.text)).toEqual([
+        "上がらず",
+        "待った",
+      ]);
+      expect(segmentJpPlainTappableWords("分からずに困った。").map((s) => s.text)).toEqual([
+        "分からず",
+        "困った",
+      ]);
+      expect(
+        segmentJpPlainTappableWords("食べてしまわずに残した。").map((s) => s.text)[0]
+      ).toBe("食べてしまわず");
+    });
   });
 
   describe("extractJpLookupTarget and lookupJpKanjiDefinition", () => {
