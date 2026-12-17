@@ -1487,7 +1487,11 @@ export async function gradeWeeklyComposition(params: {
     [/malgr[ée]/i, "malgré + nom (Défi 3 U5)"],
     [/surprend que|[ée]tonne que|scandaleux que/i, "surprise + subjonctif (Défi 3 U5)"],
     [
-      /(?<!\p{L})(?:aie|aies|ait|sois|soit|ayons|soyons|ayez|soyez|aient|soient)\s+(?:(?:pas|plus|jamais|rien|d[eé]j[aà]|encore|toujours|bien|mal|trop|tout|presque|beaucoup|enfin|vraiment|m[eê]me|mieux|peu|assez|vite|aussi)\s+){0,2}(?!(?:vrai|aussi|ici|oui|qui|quoi|lui|moi|toi|soi|peu|beau|nouveau|lieu|feu|jeu|dieu|merci|ami|demi|midi|minuit|joli|poli|petit|gratuit|nuit|bruit|fruit|tort|envie|droit|fort|ainsi|jamais|parfois|piti[eé]|vert|bleu|gris|fou|mou|lundi|mardi|mercredi|jeudi|vendredi|samedi|mai|mauvais|fran[cç]ais|japonais|anglais|portugais|chinois|frais|[eé]pais|celui|ceci|trois|huit|foi|souci|app[eé]tit|cr[eé]dit|d[eé]lai|essai|[eé]troit|favori|flou|t[eê]tu|expert|d[eé]sert|saint)e?s?(?!\p{L}))(?:\p{L}+ée?s?|(?:eu|vu|lu|bu|pu|su|dû|cru|tu)e?s?|due|dus|dues|\p{L}{2,}[iuû]e?s?|\p{L}+(?:is|it|ert|ort|int)e?s?)(?!\p{L})/iu,
+      /(?<!\p{L})(?:aie|aies|ait|sois|soit|ayons|soyons|ayez|soyez|aient|soient)\s+(?:(?:pas|plus|jamais|rien|d[eé]j[aà]|encore|toujours|bien|mal|trop|tout|presque|beaucoup|enfin|vraiment|m[eê]me|mieux|peu|assez|vite|aussi)\s+){0,2}(?!\p{L}+[qg]ues?(?!\p{L}))(?!(?:vrai|aussi|ici|oui|qui|quoi|lui|moi|toi|soi|nous|vous|tous|sous|parmi|depuis|plus|vite|parfait|pr[eé]cis|peu|beau|nouveau|lieu|feu|jeu|dieu|merci|ami|demi|midi|minuit|joli|poli|petit|gratuit|nuit|bruit|fruit|tort|envie|droit|fort|ainsi|jamais|parfois|piti[eé]|vert|bleu|gris|fou|mou|lundi|mardi|mercredi|jeudi|vendredi|samedi|mai|mauvais|fran[cç]ais|japonais|anglais|portugais|chinois|frais|[eé]pais|celui|ceci|trois|huit|foi|souci|app[eé]tit|cr[eé]dit|d[eé]lai|essai|[eé]troit|favori|flou|t[eê]tu|expert|d[eé]sert|saint)e?s?(?!\p{L}))(?:\p{L}+ée?s?|(?:eu|vu|lu|bu|pu|su|dû|cru)e?s?|due|dus|dues|\p{L}{2,}[iuû]e?s?|\p{L}+(?:is|it|ert|ort|int)e?s?)(?!\p{L})/iu,
+      "subjonctif passé (Défi 3 U5)",
+    ],
+    [
+      /(?<!\p{L})(?:aie|aies|ait|ayons|ayez|aient|(?:me|te|se|nous|vous)\s+(?:sois|soit|soyons|soyez|soient))\s+(?:(?:pas|plus|jamais|rien|d[eé]j[aà]|encore|toujours|bien|mal|trop|tout|presque|beaucoup|enfin|vraiment|m[eê]me|mieux|peu|assez|vite|aussi)\s+){0,2}tue?s?(?!\p{L})/iu,
       "subjonctif passé (Défi 3 U5)",
     ],
     [/il faut/i, "il faut + infinitif / subjonctif (Défi 3 U2)"],
@@ -1495,7 +1499,7 @@ export async function gradeWeeklyComposition(params: {
     [/apr[èe]s avoir|apr[èe]s [êe]tre/i, "après + infinitif passé (Défi 3 U4)"],
   ];
   for (const [re, label] of frChecks) {
-    if (re.test(essayNfc)) frPatterns.push(label);
+    if (re.test(essayNfc) && !frPatterns.includes(label)) frPatterns.push(label);
   }
   if (frPatterns.length === 0) {
     frPatterns.push(isPt ? "Estrutura de opinião B1" : "B1 opinion structure");

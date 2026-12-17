@@ -59,7 +59,7 @@ export function getStudiedBkbKanjiSet(
     const status = Object.hasOwn(unitStates, item.unitId) ? unitStates[item.unitId] : "locked";
     if (status === "locked") continue;
     const payload = item.payload as KanjiPayload;
-    if (payload.targetKanji) {
+    if (payload.targetKanji && KANJI_CHAR_RE.test(payload.targetKanji)) {
       studied.add(payload.targetKanji);
     }
   }
@@ -76,7 +76,9 @@ export function getBkbKanjiUnitCodeMap(
   for (const item of items) {
     if (item.exerciseType !== "kanji") continue;
     const payload = item.payload as KanjiPayload;
-    if (!payload.targetKanji || map.has(payload.targetKanji)) continue;
+    if (!payload.targetKanji || !KANJI_CHAR_RE.test(payload.targetKanji) || map.has(payload.targetKanji)) {
+      continue;
+    }
     const match = item.unitId.match(/^([a-z]+)-(\d+)$/i);
     const code = match
       ? `${match[1].toUpperCase()} L${match[2]}`

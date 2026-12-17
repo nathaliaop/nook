@@ -207,7 +207,7 @@ export function speakText(
   }
 
   const targetBcp47 = resolveSpeechBcp47(options?.bcp47, language);
-  const isJa = targetBcp47.toLowerCase().startsWith("ja");
+  const isJa = getPrimarySubtag(normalizeBcp47(targetBcp47)) === "ja";
 
   const dispatchUtterance = (allowVoiceOverride = true) => {
     const utter = new SpeechSynthesisUtterance(spoken);

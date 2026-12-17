@@ -641,9 +641,12 @@ export function parseBackupPayload(
           }
         : null;
       const externalId = row.external_id.trim();
+      if (UNSAFE_OBJECT_KEYS.has(externalId)) continue;
       const trimmedRowId = typeof row.id === "string" ? row.id.trim() : "";
+      const safeRowId =
+        trimmedRowId && !UNSAFE_OBJECT_KEYS.has(trimmedRowId) ? trimmedRowId : externalId;
       byExternalId.set(externalId, {
-        id: trimmedRowId || externalId,
+        id: safeRowId,
         external_id: externalId,
         word: row.word,
         language: canonicalLang,
