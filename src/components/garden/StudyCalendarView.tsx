@@ -410,19 +410,14 @@ export function StudyCalendarView() {
                     onMouseLeave={() => setHovered(null)}
                     className={`flex min-h-[50px] min-w-0 flex-col justify-between overflow-hidden rounded-lg px-[3px] py-1 text-left transition-all hover:brightness-105 sm:min-h-[78px] sm:rounded-xl sm:p-2 ${
                       isFuture ? "opacity-45" : ""
-                    }`}
+                    } ${isSelected ? "ring-1 ring-[var(--nook-accent)]" : ""}`}
                     style={{
                       backgroundColor: palette.bg,
                       border: `1px solid ${
-                        hasBloom
+                        isSelected || hasBloom
                           ? "var(--nook-accent)"
-                          : isSelected
-                            ? "var(--nook-ink-muted)"
-                            : palette.border
+                          : palette.border
                       }`,
-                      boxShadow: isSelected
-                        ? "0 0 0 1px var(--nook-border-strong)"
-                        : undefined,
                     }}
                   >
                     <span
