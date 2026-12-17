@@ -1174,7 +1174,7 @@ export function GradedReaderView({
         body: JSON.stringify({
           word,
           language: reading.language,
-          contextSentence,
+          contextSentence: contextSentence.slice(0, 420),
           uiLocale: locale,
         }),
       });

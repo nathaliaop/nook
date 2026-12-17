@@ -59,7 +59,6 @@ export type DocSyncRunOutcome =
       fullyPersistedDocIds?: string[];
       partiallyPersistedDocIds?: string[];
       newlyAddedCount?: number;
-      docsChecked?: number;
       error: string;
     };
 
@@ -228,7 +227,6 @@ export async function runDocsSyncForUser(params: {
   skipResetDocIds?: string[];
   skipFetchDocIds?: string[];
   priorNewlyAddedCount?: number;
-  priorDocsChecked?: number;
 }): Promise<DocSyncRunOutcome> {
   const {
     supabase,
@@ -241,7 +239,6 @@ export async function runDocsSyncForUser(params: {
     skipResetDocIds = [],
     skipFetchDocIds = [],
     priorNewlyAddedCount = 0,
-    priorDocsChecked = 0,
   } = params;
   const isPt = uiLocale === "pt";
 
@@ -335,7 +332,7 @@ export async function runDocsSyncForUser(params: {
   const allSavedDocItems: StudyItem[] = [];
   const fullyPersistedDocIds: string[] = [];
   const partiallyPersistedDocIds: string[] = [];
-  let docsChecked = priorDocsChecked;
+  let docsChecked = 0;
   let failedExtractions = 0;
   const remainingUnprocessedBlocks: number = 0;
   const nowIso = new Date().toISOString();
@@ -347,6 +344,7 @@ export async function runDocsSyncForUser(params: {
       lastSyncedAt: null,
     };
     if (skipFetchSet.has(doc.id)) {
+      docsChecked += 1;
       allSavedDocItems.push(...storedCursor.items);
       continue;
     }
@@ -375,7 +373,6 @@ export async function runDocsSyncForUser(params: {
         ...(priorNewlyAddedCount + newlyExtractedItems.length > 0
           ? { newlyAddedCount: priorNewlyAddedCount + newlyExtractedItems.length }
           : {}),
-        ...(docsChecked > 0 ? { docsChecked } : {}),
         error: isPt
           ? "A permissão do Google Docs expirou ou está ausente. Clique em “Reconectar com Google” abaixo e marque a permissão de leitura do Docs."
           : "Google Docs permission expired or missing. Click “Reconnect Google” below and check the Docs read-only box.",

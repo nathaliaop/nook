@@ -207,7 +207,7 @@ function getJaWordSegmenter(): Intl.Segmenter | null {
 }
 
 const JP_PLAIN_NON_TAPPABLE_RE =
-  /^(?:[\u3041-\u3096]|です|ですね|ですよ|ですか|でしょう|のでしょう|のですね|のですよ|のですか|なのでしょう|なのですね|なのですよ|なのですか|なんでしょう|なんですね|なんですよ|なんですか|んでしょう|んですね|んですよ|んですか|たんです|たんですね|たんですよ|たんですか|たんでした|たんでしょう|たんだ|ます|ますね|ますよ|ますか|ました|ません|ませんでした|ましょう|でした|した|して|します|しますね|しますよ|しますか|しました|しません|しましょう|しませんでした|くだ|さい|って|った|ったら|ったり|んで|んだ|てい|ていて|ている|ていた|ていたら|ていたり|ています|ていますね|ていますよ|ていますか|ていました|ていません|ていない|いますね|いますよ|いますか|いました|いません|しまいました|しまいません|しまいます|しまった|しまって|しまったら|しまったり|しまい|なかった|なかったら|なかったんだ|なかったんです(?:ね|よ|か)?|なかったんでした|なかったんでしょう|たら|たり|てくれた|てくれて|てくれました|てくれます(?:ね|よ|か)?|てくれません(?:でした)?|てくれましょう|てくれない)$/;
+  /^(?:[\u3041-\u3096]|です|ですね|ですよ|ですか|でしょう|のでしょう|のですね|のですよ|のですか|なのでしょう|なのですね|なのですよ|なのですか|なんでしょう|なんですね|なんですよ|なんですか|んでしょう|んですね|んですよ|んですか|たんです|たんですね|たんですよ|たんですか|たんでした|たんでしょう|たんだ|ます|ますね|ますよ|ますか|ました|ません|ませんでした|ましょう|でした|した|して|します|しますね|しますよ|しますか|しました|しません|しましょう|しませんでした|くだ|さい|って|った|ったら|ったり|んで|んだ|てい|ていて|ている|ていた|ていたら|ていたり|ています|ていますね|ていますよ|ていますか|ていました|ていません|ていない|ていなくて|いますね|いますよ|いますか|いました|いません|しまいました|しまいません|しまいます|しまった|しまって|しまったら|しまったり|しまい|しまわ(?:ない|なくて|なかった(?:ら|り|んだ|んです(?:ね|よ|か)?|んでした|んでしょう)?|ず)|なかった|なかったら|なかったり|なかったんだ|なかったんです(?:ね|よ|か)?|なかったんでした|なかったんでしょう|たら|たり|てくれ(?:た(?:ら|り|んだ|んです(?:ね|よ|か)?|んでした|んでしょう)?|て(?:い(?:る|た(?:ら|り)?|て|ます(?:ね|よ|か)?|ました|ません(?:でした)?|ましょう|ない|なくて|なかった(?:ら|り|んだ|んです(?:ね|よ|か)?|んでした|んでしょう)?))?|る|ます(?:ね|よ|か)?|ました|ません(?:でした)?|ましょう|ない|なくて|なかった(?:ら|り|んだ|んです(?:ね|よ|か)?|んでした|んでしょう)?))$/;
 const JP_TE_ONLY_PROGRESSIVE_RE =
   /^(?:いる|いた|います|いました|いません|いない|いなかった)$/;
 const JP_KANJI_OR_KANA_INFLECTION_RE = /^(?:んで|んだ|って|った|てい|て|たら|たり|た)$/;
@@ -277,6 +277,7 @@ export function segmentJpPlainTappableWords(
   // - 深|くう|な|ず|き / 力強|くう|な|ずい -> 深|く|う|な|ず|き (adverbial -く + うなずく)
   // - 金|はい|り|ま|せん -> 金|は|い|り|ま|せん (topic particle は + いりません)
   // - 出し|て|はい|け|ない -> 出し|て|は|い|け|ない (〜てはいけない)
+  // - 犍陀多|のぶ|ら|下がる -> 犍陀多|の|ぶ|ら|下がる (particle の + ぶら下がる)
   const parts: Array<{ start: number; end: number; text: string; isWordLike: boolean }> = [];
   for (let idx = 0; idx < rawParts.length; idx++) {
     const part = rawParts[idx];
@@ -302,7 +303,8 @@ export function segmentJpPlainTappableWords(
           (part.text === "はい" &&
             next.text === "り" &&
             afterNextContig &&
-            /^(?:ます|ました|ません|ましょう|ま)/.test(afterNext.text)))) ||
+            /^(?:ます|ました|ません|ましょう|ま)/.test(afterNext.text)) ||
+          (part.text === "のぶ" && next.text === "ら"))) ||
         (prevEndsWithTeDe &&
           part.text === "はい" &&
           next.text === "け" &&
@@ -1064,7 +1066,14 @@ export function segmentJpPlainTappableWords(
           continue;
         }
         if (
-          (curText === "いけなく" || curText === "うなずかなく" || curText === "うなずいていなく") &&
+          (curText === "いけなく" ||
+            curText === "うなずかなく" ||
+            curText === "うなずいていなく" ||
+            curText === "きていなく" ||
+            curText === "ていなく" ||
+            curText === "てくれなく" ||
+            curText === "てくれていなく" ||
+            curText === "しまわなく") &&
           next.text === "て"
         ) {
           curEnd = next.end;
@@ -1135,6 +1144,16 @@ export function segmentJpPlainTappableWords(
             i += 2;
             continue;
           }
+          if (
+            next.text === "わ" &&
+            afterNextContig &&
+            /^(?:ない|なか|なく|ず)$/.test(afterNext.text)
+          ) {
+            curEnd = afterNext.end;
+            curText += next.text + afterNext.text;
+            i += 2;
+            continue;
+          }
         }
         if (curText === "き") {
           if (
@@ -1154,9 +1173,9 @@ export function segmentJpPlainTappableWords(
             continue;
           }
         }
-        if (curText === "きてい") {
+        if (curText === "きてい" || curText === "てくれてい") {
           if (
-            /^(?:る|た|たら|たり|て|ます(?:ね|よ|か)?|ました|ません|ましょう|ない|なか)$/.test(
+            /^(?:る|た|たら|たり|て|ます(?:ね|よ|か)?|ました|ません|ましょう|ない|なか|なく)$/.test(
               next.text
             )
           ) {
@@ -1172,6 +1191,7 @@ export function segmentJpPlainTappableWords(
             continue;
           }
           if (
+            curText === "きてい" &&
             next.text === "たん" &&
             afterNextContig &&
             /^(?:です(?:ね|よ|か)?|でした|でしょう|だ)$/.test(afterNext.text)
@@ -1231,7 +1251,12 @@ export function segmentJpPlainTappableWords(
             curText === "いなか" ||
             curText === "いけなか" ||
             curText === "うなずかなか" ||
-            curText === "うなずいていなか") &&
+            curText === "うなずいていなか" ||
+            curText === "てくれなか" ||
+            curText === "てくれていなか" ||
+            curText === "しまわなか" ||
+            curText === "おいしか" ||
+            curText === "なつかしか") &&
           next.text === "っ" &&
           afterNextContig &&
           /^(?:た|たら|たり|て)$/.test(afterNext.text)
@@ -1246,7 +1271,12 @@ export function segmentJpPlainTappableWords(
             curText === "いなか" ||
             curText === "いけなか" ||
             curText === "うなずかなか" ||
-            curText === "うなずいていなか") &&
+            curText === "うなずいていなか" ||
+            curText === "てくれなか" ||
+            curText === "てくれていなか" ||
+            curText === "しまわなか" ||
+            curText === "おいしか" ||
+            curText === "なつかしか") &&
           next.text === "っ" &&
           afterNextContig &&
           afterNext.text === "たん" &&
@@ -1300,7 +1330,8 @@ export function segmentJpPlainTappableWords(
             curText === "いけません" ||
             curText === "うなずきません" ||
             curText === "うなずいていません" ||
-            curText === "てくれません") &&
+            curText === "てくれません" ||
+            curText === "てくれていません") &&
           next.text === "で" &&
           afterNextContig &&
           afterNext.text === "した"
@@ -1325,7 +1356,7 @@ export function segmentJpPlainTappableWords(
           i += 1;
           continue;
         }
-        if (curText === "たん") {
+        if (curText === "たん" || curText === "てくれたん") {
           if (/^(?:です(?:ね|よ|か)?|でした|でしょう|だ)$/.test(next.text)) {
             curEnd = next.end;
             curText += next.text;
@@ -1340,7 +1371,11 @@ export function segmentJpPlainTappableWords(
           }
         }
         if (curText === "てい") {
-          if (/^(?:ます(?:ね|よ|か)?|ました|ません|ましょう|た|たら|たり|て|る|ない)$/.test(next.text)) {
+          if (
+            /^(?:ます(?:ね|よ|か)?|ました|ません|ましょう|た|たら|たり|て|る|ない|なく)$/.test(
+              next.text
+            )
+          ) {
             curEnd = next.end;
             curText += next.text;
             i += 1;
@@ -1360,7 +1395,11 @@ export function segmentJpPlainTappableWords(
           continue;
         }
         if (curText === "てくれ") {
-          if (/^(?:た|て|る|ない|ます(?:ね|よ|か)?|ました|ません|ましょう)$/.test(next.text)) {
+          if (
+            /^(?:た|たら|たり|て|てい|たん|る|ない|なか|なく|ます(?:ね|よ|か)?|ました|ません|ましょう)$/.test(
+              next.text
+            )
+          ) {
             curEnd = next.end;
             curText += next.text;
             i += 1;
@@ -1371,6 +1410,56 @@ export function segmentJpPlainTappableWords(
             curText += next.text + afterNext.text;
             i += 2;
             continue;
+          }
+        }
+        if (curText === "てくれて" && JP_TE_ONLY_PROGRESSIVE_RE.test(next.text)) {
+          curEnd = next.end;
+          curText += next.text;
+          i += 1;
+          continue;
+        }
+        if (
+          curText === "おい" &&
+          next.text === "しか" &&
+          afterNextContig &&
+          afterNext.text === "っ"
+        ) {
+          curEnd = next.end;
+          curText += next.text;
+          i += 1;
+          continue;
+        }
+        if (
+          curText === "うし" &&
+          next.text === "ろ" &&
+          (!afterNextContig ||
+            /^(?:に|の|へ|を|から|まで|で|が|は|も|だ|です|姿|向)/.test(afterNext.text))
+        ) {
+          curEnd = next.end;
+          curText += next.text;
+          i += 1;
+          continue;
+        }
+        if (curText === "なつ") {
+          if (next.text === "かしく") {
+            curEnd = next.end;
+            curText += next.text;
+            i += 1;
+            continue;
+          }
+          if (next.text === "か" && afterNextContig) {
+            if (afterNext.text === "しそう") {
+              curEnd = afterNext.end;
+              curText += next.text + afterNext.text;
+              i += 2;
+              continue;
+            }
+            if (afterNext.text === "しか" && after2Contig && after2.text === "っ") {
+              curEnd = afterNext.end;
+              curText += next.text + afterNext.text;
+              i += 2;
+              continue;
+            }
           }
         }
       }

@@ -143,7 +143,6 @@ export async function POST(req: Request) {
         skipFetchDocIds: firstFullyPersisted,
         skipResetDocIds: firstPartiallyPersisted,
         priorNewlyAddedCount: firstOutcome.newlyAddedCount ?? 0,
-        priorDocsChecked: firstOutcome.docsChecked ?? 0,
       });
     } catch {
       // Fall through to normal reconnect response

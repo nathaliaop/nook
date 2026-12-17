@@ -387,8 +387,12 @@ export function KoreaderSettingsCard({
                     ? `Gerando exemplos (${backfillProgress.done}/${backfillProgress.total})...`
                     : `Generating examples (${backfillProgress.done}/${backfillProgress.total})...`
                   : isPt
-                    ? `${missingExamples} cartões ainda usam trechos brutos do livro`
-                    : `${missingExamples} cards still using raw book excerpts`}
+                    ? missingExamples === 1
+                      ? "1 cartão ainda usa trecho bruto do livro"
+                      : `${missingExamples} cartões ainda usam trechos brutos do livro`
+                    : missingExamples === 1
+                      ? "1 card still using a raw book excerpt"
+                      : `${missingExamples} cards still using raw book excerpts`}
               </span>
               <button
                 type="button"

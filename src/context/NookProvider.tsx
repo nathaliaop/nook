@@ -1332,27 +1332,41 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       const enqueueToken = Symbol("pending-idb-enqueue");
       pendingEnqueueTokensRef.current.add(enqueueToken);
       let enqueueFailed = false;
+      let allPersistedToIdb = true;
+      const clearPendingLocalGardenMig = () => {
+        pendingLocalGardenMigRef.current = { migrated: false, removedBloomIds: [] };
+        try {
+          window.localStorage.removeItem(PENDING_GARDEN_MIG_STORAGE_KEY);
+        } catch {
+          // Ignore storage errors
+        }
+      };
       const enqueueAllToIdb = async () => {
         for (const m of sequenced) {
           try {
-            await enqueueOfflineMutation(m);
+            const persisted = await enqueueOfflineMutation(m);
+            if (!persisted) allPersistedToIdb = false;
           } catch {
             enqueueFailed = true;
+            allPersistedToIdb = false;
           }
         }
-        if (shouldFlushLocalGardenMig && !enqueueFailed && cloudUserRef.current?.id === user.id) {
-          pendingLocalGardenMigRef.current = { migrated: false, removedBloomIds: [] };
-          try {
-            window.localStorage.removeItem(PENDING_GARDEN_MIG_STORAGE_KEY);
-          } catch {
-            // Ignore storage errors
-          }
+        if (
+          shouldFlushLocalGardenMig &&
+          allPersistedToIdb &&
+          !enqueueFailed &&
+          cloudUserRef.current?.id === user.id &&
+          !restoringBackupRef.current &&
+          restoreEpochRef.current === startRestoreEpoch
+        ) {
+          clearPendingLocalGardenMig();
         }
       };
       const enqueuePromise = deferIdbUntilAfterRestore
         ? null
         : enqueueAllToIdb().catch(() => {
             enqueueFailed = true;
+            allPersistedToIdb = false;
           });
 
       void enqueueCloudWork(async () => {
@@ -1364,6 +1378,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
               await enqueuePromise;
             } catch {
               enqueueFailed = true;
+              allPersistedToIdb = false;
             }
           }
           activeClient = supabaseRef.current;
@@ -1393,6 +1408,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
               await enqueueAllToIdb();
             } catch {
               enqueueFailed = true;
+              allPersistedToIdb = false;
             }
           }
         } finally {
@@ -1419,6 +1435,14 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
             setSyncStatus("error");
             setSyncError("Some changes remain queued offline for retry");
           } else {
+            if (
+              shouldFlushLocalGardenMig &&
+              !allPersistedToIdb &&
+              !restoringBackupRef.current &&
+              restoreEpochRef.current === startRestoreEpoch
+            ) {
+              clearPendingLocalGardenMig();
+            }
             setSyncStatus("synced");
           }
         } catch (err) {
@@ -1476,6 +1500,12 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
             }
 
             const pullEpoch = localMutationEpochRef.current;
+            const pullRestoreEpoch = restoreEpochRef.current;
+            const pullBaseSeq = nextMutationSeq();
+            const isPullAborted = () =>
+              cloudUserRef.current?.id !== user.id ||
+              restoringBackupRef.current ||
+              restoreEpochRef.current !== pullRestoreEpoch;
             const res = await loadOrBootstrapCloudState(
               client,
               user.id,
@@ -1486,12 +1516,9 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
                 customVideos: customVideosRef.current,
               }
             );
-            if (cloudUserRef.current?.id !== user.id) return;
+            if (isPullAborted()) return;
             if (res.catalogUnits.length > 0) setRemoteUnits(res.catalogUnits);
             if (res.catalogItems.length > 0) setRemoteItems(res.catalogItems);
-            if (res.gardenScaleMigrated) {
-              clearRepUndo();
-            }
             let migrationStillPending = false;
             if (res.gardenScaleMigrationPending) {
               migrationStillPending = true;
@@ -1506,13 +1533,14 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
               void _omitAskLogs;
               const migMutations: OfflineMutation[] = [
                 ...removedIds.map(
-                  (bloomId): OfflineMutation => ({
+                  (bloomId, idx): OfflineMutation => ({
                     id: createUuid(),
                     createdAt: migNowIso,
                     kind: "delete_bloom",
                     bloomId,
                     userId: user.id,
-                    seq: nextMutationSeq(),
+                    seq: pullBaseSeq,
+                    subSeq: idx,
                   })
                 ),
                 {
@@ -1521,7 +1549,8 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
                   kind: "upsert_garden_active",
                   active: res.statePatch.gardenActive ?? stateRef.current.gardenActive,
                   userId: user.id,
-                  seq: nextMutationSeq(),
+                  seq: pullBaseSeq,
+                  subSeq: removedIds.length,
                 },
                 {
                   id: createUuid(),
@@ -1529,7 +1558,8 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
                   kind: "upsert_effort",
                   effort: res.statePatch.dailyEffort ?? stateRef.current.dailyEffort,
                   userId: user.id,
-                  seq: nextMutationSeq(),
+                  seq: pullBaseSeq,
+                  subSeq: removedIds.length + 1,
                 },
                 {
                   id: createUuid(),
@@ -1539,15 +1569,31 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
                   columns: ["koreader_sync_settings"],
                   koreaderSettingsField: "gardenScaleVersion",
                   userId: user.id,
-                  seq: nextMutationSeq(),
+                  seq: pullBaseSeq,
+                  subSeq: removedIds.length + 2,
                 },
               ];
+              const enqueuedMigIds: string[] = [];
               let migEnqueueOk = true;
               for (const m of migMutations) {
+                if (isPullAborted()) {
+                  for (const enqId of enqueuedMigIds) {
+                    await removeOfflineMutation(enqId).catch(() => {});
+                  }
+                  return;
+                }
                 try {
-                  await enqueueOfflineMutation(m);
+                  const persisted = await enqueueOfflineMutation(m);
+                  enqueuedMigIds.push(m.id);
+                  if (!persisted) migEnqueueOk = false;
                 } catch {
                   migEnqueueOk = false;
+                }
+                if (isPullAborted()) {
+                  for (const enqId of enqueuedMigIds) {
+                    await removeOfflineMutation(enqId).catch(() => {});
+                  }
+                  return;
                 }
               }
               if (migEnqueueOk) {
@@ -1569,9 +1615,8 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
                   // Ignore storage errors
                 }
               }
-              if (cloudUserRef.current?.id !== user.id) return;
               const queuedNow = await safeListOfflineMutations();
-              if (cloudUserRef.current?.id !== user.id) return;
+              if (isPullAborted()) return;
               setPendingOfflineCount(
                 queuedNow.filter((m) => !m.userId || m.userId === user.id).length
               );
@@ -1587,6 +1632,9 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
               }
               needsRetry = true;
               return;
+            }
+            if (res.gardenScaleMigrated) {
+              clearRepUndo();
             }
             if (
               !migrationStillPending &&
