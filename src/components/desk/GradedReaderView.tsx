@@ -474,12 +474,17 @@ function InteractiveReadingParagraph({
                 const tokEnd = tokStart + tok.text.length;
                 if (!tok.entry) {
                   const leadingKanji = kIdx === 0 && i > 0 ? jpSegments[i - 1]?.kanji : undefined;
+                  const precededByTeDe =
+                    kIdx > 0 && /[てで]$/.test(kanaTokens[kIdx - 1].text);
                   return (
                     <span key={kIdx}>
                       {renderTappablePlainText({
                         text: tok.text,
                         baseOffset: tokStart,
-                        segments: segmentJpPlainTappableWords(tok.text, { leadingKanji }),
+                        segments: segmentJpPlainTappableWords(tok.text, {
+                          leadingKanji,
+                          precededByTeDe,
+                        }),
                         highlightRange,
                         keyPrefix: `${peekedKeyPrefix}-jpkp-${i}-${kIdx}`,
                         activePopoverKey,

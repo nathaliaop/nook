@@ -2244,9 +2244,10 @@ export async function upsertUserSettings(
             settings.gardenScaleVersion >= 1
               ? Math.floor(settings.gardenScaleVersion)
               : undefined;
+          const targetScaleVer = localScaleVer ?? GARDEN_SCALE_VERSION;
           const nextScaleVer =
             options.koreaderSettingsField === "gardenScaleVersion"
-              ? Math.max(cloudScaleVer ?? 1, localScaleVer ?? GARDEN_SCALE_VERSION)
+              ? Math.max(cloudScaleVer ?? 1, targetScaleVer)
               : cloudScaleVer;
           const cloudWaitingQueue =
             rawCloudKs &&
@@ -2257,9 +2258,11 @@ export async function upsertUserSettings(
                   (rawCloudKs as { _gardenWaitingQueue?: unknown })._gardenWaitingQueue
                 )
               : undefined;
+          const shouldApplyMigrationQueue =
+            options.koreaderSettingsField === "gardenScaleVersion" &&
+            (cloudScaleVer === undefined || cloudScaleVer < targetScaleVer);
           const nextWaitingQueue =
-            options.koreaderSettingsField === "gardenWaitingQueue" ||
-            options.koreaderSettingsField === "gardenScaleVersion"
+            options.koreaderSettingsField === "gardenWaitingQueue" || shouldApplyMigrationQueue
               ? sanitizeGardenWaitingQueue(settings.gardenWaitingQueue)
               : cloudWaitingQueue;
           partialRow.koreader_sync_settings = {

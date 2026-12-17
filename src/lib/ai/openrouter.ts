@@ -1486,7 +1486,7 @@ export async function gradeWeeklyComposition(params: {
     [/malgr[ée]/i, "malgré + nom (Défi 3 U5)"],
     [/surprend que|[ée]tonne que|scandaleux que/i, "surprise + subjonctif (Défi 3 U5)"],
     [
-      /\b(?:aie|aies|ait|sois|soit|ayons|soyons|ayez|soyez|aient|soient)\s+(?!(?:vrai|aussi|ici|oui|qui|quoi|lui|moi|toi|soi|peu|beau|nouveau|lieu|feu|jeu|dieu|merci|ami|demi|midi|joli|poli|petit|gratuit|nuit|bruit|fruit)e?s?(?!\p{L}))(?:\p{L}+ée?s?|(?:eu|vu|lu|bu|pu|su|dû|cru)e?s?|\p{L}{2,}[iuû]e?s?|\p{L}+(?:is|it|ert|ort|int)e?s?)(?!\p{L})/iu,
+      /(?<!\p{L})(?:aie|aies|ait|sois|soit|ayons|soyons|ayez|soyez|aient|soient)\s+(?:(?:pas|plus|jamais|rien|d[eé]j[aà]|encore|toujours|bien|mal|trop|tout|presque)\s+){0,2}(?!(?:vrai|aussi|ici|oui|qui|quoi|lui|moi|toi|soi|peu|beau|nouveau|lieu|feu|jeu|dieu|merci|ami|demi|midi|minuit|joli|poli|petit|gratuit|nuit|bruit|fruit|tort|envie|droit|fort|ainsi|jamais|parfois|piti[eé]|vert|bleu|gris|fou|mou)e?s?(?!\p{L}))(?:\p{L}+ée?s?|(?:eu|vu|lu|bu|pu|su|dû|cru)e?s?|\p{L}{2,}[iuû]e?s?|\p{L}+(?:is|it|ert|ort|int)e?s?)(?!\p{L})/iu,
       "subjonctif passé (Défi 3 U5)",
     ],
     [/il faut/i, "il faut + infinitif / subjonctif (Défi 3 U2)"],
