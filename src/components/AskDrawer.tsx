@@ -46,6 +46,7 @@ const MAX_ASK_VOICE_SECONDS = 30;
 const DEFAULT_MOBILE_HEIGHT_DVH = 56;
 const MIN_MOBILE_HEIGHT_DVH = 30;
 const MAX_MOBILE_HEIGHT_DVH = 88;
+const EXPANDED_MOBILE_HEIGHT_DVH = MAX_MOBILE_HEIGHT_DVH - 4;
 const DISMISS_MOBILE_HEIGHT_DVH = 22;
 
 interface HistoryOriginContext {
@@ -629,6 +630,10 @@ export function AskDrawer() {
       return;
     }
     setEncodingAudio(false);
+    if (mobileHeightRef.current < EXPANDED_MOBILE_HEIGHT_DVH) {
+      mobileHeightRef.current = EXPANDED_MOBILE_HEIGHT_DVH;
+      setMobileHeightDvh(EXPANDED_MOBILE_HEIGHT_DVH);
+    }
     await sendVoiceQuestion(base64Wav);
   }, [isPt, sendVoiceQuestion]);
 
@@ -714,6 +719,16 @@ export function AskDrawer() {
     }, 250);
     return () => window.clearInterval(id);
   }, [recording, stopAndSendRecording]);
+
+  // Auto-expand mobile sheet to 84dvh as soon as a question is sent or an existing thread is opened
+  useEffect(() => {
+    if (askOpen && messages.length > 0 && mobileHeightRef.current < EXPANDED_MOBILE_HEIGHT_DVH) {
+      mobileHeightRef.current = EXPANDED_MOBILE_HEIGHT_DVH;
+      queueMicrotask(() => {
+        setMobileHeightDvh(EXPANDED_MOBILE_HEIGHT_DVH);
+      });
+    }
+  }, [askOpen, messages.length]);
 
   // Ensure mic is released and history view resets if the drawer closes or unmounts
   useEffect(() => {
