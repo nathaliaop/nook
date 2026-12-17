@@ -720,6 +720,49 @@ describe("Round 14 Batch B: Japanese reader segmentation, compounds, suru-verbs,
         { text: "。", word: undefined },
       ]);
     });
+
+    it("handles godan passive われる/まれ/たれ, -んできました, and -ったままだ", () => {
+      expect(segmentJpPlainTappableWords("われるが、", { leadingKanji: "言" })).toEqual([]);
+      expect(
+        segmentJpPlainTappableWords("われるのではないか」と", { leadingKanji: "奪" }).map(
+          (s) => s.text
+        )
+      ).not.toContain("われる");
+      expect(segmentJpPlainTappableWords("言われる。").map((s) => s.text)).toEqual(["言われる"]);
+      expect(segmentJpPlainTappableWords("言われた。").map((s) => s.text)).toEqual(["言われた"]);
+      expect(segmentJpPlainTappableWords("言われない。").map((s) => s.text)).toEqual(["言われない"]);
+      expect(segmentJpPlainTappableWords("言われていた。").map((s) => s.text)).toEqual([
+        "言われていた",
+      ]);
+      expect(segmentJpPlainTappableWords("読まれた。").map((s) => s.text)).toEqual(["読まれた"]);
+      expect(segmentJpPlainTappableWords("待たれた。").map((s) => s.text)).toEqual(["待たれた"]);
+      expect(segmentJpPlainTappableWords("んできました。", { leadingKanji: "込" })).toEqual([]);
+      expect(segmentJpPlainTappableWords("込んできました。").map((s) => s.text)).toEqual([
+        "込んできました",
+      ]);
+      expect(segmentJpPlainTappableWords("読んできました。").map((s) => s.text)).toEqual([
+        "読んできました",
+      ]);
+      expect(segmentJpPlainTappableWords("運んできました。").map((s) => s.text)).toEqual([
+        "運んできました",
+      ]);
+      expect(
+        segmentJpPlainTappableWords("まったままだよね。", { leadingKanji: "止" }).map((s) => s.text)
+      ).toEqual(["よね"]);
+      expect(segmentJpPlainTappableWords("止まったままだよね。").map((s) => s.text)).toEqual([
+        "止まったままだ",
+        "よね",
+      ]);
+      expect(segmentJpPlainTappableWords("閉まったままだ。").map((s) => s.text)).toEqual([
+        "閉まったままだ",
+      ]);
+      expect(segmentJpPlainTappableWords("座ったままだ。").map((s) => s.text)).toEqual([
+        "座ったままだ",
+      ]);
+      expect(segmentJpPlainTappableWords("立ったままだ。").map((s) => s.text)).toEqual([
+        "立ったままだ",
+      ]);
+    });
   });
 
   describe("extractJpLookupTarget and lookupJpKanjiDefinition", () => {
