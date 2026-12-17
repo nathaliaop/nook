@@ -118,7 +118,7 @@ describe("groupWeakSpots", () => {
     expect(grouped.wordItems[0]).toMatchObject({
       word: "伝える",
       meaning: "to convey, to pass on",
-      lessonCode: "L20",
+      lessonCode: "M-L20",
       href: "/lessons/mnn-20",
     });
 

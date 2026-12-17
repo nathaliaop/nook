@@ -63,9 +63,6 @@ function extractMatchTokens(raw: string): string[] {
 }
 
 function formatUnitShortCode(unit: CurriculumUnit): string {
-  if (unit.track === "mnn") return `MNN ${unit.code}`;
-  if (unit.track === "bkb") return `BKB ${unit.code}`;
-  if (unit.track === "kana") return `Kana ${unit.code}`;
   return unit.code;
 }
 
@@ -189,7 +186,7 @@ export function extractAskLessonPills(
         explicitDefiLesson
       );
       if (matchedSub) {
-        code = `${unit.code} ${matchedSub.code}`;
+        code = `${unit.code}-${matchedSub.code}`;
         title = cleanPillTitle(matchedSub.topic || unit.title);
         href = buildDefiLessonHref(unit.id, matchedSub.index);
         dedupeKey = `${unit.id}:${matchedSub.index}`;

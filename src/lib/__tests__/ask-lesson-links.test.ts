@@ -15,9 +15,9 @@ describe("extractAskLessonPills", () => {
       "defi-2-3",
     ]);
     expect(pills[0]?.href).toBe("/lessons/mnn-33");
-    expect(pills[0]?.code).toBe("MNN L33");
-    expect(pills[2]?.code).toBe("BKB L5");
-    expect(pills[3]?.code.startsWith("Défi 2 U3")).toBe(true);
+    expect(pills[0]?.code).toBe("M-L33");
+    expect(pills[2]?.code).toBe("K-L5");
+    expect(pills[3]?.code.startsWith("D2-U3")).toBe(true);
   });
 
   it("deep-links Défi pills to the exact matching sub-lesson by topic or explicit lesson code", () => {
@@ -25,7 +25,7 @@ describe("extractAskLessonPills", () => {
       "The subjonctif passé is covered in Défi 3 Unit 5. It is used to express past emotions, surprises, or opinions when the action happened before the main verb.";
     const pills = extractAskLessonPills(reply, CURRICULUM_UNITS);
     expect(pills).toHaveLength(1);
-    expect(pills[0]?.code).toBe("Défi 3 U5 L83");
+    expect(pills[0]?.code).toBe("D3-U5-L83");
     expect(pills[0]?.href).toBe("/lessons/defi-3-5?lesson=3");
   });
 
@@ -33,7 +33,7 @@ describe("extractAskLessonPills", () => {
     const reply = "Concession with bien que is taught in Défi 3 U5 L80.";
     const pills = extractAskLessonPills(reply, CURRICULUM_UNITS);
     expect(pills).toHaveLength(1);
-    expect(pills[0]?.code).toBe("Défi 3 U5 L80");
+    expect(pills[0]?.code).toBe("D3-U5-L80");
     expect(pills[0]?.href).toBe("/lessons/defi-3-5?lesson=0");
   });
 
