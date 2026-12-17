@@ -1,4 +1,5 @@
-import type { StudyItem, VocabPayload } from "@/types/nook";
+import { toHiragana } from "wanakana";
+import type { KanjiPayload, StudyItem, VocabPayload } from "@/types/nook";
 
 /**
  * Grammar metalanguage or formula syntax that should never appear as the
@@ -153,4 +154,145 @@ export function isGrammarPatternVocabCard(item: StudyItem | null | undefined): b
   const payload = item.payload as VocabPayload | undefined;
   if (!payload || typeof payload.word !== "string") return false;
   return isGrammarPatternVocabWord(payload.word, item.language);
+}
+
+const DEDUP_KANJI_REGEX = /[\u4E00-\u9FFF\u3400-\u4DBF]/u;
+
+function normalizeJpTerm(raw: string | undefined): string {
+  if (!raw) return "";
+  return raw
+    .replace(/[（(][^）)]*[）)]/g, "")
+    .replace(/[\[\]]/g, "")
+    .replace(/[\s~～・、。！？!?,.\-「」『』/／]/g, "")
+    .trim();
+}
+
+function normalizeJpKana(raw: string | undefined): string {
+  const cleaned = normalizeJpTerm(raw);
+  if (!cleaned) return "";
+  return toHiragana(cleaned, { passRomaji: false });
+}
+
+function normalizeFrTerm(raw: string | undefined): string {
+  if (!raw) return "";
+  let text = raw
+    .toLowerCase()
+    .replace(/[’‘`]/g, "'")
+    .replace(/\([^)]*\)/g, " ")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim();
+  // Strip leading French articles (keep reflexive se/s' since it changes verb meaning)
+  text = text.replace(/^(?:(?:le|la|les|un|une|des|du|de\s+la)\s+|(?:de\s+l'|l'|d')\s*)+/i, "");
+  return text.replace(/[^a-z0-9]+/g, "").trim();
+}
+
+function getItemWordAndReading(item: StudyItem): { word: string; reading: string } | null {
+  if (item.exerciseType === "vocab" || item.exerciseType === "kanji_read") {
+    const p = item.payload as VocabPayload;
+    return { word: p.word ?? "", reading: p.reading ?? "" };
+  }
+  if (item.exerciseType === "kanji") {
+    const p = item.payload as KanjiPayload;
+    return { word: p.fullWord ?? "", reading: p.promptKana ?? "" };
+  }
+  return null;
+}
+
+/**
+ * Filter Google Docs cards so they never duplicate words/expressions
+ * already present in the textbook curriculum (`SEED_STUDY_ITEMS`), previously synced
+ * Doc cursors, or earlier cards from the same sync run.
+ *
+ * - JP: matches kanji-bearing words by normalized kanji form (preserving homophones
+ *   like 橋 vs 箸) and kana-only entries against existing kana words or readings.
+ * - FR: normalizes case, diacritics, punctuation, and leading articles (le/la/les/l'/un/une/des/du)
+ *   while keeping reflexive se/s' distinct.
+ */
+export function deduplicateExtractedDocItems(
+  extracted: StudyItem[],
+  existingItems: StudyItem[]
+): StudyItem[] {
+  const existingIds = new Set<string>();
+  const jpKanjiWords = new Set<string>();
+  const jpKanaWords = new Set<string>();
+  const jpAllReadings = new Set<string>();
+  const frTerms = new Set<string>();
+
+  const indexItem = (item: StudyItem) => {
+    existingIds.add(item.id);
+    const terms = getItemWordAndReading(item);
+    if (!terms) return;
+
+    if (item.language === "JP") {
+      const normWord = normalizeJpTerm(terms.word);
+      const normReading = normalizeJpKana(
+        terms.reading || (DEDUP_KANJI_REGEX.test(normWord) ? "" : normWord)
+      );
+      if (normWord) {
+        if (DEDUP_KANJI_REGEX.test(normWord)) {
+          jpKanjiWords.add(normWord);
+        } else {
+          const kanaWord = normalizeJpKana(normWord);
+          if (kanaWord) jpKanaWords.add(kanaWord);
+        }
+      }
+      if (normReading && !DEDUP_KANJI_REGEX.test(normReading)) {
+        jpAllReadings.add(normReading);
+      }
+    } else if (item.language === "FR") {
+      const normFr = normalizeFrTerm(terms.word);
+      if (normFr) frTerms.add(normFr);
+    }
+  };
+
+  for (const item of existingItems) {
+    indexItem(item);
+  }
+
+  const kept: StudyItem[] = [];
+  for (const item of extracted) {
+    if (existingIds.has(item.id)) continue;
+
+    const terms = getItemWordAndReading(item);
+    let isDuplicate = false;
+
+    if (terms) {
+      if (item.language === "JP") {
+        const normWord = normalizeJpTerm(terms.word);
+        const normReading = normalizeJpKana(
+          terms.reading || (DEDUP_KANJI_REGEX.test(normWord) ? "" : normWord)
+        );
+        if (normWord) {
+          if (DEDUP_KANJI_REGEX.test(normWord)) {
+            if (jpKanjiWords.has(normWord)) {
+              isDuplicate = true;
+            } else if (
+              normReading &&
+              !DEDUP_KANJI_REGEX.test(normReading) &&
+              jpKanaWords.has(normReading)
+            ) {
+              isDuplicate = true;
+            }
+          } else {
+            const kanaWord = normalizeJpKana(normWord);
+            if (kanaWord && (jpKanaWords.has(kanaWord) || jpAllReadings.has(kanaWord))) {
+              isDuplicate = true;
+            }
+          }
+        }
+      } else if (item.language === "FR") {
+        const normFr = normalizeFrTerm(terms.word);
+        if (normFr && frTerms.has(normFr)) {
+          isDuplicate = true;
+        }
+      }
+    }
+
+    if (isDuplicate) continue;
+    kept.push(item);
+    indexItem(item);
+  }
+
+  return kept;
 }
