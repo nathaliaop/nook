@@ -871,6 +871,12 @@ function LessonRecapContent() {
       ? `Défi ${activeDefiSub.code}`
       : (unit?.code ?? "");
 
+  const defiUnitMatch = isDefi && unit ? /^defi-(\d+)-(\d+)$/i.exec(unit.id) : null;
+  const recapHeaderCode =
+    defiUnitMatch && activeDefiSub
+      ? `Défi ${defiUnitMatch[1]} U${defiUnitMatch[2]} ${activeDefiSub.code}`
+      : displayCode;
+
   const displayTitle =
     unit && isDefi && activeDefiSub
       ? formatDefiLessonTitle(unit.title, activeDefiSub, locale)
@@ -1070,7 +1076,7 @@ function LessonRecapContent() {
 
         <div className="space-y-1">
           <div className="font-mono text-xs text-[var(--nook-ink-muted)]">
-            {displayCode} {t.lessons.recap}
+            {recapHeaderCode} {t.lessons.recap}
           </div>
           <h1 className="text-lg font-semibold leading-snug text-[var(--nook-ink)]">
             {displayTitle}
