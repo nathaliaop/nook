@@ -134,7 +134,15 @@ export function SpeakCard({
   useEffect(() => {
     if (!autoPlay || hasPlayedRef.current || !isTtsSupported()) return;
     const autoTimer = window.setTimeout(() => {
-      if (!mountedRef.current) return;
+      if (
+        !mountedRef.current ||
+        hasPlayedRef.current ||
+        browserRecRef.current ||
+        voiceRecRef.current ||
+        startingMicRef.current
+      ) {
+        return;
+      }
       hasPlayedRef.current = true;
       speakText(payload.targetText, language, {
         onStart: () => setSpeakingTts(true),
@@ -479,6 +487,7 @@ export function SpeakCard({
 
   const handleToggleMic = () => {
     if (checking || startingMicRef.current || stoppingRef.current) return;
+    hasPlayedRef.current = true;
     stopSpeaking();
     setSpeakingTts(false);
 

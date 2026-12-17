@@ -267,6 +267,7 @@ export async function startVoiceRecording(options?: {
   let failError: Error | null = null;
   let stopTimer: number | null = null;
   let pendingReject: ((err: Error) => void) | null = null;
+  let stopPromise: ReturnType<VoiceRecordingHandle["stop"]> | null = null;
 
   const chunks: BlobPart[] = [];
   recorder.ondataavailable = (ev) => {
@@ -310,8 +311,9 @@ export async function startVoiceRecording(options?: {
         rejectStop?.(new Error("Recording cancelled."));
       }
     },
-    stop: () =>
-      new Promise((resolve, reject) => {
+    stop: () => {
+      if (stopPromise) return stopPromise;
+      stopPromise = new Promise((resolve, reject) => {
         if (cancelled) {
           stopTracks();
           reject(new Error("Recording cancelled."));
@@ -397,6 +399,8 @@ export async function startVoiceRecording(options?: {
           stopTracks();
           reject(new Error("Recorder was already stopped."));
         }
-      }),
+      });
+      return stopPromise;
+    },
   };
 }

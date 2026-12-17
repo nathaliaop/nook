@@ -74,7 +74,6 @@ import {
 } from "@/lib/birthday";
 import { getSignedMnnKaiwaUrl } from "@/lib/audio/kaiwa-storage";
 import {
-  clearOfflineMutations,
   enqueueOfflineMutation,
   listOfflineMutations,
   nextMutationSeq,
@@ -2125,27 +2124,22 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     ) => {
       void enqueueCloudWork(async () => {
         if ((cloudUserRef.current?.id ?? null) !== nextUserId) return;
-        if (nextUserId === null) {
-          await clearOfflineMutations().catch(() => {});
-          if (clearBackups) {
-            await clearDailyBackupSnapshots().catch(() => {});
-          }
-          if (!cloudUserRef.current) setPendingOfflineCount(0);
-          return;
-        }
         const queued = await safeListOfflineMutations();
         let remaining = queued.length;
         for (const m of queued) {
-          if (m.userId !== nextUserId) {
+          const currentId = cloudUserRef.current?.id ?? null;
+          if (currentId !== nextUserId) return;
+          if (nextUserId === null || m.userId !== nextUserId) {
             await removeOfflineMutation(m.id).catch(() => {});
             remaining = Math.max(0, remaining - 1);
           }
         }
+        if ((cloudUserRef.current?.id ?? null) !== nextUserId) return;
         if (clearBackups) {
           await clearDailyBackupSnapshots().catch(() => {});
         }
-        if (cloudUserRef.current?.id === nextUserId) {
-          setPendingOfflineCount(remaining);
+        if ((cloudUserRef.current?.id ?? null) === nextUserId) {
+          setPendingOfflineCount(nextUserId === null ? 0 : remaining);
         }
       });
     };
@@ -2203,6 +2197,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
             if (switchedAccount) {
               localMutationEpochRef.current += 1;
               resetAccountScopedState();
+              setSyncError(null);
             }
             if (isNewSessionUser) {
               setAiStatusLoaded(false);
@@ -2215,9 +2210,9 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
             if (switchedAccount) {
               scheduleAccountIndexedDbCleanup(fallbackUser.id, true);
             }
-            if (typeof navigator !== "undefined" && !navigator.onLine) {
-              setSyncStatus("offline");
-            }
+            setSyncStatus(
+              typeof navigator !== "undefined" && !navigator.onLine ? "offline" : "error"
+            );
             setCloudSyncReady(true);
             return;
           }
@@ -2245,7 +2240,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
               cloudUserRef.current = fallbackUser;
             }
           }
-          setSyncStatus(offline && cloudUserRef.current ? "offline" : "local");
+          setSyncStatus(cloudUserRef.current ? (offline ? "offline" : "error") : "local");
           setCloudSyncReady(true);
         }
       });
@@ -3371,7 +3366,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     const signedOutUserId = cloudUserRef.current?.id ?? null;
     signingOutRef.current = true;
     const signOutSeq = ++signOutSeqRef.current;
-    authEpochRef.current += 1;
+    const signOutEpoch = ++authEpochRef.current;
     localMutationEpochRef.current += 1;
     try {
       // Wipe in-memory state, localStorage, and sessionStorage before clearing cached
@@ -3385,40 +3380,29 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       setSyncError(null);
       setCloudSyncReady(true);
       const cleanupPromise = enqueueCloudWork(async () => {
-        const nextId = cloudUserRef.current?.id ?? null;
-        if (!nextId) {
-          await clearOfflineMutations().catch(() => {
-            // Ignore IndexedDB errors on sign-out
-          });
-          if (!cloudUserRef.current) {
-            await clearDailyBackupSnapshots().catch(() => {
-              // Ignore IndexedDB errors on sign-out
-            });
-          }
-          if (!cloudUserRef.current) setPendingOfflineCount(0);
-          return;
-        }
         const queued = await safeListOfflineMutations();
         let remaining = queued.length;
         for (const m of queued) {
-          if (m.userId !== nextId) {
+          const currentId = cloudUserRef.current?.id ?? null;
+          if (currentId === null || m.userId !== currentId) {
             await removeOfflineMutation(m.id).catch(() => {});
             remaining = Math.max(0, remaining - 1);
           }
         }
-        if (signedOutUserId && nextId !== signedOutUserId && cloudUserRef.current?.id === nextId) {
+        const finalId = cloudUserRef.current?.id ?? null;
+        if (finalId === null || (signedOutUserId && finalId !== signedOutUserId)) {
           await clearDailyBackupSnapshots().catch(() => {
             // Ignore IndexedDB errors on sign-out
           });
         }
-        if (cloudUserRef.current?.id === nextId) {
-          setPendingOfflineCount(remaining);
+        if ((cloudUserRef.current?.id ?? null) === finalId) {
+          setPendingOfflineCount(finalId === null ? 0 : remaining);
         }
       });
       const { error: signOutErr } = await client.auth
         .signOut()
         .catch((err: unknown) => ({ error: err }));
-      if (signOutErr) {
+      if (signOutErr && authEpochRef.current === signOutEpoch && !cloudUserRef.current) {
         await client.auth.signOut({ scope: "local" }).catch(() => {});
       }
       await cleanupPromise;
@@ -7270,9 +7254,14 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
                 koreaderCardsLoadedForUserRef.current = null;
                 docCursorsBackupLoadedForUserRef.current = null;
                 askLogsBackupCompleteForUserRef.current = null;
+                const isRestoreStale = () =>
+                  cloudUserRef.current?.id !== user.id ||
+                  restoreEpochRef.current !== thisRestoreEpoch;
                 try {
                   const queued = await listOfflineMutations();
+                  if (isRestoreStale()) return;
                   for (const m of queued) {
+                    if (isRestoreStale()) return;
                     if (!m.userId || m.userId === user.id) {
                       await removeOfflineMutation(m.id).catch(() => {});
                     }
@@ -7280,6 +7269,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
                 } catch {
                   // Ignore IndexedDB cleanup errors on failed restore
                 }
+                if (isRestoreStale()) return;
                 setPendingOfflineCount(0);
                 setSyncStatus("error");
                 setSyncError(err instanceof Error ? err.message : "Unable to sync restored backup");

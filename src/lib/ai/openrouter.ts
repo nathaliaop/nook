@@ -1480,13 +1480,14 @@ export async function gradeWeeklyComposition(params: {
     };
   }
 
+  const essayNfc = params.essayText.normalize("NFC");
   const frPatterns: string[] = [];
   const frChecks: Array<[RegExp, string]> = [
     [/bien que|quoique/i, "bien que / quoique + subjonctif (Défi 3 U5)"],
     [/malgr[ée]/i, "malgré + nom (Défi 3 U5)"],
     [/surprend que|[ée]tonne que|scandaleux que/i, "surprise + subjonctif (Défi 3 U5)"],
     [
-      /(?<!\p{L})(?:aie|aies|ait|sois|soit|ayons|soyons|ayez|soyez|aient|soient)\s+(?:(?:pas|plus|jamais|rien|d[eé]j[aà]|encore|toujours|bien|mal|trop|tout|presque)\s+){0,2}(?!(?:vrai|aussi|ici|oui|qui|quoi|lui|moi|toi|soi|peu|beau|nouveau|lieu|feu|jeu|dieu|merci|ami|demi|midi|minuit|joli|poli|petit|gratuit|nuit|bruit|fruit|tort|envie|droit|fort|ainsi|jamais|parfois|piti[eé]|vert|bleu|gris|fou|mou)e?s?(?!\p{L}))(?:\p{L}+ée?s?|(?:eu|vu|lu|bu|pu|su|dû|cru)e?s?|\p{L}{2,}[iuû]e?s?|\p{L}+(?:is|it|ert|ort|int)e?s?)(?!\p{L})/iu,
+      /(?<!\p{L})(?:aie|aies|ait|sois|soit|ayons|soyons|ayez|soyez|aient|soient)\s+(?:(?:pas|plus|jamais|rien|d[eé]j[aà]|encore|toujours|bien|mal|trop|tout|presque|beaucoup|enfin|vraiment|m[eê]me|mieux|peu|assez|vite|aussi)\s+){0,2}(?!(?:vrai|aussi|ici|oui|qui|quoi|lui|moi|toi|soi|peu|beau|nouveau|lieu|feu|jeu|dieu|merci|ami|demi|midi|minuit|joli|poli|petit|gratuit|nuit|bruit|fruit|tort|envie|droit|fort|ainsi|jamais|parfois|piti[eé]|vert|bleu|gris|fou|mou|lundi|mardi|mercredi|jeudi|vendredi|samedi|mai|mauvais|fran[cç]ais|japonais|anglais|portugais|chinois|frais|[eé]pais|celui|ceci|trois|huit|foi|souci|app[eé]tit|cr[eé]dit|d[eé]lai|essai|[eé]troit|favori|flou|t[eê]tu|expert|d[eé]sert|saint)e?s?(?!\p{L}))(?:\p{L}+ée?s?|(?:eu|vu|lu|bu|pu|su|dû|cru|tu)e?s?|due|dus|dues|\p{L}{2,}[iuû]e?s?|\p{L}+(?:is|it|ert|ort|int)e?s?)(?!\p{L})/iu,
       "subjonctif passé (Défi 3 U5)",
     ],
     [/il faut/i, "il faut + infinitif / subjonctif (Défi 3 U2)"],
@@ -1494,7 +1495,7 @@ export async function gradeWeeklyComposition(params: {
     [/apr[èe]s avoir|apr[èe]s [êe]tre/i, "après + infinitif passé (Défi 3 U4)"],
   ];
   for (const [re, label] of frChecks) {
-    if (re.test(params.essayText)) frPatterns.push(label);
+    if (re.test(essayNfc)) frPatterns.push(label);
   }
   if (frPatterns.length === 0) {
     frPatterns.push(isPt ? "Estrutura de opinião B1" : "B1 opinion structure");
@@ -1899,7 +1900,7 @@ export async function runConversationTurn(params: {
       : (params.userText?.trim() ?? "");
 
   if (!isOpenRouterConfigured()) {
-    throw new Error(
+    throw new AiUpstreamError(
       isPt
         ? "A conversa por voz não está configurada neste servidor."
         : "AI conversation is not configured on this server."
@@ -2041,7 +2042,7 @@ export async function summarizeConversationFeedback(params: {
 }): Promise<EssayGradingResult> {
   const isPt = params.uiLocale === "pt";
   if (!isOpenRouterConfigured()) {
-    throw new Error(
+    throw new AiUpstreamError(
       isPt
         ? "O resumo de conversa por IA não está configurado neste servidor."
         : "AI feedback is not configured on this server."
@@ -2114,7 +2115,7 @@ export async function defineWordInContext(params: {
 }): Promise<{ baseWord: string; reading: string; meaning: string; level?: string }> {
   const isPt = params.uiLocale === "pt";
   if (!isOpenRouterConfigured()) {
-    throw new Error(
+    throw new AiUpstreamError(
       isPt
         ? "O dicionário por IA não está configurado neste servidor."
         : "AI dictionary is not configured on this server."
@@ -2197,7 +2198,7 @@ export async function evaluateSpokenAudio(params: {
 }): Promise<SpokenAudioEvaluation> {
   const isPt = params.uiLocale === "pt";
   if (!isOpenRouterConfigured()) {
-    throw new Error(
+    throw new AiUpstreamError(
       isPt
         ? "A avaliação de fala por IA não está configurada neste servidor."
         : "AI speech evaluation is not configured on this server."
@@ -2306,7 +2307,7 @@ export async function generateCustomReading(params: {
 }): Promise<GeneratedReadingOutput> {
   const isPt = params.uiLocale === "pt";
   if (!isOpenRouterConfigured()) {
-    throw new Error(
+    throw new AiUpstreamError(
       isPt
         ? "A geração de leituras com IA não está configurada neste servidor."
         : "AI story generation is not configured on this server."
@@ -2509,7 +2510,7 @@ export async function generateWatchVideoQuiz(params: {
 }): Promise<GeneratedWatchQuizOutput> {
   const isPt = params.uiLocale === "pt";
   if (!isOpenRouterConfigured()) {
-    throw new Error(
+    throw new AiUpstreamError(
       isPt
         ? "A geração de quiz por IA não está configurada neste servidor."
         : "AI quiz generation is not configured on this server."
@@ -2621,7 +2622,7 @@ export async function translateReadingArticle(params: {
 }): Promise<TranslatedReadingOutput> {
   const isPt = params.uiLocale === "pt";
   if (!isOpenRouterConfigured()) {
-    throw new Error(
+    throw new AiUpstreamError(
       isPt
         ? "A tradução com IA não está configurada neste servidor."
         : "AI translation is not configured on this server."

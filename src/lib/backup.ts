@@ -318,13 +318,20 @@ export function parseBackupPayload(
     ...(secondaryPlantedAt ? { secondaryPlantedAt } : {}),
   };
 
-  // Sanitize gardenBlooms (deduplicated by trimmed id, avoiding synthetic restored-* collisions)
+  // Sanitize gardenBlooms (deduplicated by trimmed/lowercased UUID, avoiding synthetic restored-* collisions)
+  const backupUuidRe = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  const normalizeBackupRowId = (raw: unknown): string => {
+    if (typeof raw !== "string") return "";
+    const trimmed = raw.trim();
+    if (!trimmed || UNSAFE_OBJECT_KEYS.has(trimmed)) return "";
+    return backupUuidRe.test(trimmed) ? trimmed.toLowerCase() : trimmed;
+  };
   const gardenBloomsById = new Map<string, GardenBloomEvent>();
   const explicitBloomIds = new Set<string>();
   for (const b of rawState.gardenBlooms) {
     if (!isRecord(b)) continue;
-    const rawId = typeof b.id === "string" ? b.id.trim() : "";
-    if (rawId) explicitBloomIds.add(rawId);
+    const normId = normalizeBackupRowId(b.id);
+    if (normId) explicitBloomIds.add(normId);
   }
   let nextSyntheticBloomIdx = 0;
   for (const b of rawState.gardenBlooms) {
@@ -332,7 +339,7 @@ export function parseBackupPayload(
     const sp = typeof b.speciesId === "string" ? b.speciesId : "";
     if (!isBotanicalSpeciesId(sp)) continue;
     const bloomPlantedAt = parseValidTimestamp(b.plantedAt);
-    let bloomId = typeof b.id === "string" ? b.id.trim() : "";
+    let bloomId = normalizeBackupRowId(b.id);
     if (!bloomId) {
       while (
         explicitBloomIds.has(`restored-${nextSyntheticBloomIdx}`) ||
@@ -354,14 +361,12 @@ export function parseBackupPayload(
   }
   const gardenBlooms = Array.from(gardenBloomsById.values());
 
-  // Sanitize compositions (require non-empty trimmed id, deduplicated by id)
+  // Sanitize compositions (require non-empty safe id, deduplicated by id / lowercased UUID)
   const compositionsById = new Map<string, CompositionEntry>();
   if (Array.isArray(rawState.compositions)) {
     for (const c of rawState.compositions) {
       if (
         !isRecord(c) ||
-        typeof c.id !== "string" ||
-        c.id.trim().length === 0 ||
         (c.language !== "JP" && c.language !== "FR") ||
         typeof c.prompt !== "string" ||
         typeof c.essayText !== "string" ||
@@ -370,10 +375,11 @@ export function parseBackupPayload(
       ) {
         continue;
       }
-      const trimmedId = c.id.trim();
-      compositionsById.set(trimmedId, {
+      const normId = normalizeBackupRowId(c.id);
+      if (!normId) continue;
+      compositionsById.set(normId, {
         ...(c as unknown as CompositionEntry),
-        id: trimmedId,
+        id: normId,
       });
     }
   }
@@ -634,9 +640,11 @@ export function parseBackupPayload(
               : {}),
           }
         : null;
-      byExternalId.set(row.external_id, {
-        id: typeof row.id === "string" && row.id.trim() ? row.id : row.external_id,
-        external_id: row.external_id,
+      const externalId = row.external_id.trim();
+      const trimmedRowId = typeof row.id === "string" ? row.id.trim() : "";
+      byExternalId.set(externalId, {
+        id: trimmedRowId || externalId,
+        external_id: externalId,
         word: row.word,
         language: canonicalLang,
         ...(typeof row.language_locked === "boolean"
