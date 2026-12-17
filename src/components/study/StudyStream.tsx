@@ -1294,7 +1294,6 @@ export function StudyStream() {
           ? "ALL"
           : langFilter
         : null;
-    const lockingForToday = lockScope !== null;
     let lockedSkippedIds: string[] = [];
     let upsert: Record<string, SkippedEntry> = {};
     let prevStreamLockUndo: { prev: StudyStreamLockState | undefined } | undefined;
@@ -1307,7 +1306,7 @@ export function StudyStream() {
     upsert[skippedId] = {
       until: expiresAt,
       studyDate: liveToday,
-      ...(lockingForToday ? { lockedForDay: true } : {}),
+      lockedForDay: true,
     };
     mutateSkippedStudyCards({ upsert });
     const emptiesAllQueues =
