@@ -197,6 +197,17 @@ describe("Minor spelling and accent slip helpers", () => {
       { type: "replace", typed: "aimé des toute voisins", corrected: "aimée de tout le quartier" },
     ]);
 
+    // Hyphenated suffix removal (appareil-là -> appareil) keeps `appareil` equal instead of highlighting it
+    const hyphenOps = computeInlineSentenceDiff(
+      "Le client a demandé à la vendeuse si cet appareil-là était encore sous garantie.",
+      "Le client a demandé à la vendeuse si cet appareil était encore sous garantie.",
+      "FR"
+    );
+    expect(hyphenOps).not.toBeNull();
+    expect(hyphenOps?.filter((op) => op.type !== "equal")).toEqual([
+      { type: "delete", typed: "-là" },
+    ]);
+
     // Full rewrite falls back cleanly to null
     expect(
       computeInlineSentenceDiff(
