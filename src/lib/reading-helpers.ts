@@ -336,6 +336,17 @@ export function segmentJpPlainTappableWords(
           continue;
         }
         if (
+          JP_GA_TTE_STEM_RE.test(curText) &&
+          afterNext.text === "ら" &&
+          after2Contig &&
+          /^(?:ない|なか|ず)/.test(after2.text)
+        ) {
+          curEnd = afterNext.end;
+          curText += next.text + afterNext.text;
+          i += 2;
+          continue;
+        }
+        if (
           JP_GODAN_GU_KANJI_RE.test(curText) &&
           JP_GA_VERB_FOLLOW_RE.test(afterNext.text)
         ) {
@@ -795,7 +806,50 @@ export function segmentJpPlainTappableWords(
             continue;
           }
         }
-        if (curText === "き" && next.text === "て") {
+        if (curText === "き") {
+          if (
+            next.text === "て" ||
+            next.text === "てい" ||
+            /^(?:ます(?:ね|よ|か)?|ました|ません|ましょう)$/.test(next.text)
+          ) {
+            curEnd = next.end;
+            curText += next.text;
+            i += 1;
+            continue;
+          }
+          if (next.text === "ま" && afterNextContig && JP_MASU_SUFFIX_RE.test(afterNext.text)) {
+            curEnd = afterNext.end;
+            curText += next.text + afterNext.text;
+            i += 2;
+            continue;
+          }
+        }
+        if (
+          curText === "きてい" &&
+          /^(?:る|た|たら|たり|て|ます(?:ね|よ|か)?|ました|ません|ましょう|ない|なか)$/.test(
+            next.text
+          )
+        ) {
+          curEnd = next.end;
+          curText += next.text;
+          i += 1;
+          continue;
+        }
+        if (
+          curText === "きません" &&
+          next.text === "で" &&
+          afterNextContig &&
+          afterNext.text === "した"
+        ) {
+          curEnd = afterNext.end;
+          curText += next.text + afterNext.text;
+          i += 2;
+          continue;
+        }
+        if (
+          curText === "きたん" &&
+          /^(?:です(?:ね|よ|か)?|でした|でしょう|だ)$/.test(next.text)
+        ) {
           curEnd = next.end;
           curText += next.text;
           i += 1;

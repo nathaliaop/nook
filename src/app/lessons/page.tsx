@@ -210,7 +210,7 @@ export default function LessonsPage() {
   );
 
   useEffect(() => {
-    if (locale !== "pt" || ptRecapsReady || areLessonRecapPtOverlaysLoaded()) return;
+    if (locale !== "pt" || ptRecapsReady) return;
     let cancelled = false;
     const load = () => {
       void loadLessonRecapPtOverlays()
