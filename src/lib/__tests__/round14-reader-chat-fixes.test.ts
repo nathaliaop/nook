@@ -676,6 +676,50 @@ describe("Round 14 Batch B: Japanese reader segmentation, compounds, suru-verbs,
         "勉強したくて",
       ]);
     });
+
+    it("merges いなかった without leaking いなか, handles ていなかった/でいませんでした tails, and suppresses detached ていて", () => {
+      expect(
+        segmentJpPlainTappableWords("どものいなかった", { leadingKanji: "子" }).map((s) => s.text)
+      ).toEqual(["いなかった"]);
+      expect(segmentJpPlainTappableWords("いなかった。").map((s) => s.text)).toEqual(["いなかった"]);
+      expect(segmentJpPlainTappableWords("いなか。").map((s) => s.text)).toEqual(["いなか"]);
+      expect(
+        segmentJpPlainTappableWords("はひんやりしていて、", { leadingKanji: "空気" }).map(
+          (s) => s.text
+        )
+      ).toEqual(["ひんやり"]);
+      expect(segmentJpPlainTappableWords("していて。")).toEqual([]);
+      expect(segmentJpPlainTappableWords("勉強していて。").map((s) => s.text)).toEqual(["勉強"]);
+
+      const oboeruLookup = buildReadingWordLookup({
+        language: "JP",
+        glossary: [],
+        allItems: [
+          makeJpVocabItem("v-oboeru", "覚える", "おぼえる", "to remember"),
+          makeJpVocabItem("v-yomu", "読む", "よむ", "to read"),
+          makeJpVocabItem("v-asobu", "遊ぶ", "あそぶ", "to play"),
+        ],
+      });
+      expect(
+        tokenizeTextWithGlossary("おぼえていなかった。", "JP", oboeruLookup).map((t) => ({
+          text: t.text,
+          word: t.entry?.word,
+        }))
+      ).toEqual([
+        { text: "おぼえていなかった", word: "覚える" },
+        { text: "。", word: undefined },
+      ]);
+      expect(lookupJpKanjiDefinition("読", "んでいませんでした", oboeruLookup)?.word).toBe("読む");
+      expect(
+        tokenizeTextWithGlossary("あそんでいませんでした。", "JP", oboeruLookup).map((t) => ({
+          text: t.text,
+          word: t.entry?.word,
+        }))
+      ).toEqual([
+        { text: "あそんでいませんでした", word: "遊ぶ" },
+        { text: "。", word: undefined },
+      ]);
+    });
   });
 
   describe("extractJpLookupTarget and lookupJpKanjiDefinition", () => {
