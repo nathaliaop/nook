@@ -125,9 +125,49 @@ describe("isGrammarPatternVocabCard", () => {
     }
   });
 
-  it("confirms zero bundled SEED_STUDY_ITEMS vocab cards are grammar patterns", () => {
+  it("flags JP nuance cards whose options are English trivia or romaji without Japanese script", () => {
+    const badNuance: StudyItem = {
+      id: "doc-jp_teacher-bad-nuance",
+      unitId: "mnn-33",
+      language: "JP",
+      exerciseType: "nuance",
+      isQuickEligible: true,
+      sourceRef: "Google Docs (jp_teacher)",
+      payload: {
+        prompt: "What is the primary difference between oishisou desu based on appearance versus hearsay?",
+        options: [
+          {
+            text: "Appearance sou uses the adjective stem, whereas hearsay sou follows the full plain form.",
+            correct: true,
+            explanation: "test",
+          },
+          {
+            text: "Both forms use the exact same grammar rules without any difference in pitch accent.",
+            correct: false,
+            explanation: "test",
+          },
+        ],
+      },
+    };
+    expect(isGrammarPatternVocabCard(badNuance)).toBe(true);
+
+    const goodNuance: StudyItem = {
+      ...badNuance,
+      id: "doc-jp_teacher-good-nuance",
+      payload: {
+        prompt: "You see a cake in a shop window and want to say it looks delicious. Which do you say?",
+        options: [
+          { text: "おいしそうです。", correct: true, explanation: "Appearance uses the adjective stem." },
+          { text: "おいしいそうです。", correct: false, explanation: "Plain form + そうです is hearsay." },
+        ],
+      },
+    };
+    expect(isGrammarPatternVocabCard(goodNuance)).toBe(false);
+  });
+
+  it("confirms zero bundled SEED_STUDY_ITEMS vocab or nuance cards are filtered", () => {
     const offenders = SEED_STUDY_ITEMS.filter((item) => isGrammarPatternVocabCard(item)).map(
-      (i) => `${i.id}: ${(i.payload as { word?: string }).word}`
+      (i) => `${i.id}: ${(i.payload as { word?: string; prompt?: string }).word ?? (i.payload as { prompt?: string }).prompt}`
     );
     expect(offenders).toEqual([]);
   });

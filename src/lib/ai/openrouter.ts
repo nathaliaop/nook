@@ -1529,7 +1529,7 @@ export async function extractDocItemsFromBlocks(params: {
       "Choose the right `exerciseType` for each item:",
       "- Use `\"vocab\"` ONLY for standalone words or short fixed idioms (never for grammar formulas or sentence frames like `〜と伝えていただけませんか` or `bien que + subjonctif`).",
       "- Use `\"cloze\"` for grammar formulas, verb/conjugation patterns, or sentence frames where filling in a blank drills the form (`cue`, `before`, `baseVerb`, `after`, `acceptedAnswers`, `answerDisplay`, `explanation`, `askHint`).",
-      "- Use `\"nuance\"` for grammar/register/usage contrasts or polite vs casual comparisons (`prompt`, `options`: 2-3 objects of `{text, correct, explanation}` with exactly 1 `correct: true`, `askHint`).",
+      "- Use `\"nuance\"` for grammar/register/usage contrasts or polite vs casual comparisons (`prompt`, `options`: 2-3 objects of `{text, correct, explanation}` with exactly 1 `correct: true`, `askHint`). Every option's `text` MUST be a real sentence or expression in the target language (Japanese kana/kanji for JP — NEVER romaji and NEVER English grammar trivia; French for FR).",
       "Return JSON: {\"items\": [ ... ]} where each item has `blockHash` and `exerciseType` (`\"vocab\" | \"cloze\" | \"nuance\"`) plus that type's fields. For `\"vocab\"`: `word`, `reading`, `meaning`, `exampleSentence`, `exampleEnglish`, `askHint`.",
       "Limit to at most 8 highest-value items. Skip headers, names, and homework meta-text.",
       CLEAN_TYPOGRAPHY_RULE,
