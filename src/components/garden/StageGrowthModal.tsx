@@ -114,25 +114,9 @@ export function StageGrowthModal({ suppressed = false }: { suppressed?: boolean 
       setGrown(false);
       return;
     }
-    let cancelled = false;
-    let timerId: number | null = null;
-
-    const schedule = (nextGrown: boolean, delayMs: number) => {
-      timerId = window.setTimeout(() => {
-        if (cancelled) return;
-        setGrown(nextGrown);
-        // Hold the newly grown stage longer (2.6s) than the before-stage pause (1.0s)
-        schedule(!nextGrown, nextGrown ? 2600 : 1000);
-      }, delayMs);
-    };
-
     setGrown(false);
-    schedule(true, 450);
-
-    return () => {
-      cancelled = true;
-      if (timerId !== null) window.clearTimeout(timerId);
-    };
+    const timer = window.setTimeout(() => setGrown(true), 420);
+    return () => window.clearTimeout(timer);
   }, [isVisible, growthSignature]);
 
   useEffect(() => {
@@ -222,11 +206,11 @@ export function StageGrowthModal({ suppressed = false }: { suppressed?: boolean 
                   <div
                     aria-hidden="true"
                     className={`pointer-events-none absolute inset-1 rounded-full transition-all duration-700 ease-out ${
-                      grown ? "scale-115 opacity-100" : "scale-90 opacity-30"
+                      grown ? "nook-halo-breathe opacity-100" : "scale-90 opacity-30"
                     }`}
                     style={{
                       background:
-                        "radial-gradient(circle, rgba(134,184,154,0.22) 0%, rgba(134,184,154,0) 70%)",
+                        "radial-gradient(circle, rgba(134,184,154,0.24) 0%, rgba(134,184,154,0) 70%)",
                     }}
                   />
                   <div
@@ -249,7 +233,7 @@ export function StageGrowthModal({ suppressed = false }: { suppressed?: boolean 
                     <StageBotanicalSvg stage={plant.fromStage} className="h-20 w-20" />
                   </div>
 
-                  {/* After stage -> unfolds gently in */}
+                  {/* After stage -> unfolds once, then sways gently in the breeze */}
                   <div
                     className={`absolute inset-0 flex items-center justify-center transition-all duration-700 ease-out delay-100 ${
                       grown
@@ -257,7 +241,9 @@ export function StageGrowthModal({ suppressed = false }: { suppressed?: boolean 
                         : "scale-75 translate-y-2 opacity-0"
                     }`}
                   >
-                    <StageBotanicalSvg stage={plant.toStage} className="h-20 w-20" />
+                    <div className={grown ? "nook-breeze-sway" : undefined}>
+                      <StageBotanicalSvg stage={plant.toStage} className="h-20 w-20" />
+                    </div>
                   </div>
                 </div>
 

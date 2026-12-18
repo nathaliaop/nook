@@ -149,3 +149,85 @@ button.nook-glossary-word {
 .nook-evidence-pulse {
   animation: nookEvidencePulse 1s ease-out 1;
 }
+
+@keyframes nookHaloBreathe {
+  0%, 100% {
+    transform: scale(0.94);
+    opacity: 0.65;
+  }
+  50% {
+    transform: scale(1.16);
+    opacity: 1;
+  }
+}
+
+@keyframes nookBreezeSway {
+  0%, 100% {
+    transform: rotate(-2.8deg);
+  }
+  50% {
+    transform: rotate(3.2deg);
+  }
+}
+
+@keyframes nookSunbeamBreathe {
+  0%, 100% {
+    opacity: 0.42;
+    transform: rotate(-20deg) translateX(-4px);
+  }
+  50% {
+    opacity: 0.9;
+    transform: rotate(-20deg) translateX(5px);
+  }
+}
+
+@keyframes nookSpecialFloat {
+  0%, 100% {
+    transform: translateY(0px) scale(1);
+  }
+  50% {
+    transform: translateY(-4px) scale(1.03);
+  }
+}
+
+@keyframes nookTwinkle {
+  0%, 100% {
+    opacity: 0.16;
+    transform: scale(0.65);
+  }
+  50% {
+    opacity: 0.95;
+    transform: scale(1.2);
+  }
+}
+
+.nook-halo-breathe {
+  animation: nookHaloBreathe 4.2s ease-in-out infinite;
+}
+
+.nook-breeze-sway {
+  transform-origin: 50% 82%;
+  animation: nookBreezeSway 4.2s ease-in-out 0.65s infinite;
+}
+
+.nook-sunbeam-breathe {
+  animation: nookSunbeamBreathe 4.6s ease-in-out infinite;
+}
+
+.nook-special-float {
+  animation: nookSpecialFloat 3.4s ease-in-out infinite;
+}
+
+.nook-twinkle {
+  animation: nookTwinkle 2.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nook-halo-breathe,
+  .nook-breeze-sway,
+  .nook-sunbeam-breathe,
+  .nook-special-float,
+  .nook-twinkle {
+    animation: none;
+  }
+}
