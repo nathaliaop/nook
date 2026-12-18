@@ -372,9 +372,10 @@ export function KanjiCanvas({
       setDisplayResult("wrong");
       setFeedback(
         locale === "pt"
-          ? autoGuided
-            ? "A ordem dos traços não bateu. Siga o guia ou tente de novo."
-            : "A ordem dos traços não bateu. Tente de novo ou ative o guia."
+          ? (res.reasonPt ??
+              (autoGuided
+                ? "A ordem dos traços não bateu. Siga o guia ou tente de novo."
+                : "A ordem dos traços não bateu. Tente de novo ou ative o guia."))
           : (res.reason ?? "Stroke order didn’t match.")
       );
       onComparePreviewChange?.({ passed: false, strokes: captured, targetKanji });
@@ -465,14 +466,30 @@ export function KanjiCanvas({
                         />
                       )
                     )}
+                    {gradedStrokes.map((s, idx) => {
+                      const start = s[0];
+                      if (!start) return null;
+                      return (
+                        <text
+                          key={`u-lbl-${idx}`}
+                          x={Math.min(CANVAS_SIZE - 26, Math.max(8, start.x + 8))}
+                          y={Math.min(CANVAS_SIZE - 8, Math.max(22, start.y - 6))}
+                          fill="var(--nook-ink-muted)"
+                          fontSize="24"
+                          fontWeight="600"
+                        >
+                          {idx + 1}
+                        </text>
+                      );
+                    })}
                   </svg>
                 </div>
 
                 <div className="rounded-xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-2.5 text-center">
                   <div className="mb-1 text-[10px] font-medium text-[var(--nook-ink-muted)]">
                     {locale === "pt"
-                      ? `Correto (${targetGeom?.strokes.length ?? "?"})`
-                      : `Target (${targetGeom?.strokes.length ?? "?"})`}
+                      ? `Guia (${targetGeom?.strokes.length ?? "?"})`
+                      : `Guided target (${targetGeom?.strokes.length ?? "?"})`}
                   </div>
                   <svg
                     viewBox={`0 0 ${CANVAS_SIZE} ${CANVAS_SIZE}`}
@@ -495,7 +512,24 @@ export function KanjiCanvas({
                           strokeWidth="13"
                           strokeLinecap="round"
                           strokeLinejoin="round"
+                          opacity="0.55"
                         />
+                      );
+                    })}
+                    {targetGeom?.strokes.map((s, idx) => {
+                      const start = s.points[0];
+                      if (!start) return null;
+                      return (
+                        <text
+                          key={`t-lbl-${idx}`}
+                          x={Math.min(CANVAS_SIZE - 44, Math.max(6, start.x * CANVAS_SIZE + 8))}
+                          y={Math.min(CANVAS_SIZE - 8, Math.max(24, start.y * CANVAS_SIZE - 6))}
+                          fill="var(--nook-accent)"
+                          fontSize="24"
+                          fontWeight="700"
+                        >
+                          {s.guideLabel}
+                        </text>
                       );
                     })}
                   </svg>

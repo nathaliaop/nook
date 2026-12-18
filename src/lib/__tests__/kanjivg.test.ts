@@ -151,4 +151,25 @@ describe("KanjiVG Freestyle validation & Guided invariant", () => {
     expect(han.diagnosis?.missingGhostStrokeIndices).toEqual([4]);
     expect(han.diagnosis?.wrongUserStrokeIndices).toEqual([]);
   });
+
+  it("reports exact swapped stroke numbers and specific stroke directions on failure", () => {
+    const geom = KANJI_GEOMETRIES["止"];
+    const canonical = geom.strokes.map((s) =>
+      s.points.map((p) => ({ x: p.x * CANVAS, y: p.y * CANVAS }))
+    );
+
+    // Swap stroke 2 (index 1) and stroke 3 (index 2)
+    const swapped = [canonical[0], canonical[2], canonical[1], canonical[3]];
+    const swapRes = validateKanjiFreestyle("止", swapped, CANVAS);
+    expect(swapRes.passed).toBe(false);
+    expect(swapRes.reason).toContain("drew stroke 3 before stroke 2");
+    expect(swapRes.reasonPt).toContain("traço 3 antes do traço 2");
+
+    // Reverse stroke 1 (top→bottom drawn bottom→top)
+    const reversed = [[...canonical[0]].reverse(), canonical[1], canonical[2], canonical[3]];
+    const dirRes = validateKanjiFreestyle("止", reversed, CANVAS);
+    expect(dirRes.passed).toBe(false);
+    expect(dirRes.reason).toContain("Stroke 1 went bottom→top instead of top→bottom");
+    expect(dirRes.reasonPt).toContain("Traço 1 foi baixo→cima em vez de cima→baixo");
+  });
 });

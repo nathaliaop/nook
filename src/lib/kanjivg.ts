@@ -173,8 +173,21 @@ export interface FreestyleStrokeDiagnosis {
 export interface FreestyleValidationResult {
   passed: boolean;
   reason?: string;
+  reasonPt?: string;
   failedStrokeIndex?: number;
   diagnosis?: FreestyleStrokeDiagnosis;
+}
+
+function describeStrokeDirection(start: Point, end: Point, locale: "en" | "pt"): string {
+  const deg = (Math.atan2(end.y - start.y, end.x - start.x) * 180) / Math.PI;
+  if (deg >= -22.5 && deg < 22.5) return locale === "pt" ? "esquerda→direita" : "left→right";
+  if (deg >= 22.5 && deg < 67.5) return locale === "pt" ? "cima-esq→baixo-dir" : "top-left→bottom-right";
+  if (deg >= 67.5 && deg < 112.5) return locale === "pt" ? "cima→baixo" : "top→bottom";
+  if (deg >= 112.5 && deg < 157.5) return locale === "pt" ? "cima-dir→baixo-esq" : "top-right→bottom-left";
+  if (deg >= 157.5 || deg < -157.5) return locale === "pt" ? "direita→esquerda" : "right→left";
+  if (deg >= -157.5 && deg < -112.5) return locale === "pt" ? "baixo-dir→cima-esq" : "bottom-right→top-left";
+  if (deg >= -112.5 && deg < -67.5) return locale === "pt" ? "baixo→cima" : "bottom→top";
+  return locale === "pt" ? "baixo-esq→cima-dir" : "bottom-left→top-right";
 }
 
 function alignUserStrokesToRef(
@@ -236,6 +249,7 @@ export function validateKanjiFreestyle(
       expectedGhostStrokeIndices: [],
     };
     const strokeWord = geom.strokes.length === 1 ? "stroke" : "strokes";
+    const strokeWordPt = geom.strokes.length === 1 ? "traço" : "traços";
     if (
       rawStrokes.length === 0 ||
       countDiff > 3 ||
@@ -244,6 +258,7 @@ export function validateKanjiFreestyle(
       return {
         passed: false,
         reason: `Expected ${geom.strokes.length} ${strokeWord}, drew ${rawStrokes.length}.`,
+        reasonPt: `Esperava ${geom.strokes.length} ${strokeWordPt}, você fez ${rawStrokes.length}.`,
         diagnosis: farDiagnosis,
       };
     }
@@ -317,13 +332,16 @@ export function validateKanjiFreestyle(
     const isClose = totalProblems > 0 && totalProblems <= 3;
 
     let reason = `Expected ${geom.strokes.length} ${strokeWord}, drew ${rawStrokes.length}.`;
+    let reasonPt = `Esperava ${geom.strokes.length} ${strokeWordPt}, você fez ${rawStrokes.length}.`;
     if (isClose && missingGhostStrokeIndices.length === 1 && wrongUserStrokeIndices.length === 0) {
       reason = `Expected ${geom.strokes.length} ${strokeWord}, drew ${rawStrokes.length}: stroke ${missingGhostStrokeIndices[0] + 1} missing.`;
+      reasonPt = `Esperava ${geom.strokes.length} ${strokeWordPt}, você fez ${rawStrokes.length}: faltou o traço ${missingGhostStrokeIndices[0] + 1}.`;
     }
 
     return {
       passed: false,
       reason,
+      reasonPt,
       diagnosis: isClose
         ? {
             isClose: true,
@@ -338,7 +356,9 @@ export function validateKanjiFreestyle(
   const alignedUserStrokes = alignUserStrokesToRef(rawStrokes, refStrokes, canvasSize);
 
   const failedIndices: number[] = [];
-  let firstFailureReason: string | undefined;
+  const reversedIndices = new Set<number>();
+  let firstShortIndex: number | null = null;
+  let firstDirectionIndex: number | null = null;
 
   for (let i = 0; i < refStrokes.length; i++) {
     const refPts = refStrokes[i];
@@ -346,7 +366,7 @@ export function validateKanjiFreestyle(
 
     if (normUser.length < 2 || polylineLength(normUser) < 0.02) {
       failedIndices.push(i);
-      if (!firstFailureReason) firstFailureReason = `Stroke ${i + 1} was too short.`;
+      if (firstShortIndex === null) firstShortIndex = i;
       continue;
     }
 
@@ -361,11 +381,9 @@ export function validateKanjiFreestyle(
       const cos = directionCosine(uStart, uEnd, rStart, rEnd);
       if (cos < 0.45) {
         failedIndices.push(i);
-        if (!firstFailureReason) {
-          firstFailureReason =
-            cos < -0.35
-              ? `Stroke ${i + 1} went the wrong direction.`
-              : "Stroke order didn’t match.";
+        if (cos < -0.35) {
+          reversedIndices.add(i);
+          if (firstDirectionIndex === null) firstDirectionIndex = i;
         }
         continue;
       }
@@ -385,7 +403,6 @@ export function validateKanjiFreestyle(
 
     if (avgDrift > 0.24 || maxDrift > 0.34) {
       failedIndices.push(i);
-      if (!firstFailureReason) firstFailureReason = "Stroke order didn’t match.";
       continue;
     }
 
@@ -398,20 +415,126 @@ export function validateKanjiFreestyle(
       const userBendRatio = userLen / Math.max(userChord, 0.05);
       if (userBendRatio < 1.09) {
         failedIndices.push(i);
-        if (!firstFailureReason) firstFailureReason = "Stroke order didn’t match.";
         continue;
       }
     }
   }
 
   if (failedIndices.length > 0) {
+    // Match each user stroke to its closest physical reference stroke to diagnose exact swaps vs reversed directions.
+    const rSamplesList = refStrokes.map((pts) => resamplePolyline(pts, 6));
+    const uSamplesList = alignedUserStrokes.map((pts) =>
+      pts.length >= 2 ? resamplePolyline(pts, 6) : null
+    );
+    const pairs: Array<{ u: number; r: number; drift: number; isReversed: boolean }> = [];
+    for (let u = 0; u < uSamplesList.length; u++) {
+      const uSamples = uSamplesList[u];
+      if (!uSamples) continue;
+      for (let r = 0; r < rSamplesList.length; r++) {
+        const rSamples = rSamplesList[r];
+        let fwd = 0;
+        let rev = 0;
+        for (let k = 0; k < rSamples.length; k++) {
+          fwd += dist(uSamples[k], rSamples[k]);
+          rev += dist(uSamples[rSamples.length - 1 - k], rSamples[k]);
+        }
+        const drift = Math.min(fwd, rev) / rSamples.length;
+        if (drift <= 0.3) {
+          pairs.push({ u, r, drift, isReversed: rev + 0.05 < fwd });
+        }
+      }
+    }
+    pairs.sort((a, b) => a.drift - b.drift);
+    const userToRef = new Map<number, { r: number; isReversed: boolean }>();
+    const usedRefs = new Set<number>();
+    for (const pair of pairs) {
+      if (userToRef.has(pair.u) || usedRefs.has(pair.r)) continue;
+      userToRef.set(pair.u, { r: pair.r, isReversed: pair.isReversed });
+      usedRefs.add(pair.r);
+    }
+
+    let reason = "Stroke order didn’t match.";
+    let reasonPt = "A ordem dos traços não bateu.";
+
+    // 1. Check for an explicit out-of-order stroke swap (e.g., drew stroke 3 before stroke 2)
+    let swapDiagnosis: { en: string; pt: string } | null = null;
+    for (const u of failedIndices) {
+      const matched = userToRef.get(u);
+      if (matched && matched.r !== u) {
+        const r = matched.r;
+        const reciprocal = userToRef.get(r);
+        if (reciprocal && reciprocal.r === u) {
+          const firstDrawnRef = Math.max(u, r) + 1;
+          const expectedEarlierRef = Math.min(u, r) + 1;
+          swapDiagnosis = {
+            en: `Stroke order didn’t match: drew stroke ${firstDrawnRef} before stroke ${expectedEarlierRef}.`,
+            pt: `Ordem dos traços não bateu: você fez o traço ${firstDrawnRef} antes do traço ${expectedEarlierRef}.`,
+          };
+        } else {
+          swapDiagnosis = {
+            en: `Stroke order didn’t match: drew stroke ${r + 1} in position ${u + 1}.`,
+            pt: `Ordem dos traços não bateu: você fez o traço ${r + 1} na posição ${u + 1}.`,
+          };
+        }
+        break;
+      }
+    }
+
+    // 2. Check for a reversed direction on a stroke drawn in its proper position
+    const reversedMatchedIdx = failedIndices.find((idx) => {
+      const m = userToRef.get(idx);
+      return (m && m.r === idx && (m.isReversed || reversedIndices.has(idx))) ||
+        (!m && reversedIndices.has(idx));
+    });
+
+    if (swapDiagnosis) {
+      reason = swapDiagnosis.en;
+      reasonPt = swapDiagnosis.pt;
+    } else if (reversedMatchedIdx !== undefined) {
+      const normUser = alignedUserStrokes[reversedMatchedIdx];
+      const refPts = refStrokes[reversedMatchedIdx];
+      const actualEn = describeStrokeDirection(normUser[0], normUser[normUser.length - 1], "en");
+      const expectedEn = describeStrokeDirection(refPts[0], refPts[refPts.length - 1], "en");
+      const actualPt = describeStrokeDirection(normUser[0], normUser[normUser.length - 1], "pt");
+      const expectedPt = describeStrokeDirection(refPts[0], refPts[refPts.length - 1], "pt");
+      if (actualEn !== expectedEn) {
+        reason = `Stroke ${reversedMatchedIdx + 1} went ${actualEn} instead of ${expectedEn}.`;
+        reasonPt = `Traço ${reversedMatchedIdx + 1} foi ${actualPt} em vez de ${expectedPt}.`;
+      } else {
+        reason = `Stroke ${reversedMatchedIdx + 1} went the wrong direction.`;
+        reasonPt = `Traço ${reversedMatchedIdx + 1} foi na direção errada.`;
+      }
+    } else if (firstShortIndex !== null) {
+      reason = `Stroke ${firstShortIndex + 1} was too short.`;
+      reasonPt = `O traço ${firstShortIndex + 1} ficou curto demais.`;
+    } else if (firstDirectionIndex !== null) {
+      const normUser = alignedUserStrokes[firstDirectionIndex];
+      const refPts = refStrokes[firstDirectionIndex];
+      const actualEn = describeStrokeDirection(normUser[0], normUser[normUser.length - 1], "en");
+      const expectedEn = describeStrokeDirection(refPts[0], refPts[refPts.length - 1], "en");
+      const actualPt = describeStrokeDirection(normUser[0], normUser[normUser.length - 1], "pt");
+      const expectedPt = describeStrokeDirection(refPts[0], refPts[refPts.length - 1], "pt");
+      reason =
+        actualEn !== expectedEn
+          ? `Stroke ${firstDirectionIndex + 1} went ${actualEn} instead of ${expectedEn}.`
+          : `Stroke ${firstDirectionIndex + 1} went the wrong direction.`;
+      reasonPt =
+        actualPt !== expectedPt
+          ? `Traço ${firstDirectionIndex + 1} foi ${actualPt} em vez de ${expectedPt}.`
+          : `Traço ${firstDirectionIndex + 1} foi na direção errada.`;
+    } else if (failedIndices.length === 1) {
+      reason = `Stroke ${failedIndices[0] + 1} didn’t match the expected shape or position.`;
+      reasonPt = `Traço ${failedIndices[0] + 1} não bateu com o formato ou posição esperados.`;
+    }
+
     const isClose =
       failedIndices.length <= 3 &&
       (failedIndices.length < refStrokes.length || refStrokes.length <= 3);
     return {
       passed: false,
       failedStrokeIndex: failedIndices[0],
-      reason: firstFailureReason ?? "Stroke order didn’t match.",
+      reason,
+      reasonPt,
       diagnosis: {
         isClose,
         wrongUserStrokeIndices: isClose ? failedIndices : [],
