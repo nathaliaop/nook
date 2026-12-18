@@ -116,6 +116,7 @@ import {
 import {
   getOrCreateStudyDeviceId,
   MAX_DEV_SESSION_SECONDS,
+  MIN_DEV_SESSION_SECONDS,
   recordStudyCalendarActivity,
   recordStudyCalendarDevDuration,
   recordStudyCalendarDuration,
@@ -6207,14 +6208,14 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         )
       : 0;
     const effectiveDate = resolveEffectiveStudyDate(prev.dailyEffort, now);
-    const nextStudyCalendar =
-      elapsedSec > 0
-        ? recordStudyCalendarDevDuration(
-            prev.settings.studyCalendar,
-            effectiveDate,
-            elapsedSec
-          )
-        : prev.settings.studyCalendar;
+    const shouldLogDev = elapsedSec >= MIN_DEV_SESSION_SECONDS;
+    const nextStudyCalendar = shouldLogDev
+      ? recordStudyCalendarDevDuration(
+          prev.settings.studyCalendar,
+          effectiveDate,
+          elapsedSec
+        )
+      : prev.settings.studyCalendar;
     const nextSettings = {
       ...prev.settings,
       devTimerStartedAt: null,
@@ -6229,10 +6230,9 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         createdAt: nowIso,
         kind: "upsert_settings",
         settings: nextSettings,
-        columns:
-          elapsedSec > 0
-            ? ["koreader_sync_settings", "study_calendar"]
-            : ["koreader_sync_settings"],
+        columns: shouldLogDev
+          ? ["koreader_sync_settings", "study_calendar"]
+          : ["koreader_sync_settings"],
         koreaderSettingsField: "devTimerStartedAt",
       },
     ]);

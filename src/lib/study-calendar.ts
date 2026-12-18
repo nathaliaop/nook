@@ -26,6 +26,8 @@ export type CalendarActivityType = "bloom" | "read" | "watch" | "chat" | "essay"
 
 /** Minimum time Trip mode must be active during a study day to mark it on the calendar (1 hour). */
 export const TRIP_DAY_MIN_MS = 60 * 60 * 1000;
+/** Minimum duration for a manual dev timer session to be logged (10 seconds, filters quick test toggles). */
+export const MIN_DEV_SESSION_SECONDS = 10;
 /** Safety cap for a single manual dev timer session (12 hours) in case it is left on overnight. */
 export const MAX_DEV_SESSION_SECONDS = 12 * 3600;
 
@@ -467,7 +469,11 @@ export function recordStudyCalendarDevDuration(
   secondsDelta: number
 ): StudyCalendarLog {
   const cleanDelta = Math.min(MAX_DEV_SESSION_SECONDS, Math.round(secondsDelta));
-  if (!parseDateKey(dateKey) || !Number.isFinite(cleanDelta) || cleanDelta <= 0) {
+  if (
+    !parseDateKey(dateKey) ||
+    !Number.isFinite(cleanDelta) ||
+    cleanDelta < MIN_DEV_SESSION_SECONDS
+  ) {
     return sanitizeStudyCalendarLog(log);
   }
   const clean = sanitizeStudyCalendarLog(log);
@@ -1030,7 +1036,7 @@ export function buildStudyCalendarMap(params: {
         MAX_DEV_SESSION_SECONDS,
         Math.max(0, Math.round((now.getTime() - startMs) / 1000))
       );
-      if (liveSec > 0) {
+      if (liveSec >= MIN_DEV_SESSION_SECONDS) {
         const day = ensureDay(todayKey);
         day.devSeconds = Math.min(
           MAX_DAILY_CATEGORY_SECONDS,

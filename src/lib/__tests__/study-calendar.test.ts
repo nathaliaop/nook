@@ -717,7 +717,11 @@ describe("Study Calendar log, aggregation, and layout helpers", () => {
     expect(map.get("2026-12-21")?.tripDay).toBe(true);
   });
 
-  it("tracks manual devSeconds separately from study time, caps single sessions at 12h, and includes live running time", () => {
+  it("tracks manual devSeconds separately from study time, ignores <10s test toggles, caps single sessions at 12h, and includes live running time", () => {
+    // Quick <10s test toggle -> ignored
+    expect(recordStudyCalendarDevDuration(undefined, "2026-12-18", 9)).toEqual({});
+    expect(recordStudyCalendarDevDuration(undefined, "2026-12-18", 10)["2026-12-18"]?.devSeconds).toBe(10);
+
     const logged = recordStudyCalendarDevDuration(undefined, "2026-12-18", 2700); // 45m
     expect(logged["2026-12-18"]?.devSeconds).toBe(2700);
 
