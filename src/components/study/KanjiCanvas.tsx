@@ -22,41 +22,93 @@ function strokesToSvgPaths(strokes: Point[][]): Array<{ d?: string; dot?: Point 
     });
 }
 
+export interface KanjiComparePreview {
+  passed: boolean;
+  strokes: Point[][];
+  targetKanji: string;
+}
+
 export function KanjiStrokeThumbnail({
-  strokes,
+  strokes = [],
+  targetKanji,
+  passed = false,
   onClick,
   label = "Compare your attempt",
 }: {
-  strokes: Point[][];
+  strokes?: Point[][];
+  targetKanji?: string;
+  passed?: boolean;
   onClick: () => void;
   label?: string;
 }) {
-  const paths = strokesToSvgPaths(strokes);
+  const targetGeom =
+    passed && targetKanji && Object.hasOwn(KANJI_GEOMETRIES, targetKanji)
+      ? KANJI_GEOMETRIES[targetKanji]
+      : undefined;
+  const paths = passed ? [] : strokesToSvgPaths(strokes);
   return (
     <button
       type="button"
       onClick={onClick}
       title={label}
       aria-label={label}
-      className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[var(--nook-border-strong)] bg-[var(--nook-bg)] p-1 transition-colors hover:border-[var(--nook-accent-border)]"
+      className={
+        passed
+          ? "inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] p-1 transition-colors hover:border-[var(--nook-accent)]"
+          : "inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[var(--nook-border-strong)] bg-[var(--nook-bg)] p-1 transition-colors hover:border-[var(--nook-accent-border)]"
+      }
     >
-      <svg viewBox={`0 0 ${CANVAS_SIZE} ${CANVAS_SIZE}`} className="h-full w-full" aria-hidden="true">
-        {paths.map((p, idx) =>
-          p.dot ? (
-            <circle key={idx} cx={p.dot.x} cy={p.dot.y} r="9" fill="var(--nook-stroke)" />
-          ) : (
-            <path
-              key={idx}
-              d={p.d}
-              fill="none"
-              stroke="var(--nook-stroke)"
-              strokeWidth="18"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          )
-        )}
-      </svg>
+      {passed ? (
+        targetGeom ? (
+          <svg
+            viewBox={`0 0 ${CANVAS_SIZE} ${CANVAS_SIZE}`}
+            className="h-full w-full"
+            aria-hidden="true"
+          >
+            {targetGeom.strokes.map((s, idx) => {
+              const d = s.points
+                .map(
+                  (pt, i) =>
+                    `${i === 0 ? "M" : "L"}${(pt.x * CANVAS_SIZE).toFixed(1)},${(pt.y * CANVAS_SIZE).toFixed(1)}`
+                )
+                .join(" ");
+              return (
+                <path
+                  key={idx}
+                  d={d}
+                  fill="none"
+                  stroke="var(--nook-accent)"
+                  strokeWidth="18"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              );
+            })}
+          </svg>
+        ) : (
+          <span className="text-xl font-medium leading-none text-[var(--nook-accent)]">
+            {targetKanji}
+          </span>
+        )
+      ) : (
+        <svg viewBox={`0 0 ${CANVAS_SIZE} ${CANVAS_SIZE}`} className="h-full w-full" aria-hidden="true">
+          {paths.map((p, idx) =>
+            p.dot ? (
+              <circle key={idx} cx={p.dot.x} cy={p.dot.y} r="9" fill="var(--nook-stroke)" />
+            ) : (
+              <path
+                key={idx}
+                d={p.d}
+                fill="none"
+                stroke="var(--nook-stroke)"
+                strokeWidth="18"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            )
+          )}
+        </svg>
+      )}
     </button>
   );
 }
@@ -66,7 +118,7 @@ interface KanjiCanvasProps {
   autoGuided: boolean;
   onGrade: (isRight: boolean) => void;
   askOpen?: boolean;
-  onFailedAttemptChange?: (strokes: Point[][] | null) => void;
+  onComparePreviewChange?: (preview: KanjiComparePreview | null) => void;
   compareOpen?: boolean;
   onCompareOpenChange?: (open: boolean) => void;
 }
@@ -76,7 +128,7 @@ export function KanjiCanvas({
   autoGuided,
   onGrade,
   askOpen = false,
-  onFailedAttemptChange,
+  onComparePreviewChange,
   compareOpen = false,
   onCompareOpenChange,
 }: KanjiCanvasProps) {
@@ -87,7 +139,7 @@ export function KanjiCanvas({
   // Once graded (right or wrong), the grade, feedback, and Continue button stay locked even if the learner clears or redraws freely.
   const [gradedResult, setGradedResult] = useState<"right" | "wrong" | null>(null);
   const [strokes, setStrokes] = useState<Point[][]>([]);
-  const [failedStrokes, setFailedStrokes] = useState<Point[][] | null>(null);
+  const [gradedStrokes, setGradedStrokes] = useState<Point[][] | null>(null);
   const strokesCountRef = useRef(0);
   const [drawing, setDrawing] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
@@ -295,6 +347,8 @@ export function KanjiCanvas({
   const checkFreestyle = () => {
     if (strokes.length === 0 || gradedResult !== null) return;
     const res = validateKanjiFreestyle(targetKanji, strokes, CANVAS_SIZE);
+    const captured = strokes.map((s) => [...s]);
+    setGradedStrokes(captured);
     if (res.passed) {
       setGradedResult("right");
       setFeedback(
@@ -302,6 +356,7 @@ export function KanjiCanvas({
           ? "Ótimo traçado: ordem e direção certinhas."
           : "Clean match: stroke order and direction verified."
       );
+      onComparePreviewChange?.({ passed: true, strokes: captured, targetKanji });
     } else {
       setGradedResult("wrong");
       setFeedback(
@@ -311,9 +366,7 @@ export function KanjiCanvas({
             : "A ordem dos traços não bateu. Tente de novo ou ative o guia."
           : (res.reason ?? "Stroke order didn’t match.")
       );
-      const captured = strokes.map((s) => [...s]);
-      setFailedStrokes(captured);
-      onFailedAttemptChange?.(captured);
+      onComparePreviewChange?.({ passed: false, strokes: captured, targetKanji });
       activePointerIdRef.current = null;
       setDrawing(false);
       setStrokes([]);
@@ -366,7 +419,7 @@ export function KanjiCanvas({
             className="block h-full w-full touch-none cursor-crosshair"
           />
 
-          {compareOpen && failedStrokes && (
+          {compareOpen && gradedStrokes && (
             <div
               onClick={() => onCompareOpenChange?.(false)}
               className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-[var(--nook-bg)]/92 p-4 backdrop-blur-[2px]"
@@ -378,15 +431,15 @@ export function KanjiCanvas({
                 <div className="rounded-xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-2.5 text-center">
                   <div className="mb-1 text-[10px] font-medium text-[var(--nook-ink-muted)]">
                     {locale === "pt"
-                      ? `Sua tentativa (${failedStrokes.length})`
-                      : `Your attempt (${failedStrokes.length})`}
+                      ? `Sua tentativa (${gradedStrokes.length})`
+                      : `Your attempt (${gradedStrokes.length})`}
                   </div>
                   <svg
                     viewBox={`0 0 ${CANVAS_SIZE} ${CANVAS_SIZE}`}
                     className="aspect-square w-full"
                     aria-hidden="true"
                   >
-                    {strokesToSvgPaths(failedStrokes).map((p, idx) =>
+                    {strokesToSvgPaths(gradedStrokes).map((p, idx) =>
                       p.dot ? (
                         <circle key={idx} cx={p.dot.x} cy={p.dot.y} r="7" fill="var(--nook-stroke)" />
                       ) : (
@@ -443,7 +496,13 @@ export function KanjiCanvas({
                 onClick={() => onCompareOpenChange?.(false)}
                 className="rounded-lg border border-[var(--nook-border)] bg-[var(--nook-surface)] px-3 py-1.5 text-xs font-medium text-[var(--nook-ink-muted)] transition-colors hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-ink)]"
               >
-                {locale === "pt" ? "Voltar ao treino" : "Back to tracing"}
+                {gradedResult === "right"
+                  ? locale === "pt"
+                    ? "Voltar ao quadro"
+                    : "Back to canvas"
+                  : locale === "pt"
+                    ? "Voltar ao treino"
+                    : "Back to tracing"}
               </button>
             </div>
           )}

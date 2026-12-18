@@ -90,8 +90,7 @@ import {
 } from "@/lib/furigana";
 import { normalizeCardDefinition } from "@/lib/typography";
 import { SpecimenSvg, StageBotanicalSvg } from "@/components/garden/BotanicalSvg";
-import { KanjiCanvas, KanjiStrokeThumbnail } from "./KanjiCanvas";
-import type { Point } from "@/lib/kanjivg";
+import { KanjiCanvas, KanjiStrokeThumbnail, type KanjiComparePreview } from "./KanjiCanvas";
 import { DayCompleteCard } from "./DayCompleteCard";
 import { LinkedCueText } from "./LinkedCueText";
 import { ListenCard } from "./ListenCard";
@@ -447,9 +446,9 @@ export function StudyStream() {
     frozenCounterStep?: ReturnType<typeof getCounterClozeStep> | null;
   } | null>(null);
   const [kaiwaAudio, setKaiwaAudio] = useState<{ unitId: string; url: string } | null>(null);
-  const [kanjiFailedAttempt, setKanjiFailedAttempt] = useState<{
+  const [kanjiComparePreview, setKanjiComparePreview] = useState<{
     cardKey: string;
-    strokes: Point[][];
+    preview: KanjiComparePreview;
   } | null>(null);
   const [kanjiCompareOpen, setKanjiCompareOpen] = useState(false);
 
@@ -3372,12 +3371,22 @@ export function StudyStream() {
             </div>
 
             {currentItem.exerciseType === "kanji" &&
-              kanjiFailedAttempt?.cardKey === `${currentItem.id}-${cardStep}` && (
+              kanjiComparePreview?.cardKey === `${currentItem.id}-${cardStep}` && (
                 <div className="flex flex-1 items-center justify-center">
                   <KanjiStrokeThumbnail
-                    strokes={kanjiFailedAttempt.strokes}
+                    passed={kanjiComparePreview.preview.passed}
+                    strokes={kanjiComparePreview.preview.strokes}
+                    targetKanji={kanjiComparePreview.preview.targetKanji}
                     onClick={() => setKanjiCompareOpen((o) => !o)}
-                    label={locale === "pt" ? "Comparar sua tentativa" : "Compare your attempt"}
+                    label={
+                      kanjiComparePreview.preview.passed
+                        ? locale === "pt"
+                          ? "Comparar com o kanji de referência"
+                          : "Compare with reference kanji"
+                        : locale === "pt"
+                          ? "Comparar sua tentativa"
+                          : "Compare your attempt"
+                    }
                   />
                 </div>
               )}
@@ -3571,15 +3580,15 @@ export function StudyStream() {
               autoGuided={state.settings.autoGuidedKanji}
               onGrade={handleGrade}
               askOpen={askOpen}
-              onFailedAttemptChange={(strokes) => {
+              onComparePreviewChange={(preview) => {
                 setKanjiCompareOpen(false);
-                setKanjiFailedAttempt(
-                  strokes ? { cardKey: `${currentItem.id}-${cardStep}`, strokes } : null
+                setKanjiComparePreview(
+                  preview ? { cardKey: `${currentItem.id}-${cardStep}`, preview } : null
                 );
               }}
               compareOpen={
                 kanjiCompareOpen &&
-                kanjiFailedAttempt?.cardKey === `${currentItem.id}-${cardStep}`
+                kanjiComparePreview?.cardKey === `${currentItem.id}-${cardStep}`
               }
               onCompareOpenChange={setKanjiCompareOpen}
             />
