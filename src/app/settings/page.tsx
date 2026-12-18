@@ -1563,58 +1563,70 @@ export default function SettingsPage() {
 
                 {snapshotsOpen && hasAnySnapshots && (
                   <div className="space-y-2.5 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-medium text-[var(--nook-ink)]">
+                        {isPt ? "Restaurar uma cópia" : "Choose a backup to restore"}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setSnapshotsOpen(false)}
+                        aria-label={isPt ? "Fechar" : "Close"}
+                        className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg text-[var(--nook-ink-muted)] transition-colors hover:bg-[var(--nook-surface-2)] hover:text-[var(--nook-ink)]"
+                      >
+                        <svg
+                          className="h-3.5 w-3.5"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2.2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          aria-hidden="true"
+                        >
+                          <path d="M18 6 6 18" />
+                          <path d="m6 6 12 12" />
+                        </svg>
+                      </button>
+                    </div>
+
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-xs font-medium text-[var(--nook-ink)]">
-                          {isPt ? "Restaurar uma cópia" : "Choose a backup to restore"}
-                        </span>
-                        {cloudSnapshots.length > 0 && dailySnapshots.length > 0 && (
-                          <div className="inline-flex items-center rounded-lg border border-[var(--nook-border)] bg-[var(--nook-surface)] p-0.5 text-[11px]">
-                            <button
-                              type="button"
-                              onClick={() => setSnapshotTab("cloud")}
-                              className={`rounded-md px-2 py-0.5 font-medium transition-colors ${
-                                activeTab === "cloud"
-                                  ? "bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
-                                  : "text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
-                              }`}
-                            >
-                              {isPt ? `Nuvem (${cloudSnapshots.length})` : `Cloud (${cloudSnapshots.length})`}
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setSnapshotTab("local")}
-                              className={`rounded-md px-2 py-0.5 font-medium transition-colors ${
-                                activeTab === "local"
-                                  ? "bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
-                                  : "text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
-                              }`}
-                            >
-                              {isPt ? `Este aparelho (${dailySnapshots.length})` : `This device (${dailySnapshots.length})`}
-                            </button>
-                          </div>
-                        )}
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          disabled={restoringBackup}
-                          onClick={() => {
-                            setSnapshotsOpen(false);
-                            fileInputRef.current?.click();
-                          }}
-                          className="rounded-lg border border-[var(--nook-border)] bg-[var(--nook-surface)] px-2.5 py-1 text-[11px] font-medium text-[var(--nook-ink-muted)] transition-colors hover:text-[var(--nook-ink)] disabled:opacity-50"
-                        >
-                          {isPt ? "Escolher arquivo .json / .gz…" : "Upload .json / .gz file…"}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setSnapshotsOpen(false)}
-                          className="text-[11px] text-[var(--nook-ink-subtle)] hover:text-[var(--nook-ink)]"
-                        >
-                          {isPt ? "Fechar" : "Close"}
-                        </button>
-                      </div>
+                      {cloudSnapshots.length > 0 && dailySnapshots.length > 0 && (
+                        <div className="inline-flex items-center rounded-lg border border-[var(--nook-border)] bg-[var(--nook-surface)] p-0.5 text-[11px]">
+                          <button
+                            type="button"
+                            onClick={() => setSnapshotTab("cloud")}
+                            className={`rounded-md px-2 py-0.5 font-medium transition-colors ${
+                              activeTab === "cloud"
+                                ? "bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
+                                : "text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
+                            }`}
+                          >
+                            {isPt ? `Nuvem (${cloudSnapshots.length})` : `Cloud (${cloudSnapshots.length})`}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setSnapshotTab("local")}
+                            className={`rounded-md px-2 py-0.5 font-medium transition-colors ${
+                              activeTab === "local"
+                                ? "bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
+                                : "text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
+                            }`}
+                          >
+                            {isPt ? `Este aparelho (${dailySnapshots.length})` : `This device (${dailySnapshots.length})`}
+                          </button>
+                        </div>
+                      )}
+                      <button
+                        type="button"
+                        disabled={restoringBackup}
+                        onClick={() => {
+                          setSnapshotsOpen(false);
+                          fileInputRef.current?.click();
+                        }}
+                        className="rounded-lg border border-[var(--nook-border)] bg-[var(--nook-surface)] px-2.5 py-1 text-[11px] font-medium text-[var(--nook-ink-muted)] transition-colors hover:text-[var(--nook-ink)] disabled:opacity-50"
+                      >
+                        {isPt ? "Escolher arquivo .json / .gz…" : "Upload .json / .gz file…"}
+                      </button>
                     </div>
 
                     <p className="px-0.5 text-[11px] text-[var(--nook-ink-subtle)]">
