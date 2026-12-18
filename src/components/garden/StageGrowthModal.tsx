@@ -114,9 +114,25 @@ export function StageGrowthModal({ suppressed = false }: { suppressed?: boolean 
       setGrown(false);
       return;
     }
+    let cancelled = false;
+    let timerId: number | null = null;
+
+    const schedule = (nextGrown: boolean, delayMs: number) => {
+      timerId = window.setTimeout(() => {
+        if (cancelled) return;
+        setGrown(nextGrown);
+        // Hold the newly grown stage longer (2.6s) than the before-stage pause (1.0s)
+        schedule(!nextGrown, nextGrown ? 2600 : 1000);
+      }, delayMs);
+    };
+
     setGrown(false);
-    const timer = window.setTimeout(() => setGrown(true), 420);
-    return () => window.clearTimeout(timer);
+    schedule(true, 450);
+
+    return () => {
+      cancelled = true;
+      if (timerId !== null) window.clearTimeout(timerId);
+    };
   }, [isVisible, growthSignature]);
 
   useEffect(() => {
