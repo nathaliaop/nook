@@ -172,26 +172,34 @@ export function isMalformedNuanceCard(item: StudyItem | null | undefined): boole
   );
 }
 
+const JP_DOC_ROMAJI_LEAK_RE =
+  /\b(?:desu|masu|dekimasu|imasu|arimasu|kudasai|shimasu|koto\s+ga|ga\s+dekimasu|hou\s+ga|te\s+imasu|te\s+kudasai|ta\s+koto|nai\s+de|nakereba|sou\s+desu|kamo\s+shiremasen|ja\s+arimasen|wa\s+arimasen)\b/i;
+
 /**
  * Returns true if a `cloze` card is malformed (e.g. a raw grammar formula like
- * `Vて [___] ください`, symbol-only answer like `+`, or romaji-only JP cloze).
+ * `Vて [___] ください`, symbol-only answer like `+`, romaji-only JP cloze,
+ * duplicated blank text in `before`/`after`, or romaji leaks in JP doc-sync cues).
  */
 export function isMalformedClozeCard(item: StudyItem | null | undefined): boolean {
   if (!item || typeof item !== "object") return false;
   if (item.exerciseType !== "cloze") return false;
   const payload = item.payload as
     | {
+        cue?: unknown;
         before?: unknown;
         after?: unknown;
         baseVerb?: unknown;
         answerDisplay?: unknown;
         acceptedAnswers?: unknown;
+        explanation?: unknown;
       }
     | undefined;
   if (!payload || typeof payload !== "object") return true;
+  const cue = typeof payload.cue === "string" ? payload.cue.trim() : "";
   const before = typeof payload.before === "string" ? payload.before.trim() : "";
   const after = typeof payload.after === "string" ? payload.after.trim() : "";
   const baseVerb = typeof payload.baseVerb === "string" ? payload.baseVerb.trim() : "";
+  const explanation = typeof payload.explanation === "string" ? payload.explanation.trim() : "";
   const answerDisplay =
     typeof payload.answerDisplay === "string" ? payload.answerDisplay.trim() : "";
   const accepted = Array.isArray(payload.acceptedAnswers)
@@ -213,6 +221,22 @@ export function isMalformedClozeCard(item: StudyItem | null | undefined): boolea
     if (!JP_SCRIPT_RE.test(answerDisplay)) return true;
     // Reject romaji-only Japanese sentences (e.g. "Akaunt ga ii, [___] ashita mo yasumi desu.")
     if (!JP_SCRIPT_RE.test(`${before}${after}`)) return true;
+    if (
+      item.id.startsWith("doc-") &&
+      (JP_DOC_ROMAJI_LEAK_RE.test(cue) || JP_DOC_ROMAJI_LEAK_RE.test(explanation))
+    ) {
+      return true;
+    }
+  }
+  // Reject doc-sync Cloze cards where the blanked answer is already duplicated at the
+  // boundary of `before` or `after` (e.g. `くるまをうんてんする [こと] ことができます`).
+  if (item.id.startsWith("doc-")) {
+    const answerLower = answerDisplay.toLowerCase();
+    if (answerLower.length >= 2) {
+      if (after.toLowerCase().startsWith(answerLower) || before.toLowerCase().endsWith(answerLower)) {
+        return true;
+      }
+    }
   }
   // Reject Cloze cards whose baseVerb literally gives away the exact answer
   if (

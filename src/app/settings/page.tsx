@@ -732,9 +732,12 @@ export default function SettingsPage() {
     }
   };
 
-  const handleSyncDocs = async () => {
+  const [confirmResetDocs, setConfirmResetDocs] = useState(false);
+
+  const handleSyncDocs = async (reset = false) => {
     const reqId = ++syncDocsReqIdRef.current;
     const targetUserId = cloudUserIdRef.current;
+    setConfirmResetDocs(false);
     setSyncingDocs(true);
     setSyncMessage(null);
     setNeedsGoogleReconnect(false);
@@ -751,7 +754,7 @@ export default function SettingsPage() {
       const res = await fetch("/api/sync/docs", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ activeUnitIds, uiLocale }),
+        body: JSON.stringify({ activeUnitIds, uiLocale, ...(reset ? { reset: true } : {}) }),
       });
       const data = (await res.json().catch(() => ({}))) as {
         mode?: string;
@@ -774,7 +777,8 @@ export default function SettingsPage() {
       } else {
         mergeSyncedDocItems(
           data.newItems ?? [],
-          data.syncedAt ?? new Date().toISOString()
+          data.syncedAt ?? new Date().toISOString(),
+          reset ? { replaceDocItems: true } : undefined
         );
         setSyncMessage(
           data.message ?? (isPt ? "Google Docs verificado." : "Google Docs checked.")
@@ -1173,11 +1177,48 @@ export default function SettingsPage() {
               <button
                 type="button"
                 disabled={syncingDocs}
-                onClick={handleSyncDocs}
+                onClick={() => handleSyncDocs(false)}
                 className="shrink-0 rounded-xl border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-3.5 py-1.5 text-xs font-medium text-[var(--nook-accent)] transition-colors hover:bg-[var(--nook-accent-row)] disabled:opacity-50"
               >
                 {syncingDocs ? t.settings.checkingDocs : t.settings.syncDocsBtn}
               </button>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--nook-border)] pt-2.5 text-xs">
+              <span className="text-[var(--nook-ink-muted)]">
+                {isPt
+                  ? "Regenerar todos os cartões de notas com Claude"
+                  : "Wipe old note cards & regenerate with Claude"}
+              </span>
+              {confirmResetDocs ? (
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    disabled={syncingDocs}
+                    onClick={() => setConfirmResetDocs(false)}
+                    className="rounded-lg border border-[var(--nook-border)] px-2.5 py-1 text-xs text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)] disabled:opacity-50"
+                  >
+                    {isPt ? "Cancelar" : "Cancel"}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={syncingDocs}
+                    onClick={() => handleSyncDocs(true)}
+                    className="rounded-lg border border-[var(--nook-warn-border)] bg-[var(--nook-warn-soft)] px-2.5 py-1 text-xs font-medium text-[var(--nook-warn)] disabled:opacity-50"
+                  >
+                    {isPt ? "Confirmar" : "Confirm"}
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  disabled={syncingDocs}
+                  onClick={() => setConfirmResetDocs(true)}
+                  className="shrink-0 rounded-lg border border-[var(--nook-border)] px-2.5 py-1 text-xs text-[var(--nook-ink-muted)] transition-colors hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-ink)] disabled:opacity-50"
+                >
+                  {isPt ? "Re-sincronizar do zero" : "Re-sync from scratch"}
+                </button>
+              )}
             </div>
 
             {weeklyDocSyncEligible && (() => {
