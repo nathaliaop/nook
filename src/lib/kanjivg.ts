@@ -248,8 +248,6 @@ export function validateKanjiFreestyle(
       missingGhostStrokeIndices: [],
       expectedGhostStrokeIndices: [],
     };
-    const strokeWord = geom.strokes.length === 1 ? "stroke" : "strokes";
-    const strokeWordPt = geom.strokes.length === 1 ? "traço" : "traços";
     if (
       rawStrokes.length === 0 ||
       countDiff > 3 ||
@@ -257,8 +255,8 @@ export function validateKanjiFreestyle(
     ) {
       return {
         passed: false,
-        reason: `Expected ${geom.strokes.length} ${strokeWord}, drew ${rawStrokes.length}.`,
-        reasonPt: `Esperava ${geom.strokes.length} ${strokeWordPt}, você fez ${rawStrokes.length}.`,
+        reason: `Stroke count: expected ${geom.strokes.length}, drew ${rawStrokes.length}.`,
+        reasonPt: `Número de traços: esperava ${geom.strokes.length}, você fez ${rawStrokes.length}.`,
         diagnosis: farDiagnosis,
       };
     }
@@ -331,11 +329,11 @@ export function validateKanjiFreestyle(
     const totalProblems = bestMatch.totalProblems;
     const isClose = totalProblems > 0 && totalProblems <= 3;
 
-    let reason = `Expected ${geom.strokes.length} ${strokeWord}, drew ${rawStrokes.length}.`;
-    let reasonPt = `Esperava ${geom.strokes.length} ${strokeWordPt}, você fez ${rawStrokes.length}.`;
+    let reason = `Stroke count: expected ${geom.strokes.length}, drew ${rawStrokes.length}.`;
+    let reasonPt = `Número de traços: esperava ${geom.strokes.length}, você fez ${rawStrokes.length}.`;
     if (isClose && missingGhostStrokeIndices.length === 1 && wrongUserStrokeIndices.length === 0) {
-      reason = `Expected ${geom.strokes.length} ${strokeWord}, drew ${rawStrokes.length}: stroke ${missingGhostStrokeIndices[0] + 1} missing.`;
-      reasonPt = `Esperava ${geom.strokes.length} ${strokeWordPt}, você fez ${rawStrokes.length}: faltou o traço ${missingGhostStrokeIndices[0] + 1}.`;
+      reason = `Stroke count: expected ${geom.strokes.length}, drew ${rawStrokes.length} (stroke ${missingGhostStrokeIndices[0] + 1} missing).`;
+      reasonPt = `Número de traços: esperava ${geom.strokes.length}, você fez ${rawStrokes.length} (faltou o traço ${missingGhostStrokeIndices[0] + 1}).`;
     }
 
     return {
@@ -453,8 +451,8 @@ export function validateKanjiFreestyle(
       usedRefs.add(pair.r);
     }
 
-    let reason = "Stroke order didn’t match.";
-    let reasonPt = "A ordem dos traços não bateu.";
+    let reason = "Stroke order: didn’t match.";
+    let reasonPt = "Ordem dos traços: não bateu.";
 
     // 1. Check for an explicit out-of-order stroke swap (e.g., drew stroke 3 before stroke 2)
     let swapDiagnosis: { en: string; pt: string } | null = null;
@@ -467,13 +465,13 @@ export function validateKanjiFreestyle(
           const firstDrawnRef = Math.max(u, r) + 1;
           const expectedEarlierRef = Math.min(u, r) + 1;
           swapDiagnosis = {
-            en: `Stroke order didn’t match: drew stroke ${firstDrawnRef} before stroke ${expectedEarlierRef}.`,
-            pt: `Ordem dos traços não bateu: você fez o traço ${firstDrawnRef} antes do traço ${expectedEarlierRef}.`,
+            en: `Stroke order: drew stroke ${firstDrawnRef} before stroke ${expectedEarlierRef}.`,
+            pt: `Ordem dos traços: fez o traço ${firstDrawnRef} antes do traço ${expectedEarlierRef}.`,
           };
         } else {
           swapDiagnosis = {
-            en: `Stroke order didn’t match: drew stroke ${r + 1} in position ${u + 1}.`,
-            pt: `Ordem dos traços não bateu: você fez o traço ${r + 1} na posição ${u + 1}.`,
+            en: `Stroke order: drew stroke ${r + 1} in position ${u + 1}.`,
+            pt: `Ordem dos traços: fez o traço ${r + 1} na posição ${u + 1}.`,
           };
         }
         break;
@@ -498,15 +496,15 @@ export function validateKanjiFreestyle(
       const actualPt = describeStrokeDirection(normUser[0], normUser[normUser.length - 1], "pt");
       const expectedPt = describeStrokeDirection(refPts[0], refPts[refPts.length - 1], "pt");
       if (actualEn !== expectedEn) {
-        reason = `Stroke ${reversedMatchedIdx + 1} went ${actualEn} instead of ${expectedEn}.`;
-        reasonPt = `Traço ${reversedMatchedIdx + 1} foi ${actualPt} em vez de ${expectedPt}.`;
+        reason = `Direction: stroke ${reversedMatchedIdx + 1} went ${actualEn} instead of ${expectedEn}.`;
+        reasonPt = `Direção: traço ${reversedMatchedIdx + 1} foi ${actualPt} em vez de ${expectedPt}.`;
       } else {
-        reason = `Stroke ${reversedMatchedIdx + 1} went the wrong direction.`;
-        reasonPt = `Traço ${reversedMatchedIdx + 1} foi na direção errada.`;
+        reason = `Direction: stroke ${reversedMatchedIdx + 1} went the wrong way.`;
+        reasonPt = `Direção: traço ${reversedMatchedIdx + 1} foi na direção errada.`;
       }
     } else if (firstShortIndex !== null) {
-      reason = `Stroke ${firstShortIndex + 1} was too short.`;
-      reasonPt = `O traço ${firstShortIndex + 1} ficou curto demais.`;
+      reason = `Shape: stroke ${firstShortIndex + 1} was too short.`;
+      reasonPt = `Formato: traço ${firstShortIndex + 1} ficou curto demais.`;
     } else if (firstDirectionIndex !== null) {
       const normUser = alignedUserStrokes[firstDirectionIndex];
       const refPts = refStrokes[firstDirectionIndex];
@@ -516,15 +514,15 @@ export function validateKanjiFreestyle(
       const expectedPt = describeStrokeDirection(refPts[0], refPts[refPts.length - 1], "pt");
       reason =
         actualEn !== expectedEn
-          ? `Stroke ${firstDirectionIndex + 1} went ${actualEn} instead of ${expectedEn}.`
-          : `Stroke ${firstDirectionIndex + 1} went the wrong direction.`;
+          ? `Direction: stroke ${firstDirectionIndex + 1} went ${actualEn} instead of ${expectedEn}.`
+          : `Direction: stroke ${firstDirectionIndex + 1} went the wrong way.`;
       reasonPt =
         actualPt !== expectedPt
-          ? `Traço ${firstDirectionIndex + 1} foi ${actualPt} em vez de ${expectedPt}.`
-          : `Traço ${firstDirectionIndex + 1} foi na direção errada.`;
+          ? `Direção: traço ${firstDirectionIndex + 1} foi ${actualPt} em vez de ${expectedPt}.`
+          : `Direção: traço ${firstDirectionIndex + 1} foi na direção errada.`;
     } else if (failedIndices.length === 1) {
-      reason = `Stroke ${failedIndices[0] + 1} didn’t match the expected shape or position.`;
-      reasonPt = `Traço ${failedIndices[0] + 1} não bateu com o formato ou posição esperados.`;
+      reason = `Shape: stroke ${failedIndices[0] + 1} didn’t match the expected shape or position.`;
+      reasonPt = `Formato: traço ${failedIndices[0] + 1} não bateu com o formato ou posição esperados.`;
     }
 
     const isClose =

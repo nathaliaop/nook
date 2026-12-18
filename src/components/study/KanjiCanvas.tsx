@@ -41,6 +41,24 @@ function strokeDirectionArrow(stroke: Point[]): string {
   return "↗";
 }
 
+function placeNonOverlappingLabels(
+  items: Array<{ key: string; x: number; y: number; text: string }>
+): Array<{ key: string; x: number; y: number; text: string }> {
+  const placed: Array<{ key: string; x: number; y: number; text: string }> = [];
+  for (const item of items) {
+    let x = Math.min(CANVAS_SIZE - 56, Math.max(10, item.x + 12));
+    let y = Math.min(CANVAS_SIZE - 12, Math.max(36, item.y - 10));
+    for (const prev of placed) {
+      if (Math.hypot(x - prev.x, y - prev.y) < 52) {
+        y = Math.min(CANVAS_SIZE - 12, prev.y + 48);
+        x = Math.max(10, prev.x - 16);
+      }
+    }
+    placed.push({ key: item.key, x, y, text: item.text });
+  }
+  return placed;
+}
+
 interface KanjiCanvasProps {
   payload: KanjiPayload;
   autoGuided: boolean;
@@ -367,202 +385,244 @@ export function KanjiCanvas({
             className="block h-full w-full touch-none cursor-crosshair"
           />
 
-          {compareOpen && gradedStrokes && (
-            <div
-              onClick={() => setCompareOpen(false)}
-              className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-[var(--nook-bg)]/94 p-4 backdrop-blur-[2px]"
-            >
+          {compareOpen && gradedStrokes && (() => {
+            const hasCloseHighlight = userHighlightSet.size > 0 || targetHighlightSet.size > 0;
+            const userLabels = hasCloseHighlight
+              ? placeNonOverlappingLabels(
+                  gradedStrokes
+                    .map((s, idx) => ({ s, idx }))
+                    .filter(({ s, idx }) => s[0] && userHighlightSet.has(idx))
+                    .map(({ s, idx }) => ({
+                      key: `u-lbl-${idx}`,
+                      x: s[0].x,
+                      y: s[0].y,
+                      text: `${idx + 1}${strokeDirectionArrow(s)}`,
+                    }))
+                )
+              : [];
+            const targetLabels = targetGeom
+              ? placeNonOverlappingLabels(
+                  targetGeom.strokes
+                    .map((s, idx) => ({ s, idx }))
+                    .filter(
+                      ({ s, idx }) =>
+                        s.points[0] && (!hasCloseHighlight || targetHighlightSet.has(idx))
+                    )
+                    .map(({ s, idx }) => ({
+                      key: `t-lbl-${idx}`,
+                      x: s.points[0].x * CANVAS_SIZE,
+                      y: s.points[0].y * CANVAS_SIZE,
+                      text: s.guideLabel,
+                    }))
+                )
+              : [];
+            return (
               <div
-                onClick={(e) => e.stopPropagation()}
-                className="grid w-full grid-cols-2 gap-2.5"
+                onClick={() => setCompareOpen(false)}
+                className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-[var(--nook-bg)]/94 p-4 backdrop-blur-[2px]"
               >
-                <div className="rounded-xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-2.5 text-center">
-                  <div className="mb-1 text-[10px] font-medium text-[var(--nook-ink-muted)]">
-                    {locale === "pt"
-                      ? `Sua tentativa (${gradedStrokes.length})`
-                      : `Your attempt (${gradedStrokes.length})`}
-                  </div>
-                  <svg
-                    viewBox={`0 0 ${CANVAS_SIZE} ${CANVAS_SIZE}`}
-                    className="aspect-square w-full"
-                    aria-hidden="true"
-                  >
-                    {strokesToSvgPaths(gradedStrokes).map((p, idx) => {
-                      const isBad = userHighlightSet.has(idx);
-                      const strokeColor = isBad ? "var(--nook-warn)" : "var(--nook-stroke)";
-                      return p.dot ? (
-                        <circle
-                          key={idx}
-                          cx={p.dot.x}
-                          cy={p.dot.y}
-                          r="7"
-                          fill={strokeColor}
-                          opacity={isBad ? 1 : 0.78}
-                        />
-                      ) : (
-                        <path
-                          key={idx}
-                          d={p.d}
-                          fill="none"
-                          stroke={strokeColor}
-                          strokeWidth={isBad ? "15" : "13"}
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          opacity={isBad ? 1 : 0.78}
-                        />
-                      );
-                    })}
-                    {gradedStrokes.map((s, idx) => {
-                      const start = s[0];
-                      if (!start) return null;
-                      const isBad = userHighlightSet.has(idx);
-                      const arrow = strokeDirectionArrow(s);
-                      return (
+                <div
+                  onClick={(e) => e.stopPropagation()}
+                  className="grid w-full grid-cols-2 gap-2.5"
+                >
+                  <div className="rounded-xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-2.5 text-center">
+                    <div className="mb-1 text-[10px] font-medium text-[var(--nook-ink-muted)]">
+                      {locale === "pt" ? "Sua tentativa" : "Your attempt"}
+                    </div>
+                    <svg
+                      viewBox={`0 0 ${CANVAS_SIZE} ${CANVAS_SIZE}`}
+                      className="aspect-square w-full"
+                      aria-hidden="true"
+                    >
+                      {strokesToSvgPaths(gradedStrokes).map((p, idx) => {
+                        const isBad = hasCloseHighlight && userHighlightSet.has(idx);
+                        const strokeColor = isBad ? "var(--nook-warn)" : "var(--nook-stroke)";
+                        const strokeOpacity = hasCloseHighlight ? (isBad ? 1 : 0.28) : 0.88;
+                        return p.dot ? (
+                          <circle
+                            key={idx}
+                            cx={p.dot.x}
+                            cy={p.dot.y}
+                            r="7"
+                            fill={strokeColor}
+                            opacity={strokeOpacity}
+                          />
+                        ) : (
+                          <path
+                            key={idx}
+                            d={p.d}
+                            fill="none"
+                            stroke={strokeColor}
+                            strokeWidth={isBad ? "17" : "13"}
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            opacity={strokeOpacity}
+                          />
+                        );
+                      })}
+                      {userLabels.map((lbl) => (
                         <text
-                          key={`u-lbl-${idx}`}
-                          x={Math.min(CANVAS_SIZE - 44, Math.max(6, start.x + 8))}
-                          y={Math.min(CANVAS_SIZE - 8, Math.max(24, start.y - 6))}
-                          fill={isBad ? "var(--nook-warn)" : "var(--nook-ink-muted)"}
-                          fontSize="24"
-                          fontWeight="700"
+                          key={lbl.key}
+                          x={lbl.x}
+                          y={lbl.y}
+                          fill="var(--nook-ink)"
+                          stroke="var(--nook-surface)"
+                          strokeWidth="12"
+                          paintOrder="stroke"
+                          fontSize="36"
+                          fontWeight="800"
                         >
-                          {`${idx + 1}${arrow}`}
+                          {lbl.text}
                         </text>
-                      );
-                    })}
-                  </svg>
-                </div>
+                      ))}
+                    </svg>
+                  </div>
 
-                <div className="rounded-xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-2.5 text-center">
-                  <div className="mb-1 text-[10px] font-medium text-[var(--nook-ink-muted)]">
-                    {locale === "pt"
-                      ? `Guia (${targetGeom?.strokes.length ?? "?"})`
-                      : `Guided target (${targetGeom?.strokes.length ?? "?"})`}
-                  </div>
-                  <svg
-                    viewBox={`0 0 ${CANVAS_SIZE} ${CANVAS_SIZE}`}
-                    className="aspect-square w-full"
-                    aria-hidden="true"
-                  >
-                    {targetGeom?.strokes.map((s, idx) => {
-                      const isHi = targetHighlightSet.has(idx);
-                      const d = s.points
-                        .map(
-                          (pt, i) =>
-                            `${i === 0 ? "M" : "L"}${(pt.x * CANVAS_SIZE).toFixed(1)},${(pt.y * CANVAS_SIZE).toFixed(1)}`
-                        )
-                        .join(" ");
-                      return (
-                        <path
-                          key={idx}
-                          d={d}
-                          fill="none"
-                          stroke={isHi ? "var(--nook-warn)" : "var(--nook-accent)"}
-                          strokeWidth={isHi ? "15" : "13"}
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          opacity={isHi ? 0.92 : 0.45}
-                        />
-                      );
-                    })}
-                    {targetGeom?.strokes.map((s, idx) => {
-                      const start = s.points[0];
-                      if (!start) return null;
-                      const isHi = targetHighlightSet.has(idx);
-                      return (
+                  <div className="rounded-xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-2.5 text-center">
+                    <div className="mb-1 text-[10px] font-medium text-[var(--nook-ink-muted)]">
+                      {locale === "pt" ? "Guia" : "Guided target"}
+                    </div>
+                    <svg
+                      viewBox={`0 0 ${CANVAS_SIZE} ${CANVAS_SIZE}`}
+                      className="aspect-square w-full"
+                      aria-hidden="true"
+                    >
+                      {targetGeom?.strokes.map((s, idx) => {
+                        const isHi = hasCloseHighlight && targetHighlightSet.has(idx);
+                        const d = s.points
+                          .map(
+                            (pt, i) =>
+                              `${i === 0 ? "M" : "L"}${(pt.x * CANVAS_SIZE).toFixed(1)},${(pt.y * CANVAS_SIZE).toFixed(1)}`
+                          )
+                          .join(" ");
+                        return (
+                          <path
+                            key={idx}
+                            d={d}
+                            fill="none"
+                            stroke={isHi ? "var(--nook-warn)" : "var(--nook-accent)"}
+                            strokeWidth={isHi ? "17" : "13"}
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            opacity={hasCloseHighlight ? (isHi ? 1 : 0.28) : 0.6}
+                          />
+                        );
+                      })}
+                      {targetLabels.map((lbl) => (
                         <text
-                          key={`t-lbl-${idx}`}
-                          x={Math.min(CANVAS_SIZE - 44, Math.max(6, start.x * CANVAS_SIZE + 8))}
-                          y={Math.min(CANVAS_SIZE - 8, Math.max(24, start.y * CANVAS_SIZE - 6))}
-                          fill={isHi ? "var(--nook-warn)" : "var(--nook-accent)"}
-                          fontSize="24"
-                          fontWeight="700"
-                          opacity={isHi ? 1 : 0.8}
+                          key={lbl.key}
+                          x={lbl.x}
+                          y={lbl.y}
+                          fill={hasCloseHighlight ? "var(--nook-ink)" : "var(--nook-accent)"}
+                          stroke="var(--nook-surface)"
+                          strokeWidth="12"
+                          paintOrder="stroke"
+                          fontSize={hasCloseHighlight ? "36" : "24"}
+                          fontWeight="800"
                         >
-                          {s.guideLabel}
+                          {lbl.text}
                         </text>
-                      );
-                    })}
-                  </svg>
+                      ))}
+                    </svg>
+                  </div>
                 </div>
               </div>
-
-              <button
-                type="button"
-                onClick={() => setCompareOpen(false)}
-                className="rounded-lg border border-[var(--nook-border)] bg-[var(--nook-surface)] px-3 py-1.5 text-xs font-medium text-[var(--nook-ink-muted)] transition-colors hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-ink)]"
-              >
-                {locale === "pt" ? "Voltar ao treino" : "Back to tracing"}
-              </button>
-            </div>
-          )}
+            );
+          })()}
         </div>
 
-        {feedback && (
-          <div
-            className={`rounded-lg px-3 py-1.5 text-xs ${
-              displayResult === "right"
-                ? "bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
-                : "bg-[var(--nook-warn-soft)] text-[var(--nook-warn)]"
-            }`}
-          >
-            {feedback}
-          </div>
-        )}
-
-        {/* Single divider-free control row: Guided (left), Undo (center below canvas), Check/Continue (right) */}
-        <div className="grid w-full grid-cols-[auto_1fr_auto] items-center gap-2 pt-0.5">
-          <button
-            type="button"
-            onClick={() => {
-              activePointerIdRef.current = null;
-              setDrawing(false);
-              const turningOnGuided = mode !== "guided";
-              setMode(turningOnGuided ? "guided" : "freestyle");
-              // Before grading, toggling Guided clears the canvas so tracing cannot be graded as Freestyle.
-              // After grading, strokes stay untouched so the learner can compare or practice freely.
-              if (gradedResult === null) {
-                setStrokes([]);
-              }
-            }}
-            className={`justify-self-start rounded-lg border px-2.5 py-1.5 text-xs transition-colors ${
-              mode === "guided"
-                ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] font-medium text-[var(--nook-accent)]"
-                : "border-[var(--nook-border)] bg-[var(--nook-bg)] text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
-            }`}
-          >
-            {mode === "guided"
-              ? locale === "pt"
-                ? "Guia ativo"
-                : "Guided on"
-              : locale === "pt"
-                ? "Guia"
-                : "Guided"}
-          </button>
-
-          <button
-            type="button"
-            disabled={strokes.length === 0}
-            onClick={undoLastStroke}
-            aria-label={t.common.undo}
-            title={t.common.undo}
-            className="justify-self-center inline-flex items-center justify-center rounded-lg p-2 text-[var(--nook-ink-muted)] transition-colors hover:bg-[var(--nook-surface-2)] hover:text-[var(--nook-ink)] disabled:cursor-not-allowed disabled:opacity-35"
-          >
-            <svg
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.9"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
+        {feedback && (() => {
+          const colonIdx = feedback.indexOf(":");
+          const hasPrefix = colonIdx > 0 && colonIdx <= 24;
+          const prefix = hasPrefix ? feedback.slice(0, colonIdx + 1) : null;
+          const body = hasPrefix ? feedback.slice(colonIdx + 1) : feedback;
+          return (
+            <div
+              className={`rounded-lg px-3 py-1.5 text-xs ${
+                displayResult === "right"
+                  ? "bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
+                  : "bg-[var(--nook-warn-soft)] text-[var(--nook-warn)]"
+              }`}
             >
-              <path d="M9 14 4 9l5-5" />
-              <path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11" />
-            </svg>
-          </button>
+              {prefix ? (
+                <>
+                  <span className="font-semibold">{prefix}</span>
+                  {body}
+                </>
+              ) : (
+                feedback
+              )}
+            </div>
+          );
+        })()}
+
+        {/* Single divider-free control row: Retry (left) + Continue (right) on compare popup; Guided (left), Undo (center), Check/Continue (right) on canvas */}
+        <div className="grid w-full grid-cols-[auto_1fr_auto] items-center gap-2 pt-0.5">
+          {compareOpen ? (
+            <button
+              type="button"
+              onClick={() => setCompareOpen(false)}
+              className="justify-self-start rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3 py-1.5 text-xs font-medium text-[var(--nook-ink)] transition-colors hover:border-[var(--nook-border-strong)]"
+            >
+              {locale === "pt" ? "Refazer" : "Retry"}
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                activePointerIdRef.current = null;
+                setDrawing(false);
+                const turningOnGuided = mode !== "guided";
+                setMode(turningOnGuided ? "guided" : "freestyle");
+                // Before grading, toggling Guided clears the canvas so tracing cannot be graded as Freestyle.
+                // After grading, strokes stay untouched so the learner can compare or practice freely.
+                if (gradedResult === null) {
+                  setStrokes([]);
+                }
+              }}
+              className={`justify-self-start rounded-lg border px-2.5 py-1.5 text-xs transition-colors ${
+                mode === "guided"
+                  ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] font-medium text-[var(--nook-accent)]"
+                  : "border-[var(--nook-border)] bg-[var(--nook-bg)] text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
+              }`}
+            >
+              {mode === "guided"
+                ? locale === "pt"
+                  ? "Guia ativo"
+                  : "Guided on"
+                : locale === "pt"
+                  ? "Guia"
+                  : "Guided"}
+            </button>
+          )}
+
+          {compareOpen ? (
+            <div />
+          ) : (
+            <button
+              type="button"
+              disabled={strokes.length === 0}
+              onClick={undoLastStroke}
+              aria-label={t.common.undo}
+              title={t.common.undo}
+              className="justify-self-center inline-flex items-center justify-center rounded-lg p-2 text-[var(--nook-ink-muted)] transition-colors hover:bg-[var(--nook-surface-2)] hover:text-[var(--nook-ink)] disabled:cursor-not-allowed disabled:opacity-35"
+            >
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.9"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M9 14 4 9l5-5" />
+                <path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11" />
+              </svg>
+            </button>
+          )}
 
           <div className="flex items-center justify-self-end gap-2">
             {showCheckButton ? (
