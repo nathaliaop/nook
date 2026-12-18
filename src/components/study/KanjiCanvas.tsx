@@ -5,6 +5,7 @@ import {
   KANJI_GEOMETRIES,
   resolveKanjiGrade,
   validateKanjiFreestyle,
+  type FreestyleStrokeDiagnosis,
   type Point,
 } from "@/lib/kanjivg";
 import { useMessages } from "@/i18n/useMessages";
@@ -22,95 +23,22 @@ function strokesToSvgPaths(strokes: Point[][]): Array<{ d?: string; dot?: Point 
     });
 }
 
-export interface KanjiComparePreview {
-  passed: boolean;
-  strokes: Point[][];
-  targetKanji: string;
-}
-
-export function KanjiStrokeThumbnail({
-  strokes = [],
-  targetKanji,
-  passed = false,
-  onClick,
-  label = "Compare your attempt",
-}: {
-  strokes?: Point[][];
-  targetKanji?: string;
-  passed?: boolean;
-  onClick: () => void;
-  label?: string;
-}) {
-  const targetGeom =
-    passed && targetKanji && Object.hasOwn(KANJI_GEOMETRIES, targetKanji)
-      ? KANJI_GEOMETRIES[targetKanji]
-      : undefined;
-  const paths = passed ? [] : strokesToSvgPaths(strokes);
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      title={label}
-      aria-label={label}
-      className={
-        passed
-          ? "inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] p-1 transition-colors hover:border-[var(--nook-accent)]"
-          : "inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[var(--nook-border-strong)] bg-[var(--nook-bg)] p-1 transition-colors hover:border-[var(--nook-accent-border)]"
-      }
-    >
-      {passed ? (
-        targetGeom ? (
-          <svg
-            viewBox={`0 0 ${CANVAS_SIZE} ${CANVAS_SIZE}`}
-            className="h-full w-full"
-            aria-hidden="true"
-          >
-            {targetGeom.strokes.map((s, idx) => {
-              const d = s.points
-                .map(
-                  (pt, i) =>
-                    `${i === 0 ? "M" : "L"}${(pt.x * CANVAS_SIZE).toFixed(1)},${(pt.y * CANVAS_SIZE).toFixed(1)}`
-                )
-                .join(" ");
-              return (
-                <path
-                  key={idx}
-                  d={d}
-                  fill="none"
-                  stroke="var(--nook-accent)"
-                  strokeWidth="18"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              );
-            })}
-          </svg>
-        ) : (
-          <span className="text-xl font-medium leading-none text-[var(--nook-accent)]">
-            {targetKanji}
-          </span>
-        )
-      ) : (
-        <svg viewBox={`0 0 ${CANVAS_SIZE} ${CANVAS_SIZE}`} className="h-full w-full" aria-hidden="true">
-          {paths.map((p, idx) =>
-            p.dot ? (
-              <circle key={idx} cx={p.dot.x} cy={p.dot.y} r="9" fill="var(--nook-stroke)" />
-            ) : (
-              <path
-                key={idx}
-                d={p.d}
-                fill="none"
-                stroke="var(--nook-stroke)"
-                strokeWidth="18"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            )
-          )}
-        </svg>
-      )}
-    </button>
-  );
+function strokeDirectionArrow(stroke: Point[]): string {
+  if (stroke.length < 2) return "";
+  const start = stroke[0];
+  const end = stroke[stroke.length - 1];
+  const dx = end.x - start.x;
+  const dy = end.y - start.y;
+  if (Math.hypot(dx, dy) < 6) return "";
+  const deg = (Math.atan2(dy, dx) * 180) / Math.PI;
+  if (deg >= -22.5 && deg < 22.5) return "→";
+  if (deg >= 22.5 && deg < 67.5) return "↘";
+  if (deg >= 67.5 && deg < 112.5) return "↓";
+  if (deg >= 112.5 && deg < 157.5) return "↙";
+  if (deg >= 157.5 || deg < -157.5) return "←";
+  if (deg >= -157.5 && deg < -112.5) return "↖";
+  if (deg >= -112.5 && deg < -67.5) return "↑";
+  return "↗";
 }
 
 interface KanjiCanvasProps {
@@ -118,9 +46,6 @@ interface KanjiCanvasProps {
   autoGuided: boolean;
   onGrade: (isRight: boolean) => void;
   askOpen?: boolean;
-  onComparePreviewChange?: (preview: KanjiComparePreview | null) => void;
-  compareOpen?: boolean;
-  onCompareOpenChange?: (open: boolean) => void;
 }
 
 export function KanjiCanvas({
@@ -128,9 +53,6 @@ export function KanjiCanvas({
   autoGuided,
   onGrade,
   askOpen = false,
-  onComparePreviewChange,
-  compareOpen = false,
-  onCompareOpenChange,
 }: KanjiCanvasProps) {
   const { t, locale } = useMessages();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -143,6 +65,8 @@ export function KanjiCanvas({
   const [hasUncheckedEdits, setHasUncheckedEdits] = useState(false);
   const [strokes, setStrokes] = useState<Point[][]>([]);
   const [gradedStrokes, setGradedStrokes] = useState<Point[][] | null>(null);
+  const [lastDiagnosis, setLastDiagnosis] = useState<FreestyleStrokeDiagnosis | null>(null);
+  const [compareOpen, setCompareOpen] = useState(false);
   const strokesCountRef = useRef(0);
   const [drawing, setDrawing] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
@@ -357,19 +281,21 @@ export function KanjiCanvas({
     const res = validateKanjiFreestyle(targetKanji, strokes, CANVAS_SIZE);
     const captured = strokes.map((s) => [...s]);
     setGradedStrokes(captured);
+    setLastDiagnosis(res.diagnosis ?? null);
     setHasUncheckedEdits(false);
     if (res.passed) {
       if (isFirstGrade) setGradedResult("right");
       setDisplayResult("right");
+      setCompareOpen(false);
       setFeedback(
         locale === "pt"
           ? "Ótimo traçado: ordem e direção certinhas."
           : "Clean match: stroke order and direction verified."
       );
-      onComparePreviewChange?.({ passed: true, strokes: captured, targetKanji });
     } else {
       if (isFirstGrade) setGradedResult("wrong");
       setDisplayResult("wrong");
+      setCompareOpen(true);
       setFeedback(
         locale === "pt"
           ? (res.reasonPt ??
@@ -378,7 +304,6 @@ export function KanjiCanvas({
                 : "A ordem dos traços não bateu. Tente de novo ou ative o guia."))
           : (res.reason ?? "Stroke order didn’t match.")
       );
-      onComparePreviewChange?.({ passed: false, strokes: captured, targetKanji });
       activePointerIdRef.current = null;
       setDrawing(false);
       setStrokes([]);
@@ -391,6 +316,17 @@ export function KanjiCanvas({
   const targetGeom = Object.hasOwn(KANJI_GEOMETRIES, targetKanji)
     ? KANJI_GEOMETRIES[targetKanji]
     : undefined;
+  const userHighlightSet = new Set(
+    lastDiagnosis?.isClose ? lastDiagnosis.wrongUserStrokeIndices : []
+  );
+  const targetHighlightSet = new Set(
+    lastDiagnosis?.isClose
+      ? [...lastDiagnosis.missingGhostStrokeIndices, ...lastDiagnosis.expectedGhostStrokeIndices]
+      : []
+  );
+  const showCheckButton =
+    (gradedResult === null && mode !== "guided") ||
+    (gradedResult !== null && strokes.length > 0 && hasUncheckedEdits);
 
   return (
     <div className="space-y-3">
@@ -433,8 +369,8 @@ export function KanjiCanvas({
 
           {compareOpen && gradedStrokes && (
             <div
-              onClick={() => onCompareOpenChange?.(false)}
-              className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-[var(--nook-bg)]/92 p-4 backdrop-blur-[2px]"
+              onClick={() => setCompareOpen(false)}
+              className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-[var(--nook-bg)]/94 p-4 backdrop-blur-[2px]"
             >
               <div
                 onClick={(e) => e.stopPropagation()}
@@ -451,34 +387,46 @@ export function KanjiCanvas({
                     className="aspect-square w-full"
                     aria-hidden="true"
                   >
-                    {strokesToSvgPaths(gradedStrokes).map((p, idx) =>
-                      p.dot ? (
-                        <circle key={idx} cx={p.dot.x} cy={p.dot.y} r="7" fill="var(--nook-stroke)" />
+                    {strokesToSvgPaths(gradedStrokes).map((p, idx) => {
+                      const isBad = userHighlightSet.has(idx);
+                      const strokeColor = isBad ? "var(--nook-warn)" : "var(--nook-stroke)";
+                      return p.dot ? (
+                        <circle
+                          key={idx}
+                          cx={p.dot.x}
+                          cy={p.dot.y}
+                          r="7"
+                          fill={strokeColor}
+                          opacity={isBad ? 1 : 0.78}
+                        />
                       ) : (
                         <path
                           key={idx}
                           d={p.d}
                           fill="none"
-                          stroke="var(--nook-stroke)"
-                          strokeWidth="13"
+                          stroke={strokeColor}
+                          strokeWidth={isBad ? "15" : "13"}
                           strokeLinecap="round"
                           strokeLinejoin="round"
+                          opacity={isBad ? 1 : 0.78}
                         />
-                      )
-                    )}
+                      );
+                    })}
                     {gradedStrokes.map((s, idx) => {
                       const start = s[0];
                       if (!start) return null;
+                      const isBad = userHighlightSet.has(idx);
+                      const arrow = strokeDirectionArrow(s);
                       return (
                         <text
                           key={`u-lbl-${idx}`}
-                          x={Math.min(CANVAS_SIZE - 26, Math.max(8, start.x + 8))}
-                          y={Math.min(CANVAS_SIZE - 8, Math.max(22, start.y - 6))}
-                          fill="var(--nook-ink-muted)"
+                          x={Math.min(CANVAS_SIZE - 44, Math.max(6, start.x + 8))}
+                          y={Math.min(CANVAS_SIZE - 8, Math.max(24, start.y - 6))}
+                          fill={isBad ? "var(--nook-warn)" : "var(--nook-ink-muted)"}
                           fontSize="24"
-                          fontWeight="600"
+                          fontWeight="700"
                         >
-                          {idx + 1}
+                          {`${idx + 1}${arrow}`}
                         </text>
                       );
                     })}
@@ -497,6 +445,7 @@ export function KanjiCanvas({
                     aria-hidden="true"
                   >
                     {targetGeom?.strokes.map((s, idx) => {
+                      const isHi = targetHighlightSet.has(idx);
                       const d = s.points
                         .map(
                           (pt, i) =>
@@ -508,25 +457,27 @@ export function KanjiCanvas({
                           key={idx}
                           d={d}
                           fill="none"
-                          stroke="var(--nook-accent)"
-                          strokeWidth="13"
+                          stroke={isHi ? "var(--nook-warn)" : "var(--nook-accent)"}
+                          strokeWidth={isHi ? "15" : "13"}
                           strokeLinecap="round"
                           strokeLinejoin="round"
-                          opacity="0.55"
+                          opacity={isHi ? 0.92 : 0.45}
                         />
                       );
                     })}
                     {targetGeom?.strokes.map((s, idx) => {
                       const start = s.points[0];
                       if (!start) return null;
+                      const isHi = targetHighlightSet.has(idx);
                       return (
                         <text
                           key={`t-lbl-${idx}`}
                           x={Math.min(CANVAS_SIZE - 44, Math.max(6, start.x * CANVAS_SIZE + 8))}
                           y={Math.min(CANVAS_SIZE - 8, Math.max(24, start.y * CANVAS_SIZE - 6))}
-                          fill="var(--nook-accent)"
+                          fill={isHi ? "var(--nook-warn)" : "var(--nook-accent)"}
                           fontSize="24"
                           fontWeight="700"
+                          opacity={isHi ? 1 : 0.8}
                         >
                           {s.guideLabel}
                         </text>
@@ -538,16 +489,10 @@ export function KanjiCanvas({
 
               <button
                 type="button"
-                onClick={() => onCompareOpenChange?.(false)}
+                onClick={() => setCompareOpen(false)}
                 className="rounded-lg border border-[var(--nook-border)] bg-[var(--nook-surface)] px-3 py-1.5 text-xs font-medium text-[var(--nook-ink-muted)] transition-colors hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-ink)]"
               >
-                {displayResult === "right"
-                  ? locale === "pt"
-                    ? "Voltar ao quadro"
-                    : "Back to canvas"
-                  : locale === "pt"
-                    ? "Voltar ao treino"
-                    : "Back to tracing"}
+                {locale === "pt" ? "Voltar ao treino" : "Back to tracing"}
               </button>
             </div>
           )}
@@ -620,38 +565,7 @@ export function KanjiCanvas({
           </button>
 
           <div className="flex items-center justify-self-end gap-2">
-            {gradedResult !== null ? (
-              <>
-                {strokes.length > 0 && hasUncheckedEdits && (
-                  <button
-                    type="button"
-                    onClick={checkFreestyle}
-                    className="rounded-xl border border-[var(--nook-border-strong)] bg-[var(--nook-bg)] px-3.5 py-2 text-xs font-medium text-[var(--nook-ink)] transition-colors hover:border-[var(--nook-accent-border)]"
-                  >
-                    {t.common.check}
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() =>
-                    onGrade(
-                      resolveKanjiGrade(mode, gradedResult === "right", gradedResult === "right")
-                    )
-                  }
-                  className="rounded-xl bg-[var(--nook-accent)] px-5 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] hover:opacity-90"
-                >
-                  {t.common.continue}
-                </button>
-              </>
-            ) : mode === "guided" ? (
-              <button
-                type="button"
-                onClick={() => onGrade(resolveKanjiGrade(mode, false, false))}
-                className="rounded-xl bg-[var(--nook-accent)] px-5 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] hover:opacity-90"
-              >
-                {t.common.continue}
-              </button>
-            ) : (
+            {showCheckButton ? (
               <button
                 type="button"
                 disabled={strokes.length === 0}
@@ -659,6 +573,22 @@ export function KanjiCanvas({
                 className="rounded-xl bg-[var(--nook-accent)] px-5 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] disabled:cursor-not-allowed disabled:opacity-40"
               >
                 {t.common.check}
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() =>
+                  onGrade(
+                    resolveKanjiGrade(
+                      mode,
+                      gradedResult === "right",
+                      gradedResult === "right"
+                    )
+                  )
+                }
+                className="rounded-xl bg-[var(--nook-accent)] px-5 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] hover:opacity-90"
+              >
+                {t.common.continue}
               </button>
             )}
           </div>
