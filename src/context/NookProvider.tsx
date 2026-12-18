@@ -3089,11 +3089,13 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       dailyNewCards.date === effectiveToday ? dailyNewCards.regular : 0;
     const usedKoreaderNew =
       dailyNewCards.date === effectiveToday ? dailyNewCards.koreader : 0;
-    const remainingRegularNew = Math.max(0, DAILY_NEW_CARDS_CAP - usedRegularNew);
-    const remainingKoreaderNew = Math.max(
-      0,
-      DAILY_KOREADER_NEW_CARDS_CAP - usedKoreaderNew
-    );
+    const tripModeActive = Boolean(state.settings.tripModeStartedAt);
+    const remainingRegularNew = tripModeActive
+      ? 0
+      : Math.max(0, DAILY_NEW_CARDS_CAP - usedRegularNew);
+    const remainingKoreaderNew = tripModeActive
+      ? 0
+      : Math.max(0, DAILY_KOREADER_NEW_CARDS_CAP - usedKoreaderNew);
 
     const hiddenIds = new Set<string>(savedForLaterIds);
     for (const id of Object.keys(skippedStudyCards)) {
@@ -3117,14 +3119,12 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       budgetDelta?: { regular?: number; koreader?: number },
       audioOverride?: { canSpeak: boolean; canListen: boolean }
     ): { queue: StudyItem[]; waitingLearnAhead: StudyItem[] } => {
-      const scopedRemainingRegularNew = Math.max(
-        0,
-        remainingRegularNew + (budgetDelta?.regular ?? 0)
-      );
-      const scopedRemainingKoreaderNew = Math.max(
-        0,
-        remainingKoreaderNew + (budgetDelta?.koreader ?? 0)
-      );
+      const scopedRemainingRegularNew = tripModeActive
+        ? 0
+        : Math.max(0, remainingRegularNew + (budgetDelta?.regular ?? 0));
+      const scopedRemainingKoreaderNew = tripModeActive
+        ? 0
+        : Math.max(0, remainingKoreaderNew + (budgetDelta?.koreader ?? 0));
       const scopedTextbookItems = excludeItemId
         ? textbookItems.filter((item) => item.id !== excludeItemId)
         : textbookItems;
@@ -3549,6 +3549,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     savedForLaterIds,
     skippedStudyCards,
     state.settings.studyStreamLock,
+    state.settings.tripModeStartedAt,
     state.settings.showAllLang,
     allItems,
     state.reviewStates,

@@ -443,6 +443,54 @@ export default function AboutPage() {
         </p>
       </section>
 
+      {/* Trip mode */}
+      <section className="space-y-3 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] px-5 py-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="flex items-center gap-2 text-sm font-medium text-[var(--nook-ink)]">
+            <svg
+              className="h-3.5 w-3.5 shrink-0 text-[var(--nook-warn)]"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z" />
+            </svg>
+            <span>{locale === "pt" ? "Modo viagem" : "Trip mode"}</span>
+          </h2>
+          <span className="text-xs text-[var(--nook-ink-subtle)]">
+            {locale === "pt" ? "Ajustes → Estudo" : "Settings → Study"}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <div className="space-y-0.5 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2.5">
+            <div className="text-xs font-semibold text-[var(--nook-ink)]">
+              {locale === "pt" ? "Enquanto ativo" : "While active"}
+            </div>
+            <p className="text-xs leading-relaxed text-[var(--nook-ink-muted)]">
+              {locale === "pt"
+                ? "Novos cartões pausam; revisões pendentes seguem opcionais."
+                : "New cards pause; due reviews stay optional."}
+            </p>
+          </div>
+
+          <div className="space-y-0.5 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2.5">
+            <div className="text-xs font-semibold text-[var(--nook-ink)]">
+              {locale === "pt" ? "Ao desativar" : "When turned off"}
+            </div>
+            <p className="text-xs leading-relaxed text-[var(--nook-ink-muted)]">
+              {locale === "pt"
+                ? "Datas pendentes avançam pelos dias fora, mantendo o FSRS intacto."
+                : "Unreviewed due dates shift forward by the days away, without resetting FSRS intervals."}
+            </p>
+          </div>
+        </div>
+      </section>
+
       {/* Essay scoring weights */}
       <section className="space-y-3 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] px-5 py-4">
         <h2 className="text-sm font-medium text-[var(--nook-ink)]">
