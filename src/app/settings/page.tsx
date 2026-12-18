@@ -1143,11 +1143,11 @@ export default function SettingsPage() {
 
       <div className="space-y-2.5 pt-2">
         <h2 className="px-1 text-sm font-semibold text-[var(--nook-ink)]">
-          {isPt ? "Geral" : "General"}
+          {isPt ? "Idiomas" : "Languages"}
         </h2>
 
         <section className="divide-y divide-[var(--nook-border)] overflow-hidden rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)]">
-          {/* Language: BR | EN */}
+          {/* App language: BR | EN */}
           <div className="flex items-center justify-between gap-4 px-5 py-4">
             <div className="text-sm font-medium text-[var(--nook-ink)]">
               {t.settings.interfaceLanguage}
@@ -1184,33 +1184,31 @@ export default function SettingsPage() {
             </div>
           </div>
 
-          {/* Study languages (Japanese / French / Both) */}
-          <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
-            <div className="min-w-0 space-y-0.5">
-              <div className="text-sm font-medium text-[var(--nook-ink)]">
-                {isPt ? "Idiomas de estudo" : "Study languages"}
-              </div>
-              <p className="text-xs text-[var(--nook-ink-muted)]">
-                {isPt
-                  ? "Escolha quais idiomas aparecem no app"
-                  : "Choose which languages appear across the app"}
-              </p>
+          {/* Study languages: JP | FR | Both */}
+          <div className="flex items-center justify-between gap-4 px-5 py-4">
+            <div className="text-sm font-medium text-[var(--nook-ink)]">
+              {isPt ? "Idiomas de estudo" : "Study languages"}
             </div>
-            <div className="inline-flex shrink-0 rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] p-0.5 text-xs">
+            <div
+              role="group"
+              aria-label={isPt ? "Idiomas de estudo" : "Study languages"}
+              className="inline-flex shrink-0 items-center rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-0.5 text-xs font-medium"
+            >
               {(
                 [
-                  { key: "JP", label: isPt ? "Japonês" : "Japanese" },
-                  { key: "FR", label: isPt ? "Francês" : "French" },
-                  { key: "BOTH", label: isPt ? "Ambos" : "Both" },
-                ] as Array<{ key: StudyLanguageMode; label: string }>
+                  { key: "JP", label: "JP", title: isPt ? "Japonês" : "Japanese" },
+                  { key: "FR", label: "FR", title: isPt ? "Francês" : "French" },
+                  { key: "BOTH", label: isPt ? "Ambos" : "Both", title: isPt ? "Ambos" : "Both" },
+                ] as Array<{ key: StudyLanguageMode; label: string; title: string }>
               ).map((opt) => {
                 const active = (state.settings.studyLanguages ?? "BOTH") === opt.key;
                 return (
                   <button
                     key={opt.key}
                     type="button"
+                    title={opt.title}
                     onClick={() => setStudyLanguages(opt.key)}
-                    className={`rounded-md px-3 py-1.5 transition-colors ${
+                    className={`rounded-lg px-3 py-1.5 transition-colors ${
                       active
                         ? "bg-[var(--nook-accent-soft)] font-semibold text-[var(--nook-accent)]"
                         : "text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"

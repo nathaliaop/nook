@@ -314,7 +314,7 @@ export const EN_MESSAGES: Messages = {
   },
   settings: {
     title: "Settings",
-    interfaceLanguage: "Language",
+    interfaceLanguage: "App language",
     englishOption: "EN",
     portugueseOption: "BR",
     showAllLang: "Show “All” language filter",
