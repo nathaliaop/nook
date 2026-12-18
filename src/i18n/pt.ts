@@ -10,9 +10,6 @@ export const PT_MESSAGES: Messages = {
     about: "Sobre o nook",
     settings: "Ajustes",
     toggleTheme: "Alternar modo escuro / claro",
-    paused: "Pausado",
-    tripBanner: "Modo viagem / pausa ativo. As revisões ficam congeladas sem acúmulo.",
-    resume: "Retomar",
   },
   exerciseTypes: {
     vocab: "Vocabulário",
