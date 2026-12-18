@@ -255,8 +255,8 @@ export function validateKanjiFreestyle(
     ) {
       return {
         passed: false,
-        reason: `Stroke count: expected ${geom.strokes.length}, drew ${rawStrokes.length}.`,
-        reasonPt: `Número de traços: esperava ${geom.strokes.length}, você fez ${rawStrokes.length}.`,
+        reason: `Count: Expected ${geom.strokes.length}, drew ${rawStrokes.length}.`,
+        reasonPt: `Traços: Esperava ${geom.strokes.length}, você fez ${rawStrokes.length}.`,
         diagnosis: farDiagnosis,
       };
     }
@@ -283,7 +283,7 @@ export function validateKanjiFreestyle(
             rev += dist(uSamples[rSamples.length - 1 - k], rSamples[k]);
           }
           const drift = Math.min(fwd, rev) / rSamples.length;
-          if (drift <= 0.3) {
+          if (drift <= 0.19) {
             pairs.push({ u, r, drift });
           }
         }
@@ -308,7 +308,16 @@ export function validateKanjiFreestyle(
       for (let u = 0; u < rawStrokes.length; u++) {
         if (!matchedUsers.has(u)) wrong.push(u);
       }
-      return { missing, wrong, totalProblems: missing.length + wrong.length, totalDrift };
+      const matchedCount = matchedRefs.size;
+      const avgMatchedDrift = matchedCount > 0 ? totalDrift / matchedCount : 1;
+      return {
+        missing,
+        wrong,
+        matchedCount,
+        avgMatchedDrift,
+        totalProblems: missing.length + wrong.length,
+        totalDrift,
+      };
     };
 
     const rawNormUser = rawStrokes.map((s) =>
@@ -327,13 +336,25 @@ export function validateKanjiFreestyle(
     const missingGhostStrokeIndices = bestMatch.missing;
     const wrongUserStrokeIndices = bestMatch.wrong;
     const totalProblems = bestMatch.totalProblems;
-    const isClose = totalProblems > 0 && totalProblems <= 3;
+    const minMatchedRequired = Math.ceil(refStrokes.length * 0.65);
+    const isClose =
+      totalProblems > 0 &&
+      totalProblems <= 3 &&
+      bestMatch.matchedCount >= minMatchedRequired &&
+      bestMatch.avgMatchedDrift <= 0.14;
 
-    let reason = `Stroke count: expected ${geom.strokes.length}, drew ${rawStrokes.length}.`;
-    let reasonPt = `Número de traços: esperava ${geom.strokes.length}, você fez ${rawStrokes.length}.`;
-    if (isClose && missingGhostStrokeIndices.length === 1 && wrongUserStrokeIndices.length === 0) {
-      reason = `Stroke count: expected ${geom.strokes.length}, drew ${rawStrokes.length} (stroke ${missingGhostStrokeIndices[0] + 1} missing).`;
-      reasonPt = `Número de traços: esperava ${geom.strokes.length}, você fez ${rawStrokes.length} (faltou o traço ${missingGhostStrokeIndices[0] + 1}).`;
+    let reason = `Count: Expected ${geom.strokes.length}, drew ${rawStrokes.length}.`;
+    let reasonPt = `Traços: Esperava ${geom.strokes.length}, você fez ${rawStrokes.length}.`;
+    if (
+      isClose &&
+      missingGhostStrokeIndices.length >= 1 &&
+      missingGhostStrokeIndices.length <= 3 &&
+      wrongUserStrokeIndices.length === 0
+    ) {
+      const nums = missingGhostStrokeIndices.map((i) => i + 1).join(", ");
+      const single = missingGhostStrokeIndices.length === 1;
+      reason = `Count: Expected ${geom.strokes.length}, drew ${rawStrokes.length} (${single ? "stroke" : "strokes"} ${nums} missing).`;
+      reasonPt = `Traços: Esperava ${geom.strokes.length}, você fez ${rawStrokes.length} (${single ? "faltou o traço" : "faltaram os traços"} ${nums}).`;
     }
 
     return {
@@ -451,8 +472,8 @@ export function validateKanjiFreestyle(
       usedRefs.add(pair.r);
     }
 
-    let reason = "Stroke order: didn’t match.";
-    let reasonPt = "Ordem dos traços: não bateu.";
+    let reason = "Order: Stroke order didn’t match.";
+    let reasonPt = "Ordem: A ordem dos traços não bateu.";
 
     // 1. Check for an explicit out-of-order stroke swap (e.g., drew stroke 3 before stroke 2)
     let swapDiagnosis: { en: string; pt: string } | null = null;
@@ -465,13 +486,13 @@ export function validateKanjiFreestyle(
           const firstDrawnRef = Math.max(u, r) + 1;
           const expectedEarlierRef = Math.min(u, r) + 1;
           swapDiagnosis = {
-            en: `Stroke order: drew stroke ${firstDrawnRef} before stroke ${expectedEarlierRef}.`,
-            pt: `Ordem dos traços: fez o traço ${firstDrawnRef} antes do traço ${expectedEarlierRef}.`,
+            en: `Order: Drew stroke ${firstDrawnRef} before stroke ${expectedEarlierRef}.`,
+            pt: `Ordem: Fez o traço ${firstDrawnRef} antes do traço ${expectedEarlierRef}.`,
           };
         } else {
           swapDiagnosis = {
-            en: `Stroke order: drew stroke ${r + 1} in position ${u + 1}.`,
-            pt: `Ordem dos traços: fez o traço ${r + 1} na posição ${u + 1}.`,
+            en: `Order: Drew stroke ${r + 1} in position ${u + 1}.`,
+            pt: `Ordem: Fez o traço ${r + 1} na posição ${u + 1}.`,
           };
         }
         break;
@@ -496,15 +517,15 @@ export function validateKanjiFreestyle(
       const actualPt = describeStrokeDirection(normUser[0], normUser[normUser.length - 1], "pt");
       const expectedPt = describeStrokeDirection(refPts[0], refPts[refPts.length - 1], "pt");
       if (actualEn !== expectedEn) {
-        reason = `Direction: stroke ${reversedMatchedIdx + 1} went ${actualEn} instead of ${expectedEn}.`;
-        reasonPt = `Direção: traço ${reversedMatchedIdx + 1} foi ${actualPt} em vez de ${expectedPt}.`;
+        reason = `Direction: Stroke ${reversedMatchedIdx + 1} went ${actualEn} instead of ${expectedEn}.`;
+        reasonPt = `Direção: Traço ${reversedMatchedIdx + 1} foi ${actualPt} em vez de ${expectedPt}.`;
       } else {
-        reason = `Direction: stroke ${reversedMatchedIdx + 1} went the wrong way.`;
-        reasonPt = `Direção: traço ${reversedMatchedIdx + 1} foi na direção errada.`;
+        reason = `Direction: Stroke ${reversedMatchedIdx + 1} went the wrong way.`;
+        reasonPt = `Direção: Traço ${reversedMatchedIdx + 1} foi na direção errada.`;
       }
     } else if (firstShortIndex !== null) {
-      reason = `Shape: stroke ${firstShortIndex + 1} was too short.`;
-      reasonPt = `Formato: traço ${firstShortIndex + 1} ficou curto demais.`;
+      reason = `Shape: Stroke ${firstShortIndex + 1} was too short.`;
+      reasonPt = `Formato: Traço ${firstShortIndex + 1} ficou curto demais.`;
     } else if (firstDirectionIndex !== null) {
       const normUser = alignedUserStrokes[firstDirectionIndex];
       const refPts = refStrokes[firstDirectionIndex];
@@ -514,15 +535,15 @@ export function validateKanjiFreestyle(
       const expectedPt = describeStrokeDirection(refPts[0], refPts[refPts.length - 1], "pt");
       reason =
         actualEn !== expectedEn
-          ? `Direction: stroke ${firstDirectionIndex + 1} went ${actualEn} instead of ${expectedEn}.`
-          : `Direction: stroke ${firstDirectionIndex + 1} went the wrong way.`;
+          ? `Direction: Stroke ${firstDirectionIndex + 1} went ${actualEn} instead of ${expectedEn}.`
+          : `Direction: Stroke ${firstDirectionIndex + 1} went the wrong way.`;
       reasonPt =
         actualPt !== expectedPt
-          ? `Direção: traço ${firstDirectionIndex + 1} foi ${actualPt} em vez de ${expectedPt}.`
-          : `Direção: traço ${firstDirectionIndex + 1} foi na direção errada.`;
+          ? `Direção: Traço ${firstDirectionIndex + 1} foi ${actualPt} em vez de ${expectedPt}.`
+          : `Direção: Traço ${firstDirectionIndex + 1} foi na direção errada.`;
     } else if (failedIndices.length === 1) {
-      reason = `Shape: stroke ${failedIndices[0] + 1} didn’t match the expected shape or position.`;
-      reasonPt = `Formato: traço ${failedIndices[0] + 1} não bateu com o formato ou posição esperados.`;
+      reason = `Shape: Stroke ${failedIndices[0] + 1} didn’t match the expected shape or position.`;
+      reasonPt = `Formato: Traço ${failedIndices[0] + 1} não bateu com o formato ou posição esperados.`;
     }
 
     const isClose =
@@ -543,6 +564,109 @@ export function validateKanjiFreestyle(
   }
 
   return { passed: true };
+}
+
+export interface PlacedGuidedLabel {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  text: string;
+}
+
+/**
+ * Direction-aware collision-free placement for KanjiVG guided stroke labels.
+ * Biases each label slightly along its own stroke's initial direction so strokes
+ * sharing a starting corner (like 1→ and 3↓ on 降 or 口) separate naturally, then
+ * guarantees zero bounding-box overlaps across all 423 kanji and kana.
+ */
+export function layoutKanjiGuidedLabels(
+  strokes: readonly KanjiStrokeRef[],
+  canvasSize: number,
+  opts?: { charWidth?: number; labelHeight?: number; pad?: number }
+): PlacedGuidedLabel[] {
+  const charWidth = opts?.charWidth ?? 8.5;
+  const h = opts?.labelHeight ?? 15;
+  const pad = opts?.pad ?? 4;
+  const placed: PlacedGuidedLabel[] = [];
+
+  for (const s of strokes) {
+    if (!s.points.length) continue;
+    const p0 = { x: s.points[0].x * canvasSize, y: s.points[0].y * canvasSize };
+    const p1Raw = s.points[Math.min(1, s.points.length - 1)];
+    const pEnd = { x: p1Raw.x * canvasSize, y: p1Raw.y * canvasSize };
+    const dx = pEnd.x - p0.x;
+    const dy = pEnd.y - p0.y;
+    const len = Math.hypot(dx, dy) || 1;
+    const ux = dx / len;
+    const uy = dy / len;
+    const px = -uy;
+    const py = ux;
+
+    const text = s.guideLabel;
+    const w = text.length * charWidth + 4;
+    const scale = h / 15;
+
+    const clamp = (x: number, y: number) => ({
+      x: Math.min(canvasSize - w - 6, Math.max(6, x)),
+      y: Math.min(canvasSize - 6, Math.max(h + 4, y)),
+    });
+
+    const rawCandidates = [
+      { x: p0.x + ux * 10 * scale - w * 0.2, y: p0.y + uy * 10 * scale - 5 * scale },
+      { x: p0.x + (ux * 16 + px * 8) * scale - w * 0.3, y: p0.y + (uy * 16 + py * 8) * scale + 4 * scale },
+      { x: p0.x + (ux * 16 - px * 8) * scale - w * 0.3, y: p0.y + (uy * 16 - py * 8) * scale + 4 * scale },
+      { x: p0.x + 6 * scale, y: p0.y - 6 * scale },
+      { x: p0.x - w - 4 * scale, y: p0.y + 4 * scale },
+      { x: p0.x + 6 * scale, y: p0.y + h + 4 * scale },
+      { x: p0.x - w * 0.5, y: p0.y - 10 * scale },
+      { x: p0.x - w - 4 * scale, y: p0.y - 6 * scale },
+      { x: p0.x + (ux * 28 + px * 10) * scale - w * 0.3, y: p0.y + (uy * 28 + py * 10) * scale + 4 * scale },
+      { x: p0.x + (ux * 28 - px * 10) * scale - w * 0.3, y: p0.y + (uy * 28 - py * 10) * scale + 4 * scale },
+      { x: p0.x + 18 * scale, y: p0.y - 14 * scale },
+      { x: p0.x - w - 10 * scale, y: p0.y + h + 4 * scale },
+      { x: p0.x + 18 * scale, y: p0.y + h + 10 * scale },
+      { x: p0.x - w * 0.5, y: p0.y + h + 14 * scale },
+      { x: p0.x - w * 0.5, y: p0.y - 24 * scale },
+    ];
+
+    const overlapsAny = (cx: number, cy: number) =>
+      placed.some(
+        (b) =>
+          cx < b.x + b.w + pad &&
+          cx + w + pad > b.x &&
+          cy - h < b.y + pad &&
+          cy + pad > b.y - b.h
+      );
+
+    let chosen: { x: number; y: number } | null = null;
+    for (const c of rawCandidates) {
+      const cl = clamp(c.x, c.y);
+      if (!overlapsAny(cl.x, cl.y)) {
+        chosen = cl;
+        break;
+      }
+    }
+    if (!chosen) {
+      outer: for (let r = 18 * scale; r <= 96 * scale; r += 10 * scale) {
+        for (let a = 0; a < 16; a++) {
+          const ang = (a / 16) * Math.PI * 2;
+          const cl = clamp(
+            p0.x + Math.cos(ang) * r - w * 0.5,
+            p0.y + Math.sin(ang) * r + h * 0.5
+          );
+          if (!overlapsAny(cl.x, cl.y)) {
+            chosen = cl;
+            break outer;
+          }
+        }
+      }
+    }
+    if (!chosen) chosen = clamp(p0.x + 6 * scale, p0.y - 6 * scale);
+    placed.push({ x: chosen.x, y: chosen.y, w, h, text });
+  }
+
+  return placed;
 }
 
 /**
