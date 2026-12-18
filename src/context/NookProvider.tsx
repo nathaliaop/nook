@@ -579,7 +579,7 @@ interface NookContextValue {
     options?: { preserveRepUndo?: boolean }
   ) => void;
   setStudyStreamLock: (lock: StudyStreamLockState | undefined) => void;
-  setPinnedStudyCard: (slotKey: string, itemId: string) => void;
+  setPinnedStudyCard: (slotKey: string, itemId: string, nextItemId?: string | null) => void;
   editItem: (itemId: string, front: string, meaning: string) => void;
   deleteItem: (itemId: string) => void;
   restoreDeletedItem: (itemId: string) => void;
@@ -4978,17 +4978,38 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   );
 
   const setPinnedStudyCard = useCallback(
-    (slotKey: string, itemId: string) => {
+    (slotKey: string, itemId: string, nextItemId?: string | null) => {
       const cleanSlot = slotKey.trim();
       const cleanId = itemId.trim();
       if (!cleanSlot || !cleanId) return;
+      const secondSlot = `${cleanSlot}#2`;
       const prev = stateRef.current;
-      if (prev.settings.pinnedStudyCards?.[cleanSlot] === cleanId) return;
+      const prevFirst = prev.settings.pinnedStudyCards?.[cleanSlot];
+      const prevSecond = prev.settings.pinnedStudyCards?.[secondSlot];
+      const cleanNextId =
+        typeof nextItemId === "string" && nextItemId.trim() && nextItemId.trim() !== cleanId
+          ? nextItemId.trim()
+          : undefined;
+      const resolvedSecond =
+        nextItemId === undefined
+          ? prevFirst && prevFirst !== cleanId
+            ? prevFirst
+            : prevSecond && prevSecond !== cleanId
+              ? prevSecond
+              : undefined
+          : cleanNextId;
+      if (prevFirst === cleanId && prevSecond === resolvedSecond) return;
       const now = new Date();
-      const nextPinned = sanitizePinnedStudyCards({
+      const rawNext: Record<string, string> = {
         ...(prev.settings.pinnedStudyCards ?? {}),
         [cleanSlot]: cleanId,
-      });
+      };
+      if (resolvedSecond) {
+        rawNext[secondSlot] = resolvedSecond;
+      } else {
+        delete rawNext[secondSlot];
+      }
+      const nextPinned = sanitizePinnedStudyCards(rawNext);
       const nextSettings: UserSettings = {
         ...prev.settings,
         ...(nextPinned ? { pinnedStudyCards: nextPinned } : {}),
