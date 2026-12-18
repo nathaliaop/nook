@@ -495,7 +495,7 @@ export function ActiveBloomModal({
                   aria-hidden="true"
                   className={`pointer-events-none absolute inset-2.5 overflow-hidden rounded-full border bg-[var(--nook-bg)]/65 transition-colors duration-700 ${
                     bloomUnfolded
-                      ? "border-[var(--nook-warn-border)]"
+                      ? "border-[var(--nook-accent-border)]"
                       : "border-[var(--nook-border)]"
                   }`}
                 >
@@ -505,7 +505,7 @@ export function ActiveBloomModal({
                     }`}
                     style={{
                       background:
-                        "linear-gradient(180deg, rgba(226,184,107,0.30) 0%, rgba(226,184,107,0) 86%)",
+                        "linear-gradient(180deg, rgba(226,184,107,0.22) 0%, rgba(134,184,154,0) 86%)",
                     }}
                   />
                 </div>
@@ -534,7 +534,7 @@ export function ActiveBloomModal({
                   </div>
                 </div>
               </div>
-              <span className="text-xs font-medium text-[var(--nook-warn)]">
+              <span className="text-xs font-medium text-[var(--nook-accent)]">
                 {getName(plant.speciesId)}
               </span>
             </div>
