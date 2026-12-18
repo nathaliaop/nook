@@ -148,7 +148,7 @@ export const PT_MESSAGES: Messages = {
   },
   settings: {
     title: "Ajustes",
-    interfaceLanguage: "Idioma",
+    interfaceLanguage: "Idioma do app",
     englishOption: "EN",
     portugueseOption: "BR",
     showAllLang: "Mostrar filtro de idioma “Todos”",
