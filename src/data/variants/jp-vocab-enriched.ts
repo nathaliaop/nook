@@ -76,7 +76,7 @@ export const JP_VOCAB_ENRICHED_VARIANTS: ExerciseVariantsRegistry = {
     exerciseType: "transform",
     variants: [
       {
-        cue: "Rewrite using 〜てしまいました to show accidental regret (L29 割れる / 汚れる)",
+        cue: "Rewrite using 〜てしまいました to show accidental regret (L29 割れる)",
         sourceSentence: "大切な皿が割れました。",
         placeholder: "大切な皿が割れて…",
         sampleAnswer: "大切な皿が割れてしまいました。",
@@ -479,7 +479,7 @@ export const JP_VOCAB_ENRICHED_VARIANTS: ExerciseVariantsRegistry = {
     exerciseType: "transform",
     variants: [
       {
-        cue: "Turn this news into a hearsay report starting with 「ニュースによると、」 (L47 人口 / 長生きする)",
+        cue: "Turn this news into a hearsay report starting with 「ニュースによると、」 (L47 医学 / 長生きする)",
         sourceSentence: "医学が進んで、長生きする人が増えています。",
         placeholder: "ニュースによると、医学が進んで…",
         sampleAnswer: "ニュースによると、医学が進んで長生きする人が増えているそうです。",

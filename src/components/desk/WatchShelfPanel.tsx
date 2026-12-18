@@ -25,6 +25,7 @@ import {
   extractYoutubeVideoId,
   getYoutubeThumbnailUrl,
   inferWatchVideoLanguage,
+  sanitizeCustomWatchVideo,
   toWatchCompletedId,
 } from "@/lib/custom-videos";
 import type { Language } from "@/types/nook";
@@ -442,12 +443,16 @@ export function WatchShelfPanel() {
           setQuizStatusByVideoId((prev) => ({ ...prev, [video.id]: "error" }));
           return false;
         }
-        const data = (await res.json().catch(() => ({}))) as {
-          status?: "ready" | "no_captions";
-          reason?: "no_captions" | "quota_exceeded" | "unavailable";
-          comprehension?: WatchVideoItem["comprehension"];
-          keyPhrases?: WatchVideoItem["keyPhrases"];
-        };
+        const rawData = (await res.json().catch(() => null)) as unknown;
+        const data =
+          rawData && typeof rawData === "object" && !Array.isArray(rawData)
+            ? (rawData as {
+                status?: unknown;
+                reason?: unknown;
+                comprehension?: unknown;
+                keyPhrases?: unknown;
+              })
+            : null;
         if (
           controller.signal.aborted ||
           !mountedRef.current ||
@@ -457,35 +462,39 @@ export function WatchShelfPanel() {
         }
 
         if (
-          data.status === "ready" &&
+          data?.status === "ready" &&
           Array.isArray(data.comprehension) &&
           data.comprehension.length > 0
         ) {
           const current = customVideosRef.current.find((v) => v.id === video.id);
-          if (current) {
-            const saved = addCustomVideo(
-              {
-                ...current,
-                comprehension: data.comprehension,
-                keyPhrases:
-                  Array.isArray(data.keyPhrases) && data.keyPhrases.length > 0
-                    ? data.keyPhrases
-                    : current.keyPhrases,
-              },
-              targetUserId
-            );
-            if (!saved) return false;
+          if (!current) {
+            setQuizStatusByVideoId((prev) => ({ ...prev, [video.id]: "idle" }));
+            return false;
           }
+          const sanitized = sanitizeCustomWatchVideo({
+            ...current,
+            comprehension: data.comprehension,
+            keyPhrases:
+              Array.isArray(data.keyPhrases) && data.keyPhrases.length > 0
+                ? data.keyPhrases
+                : current.keyPhrases,
+          });
+          if (!sanitized?.comprehension || sanitized.comprehension.length === 0) {
+            setQuizStatusByVideoId((prev) => ({ ...prev, [video.id]: "error" }));
+            return false;
+          }
+          const saved = addCustomVideo(sanitized, targetUserId);
+          if (!saved) return false;
           setQuizStatusByVideoId((prev) => ({ ...prev, [video.id]: "idle" }));
-          return Boolean(current);
+          return true;
         }
 
         setQuizStatusByVideoId((prev) => ({
           ...prev,
           [video.id]:
-            data.reason === "quota_exceeded"
+            data?.reason === "quota_exceeded"
               ? "quota_exceeded"
-              : data.status === "no_captions" && data.reason !== "unavailable"
+              : data?.status === "no_captions" && data?.reason !== "unavailable"
                 ? "no_captions"
                 : "error",
         }));

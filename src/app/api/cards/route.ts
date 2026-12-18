@@ -15,14 +15,6 @@ import {
  * 2. Logged-in browser session cookie (returns the authenticated user's own cards via RLS)
  */
 export async function GET(req: Request) {
-  const url = new URL(req.url);
-  const includeDeleted = url.searchParams.get("include_deleted") === "true";
-  const rawLang = url.searchParams.get("language");
-  const parsedLang = parseIncomingLanguage(rawLang);
-  if (!parsedLang.ok) {
-    return NextResponse.json({ error: parsedLang.error }, { status: 400 });
-  }
-
   const hasAuthHeader = Boolean(req.headers.get("authorization"));
 
   if (hasAuthHeader) {
@@ -47,6 +39,14 @@ export async function GET(req: Request) {
       );
     }
 
+    const url = new URL(req.url);
+    const includeDeleted = url.searchParams.get("include_deleted") === "true";
+    const rawLang = url.searchParams.get("language");
+    const parsedLang = parseIncomingLanguage(rawLang);
+    if (!parsedLang.ok) {
+      return NextResponse.json({ error: parsedLang.error }, { status: 400 });
+    }
+
     try {
       const cards = await fetchAllPagedRows<Record<string, unknown>>((from, to) => {
         let query = admin
@@ -68,9 +68,9 @@ export async function GET(req: Request) {
         return query;
       });
       return NextResponse.json(
-      { count: cards.length, cards },
-      { status: 200, headers: { "Cache-Control": "no-store" } }
-    );
+        { count: cards.length, cards },
+        { status: 200, headers: { "Cache-Control": "no-store" } }
+      );
     } catch (error) {
       const msg =
         error instanceof Error
@@ -101,6 +101,14 @@ export async function GET(req: Request) {
 
   if (authError || !user) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  }
+
+  const url = new URL(req.url);
+  const includeDeleted = url.searchParams.get("include_deleted") === "true";
+  const rawLang = url.searchParams.get("language");
+  const parsedLang = parseIncomingLanguage(rawLang);
+  if (!parsedLang.ok) {
+    return NextResponse.json({ error: parsedLang.error }, { status: 400 });
   }
 
   try {

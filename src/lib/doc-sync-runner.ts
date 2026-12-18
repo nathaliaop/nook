@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { SEED_STUDY_ITEMS } from "@/data/curriculum-seed";
 import { CURRICULUM_UNITS } from "@/data/curriculum-units";
 import { extractDocItemsFromBlocks, isOpenRouterConfigured } from "@/lib/ai/openrouter";
+import { projectCleanDocSyncStudyItem } from "@/lib/backup";
 import { getActiveUnitIdForLanguage } from "@/lib/curriculum-context";
 import { decodeDefiLessonsFromDb, sanitizeDefiLessonIndexMap } from "@/lib/defi-lessons";
 import {
@@ -85,7 +86,7 @@ function parseCursorPayload(raw: unknown): StoredCursorPayload {
               (item): item is StudyItem =>
                 isValidDocSyncStudyItem(item) && !isGrammarPatternVocabCard(item)
             )
-            .map((item) => ({ ...item, id: item.id.trim(), unitId: item.unitId.trim() }))
+            .map(projectCleanDocSyncStudyItem)
         : [],
     };
   }

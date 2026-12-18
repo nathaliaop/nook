@@ -259,6 +259,27 @@ export function parseEssayGradingApiPayload(
   return sanitizeEssayGradingResult(raw, language);
 }
 
+export function projectCleanDocSyncStudyItem(item: StudyItem): StudyItem {
+  const raw = item as unknown as Record<string, unknown>;
+  const defiSubLessonIndex =
+    typeof raw.defiSubLessonIndex === "number" &&
+    Number.isInteger(raw.defiSubLessonIndex) &&
+    raw.defiSubLessonIndex >= 0 &&
+    raw.defiSubLessonIndex < 4
+      ? raw.defiSubLessonIndex
+      : undefined;
+  return {
+    id: item.id.trim(),
+    unitId: item.unitId.trim(),
+    language: item.language,
+    exerciseType: item.exerciseType,
+    isQuickEligible: Boolean(raw.isQuickEligible),
+    payload: item.payload,
+    ...(typeof raw.sourceRef === "string" ? { sourceRef: raw.sourceRef } : {}),
+    ...(defiSubLessonIndex !== undefined ? { defiSubLessonIndex } : {}),
+  };
+}
+
 export function parseBackupPayload(
   rawJson: string,
   fallbackDefaults: NookStoreState,
@@ -822,7 +843,7 @@ export function parseBackupPayload(
                     !UNSAFE_OBJECT_KEYS.has(i.id.trim()) &&
                     !UNSAFE_OBJECT_KEYS.has(i.unitId.trim())
                 )
-                .map((i) => ({ ...i, id: i.id.trim(), unitId: i.unitId.trim() })),
+                .map(projectCleanDocSyncStudyItem),
             }
           : rawHashes;
       byDocId.set(docId, {

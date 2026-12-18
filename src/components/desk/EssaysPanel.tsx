@@ -361,11 +361,16 @@ export function EssaysPanel() {
 
       try {
         const rawSession = window.sessionStorage.getItem(ESSAY_SESSION_KEY);
+        const currentAccountKey = cloudUser?.id ?? "local";
         if (rawSession) {
-          const parsed = JSON.parse(rawSession) as { promptIdx?: unknown };
+          const parsed = JSON.parse(rawSession) as {
+            accountKey?: unknown;
+            promptIdx?: unknown;
+          };
           if (
             parsed &&
             typeof parsed === "object" &&
+            parsed.accountKey === currentAccountKey &&
             typeof parsed.promptIdx === "number" &&
             Number.isInteger(parsed.promptIdx) &&
             parsed.promptIdx >= 0
@@ -513,12 +518,16 @@ export function EssaysPanel() {
     try {
       window.sessionStorage.setItem(
         ESSAY_SESSION_KEY,
-        JSON.stringify({ lang: activeLang, promptIdx })
+        JSON.stringify({
+          accountKey: cloudUser?.id ?? "local",
+          lang: activeLang,
+          promptIdx,
+        })
       );
     } catch {
       // Ignore storage errors
     }
-  }, [activeLang, promptIdx, draftsLoaded]);
+  }, [activeLang, cloudUser?.id, promptIdx, draftsLoaded]);
 
   const activePromptTexts = useMemo(
     () =>
@@ -711,9 +720,18 @@ export function EssaysPanel() {
         return;
       }
       if (!res.ok) {
-        const body = (await res.json().catch(() => ({}))) as { error?: string };
+        const rawErr = (await res.json().catch(() => null)) as unknown;
+        const errMsg =
+          rawErr &&
+          typeof rawErr === "object" &&
+          !Array.isArray(rawErr) &&
+          "error" in rawErr &&
+          typeof (rawErr as { error?: unknown }).error === "string" &&
+          (rawErr as { error: string }).error.trim()
+            ? (rawErr as { error: string }).error.trim()
+            : null;
         throw new Error(
-          body.error ??
+          errMsg ??
             (locale === "pt"
               ? "Não foi possível corrigir a redação agora."
               : "Unable to grade essay right now.")
