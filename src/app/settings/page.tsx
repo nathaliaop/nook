@@ -1287,7 +1287,7 @@ export default function SettingsPage() {
 
       <div className="space-y-2.5 pt-2">
         <h2 className="px-1 text-sm font-semibold text-[var(--nook-ink)]">
-          {isPt ? "Sincronização e dados" : "Sync and data"}
+          {isPt ? "Dados" : "Data"}
         </h2>
 
       {isAdmin && (
