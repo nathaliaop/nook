@@ -10,9 +10,6 @@ export interface Messages {
     about: string;
     settings: string;
     toggleTheme: string;
-    paused: string;
-    tripBanner: string;
-    resume: string;
   };
   exerciseTypes: Record<ExerciseType, string>;
   common: {
@@ -178,9 +175,6 @@ export const EN_MESSAGES: Messages = {
     about: "About nook",
     settings: "Settings",
     toggleTheme: "Toggle Dark / Light mode",
-    paused: "Paused",
-    tripBanner: "Trip / Pause mode is active. Reviews are frozen with zero backlog penalty.",
-    resume: "Resume",
   },
   exerciseTypes: {
     vocab: "Vocab",

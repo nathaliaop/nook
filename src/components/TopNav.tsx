@@ -48,7 +48,7 @@ function TabIcon({ href }: { href: string }) {
 
 export function TopNav() {
   const pathname = usePathname();
-  const { state, langFilter, setLangFilter, toggleTheme, setTripMode, aiAllowed, isAdmin, cloudUser } = useNook();
+  const { state, langFilter, setLangFilter, toggleTheme, aiAllowed, isAdmin, cloudUser } = useNook();
   const { askOpen, toggleAsk } = useAsk();
   const { t, locale } = useMessages();
   const [lastLessonPath, setLastLessonPath] = useState<string | null>(null);
@@ -403,23 +403,6 @@ export function TopNav() {
           </div>
         </div>
       </header>
-
-      {tripActive && (
-        <div className="border-b border-[var(--nook-border)] bg-[var(--nook-warn-soft)]">
-          <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-2 text-xs">
-            <span className="font-medium text-[var(--nook-warn)]">
-              {t.nav.tripBanner}
-            </span>
-            <button
-              type="button"
-              onClick={() => setTripMode(false)}
-              className="shrink-0 rounded-md border border-[var(--nook-border)] bg-[var(--nook-surface)] px-2.5 py-1 font-medium text-[var(--nook-ink)] hover:border-[var(--nook-border-strong)]"
-            >
-              {t.nav.resume}
-            </button>
-          </div>
-        </div>
-      )}
 
       {/* Native Bottom Tab Bar (Mobile < 640px only) */}
       <nav
