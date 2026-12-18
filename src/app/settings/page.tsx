@@ -132,7 +132,6 @@ export default function SettingsPage() {
     signOutCloud,
   } = useNook();
   const { t } = useMessages();
-  const studyTimePaused = useStudyTimePaused();
   const isPt = uiLocale === "pt";
 
   const [syncingDocs, setSyncingDocs] = useState(false);
@@ -1252,27 +1251,6 @@ export default function SettingsPage() {
           <SettingsToggle
             checked={Boolean(state.settings.autoPlayAudio)}
             onChange={setAutoPlayAudio}
-          />
-        </label>
-
-        <label className="group flex cursor-pointer items-center justify-between gap-4 px-5 py-4 transition-colors hover:bg-[var(--nook-surface-2)]/60">
-          <span className="min-w-0 space-y-0.5">
-            <span className="block text-sm font-medium text-[var(--nook-ink)]">
-              {t.settings.pauseStudyTime}
-            </span>
-            <span
-              className={`block text-xs ${
-                studyTimePaused
-                  ? "font-medium text-[var(--nook-warn)]"
-                  : "text-[var(--nook-ink-muted)]"
-              }`}
-            >
-              {studyTimePaused ? t.settings.studyTimePausedHint : t.settings.pauseStudyTimeHint}
-            </span>
-          </span>
-          <SettingsToggle
-            checked={studyTimePaused}
-            onChange={setStudyTimePaused}
           />
         </label>
 
