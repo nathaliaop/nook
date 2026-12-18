@@ -227,6 +227,57 @@ describe("isGrammarPatternVocabCard", () => {
     expect(isGrammarPatternVocabCard(goodCloze)).toBe(false);
   });
 
+  it("flags doc-sync Cloze cards with duplicated blank text or romaji leaks in JP cue/explanation", () => {
+    const dupBlankCloze: StudyItem = {
+      id: "doc-jp_teacher-dup-blank",
+      unitId: "mnn-18",
+      language: "JP",
+      exerciseType: "cloze",
+      isQuickEligible: true,
+      sourceRef: "Google Docs (jp_teacher)",
+      payload: {
+        cue: "I can drive a car.",
+        before: "くるまをうんてんする",
+        baseVerb: "",
+        after: "ことができます。",
+        acceptedAnswers: ["こと"],
+        answerDisplay: "こと",
+        explanation: "Use ことができます after a dictionary-form verb.",
+      },
+    };
+    expect(isGrammarPatternVocabCard(dupBlankCloze)).toBe(true);
+
+    const romajiCueCloze: StudyItem = {
+      ...dupBlankCloze,
+      id: "doc-jp_teacher-romaji-cue",
+      payload: {
+        cue: "Expressing ability using a noun or nominalized verb followed by ga dekimasu",
+        before: "くるまをうんてんする",
+        baseVerb: "",
+        after: "ができます。",
+        acceptedAnswers: ["こと"],
+        answerDisplay: "こと",
+        explanation: "Use koto ga dekimasu after the dictionary form of a verb.",
+      },
+    };
+    expect(isGrammarPatternVocabCard(romajiCueCloze)).toBe(true);
+
+    const cleanDocCloze: StudyItem = {
+      ...dupBlankCloze,
+      id: "doc-jp_teacher-clean-koto",
+      payload: {
+        cue: "I can drive a car.",
+        before: "くるまをうんてんする",
+        baseVerb: "",
+        after: "ができます。",
+        acceptedAnswers: ["こと"],
+        answerDisplay: "こと",
+        explanation: "Use ことができます after the dictionary form of a verb.",
+      },
+    };
+    expect(isGrammarPatternVocabCard(cleanDocCloze)).toBe(false);
+  });
+
   it("confirms zero bundled SEED_STUDY_ITEMS vocab, cloze, or nuance cards are filtered", () => {
     const offenders = SEED_STUDY_ITEMS.filter((item) => isGrammarPatternVocabCard(item)).map(
       (i) => `${i.id}: ${(i.payload as { word?: string; prompt?: string; before?: string }).word ?? (i.payload as { prompt?: string }).prompt ?? (i.payload as { before?: string }).before}`
