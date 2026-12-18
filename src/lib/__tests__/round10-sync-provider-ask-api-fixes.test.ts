@@ -6,6 +6,11 @@ import {
   loadOrBootstrapCloudState,
   upsertReaderVocabItem,
 } from "@/lib/supabase/sync";
+import {
+  encodeSavedForLaterForDb,
+  readLocalPinnedStudyCards,
+  writeLocalPinnedStudyCards,
+} from "@/lib/saved-for-later";
 import type { NookStoreState, StudyItem, UserSettings } from "@/types/nook";
 
 const createClientMock = vi.fn();
@@ -213,6 +218,128 @@ describe("Round 10 Batch A: reader vocab upsert sanitization, doc sync timestamp
     expect(rolledBackRes.statePatch.settings?.lastDocsSyncedAt).toBe(
       "2026-12-10T08:00:00.000Z"
     );
+  });
+
+  it("sorts doc_sync_cursors deterministically by doc_id regardless of row order", async () => {
+    const baseSettingsRow = {
+      theme: "dark",
+      ui_locale: "en",
+      show_all_lang: true,
+      auto_guided_kanji: false,
+      auto_play_audio: false,
+      trip_mode_started_at: null,
+      essay_credits: 2,
+      essay_next_credit_at: "2026-12-22T00:00:00.000Z",
+    };
+
+    const itemA: StudyItem = {
+      id: "doc-fr-a",
+      unitId: "defi-3-u6",
+      language: "FR",
+      exerciseType: "vocab",
+      isQuickEligible: true,
+      payload: {
+        word: "avoir la dalle",
+        reading: "",
+        meaning: "to be starving",
+        contextSentence: "J'ai la dalle.",
+        exampleSentence: "J'ai la dalle.",
+        exampleEnglish: "I'm starving.",
+      },
+    };
+    const itemB: StudyItem = {
+      id: "doc-fr-b",
+      unitId: "defi-3-u6",
+      language: "FR",
+      exerciseType: "vocab",
+      isQuickEligible: true,
+      payload: {
+        word: "poser un lapin",
+        reading: "",
+        meaning: "to stand someone up",
+        contextSentence: "Il m'a posé un lapin.",
+        exampleSentence: "Il m'a posé un lapin.",
+        exampleEnglish: "He stood me up.",
+      },
+    };
+
+    const reversedCloud = makeQueryMock({
+      user_settings: { data: baseSettingsRow, error: null },
+      doc_sync_cursors: {
+        data: [
+          {
+            doc_id: "doc-z",
+            last_synced_at: "2026-12-16T12:00:00.000Z",
+            synced_block_hashes: { items: [itemB] },
+          },
+          {
+            doc_id: "doc-a",
+            last_synced_at: "2026-12-16T12:00:00.000Z",
+            synced_block_hashes: { items: [itemA] },
+          },
+        ],
+        error: null,
+      },
+      daily_effort: { data: null, error: null },
+      garden_active: { data: null, error: null },
+      user_reading_progress: { data: null, error: null },
+    });
+
+    const res = await loadOrBootstrapCloudState(reversedCloud, "user-1", makeBaseState());
+    expect(res.statePatch.extraItems?.map((i) => i.id)).toEqual(["doc-fr-a", "doc-fr-b"]);
+  });
+
+  it("trusts cloud pinnedStudyCards over a local pin with a newer clock timestamp", async () => {
+    const store = new Map<string, string>();
+    vi.stubGlobal("window", {
+      localStorage: {
+        getItem: (k: string) => store.get(k) ?? null,
+        setItem: (k: string, v: string) => {
+          store.set(k, v);
+        },
+        removeItem: (k: string) => {
+          store.delete(k);
+        },
+      },
+    });
+    try {
+      // Simulate a device whose local clock is ahead of Supabase's updated_at
+      writeLocalPinnedStudyCards({ "ALL:all:stream": "stale-local-card" }, Date.parse("2026-12-17T20:00:00.000Z"));
+
+      const cloud = makeQueryMock({
+        user_settings: {
+          data: {
+            theme: "dark",
+            ui_locale: "en",
+            show_all_lang: true,
+            auto_guided_kanji: false,
+            auto_play_audio: false,
+            trip_mode_started_at: null,
+            essay_credits: 2,
+            essay_next_credit_at: "2026-12-22T00:00:00.000Z",
+            updated_at: "2026-12-17T19:00:00.000Z",
+            saved_for_later: encodeSavedForLaterForDb(undefined, {
+              "ALL:all:stream": "cloud-authoritative-card",
+            }),
+          },
+          error: null,
+        },
+        doc_sync_cursors: { data: [], error: null },
+        daily_effort: { data: null, error: null },
+        garden_active: { data: null, error: null },
+        user_reading_progress: { data: null, error: null },
+      });
+
+      const res = await loadOrBootstrapCloudState(cloud, "user-1", makeBaseState());
+      expect(res.statePatch.settings?.pinnedStudyCards).toEqual({
+        "ALL:all:stream": "cloud-authoritative-card",
+      });
+      expect(readLocalPinnedStudyCards()?.cards).toEqual({
+        "ALL:all:stream": "cloud-authoritative-card",
+      });
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("rejects MyMemory untranslated echoes after UTF-8 byte truncation and semicolon normalization", async () => {

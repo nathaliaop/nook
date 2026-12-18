@@ -612,7 +612,7 @@ export async function loadOrBootstrapCloudState(
     supabase.from("user_settings").select("*").eq("user_id", userId).maybeSingle(),
     supabase
       .from("doc_sync_cursors")
-      .select("synced_block_hashes, last_synced_at")
+      .select("doc_id, synced_block_hashes, last_synced_at")
       .eq("user_id", userId),
     supabase
       .from("user_reading_progress")
@@ -663,7 +663,12 @@ export async function loadOrBootstrapCloudState(
 
   const rawExtraItemsFromDocs: StudyItem[] = [];
   let latestDocSyncIso: string | null = null;
-  for (const row of docCursorsRes.data ?? []) {
+  const sortedDocCursorRows = [...(docCursorsRes.data ?? [])].sort((a, b) => {
+    const idA = typeof a.doc_id === "string" ? a.doc_id : "";
+    const idB = typeof b.doc_id === "string" ? b.doc_id : "";
+    return idA.localeCompare(idB);
+  });
+  for (const row of sortedDocCursorRows) {
     const raw = row.synced_block_hashes as { items?: unknown[] } | null;
     if (raw && !Array.isArray(raw) && Array.isArray(raw.items)) {
       rawExtraItemsFromDocs.push(
@@ -930,18 +935,14 @@ export async function loadOrBootstrapCloudState(
       : null;
 
   const localPinned = readLocalPinnedStudyCards();
-  const cloudSettingsUpdatedMs =
-    typeof settingsRes.data?.updated_at === "string"
-      ? Date.parse(settingsRes.data.updated_at)
-      : Number.NaN;
-  const preferLocalPinned =
-    Boolean(localPinned) &&
-    (!Number.isFinite(cloudSettingsUpdatedMs) ||
-      localPinned!.updatedAt > cloudSettingsUpdatedMs);
-
-  if (!preferLocalPinned && decodedSaved && decodedSaved.pinnedStudyCards === undefined && localPinned) {
-    writeLocalPinnedStudyCards(undefined);
+  const hasAuthoritativeCloudPinned = !isPartialBootstrap && decodedSaved !== null;
+  if (hasAuthoritativeCloudPinned) {
+    // Offline mutations have already been flushed before pulling cloud state, so
+    // cloud pinnedStudyCards is authoritative across devices (prevents clock skew
+    // from keeping an older local pin ahead of another device's progress).
+    writeLocalPinnedStudyCards(decodedSaved.pinnedStudyCards);
   }
+  const preferLocalPinned = !hasAuthoritativeCloudPinned && Boolean(localPinned);
 
   const settings: UserSettings = settingsRes.data
     ? {

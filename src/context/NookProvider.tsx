@@ -738,6 +738,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   const [isRestoreBlocked, setIsRestoreBlocked] = useState(false);
   const [backupExtrasVersion, setBackupExtrasVersion] = useState(0);
   const [restoreCompletedVersion, setRestoreCompletedVersion] = useState(0);
+  const [koreaderRefreshVersion, setKoreaderRefreshVersion] = useState(0);
   const [adminBirthday, setAdminBirthday] = useState<BirthdayMonthDay | null>(null);
   const [docsSyncAvailable, setDocsSyncAvailable] = useState(false);
   const [weeklyDocSyncEligible, setWeeklyDocSyncEligible] = useState(false);
@@ -1747,6 +1748,10 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
             restoreFailedRef.current = false;
             setIsRestoreBlocked(false);
             lastVisibilitySyncRef.current = Date.now();
+            if (isAdminRef.current && koreaderCardsLoadedForUserRef.current === user.id) {
+              koreaderCardsLoadedForUserRef.current = null;
+              setKoreaderRefreshVersion((v) => v + 1);
+            }
             if (migrationStillPending) {
               setSyncStatus(
                 typeof navigator !== "undefined" && !navigator.onLine ? "offline" : "error"
@@ -2345,13 +2350,21 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       }
     });
 
-    const onVisibilityChange = () => {
+    const triggerForegroundSync = () => {
       if (document.visibilityState !== "visible") return;
       if (restoringBackupRef.current || restoreFailedRef.current) return;
       const user = cloudUserRef.current;
       if (!user) return;
       if (Date.now() - lastVisibilitySyncRef.current < 15_000) return;
       void syncDownForUser(client, user);
+    };
+
+    const onVisibilityChange = () => {
+      triggerForegroundSync();
+    };
+
+    const onWindowFocus = () => {
+      triggerForegroundSync();
     };
 
     const onOnline = () => {
@@ -2366,6 +2379,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     };
 
     document.addEventListener("visibilitychange", onVisibilityChange);
+    window.addEventListener("focus", onWindowFocus);
     window.addEventListener("online", onOnline);
     window.addEventListener("offline", onOffline);
 
@@ -2373,6 +2387,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       active = false;
       sub.subscription.unsubscribe();
       document.removeEventListener("visibilitychange", onVisibilityChange);
+      window.removeEventListener("focus", onWindowFocus);
       window.removeEventListener("online", onOnline);
       window.removeEventListener("offline", onOffline);
     };
@@ -2818,7 +2833,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     }
     let cancelled = false;
     const startRestoreEpoch = restoreEpochRef.current;
-    void fetch("/api/cards")
+    void fetch("/api/cards", { cache: "no-store" })
       .then(async (res) => {
         if (!res.ok) return null;
         const data = (await res.json()) as { cards?: KoreaderClientCard[] };
@@ -2860,6 +2875,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     isAdmin,
     koreaderEnabled,
     restoreCompletedVersion,
+    koreaderRefreshVersion,
     syncStatus,
   ]);
 
