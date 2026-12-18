@@ -160,7 +160,7 @@ const PHRASE_GLOW_CLASS =
   "rounded-none bg-[var(--nook-accent)]/22 py-0.5 text-[var(--nook-ink)] transition-colors";
 
 const FR_TAPPABLE_WORD_RE =
-  /(?<![A-Za-zÀ-ÖØ-öø-ÿŒœ])((?:aujourd|quelqu|presqu|entr)['’][A-Za-zÀ-ÖØ-öø-ÿŒœ]+|jusqu['’](?:à|au|aux)(?![A-Za-zÀ-ÖØ-öø-ÿŒœ])|[A-Za-zÀ-ÖØ-öø-ÿŒœ]{2,}(?:-[A-Za-zÀ-ÖØ-öø-ÿŒœ]+)*(?![A-Za-zÀ-ÖØ-öø-ÿŒœ'’])|[A-Za-zÀ-ÖØ-öø-ÿŒœ]+(?:-[A-Za-zÀ-ÖØ-öø-ÿŒœ]+)+(?![A-Za-zÀ-ÖØ-öø-ÿŒœ'’]))/gi;
+  /(?<![A-Za-zÀ-ÖØ-öø-ÿŒœÆæ])((?:aujourd|quelqu|presqu|entr)['’][A-Za-zÀ-ÖØ-öø-ÿŒœÆæ]+|jusqu['’](?:à|au|aux)(?![A-Za-zÀ-ÖØ-öø-ÿŒœÆæ])|(?:lorsqu|puisqu|quoiqu|jusqu)(?=['’][A-Za-zÀ-ÖØ-öø-ÿŒœÆæ])|[A-Za-zÀ-ÖØ-öø-ÿŒœÆæ]{2,}(?:-[A-Za-zÀ-ÖØ-öø-ÿŒœÆæ]+)*(?![A-Za-zÀ-ÖØ-öø-ÿŒœÆæ]|['’][A-Za-zÀ-ÖØ-öø-ÿŒœÆæ])|[A-Za-zÀ-ÖØ-öø-ÿŒœÆæ]+(?:-[A-Za-zÀ-ÖØ-öø-ÿŒœÆæ]+)+(?![A-Za-zÀ-ÖØ-öø-ÿŒœÆæ]|['’][A-Za-zÀ-ÖØ-öø-ÿŒœÆæ]))/gi;
 
 function overlapsHighlight(
   segStart: number,
@@ -357,7 +357,7 @@ function InteractiveReadingParagraph({
   highlightRange?: HighlightSpan | null;
 }) {
   const plainContext = useMemo(
-    () => (language === "JP" ? stripInlineRuby(text) : text).slice(0, 220),
+    () => (language === "JP" ? stripInlineRuby(text) : text).slice(0, 420),
     [language, text]
   );
 

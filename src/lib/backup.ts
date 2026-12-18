@@ -313,7 +313,7 @@ export function parseBackupPayload(
   const gardenActive: GardenActiveState = {
     speciesId: activeSpecies,
     language: BOTANICAL_SPECIES[activeSpecies].language,
-    stage: clampPlantStage(Number(rawActive?.stage ?? 0)),
+    stage: typeof rawActive?.stage === "number" ? clampPlantStage(rawActive.stage) : 0,
     ...(typeof rawActive?.effortInStage === "number" && Number.isFinite(rawActive.effortInStage)
       ? { effortInStage: clampNonNegInt(rawActive.effortInStage) }
       : {}),
@@ -473,15 +473,19 @@ export function parseBackupPayload(
   const askLogsFallbackIso =
     parseCanonicalTimestampIso(exportedAt) ?? new Date().toISOString();
   const normalizedRawAskLogs = Array.isArray(rawSettings.askLogs)
-    ? rawSettings.askLogs.map((entry) =>
-        isRecord(entry)
-          ? {
-              ...entry,
-              createdAt: parseCanonicalTimestampIso(entry.createdAt) ?? askLogsFallbackIso,
-              updatedAt: parseCanonicalTimestampIso(entry.updatedAt) ?? askLogsFallbackIso,
-            }
-          : entry
-      )
+    ? rawSettings.askLogs
+        .map((entry) => {
+          if (!isRecord(entry)) return null;
+          const trimmedId = typeof entry.id === "string" ? entry.id.trim() : "";
+          if (!trimmedId || UNSAFE_OBJECT_KEYS.has(trimmedId)) return null;
+          return {
+            ...entry,
+            id: trimmedId,
+            createdAt: parseCanonicalTimestampIso(entry.createdAt) ?? askLogsFallbackIso,
+            updatedAt: parseCanonicalTimestampIso(entry.updatedAt) ?? askLogsFallbackIso,
+          };
+        })
+        .filter((entry): entry is NonNullable<typeof entry> => entry !== null)
     : rawSettings.askLogs;
   const askLogs = sanitizeAskLogs(normalizedRawAskLogs);
   const deletedItemIds = sanitizeDeletedItemIds(rawSettings.deletedItemIds);

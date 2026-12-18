@@ -214,9 +214,11 @@ export function lookupCurriculumSyllabus(params: {
   const normalizedQuery = stripAccentsLower(rawQuery);
   if (normalizedQuery) needles.add(normalizedQuery);
 
-  // Convert romaji terms (e.g. "koto", "tsumori", "hou ga ii") to hiragana for JP lookups
+  // Convert romaji terms (e.g. "koto", "tsumori", "hou ga ii", "te-imasu") to hiragana for JP lookups
   if (language !== "FR" && /^[a-zA-Z\s'-]+$/.test(rawQuery)) {
-    const kana = finalizeJapaneseRomaji(rawQuery).replace(/\s+/g, "").trim();
+    const kana = finalizeJapaneseRomaji(rawQuery.replace(/[-']+/g, " "))
+      .replace(/\s+/g, "")
+      .trim();
     if (kana && kana !== normalizedQuery) {
       needles.add(kana);
     }
@@ -226,6 +228,11 @@ export function lookupCurriculumSyllabus(params: {
     .split(/[\s,/]+/)
     .map((t) => t.trim())
     .filter((t) => t.length >= 2);
+  const tokenMatchers = tokens.map((tok) =>
+    /^[a-z0-9]+$/.test(tok)
+      ? { test: (haystack: string) => new RegExp(`(?<![a-z0-9])${tok}(?![a-z0-9])`).test(haystack) }
+      : { test: (haystack: string) => haystack.includes(tok) }
+  );
 
   const scored: Array<{ recap: LessonRecap; score: number }> = [];
   for (const recap of Object.values(allRecaps)) {
@@ -249,10 +256,10 @@ export function lookupCurriculumSyllabus(params: {
       if (patternHaystack.includes(needle)) score += 6;
       else if (fullHaystack.includes(needle)) score += 3;
     }
-    if (score === 0 && tokens.length > 1) {
-      for (const tok of tokens) {
-        if (patternHaystack.includes(tok)) score += 2;
-        else if (fullHaystack.includes(tok)) score += 1;
+    if (score === 0 && tokenMatchers.length > 1) {
+      for (const matcher of tokenMatchers) {
+        if (matcher.test(patternHaystack)) score += 2;
+        else if (matcher.test(fullHaystack)) score += 1;
       }
     }
     if (score > 0) {

@@ -186,7 +186,7 @@ export function getBundledSentenceTranslation(
   return parts[sentenceIndex]?.trim() || null;
 }
 
-const FR_ARTICLE_PREFIX = /^(?:l['’]|le\s+|la\s+|les\s+|un\s+|une\s+|des\s+|du\s+|de\s+l['’]|de\s+la\s+|au\s+|aux\s+)/i;
+const FR_ARTICLE_PREFIX = /^(?:l['’]|le\s+|la\s+|les\s+|un\(e\)\s+|un\s+|une\s+|des\s+|du\s+|de\s+l['’]|de\s+la\s+|au\s+|aux\s+)/i;
 
 function normalizeFrMatchKey(s: string): string {
   return s
@@ -360,6 +360,20 @@ export function segmentJpPlainTappableWords(
       parts.push(
         { start: part.start, end: part.start + 1, text: part.text.slice(0, 1), isWordLike: true },
         { start: part.start + 1, end: part.end, text: part.text.slice(1), isWordLike: true }
+      );
+      continue;
+    }
+    if (
+      part.isWordLike &&
+      part.text === "ぼうし" &&
+      prevContig &&
+      prev.text === "ね" &&
+      nextContig &&
+      /^(?:て|た|ま|ます)/.test(next.text)
+    ) {
+      parts.push(
+        { start: part.start, end: part.start + 2, text: "ぼう", isWordLike: true },
+        { start: part.start + 2, end: part.end, text: "し", isWordLike: true }
       );
       continue;
     }
@@ -2037,6 +2051,117 @@ export function segmentJpPlainTappableWords(
           i += 1;
           continue;
         }
+        if (curText === "ね" && next.text === "ぼう") {
+          curEnd = next.end;
+          curText += next.text;
+          i += 1;
+          continue;
+        }
+        if (curText === "つば" && next.text === "き") {
+          curEnd = next.end;
+          curText += next.text;
+          i += 1;
+          continue;
+        }
+        if (
+          curText === "あわ" &&
+          ((next.text === "て" &&
+            afterNextContig &&
+            (afterNext.text === "て" || afterNext.text === "た" || afterNext.text === "る")) ||
+            next.text === "てて")
+        ) {
+          if (next.text === "て" && afterNextContig && afterNext) {
+            curEnd = afterNext.end;
+            curText += next.text + afterNext.text;
+            i += 2;
+          } else {
+            curEnd = next.end;
+            curText += next.text;
+            i += 1;
+          }
+          continue;
+        }
+        if (curText === "ひび" && next.text === "い") {
+          curEnd = next.end;
+          curText += next.text;
+          i += 1;
+          continue;
+        }
+        if (
+          curText === "ひびい" &&
+          (next.text === "てい" || next.text === "て" || next.text === "た")
+        ) {
+          curEnd = next.end;
+          curText += next.text;
+          i += 1;
+          continue;
+        }
+        if (
+          curText === "ひびいてい" &&
+          /^(?:た|る|ます|ました|ません)$/.test(next.text)
+        ) {
+          curEnd = next.end;
+          curText += next.text;
+          i += 1;
+          continue;
+        }
+        if (
+          (curText === "きざ" && next.text === "んで") ||
+          (curText === "とも" && next.text === "って") ||
+          (curText === "すす" && next.text === "って") ||
+          (curText === "くら" && next.text === "んで") ||
+          (curText === "めく" && next.text === "って")
+        ) {
+          curEnd = next.end;
+          curText += next.text;
+          i += 1;
+          continue;
+        }
+        if (
+          curText === "きざんで" ||
+          curText === "ともって" ||
+          curText === "すすって" ||
+          curText === "めくって"
+        ) {
+          if (/^(?:いる|いた|います|いました|いません)$/.test(next.text)) {
+            curEnd = next.end;
+            curText += next.text;
+            i += 1;
+            continue;
+          }
+          if (
+            next.text === "い" &&
+            afterNextContig &&
+            /^(?:た|る|ます|ました|ません)$/.test(afterNext.text)
+          ) {
+            curEnd = afterNext.end;
+            curText += next.text + afterNext.text;
+            i += 2;
+            continue;
+          }
+        }
+        if (
+          (curText === "むし" && next.text === "り") ||
+          (curText === "すべ" && next.text === "り") ||
+          (curText === "ころ" && next.text === "げ")
+        ) {
+          curEnd = next.end;
+          curText += next.text;
+          i += 1;
+          continue;
+        }
+        if (curText === "とか" && next.text === "し") {
+          curEnd = next.end;
+          curText += next.text;
+          i += 1;
+          continue;
+        }
+        if (curText === "とかし" && (next.text === "て" || next.text === "た")) {
+          curEnd = next.end;
+          curText += next.text;
+          i += 1;
+          continue;
+        }
       }
 
       break;
@@ -2189,7 +2314,13 @@ function extractJpKanaConjugationStems(
     return out;
   }
 
-  if (clean.endsWith("る") && clean.length >= 3) {
+  if (clean.endsWith("しない") && clean.length >= 4) {
+    add(clean.slice(0, -2), "verb", "suru");
+    add(clean.slice(0, -1), "i_adj");
+    return out;
+  }
+
+  if (clean.endsWith("る") && clean.length >= minLen) {
     const base = clean.slice(0, -1);
     const baseRole: JpVerbStemRole = JP_IE_COL_RE.test(base) ? "base" : "godan_ru_base";
     add(base, "verb", baseRole);
@@ -2386,6 +2517,7 @@ const FR_IRREGULAR_VERB_FORMS: Record<string, readonly string[]> = {
   courir: ["cours", "court", "courons", "courez", "courent", "courait", "couru"],
   recevoir: ["reçois", "reçoit", "recevons", "recevez", "reçoivent", "recevait", "reçu", "reçue", "reçus"],
   asseoir: ["assieds", "assied", "asseyons", "asseyez", "asseyent", "assis", "assise", "assis"],
+  soudre: ["sous", "sout", "solvons", "solvez", "solvent", "solvait", "solvaient", "soute", "soutes", "soudra"],
 };
 
 function stripFrAccents(s: string): string {
@@ -2466,6 +2598,11 @@ function extractJpKanjiConjugationStems(
     add(`${clean.slice(0, -2)}し`, "verb", "suru");
     return out;
   }
+  if (clean.endsWith("しない") && clean.length >= 4) {
+    add(clean.slice(0, -2), "verb", "suru");
+    add(clean.slice(0, -1), "i_adj");
+    return out;
+  }
   if (clean.endsWith("る") && clean.length >= 2) {
     const base = clean.slice(0, -1);
     const baseLast = base.slice(-1);
@@ -2539,7 +2676,7 @@ export interface ReadingWordLookup {
   /** Sorted longest-first entries for inline highlighting/matching */
   inlineMatchers: Array<{ pattern: string; entry: WordDefinitionEntry }>;
   /** French verb stem matchers (e.g. guetter -> guett*) for inflected glossary verbs */
-  frVerbStems: Array<{ stem: string; entry: WordDefinitionEntry }>;
+  frVerbStems: Array<{ stem: string; group: "er" | "ir" | "re"; entry: WordDefinitionEntry }>;
   /** Japanese kana verb/i-adjective stem matchers indexed by first char */
   jpConjugatedByFirstChar: Map<string, JpConjugatedStem[]>;
   /** Japanese kanji verb/i-adjective stem matchers indexed by first char */
@@ -2574,7 +2711,7 @@ export function buildReadingWordLookup(opts: {
   const exactMap = new Map<string, WordDefinitionEntry>();
   const exactVariants = new Map<string, WordDefinitionEntry[]>();
   const inlineMatchers: Array<{ pattern: string; entry: WordDefinitionEntry }> = [];
-  const frVerbStems: Array<{ stem: string; entry: WordDefinitionEntry }> = [];
+  const frVerbStems: Array<{ stem: string; group: "er" | "ir" | "re"; entry: WordDefinitionEntry }> = [];
   const jpConjugatedByFirstChar = new Map<string, JpConjugatedStem[]>();
   const jpKanjiConjugatedByFirstChar = new Map<string, JpConjugatedStem[]>();
   const seenPatterns = new Set<string>();
@@ -2621,10 +2758,11 @@ export function buildReadingWordLookup(opts: {
   const registerJpKanaStems = (
     kanaWord: string | undefined,
     entry: WordDefinitionEntry,
-    skipKeys?: ReadonlySet<string>
+    skipKeys?: ReadonlySet<string>,
+    allowShortGlossary = false
   ) => {
     if (!kanaWord) return;
-    for (const s of extractJpKanaConjugationStems(kanaWord, Boolean(entry.fromGlossary))) {
+    for (const s of extractJpKanaConjugationStems(kanaWord, allowShortGlossary)) {
       if (!entry.fromGlossary && JP_AMBIGUOUS_NON_GLOSSARY_KANA_STEMS.has(s.stem)) continue;
       const key = `${s.kind}:${s.role ?? ""}:${s.stem}`;
       if (!entry.fromGlossary && skipKeys?.has(key)) continue;
@@ -2663,6 +2801,17 @@ export function buildReadingWordLookup(opts: {
     return true;
   };
 
+  const FR_AL_PLURAL_S = new Set(["bal", "festival", "carnaval", "récital", "chacal", "final"]);
+  const pluralizeFrWord = (word: string): string | null => {
+    const lower = normalizeFrMatchKey(word);
+    if (!lower || lower.length < 3 || /[sxz]$/.test(lower)) return null;
+    if (/(?:eau|eu|au)$/.test(lower)) return `${word}x`;
+    if (lower.endsWith("al") && lower.length >= 5 && !FR_AL_PLURAL_S.has(lower)) {
+      return `${word.slice(0, -2)}aux`;
+    }
+    return `${word}s`;
+  };
+
   // 1. Curated chapter glossary (highest priority)
   glossary.forEach((g, idx) => {
     const meaning = normalizeCardDefinition(ptGlossaryMeanings?.[idx] ?? g.meaning);
@@ -2676,12 +2825,13 @@ export function buildReadingWordLookup(opts: {
 
     if (language === "JP") {
       const clean = g.word.trim();
+      const isEnglishVerbGloss = /^to\s/i.test(g.meaning.trim());
       registerExact(clean, baseEntry, true);
       registerInline(clean, baseEntry);
-      registerJpKanaStems(clean, baseEntry);
+      registerJpKanaStems(clean, baseEntry, undefined, isEnglishVerbGloss);
       const hasKanjiConjStems = registerJpKanjiStems(clean, baseEntry);
       if (g.reading && hasKanjiConjStems) {
-        registerJpKanaStems(g.reading, baseEntry);
+        registerJpKanaStems(g.reading, baseEntry, undefined, isEnglishVerbGloss);
       }
       if (clean.endsWith("する") && clean.length > 2) {
         const stem = clean.slice(0, -2);
@@ -2698,34 +2848,86 @@ export function buildReadingWordLookup(opts: {
       registerInline(clean, baseEntry);
 
       const stripped = stripFrArticle(clean);
-      if (stripped && stripped.toLowerCase() !== clean.toLowerCase()) {
+      const hasLeadingArticle = Boolean(stripped && stripped.toLowerCase() !== clean.toLowerCase());
+      if (hasLeadingArticle) {
         registerExact(normalizeFrMatchKey(stripped), baseEntry, true);
         registerInline(stripped, baseEntry);
       }
 
-      // Support regular conjugated stems and irregular forms of glossary verbs (including reflexive se / s')
       const singleWord = stripped || clean;
-      const bareVerb = singleWord.replace(/^(?:se\s+|s['’])/i, "").trim();
-      if (bareVerb && bareVerb.toLowerCase() !== singleWord.toLowerCase()) {
-        registerExact(normalizeFrMatchKey(bareVerb), baseEntry, true);
-        registerInline(bareVerb, baseEntry);
-      }
-      const verbWord = bareVerb || singleWord;
-      for (const irrForm of expandFrIrregularForms(verbWord)) {
-        registerInline(irrForm, baseEntry);
-      }
-      if (!verbWord.includes(" ") && verbWord.length >= 5) {
-        const lower = normalizeFrMatchKey(verbWord);
-        if (lower.endsWith("er") || lower.endsWith("ir") || lower.endsWith("re")) {
-          const stem = lower.slice(0, -2);
+      // Expand parenthetical feminine marker like "enchanté(e)" -> enchanté / enchantée / enchantés / enchantées
+      const parenFemMatch = singleWord.match(/^([^\s()]+)\(e\)$/i);
+      if (parenFemMatch) {
+        const base = parenFemMatch[1];
+        for (const form of [base, `${base}e`, `${base}s`, `${base}es`]) {
+          registerExact(normalizeFrMatchKey(form), baseEntry, false);
+          registerInline(form, baseEntry);
+        }
+      } else if (hasLeadingArticle) {
+        // Register regular plural forms for French nouns and multi-word noun phrases (e.g. un navire -> navires, un panier d'osier -> paniers d'osier)
+        if (!singleWord.includes(" ")) {
+          const plural = pluralizeFrWord(singleWord);
+          if (plural) {
+            registerExact(normalizeFrMatchKey(plural), baseEntry, false);
+            registerInline(plural, baseEntry);
+          }
+        } else {
+          const firstSpace = singleWord.indexOf(" ");
+          const head = singleWord.slice(0, firstSpace);
+          const rest = singleWord.slice(firstSpace + 1);
+          const pluralHead = head.length >= 4 ? pluralizeFrWord(head) : null;
+          if (pluralHead && rest) {
+            const pluralPhrase = `${pluralHead} ${rest}`;
+            registerExact(normalizeFrMatchKey(pluralPhrase), baseEntry, false);
+            registerInline(pluralPhrase, baseEntry);
+          }
+        }
+      } else {
+        // Support regular conjugated stems and irregular forms of glossary verbs (including reflexive se / s')
+        const bareVerb = singleWord.replace(/^(?:se\s+|s['’])/i, "").trim();
+        const isReflexive = Boolean(bareVerb && bareVerb.toLowerCase() !== singleWord.toLowerCase());
+        if (isReflexive) {
+          registerExact(normalizeFrMatchKey(bareVerb), baseEntry, true);
+          registerInline(bareVerb, baseEntry);
+        }
+        const verbWord = bareVerb || singleWord;
+        for (const irrForm of expandFrIrregularForms(verbWord)) {
+          registerInline(irrForm, baseEntry);
+        }
+        const verbLower = normalizeFrMatchKey(verbWord);
+        const isInfinitive =
+          !verbWord.includes(" ") &&
+          verbWord.length >= 5 &&
+          (verbLower.endsWith("er") || verbLower.endsWith("ir") || verbLower.endsWith("re"));
+        if (isInfinitive) {
+          const group = verbLower.slice(-2) as "er" | "ir" | "re";
+          const stem = verbLower.slice(0, -2);
           if (stem.length >= 3) {
-            frVerbStems.push({ stem, entry: baseEntry });
+            frVerbStems.push({ stem, group, entry: baseEntry });
             if (
-              (lower.endsWith("oyer") || lower.endsWith("uyer") || lower.endsWith("ayer")) &&
+              group === "er" &&
+              (verbLower.endsWith("oyer") ||
+                verbLower.endsWith("uyer") ||
+                verbLower.endsWith("ayer")) &&
               stem.length >= 3
             ) {
-              frVerbStems.push({ stem: `${stem.slice(0, -1)}i`, entry: baseEntry });
+              frVerbStems.push({ stem: `${stem.slice(0, -1)}i`, group: "er", entry: baseEntry });
             }
+          }
+        } else if (!singleWord.includes(" ") && singleWord.length >= 4 && !isReflexive) {
+          // Non-article adjectives and past participles (e.g. embué -> embuée/embués/embuées, jauni -> jaunie/jaunis/jaunies)
+          const plural = pluralizeFrWord(singleWord);
+          if (plural) {
+            registerExact(normalizeFrMatchKey(plural), baseEntry, false);
+            registerInline(plural, baseEntry);
+          }
+          if (!/[esxz]$/.test(verbLower)) {
+            const fem = `${singleWord}e`;
+            const femPl = `${singleWord}es`;
+            registerExact(normalizeFrMatchKey(fem), baseEntry, false);
+            registerInline(fem, baseEntry);
+            registerExact(normalizeFrMatchKey(femPl), baseEntry, false);
+            registerInline(femPl, baseEntry);
           }
         }
       }
@@ -3008,6 +3210,9 @@ function resolveSpanningCompoundChunk(
   return rawCompound;
 }
 
+const JP_COMPOUND_AUX_START_RE =
+  /^(?:始め|はじ|出し|だし|続け|つづけ|終わ|おわ|かけ|過ぎ|すぎ|直|なお)/;
+
 function matchJpKanjiConjugatedAt(
   text: string,
   pos: number,
@@ -3030,14 +3235,22 @@ function matchJpKanjiConjugatedAt(
       if (tailMatch && isValidJpVerbStemTail(cand.role, tailMatch[0])) {
         totalLen = cand.stem.length + tailMatch[0].length;
       } else if (
+        cand.entry.fromGlossary &&
+        (cand.role === "masu" || cand.role === "masu_su" || cand.role === "base") &&
+        JP_IE_COL_RE.test(cand.stem) &&
+        JP_COMPOUND_AUX_START_RE.test(tailSlice)
+      ) {
+        // Curated glossary verb stem before compound auxiliary verb (e.g. 手繰り上がり始めました -> 手繰り上がる)
+        totalLen = cand.stem.length;
+      } else if (
         (((cand.role === "masu" || cand.role === "masu_su") && JP_I_COL_RE.test(cand.stem)) ||
-          (cand.role === "base" && JP_E_COL_RE.test(cand.stem))) &&
+          (cand.role === "base" && JP_IE_COL_RE.test(cand.stem))) &&
         (cand.stem.match(/[\u4E00-\u9FFF々]/g)?.length ?? 0) >=
           (cand.entry.fromGlossary ? 1 : 2) &&
         (tailSlice === "" || /^[、。！？「」『』（）()\s]/.test(tailSlice))
       ) {
         // Bare continuative (ren'youkei) stem before punctuation
-        // (e.g. 思い出し、 -> 思い出す, 途絶え、 -> 途絶える, 底をつき、 -> 底をつく).
+        // (e.g. 思い出し、 -> 思い出す, 途絶え、 -> 途絶える, 降り、 -> 降りる, 底をつき、 -> 底をつく).
         totalLen = cand.stem.length;
       }
     } else if (tailMatch) {
@@ -3369,8 +3582,25 @@ const FR_CLITIC_NOUN_HOMOGRAPHS = new Set([
   "sortie",
   "entrée",
 ]);
-const FR_UNAMBIGUOUS_VERB_ENDING_RE =
-  /(?:ais|ait|aient|ons|ez|iez|era|eras|erons|erez|eront|erai|erais|erait|erions|eriez|eraient|âmes|âtes|èrent|îmes|îtes)$/;
+const FR_VERB_GROUP_SUFFIX_RE: Record<"er" | "ir" | "re", RegExp> = {
+  er: /^(?:e|es|ons|ez|ent|ais|ait|ions|iez|aient|ai|as|a|âmes|âtes|èrent|erai|eras|era|erons|erez|eront|erais|erait|erions|eriez|eraient|ant|é|ée|és|ées|eons|eais|eait|eaient|eant|eai|eas|ea|eâmes|eâtes|eèrent)$/,
+  ir: /^(?:is|it|issons|issez|issent|issais|issait|issions|issiez|issaient|îmes|îtes|irent|irai|iras|ira|irons|irez|iront|irais|irait|irions|iriez|iraient|issant|i|ie|ies|e|es|ons|ez|ent|ais|ait|ions|iez|aient|ant)$/,
+  re: /^(?:s|ons|ez|ent|ais|ait|ions|iez|aient|is|it|îmes|îtes|irent|rai|ras|ra|rons|rez|ront|rais|rait|rions|riez|raient|ant|u|ue|us|ues|e|es)$/,
+};
+
+function isValidFrVerbSuffix(
+  group: "er" | "ir" | "re",
+  stem: string,
+  suffix: string
+): boolean {
+  if (!suffix) {
+    return group === "re" && stem.endsWith("d");
+  }
+  return suffix.length <= 8 && FR_VERB_GROUP_SUFFIX_RE[group].test(suffix);
+}
+
+const FR_UNAMBIGUOUS_VERB_SUFFIX_RE =
+  /^(?:ais|ait|aient|ons|ez|iez|era|eras|erons|erez|eront|erai|erais|erait|erions|eriez|eraient|issais|issait|issions|issiez|issaient|issons|issez|issent|irai|iras|ira|irons|irez|iront|irais|irait|irions|iriez|iraient|rai|ras|ra|rons|rez|ront|rais|rait|rions|riez|raient|âmes|âtes|èrent|îmes|îtes|irent|eons|eais|eait|eaient)$/;
 
 function readPrecedingFrToken(
   normalizedText: string,
@@ -3396,13 +3626,14 @@ function readPrecedingFrToken(
 function isPrecededByFrenchNominalDeterminer(
   normalizedText: string,
   pos: number,
-  wordLower?: string
+  wordLower?: string,
+  verbSuffix?: string
 ): boolean {
   const prev = readPrecedingFrToken(normalizedText, pos);
   if (!prev) return false;
   if (FR_STRICT_DETERMINERS.has(prev.token)) return true;
   if (FR_ARTICLE_OR_CLITIC.has(prev.token)) {
-    if (wordLower && FR_UNAMBIGUOUS_VERB_ENDING_RE.test(wordLower)) {
+    if (verbSuffix && FR_UNAMBIGUOUS_VERB_SUFFIX_RE.test(verbSuffix)) {
       return false;
     }
     const prevPrev = readPrecedingFrToken(normalizedText, prev.tokenStart);
@@ -3412,6 +3643,7 @@ function isPrecededByFrenchNominalDeterminer(
     if (
       prevPrev &&
       FR_CONJ_BEFORE_CLITIC.has(prevPrev.token) &&
+      verbSuffix !== undefined &&
       (!wordLower || !FR_CLITIC_NOUN_HOMOGRAPHS.has(wordLower))
     ) {
       return false;
@@ -3491,6 +3723,15 @@ export function tokenizeTextWithGlossary(
         for (const cand of stemBucket) {
           if (!cand.entry.fromGlossary && !allowNonGlossary) continue;
           if (!text.startsWith(cand.stem, pos)) continue;
+          // Require a non-hiragana or particle boundary before 2-char kana stems so they never match mid-word (e.g. びいた inside ひびいた)
+          if (
+            cand.stem.length <= 2 &&
+            pos > 0 &&
+            /[\u3041-\u3096]/.test(text[pos - 1]) &&
+            !/[はがをにへとでもや]/.test(text[pos - 1])
+          ) {
+            continue;
+          }
           // Immediately after a kanji noun, は + いりません ("don't need") must not match 入る (はいる)
           if (
             !cand.entry.fromGlossary &&
@@ -3505,7 +3746,21 @@ export function tokenizeTextWithGlossary(
             cand.kind === "verb"
               ? tailSlice.match(JP_VERB_TAIL_RE)
               : tailSlice.match(JP_I_ADJ_TAIL_RE);
-          if (!tailMatch) continue;
+          if (!tailMatch) {
+            if (
+              cand.kind === "verb" &&
+              cand.entry.fromGlossary &&
+              (cand.role === "masu" || cand.role === "masu_su") &&
+              JP_I_COL_RE.test(cand.stem) &&
+              JP_COMPOUND_AUX_START_RE.test(tailSlice)
+            ) {
+              const totalLen = cand.stem.length;
+              if (!matched || totalLen > matched.len) {
+                matched = { len: totalLen, entry: cand.entry };
+              }
+            }
+            continue;
+          }
           const tail = tailMatch[0];
           if (cand.kind === "verb" && !isValidJpVerbStemTail(cand.role, tail)) continue;
           // かわいそう ("pitiful") is a distinct adjective, not かわいい ("cute") + そう
@@ -3627,12 +3882,13 @@ export function tokenizeTextWithGlossary(
           wordEnd++;
         }
         const wordLower = normalizedText.slice(pos, wordEnd);
-        if (!isPrecededByFrenchNominalDeterminer(normalizedText, pos, wordLower)) {
-          for (const vs of lookup.frVerbStems) {
-            if (wordLower.startsWith(vs.stem) && wordLower.length <= vs.stem.length + 6) {
-              matched = { len: wordEnd - pos, entry: vs.entry };
-              break;
-            }
+        for (const vs of lookup.frVerbStems) {
+          if (!wordLower.startsWith(vs.stem)) continue;
+          const suffix = wordLower.slice(vs.stem.length);
+          if (!isValidFrVerbSuffix(vs.group, vs.stem, suffix)) continue;
+          if (!isPrecededByFrenchNominalDeterminer(normalizedText, pos, wordLower, suffix)) {
+            matched = { len: wordEnd - pos, entry: vs.entry };
+            break;
           }
         }
       }

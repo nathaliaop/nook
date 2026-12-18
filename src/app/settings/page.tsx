@@ -5,6 +5,11 @@ import { AiCreditsCard } from "@/components/settings/AiCreditsCard";
 import { KoreaderSettingsCard } from "@/components/settings/KoreaderSettingsCard";
 import { SettingsToggle } from "@/components/settings/SettingsToggle";
 import { buildDefaultState, useNook } from "@/context/NookProvider";
+import {
+  isBrowserNetworkErrorText,
+  localizeKnownSyncError,
+  localizeSyncError,
+} from "@/i18n/localize";
 import { useMessages } from "@/i18n/useMessages";
 import {
   createBackupPayload,
@@ -39,43 +44,6 @@ import type { NookStoreState, StudyItem, StudyLanguageMode, UiLocale } from "@/t
 const AUTH_FALLBACK_SEND_LINK = "__auth_send_link_failed__";
 const AUTH_FALLBACK_SIGN_IN = "__auth_sign_in_failed__";
 const AUTH_FALLBACK_CALLBACK = "__auth_callback_failed__";
-
-function isBrowserNetworkErrorText(trimmed: string): boolean {
-  return (
-    /^(?:failed to fetch|load failed|networkerror|network request failed|the internet connection appears to be offline|fetch failed|offline)$/i.test(
-      trimmed
-    ) || /networkerror when attempting to fetch/i.test(trimmed)
-  );
-}
-
-function localizeKnownSyncError(message: string | null, isPt: boolean): string | null {
-  if (!message || !isPt) return message;
-  const trimmed = message.trim();
-  switch (trimmed) {
-    case "Queued offline for retry":
-      return "Salvo na fila offline para tentar novamente";
-    case "Unable to queue change for cloud sync":
-      return "Não foi possível colocar a alteração na fila de sincronização";
-    case "Some changes remain queued offline for retry":
-      return "Algumas alterações continuam na fila offline para nova tentativa";
-    case "Unable to sync with cloud":
-      return "Não foi possível sincronizar com a nuvem";
-    case "Unable to sync restored backup":
-      return "Não foi possível sincronizar o backup restaurado";
-    default:
-      if (isBrowserNetworkErrorText(trimmed)) {
-        return "Erro de conexão. Verifique sua internet e tente novamente.";
-      }
-      return null;
-  }
-}
-
-function localizeSyncError(message: string | null, isPt: boolean): string | null {
-  if (!message || !isPt) return message;
-  const trimmed = message.trim();
-  if (!trimmed) return null;
-  return localizeKnownSyncError(trimmed, true) ?? "Não foi possível sincronizar com a nuvem. Tente novamente.";
-}
 
 function localizeAuthError(message: string | null, isPt: boolean): string | null {
   if (!message) return null;
@@ -159,6 +127,7 @@ export default function SettingsPage() {
   const [syncingDocs, setSyncingDocs] = useState(false);
   const [syncMessage, setSyncMessage] = useState<string | null>(null);
   const [needsGoogleReconnect, setNeedsGoogleReconnect] = useState(false);
+  const [confirmResetDocs, setConfirmResetDocs] = useState(false);
   const [emailInput, setEmailInput] = useState("");
   const [magicLinkSending, setMagicLinkSending] = useState(false);
   const [authNotice, setAuthNotice] = useState<string | null>(null);
@@ -221,6 +190,7 @@ export default function SettingsPage() {
       setBackupError(null);
       setSyncMessage(null);
       setNeedsGoogleReconnect(false);
+      setConfirmResetDocs(false);
       if (!currentCloudUserId) {
         setSnapshotTab("local");
       }
@@ -732,8 +702,6 @@ export default function SettingsPage() {
     }
   };
 
-  const [confirmResetDocs, setConfirmResetDocs] = useState(false);
-
   const handleSyncDocs = async (reset = false) => {
     const reqId = ++syncDocsReqIdRef.current;
     const targetUserId = cloudUserIdRef.current;
@@ -826,11 +794,13 @@ export default function SettingsPage() {
           priorNewlyAddedCount = data.newlyAddedCount;
         }
 
-        mergeSyncedDocItems(
-          data.newItems ?? [],
-          data.syncedAt ?? new Date().toISOString(),
-          reset ? { replaceDocItems: true } : undefined
-        );
+        if (data.mode === "live") {
+          mergeSyncedDocItems(
+            data.newItems ?? [],
+            data.syncedAt ?? new Date().toISOString(),
+            reset ? { replaceDocItems: true } : undefined
+          );
+        }
 
         if (!data.hasMore) {
           setSyncMessage(

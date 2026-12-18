@@ -251,12 +251,13 @@ export function isMalformedClozeCard(item: StudyItem | null | undefined): boolea
   ) {
     return true;
   }
+  const isDocItem = typeof item.id === "string" && item.id.startsWith("doc-");
   if (item.language === "JP") {
     if (!JP_SCRIPT_RE.test(answerDisplay)) return true;
     // Reject romaji-only Japanese sentences (e.g. "Akaunt ga ii, [___] ashita mo yasumi desu.")
     if (!JP_SCRIPT_RE.test(`${before}${after}`)) return true;
     if (
-      item.id.startsWith("doc-") &&
+      isDocItem &&
       (JP_DOC_ROMAJI_LEAK_RE.test(cue) || JP_DOC_ROMAJI_LEAK_RE.test(explanation))
     ) {
       return true;
@@ -264,10 +265,24 @@ export function isMalformedClozeCard(item: StudyItem | null | undefined): boolea
   }
   // Reject doc-sync Cloze cards where the blanked answer is already duplicated at the
   // boundary of `before` or `after` (e.g. `くるまをうんてんする [こと] ことができます`).
-  if (item.id.startsWith("doc-")) {
+  if (isDocItem) {
     const answerLower = answerDisplay.toLowerCase();
     if (answerLower.length >= 2) {
-      if (after.toLowerCase().startsWith(answerLower) || before.toLowerCase().endsWith(answerLower)) {
+      const beforeLower = before.toLowerCase();
+      const afterLower = after.toLowerCase();
+      if (item.language === "FR") {
+        const isWordChar = (ch: string | undefined) => Boolean(ch && /[\p{L}\p{N}]/u.test(ch));
+        const dupAfter =
+          afterLower.startsWith(answerLower) && !isWordChar(afterLower[answerLower.length]);
+        const isReflexivePronoun = answerLower === "nous" || answerLower === "vous";
+        const dupBefore =
+          !isReflexivePronoun &&
+          beforeLower.endsWith(answerLower) &&
+          !isWordChar(beforeLower[beforeLower.length - answerLower.length - 1]);
+        if (dupAfter || dupBefore) {
+          return true;
+        }
+      } else if (afterLower.startsWith(answerLower) || beforeLower.endsWith(answerLower)) {
         return true;
       }
     }

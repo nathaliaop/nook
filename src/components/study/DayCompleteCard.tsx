@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import type { DailyPlantGrowths } from "@/context/NookProvider";
 import {
   getLocalizedSpeciesName,
@@ -34,6 +34,7 @@ interface DayCompleteCardProps {
   onStartTomorrow?: () => void;
   canUndo?: boolean;
   onUndo?: () => void;
+  syncWarning?: ReactNode;
 }
 
 export function DayCompleteCard({
@@ -46,6 +47,7 @@ export function DayCompleteCard({
   onStartTomorrow,
   canUndo = false,
   onUndo,
+  syncWarning,
 }: DayCompleteCardProps) {
   const { t, locale } = useMessages();
   const activePlants = useMemo(
@@ -232,7 +234,12 @@ export function DayCompleteCard({
 
   return (
     <section className="space-y-5">
-      <div className="flex items-center justify-end text-xs">
+      <div
+        className={`flex flex-wrap items-center gap-2 text-xs ${
+          syncWarning ? "justify-between" : "justify-end"
+        }`}
+      >
+        {syncWarning}
         <div className="inline-flex items-center gap-2 py-1 text-xs">
           <span
             className="relative inline-flex h-[26px] w-[26px] shrink-0 items-center justify-center"

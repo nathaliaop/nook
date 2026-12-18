@@ -16,6 +16,12 @@ export interface JpCounterClozePrompt {
   after: string;
   objectEn: string;
   objectPt: string;
+  singularEn?: string;
+  singularPt?: string;
+  questionEn?: string;
+  questionPt?: string;
+  formatNumEn?: (num: string) => string;
+  formatNumPt?: (num: string) => string;
 }
 
 export interface JpCounterGuide {
@@ -765,6 +771,115 @@ function getCounterGuide(itemId: string) {
   return Object.hasOwn(JP_COUNTER_GUIDES, itemId) ? JP_COUNTER_GUIDES[itemId] : undefined;
 }
 
+function formatEnglishOrdinal(num: string): string {
+  const n = Number(num);
+  if (!Number.isInteger(n)) return num;
+  const mod100 = n % 100;
+  if (mod100 >= 11 && mod100 <= 13) return `${n}th`;
+  switch (n % 10) {
+    case 1:
+      return `${n}st`;
+    case 2:
+      return `${n}nd`;
+    case 3:
+      return `${n}rd`;
+    default:
+      return `${n}th`;
+  }
+}
+
+const MONTH_NAMES_EN: Record<string, string> = {
+  "1": "January",
+  "2": "February",
+  "3": "March",
+  "4": "April",
+  "5": "May",
+  "6": "June",
+  "7": "July",
+  "8": "August",
+  "9": "September",
+  "10": "October",
+  "11": "November",
+  "12": "December",
+};
+
+const MONTH_NAMES_PT: Record<string, string> = {
+  "1": "janeiro",
+  "2": "fevereiro",
+  "3": "março",
+  "4": "abril",
+  "5": "maio",
+  "6": "junho",
+  "7": "julho",
+  "8": "agosto",
+  "9": "setembro",
+  "10": "outubro",
+  "11": "novembro",
+  "12": "dezembro",
+};
+
+const COUNTER_HINT_OVERRIDES: Record<
+  string,
+  Pick<
+    JpCounterClozePrompt,
+    "singularEn" | "singularPt" | "questionEn" | "questionPt" | "formatNumEn" | "formatNumPt"
+  >
+> = {
+  個: { singularEn: "egg", singularPt: "ovo" },
+  本: { singularEn: "umbrella", singularPt: "guarda-chuva" },
+  杯: {
+    singularEn: "cup of coffee",
+    singularPt: "xícara de café",
+    questionPt: "quantas (xícaras de café)",
+  },
+  冊: { singularEn: "novel", singularPt: "romance" },
+  枚: { singularEn: "stamp", singularPt: "selo" },
+  台: { singularEn: "computer", singularPt: "computador" },
+  人: { singularEn: "friend", singularPt: "amigo" },
+  回: { singularEn: "time", singularPt: "vez", questionPt: "quantas (vezes)" },
+  階: {
+    questionEn: "which floor",
+    questionPt: "qual andar",
+    formatNumEn: (num) => `${formatEnglishOrdinal(num)} floor`,
+    formatNumPt: (num) => `${num}º andar`,
+  },
+  歳: {
+    singularEn: "year old",
+    singularPt: "ano de idade",
+    questionEn: "how old",
+    questionPt: "quantos anos",
+  },
+  分: { singularEn: "minute", singularPt: "minuto" },
+  時: {
+    singularEn: "o'clock",
+    singularPt: "hora",
+    questionEn: "what time",
+    questionPt: "que horas",
+  },
+  時間: { singularEn: "hour", singularPt: "hora", questionPt: "quantas (horas)" },
+  週間: { singularEn: "week", singularPt: "semana", questionPt: "quantas (semanas)" },
+  か月: { singularEn: "month", singularPt: "mês" },
+  年: { singularEn: "year", singularPt: "ano" },
+  月: {
+    questionEn: "which month",
+    questionPt: "qual mês",
+    formatNumEn: (num) =>
+      MONTH_NAMES_EN[num] ? `${MONTH_NAMES_EN[num]} (month ${num})` : `month ${num}`,
+    formatNumPt: (num) =>
+      MONTH_NAMES_PT[num] ? `${MONTH_NAMES_PT[num]} (mês ${num})` : `mês ${num}`,
+  },
+  日: {
+    questionEn: "which day of the month",
+    questionPt: "qual dia do mês",
+    formatNumEn: (num) => `${formatEnglishOrdinal(num)} of the month`,
+    formatNumPt: (num) => `dia ${num} do mês`,
+  },
+  匹: { singularEn: "cat", singularPt: "gato" },
+  軒: { singularEn: "shop", singularPt: "loja", questionPt: "quantas (lojas)" },
+  足: { singularEn: "pair of shoes", singularPt: "par de sapatos" },
+  着: { singularEn: "coat", singularPt: "casaco" },
+};
+
 export function getCounterClozeStep(
   itemId: string,
   stepIndex: number,
@@ -783,14 +898,26 @@ export function getCounterClozeStep(
   const acceptedAnswers = Array.from(
     new Set([form.reading, ...(form.altReadings ?? []), displayKanji])
   );
+  const override = Object.hasOwn(COUNTER_HINT_OVERRIDES, guide.counterKanji)
+    ? COUNTER_HINT_OVERRIDES[guide.counterKanji]
+    : undefined;
+  const prompt = override ? { ...override, ...guide.clozePrompt } : guide.clozePrompt;
   const hintEn =
     num === "?"
-      ? `how many (${guide.clozePrompt.objectEn})`
-      : `${num} ${guide.clozePrompt.objectEn}`;
+      ? (prompt.questionEn ?? `how many (${prompt.objectEn})`)
+      : prompt.formatNumEn
+        ? prompt.formatNumEn(num)
+        : num === "1" && prompt.singularEn
+          ? `1 ${prompt.singularEn}`
+          : `${num} ${prompt.objectEn}`;
   const hintPt =
     num === "?"
-      ? `quantos (${guide.clozePrompt.objectPt})`
-      : `${num} ${guide.clozePrompt.objectPt}`;
+      ? (prompt.questionPt ?? `quantos (${prompt.objectPt})`)
+      : prompt.formatNumPt
+        ? prompt.formatNumPt(num)
+        : num === "1" && prompt.singularPt
+          ? `1 ${prompt.singularPt}`
+          : `${num} ${prompt.objectPt}`;
 
   return {
     num,

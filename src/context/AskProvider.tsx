@@ -1046,6 +1046,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
     (logId: string) => {
       const entry = askLogsRef.current.find((l) => l.id === logId);
       if (!entry) return;
+      setQuotedText(null);
       threadGenRef.current[activeThreadKey] = (threadGenRef.current[activeThreadKey] ?? 0) + 1;
       inFlightByKeyRef.current.delete(activeThreadKey);
       const nextThreads = {
