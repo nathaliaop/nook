@@ -621,11 +621,21 @@ export function computeInlineSentenceDiff(
   // Coalesce consecutive non-equal ops separated only by whitespace so multi-word
   // edits render as one clean struck/green span instead of choppy word-by-word diffs.
   const coalesced: InlineDiffOp[] = [];
+  const pushEqual = (text: string) => {
+    if (!text) return;
+    const prev = coalesced[coalesced.length - 1];
+    if (prev?.type === "equal") {
+      prev.typed = (prev.typed ?? "") + text;
+      prev.corrected = (prev.corrected ?? "") + text;
+    } else {
+      coalesced.push({ type: "equal", typed: text, corrected: text });
+    }
+  };
   let cIdx = 0;
   while (cIdx < merged.length) {
     const cur = merged[cIdx];
     if (cur.type === "equal") {
-      coalesced.push(cur);
+      pushEqual(cur.typed ?? "");
       cIdx += 1;
       continue;
     }
@@ -654,7 +664,31 @@ export function computeInlineSentenceDiff(
       break;
     }
     if (typed.trim() && corrected.trim()) {
-      coalesced.push({ type: "replace", typed, corrected });
+      let sharedLead = 0;
+      while (
+        sharedLead < typed.length &&
+        sharedLead < corrected.length &&
+        /\s/.test(typed[sharedLead]) &&
+        typed[sharedLead] === corrected[sharedLead]
+      ) {
+        sharedLead += 1;
+      }
+      let sharedTrail = 0;
+      while (
+        sharedTrail < typed.length - sharedLead &&
+        sharedTrail < corrected.length - sharedLead &&
+        /\s/.test(typed[typed.length - 1 - sharedTrail]) &&
+        typed[typed.length - 1 - sharedTrail] === corrected[corrected.length - 1 - sharedTrail]
+      ) {
+        sharedTrail += 1;
+      }
+      if (sharedLead > 0) pushEqual(typed.slice(0, sharedLead));
+      coalesced.push({
+        type: "replace",
+        typed: typed.slice(sharedLead, typed.length - sharedTrail),
+        corrected: corrected.slice(sharedLead, corrected.length - sharedTrail),
+      });
+      if (sharedTrail > 0) pushEqual(typed.slice(typed.length - sharedTrail));
     } else if (typed && corrected) {
       coalesced.push({ type: "delete", typed });
       coalesced.push({ type: "insert", corrected });
