@@ -574,7 +574,12 @@ export async function runDocsSyncForUser(params: {
                 chunkItems.push(...llmItems);
                 chunkSucceeded = true;
               } catch (err) {
-                chunkError = err instanceof Error ? err.message : String(err);
+                const detail =
+                  err && typeof err === "object" && "upstreamDetail" in err && typeof err.upstreamDetail === "string"
+                    ? err.upstreamDetail
+                    : "";
+                const baseMsg = err instanceof Error ? err.message : String(err);
+                chunkError = detail ? `${baseMsg} [${detail}]` : baseMsg;
                 console.error("[doc-sync] chunk extraction failed", {
                   docKind: doc.kind,
                   blocks: chunk.length,
@@ -747,7 +752,7 @@ export async function runDocsSyncForUser(params: {
     );
   }
   if (failedExtractions > 0 && lastExtractionError) {
-    const compactError = lastExtractionError.replace(/\s+/g, " ").trim().slice(0, 110);
+    const compactError = lastExtractionError.replace(/\s+/g, " ").trim().slice(0, 220);
     if (compactError) {
       suffixParts.push(isPt ? `último erro: ${compactError}` : `last error: ${compactError}`);
     }

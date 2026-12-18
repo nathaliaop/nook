@@ -131,13 +131,39 @@ export type AiFeatureSurface =
 export class AiUpstreamError extends Error {
   status?: number;
   isCreditsError: boolean;
+  upstreamDetail?: string;
 
-  constructor(message: string, opts?: { status?: number; isCreditsError?: boolean }) {
+  constructor(
+    message: string,
+    opts?: { status?: number; isCreditsError?: boolean; upstreamDetail?: string }
+  ) {
     super(message);
     this.name = "AiUpstreamError";
     this.status = opts?.status;
     this.isCreditsError = Boolean(opts?.isCreditsError);
+    this.upstreamDetail = opts?.upstreamDetail;
   }
+}
+
+function extractOpenRouterErrorDetail(bodyText: string): string | undefined {
+  const trimmed = bodyText.trim();
+  if (!trimmed) return undefined;
+  try {
+    const parsed = JSON.parse(trimmed) as { error?: { message?: unknown } | string; message?: unknown };
+    const candidate =
+      typeof parsed?.error === "object" && parsed.error && typeof parsed.error.message === "string"
+        ? parsed.error.message
+        : typeof parsed?.error === "string"
+          ? parsed.error
+          : typeof parsed?.message === "string"
+            ? parsed.message
+            : "";
+    const clean = candidate.replace(/\s+/g, " ").trim();
+    if (clean) return clean.slice(0, 140);
+  } catch {
+    // Non-JSON body
+  }
+  return trimmed.replace(/\s+/g, " ").slice(0, 140);
 }
 
 function isOpenRouterCreditsError(status: number, bodyText: string): boolean {
@@ -466,7 +492,11 @@ async function callOpenRouter(params: {
         uiLocale: params.uiLocale,
         status: res.status,
       }),
-      { status: res.status, isCreditsError: creditsIssue }
+      {
+        status: res.status,
+        isCreditsError: creditsIssue,
+        upstreamDetail: extractOpenRouterErrorDetail(errorBody),
+      }
     );
   }
 
