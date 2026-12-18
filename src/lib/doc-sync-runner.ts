@@ -50,6 +50,9 @@ export type DocSyncRunOutcome =
       newlyAddedCount: number;
       remainingUnprocessedBlocks: number;
       failedExtractions: number;
+      hasMore?: boolean;
+      fullyPersistedDocIds?: string[];
+      partiallyPersistedDocIds?: string[];
       message: string;
     }
   | {
@@ -229,6 +232,7 @@ export async function runDocsSyncForUser(params: {
   skipResetDocIds?: string[];
   skipFetchDocIds?: string[];
   priorNewlyAddedCount?: number;
+  timeBudgetMs?: number;
 }): Promise<DocSyncRunOutcome> {
   const {
     supabase,
@@ -241,7 +245,9 @@ export async function runDocsSyncForUser(params: {
     skipResetDocIds = [],
     skipFetchDocIds = [],
     priorNewlyAddedCount = 0,
+    timeBudgetMs = 32_000,
   } = params;
+  const startedAt = Date.now();
   const isPt = uiLocale === "pt";
 
   const [
@@ -345,7 +351,9 @@ export async function runDocsSyncForUser(params: {
   const partiallyPersistedDocIds: string[] = [];
   let docsChecked = 0;
   let failedExtractions = 0;
-  const remainingUnprocessedBlocks: number = 0;
+  let remainingUnprocessedBlocks = 0;
+  let hasMore = false;
+  let processedAnyDocInCall = false;
   const nowIso = new Date().toISOString();
 
   for (const doc of docs) {
@@ -359,6 +367,12 @@ export async function runDocsSyncForUser(params: {
       allSavedDocItems.push(...storedCursor.items);
       continue;
     }
+    if (processedAnyDocInCall && timeBudgetMs > 0 && Date.now() - startedAt >= timeBudgetMs) {
+      hasMore = true;
+      allSavedDocItems.push(...storedCursor.items);
+      continue;
+    }
+    processedAnyDocInCall = true;
     const shouldResetDoc = reset && !skipResetSet.has(doc.id);
     const existingCursor = shouldResetDoc
       ? { hashes: [], items: [], lastSyncedAt: null }
@@ -423,19 +437,28 @@ export async function runDocsSyncForUser(params: {
 
     const freshForDoc: StudyItem[] = [];
     let docExtractionFailed = false;
+    let docStoppedByBudget = false;
     let hasSucceededChunk = false;
 
     if (newBlocks.length > 0) {
-      // Process all unseen blocks in chunks of 12 (up to 3 chunks concurrently) so every new
-      // block is captured in a single sync without overflowing a single LLM prompt.
+      // Process unseen blocks in chunks of 12 (up to 5 chunks concurrently) within the
+      // per-request time budget so full Claude re-syncs never hit Vercel's 60s timeout.
       const CHUNK_SIZE = 12;
-      const CONCURRENCY = 3;
+      const CONCURRENCY = 5;
       const chunks: Array<typeof newBlocks> = [];
       for (let i = 0; i < newBlocks.length; i += CHUNK_SIZE) {
         chunks.push(newBlocks.slice(i, i + CHUNK_SIZE));
       }
 
       for (let waveStart = 0; waveStart < chunks.length; waveStart += CONCURRENCY) {
+        if (waveStart > 0 && timeBudgetMs > 0 && Date.now() - startedAt >= timeBudgetMs) {
+          for (let remIdx = waveStart; remIdx < chunks.length; remIdx += 1) {
+            remainingUnprocessedBlocks += chunks[remIdx].length;
+          }
+          docStoppedByBudget = true;
+          hasMore = true;
+          break;
+        }
         const wave = chunks.slice(waveStart, waveStart + CONCURRENCY);
         const results = await Promise.all(
           wave.map(async (chunk) => {
@@ -527,10 +550,11 @@ export async function runDocsSyncForUser(params: {
     );
 
     // Persist cursor hashes + extracted items privately under user's own row.
-    // On partial extraction failure, save succeeded chunks while preserving prior last_synced_at
-    // so scheduled cron retries only re-process failed blocks without losing completed ones.
+    // On partial extraction failure or time-budget checkpoint, save succeeded chunks while
+    // preserving prior last_synced_at so continuation calls only process remaining blocks.
+    const isPartialDoc = docExtractionFailed || docStoppedByBudget;
     let persisted = false;
-    if (!docExtractionFailed || (!shouldResetDoc && hasSucceededChunk)) {
+    if (!docExtractionFailed || (!shouldResetDoc && hasSucceededChunk) || (docStoppedByBudget && hasSucceededChunk)) {
       const { error: cursorError } = await supabase.from("doc_sync_cursors").upsert(
         {
           user_id: userId,
@@ -540,7 +564,7 @@ export async function runDocsSyncForUser(params: {
             hashes: Array.from(seen),
             items: mergedDocItems,
           },
-          last_synced_at: docExtractionFailed ? (existingCursor.lastSyncedAt ?? null) : nowIso,
+          last_synced_at: isPartialDoc ? (existingCursor.lastSyncedAt ?? null) : nowIso,
         },
         { onConflict: "user_id,doc_id" }
       );
@@ -560,7 +584,7 @@ export async function runDocsSyncForUser(params: {
     }
 
     if (persisted) {
-      if (docExtractionFailed) {
+      if (isPartialDoc) {
         partiallyPersistedDocIds.push(doc.id);
       } else {
         fullyPersistedDocIds.push(doc.id);
@@ -603,6 +627,9 @@ export async function runDocsSyncForUser(params: {
     newlyAddedCount: totalNewlyAdded,
     remainingUnprocessedBlocks,
     failedExtractions,
+    ...(hasMore ? { hasMore: true } : {}),
+    ...(fullyPersistedDocIds.length > 0 ? { fullyPersistedDocIds } : {}),
+    ...(partiallyPersistedDocIds.length > 0 ? { partiallyPersistedDocIds } : {}),
     message: isPt
       ? totalNewlyAdded > 0
         ? `Sincronizou ${docsChecked} Google Docs: adicionou ${totalNewlyAdded} ${totalNewlyAdded === 1 ? "novo item" : "novos itens"} ao Sprint${suffix}`

@@ -20,17 +20,37 @@ export async function POST(req: Request) {
     activeUnitIds?: Partial<Record<Language, unknown>>;
     uiLocale?: unknown;
     reset?: unknown;
+    skipFetchDocIds?: unknown;
+    skipResetDocIds?: unknown;
+    priorNewlyAddedCount?: unknown;
   } | null = null;
   try {
     rawBody = (await req.json().catch(() => null)) as {
       activeUnitIds?: Partial<Record<Language, unknown>>;
       uiLocale?: unknown;
       reset?: unknown;
+      skipFetchDocIds?: unknown;
+      skipResetDocIds?: unknown;
+      priorNewlyAddedCount?: unknown;
     } | null;
   } catch {
     rawBody = null;
   }
   const reset = rawBody?.reset === true;
+  const sanitizeIdList = (raw: unknown): string[] =>
+    Array.isArray(raw)
+      ? raw
+          .filter((v): v is string => typeof v === "string" && v.trim().length > 0 && v.length <= 200)
+          .slice(0, 20)
+      : [];
+  const clientSkipFetchDocIds = sanitizeIdList(rawBody?.skipFetchDocIds);
+  const clientSkipResetDocIds = sanitizeIdList(rawBody?.skipResetDocIds);
+  const clientPriorNewlyAddedCount =
+    typeof rawBody?.priorNewlyAddedCount === "number" &&
+    Number.isFinite(rawBody.priorNewlyAddedCount) &&
+    rawBody.priorNewlyAddedCount > 0
+      ? Math.min(1000, Math.floor(rawBody.priorNewlyAddedCount))
+      : 0;
   const uiLocale = extractUiLocale(rawBody);
   const isPt = uiLocale === "pt";
 
@@ -121,14 +141,21 @@ export async function POST(req: Request) {
     requestedUnits,
     uiLocale,
     reset,
+    skipFetchDocIds: clientSkipFetchDocIds,
+    skipResetDocIds: clientSkipResetDocIds,
+    priorNewlyAddedCount: clientPriorNewlyAddedCount,
   });
 
   // If the user's short-lived OAuth provider_token expired, fall back transparently to the Service Account for configured users
-  let priorPersistedAny = false;
+  let priorPersistedAny = clientSkipFetchDocIds.length > 0 || clientSkipResetDocIds.length > 0;
   if (!outcome.ok && outcome.needsReconnect && !usedServiceAccount && canUseServiceAccount) {
     const firstOutcome = outcome;
-    const firstFullyPersisted = firstOutcome.fullyPersistedDocIds ?? [];
-    const firstPartiallyPersisted = firstOutcome.partiallyPersistedDocIds ?? [];
+    const firstFullyPersisted = Array.from(
+      new Set([...clientSkipFetchDocIds, ...(firstOutcome.fullyPersistedDocIds ?? [])])
+    );
+    const firstPartiallyPersisted = Array.from(
+      new Set([...clientSkipResetDocIds, ...(firstOutcome.partiallyPersistedDocIds ?? [])])
+    );
     priorPersistedAny = firstFullyPersisted.length > 0 || firstPartiallyPersisted.length > 0;
     try {
       const saToken = await fetchGoogleServiceAccountAccessToken(GOOGLE_DOCS_READONLY_SCOPE);
@@ -142,7 +169,7 @@ export async function POST(req: Request) {
         reset,
         skipFetchDocIds: firstFullyPersisted,
         skipResetDocIds: firstPartiallyPersisted,
-        priorNewlyAddedCount: firstOutcome.newlyAddedCount ?? 0,
+        priorNewlyAddedCount: firstOutcome.newlyAddedCount ?? clientPriorNewlyAddedCount,
       });
     } catch {
       // Fall through to normal reconnect response
@@ -165,6 +192,7 @@ export async function POST(req: Request) {
   if (
     configuredCount > 0 &&
     !priorPersistedAny &&
+    !outcome.hasMore &&
     outcome.failedExtractions >= configuredCount &&
     outcome.newlyAddedCount === 0
   ) {
@@ -185,6 +213,13 @@ export async function POST(req: Request) {
     newItems: outcome.allSavedDocItems,
     newlyAddedCount: outcome.newlyAddedCount,
     failedExtractions: outcome.failedExtractions,
+    ...(outcome.hasMore ? { hasMore: true } : {}),
+    ...(outcome.fullyPersistedDocIds?.length
+      ? { fullyPersistedDocIds: outcome.fullyPersistedDocIds }
+      : {}),
+    ...(outcome.partiallyPersistedDocIds?.length
+      ? { partiallyPersistedDocIds: outcome.partiallyPersistedDocIds }
+      : {}),
     message: outcome.message,
   });
 }

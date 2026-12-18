@@ -739,7 +739,13 @@ export default function SettingsPage() {
     const targetUserId = cloudUserIdRef.current;
     setConfirmResetDocs(false);
     setSyncingDocs(true);
-    setSyncMessage(null);
+    setSyncMessage(
+      reset
+        ? isPt
+          ? "Regenerando notas com Claude… lote 1"
+          : "Regenerating notes with Claude… batch 1"
+        : null
+    );
     setNeedsGoogleReconnect(false);
     try {
       const defiContext = {
@@ -751,39 +757,94 @@ export default function SettingsPage() {
         JP: getActiveUnitIdForLanguage(units, state.unitStates, "JP", defiContext),
         FR: getActiveUnitIdForLanguage(units, state.unitStates, "FR", defiContext),
       };
-      const res = await fetch("/api/sync/docs", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ activeUnitIds, uiLocale, ...(reset ? { reset: true } : {}) }),
-      });
-      const data = (await res.json().catch(() => ({}))) as {
-        mode?: string;
-        syncedAt?: string;
-        newItems?: StudyItem[];
-        message?: string;
-        error?: string;
-        needsReconnect?: boolean;
-      };
-      if (syncDocsReqIdRef.current !== reqId || cloudUserIdRef.current !== targetUserId) {
-        return;
-      }
-      if (!res.ok) {
-        setSyncMessage(
-          data.error ?? (isPt ? "Falha ao sincronizar com o Google Docs." : "Google Docs sync failed.")
-        );
-        if (data.needsReconnect || res.status === 401) {
-          setNeedsGoogleReconnect(true);
+
+      const MAX_BATCHES = 12;
+      const skipFetchSet = new Set<string>();
+      const skipResetSet = new Set<string>();
+      let priorNewlyAddedCount = 0;
+
+      for (let batch = 1; batch <= MAX_BATCHES; batch += 1) {
+        if (batch > 1) {
+          setSyncMessage(
+            reset
+              ? isPt
+                ? `Regenerando notas com Claude… lote ${batch}`
+                : `Regenerating notes with Claude… batch ${batch}`
+              : isPt
+                ? `Sincronizando Google Docs… lote ${batch}`
+                : `Syncing Google Docs… batch ${batch}`
+          );
         }
-      } else {
+        const res = await fetch("/api/sync/docs", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            activeUnitIds,
+            uiLocale,
+            ...(reset ? { reset: true } : {}),
+            ...(skipFetchSet.size > 0 ? { skipFetchDocIds: Array.from(skipFetchSet) } : {}),
+            ...(skipResetSet.size > 0 ? { skipResetDocIds: Array.from(skipResetSet) } : {}),
+            ...(priorNewlyAddedCount > 0 ? { priorNewlyAddedCount } : {}),
+          }),
+        });
+        const data = (await res.json().catch(() => ({}))) as {
+          mode?: string;
+          syncedAt?: string;
+          newItems?: StudyItem[];
+          newlyAddedCount?: number;
+          hasMore?: boolean;
+          fullyPersistedDocIds?: string[];
+          partiallyPersistedDocIds?: string[];
+          message?: string;
+          error?: string;
+          needsReconnect?: boolean;
+        };
+        if (syncDocsReqIdRef.current !== reqId || cloudUserIdRef.current !== targetUserId) {
+          return;
+        }
+        if (!res.ok) {
+          setSyncMessage(
+            data.error ??
+              (isPt
+                ? `Falha ao sincronizar com o Google Docs (HTTP ${res.status}).`
+                : `Google Docs sync failed (HTTP ${res.status}).`)
+          );
+          if (data.needsReconnect || res.status === 401) {
+            setNeedsGoogleReconnect(true);
+          }
+          return;
+        }
+
+        for (const id of data.fullyPersistedDocIds ?? []) {
+          skipFetchSet.add(id);
+          skipResetSet.delete(id);
+        }
+        for (const id of data.partiallyPersistedDocIds ?? []) {
+          if (!skipFetchSet.has(id)) skipResetSet.add(id);
+        }
+        if (typeof data.newlyAddedCount === "number" && Number.isFinite(data.newlyAddedCount)) {
+          priorNewlyAddedCount = data.newlyAddedCount;
+        }
+
         mergeSyncedDocItems(
           data.newItems ?? [],
           data.syncedAt ?? new Date().toISOString(),
           reset ? { replaceDocItems: true } : undefined
         );
-        setSyncMessage(
-          data.message ?? (isPt ? "Google Docs verificado." : "Google Docs checked.")
-        );
+
+        if (!data.hasMore) {
+          setSyncMessage(
+            data.message ?? (isPt ? "Google Docs verificado." : "Google Docs checked.")
+          );
+          return;
+        }
       }
+
+      setSyncMessage(
+        isPt
+          ? "Sincronização parcial concluída. Clique em Sincronizar novamente para terminar os blocos restantes."
+          : "Partial sync saved. Click Sync again to finish any remaining blocks."
+      );
     } catch {
       if (syncDocsReqIdRef.current !== reqId || cloudUserIdRef.current !== targetUserId) {
         return;
