@@ -136,15 +136,12 @@ export function ActiveBloomModal({
     setSnoozedSignature,
   ]);
 
-  const [bloomUnfolded, setBloomUnfolded] = useState(false);
+  const [unfoldedSignature, setUnfoldedSignature] = useState<string | null>(null);
+  const bloomUnfolded = isGardenVisible && unfoldedSignature === bloomSignature;
 
   useEffect(() => {
-    if (!isGardenVisible) {
-      setBloomUnfolded(false);
-      return;
-    }
-    setBloomUnfolded(false);
-    const timer = window.setTimeout(() => setBloomUnfolded(true), 420);
+    if (!isGardenVisible) return;
+    const timer = window.setTimeout(() => setUnfoldedSignature(bloomSignature), 420);
     return () => window.clearTimeout(timer);
   }, [isGardenVisible, bloomSignature]);
 

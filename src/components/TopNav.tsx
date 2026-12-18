@@ -319,8 +319,8 @@ export function TopNav() {
                 title={
                   devTimerActive
                     ? locale === "pt"
-                      ? "Contando tempo dev — toque para parar"
-                      : "Tracking dev time — tap to stop"
+                      ? "Contando tempo dev, toque para parar"
+                      : "Tracking dev time, tap to stop"
                     : locale === "pt"
                       ? "Contar tempo dev"
                       : "Track dev time"

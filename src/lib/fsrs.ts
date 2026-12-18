@@ -639,9 +639,13 @@ export function gradeBinaryReview(
         )
       : base.weakSpot;
 
+  const existingMasteredAt =
+    typeof base.masteredAt === "string" && base.masteredAt.trim()
+      ? base.masteredAt.trim()
+      : undefined;
   const nextMasteredAt =
     nextCard.scheduled_days >= MASTERED_INTERVAL_DAYS
-      ? base.masteredAt ?? options?.effectiveStudyDate ?? todayIsoDate(now, options?.timeZone)
+      ? existingMasteredAt ?? options?.effectiveStudyDate ?? todayIsoDate(now, options?.timeZone)
       : undefined;
 
   return {
@@ -1516,8 +1520,10 @@ export function getWeakSpots(
   return entries.sort((a, b) => {
     if (a.isRecent !== b.isRecent) return a.isRecent ? -1 : 1;
     if (a.isRecurring !== b.isRecurring) return a.isRecurring ? -1 : 1;
-    const aTime = Date.parse(a.review.weakSpot?.enteredAt ?? a.review.lastMissedAt ?? "") || 0;
-    const bTime = Date.parse(b.review.weakSpot?.enteredAt ?? b.review.lastMissedAt ?? "") || 0;
+    const aEnteredAt = sanitizeWeakSpotMemory(a.review.weakSpot)?.enteredAt;
+    const bEnteredAt = sanitizeWeakSpotMemory(b.review.weakSpot)?.enteredAt;
+    const aTime = Date.parse(aEnteredAt ?? a.review.lastMissedAt ?? "") || 0;
+    const bTime = Date.parse(bEnteredAt ?? b.review.lastMissedAt ?? "") || 0;
     if (bTime !== aTime) return bTime - aTime;
     return b.review.lapseCount - a.review.lapseCount;
   });
@@ -1589,7 +1595,11 @@ export function computeCardLifecycleStats(params: {
     const rev = Object.hasOwn(params.reviewStates, item.id)
       ? params.reviewStates[item.id]
       : undefined;
-    const rightCount = Math.max(0, rev?.sprintRightCount ?? 0);
+    const rawRight = rev?.sprintRightCount;
+    const rightCount =
+      typeof rawRight === "number" && Number.isFinite(rawRight)
+        ? Math.max(0, Math.floor(rawRight))
+        : 0;
     if (status === "vocab_prep" && rightCount < SPRINT_MASTERY_THRESHOLD) {
       vocabPrep += 1;
       if (!rev || (rightCount === 0 && rev.lapseCount === 0)) {

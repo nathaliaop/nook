@@ -26,15 +26,15 @@ describe("Round 39 — kanjivg singular stroke mismatch wording", () => {
       { x: 10, y: 50 },
       { x: 90, y: 50 },
     ];
-    expect(validateKanjiFreestyle("一", [], 100).reason).toBe("Expected 1 stroke, drew 0.");
+    expect(validateKanjiFreestyle("一", [], 100).reason).toBe("Count: Expected 1, drew 0.");
     expect(validateKanjiFreestyle("一", [stroke, stroke], 100).reason).toBe(
-      "Expected 1 stroke, drew 2."
+      "Count: Expected 1, drew 2."
     );
     expect(
       validateKanjiFreestyle("一", [stroke, stroke, stroke, stroke, stroke], 100).reason
-    ).toBe("Expected 1 stroke, drew 5.");
+    ).toBe("Count: Expected 1, drew 5.");
     expect(validateKanjiFreestyle("二", [stroke, stroke, stroke], 100).reason).toBe(
-      "Expected 2 strokes, drew 3."
+      "Count: Expected 2, drew 3."
     );
   });
 });

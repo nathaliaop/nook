@@ -74,8 +74,8 @@ describe("OpenRouter AI client resilience and JSON parsing", () => {
     // First attempt (Anthropic) must NOT include response_format
     expect(sentBodies[0].model).toBe("anthropic/claude-3.5-sonnet");
     expect("response_format" in sentBodies[0]).toBe(false);
-    // Fallback attempt (Gemini) SHOULD include response_format: json_object
-    expect(sentBodies[1].model).toBe(DEFAULT_FAST_MODEL);
+    // Fallback attempt (Gemini Flash) SHOULD include response_format: json_object
+    expect(sentBodies[1].model).toBe(SECONDARY_FAST_MODEL);
     expect(sentBodies[1].response_format).toEqual({ type: "json_object" });
 
     expect(result.accuracyScore).toBe(88);
@@ -239,7 +239,7 @@ describe("OpenRouter AI client resilience and JSON parsing", () => {
       vi.fn(async (_url: string | URL | Request, init?: RequestInit) => {
         const body = JSON.parse(String(init?.body ?? "{}")) as { model?: string };
         if (body.model) sentModels.push(body.model);
-        if (body.model === DEFAULT_FAST_MODEL) {
+        if (body.model === SECONDARY_FAST_MODEL) {
           return new Response(JSON.stringify({ error: "Upstream unavailable" }), { status: 502 });
         }
         return new Response(
@@ -271,7 +271,7 @@ describe("OpenRouter AI client resilience and JSON parsing", () => {
       uiLocale: "en",
     });
 
-    expect(sentModels).toEqual([DEFAULT_FAST_MODEL, SECONDARY_FAST_MODEL]);
+    expect(sentModels).toEqual([SECONDARY_FAST_MODEL, DEFAULT_FAST_MODEL]);
     expect(turn.assistantReply).toContain("こんにちは");
   });
 
