@@ -575,7 +575,11 @@ export function ChatPracticePanel({
       };
       const normWord =
         language === "FR"
-          ? p.word.replace(/^(le |la |l’|l'|les |un |une |des |se |s’|s')/i, "").trim().toLowerCase()
+          ? p.word
+              .replace(/[’‘]/g, "'")
+              .replace(/^(le |la |l'|les |un |une |des |se |s')/i, "")
+              .trim()
+              .toLowerCase()
           : isLeadingAffix
             ? ""
             : p.word.replace(/[～〜・]/g, "").trim();
@@ -607,7 +611,7 @@ export function ChatPracticePanel({
       return;
     }
 
-    const normKey = language === "FR" ? cleaned.toLowerCase() : cleaned;
+    const normKey = language === "FR" ? cleaned.replace(/[’‘]/g, "'").toLowerCase() : cleaned;
     const hintKey = furiganaHint?.trim() ? `:${furiganaHint.trim()}` : "";
     const cacheKey = `${language}:${locale}:${normKey}${hintKey}`;
     const cached = glossCacheRef.current.get(cacheKey);
@@ -617,7 +621,10 @@ export function ChatPracticePanel({
     }
 
     // 1. Try instant 0ms offline lookup from built-in catalog
-    const localHits = localVocabMap.get(normKey);
+    const frStemKey =
+      language === "FR" ? normKey.replace(/^(?:l|d|s|j|n|c|m|t|qu)'/i, "") : "";
+    const localHits =
+      localVocabMap.get(normKey) ?? (frStemKey && frStemKey !== normKey ? localVocabMap.get(frStemKey) : undefined);
     const localHit = localHits?.find(
       (hit) => !furiganaHint || jpReadingMatchesFurigana(hit.reading, furiganaHint)
     );

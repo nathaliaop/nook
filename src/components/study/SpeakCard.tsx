@@ -351,9 +351,39 @@ export function SpeakCard({
     setLastAudioBase64(null);
     startingMicRef.current = true;
 
+    let activeHandle: VoiceRecordingHandle | null = null;
+    let failedEarly = false;
     try {
-      const handle = await startVoiceRecording();
-      if (!mountedRef.current || browserRecGenRef.current !== gen) {
+      const handle = await startVoiceRecording({
+        onError: (err) => {
+          failedEarly = true;
+          if (timerRef.current) {
+            clearInterval(timerRef.current);
+            timerRef.current = null;
+          }
+          recordSecondsRef.current = 0;
+          if (activeHandle && voiceRecRef.current === activeHandle) {
+            voiceRecRef.current = null;
+          }
+          if (!mountedRef.current || browserRecGenRef.current !== gen) return;
+          setListening(false);
+          setActiveMicMode(null);
+          setRecordSeconds(0);
+          setErrorMsg(
+            localizeClientError(
+              err,
+              locale,
+              {
+                en: "Recording failed. Please try recording again.",
+                pt: "Falha na gravação. Tente gravar novamente.",
+              },
+              { isRecorder: true }
+            )
+          );
+        },
+      });
+      activeHandle = handle;
+      if (failedEarly || !mountedRef.current || browserRecGenRef.current !== gen) {
         handle.cancel();
         return;
       }
@@ -420,6 +450,7 @@ export function SpeakCard({
     setListening(true);
 
     let latestAlternatives: string[] = [];
+    let hadFatalError = false;
     rec.onresult = (ev) => {
       if (browserRecGenRef.current !== gen || !mountedRef.current) return;
       // Build up to 3 full-utterance candidate transcripts across all result segments
@@ -443,13 +474,37 @@ export function SpeakCard({
       if (buckets[0]) setTranscript(buckets[0]);
     };
 
-    rec.onerror = () => {
+    rec.onerror = (ev) => {
       if (browserRecRef.current === rec) {
         browserRecRef.current = null;
       }
       if (browserRecGenRef.current !== gen || !mountedRef.current) return;
       setListening(false);
       setActiveMicMode(null);
+      const errCode = ev?.error;
+      if (errCode !== "no-speech") {
+        hadFatalError = true;
+        latestAlternatives = [];
+      }
+      if (errCode === "not-allowed" || errCode === "service-not-allowed") {
+        setErrorMsg(
+          locale === "pt"
+            ? "O acesso ao microfone foi bloqueado. Você pode pular este cartão no menu acima."
+            : "Microphone access was blocked. You can skip this card from the menu above."
+        );
+      } else if (errCode === "audio-capture") {
+        setErrorMsg(
+          locale === "pt"
+            ? "Nenhum microfone foi encontrado. Verifique seu dispositivo e tente novamente."
+            : "No microphone was found. Check your device and try again."
+        );
+      } else if (errCode === "network") {
+        setErrorMsg(
+          locale === "pt"
+            ? "Erro de conexão no reconhecimento de voz. Tente novamente."
+            : "Network error during speech recognition. Please try again."
+        );
+      }
     };
 
     rec.onend = () => {
@@ -459,7 +514,7 @@ export function SpeakCard({
       if (browserRecGenRef.current !== gen || !mountedRef.current) return;
       setListening(false);
       setActiveMicMode(null);
-      if (latestAlternatives.length > 0) {
+      if (!hadFatalError && latestAlternatives.length > 0) {
         const best = pickBestSpokenAlternative({
           alternatives: latestAlternatives,
           targetText: payload.targetText,

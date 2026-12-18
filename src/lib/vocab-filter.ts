@@ -74,6 +74,8 @@ const VALID_DOC_SYNC_EXERCISE_TYPES = new Set([
   "speak",
 ]);
 
+const UNSAFE_STUDY_ITEM_KEYS = new Set(["__proto__", "constructor", "prototype"]);
+
 /**
  * Runtime guard for untrusted StudyItem entries stored in JSON blobs
  * (e.g. backup payloads and `doc_sync_cursors.synced_block_hashes.items`).
@@ -81,8 +83,20 @@ const VALID_DOC_SYNC_EXERCISE_TYPES = new Set([
 export function isValidDocSyncStudyItem(value: unknown): value is StudyItem {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const item = value as Record<string, unknown>;
-  if (typeof item.id !== "string" || item.id.trim().length === 0) return false;
-  if (typeof item.unitId !== "string" || item.unitId.trim().length === 0) return false;
+  if (
+    typeof item.id !== "string" ||
+    item.id.trim().length === 0 ||
+    UNSAFE_STUDY_ITEM_KEYS.has(item.id.trim())
+  ) {
+    return false;
+  }
+  if (
+    typeof item.unitId !== "string" ||
+    item.unitId.trim().length === 0 ||
+    UNSAFE_STUDY_ITEM_KEYS.has(item.unitId.trim())
+  ) {
+    return false;
+  }
   if (item.language !== "JP" && item.language !== "FR") return false;
   if (
     typeof item.exerciseType !== "string" ||
@@ -261,6 +275,7 @@ function getItemWordAndReading(item: StudyItem): { word: string; reading: string
   }
   if (item.exerciseType === "kanji") {
     const p = item.payload as KanjiPayload;
+    if (!p.targetKanji || !DEDUP_KANJI_REGEX.test(p.targetKanji)) return null;
     return { word: p.fullWord ?? "", reading: p.promptKana ?? "" };
   }
   return null;

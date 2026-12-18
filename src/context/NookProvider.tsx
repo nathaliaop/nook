@@ -899,6 +899,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   const isAdminRef = useRef(isAdmin);
   const adminBirthdayRef = useRef<BirthdayMonthDay | null>(adminBirthday);
   const signingOutRef = useRef(false);
+  const signingOutUserIdRef = useRef<string | null>(null);
   const signOutSeqRef = useRef(0);
   const weeklyAwardedRef = useRef<{ weekStart: string; ids: Set<string> } | null>(null);
   const cloudGardenScaleSyncedRef = useRef<string | null>(null);
@@ -1393,7 +1394,13 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
               }
             }
             const remaining = await safeListOfflineMutations();
-            if (cloudUserRef.current?.id !== activeUser.id) return;
+            if (
+              cloudUserRef.current?.id !== activeUser.id ||
+              restoringBackupRef.current ||
+              restoreEpochRef.current !== startRestoreEpoch
+            ) {
+              return;
+            }
             const userRemaining = remaining.filter(
               (m) => !m.userId || m.userId === activeUser!.id
             ).length;
@@ -1415,9 +1422,18 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           pendingEnqueueTokensRef.current.delete(enqueueToken);
         }
 
+        const isStalePostEnqueue = () =>
+          !activeClient ||
+          !activeUser ||
+          cloudUserRef.current?.id !== activeUser.id ||
+          restoringBackupRef.current ||
+          restoreFailedRef.current ||
+          restoreEpochRef.current !== startRestoreEpoch;
+        if (isStalePostEnqueue()) return;
+
         if (typeof navigator !== "undefined" && !navigator.onLine) {
           const remaining = await safeListOfflineMutations();
-          if (cloudUserRef.current?.id !== activeUser.id) return;
+          if (isStalePostEnqueue()) return;
           setPendingOfflineCount(remaining.length);
           setSyncStatus("offline");
           return;
@@ -1427,7 +1443,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         setSyncError(null);
         try {
           const remainingCount = await flushOfflineQueue(activeClient, activeUser.id);
-          if (remainingCount < 0 || cloudUserRef.current?.id !== activeUser.id) return;
+          if (remainingCount < 0 || isStalePostEnqueue()) return;
           if (enqueueFailed) {
             setSyncStatus("error");
             setSyncError("Unable to queue change for cloud sync");
@@ -1446,9 +1462,9 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
             setSyncStatus("synced");
           }
         } catch (err) {
-          if (cloudUserRef.current?.id !== activeUser.id) return;
+          if (isStalePostEnqueue()) return;
           const remaining = await safeListOfflineMutations();
-          if (cloudUserRef.current?.id !== activeUser.id) return;
+          if (isStalePostEnqueue()) return;
           setPendingOfflineCount(remaining.length);
           setSyncStatus(
             typeof navigator !== "undefined" && !navigator.onLine ? "offline" : "error"
@@ -2251,10 +2267,16 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     const { data: sub } = client.auth.onAuthStateChange((event, session) => {
       if (!active) return;
       if (session?.user) {
-        if (signingOutRef.current && event !== "SIGNED_IN") {
+        if (
+          signingOutRef.current &&
+          (event !== "SIGNED_IN" ||
+            (signingOutUserIdRef.current !== null &&
+              session.user.id === signingOutUserIdRef.current))
+        ) {
           return;
         }
         signingOutRef.current = false;
+        signingOutUserIdRef.current = null;
         const syncAuthEpoch = ++authEpochRef.current;
         const info: CloudUserInfo = {
           id: session.user.id,
@@ -3371,6 +3393,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     if (!client) return;
     const signedOutUserId = cloudUserRef.current?.id ?? null;
     signingOutRef.current = true;
+    signingOutUserIdRef.current = signedOutUserId;
     const signOutSeq = ++signOutSeqRef.current;
     const signOutEpoch = ++authEpochRef.current;
     localMutationEpochRef.current += 1;
@@ -3415,6 +3438,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     } finally {
       if (signOutSeqRef.current === signOutSeq) {
         signingOutRef.current = false;
+        signingOutUserIdRef.current = null;
       }
     }
   }, [enqueueCloudWork, resetAccountScopedState, safeListOfflineMutations]);

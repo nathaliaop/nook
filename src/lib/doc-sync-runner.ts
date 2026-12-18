@@ -76,10 +76,12 @@ function parseCursorPayload(raw: unknown): StoredCursorPayload {
         ? obj.hashes.filter((v): v is string => typeof v === "string")
         : [],
       items: Array.isArray(obj.items)
-        ? obj.items.filter(
-            (item): item is StudyItem =>
-              isValidDocSyncStudyItem(item) && !isGrammarPatternVocabCard(item)
-          )
+        ? obj.items
+            .filter(
+              (item): item is StudyItem =>
+                isValidDocSyncStudyItem(item) && !isGrammarPatternVocabCard(item)
+            )
+            .map((item) => ({ ...item, id: item.id.trim(), unitId: item.unitId.trim() }))
         : [],
     };
   }
@@ -370,6 +372,7 @@ export async function runDocsSyncForUser(params: {
     } catch {
       failedExtractions += 1;
       allSavedDocItems.push(...storedCursor.items);
+      if (shouldResetDoc) baselineExistingItems.push(...storedCursor.items);
       continue;
     }
     if (res.status === 401 || res.status === 403) {
@@ -390,6 +393,7 @@ export async function runDocsSyncForUser(params: {
     if (!res.ok) {
       failedExtractions += 1;
       allSavedDocItems.push(...storedCursor.items);
+      if (shouldResetDoc) baselineExistingItems.push(...storedCursor.items);
       continue;
     }
     docsChecked += 1;
@@ -400,11 +404,13 @@ export async function runDocsSyncForUser(params: {
     } catch {
       failedExtractions += 1;
       allSavedDocItems.push(...storedCursor.items);
+      if (shouldResetDoc) baselineExistingItems.push(...storedCursor.items);
       continue;
     }
     if (!json || typeof json !== "object" || Array.isArray(json)) {
       failedExtractions += 1;
       allSavedDocItems.push(...storedCursor.items);
+      if (shouldResetDoc) baselineExistingItems.push(...storedCursor.items);
       continue;
     }
     const rawText = flattenGoogleDocText(json);
@@ -563,6 +569,7 @@ export async function runDocsSyncForUser(params: {
       allSavedDocItems.push(...mergedDocItems);
     } else {
       allSavedDocItems.push(...storedCursor.items);
+      if (shouldResetDoc) baselineExistingItems.push(...storedCursor.items);
     }
   }
 

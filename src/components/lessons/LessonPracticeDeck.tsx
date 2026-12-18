@@ -801,7 +801,7 @@ export function LessonPracticeDeck({
             <>
               {currentItem.exerciseType === "listen" && (
                 <ListenCard
-                  key={`${currentItem.id}-${currentEntry.entryKey}-${deckRevision}-${locale}`}
+                  key={`${currentItem.id}-${currentEntry.entryKey}-${deckRevision}`}
                   itemId={currentItem.id}
                   payload={currentItem.payload as ListenPayload}
                   language={currentItem.language}
@@ -809,6 +809,7 @@ export function LessonPracticeDeck({
                   masteredWords={masteredWords}
                   repIndex={effectiveIndex}
                   onAnswered={(isRight) => {
+                    if (revealed) return;
                     setEvalResult({ passed: isRight, feedback: "" });
                     setRevealed(true);
                   }}

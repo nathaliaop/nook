@@ -667,9 +667,15 @@ export async function loadOrBootstrapCloudState(
     const raw = row.synced_block_hashes as { items?: unknown[] } | null;
     if (raw && !Array.isArray(raw) && Array.isArray(raw.items)) {
       rawExtraItemsFromDocs.push(
-        ...raw.items.filter(
-          (i): i is StudyItem => isValidDocSyncStudyItem(i) && !isGrammarPatternVocabCard(i)
-        )
+        ...raw.items
+          .filter(
+            (i): i is StudyItem =>
+              isValidDocSyncStudyItem(i) &&
+              !isGrammarPatternVocabCard(i) &&
+              !UNSAFE_SYNC_KEYS.has(i.id.trim()) &&
+              !UNSAFE_SYNC_KEYS.has(i.unitId.trim())
+          )
+          .map((i) => ({ ...i, id: i.id.trim(), unitId: i.unitId.trim() }))
       );
     }
     const syncedAt = row.last_synced_at as string | null;
@@ -2118,10 +2124,18 @@ export async function upsertUserSettings(
                 ? { setDailyGoalReached: delta.setDailyGoalReached }
                 : {}),
             });
-          } else if (!delta && options?.replaceStudyCalendarDate) {
+          } else if (
+            !delta &&
+            typeof options?.replaceStudyCalendarDate === "string" &&
+            /^\d{4}-\d{2}-\d{2}$/.test(options.replaceStudyCalendarDate)
+          ) {
             const replaceDate = options.replaceStudyCalendarDate;
-            const mergedDay = mergedCal[replaceDate];
-            const localDay = localCal[replaceDate];
+            const mergedDay = Object.hasOwn(mergedCal, replaceDate)
+              ? mergedCal[replaceDate]
+              : undefined;
+            const localDay = Object.hasOwn(localCal, replaceDate)
+              ? localCal[replaceDate]
+              : undefined;
             if (localDay) {
               mergedCal[replaceDate] = {
                 ...localDay,
@@ -3383,9 +3397,15 @@ export async function fetchCloudBackupPayload(
     const raw = row.synced_block_hashes as { items?: unknown[] } | null;
     if (raw && !Array.isArray(raw) && Array.isArray(raw.items)) {
       extraItems.push(
-        ...raw.items.filter(
-          (i): i is StudyItem => isValidDocSyncStudyItem(i) && !isGrammarPatternVocabCard(i)
-        )
+        ...raw.items
+          .filter(
+            (i): i is StudyItem =>
+              isValidDocSyncStudyItem(i) &&
+              !isGrammarPatternVocabCard(i) &&
+              !UNSAFE_SYNC_KEYS.has(i.id.trim()) &&
+              !UNSAFE_SYNC_KEYS.has(i.unitId.trim())
+          )
+          .map((i) => ({ ...i, id: i.id.trim(), unitId: i.unitId.trim() }))
       );
     }
     const syncedAt = row.last_synced_at as string | null;

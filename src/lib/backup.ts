@@ -688,14 +688,21 @@ export function parseBackupPayload(
         continue;
       }
       const docId = row.doc_id.trim();
+      if (UNSAFE_OBJECT_KEYS.has(docId)) continue;
       const rawHashes = row.synced_block_hashes;
       const cleanHashes =
         isRecord(rawHashes) && Array.isArray(rawHashes.items)
           ? {
               ...rawHashes,
-              items: rawHashes.items.filter(
-                (i): i is StudyItem => isValidDocSyncStudyItem(i) && !isGrammarPatternVocabCard(i)
-              ),
+              items: rawHashes.items
+                .filter(
+                  (i): i is StudyItem =>
+                    isValidDocSyncStudyItem(i) &&
+                    !isGrammarPatternVocabCard(i) &&
+                    !UNSAFE_OBJECT_KEYS.has(i.id.trim()) &&
+                    !UNSAFE_OBJECT_KEYS.has(i.unitId.trim())
+                )
+                .map((i) => ({ ...i, id: i.id.trim(), unitId: i.unitId.trim() })),
             }
           : rawHashes;
       byDocId.set(docId, {

@@ -11,7 +11,7 @@ export interface AskLessonPill {
 }
 
 const LESSON_REF_RE =
-  /\b(?:(?:MNN|Minna\s+no\s+Nihongo)(?:\s+(?:I{1,2}|[12]))?\s*(?:,|[-–])?\s*(?:L|Lesson|Li[çc][ãa]o)\s*(\d{1,2})|(?:BKB|Basic\s+Kanji\s+Book)\s*(?:,|[-–])?\s*(?:L|Lesson|Li[çc][ãa]o)\s*(\d{1,2})|(?:D[ée]fi\s*D?|D)([123])\s*(?:,|[-–])?\s*(?:U|Unit|Unit[ée]|Unidade)\s*(\d{1,2})(?:\s*(?:,|[-–])?\s*(?:L|Lesson|Le[çc]on|Li[çc][ãa]o)\s*(\d{1,3}))?)\b/gi;
+  /\b(?:(?:MNN|Minna\s+no\s+Nihongo)(?:\s+(?:I{1,2}|[12]))?\s*(?:,|[-–])?\s*(?:L|Lesson|Li[çc][ãa]o)\s*(\d{1,2})|(?:BKB|Basic\s+Kanji\s+Book)\s*(?:,|[-–])?\s*(?:L|Lesson|Li[çc][ãa]o)\s*(\d{1,2})|(?:D[ée]fi\s*D?|D)([123])\s*(?:,|[-–])?\s*(?:U|Unit|Unit[ée]|Unidade)\s*(\d{1,2})(?:\s*(?:,|[-–])?\s*(?:L|Lesson|Le[çc]on|Li[çc][ãa]o)\s*(\d{1,3}))?|D[ée]fi\s*(?:,|[-–])?\s*(?:L|Lesson|Le[çc]on|Li[çc][ãa]o)\s*(\d{1,3})|(Hiragana|Katakana)\s*(?:,|[-–])?\s*(?:L|Lesson|Li[çc][ãa]o)\s*(\d{1,2}))\b/gi;
 
 const MAX_PILLS_PER_MESSAGE = 4;
 
@@ -135,7 +135,7 @@ function pickMatchingDefiSubLesson(
 
 /**
  * Extract clickable lesson recap jump pills from an Ask nook assistant reply.
- * Matches MNN, BKB, and Défi references in order of appearance, deduplicated
+ * Matches MNN, BKB, Hiragana, Katakana, and Défi references in order of appearance, deduplicated
  * and validated against the active curriculum units. For Défi units, resolves
  * to the exact matching sub-lesson (?lesson=N) when mentioned or matched by topic.
  */
@@ -150,6 +150,25 @@ export function extractAskLessonPills(
     unitById.set(unit.id, unit);
   }
 
+  type DefiSubMatch = {
+    unit: CurriculumUnit;
+    sub: ReturnType<typeof getDefiSubLessons>[number];
+  };
+  let defiByGlobalLesson: Map<number, DefiSubMatch> | null = null;
+  const getDefiByGlobalLesson = (): Map<number, DefiSubMatch> => {
+    if (defiByGlobalLesson) return defiByGlobalLesson;
+    const map = new Map<number, DefiSubMatch>();
+    for (const unit of units) {
+      if (unit.track !== "defi") continue;
+      const subs = getDefiSubLessons(unit.id, [], getLessonRecap(unit.id));
+      for (const sub of subs) {
+        map.set(sub.globalLessonNumber, { unit, sub });
+      }
+    }
+    defiByGlobalLesson = map;
+    return map;
+  };
+
   const seen = new Set<string>();
   const pills: AskLessonPill[] = [];
 
@@ -158,6 +177,7 @@ export function extractAskLessonPills(
   while ((match = LESSON_REF_RE.exec(text)) !== null) {
     let unitId: string | null = null;
     let explicitDefiLesson: number | null = null;
+    let directDefiSub: DefiSubMatch | null = null;
 
     if (match[1]) {
       unitId = `mnn-${Number.parseInt(match[1], 10)}`;
@@ -168,10 +188,20 @@ export function extractAskLessonPills(
       if (match[5]) {
         explicitDefiLesson = Number.parseInt(match[5], 10);
       }
+    } else if (match[6]) {
+      const globalNum = Number.parseInt(match[6], 10);
+      const found = getDefiByGlobalLesson().get(globalNum) ?? null;
+      if (found) {
+        directDefiSub = found;
+        unitId = found.unit.id;
+      }
+    } else if (match[7] && match[8]) {
+      const prefix = match[7].toLowerCase() === "hiragana" ? "kana-h" : "kana-k";
+      unitId = `${prefix}${Number.parseInt(match[8], 10)}`;
     }
 
     if (!unitId) continue;
-    const unit = unitById.get(unitId);
+    const unit = directDefiSub?.unit ?? unitById.get(unitId);
     if (!unit) continue;
 
     let code = formatUnitShortCode(unit);
@@ -179,7 +209,12 @@ export function extractAskLessonPills(
     let href = `/lessons/${unit.id}`;
     let dedupeKey = unit.id;
 
-    if (unit.track === "defi") {
+    if (directDefiSub) {
+      code = `Défi ${directDefiSub.sub.code}`;
+      title = cleanPillTitle(directDefiSub.sub.topic || unit.title);
+      href = buildDefiLessonHref(unit.id, directDefiSub.sub.index);
+      dedupeKey = `${unit.id}:${directDefiSub.sub.index}`;
+    } else if (unit.track === "defi") {
       const matchedSub = pickMatchingDefiSubLesson(
         unit.id,
         text,
