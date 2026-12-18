@@ -247,7 +247,7 @@ export async function runDocsSyncForUser(params: {
     skipFetchDocIds = [],
     priorNewlyAddedCount = 0,
     priorProgressInRequest = false,
-    timeBudgetMs = 32_000,
+    timeBudgetMs = 24_000,
   } = params;
   const startedAt = Date.now();
   const isPt = uiLocale === "pt";
@@ -490,10 +490,10 @@ export async function runDocsSyncForUser(params: {
     let hasSucceededChunk = false;
 
     if (newBlocks.length > 0) {
-      // Process unseen blocks in chunks of 12 (up to 5 chunks concurrently) within the
-      // per-request time budget so full Claude re-syncs never hit Vercel's 60s timeout.
-      const CHUNK_SIZE = 12;
-      const CONCURRENCY = 5;
+      // Process unseen blocks in chunks of 6 (up to 4 chunks concurrently) within the
+      // per-request time budget so full Claude re-syncs finish reliably without timeouts.
+      const CHUNK_SIZE = 6;
+      const CONCURRENCY = 4;
       const chunks: Array<typeof newBlocks> = [];
       for (let i = 0; i < newBlocks.length; i += CHUNK_SIZE) {
         chunks.push(newBlocks.slice(i, i + CHUNK_SIZE));
@@ -569,7 +569,12 @@ export async function runDocsSyncForUser(params: {
                 });
                 chunkItems.push(...llmItems);
                 chunkSucceeded = true;
-              } catch {
+              } catch (err) {
+                console.error("[doc-sync] chunk extraction failed", {
+                  docKind: doc.kind,
+                  blocks: chunk.length,
+                  error: err instanceof Error ? err.message : String(err),
+                });
                 chunkSucceeded = false;
               }
             } else if (doc.kind === "jp_personal") {
@@ -648,7 +653,7 @@ export async function runDocsSyncForUser(params: {
     // preserving prior last_synced_at so continuation calls only process remaining blocks.
     const isPartialDoc = docExtractionFailed || docStoppedByBudget;
     let persisted = false;
-    if (!docExtractionFailed || (!shouldResetDoc && hasSucceededChunk) || (docStoppedByBudget && hasSucceededChunk)) {
+    if (!docExtractionFailed || hasSucceededChunk) {
       const { error: cursorError } = await supabase.from("doc_sync_cursors").upsert(
         {
           user_id: userId,
