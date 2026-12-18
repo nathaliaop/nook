@@ -1141,11 +1141,6 @@ export default function SettingsPage() {
         )}
       </section>
 
-      <div className="space-y-2.5 pt-2">
-        <h2 className="px-1 text-sm font-semibold text-[var(--nook-ink)]">
-          {isPt ? "Estudo" : "Study"}
-        </h2>
-
       {/* Language: BR | EN */}
       <section className="rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] px-5 py-4">
         <div className="flex items-center justify-between gap-4">
@@ -1184,6 +1179,11 @@ export default function SettingsPage() {
           </div>
         </div>
       </section>
+
+      <div className="space-y-2.5 pt-2">
+        <h2 className="px-1 text-sm font-semibold text-[var(--nook-ink)]">
+          {isPt ? "Estudo" : "Study"}
+        </h2>
 
       {/* Study preferences */}
       <section className="divide-y divide-[var(--nook-border)] overflow-hidden rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)]">
