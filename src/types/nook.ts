@@ -432,6 +432,8 @@ export interface StudyCalendarDayRecord {
   timeByDevice?: Record<string, Partial<Record<StudyTimeCategory, number>>>;
   /** Daily new cards introduced today (regular + koreader/reader pool, synced across devices). */
   newCards?: { regular?: number; koreader?: number };
+  /** True when Trip mode was active for at least 1 hour on this study day. */
+  tripDay?: boolean;
 }
 
 export type StudyCalendarLog = Record<string, StudyCalendarDayRecord>;

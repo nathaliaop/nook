@@ -420,15 +420,24 @@ export function StudyCalendarView() {
                       }`,
                     }}
                   >
-                    <span
-                      className={`px-0.5 font-mono text-[11px] leading-none tabular-nums sm:px-0 sm:text-xs ${
-                        isToday
-                          ? "font-semibold text-[var(--nook-ink)] underline decoration-[var(--nook-ink-subtle)] underline-offset-2"
-                          : "text-[var(--nook-ink)]"
-                      }`}
-                    >
-                      {dayNum}
-                    </span>
+                    <div className="flex items-center justify-between gap-0.5 px-0.5 sm:px-0">
+                      <span
+                        className={`font-mono text-[11px] leading-none tabular-nums sm:text-xs ${
+                          isToday
+                            ? "font-semibold text-[var(--nook-ink)] underline decoration-[var(--nook-ink-subtle)] underline-offset-2"
+                            : "text-[var(--nook-ink)]"
+                        }`}
+                      >
+                        {dayNum}
+                      </span>
+                      {day?.tripDay && (
+                        <CalendarGlyph
+                          type="trip"
+                          size={10}
+                          className="shrink-0 text-[var(--nook-warn)] opacity-85 sm:h-[11px] sm:w-[11px]"
+                        />
+                      )}
+                    </div>
 
                     <div className="flex justify-end pt-0.5 sm:pt-1">
                       <CalendarDayIconStack
@@ -602,9 +611,17 @@ export function StudyCalendarView() {
           <section className="space-y-3 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-4 sm:p-5">
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div className="space-y-0.5">
-                <h2 className="text-sm font-semibold text-[var(--nook-ink)]">
-                  {formatReadableDateKey(selectedDateKey, locale, true)}
-                </h2>
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="text-sm font-semibold text-[var(--nook-ink)]">
+                    {formatReadableDateKey(selectedDateKey, locale, true)}
+                  </h2>
+                  {selectedDay?.tripDay && (
+                    <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--nook-warn)]">
+                      <CalendarGlyph type="trip" size={11} />
+                      <span>{isPt ? "Modo viagem" : "Trip mode"}</span>
+                    </span>
+                  )}
+                </div>
                 {hasStudyTime && selectedDay && (
                   <button
                     type="button"

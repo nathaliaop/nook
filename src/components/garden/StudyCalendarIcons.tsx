@@ -76,10 +76,28 @@ export function CalendarGlyph({
   size = 14,
   className = "",
 }: {
-  type: CalendarActivityType | "calendar";
+  type: CalendarActivityType | "calendar" | "trip";
   size?: number;
   className?: string;
 }) {
+  if (type === "trip") {
+    return (
+      <svg
+        width={size}
+        height={size}
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className={className}
+        aria-hidden="true"
+      >
+        <path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z" />
+      </svg>
+    );
+  }
   if (type === "bloom") {
     return (
       <svg
@@ -438,8 +456,16 @@ export function CalendarTooltipCard({
       }}
     >
       <div className="mb-1.5 space-y-0.5">
-        <div className="font-semibold text-[var(--nook-ink)]">
-          {formatReadableDateKey(dateKey, locale, true)}
+        <div className="flex items-center justify-between gap-2">
+          <span className="font-semibold text-[var(--nook-ink)]">
+            {formatReadableDateKey(dateKey, locale, true)}
+          </span>
+          {day?.tripDay && (
+            <span className="inline-flex shrink-0 items-center gap-1 text-[10.5px] font-medium text-[var(--nook-warn)]">
+              <CalendarGlyph type="trip" size={10} />
+              <span>{isPt ? "Viagem" : "Trip"}</span>
+            </span>
+          )}
         </div>
         {hasStudyTime && day && (
           <div className="text-[11px] font-medium tabular-nums text-[var(--nook-accent)]">
@@ -536,8 +562,16 @@ export function CalendarDayPeekCard({
     <div className="mt-2.5 rounded-xl border border-[var(--nook-border-strong)] bg-[var(--nook-bg)] p-3 text-xs">
       <div className="mb-1.5 flex items-start justify-between gap-2">
         <div className="space-y-0.5">
-          <div className="font-semibold text-[var(--nook-ink)]">
-            {formatReadableDateKey(dateKey, locale, true)}
+          <div className="flex items-center gap-2">
+            <span className="font-semibold text-[var(--nook-ink)]">
+              {formatReadableDateKey(dateKey, locale, true)}
+            </span>
+            {day?.tripDay && (
+              <span className="inline-flex shrink-0 items-center gap-1 text-[10.5px] font-medium text-[var(--nook-warn)]">
+                <CalendarGlyph type="trip" size={10} />
+                <span>{isPt ? "Modo viagem" : "Trip mode"}</span>
+              </span>
+            )}
           </div>
           {hasStudyTime && day && (
             timeEntries.length > 0 ? (

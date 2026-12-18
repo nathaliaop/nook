@@ -4,10 +4,13 @@ import {
   getCalendarDayLevel,
   getLastNDaysKeys,
   getOrderedDayIcons,
+  getTripModeDateKeys,
+  isCalendarDayActive,
   mergeStudyCalendarLogs,
   recordStudyCalendarActivity,
   recordStudyCalendarDuration,
   recordStudyCalendarEffort,
+  recordStudyCalendarTripDays,
   removeStudyCalendarActivity,
   sanitizeStudyCalendarLog,
   splitBottomAnchoredIcons,
@@ -617,5 +620,99 @@ describe("Study Calendar log, aggregation, and layout helpers", () => {
     const laptop = recordStudyCalendarDuration(undefined, "2026-12-14", "ask", 180, "d_laptop");
     const merged = mergeStudyCalendarLogs(phone, laptop);
     expect(merged["2026-12-14"]?.timeSeconds).toEqual({ study: 900, ask: 420 });
+  });
+
+  it("marks Trip mode days only when active for at least 1 hour on a study day", () => {
+    const tz = "America/Sao_Paulo";
+    // Quick 15-minute test toggle -> ignored
+    expect(
+      getTripModeDateKeys(
+        "2026-12-18T12:00:00-03:00",
+        new Date("2026-12-18T12:15:00-03:00"),
+        undefined,
+        tz
+      )
+    ).toEqual([]);
+
+    // Exactly 1 hour on same study day -> marked
+    expect(
+      getTripModeDateKeys(
+        "2026-12-18T12:00:00-03:00",
+        new Date("2026-12-18T13:00:00-03:00"),
+        undefined,
+        tz
+      )
+    ).toEqual(["2026-12-18"]);
+
+    // Multi-day trip: starts 3:30 AM (only 30 min left in Dec 17 study day -> excluded),
+    // spans all of Dec 18 & Dec 19, ends 4:25 AM on Dec 20 (only 25 min into Dec 20 -> excluded)
+    expect(
+      getTripModeDateKeys(
+        "2026-12-18T03:30:00-03:00",
+        new Date("2026-12-20T04:25:00-03:00"),
+        undefined,
+        tz
+      )
+    ).toEqual(["2026-12-18", "2026-12-19"]);
+
+    // Starts 9 PM Dec 18 (7h left before 4 AM cutoff) and ends 10 AM Dec 20 (6h into Dec 20) -> all 3 days
+    expect(
+      getTripModeDateKeys(
+        "2026-12-18T21:00:00-03:00",
+        new Date("2026-12-20T10:00:00-03:00"),
+        undefined,
+        tz
+      )
+    ).toEqual(["2026-12-18", "2026-12-19", "2026-12-20"]);
+  });
+
+  it("persists, merges, and surfaces tripDay without inflating activeDays or green level", () => {
+    const tz = "America/Sao_Paulo";
+    const recorded = recordStudyCalendarTripDays(
+      undefined,
+      "2026-12-18T10:00:00-03:00",
+      new Date("2026-12-19T14:00:00-03:00"),
+      undefined,
+      tz
+    );
+    expect(recorded["2026-12-18"]?.tripDay).toBe(true);
+    expect(recorded["2026-12-19"]?.tripDay).toBe(true);
+
+    // Sanitizer and merger preserve tripDay even when effortPoints and cardsReviewed are 0
+    const sanitized = sanitizeStudyCalendarLog(recorded);
+    expect(sanitized["2026-12-18"]?.tripDay).toBe(true);
+    const merged = mergeStudyCalendarLogs(sanitized, {
+      "2026-12-19": { effortPoints: 40, cardsReviewed: 8, languages: ["JP"] },
+    });
+    expect(merged["2026-12-18"]?.tripDay).toBe(true);
+    expect(merged["2026-12-19"]?.tripDay).toBe(true);
+    expect(merged["2026-12-19"]?.effortPoints).toBe(40);
+
+    // Live active Trip mode (>= 1h) + persisted Trip days both appear in buildStudyCalendarMap
+    const state = makeBaseState({
+      settings: {
+        ...makeBaseState().settings,
+        studyCalendar: merged,
+        tripModeStartedAt: "2026-12-21T10:00:00-03:00",
+      },
+    });
+    const map = buildStudyCalendarMap({
+      state,
+      langFilter: "FR",
+      locale: "en",
+      now: new Date("2026-12-21T12:00:00-03:00"),
+    });
+
+    // Empty trip day stays inactive (level 0) and still shows tripDay even under FR filter
+    const dec18 = map.get("2026-12-18");
+    expect(dec18?.tripDay).toBe(true);
+    expect(isCalendarDayActive(dec18)).toBe(false);
+    expect(getCalendarDayLevel(dec18)).toBe(0);
+
+    // Persisted trip day with JP-only study still shows tripDay under FR filter
+    expect(map.get("2026-12-19")?.tripDay).toBe(true);
+
+    // Live active Trip mode (>= 2h) marks Dec 21
+    expect(map.get("2026-12-21")?.tripDay).toBe(true);
   });
 });
