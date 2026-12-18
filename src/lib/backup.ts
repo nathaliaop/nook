@@ -29,7 +29,11 @@ import {
 } from "@/lib/garden";
 import { sanitizeReadingProgress, type ReadingProgressState } from "@/lib/reading-progress";
 import { sanitizeStudyCalendarLog } from "@/lib/study-calendar";
-import { isGrammarPatternVocabCard, isValidDocSyncStudyItem } from "@/lib/vocab-filter";
+import {
+  hasValidStudyItemTermFields,
+  isGrammarPatternVocabCard,
+  isValidDocSyncStudyItem,
+} from "@/lib/vocab-filter";
 import type {
   CompositionEntry,
   DailyEffortState,
@@ -141,7 +145,12 @@ const STRICT_ISO_DATETIME_RE =
 const MAX_PG_INT = 2_147_483_647;
 
 function clampNonNegInt(value: unknown, fallback = 0): number {
-  const n = Number(value ?? fallback);
+  const n =
+    typeof value === "number"
+      ? value
+      : typeof value === "string" && value.trim() !== ""
+        ? Number(value)
+        : Number.NaN;
   return Number.isFinite(n) ? Math.min(MAX_PG_INT, Math.max(0, Math.round(n))) : fallback;
 }
 
@@ -392,13 +401,14 @@ export function parseBackupPayload(
   let defiUnlockedLessons: Record<string, number[]> | undefined;
   if (isRecord(rawSettings.defiUnlockedLessons)) {
     const cleanedMap: Record<string, number[]> = {};
-    for (const [unitId, val] of Object.entries(rawSettings.defiUnlockedLessons)) {
+    for (const [rawUnitId, val] of Object.entries(rawSettings.defiUnlockedLessons)) {
+      const unitId = rawUnitId.trim();
       if (!unitId.startsWith("defi-") || !Array.isArray(val)) continue;
       const validIndices = Array.from(
         new Set(
-          val
-            .map((n) => Number(n))
-            .filter((n) => Number.isInteger(n) && n >= 0 && n < 4)
+          val.filter(
+            (n): n is number => typeof n === "number" && Number.isInteger(n) && n >= 0 && n < 4
+          )
         )
       ).sort((a, b) => a - b);
       if (validIndices.length > 0 && validIndices.length < 4) {
@@ -413,13 +423,14 @@ export function parseBackupPayload(
   let defiSprintLessons: Record<string, number[]> | undefined;
   if (isRecord(rawSettings.defiSprintLessons)) {
     const cleanedSprint: Record<string, number[]> = {};
-    for (const [unitId, val] of Object.entries(rawSettings.defiSprintLessons)) {
+    for (const [rawUnitId, val] of Object.entries(rawSettings.defiSprintLessons)) {
+      const unitId = rawUnitId.trim();
       if (!unitId.startsWith("defi-") || !Array.isArray(val)) continue;
       const validIndices = Array.from(
         new Set(
-          val
-            .map((n) => Number(n))
-            .filter((n) => Number.isInteger(n) && n >= 0 && n < 4)
+          val.filter(
+            (n): n is number => typeof n === "number" && Number.isInteger(n) && n >= 0 && n < 4
+          )
         )
       ).sort((a, b) => a - b);
       if (validIndices.length > 0) {
@@ -434,13 +445,14 @@ export function parseBackupPayload(
   let defiVocabPrepLessons: Record<string, number[]> | undefined;
   if (isRecord(rawSettings.defiVocabPrepLessons)) {
     const cleanedVocabPrep: Record<string, number[]> = {};
-    for (const [unitId, val] of Object.entries(rawSettings.defiVocabPrepLessons)) {
+    for (const [rawUnitId, val] of Object.entries(rawSettings.defiVocabPrepLessons)) {
+      const unitId = rawUnitId.trim();
       if (!unitId.startsWith("defi-") || !Array.isArray(val)) continue;
       const validIndices = Array.from(
         new Set(
-          val
-            .map((n) => Number(n))
-            .filter((n) => Number.isInteger(n) && n >= 0 && n < 4)
+          val.filter(
+            (n): n is number => typeof n === "number" && Number.isInteger(n) && n >= 0 && n < 4
+          )
         )
       ).sort((a, b) => a - b);
       if (validIndices.length > 0) {
@@ -574,15 +586,15 @@ export function parseBackupPayload(
         UNSAFE_OBJECT_KEYS.has(trimmedId) ||
         UNSAFE_OBJECT_KEYS.has(trimmedUnitId) ||
         (item.language !== "JP" && item.language !== "FR") ||
-        !VALID_STUDY_EXERCISE_TYPES.has(item.exerciseType)
+        !VALID_STUDY_EXERCISE_TYPES.has(item.exerciseType) ||
+        !hasValidStudyItemTermFields({
+          exerciseType: item.exerciseType,
+          payload: item.payload,
+        })
       ) {
         continue;
       }
-      if (
-        trimmedId.startsWith("read-vocab-") &&
-        (item.exerciseType !== "vocab" ||
-          (item.payload.word !== undefined && typeof item.payload.word !== "string"))
-      ) {
+      if (trimmedId.startsWith("read-vocab-") && item.exerciseType !== "vocab") {
         continue;
       }
       const candidateItem: StudyItem = {

@@ -120,8 +120,10 @@ function hasValidPayloadShape(m: Record<string, unknown>): boolean {
         m.savedForLaterDelta !== undefined &&
         !(
           isRecord(m.savedForLaterDelta) &&
-          (m.savedForLaterDelta.add === undefined || Array.isArray(m.savedForLaterDelta.add)) &&
-          (m.savedForLaterDelta.remove === undefined || Array.isArray(m.savedForLaterDelta.remove))
+          typeof m.savedForLaterDelta.date === "string" &&
+          (m.savedForLaterDelta.add === undefined || typeof m.savedForLaterDelta.add === "string") &&
+          (m.savedForLaterDelta.remove === undefined ||
+            typeof m.savedForLaterDelta.remove === "string")
         )
       ) {
         return false;
@@ -143,8 +145,8 @@ function hasValidPayloadShape(m: Record<string, unknown>): boolean {
         m.deletedItemDelta !== undefined &&
         !(
           isRecord(m.deletedItemDelta) &&
-          (m.deletedItemDelta.add === undefined || Array.isArray(m.deletedItemDelta.add)) &&
-          (m.deletedItemDelta.remove === undefined || Array.isArray(m.deletedItemDelta.remove))
+          (m.deletedItemDelta.add === undefined || typeof m.deletedItemDelta.add === "string") &&
+          (m.deletedItemDelta.remove === undefined || typeof m.deletedItemDelta.remove === "string")
         )
       ) {
         return false;

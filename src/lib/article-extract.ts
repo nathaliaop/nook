@@ -603,21 +603,22 @@ export function extractArticleFromHtml(html: string, sourceUrl: string): Extract
     sourceHost = "";
   }
 
+  const withoutComments = stripHtmlComments(html);
   const ogTitle =
-    extractMetaContent(html, "og:title") ??
-    extractMetaContent(html, "twitter:title");
-  const h1Inner = extractFirstTagInnerHtml(html, "h1");
-  const titleInner = extractFirstTagInnerHtml(html, "title");
+    extractMetaContent(withoutComments, "og:title") ??
+    extractMetaContent(withoutComments, "twitter:title");
+  const h1Inner = extractFirstTagInnerHtml(withoutComments, "h1");
+  const titleInner = extractFirstTagInnerHtml(withoutComments, "title");
 
   const rawTitle =
     ogTitle ||
-    (h1Inner !== null ? stripTags(h1Inner) : "") ||
+    (h1Inner !== null ? stripTags(stripNonContentTags(h1Inner)) : "") ||
     (titleInner !== null ? stripTags(titleInner) : "") ||
     sourceHost;
   const title = cleanArticleTitle(rawTitle);
 
   // Remove non-content structural tags in linear time
-  const cleaned = stripNonContentTags(stripHtmlComments(html));
+  const cleaned = stripNonContentTags(withoutComments);
 
   const articleInner = extractFirstTagInnerHtml(cleaned, "article");
   const mainInner = extractFirstTagInnerHtml(cleaned, "main");

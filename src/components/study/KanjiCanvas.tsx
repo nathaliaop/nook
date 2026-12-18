@@ -244,7 +244,9 @@ export function KanjiCanvas({
       setGradedResult("wrong");
       setFeedback(
         locale === "pt"
-          ? "A ordem dos traços não bateu. Tente de novo ou ative o guia."
+          ? autoGuided
+            ? "A ordem dos traços não bateu. Siga o guia ou tente de novo."
+            : "A ordem dos traços não bateu. Tente de novo ou ative o guia."
           : (res.reason ?? "Stroke order didn’t match.")
       );
       activePointerIdRef.current = null;

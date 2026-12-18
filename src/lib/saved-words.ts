@@ -47,87 +47,110 @@ function isClassNotesStudyItem(item: StudyItem): boolean {
   return ref.startsWith("Google Docs") || /\bNotes\b/i.test(ref);
 }
 
+function asStr(value: unknown): string {
+  return typeof value === "string" ? value : "";
+}
+
+function asOptionalStr(value: unknown): string | undefined {
+  return typeof value === "string" ? value : undefined;
+}
+
 function extractItemFrontAndMeaning(item: StudyItem): {
   front: string;
   reading?: string;
   meaning: string;
   canEdit: boolean;
 } {
+  const rawPayload =
+    item && item.payload && typeof item.payload === "object"
+      ? (item.payload as unknown as Record<string, unknown>)
+      : null;
+  if (!rawPayload) {
+    return { front: item?.id || "", meaning: "", canEdit: false };
+  }
   switch (item.exerciseType) {
     case "vocab":
     case "kanji_read": {
-      const p = item.payload as VocabPayload;
-      return { front: p.word, reading: p.reading, meaning: p.meaning, canEdit: true };
+      const p = rawPayload as Partial<VocabPayload>;
+      return {
+        front: asStr(p.word) || item.id,
+        reading: asOptionalStr(p.reading),
+        meaning: asStr(p.meaning),
+        canEdit: true,
+      };
     }
     case "kanji": {
-      const p = item.payload as KanjiPayload;
+      const p = rawPayload as Partial<KanjiPayload>;
       return {
-        front: p.fullWord || p.targetKanji || item.id,
-        reading: p.promptKana,
-        meaning: p.promptMeaning,
+        front: asStr(p.fullWord) || asStr(p.targetKanji) || item.id,
+        reading: asOptionalStr(p.promptKana),
+        meaning: asStr(p.promptMeaning),
         canEdit: false,
       };
     }
     case "cloze": {
-      const p = item.payload as ClozePayload;
+      const p = rawPayload as Partial<ClozePayload>;
       return {
-        front: `${p.before}[${p.baseVerb || "___"}]${p.after}`,
-        meaning: p.answerDisplay || p.explanation,
+        front: `${asStr(p.before)}[${asStr(p.baseVerb) || "___"}]${asStr(p.after)}`,
+        meaning: asStr(p.answerDisplay) || asStr(p.explanation),
         canEdit: false,
       };
     }
     case "transform": {
-      const p = item.payload as TransformPayload;
+      const p = rawPayload as Partial<TransformPayload>;
       return {
-        front: p.sourceSentence || p.cue || item.id,
-        meaning: p.sampleAnswer || p.explanation,
+        front: asStr(p.sourceSentence) || asStr(p.cue) || item.id,
+        meaning: asStr(p.sampleAnswer) || asStr(p.explanation),
         canEdit: false,
       };
     }
     case "produce": {
-      const p = item.payload as ProducePayload;
+      const p = rawPayload as Partial<ProducePayload>;
       return {
-        front: p.cue || item.id,
-        meaning: p.sampleAnswer || p.explanation,
+        front: asStr(p.cue) || item.id,
+        meaning: asStr(p.sampleAnswer) || asStr(p.explanation),
         canEdit: false,
       };
     }
     case "nuance": {
-      const p = item.payload as NuancePayload;
+      const p = rawPayload as Partial<NuancePayload>;
       const options = Array.isArray(p.options) ? p.options : [];
       return {
-        front: p.prompt || item.id,
-        meaning: options.find((o) => o?.correct)?.text || options[0]?.explanation || "",
+        front: asStr(p.prompt) || item.id,
+        meaning: asStr(options.find((o) => o?.correct)?.text) || asStr(options[0]?.explanation),
         canEdit: false,
       };
     }
     case "speak": {
-      const p = item.payload as SpeakPayload;
+      const p = rawPayload as Partial<SpeakPayload>;
       return {
-        front: p.targetText || item.id,
-        reading: p.readingHint,
-        meaning: p.englishGloss,
+        front: asStr(p.targetText) || item.id,
+        reading: asOptionalStr(p.readingHint),
+        meaning: asStr(p.englishGloss),
         canEdit: false,
       };
     }
     case "listen": {
-      const p = item.payload as ListenPayload;
+      const p = rawPayload as Partial<ListenPayload>;
       const first = Array.isArray(p.variants) ? p.variants[0] : undefined;
       return {
-        front: first?.question || first?.transcript || item.id,
-        meaning: first?.correctAnswer || first?.english || "",
+        front: asStr(first?.question) || asStr(first?.transcript) || item.id,
+        meaning: asStr(first?.correctAnswer) || asStr(first?.english),
         canEdit: false,
       };
     }
     case "reading": {
-      const p = item.payload as ReadingPayload;
+      const p = rawPayload as Partial<ReadingPayload>;
       const segments = Array.isArray(p.segments) ? p.segments : [];
+      const joined = segments.map((s) => asStr(s?.kanji) || asStr(s?.text)).join("");
       return {
-        front: p.instruction || segments.map((s) => s?.kanji ?? s?.text ?? "").join("") || item.id,
-        meaning: p.translation,
+        front: asStr(p.instruction) || joined || item.id,
+        meaning: asStr(p.translation),
         canEdit: false,
       };
     }
+    default:
+      return { front: item.id, meaning: "", canEdit: false };
   }
 }
 
@@ -164,23 +187,29 @@ export function buildUnifiedSavedWords(params: {
   for (const item of allItems) {
     if (!isReaderVocabStudyItem(item)) continue;
     if (langFilter !== "ALL" && item.language !== langFilter) continue;
-    const payload = item.payload as VocabPayload;
+    const payload =
+      item.payload && typeof item.payload === "object"
+        ? (item.payload as Partial<VocabPayload>)
+        : {};
     const rev = Object.hasOwn(reviewStates, item.id) ? reviewStates[item.id] : undefined;
     const overrides = rev?.customOverrides;
+    const baseFront = asStr(payload.word) || item.id;
+    const baseMeaning = asStr(payload.meaning);
+    const askHint = asStr(payload.askHint);
     const rawSubtitle =
       item.sourceRef && item.sourceRef !== "Reader"
         ? item.sourceRef
-        : payload.askHint?.replace(/^Saved from reading:\s*/i, "").trim() || "";
+        : askHint.replace(/^Saved from reading:\s*/i, "").trim() || "";
     const subtitle = rawSubtitle === "Stories" && isPt ? "Histórias" : rawSubtitle;
     rows.push({
       id: item.id,
       source: "stories",
       languageTag: item.language,
-      front: overrides?.front?.trim() || payload.word,
-      reading: payload.reading,
-      meaning: overrides?.meaning?.trim() || payload.meaning,
-      baseFront: payload.word,
-      baseMeaning: payload.meaning,
+      front: overrides?.front?.trim() || baseFront,
+      reading: asOptionalStr(payload.reading),
+      meaning: overrides?.meaning?.trim() || baseMeaning,
+      baseFront,
+      baseMeaning,
       subtitle,
       status: resolveStatus(rev),
       canEdit: true,

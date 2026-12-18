@@ -448,14 +448,90 @@ export function computeInlineSentenceDiff(
         ops.push({ type: "equal", typed: ins || del, corrected: ins || del });
         continue;
       }
-      // Preserve leading/trailing whitespace outside replace spans only when both
-      // sides have non-empty content and share that whitespace (never fabricate or double spaces).
+      // Preserve leading/trailing whitespace outside replace spans without emitting
+      // whitespace-only replace ops when one side has only spaces.
       const delLead = del.match(/^\s+/)?.[0] ?? "";
       const insLead = ins.match(/^\s+/)?.[0] ?? "";
       const delTrail = del.match(/\s+$/)?.[0] ?? "";
       const insTrail = ins.match(/\s+$/)?.[0] ?? "";
-      const leadSpace = delTrim && insTrim && delLead && insLead ? insLead : "";
-      const trailSpace = delTrim && insTrim && delTrail && insTrail ? insTrail : "";
+      if (!delTrim && insTrim) {
+        let sharedLeadLen = 0;
+        while (
+          sharedLeadLen < del.length &&
+          sharedLeadLen < insLead.length &&
+          del[sharedLeadLen] === insLead[sharedLeadLen]
+        ) {
+          sharedLeadLen += 1;
+        }
+        const sharedLead = del.slice(0, sharedLeadLen);
+        const remDel = del.slice(sharedLeadLen);
+        let sharedTrailLen = 0;
+        while (
+          sharedTrailLen < remDel.length &&
+          sharedTrailLen < insTrail.length &&
+          remDel[remDel.length - 1 - sharedTrailLen] ===
+            insTrail[insTrail.length - 1 - sharedTrailLen]
+        ) {
+          sharedTrailLen += 1;
+        }
+        const sharedTrail =
+          sharedTrailLen > 0 ? remDel.slice(remDel.length - sharedTrailLen) : "";
+        const extraDel = remDel.slice(0, remDel.length - sharedTrailLen);
+        const insCore = ins.slice(sharedLeadLen, ins.length - sharedTrailLen);
+        if (sharedLead) {
+          ops.push({ type: "equal", typed: sharedLead, corrected: sharedLead });
+        }
+        if (extraDel) {
+          ops.push({ type: "delete", typed: extraDel });
+        }
+        if (insCore) {
+          ops.push({ type: "insert", corrected: insCore });
+        }
+        if (sharedTrail) {
+          ops.push({ type: "equal", typed: sharedTrail, corrected: sharedTrail });
+        }
+        continue;
+      }
+      if (delTrim && !insTrim) {
+        let sharedLeadLen = 0;
+        while (
+          sharedLeadLen < delLead.length &&
+          sharedLeadLen < ins.length &&
+          delLead[sharedLeadLen] === ins[sharedLeadLen]
+        ) {
+          sharedLeadLen += 1;
+        }
+        const sharedLead = ins.slice(0, sharedLeadLen);
+        const remIns = ins.slice(sharedLeadLen);
+        let sharedTrailLen = 0;
+        while (
+          sharedTrailLen < delTrail.length &&
+          sharedTrailLen < remIns.length &&
+          delTrail[delTrail.length - 1 - sharedTrailLen] ===
+            remIns[remIns.length - 1 - sharedTrailLen]
+        ) {
+          sharedTrailLen += 1;
+        }
+        const sharedTrail =
+          sharedTrailLen > 0 ? remIns.slice(remIns.length - sharedTrailLen) : "";
+        const extraIns = remIns.slice(0, remIns.length - sharedTrailLen);
+        const delCore = del.slice(sharedLeadLen, del.length - sharedTrailLen);
+        if (sharedLead) {
+          ops.push({ type: "equal", typed: sharedLead, corrected: sharedLead });
+        }
+        if (delCore) {
+          ops.push({ type: "delete", typed: delCore });
+        }
+        if (extraIns) {
+          ops.push({ type: "insert", corrected: extraIns });
+        }
+        if (sharedTrail) {
+          ops.push({ type: "equal", typed: sharedTrail, corrected: sharedTrail });
+        }
+        continue;
+      }
+      const leadSpace = delLead && insLead ? insLead : "";
+      const trailSpace = delTrail && insTrail ? insTrail : "";
       const delCore = del.slice(
         leadSpace ? delLead.length : 0,
         trailSpace ? del.length - delTrail.length : del.length
@@ -577,8 +653,11 @@ export function computeInlineSentenceDiff(
       }
       break;
     }
-    if (typed && corrected) {
+    if (typed.trim() && corrected.trim()) {
       coalesced.push({ type: "replace", typed, corrected });
+    } else if (typed && corrected) {
+      coalesced.push({ type: "delete", typed });
+      coalesced.push({ type: "insert", corrected });
     } else if (typed) {
       coalesced.push({ type: "delete", typed });
     } else if (corrected) {

@@ -129,7 +129,7 @@ function extractCharsetFromContentType(contentType: string): string | null {
 function sniffHtmlMetaCharset(buf: Uint8Array): string | null {
   const head = Buffer.from(buf.subarray(0, Math.min(buf.length, 4096))).toString("latin1");
   const direct = head.match(
-    /<meta\b[^<>]*\bcharset\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s"'/>]+))/i
+    /<meta\b(?:[^<>"']|"[^"]*"|'[^']*')*\scharset\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s"'/>;]+))/i
   );
   if (direct) {
     const label = (direct[1] ?? direct[2] ?? direct[3] ?? "").trim();

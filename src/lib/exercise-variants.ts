@@ -46,14 +46,16 @@ export function resolveExerciseVariant(
       ? Math.max(0, Math.floor(explicitIndex))
       : getExerciseVariantIndex(reviewState);
 
+  if (!item?.payload || typeof item.payload !== "object") return item;
+
   if (item.exerciseType === "cloze") {
     const p = item.payload as ClozePayload;
-    if (!p.variants || p.variants.length === 0) return item;
+    if (!Array.isArray(p.variants) || p.variants.length === 0) return item;
     const total = 1 + p.variants.length;
     const slot = rawIdx % total;
     if (slot === 0) return item;
     const variant = p.variants[slot - 1];
-    if (!variant) return item;
+    if (!variant || typeof variant !== "object") return item;
     const next: ClozePayload = {
       ...p,
       ...variant,
@@ -64,12 +66,12 @@ export function resolveExerciseVariant(
 
   if (item.exerciseType === "transform") {
     const p = item.payload as TransformPayload;
-    if (!p.variants || p.variants.length === 0) return item;
+    if (!Array.isArray(p.variants) || p.variants.length === 0) return item;
     const total = 1 + p.variants.length;
     const slot = rawIdx % total;
     if (slot === 0) return item;
     const variant = p.variants[slot - 1];
-    if (!variant) return item;
+    if (!variant || typeof variant !== "object") return item;
     const next: TransformPayload = {
       ...p,
       ...variant,
@@ -80,12 +82,12 @@ export function resolveExerciseVariant(
 
   if (item.exerciseType === "nuance") {
     const p = item.payload as NuancePayload;
-    if (!p.variants || p.variants.length === 0) return item;
+    if (!Array.isArray(p.variants) || p.variants.length === 0) return item;
     const total = 1 + p.variants.length;
     const slot = rawIdx % total;
     if (slot === 0) return item;
     const variant = p.variants[slot - 1];
-    if (!variant) return item;
+    if (!variant || typeof variant !== "object") return item;
     const next: NuancePayload = {
       ...p,
       ...variant,
@@ -96,12 +98,12 @@ export function resolveExerciseVariant(
 
   if (item.exerciseType === "produce") {
     const p = item.payload as ProducePayload;
-    if (!p.variants || p.variants.length === 0) return item;
+    if (!Array.isArray(p.variants) || p.variants.length === 0) return item;
     const total = 1 + p.variants.length;
     const slot = rawIdx % total;
     if (slot === 0) return item;
     const variant = p.variants[slot - 1];
-    if (!variant) return item;
+    if (!variant || typeof variant !== "object") return item;
     const next: ProducePayload = {
       ...p,
       ...variant,
@@ -121,36 +123,48 @@ export function attachExerciseVariants(
   registry: ExerciseVariantsRegistry
 ): StudyItem[] {
   return items.map((item) => {
+    if (!item?.payload || typeof item.payload !== "object" || !Object.hasOwn(registry, item.id)) {
+      return item;
+    }
     const entry = registry[item.id];
-    if (!entry || entry.exerciseType !== item.exerciseType || entry.variants.length === 0) {
+    if (
+      !entry ||
+      entry.exerciseType !== item.exerciseType ||
+      !Array.isArray(entry.variants) ||
+      entry.variants.length === 0
+    ) {
       return item;
     }
     if (entry.exerciseType === "cloze") {
       const p = item.payload as ClozePayload;
+      const existing = Array.isArray(p.variants) ? p.variants : [];
       return {
         ...item,
-        payload: { ...p, variants: [...(p.variants ?? []), ...entry.variants] },
+        payload: { ...p, variants: [...existing, ...entry.variants] },
       };
     }
     if (entry.exerciseType === "transform") {
       const p = item.payload as TransformPayload;
+      const existing = Array.isArray(p.variants) ? p.variants : [];
       return {
         ...item,
-        payload: { ...p, variants: [...(p.variants ?? []), ...entry.variants] },
+        payload: { ...p, variants: [...existing, ...entry.variants] },
       };
     }
     if (entry.exerciseType === "nuance") {
       const p = item.payload as NuancePayload;
+      const existing = Array.isArray(p.variants) ? p.variants : [];
       return {
         ...item,
-        payload: { ...p, variants: [...(p.variants ?? []), ...entry.variants] },
+        payload: { ...p, variants: [...existing, ...entry.variants] },
       };
     }
     if (entry.exerciseType === "produce") {
       const p = item.payload as ProducePayload;
+      const existing = Array.isArray(p.variants) ? p.variants : [];
       return {
         ...item,
-        payload: { ...p, variants: [...(p.variants ?? []), ...entry.variants] },
+        payload: { ...p, variants: [...existing, ...entry.variants] },
       };
     }
     return item;
@@ -172,13 +186,15 @@ export function getActiveExerciseVariantSlot(
       : getExerciseVariantIndex(reviewState);
 
   if (
-    item.exerciseType === "cloze" ||
-    item.exerciseType === "transform" ||
-    item.exerciseType === "nuance" ||
-    item.exerciseType === "produce"
+    item?.payload &&
+    typeof item.payload === "object" &&
+    (item.exerciseType === "cloze" ||
+      item.exerciseType === "transform" ||
+      item.exerciseType === "nuance" ||
+      item.exerciseType === "produce")
   ) {
-    const variants = (item.payload as { variants?: unknown[] }).variants;
-    if (!variants || variants.length === 0) return 0;
+    const variants = (item.payload as { variants?: unknown }).variants;
+    if (!Array.isArray(variants) || variants.length === 0) return 0;
     return rawIdx % (1 + variants.length);
   }
   return 0;
@@ -194,21 +210,31 @@ function normalizeVariantMatchText(text: string): string {
 }
 
 function extractVariantPhrases(item: StudyItem): string[] {
+  if (!item?.payload || typeof item.payload !== "object") return [];
   if (item.exerciseType === "produce") {
     const p = item.payload as ProducePayload;
-    return [p.cue, p.sampleAnswer].filter(Boolean);
+    return [p.cue, p.sampleAnswer].filter((s): s is string => typeof s === "string" && Boolean(s));
   }
   if (item.exerciseType === "transform") {
     const p = item.payload as TransformPayload;
-    return [p.sourceSentence, p.sampleAnswer].filter(Boolean);
+    return [p.sourceSentence, p.sampleAnswer].filter(
+      (s): s is string => typeof s === "string" && Boolean(s)
+    );
   }
   if (item.exerciseType === "cloze") {
     const p = item.payload as ClozePayload;
-    return [p.answerDisplay, `${p.before} ${p.after}`].filter(Boolean);
+    const frame =
+      typeof p.before === "string" || typeof p.after === "string"
+        ? `${typeof p.before === "string" ? p.before : ""} ${typeof p.after === "string" ? p.after : ""}`.trim()
+        : "";
+    return [p.answerDisplay, frame].filter((s): s is string => typeof s === "string" && Boolean(s));
   }
   if (item.exerciseType === "nuance") {
     const p = item.payload as NuancePayload;
-    return [p.prompt, ...p.options.map((o) => o.text)].filter(Boolean);
+    const optionTexts = Array.isArray(p.options)
+      ? p.options.map((o) => (o && typeof o.text === "string" ? o.text : ""))
+      : [];
+    return [p.prompt, ...optionTexts].filter((s): s is string => typeof s === "string" && Boolean(s));
   }
   return [];
 }
@@ -240,15 +266,17 @@ export function inferExerciseVariantForMessages(
   fallbackReviewState?: ReviewState
 ): StudyItem {
   if (
-    item.exerciseType !== "cloze" &&
-    item.exerciseType !== "transform" &&
-    item.exerciseType !== "nuance" &&
-    item.exerciseType !== "produce"
+    !item?.payload ||
+    typeof item.payload !== "object" ||
+    (item.exerciseType !== "cloze" &&
+      item.exerciseType !== "transform" &&
+      item.exerciseType !== "nuance" &&
+      item.exerciseType !== "produce")
   ) {
     return item;
   }
-  const variants = (item.payload as { variants?: unknown[] }).variants;
-  if (!variants || variants.length === 0) {
+  const variants = (item.payload as { variants?: unknown }).variants;
+  if (!Array.isArray(variants) || variants.length === 0) {
     return item;
   }
 

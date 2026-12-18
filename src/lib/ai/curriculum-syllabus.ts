@@ -155,6 +155,14 @@ function resolveUnitIdFromCode(lessonCode: string, language: Language | "ALL"): 
     return null;
   }
 
+  if (language === "FR" && !/\bmnn\b|minna/.test(clean)) {
+    const frBareMatch =
+      clean.match(/(?:^|\b)(?:l|lesson|lecon|licao)\s*(\d{1,3})\b/) ?? clean.match(/^(\d{1,3})$/);
+    if (frBareMatch) {
+      return getDefiUnitIdByGlobalLesson(Number(frBareMatch[1]));
+    }
+  }
+
   const mnnExplicit = clean.match(/(?:^|\b)(?:l|lesson|licao)\s*(\d{1,2})\b/);
   const mnnBare = clean.match(
     /(?:mnn|minna(?:\s+no\s+nihongo)?)\s*(?:,|[-–])?\s*(\d{1,2})\b/

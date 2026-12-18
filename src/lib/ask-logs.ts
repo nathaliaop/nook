@@ -23,7 +23,13 @@ export function deriveAskLogTitle(
   contextLabel?: string,
   locale: UiLocale = "en"
 ): string {
-  const cleaned = firstUserText
+  let sourceText = firstUserText.trim();
+  if (sourceText.startsWith("> ")) {
+    const splitIdx = sourceText.indexOf("\n\n");
+    const afterQuote = splitIdx >= 0 ? sourceText.slice(splitIdx + 2).trim() : "";
+    sourceText = afterQuote || sourceText.slice(2).trim();
+  }
+  const cleaned = sourceText
     .replace(/\s+/g, " ")
     .replace(/^["'“”‘’]+|["'“”‘’]+$/g, "")
     .replace(

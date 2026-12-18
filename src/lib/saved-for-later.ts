@@ -137,6 +137,7 @@ export function getActiveSkippedStudyCards(
   if (!skipped) return {};
   const active: Record<string, SkippedStudyCardEntry> = {};
   for (const [id, entry] of Object.entries(skipped)) {
+    if (UNSAFE_KEYS.has(id) || !entry || typeof entry !== "object") continue;
     if (entry.studyDate !== activeStudyDate) continue;
     if (entry.lockedForDay || entry.until > nowMs) {
       active[id] = entry;

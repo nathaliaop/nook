@@ -1090,6 +1090,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
   // =========================================================================
   "mnn38-cloze-no-wo": {
     cue: "Use o nominalizador の + partícula (“Esqueci de trancar a porta”)",
+    baseVerb: "の + partícula",
     explanation:
       "忘れる pede objeto direto marcado por を → V-辞書形 + のを忘れました.",
     askHint:
@@ -1195,6 +1196,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
   // =========================================================================
   "mnn39-cloze-node": {
     cue: "Conecte o motivo de forma educada usando 〜ので (“Como este procedimento é complicado”)",
+    baseVerb: "複雑 (adj. な) + ので",
     explanation:
       "Adjetivos-な e substantivos inserem な antes de ので (複雑なので, 雨なので).",
     askHint: "Igual a んです: adj-な / substantivo + なので.",
@@ -1303,6 +1305,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
   // =========================================================================
   "mnn40-cloze-kadouka": {
     cue: "Incorpore uma pergunta de sim/não (“se o tamanho serve ou não”)",
+    baseVerb: "合う + se ... ou não",
     explanation:
       "Perguntas subordinadas de sim/não anexam かどうか à forma simples (sem だ em substantivos e adj-な).",
     askHint: "Pergunta com pronome interrogativo → か, pergunta de sim/não → かどうか.",
@@ -1407,6 +1410,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
   // =========================================================================
   "mnn41-cloze-kudasaimashita": {
     cue: "Use o verbo honorífico para “o professor gentilmente me explicou”",
+    baseVerb: "説明する + fez a gentileza de",
     explanation:
       "V-てくださいます é a elevação honorífica de V-てくれます quando um professor ou superior faz algo por você.",
     askHint:
@@ -1515,6 +1519,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
   // =========================================================================
   "mnn42-cloze-tameni": {
     cue: "Conecte uma finalidade com substantivo (“pela minha família”)",
+    baseVerb: "家族 + para / em prol de",
     explanation:
       "Substantivos levam の antes de ために (家族のために, 健康のために). Verbos usam a forma de dicionário + ために.",
     askHint: "V-辞書形 + ために. N + のために.",
@@ -1621,6 +1626,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
   // =========================================================================
   "mnn43-cloze-sou-visual": {
     cue: "Use 〜そうです de aparência visual com o irregular いい (“Aquele filme novo parece bom”)",
+    baseVerb: "いい + parece",
     explanation:
       "Duas exceções fundamentais de 〜そうです visual: いい → よさそうです, ない → なさそうです.",
     askHint: "Lembre-se de inserir さ em いい (よさそう) e ない (なさそう)!",
@@ -1730,6 +1736,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
   // =========================================================================
   "mnn44-cloze-yasui": {
     cue: "Diga “fácil de escrever” usando やすい",
+    baseVerb: "書く + fácil de",
     explanation:
       "Tire ます de 書きます e acrescente やすいです (oposto: 書きにくいです).",
     askHint: "〜やすい e 〜にくい conjugam exatamente como adjetivos-い.",
@@ -1836,6 +1843,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
   // =========================================================================
   "mnn45-cloze-noni": {
     cue: "Expresse um contraste inesperado com substantivo (“Mesmo hoje sendo domingo, preciso ir trabalhar”)",
+    baseVerb: "日曜日 + embora / apesar de",
     explanation:
       "Substantivos e adjetivos-な levam な antes de のに (日曜日なのに, 静かなのに).",
     askHint: "Atenção: nunca diga 日曜日のに, insira sempre な!",
@@ -2057,6 +2065,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
   // =========================================================================
   "mnn47-cloze-hearsay": {
     cue: "Relate informação obtida de uma previsão (“Segundo a previsão do tempo, amanhã vai fazer sol”)",
+    baseVerb: "segundo / de acordo com",
     explanation:
       "〜によると indica a fonte da informação relatada e combina com forma simples + そうです.",
     askHint: "Estrutura clássica da Lição 47: [Fonte] によると、[Forma simples] そうです.",
@@ -2166,6 +2175,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
   // =========================================================================
   "mnn48-cloze-causative-perm": {
     cue: "Peça permissão educadamente para sair mais cedo (“Você poderia me deixar sair mais cedo hoje?”)",
+    baseVerb: "早退する + deixar-me",
     explanation:
       "Forma て do causativo (させる → させて) + いただけませんか é o modo mais cortês de pedir permissão.",
     askHint: "Estrutura: forma て causativa + いただけませんか.",
@@ -2274,6 +2284,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
   // =========================================================================
   "mnn49-cloze-sonkeigo": {
     cue: "Use o verbo honorífico especial para “dizer” (“O professor disse que amanhã há prova”)",
+    baseVerb: "言う (honorífico passado)",
     explanation:
       "言う → おっしゃる (forma ます irregular: おっしゃいます → おっしゃいました).",
     askHint:
@@ -2382,6 +2393,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
   // =========================================================================
   "mnn50-cloze-kenjougo": {
     cue: "Use o verbo humilde especial para “ler / olhar” (“Li hoje de manhã o e-mail que o senhor me enviou ontem”)",
+    baseVerb: "見る (humilde passado)",
     explanation:
       "拝見します é o equivalente em linguagem humilde (謙譲語) de 見ます ao ler ou ver algo pertencente ou enviado por alguém a quem você deve respeito.",
     askHint:
