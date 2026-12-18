@@ -500,8 +500,8 @@ export function ActiveBloomModal({
                   }`}
                 >
                   <div
-                    className={`nook-sunbeam-breathe absolute -top-4 left-3 h-28 w-14 blur-[4px] transition-opacity duration-700 ${
-                      bloomUnfolded ? "opacity-100" : "opacity-0"
+                    className={`absolute -top-4 left-3 h-28 w-14 -rotate-[20deg] blur-[4px] transition-opacity duration-700 ${
+                      bloomUnfolded ? "opacity-75" : "opacity-0"
                     }`}
                     style={{
                       background:
