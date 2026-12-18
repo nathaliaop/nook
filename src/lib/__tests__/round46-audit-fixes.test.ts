@@ -684,10 +684,17 @@ describe("Round 46 - Track 8 JP Counter Cloze Hints", () => {
     expect(stepFor("mnn-5-v-th-day-of-the-month--48", "14").hintPt).toBe("dia 14 do mês");
     expect(stepFor("mnn-3-v-th-floor-30", "2").hintEn).toBe("2nd floor");
     expect(stepFor("mnn-3-v-th-floor-30", "2").hintPt).toBe("2º andar");
-    expect(stepFor("mnn-40-v-counter-for-cups-glass-30", "?").hintPt).toBe(
-      "quantas (xícaras de café)"
+    expect(stepFor("mnn-11-v-times-counter-20", "?").hintPt).toBe("quantas (vezes)");
+    const cupsQuestion = stepFor("mnn-40-v-counter-for-cups-glass-30", "?");
+    expect(cupsQuestion.hintPt).toMatch(/^quant[ao]s \(.+\)$/);
+    const koOne = stepFor("mnn-34-v-counter-ko-2ed", "1");
+    expect(koOne.hintEn).toMatch(/^1 .+[^s]$/);
+    expect(koOne.hintPt).toMatch(/^1 .+[^s]$/);
+
+    // Every step in a full 11-step cycle of 〜個 uses a distinct counted object
+    const koObjects = new Set(
+      Array.from({ length: 11 }, (_, idx) => getCounterClozeStep("mnn-34-v-counter-ko-2ed", idx, 0)!.before)
     );
-    expect(stepFor("mnn-34-v-counter-ko-2ed", "1").hintEn).toBe("1 egg");
-    expect(stepFor("mnn-34-v-counter-ko-2ed", "1").hintPt).toBe("1 ovo");
+    expect(koObjects.size).toBe(11);
   });
 });
