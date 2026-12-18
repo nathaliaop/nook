@@ -359,7 +359,7 @@ export function KanjiCanvas({
             {promptKana}
           </span>
           {promptMeaning.trim().length > 0 && (
-            <span className="text-sm text-[var(--nook-ink-muted)]">({promptMeaning})</span>
+            <span className="text-sm text-[var(--nook-ink-muted)]">{promptMeaning}</span>
           )}
         </div>
 
@@ -552,7 +552,7 @@ export function KanjiCanvas({
           const isRight = displayResult === "right";
           return (
             <div
-              className={`flex items-start gap-2 rounded-xl border px-3 py-2 text-xs ${
+              className={`flex w-full items-center gap-2 rounded-xl border px-3 py-2 text-xs ${
                 isRight
                   ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
                   : "border-[var(--nook-warn-border)] bg-[var(--nook-warn-soft)] text-[var(--nook-warn)]"
@@ -561,10 +561,10 @@ export function KanjiCanvas({
               {prefix ? (
                 <>
                   <span
-                    className={`shrink-0 rounded-md border px-1.5 py-0.5 text-[10.5px] font-semibold leading-tight ${
+                    className={`shrink-0 rounded-md px-1.5 py-0.5 text-[10.5px] font-semibold leading-tight ${
                       isRight
-                        ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)]"
-                        : "border-[var(--nook-warn-border)] bg-[var(--nook-warn-soft)]"
+                        ? "bg-[var(--nook-accent-soft)]"
+                        : "bg-[var(--nook-warn-soft)]"
                     }`}
                   >
                     {prefix}
@@ -584,7 +584,7 @@ export function KanjiCanvas({
             <button
               type="button"
               onClick={() => setCompareOpen(false)}
-              className="justify-self-start rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3 py-1.5 text-xs font-medium text-[var(--nook-ink)] transition-colors hover:border-[var(--nook-border-strong)]"
+              className="justify-self-start rounded-lg border border-[var(--nook-border-strong)] bg-[var(--nook-surface-2)] px-3.5 py-1.5 text-xs font-medium text-[var(--nook-ink)] transition-colors hover:opacity-90"
             >
               {locale === "pt" ? "Refazer" : "Retry"}
             </button>
