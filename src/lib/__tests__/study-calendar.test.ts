@@ -8,6 +8,7 @@ import {
   isCalendarDayActive,
   mergeStudyCalendarLogs,
   recordStudyCalendarActivity,
+  recordStudyCalendarDevDuration,
   recordStudyCalendarDuration,
   recordStudyCalendarEffort,
   recordStudyCalendarTripDays,
@@ -714,5 +715,48 @@ describe("Study Calendar log, aggregation, and layout helpers", () => {
 
     // Live active Trip mode (>= 2h) marks Dec 21
     expect(map.get("2026-12-21")?.tripDay).toBe(true);
+  });
+
+  it("tracks manual devSeconds separately from study time, caps single sessions at 12h, and includes live running time", () => {
+    const logged = recordStudyCalendarDevDuration(undefined, "2026-12-18", 2700); // 45m
+    expect(logged["2026-12-18"]?.devSeconds).toBe(2700);
+
+    // Single session cap at 12h (43200s)
+    const capped = recordStudyCalendarDevDuration(undefined, "2026-12-19", 20 * 3600);
+    expect(capped["2026-12-19"]?.devSeconds).toBe(12 * 3600);
+
+    // Sanitizer and merger preserve devSeconds even when study effort is 0
+    const merged = mergeStudyCalendarLogs(sanitizeStudyCalendarLog(logged), {
+      "2026-12-18": { effortPoints: 0, cardsReviewed: 0, devSeconds: 3600 },
+    });
+    expect(merged["2026-12-18"]?.devSeconds).toBe(3600);
+
+    // Build calendar map with live running devTimerStartedAt (30m ago)
+    const base = makeBaseState();
+    const state = makeBaseState({
+      dailyEffort: {
+        ...base.dailyEffort,
+        studyDate: "2026-12-18",
+      },
+      settings: {
+        ...base.settings,
+        studyCalendar: merged,
+        devTimerStartedAt: "2026-12-18T11:30:00-03:00",
+      },
+    });
+    const map = buildStudyCalendarMap({
+      state,
+      langFilter: "JP",
+      locale: "en",
+      now: new Date("2026-12-18T12:00:00-03:00"),
+    });
+
+    const dec18 = map.get("2026-12-18");
+    // 3600s persisted + 1800s live = 5400s (1h 30m)
+    expect(dec18?.devSeconds).toBe(5400);
+    // Does not inflate study time or active-day green shading
+    expect(dec18?.totalStudySeconds).toBe(0);
+    expect(isCalendarDayActive(dec18)).toBe(false);
+    expect(getCalendarDayLevel(dec18)).toBe(0);
   });
 });

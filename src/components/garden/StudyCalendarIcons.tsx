@@ -76,10 +76,29 @@ export function CalendarGlyph({
   size = 14,
   className = "",
 }: {
-  type: CalendarActivityType | "calendar" | "trip";
+  type: CalendarActivityType | "calendar" | "trip" | "dev";
   size?: number;
   className?: string;
 }) {
+  if (type === "dev") {
+    return (
+      <svg
+        width={size}
+        height={size}
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className={className}
+        aria-hidden="true"
+      >
+        <polyline points="16 18 22 12 16 6" />
+        <polyline points="8 6 2 12 8 18" />
+      </svg>
+    );
+  }
   if (type === "trip") {
     return (
       <svg
@@ -446,6 +465,7 @@ export function CalendarTooltipCard({
 }) {
   const isPt = locale === "pt";
   const hasStudyTime = Boolean(day && day.totalStudySeconds >= 1);
+  const hasDevTime = Boolean(day && (day.devSeconds ?? 0) >= 1);
 
   return (
     <div
@@ -467,11 +487,26 @@ export function CalendarTooltipCard({
             </span>
           )}
         </div>
-        {hasStudyTime && day && (
-          <div className="text-[11px] font-medium tabular-nums text-[var(--nook-accent)]">
-            {isPt
-              ? `${formatStudyDuration(day.totalStudySeconds)} estudados`
-              : `${formatStudyDuration(day.totalStudySeconds)} studied`}
+        {(hasStudyTime || hasDevTime) && day && (
+          <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-medium tabular-nums">
+            {hasStudyTime && (
+              <span className="text-[var(--nook-accent)]">
+                {isPt
+                  ? `${formatStudyDuration(day.totalStudySeconds)} estudados`
+                  : `${formatStudyDuration(day.totalStudySeconds)} studied`}
+              </span>
+            )}
+            {hasStudyTime && hasDevTime && (
+              <span className="text-[var(--nook-ink-subtle)]" aria-hidden="true">
+                ·
+              </span>
+            )}
+            {hasDevTime && (
+              <span className="inline-flex items-center gap-1 text-[var(--nook-ink-muted)]">
+                <CalendarGlyph type="dev" size={10} />
+                <span>{formatStudyDuration(day.devSeconds ?? 0)} dev</span>
+              </span>
+            )}
           </div>
         )}
       </div>
@@ -554,6 +589,7 @@ export function CalendarDayPeekCard({
   const [expandedDateKey, setExpandedDateKey] = useState<string | null>(null);
   const timeBreakdownOpen = expandedDateKey === dateKey;
   const hasStudyTime = Boolean(day && day.totalStudySeconds >= 1);
+  const hasDevTime = Boolean(day && (day.devSeconds ?? 0) >= 1);
   const timeEntries = hasStudyTime
     ? getStudyTimeBreakdownEntries(day, locale)
     : [];
@@ -573,30 +609,45 @@ export function CalendarDayPeekCard({
               </span>
             )}
           </div>
-          {hasStudyTime && day && (
-            timeEntries.length > 0 ? (
-              <button
-                type="button"
-                onClick={() =>
-                  setExpandedDateKey((prev) => (prev === dateKey ? null : dateKey))
-                }
-                aria-expanded={timeBreakdownOpen}
-                className="inline-flex items-center gap-1 text-[11px] font-medium tabular-nums text-[var(--nook-accent)] transition-opacity hover:opacity-80"
-              >
-                <span>
-                  {isPt
-                    ? `${formatStudyDuration(day.totalStudySeconds)} estudados`
-                    : `${formatStudyDuration(day.totalStudySeconds)} studied`}
+          {(hasStudyTime || hasDevTime) && day && (
+            <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-medium tabular-nums">
+              {hasStudyTime && (
+                timeEntries.length > 0 ? (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setExpandedDateKey((prev) => (prev === dateKey ? null : dateKey))
+                    }
+                    aria-expanded={timeBreakdownOpen}
+                    className="inline-flex items-center gap-1 text-[var(--nook-accent)] transition-opacity hover:opacity-80"
+                  >
+                    <span>
+                      {isPt
+                        ? `${formatStudyDuration(day.totalStudySeconds)} estudados`
+                        : `${formatStudyDuration(day.totalStudySeconds)} studied`}
+                    </span>
+                    <span aria-hidden="true">{timeBreakdownOpen ? "▴" : "▾"}</span>
+                  </button>
+                ) : (
+                  <span className="text-[var(--nook-accent)]">
+                    {isPt
+                      ? `${formatStudyDuration(day.totalStudySeconds)} estudados`
+                      : `${formatStudyDuration(day.totalStudySeconds)} studied`}
+                  </span>
+                )
+              )}
+              {hasStudyTime && hasDevTime && (
+                <span className="text-[var(--nook-ink-subtle)]" aria-hidden="true">
+                  ·
                 </span>
-                <span aria-hidden="true">{timeBreakdownOpen ? "▴" : "▾"}</span>
-              </button>
-            ) : (
-              <div className="text-[11px] font-medium tabular-nums text-[var(--nook-accent)]">
-                {isPt
-                  ? `${formatStudyDuration(day.totalStudySeconds)} estudados`
-                  : `${formatStudyDuration(day.totalStudySeconds)} studied`}
-              </div>
-            )
+              )}
+              {hasDevTime && (
+                <span className="inline-flex items-center gap-1 text-[var(--nook-ink-muted)]">
+                  <CalendarGlyph type="dev" size={10} />
+                  <span>{formatStudyDuration(day.devSeconds ?? 0)} dev</span>
+                </span>
+              )}
+            </div>
           )}
         </div>
         <button

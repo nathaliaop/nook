@@ -26,6 +26,8 @@ export type CalendarActivityType = "bloom" | "read" | "watch" | "chat" | "essay"
 
 /** Minimum time Trip mode must be active during a study day to mark it on the calendar (1 hour). */
 export const TRIP_DAY_MIN_MS = 60 * 60 * 1000;
+/** Safety cap for a single manual dev timer session (12 hours) in case it is left on overnight. */
+export const MAX_DEV_SESSION_SECONDS = 12 * 3600;
 
 export const STUDY_TIME_CATEGORIES: readonly StudyTimeCategory[] = [
   "study",
@@ -56,6 +58,7 @@ export interface ResolvedCalendarDay {
   timeSeconds: Partial<Record<StudyTimeCategory, number>>;
   totalStudySeconds: number;
   tripDay?: boolean;
+  devSeconds?: number;
 }
 
 export interface CalendarRangeSummary {
@@ -313,6 +316,11 @@ export function sanitizeStudyCalendarLog(raw: unknown): StudyCalendarLog {
     }
 
     const tripDay = obj.tripDay === true ? true : undefined;
+    const rawDevSec =
+      typeof obj.devSeconds === "number" && Number.isFinite(obj.devSeconds) && obj.devSeconds > 0
+        ? Math.min(MAX_DAILY_CATEGORY_SECONDS, Math.round(obj.devSeconds))
+        : 0;
+    const devSeconds = rawDevSec > 0 ? rawDevSec : undefined;
 
     if (
       effortPoints > 0 ||
@@ -322,7 +330,8 @@ export function sanitizeStudyCalendarLog(raw: unknown): StudyCalendarLog {
       (activities && activities.length > 0) ||
       timeSeconds ||
       newCards ||
-      tripDay
+      tripDay ||
+      devSeconds
     ) {
       out[dateKey] = {
         effortPoints,
@@ -337,6 +346,7 @@ export function sanitizeStudyCalendarLog(raw: unknown): StudyCalendarLog {
         ...(timeByDevice ? { timeByDevice } : {}),
         ...(newCards ? { newCards } : {}),
         ...(tripDay ? { tripDay: true } : {}),
+        ...(devSeconds ? { devSeconds } : {}),
       };
     }
   }
@@ -428,6 +438,8 @@ export function mergeStudyCalendarLogs(
     if (maxReg > 0) mergedNewCards.regular = maxReg;
     if (maxKo > 0) mergedNewCards.koreader = maxKo;
 
+    const maxDevSeconds = Math.max(a.devSeconds ?? 0, b.devSeconds ?? 0);
+
     merged[dateKey] = {
       effortPoints: Math.max(a.effortPoints, b.effortPoints),
       cardsReviewed: Math.max(a.cardsReviewed, b.cardsReviewed),
@@ -439,10 +451,37 @@ export function mergeStudyCalendarLogs(
       ...(keepByDevice ? { timeByDevice: mergedByDevice } : {}),
       ...(Object.keys(mergedNewCards).length > 0 ? { newCards: mergedNewCards } : {}),
       ...(a.tripDay || b.tripDay ? { tripDay: true } : {}),
+      ...(maxDevSeconds > 0 ? { devSeconds: maxDevSeconds } : {}),
     };
   }
 
   return merged;
+}
+
+/**
+ * Adds manually tracked admin dev/building seconds onto a calendar study day (separate from study time).
+ */
+export function recordStudyCalendarDevDuration(
+  log: StudyCalendarLog | undefined,
+  dateKey: string,
+  secondsDelta: number
+): StudyCalendarLog {
+  const cleanDelta = Math.min(MAX_DEV_SESSION_SECONDS, Math.round(secondsDelta));
+  if (!parseDateKey(dateKey) || !Number.isFinite(cleanDelta) || cleanDelta <= 0) {
+    return sanitizeStudyCalendarLog(log);
+  }
+  const clean = sanitizeStudyCalendarLog(log);
+  const existing = clean[dateKey];
+  const nextDevSeconds = Math.min(
+    MAX_DAILY_CATEGORY_SECONDS,
+    (existing?.devSeconds ?? 0) + cleanDelta
+  );
+  return {
+    ...clean,
+    [dateKey]: existing
+      ? { ...existing, devSeconds: nextDevSeconds }
+      : { effortPoints: 0, cardsReviewed: 0, devSeconds: nextDevSeconds },
+  };
 }
 
 /**
@@ -841,11 +880,14 @@ export function buildStudyCalendarMap(params: {
       (a) => langFilter === "ALL" || a.language === langFilter
     );
 
-    if (!matchesLang && matchingActivities.length === 0 && !rec.tripDay) continue;
+    if (!matchesLang && matchingActivities.length === 0 && !rec.tripDay && !rec.devSeconds) continue;
 
     const day = ensureDay(dateKey);
     if (rec.tripDay) {
       day.tripDay = true;
+    }
+    if (rec.devSeconds && rec.devSeconds > 0) {
+      day.devSeconds = Math.max(day.devSeconds ?? 0, rec.devSeconds);
     }
     if (matchesLang) {
       day.effortPoints = Math.max(day.effortPoints, rec.effortPoints);
@@ -977,6 +1019,24 @@ export function buildStudyCalendarMap(params: {
   if (state.settings.tripModeStartedAt) {
     for (const dateKey of getTripModeDateKeys(state.settings.tripModeStartedAt, now)) {
       ensureDay(dateKey).tripDay = true;
+    }
+  }
+
+  // 7. Live running admin Dev timer session (separate from study time, capped at 12h)
+  if (state.settings.devTimerStartedAt) {
+    const startMs = Date.parse(state.settings.devTimerStartedAt);
+    if (Number.isFinite(startMs)) {
+      const liveSec = Math.min(
+        MAX_DEV_SESSION_SECONDS,
+        Math.max(0, Math.round((now.getTime() - startMs) / 1000))
+      );
+      if (liveSec > 0) {
+        const day = ensureDay(todayKey);
+        day.devSeconds = Math.min(
+          MAX_DAILY_CATEGORY_SECONDS,
+          (day.devSeconds ?? 0) + liveSec
+        );
+      }
     }
   }
 

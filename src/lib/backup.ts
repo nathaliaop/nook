@@ -588,6 +588,9 @@ export function parseBackupPayload(
         ? rawSettings.autoPlayAudio
         : Boolean(fallbackDefaults.settings.autoPlayAudio),
     tripModeStartedAt: parseValidTimestamp(rawSettings.tripModeStartedAt),
+    ...(parseValidTimestamp(rawSettings.devTimerStartedAt)
+      ? { devTimerStartedAt: parseValidTimestamp(rawSettings.devTimerStartedAt) }
+      : {}),
     essayCredits: clampNonNegInt(
       rawSettings.essayCredits,
       fallbackDefaults.settings.essayCredits

@@ -1015,6 +1015,24 @@ export async function loadOrBootstrapCloudState(
           }
           return localState.settings.gardenWaitingQueue;
         })(),
+        devTimerStartedAt: (() => {
+          if ("koreader_sync_settings" in settingsRes.data) {
+            const rawKs = settingsRes.data.koreader_sync_settings;
+            if (
+              rawKs &&
+              typeof rawKs === "object" &&
+              !Array.isArray(rawKs) &&
+              "_devTimerStartedAt" in rawKs
+            ) {
+              const v = (rawKs as { _devTimerStartedAt?: unknown })._devTimerStartedAt;
+              if (typeof v === "string" && Number.isFinite(Date.parse(v))) {
+                return v;
+              }
+            }
+            return null;
+          }
+          return localState.settings.devTimerStartedAt ?? null;
+        })(),
         autoGuidedKanji: Boolean(settingsRes.data.auto_guided_kanji),
         autoPlayAudio:
           "auto_play_audio" in settingsRes.data
@@ -2024,7 +2042,7 @@ export async function upsertUserSettings(
     replaceStudyCalendarDate?: string;
     studyCalendarDelta?: StudyCalendarSyncDelta;
     studyCalendarMutationId?: string;
-    koreaderSettingsField?: "koreaderSync" | "orchard" | "gardenScaleVersion" | "gardenWaitingQueue";
+    koreaderSettingsField?: "koreaderSync" | "orchard" | "gardenScaleVersion" | "gardenWaitingQueue" | "devTimerStartedAt";
     replaceOrchard?: boolean;
     replaceStudyStreamLock?: boolean;
   }
@@ -2052,6 +2070,9 @@ export async function upsertUserSettings(
           : {}),
         ...(scaleVer !== undefined ? { _gardenScaleVersion: scaleVer } : {}),
         ...(waitingQueue ? { _gardenWaitingQueue: waitingQueue } : {}),
+        ...(settings.devTimerStartedAt
+          ? { _devTimerStartedAt: settings.devTimerStartedAt }
+          : {}),
       };
     })(),
     auto_guided_kanji: settings.autoGuidedKanji,
@@ -2339,6 +2360,21 @@ export async function upsertUserSettings(
             options.koreaderSettingsField === "gardenWaitingQueue" || shouldApplyMigrationQueue
               ? sanitizeGardenWaitingQueue(settings.gardenWaitingQueue)
               : cloudWaitingQueue;
+          const cloudDevTimer =
+            rawCloudKs &&
+            typeof rawCloudKs === "object" &&
+            !Array.isArray(rawCloudKs) &&
+            "_devTimerStartedAt" in rawCloudKs &&
+            typeof (rawCloudKs as { _devTimerStartedAt?: unknown })._devTimerStartedAt === "string" &&
+            Number.isFinite(
+              Date.parse((rawCloudKs as { _devTimerStartedAt: string })._devTimerStartedAt)
+            )
+              ? (rawCloudKs as { _devTimerStartedAt: string })._devTimerStartedAt
+              : null;
+          const nextDevTimer =
+            options.koreaderSettingsField === "devTimerStartedAt"
+              ? settings.devTimerStartedAt ?? null
+              : cloudDevTimer;
           partialRow.koreader_sync_settings = {
             ...nextBase,
             ...(nextOrchard &&
@@ -2347,6 +2383,7 @@ export async function upsertUserSettings(
               : {}),
             ...(nextScaleVer !== undefined ? { _gardenScaleVersion: nextScaleVer } : {}),
             ...(nextWaitingQueue ? { _gardenWaitingQueue: nextWaitingQueue } : {}),
+            ...(nextDevTimer ? { _devTimerStartedAt: nextDevTimer } : {}),
           };
         }
       }
@@ -3653,6 +3690,12 @@ export async function fetchCloudBackupPayload(
           );
           if (q) {
             out.gardenWaitingQueue = q;
+          }
+        }
+        if ("_devTimerStartedAt" in rawKs) {
+          const v = (rawKs as { _devTimerStartedAt?: unknown })._devTimerStartedAt;
+          if (typeof v === "string" && Number.isFinite(Date.parse(v))) {
+            out.devTimerStartedAt = v;
           }
         }
       }

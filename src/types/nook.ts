@@ -434,6 +434,8 @@ export interface StudyCalendarDayRecord {
   newCards?: { regular?: number; koreader?: number };
   /** True when Trip mode was active for at least 1 hour on this study day. */
   tripDay?: boolean;
+  /** Admin-only manually tracked dev/building seconds on this study day (separate from study time). */
+  devSeconds?: number;
 }
 
 export type StudyCalendarLog = Record<string, StudyCalendarDayRecord>;
@@ -481,6 +483,8 @@ export interface UserSettings {
   /** When false (default), Study stays quiet until you tap Listen once in a session. */
   autoPlayAudio?: boolean;
   tripModeStartedAt: string | null;
+  /** Admin-only manual dev timer start timestamp (ISO string when running, null/undefined when off). */
+  devTimerStartedAt?: string | null;
   essayCredits: number;
   essayNextCreditAt: string;
   lastDocsSyncedAt: string | null;
