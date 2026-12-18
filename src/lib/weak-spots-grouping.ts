@@ -33,7 +33,9 @@ function capitalizeFirst(text: string): string {
 }
 
 function extractCueText(item: StudyItem): string {
-  const p = item.payload as unknown as Record<string, unknown>;
+  const rawPayload = item.payload as unknown;
+  if (!rawPayload || typeof rawPayload !== "object") return "";
+  const p = rawPayload as Record<string, unknown>;
   if (typeof p.cue === "string" && p.cue.trim()) return p.cue;
   if (typeof p.prompt === "string" && p.prompt.trim()) return p.prompt;
   if (typeof p.explanation === "string" && p.explanation.trim()) return p.explanation;
@@ -127,29 +129,35 @@ export function groupWeakSpots(
         ? `Défi ${sub.code}`
         : unit?.code ?? item.unitId;
 
+      const rawPayload = item.payload as unknown;
+      const pObj =
+        rawPayload && typeof rawPayload === "object"
+          ? (rawPayload as Record<string, unknown>)
+          : {};
       if (item.exerciseType === "vocab" || item.exerciseType === "kanji_read") {
-        const p = item.payload as { word: string; reading?: string; meaning: string };
-        const cleanReading = p.reading?.trim();
+        const word = typeof pObj.word === "string" ? pObj.word : "";
+        const meaning = typeof pObj.meaning === "string" ? pObj.meaning : "";
+        const cleanReading = typeof pObj.reading === "string" ? pObj.reading.trim() : "";
         wordItems.push({
           entry,
-          word: p.word,
-          ...(cleanReading && cleanReading !== p.word ? { reading: cleanReading } : {}),
-          meaning: p.meaning,
+          word,
+          ...(cleanReading && cleanReading !== word ? { reading: cleanReading } : {}),
+          meaning,
           lessonCode,
           href,
         });
       } else {
-        const p = item.payload as {
-          fullWord: string;
-          promptKana?: string;
-          promptMeaning: string;
-        };
-        const cleanReading = p.promptKana?.replace(/[\[\]]/g, "").trim();
+        const fullWord = typeof pObj.fullWord === "string" ? pObj.fullWord : "";
+        const promptMeaning = typeof pObj.promptMeaning === "string" ? pObj.promptMeaning : "";
+        const cleanReading =
+          typeof pObj.promptKana === "string"
+            ? pObj.promptKana.replace(/[\[\]]/g, "").trim()
+            : "";
         wordItems.push({
           entry,
-          word: p.fullWord,
-          ...(cleanReading && cleanReading !== p.fullWord ? { reading: cleanReading } : {}),
-          meaning: p.promptMeaning,
+          word: fullWord,
+          ...(cleanReading && cleanReading !== fullWord ? { reading: cleanReading } : {}),
+          meaning: promptMeaning,
           lessonCode,
           href,
         });
@@ -203,10 +211,12 @@ export function summarizeWeakSpotLabels(
   }
   for (const w of wordItems) {
     if (labels.length >= maxCount) break;
-    const key = w.word.toLowerCase();
+    const cleanWord = w.word.trim();
+    if (!cleanWord) continue;
+    const key = cleanWord.toLowerCase();
     if (!seen.has(key)) {
       seen.add(key);
-      labels.push(w.word);
+      labels.push(cleanWord);
     }
   }
 

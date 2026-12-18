@@ -277,10 +277,13 @@ export function getUnlockedDefiLessonIndices(
   if (!unitStatus || unitStatus === "locked") return [];
   const count = getDefiSubLessonCount(unitId);
   const custom =
-    defiUnlockedLessons && Object.hasOwn(defiUnlockedLessons, unitId)
+    defiUnlockedLessons &&
+    typeof defiUnlockedLessons === "object" &&
+    !Array.isArray(defiUnlockedLessons) &&
+    Object.hasOwn(defiUnlockedLessons, unitId)
       ? defiUnlockedLessons[unitId]
       : undefined;
-  if (custom === undefined) {
+  if (!Array.isArray(custom)) {
     return Array.from({ length: count }, (_, i) => i);
   }
   const valid = custom.filter((n) => Number.isInteger(n) && n >= 0);
@@ -305,10 +308,13 @@ export function getDefiVocabPrepLessonIndices(
   if (unlocked.length === 0) return [];
   const unlockedSet = new Set(unlocked);
   const customVocabPrep =
-    defiVocabPrepLessons && Object.hasOwn(defiVocabPrepLessons, unitId)
+    defiVocabPrepLessons &&
+    typeof defiVocabPrepLessons === "object" &&
+    !Array.isArray(defiVocabPrepLessons) &&
+    Object.hasOwn(defiVocabPrepLessons, unitId)
       ? defiVocabPrepLessons[unitId]
       : undefined;
-  if (customVocabPrep === undefined) {
+  if (!Array.isArray(customVocabPrep)) {
     return unitStatus === "vocab_prep" ? unlocked : [];
   }
   const count = getDefiSubLessonCount(unitId);
@@ -343,10 +349,13 @@ export function getDefiSprintLessonIndices(
     getDefiVocabPrepLessonIndices(unitId, unitStatus, defiUnlockedLessons, defiVocabPrepLessons)
   );
   const customSprint =
-    defiSprintLessons && Object.hasOwn(defiSprintLessons, unitId)
+    defiSprintLessons &&
+    typeof defiSprintLessons === "object" &&
+    !Array.isArray(defiSprintLessons) &&
+    Object.hasOwn(defiSprintLessons, unitId)
       ? defiSprintLessons[unitId]
       : undefined;
-  if (customSprint === undefined) {
+  if (!Array.isArray(customSprint)) {
     return unitStatus === "sprint" ? unlocked.filter((n) => !vocabPrepSet.has(n)) : [];
   }
   const count = getDefiSubLessonCount(unitId);

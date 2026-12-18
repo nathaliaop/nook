@@ -339,6 +339,7 @@ export function StudyStream() {
     pendingOfflineCount,
     isAdmin,
     aiAllowed,
+    aiStatusLoaded,
   } = useNook();
 
   const [starterJpSeed, setStarterJpSeed] = useState<BotanicalSpeciesId>("camellia");
@@ -1742,7 +1743,11 @@ export function StudyStream() {
     if (!currentItem) return;
     if (currentItem.exerciseType === "nuance") {
       const p = currentItem.payload as Partial<NuancePayload> | undefined;
-      const options = Array.isArray(p?.options) ? p.options : [];
+      const options = Array.isArray(p?.options)
+        ? p.options.filter((o): o is NonNullable<NuancePayload["options"][number]> =>
+            Boolean(o && typeof o === "object")
+          )
+        : [];
       const isRight =
         selectedNuance !== null && Boolean(options[selectedNuance]?.correct);
       handleGrade(isRight);
@@ -1856,9 +1861,11 @@ export function StudyStream() {
     }
     const cardKey = `${currentItem.id}:${cardStep}`;
     if (lastVocabAutoPlayedRef.current === cardKey) return;
-    const p = currentItem.payload as VocabPayload;
-    const spokenWord = currentOverrideFront || p.word;
-    const spokenReading = currentOverrideFront ? undefined : p.reading;
+    const p = currentItem.payload as Partial<VocabPayload> | undefined;
+    const rawWord = typeof p?.word === "string" ? p.word : "";
+    const rawReading = typeof p?.reading === "string" ? p.reading : undefined;
+    const spokenWord = currentOverrideFront || rawWord;
+    const spokenReading = currentOverrideFront ? undefined : rawReading;
     if (!spokenWord) return;
     const koreaderBcp47 = isKoreaderStudyItem(currentItem)
       ? currentItem.koreaderMeta?.bcp47
@@ -2185,8 +2192,8 @@ export function StudyStream() {
         setEvalError(null);
         setEvalResult({
           passed: data.passed,
-          feedback: data.feedback ?? explanation,
-          modelAnswer: data.modelAnswer ?? sampleAnswer,
+          feedback: typeof data.feedback === "string" ? data.feedback : explanation,
+          modelAnswer: typeof data.modelAnswer === "string" ? data.modelAnswer : sampleAnswer,
           minorSlips: Array.isArray(data.minorSlips) ? data.minorSlips : undefined,
           modelAnswerKana:
             typeof data.modelAnswerKana === "string" && data.modelAnswerKana.trim()
@@ -2217,7 +2224,8 @@ export function StudyStream() {
   );
   const queueGenuinelyEmpty =
     hydrated &&
-    (hasLocalCache || cloudSyncReady) &&
+    cloudSyncReady &&
+    aiStatusLoaded &&
     skippedLoaded &&
     allLanguagesClear &&
     !hasSnoozedPending &&
@@ -2269,7 +2277,12 @@ export function StudyStream() {
     markDailyQueueComplete,
   ]);
 
-  if (!hydrated || (!hasLocalCache && !cloudSyncReady) || !skippedLoaded) {
+  if (
+    !hydrated ||
+    (!hasLocalCache && !cloudSyncReady) ||
+    (!currentItem && (!cloudSyncReady || !aiStatusLoaded)) ||
+    !skippedLoaded
+  ) {
     return (
       <div className="space-y-4" aria-hidden="true">
         <div className="flex items-center justify-between gap-2">
@@ -3660,7 +3673,13 @@ export function StudyStream() {
                         <RubyText
                           text={displayWord}
                           reading={overrides?.front ? undefined : rawReading || undefined}
-                          kanjiRuby={overrides?.front ? undefined : p?.kanjiRuby}
+                          kanjiRuby={
+                            overrides?.front
+                              ? undefined
+                              : typeof p?.kanjiRuby === "string"
+                                ? p.kanjiRuby
+                                : undefined
+                          }
                           kanjiReadMode={isKanjiRead}
                           studiedKanji={studiedBkbKanji}
                           masteredWords={isKanjiRead ? undefined : masteredWords}
@@ -3984,7 +4003,7 @@ export function StudyStream() {
                   : [];
                 const fullPassage = segments
                   .map((s) =>
-                    typeof s.kanji === "string"
+                    typeof s.kanji === "string" && s.kanji
                       ? s.kanji
                       : typeof s.text === "string"
                         ? s.text
@@ -4005,6 +4024,8 @@ export function StudyStream() {
                         if (typeof seg.kanji !== "string" || !seg.kanji) {
                           return <span key={i}>{typeof seg.text === "string" ? seg.text : ""}</span>;
                         }
+                        const safeFurigana =
+                          typeof seg.furigana === "string" ? seg.furigana : undefined;
                         const nextSeg = segments[i + 1];
                         const followingPlain =
                           nextSeg && !nextSeg.kanji && typeof nextSeg.text === "string"
@@ -4012,7 +4033,7 @@ export function StudyStream() {
                             : "";
                         const autoShow = !isRubyTokenMastered(
                           seg.kanji,
-                          seg.furigana,
+                          safeFurigana,
                           followingPlain,
                           masteredWords
                         );
@@ -4025,7 +4046,7 @@ export function StudyStream() {
                             className={`furi-word ${autoShow || shownFurigana[i] ? "shown" : ""}`}
                           >
                             {seg.kanji}
-                            <rt>{typeof seg.furigana === "string" ? seg.furigana : ""}</rt>
+                            <rt>{safeFurigana ?? ""}</rt>
                           </ruby>
                         );
                       })}
@@ -4171,7 +4192,12 @@ export function StudyStream() {
 
               {(currentItem.exerciseType === "transform" ||
                 currentItem.exerciseType === "produce") && (() => {
-                const p = currentItem.payload as TransformPayload | ProducePayload;
+                const p = currentItem.payload as Partial<TransformPayload & ProducePayload> | undefined;
+                const cue = typeof p?.cue === "string" ? p.cue : "";
+                const sampleAnswer = typeof p?.sampleAnswer === "string" ? p.sampleAnswer : "";
+                const sourceSentence =
+                  typeof p?.sourceSentence === "string" ? p.sourceSentence : "";
+                const placeholder = typeof p?.placeholder === "string" ? p.placeholder : "";
                 const isProduce = currentItem.exerciseType === "produce";
                 const produceLabel =
                   currentItem.language === "JP"
@@ -4193,7 +4219,7 @@ export function StudyStream() {
                   revealed && evalResult?.passed && evalResult.minorSlips?.length
                     ? evalResult.minorSlips
                     : null;
-                const resolvedModelAnswer = evalResult?.modelAnswer ?? p.sampleAnswer;
+                const resolvedModelAnswer = evalResult?.modelAnswer ?? sampleAnswer;
                 const wrongInlineDiff = (() => {
                   if (!revealed || !evalResult || evalResult.passed) return null;
                   const isJp = currentItem.language === "JP";
@@ -4215,25 +4241,25 @@ export function StudyStream() {
                           {produceLabel}
                         </div>
                         <div className="rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-4 py-3 text-sm font-medium leading-relaxed text-[var(--nook-ink)]">
-                          <LinkedCueText text={p.cue} language={currentItem.language} />
+                          <LinkedCueText text={cue} language={currentItem.language} />
                         </div>
                       </div>
                     ) : (
                       <>
                         <div className="text-sm font-medium text-[var(--nook-ink)]">
-                          <LinkedCueText text={p.cue} language={currentItem.language} />
+                          <LinkedCueText text={cue} language={currentItem.language} />
                         </div>
-                        {"sourceSentence" in p && (
+                        {sourceSentence && (
                           <div className="rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-3.5 text-sm italic leading-loose text-[var(--nook-ink-muted)]">
                             “
                             {currentItem.language === "JP" ? (
                               <RubyText
-                                text={p.sourceSentence}
+                                text={sourceSentence}
                                 studiedKanji={studiedBkbKanji}
                                 masteredWords={masteredWords}
                               />
                             ) : (
-                              p.sourceSentence
+                              sourceSentence
                             )}
                             ”
                           </div>
@@ -4260,7 +4286,7 @@ export function StudyStream() {
                         onChange={handleTypedInputChange}
                         onPaste={answerLimitWarning.handlePaste}
                         onKeyDown={answerLimitWarning.handleKeyDown}
-                        placeholder={isProduce ? producePlaceholder : p.placeholder}
+                        placeholder={isProduce ? producePlaceholder : placeholder}
                         className="min-h-[120px] w-full rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-4 text-base leading-relaxed text-[var(--nook-ink)] placeholder:text-[var(--nook-ink-subtle)] focus:border-[var(--nook-accent-border)] focus:outline-none"
                       />
                     )}

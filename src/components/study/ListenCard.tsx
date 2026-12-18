@@ -48,9 +48,14 @@ export function buildListenSession(
       : Math.floor(rng() * payload.variants.length);
   const rawVariant = payload.variants[variantIdx] ?? payload.variants[0];
   if (!rawVariant || typeof rawVariant !== "object") return null;
-  const safeDistractors = Array.isArray(rawVariant.distractors)
-    ? rawVariant.distractors.filter((d): d is string => typeof d === "string")
+  const indexedDistractors = Array.isArray(rawVariant.distractors)
+    ? rawVariant.distractors.flatMap((d, distractorIndex) =>
+        typeof d === "string"
+          ? [{ text: d, correct: false as const, distractorIndex }]
+          : []
+      )
     : [];
+  const safeDistractors = indexedDistractors.map((entry) => entry.text);
   const safeCorrectAnswer =
     typeof rawVariant.correctAnswer === "string" ? rawVariant.correctAnswer : "";
   const variant = {
@@ -59,11 +64,6 @@ export function buildListenSession(
     correctAnswer: safeCorrectAnswer,
     distractors: safeDistractors,
   };
-  const indexedDistractors = safeDistractors.map((text, distractorIndex) => ({
-    text,
-    correct: false,
-    distractorIndex,
-  }));
   const wrongPool = shuffleArray(indexedDistractors, rng).slice(0, 2);
   const options = shuffleArray<ShuffledListenOption>(
     [{ text: safeCorrectAnswer, correct: true }, ...wrongPool],
@@ -83,10 +83,12 @@ export function resolveListenSessionOptions(
   const candidate = Array.isArray(payload?.variants)
     ? payload.variants[session.variantIndex]
     : undefined;
-  const variant = candidate && typeof candidate === "object" ? candidate : session.variant;
-  const distractors = Array.isArray(variant?.distractors) ? variant.distractors : [];
+  if (!candidate || typeof candidate !== "object") {
+    return session.options;
+  }
+  const distractors = Array.isArray(candidate.distractors) ? candidate.distractors : [];
   const correctAnswer =
-    typeof variant?.correctAnswer === "string" ? variant.correctAnswer : undefined;
+    typeof candidate.correctAnswer === "string" ? candidate.correctAnswer : undefined;
   return session.options.map((opt) => ({
     ...opt,
     text: opt.correct
@@ -263,12 +265,14 @@ export function ListenCard({
         >
           {language === "JP" ? (
             <RubyText
-              text={variant.question}
+              text={typeof variant.question === "string" ? variant.question : ""}
               studiedKanji={studiedKanji}
               masteredWords={masteredWords}
             />
-          ) : (
+          ) : typeof variant.question === "string" ? (
             variant.question
+          ) : (
+            ""
           )}
         </div>
 
@@ -329,6 +333,9 @@ export function ListenCard({
       {/* Unified sage Correct / amber Wrong post-answer transcript reveal */}
       {revealed && pickedIdx !== null && (() => {
         const passed = Boolean(options[pickedIdx]?.correct);
+        const safeTranscript = typeof variant.transcript === "string" ? variant.transcript : "";
+        const safeEnglish = typeof variant.english === "string" ? variant.english : "";
+        const safeNote = typeof variant.note === "string" ? variant.note : "";
         return (
           <div
             className={`space-y-1.5 rounded-xl border p-3.5 ${
@@ -350,15 +357,15 @@ export function ListenCard({
               }`}
             >
               {language === "JP" ? (
-                <RubyText text={variant.transcript} showAll />
+                <RubyText text={safeTranscript} showAll />
               ) : (
-                variant.transcript
+                safeTranscript
               )}
             </div>
             <div className="text-sm leading-relaxed text-[var(--nook-ink-muted)]">
-              {variant.english}
+              {safeEnglish}
             </div>
-            {variant.note && (
+            {safeNote && (
               <div
                 className={`pt-0.5 text-sm text-[var(--nook-ink)] ${
                   language === "JP" ? "leading-[2]" : "leading-relaxed"
@@ -368,9 +375,9 @@ export function ListenCard({
                   {locale === "pt" ? "Nota:" : "Note:"}
                 </span>{" "}
                 {language === "JP" ? (
-                  <RubyText text={variant.note} showAll />
+                  <RubyText text={safeNote} showAll />
                 ) : (
-                  variant.note
+                  safeNote
                 )}
               </div>
             )}

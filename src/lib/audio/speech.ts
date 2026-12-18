@@ -162,14 +162,27 @@ export function evaluateSpokenTranscript(params: {
     };
   }
 
-  const matched = params.acceptedKeywords.filter((kw) => {
-    const nkw = normalizeSpokenText(kw, params.language);
-    return nkw.length > 0 && normTranscript.includes(nkw);
-  });
+  const normalizedKeywords: Array<{ raw: string; norm: string }> = [];
+  const seenNorm = new Set<string>();
+  for (const kw of params.acceptedKeywords) {
+    const norm = normalizeSpokenText(kw, params.language);
+    if (!norm || seenNorm.has(norm)) continue;
+    seenNorm.add(norm);
+    normalizedKeywords.push({ raw: kw, norm });
+  }
 
-  const requiredCount = Math.max(1, Math.ceil(params.acceptedKeywords.length * 0.6));
+  const matched = normalizedKeywords
+    .filter((entry) => normTranscript.includes(entry.norm))
+    .map((entry) => entry.raw);
+
+  const targetKeywordCount = normalizedKeywords.filter((entry) =>
+    normTarget.includes(entry.norm)
+  ).length;
+  const effectiveKeywordTotal =
+    targetKeywordCount > 0 ? targetKeywordCount : normalizedKeywords.length;
+  const requiredCount = Math.max(1, Math.ceil(effectiveKeywordTotal * 0.6));
   const keywordMatchOk =
-    params.acceptedKeywords.length > 0 && matched.length >= requiredCount;
+    normalizedKeywords.length > 0 && matched.length >= requiredCount;
 
   // Pass if the full phrase matches closely, or if key patterns + reasonable whole-phrase similarity came through.
   const passed = similarity >= 0.72 || (keywordMatchOk && similarity >= 0.45);

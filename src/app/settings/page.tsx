@@ -161,6 +161,8 @@ export default function SettingsPage() {
   const downloadBackupReqIdRef = useRef(0);
   const emailBackupReqIdRef = useRef(0);
   const syncDocsReqIdRef = useRef(0);
+  const confirmRestoreReqIdRef = useRef(0);
+  const authActionReqIdRef = useRef(0);
   const syncDocsAbortRef = useRef<AbortController | null>(null);
   const currentCloudUserId = cloudUser?.id ?? null;
   const cloudUserIdRef = useRef<string | null>(currentCloudUserId);
@@ -175,6 +177,8 @@ export default function SettingsPage() {
       downloadBackupReqIdRef.current += 1;
       emailBackupReqIdRef.current += 1;
       syncDocsReqIdRef.current += 1;
+      confirmRestoreReqIdRef.current += 1;
+      authActionReqIdRef.current += 1;
     };
   }, []);
 
@@ -189,6 +193,8 @@ export default function SettingsPage() {
     downloadBackupReqIdRef.current += 1;
     emailBackupReqIdRef.current += 1;
     syncDocsReqIdRef.current += 1;
+    confirmRestoreReqIdRef.current += 1;
+    authActionReqIdRef.current += 1;
     let cancelled = false;
     queueMicrotask(() => {
       if (cancelled) return;
@@ -206,6 +212,9 @@ export default function SettingsPage() {
       setSyncMessage(null);
       setNeedsGoogleReconnect(false);
       setConfirmResetDocs(false);
+      setAuthError(null);
+      setAuthNotice(null);
+      setMagicLinkSending(false);
       if (!currentCloudUserId) {
         setSnapshotTab("local");
       }
@@ -665,9 +674,10 @@ export default function SettingsPage() {
   };
 
   const handleConfirmRestore = async () => {
-    if (!pendingRestore) return;
+    if (!pendingRestore || restoringBackup) return;
     restoreSelectionReqIdRef.current += 1;
     setSelectingCloudSnapshotDate(null);
+    const reqId = ++confirmRestoreReqIdRef.current;
     const targetUserId = cloudUserIdRef.current;
     setRestoringBackup(true);
     setBackupError(null);
@@ -681,7 +691,9 @@ export default function SettingsPage() {
         docSyncCursors: pendingRestore.docSyncCursors,
         askLogsComplete: pendingRestore.askLogsComplete,
       });
-      if (cloudUserIdRef.current !== targetUserId) return;
+      if (confirmRestoreReqIdRef.current !== reqId || cloudUserIdRef.current !== targetUserId) {
+        return;
+      }
       setBackupNotice(
         targetUserId
           ? isPt
@@ -693,7 +705,9 @@ export default function SettingsPage() {
       );
       setPendingRestore(null);
     } catch (err) {
-      if (cloudUserIdRef.current !== targetUserId) return;
+      if (confirmRestoreReqIdRef.current !== reqId || cloudUserIdRef.current !== targetUserId) {
+        return;
+      }
       if (isPt) {
         const rawMsg = err instanceof Error ? err.message.trim() : "";
         const localizedDetail = rawMsg ? localizeKnownSyncError(rawMsg, true) : null;
@@ -711,7 +725,7 @@ export default function SettingsPage() {
       }
       setPendingRestore(null);
     } finally {
-      if (cloudUserIdRef.current === targetUserId) {
+      if (confirmRestoreReqIdRef.current === reqId && cloudUserIdRef.current === targetUserId) {
         setRestoringBackup(false);
       }
     }
@@ -863,6 +877,8 @@ export default function SettingsPage() {
     e.preventDefault();
     const email = emailInput.trim();
     if (!email) return;
+    const reqId = ++authActionReqIdRef.current;
+    const targetUserId = cloudUserIdRef.current;
     setAuthError(null);
     setAuthNotice(null);
     setMagicLinkSending(true);
@@ -875,6 +891,9 @@ export default function SettingsPage() {
           emailRedirectTo: `${window.location.origin}/auth/callback`,
         },
       });
+      if (authActionReqIdRef.current !== reqId || cloudUserIdRef.current !== targetUserId) {
+        return;
+      }
       if (error) {
         setAuthError(error.message.trim() || AUTH_FALLBACK_SEND_LINK);
       } else {
@@ -886,14 +905,22 @@ export default function SettingsPage() {
         setEmailInput("");
       }
     } catch (err) {
+      if (authActionReqIdRef.current !== reqId || cloudUserIdRef.current !== targetUserId) {
+        return;
+      }
       const raw = err instanceof Error ? err.message.trim() : "";
       setAuthError(raw || AUTH_FALLBACK_SEND_LINK);
     } finally {
-      setMagicLinkSending(false);
+      if (authActionReqIdRef.current === reqId && cloudUserIdRef.current === targetUserId) {
+        setMagicLinkSending(false);
+      }
     }
   };
 
   const handleGoogleSignIn = async () => {
+    const reqId = ++authActionReqIdRef.current;
+    const targetUserId = cloudUserIdRef.current;
+    setMagicLinkSending(false);
     setAuthError(null);
     setAuthNotice(null);
     try {
@@ -907,10 +934,16 @@ export default function SettingsPage() {
           redirectTo: `${window.location.origin}/auth/callback`,
         },
       });
+      if (authActionReqIdRef.current !== reqId || cloudUserIdRef.current !== targetUserId) {
+        return;
+      }
       if (error) {
         setAuthError(error.message.trim() || AUTH_FALLBACK_SIGN_IN);
       }
     } catch (err) {
+      if (authActionReqIdRef.current !== reqId || cloudUserIdRef.current !== targetUserId) {
+        return;
+      }
       const raw = err instanceof Error ? err.message.trim() : "";
       setAuthError(raw || AUTH_FALLBACK_SIGN_IN);
     }

@@ -232,6 +232,7 @@ export async function runDocsSyncForUser(params: {
   skipResetDocIds?: string[];
   skipFetchDocIds?: string[];
   priorNewlyAddedCount?: number;
+  priorProgressInRequest?: boolean;
   timeBudgetMs?: number;
 }): Promise<DocSyncRunOutcome> {
   const {
@@ -245,6 +246,7 @@ export async function runDocsSyncForUser(params: {
     skipResetDocIds = [],
     skipFetchDocIds = [],
     priorNewlyAddedCount = 0,
+    priorProgressInRequest = false,
     timeBudgetMs = 32_000,
   } = params;
   const startedAt = Date.now();
@@ -353,6 +355,8 @@ export async function runDocsSyncForUser(params: {
   let failedExtractions = 0;
   let keptExistingDocsOnReset = 0;
   let retryableFailedDocs = 0;
+  let deferredResetDocs = 0;
+  let deferredRetryableDocs = 0;
   let remainingUnprocessedBlocks = 0;
   let hasMore = false;
   let processedAnyDocInCall = false;
@@ -369,13 +373,18 @@ export async function runDocsSyncForUser(params: {
       allSavedDocItems.push(...storedCursor.items);
       continue;
     }
+    const shouldResetDoc = reset && !skipResetSet.has(doc.id);
     if (processedAnyDocInCall && timeBudgetMs > 0 && Date.now() - startedAt >= timeBudgetMs) {
       hasMore = true;
+      if (shouldResetDoc) {
+        deferredResetDocs += 1;
+      } else {
+        deferredRetryableDocs += 1;
+      }
       allSavedDocItems.push(...storedCursor.items);
       continue;
     }
     processedAnyDocInCall = true;
-    const shouldResetDoc = reset && !skipResetSet.has(doc.id);
     const existingCursor = shouldResetDoc
       ? { hashes: [], items: [], lastSyncedAt: null }
       : storedCursor;
@@ -422,7 +431,6 @@ export async function runDocsSyncForUser(params: {
       }
       continue;
     }
-    docsChecked += 1;
 
     let json: unknown;
     try {
@@ -463,11 +471,11 @@ export async function runDocsSyncForUser(params: {
       timeBudgetMs > 0 &&
       Date.now() - startedAt >= timeBudgetMs
     ) {
-      docsChecked -= 1;
       hasMore = true;
       allSavedDocItems.push(...storedCursor.items);
       continue;
     }
+    docsChecked += 1;
 
     const freshForDoc: StudyItem[] = [];
     let docExtractionFailed = false;
@@ -643,7 +651,15 @@ export async function runDocsSyncForUser(params: {
     }
   }
 
-  const madeProgress = fullyPersistedDocIds.length > 0 || partiallyPersistedDocIds.length > 0;
+  const madeProgress =
+    priorProgressInRequest ||
+    fullyPersistedDocIds.length > 0 ||
+    partiallyPersistedDocIds.length > 0;
+  if (!madeProgress && (deferredResetDocs > 0 || deferredRetryableDocs > 0)) {
+    failedExtractions += deferredResetDocs + deferredRetryableDocs;
+    keptExistingDocsOnReset += deferredResetDocs;
+    retryableFailedDocs += deferredRetryableDocs;
+  }
   const totalNewlyAdded = priorNewlyAddedCount + newlyExtractedItems.length;
   const suffixParts: string[] = [];
   if (remainingUnprocessedBlocks > 0) {

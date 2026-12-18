@@ -731,6 +731,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   const askLogsWindowEpochRef = useRef(0);
   const pendingEnqueueTokensRef = useRef<Set<symbol>>(new Set());
   const docCursorsBackupLoadedForUserRef = useRef<string | null>(null);
+  const docCursorsEpochRef = useRef(0);
   const koreaderCardsLoadedForUserRef = useRef<string | null>(null);
   const koreaderCardsInFlightRef = useRef<symbol | null>(null);
   const restoringBackupRef = useRef(false);
@@ -927,6 +928,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       askLogsWindowEpochRef.current += 1;
       pendingEnqueueTokensRef.current.clear();
       docCursorsBackupLoadedForUserRef.current = null;
+      docCursorsEpochRef.current += 1;
       koreaderCardsLoadedForUserRef.current = null;
       koreaderCardsInFlightRef.current = null;
       restoringBackupRef.current = false;
@@ -2260,6 +2262,8 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
 
     let active = true;
     const bootAuthEpoch = authEpochRef.current;
+    let initialSessionEpoch: number | null = null;
+    let initialSessionUserId: string | null = null;
 
     const scheduleAccountIndexedDbCleanup = (
       departingUserId: string | null,
@@ -2296,8 +2300,17 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     client.auth
       .getUser()
       .then(async ({ data, error }) => {
-        if (!active || authEpochRef.current !== bootAuthEpoch) return;
+        const isBootEpoch = authEpochRef.current === bootAuthEpoch;
+        const isInitialSessionEpoch =
+          initialSessionEpoch !== null && authEpochRef.current === initialSessionEpoch;
+        if (!active || (!isBootEpoch && !isInitialSessionEpoch)) return;
         if (data.user) {
+          if (isInitialSessionEpoch && initialSessionUserId === data.user.id) {
+            return;
+          }
+          if (isInitialSessionEpoch) {
+            authEpochRef.current += 1;
+          }
           const info: CloudUserInfo = { id: data.user.id, email: data.user.email ?? null };
           const prevUserId = cloudUserRef.current?.id ?? null;
           const switchedAccount = Boolean(prevUserId && prevUserId !== info.id);
@@ -2320,6 +2333,26 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           void syncDownForUser(client, info).finally(() => {
             if (active && authEpochRef.current === syncAuthEpoch) setCloudSyncReady(true);
           });
+          return;
+        }
+        if (isInitialSessionEpoch) {
+          const isAuthRevoked = error?.status === 401 || error?.status === 403;
+          if (!isAuthRevoked || signingOutRef.current) return;
+          authEpochRef.current += 1;
+          localMutationEpochRef.current += 1;
+          const departingUserId = cloudUserRef.current?.id ?? null;
+          const hadSignedInUser = Boolean(departingUserId);
+          if (hadSignedInUser) {
+            resetAccountScopedState();
+          }
+          clearCachedCloudUser();
+          setCloudUser(null);
+          cloudUserRef.current = null;
+          setSyncStatus("local");
+          setSyncError(null);
+          setCloudSyncReady(true);
+          scheduleAccountIndexedDbCleanup(departingUserId, hadSignedInUser);
+          void client.auth.signOut({ scope: "local" }).catch(() => {});
           return;
         }
         const isOfflineNow = typeof navigator !== "undefined" && !navigator.onLine;
@@ -2409,6 +2442,10 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         signingOutRef.current = false;
         signingOutUserIdRef.current = null;
         const syncAuthEpoch = ++authEpochRef.current;
+        if (event === "INITIAL_SESSION") {
+          initialSessionEpoch = syncAuthEpoch;
+          initialSessionUserId = session.user.id;
+        }
         const info: CloudUserInfo = {
           id: session.user.id,
           email: session.user.email ?? null,
@@ -2551,6 +2588,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       askLogsAuthoritativeEpochRef.current += 1;
       askLogsWindowEpochRef.current += 1;
       docCursorsBackupLoadedForUserRef.current = null;
+      docCursorsEpochRef.current += 1;
       return;
     }
     if (restoringBackupRef.current || restoreFailedRef.current || syncStatus === "syncing") return;
@@ -2566,6 +2604,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
 
     const targetUserId = cloudUser.id;
     const startRestoreEpoch = restoreEpochRef.current;
+    const startDocCursorsEpoch = docCursorsEpochRef.current;
     const startAskLogsEpoch = askLogsAuthoritativeEpochRef.current;
     const startAskLogsWindowEpoch = askLogsWindowEpochRef.current;
     let wasUnmigratedAtStart = false;
@@ -2595,18 +2634,21 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       ) {
         return;
       }
+      const docCursorsStillCurrent = docCursorsEpochRef.current === startDocCursorsEpoch;
       const askLogsStillCurrent = askLogsAuthoritativeEpochRef.current === startAskLogsEpoch;
       if (
-        (needCursors && cursors === null) ||
+        (needCursors && cursors === null && docCursorsStillCurrent) ||
         (needAskLogs && allLogs === null && askLogsStillCurrent)
       ) {
         if (backupExtrasFetchedForUserRef.current === targetUserId) {
           backupExtrasFetchedForUserRef.current = null;
         }
       }
-      if (cursors !== undefined && cursors !== null) {
+      let appliedCursors = false;
+      if (cursors !== undefined && cursors !== null && docCursorsStillCurrent) {
         cloudDocSyncCursorsRef.current = cursors;
         docCursorsBackupLoadedForUserRef.current = targetUserId;
+        appliedCursors = true;
       }
       let appliedAllLogs = false;
       if (allLogs !== undefined && allLogs !== null && askLogsStillCurrent) {
@@ -2671,7 +2713,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         askLogsBackupCompleteForUserRef.current = targetUserId;
         appliedAllLogs = true;
       }
-      if ((cursors !== undefined && cursors !== null) || appliedAllLogs) {
+      if (appliedCursors || appliedAllLogs) {
         setBackupExtrasVersion((v) => v + 1);
       }
     });
@@ -6993,6 +7035,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     setState(nextState);
 
     docCursorsBackupLoadedForUserRef.current = null;
+    const startDocCursorsEpoch = ++docCursorsEpochRef.current;
     const supabase = supabaseRef.current ?? createSupabaseBrowserClient();
     if (!supabase) return;
     const startRestoreEpoch = restoreEpochRef.current;
@@ -7002,7 +7045,9 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           cloudUserRef.current?.id !== targetUserId ||
           signingOutRef.current ||
           restoringBackupRef.current ||
-          restoreEpochRef.current !== startRestoreEpoch
+          restoreFailedRef.current ||
+          restoreEpochRef.current !== startRestoreEpoch ||
+          docCursorsEpochRef.current !== startDocCursorsEpoch
         ) {
           return;
         }
@@ -7285,6 +7330,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       // so background effects never refetch pre-restore cloud rows mid-restore.
       backupExtrasFetchedForUserRef.current = expectedUserId;
       askLogsBackupCompleteForUserRef.current = reading?.askLogsComplete ? expectedUserId : null;
+      docCursorsEpochRef.current += 1;
       askLogsAuthoritativeEpochRef.current += 1;
       askLogsWindowEpochRef.current += 1;
 

@@ -126,26 +126,161 @@ function extractCharsetFromContentType(contentType: string): string | null {
   return label || null;
 }
 
-function sniffHtmlMetaCharset(buf: Uint8Array): string | null {
-  const head = Buffer.from(buf.subarray(0, Math.min(buf.length, 4096)))
-    .toString("latin1")
-    .replace(/<!--(?:>|->|[\s\S]*?(?:-->|$))/g, " ");
-  const direct = head.match(
-    /<meta\b(?:[^<>"']|"[^"]*"|'[^']*')*(?:\s|(?<=["']))charset\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s"'/>;]+))/i
-  );
-  if (direct) {
-    const label = (direct[1] ?? direct[2] ?? direct[3] ?? "").trim();
-    if (label) return label;
+function findMetaTagEnd(str: string, start: number): number {
+  let quote: string | null = null;
+  let quoteStart = -1;
+  let expectAttrVal = false;
+  for (let i = start; i < str.length; i += 1) {
+    const ch = str[i];
+    if (quote) {
+      if (ch === quote) {
+        quote = null;
+        quoteStart = -1;
+      }
+      continue;
+    }
+    if (expectAttrVal && (ch === '"' || ch === "'")) {
+      quote = ch;
+      quoteStart = i;
+      expectAttrVal = false;
+    } else if (ch === ">") {
+      return i;
+    } else if (ch === "=") {
+      expectAttrVal = true;
+    } else if (ch !== " " && ch !== "\t" && ch !== "\n" && ch !== "\r" && ch !== "\f") {
+      expectAttrVal = false;
+    }
   }
-  const httpEquivA = head.match(
-    /<meta\b(?:[^<>"']|"[^"]*"|'[^']*')*(?:\s|(?<=["']))http-equiv\s*=\s*(?:"\s*content-type\s*"|'\s*content-type\s*'|content-type(?=[\s/>]))(?:[^<>"']|"[^"]*"|'[^']*')*(?:\s|(?<=["']))content\s*=\s*(?:"([^"]*)"|'([^']*)')/i
-  );
-  const httpEquivB = head.match(
-    /<meta\b(?:[^<>"']|"[^"]*"|'[^']*')*(?:\s|(?<=["']))content\s*=\s*(?:"([^"]*)"|'([^']*)')(?:[^<>"']|"[^"]*"|'[^']*')*(?:\s|(?<=["']))http-equiv\s*=\s*(?:"\s*content-type\s*"|'\s*content-type\s*'|content-type(?=[\s/>]))/i
-  );
-  const contentAttr =
-    httpEquivA?.[1] ?? httpEquivA?.[2] ?? httpEquivB?.[1] ?? httpEquivB?.[2] ?? "";
-  return contentAttr ? extractCharsetFromContentType(contentAttr) : null;
+  if (quoteStart >= 0) {
+    return str.indexOf(">", quoteStart + 1);
+  }
+  return -1;
+}
+
+function parseMetaTagAttributes(tagBody: string): Map<string, string> {
+  const attrs = new Map<string, string>();
+  let i = 0;
+  const n = tagBody.length;
+  while (i < n) {
+    while (i < n && /[\s/]/.test(tagBody[i])) i += 1;
+    if (i >= n) break;
+    const nameStart = i;
+    while (i < n && !/[\s=/>"']/.test(tagBody[i])) i += 1;
+    const name = tagBody.slice(nameStart, i).toLowerCase();
+    if (!name) {
+      i += 1;
+      continue;
+    }
+    while (i < n && /\s/.test(tagBody[i])) i += 1;
+    let value = "";
+    if (i < n && tagBody[i] === "=") {
+      i += 1;
+      while (i < n && /\s/.test(tagBody[i])) i += 1;
+      if (i < n && (tagBody[i] === '"' || tagBody[i] === "'")) {
+        const q = tagBody[i];
+        i += 1;
+        const valStart = i;
+        while (i < n && tagBody[i] !== q) i += 1;
+        value = tagBody.slice(valStart, i);
+        if (i < n && tagBody[i] === q) i += 1;
+      } else {
+        const valStart = i;
+        while (i < n && !/[\s/>]/.test(tagBody[i])) i += 1;
+        value = tagBody.slice(valStart, i);
+      }
+    }
+    if (!attrs.has(name)) {
+      attrs.set(name, value);
+    }
+  }
+  return attrs;
+}
+
+const RAW_SKIP_HEAD_TAGS = new Set(["script", "style", "noscript", "template"]);
+
+function sniffHtmlMetaCharset(buf: Uint8Array): string | null {
+  const head = Buffer.from(buf.subarray(0, Math.min(buf.length, 4096))).toString("latin1");
+  const lower = head.replace(/[A-Z]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) + 32));
+  let pos = 0;
+  let noMoreGt = false;
+
+  while (pos < lower.length) {
+    const lt = lower.indexOf("<", pos);
+    if (lt < 0) break;
+    if (lower.startsWith("<!--", lt)) {
+      if (lower[lt + 4] === ">") {
+        pos = lt + 5;
+        continue;
+      }
+      if (lower[lt + 4] === "-" && lower[lt + 5] === ">") {
+        pos = lt + 6;
+        continue;
+      }
+      const commentEnd = lower.indexOf("-->", lt + 4);
+      if (commentEnd < 0) break;
+      pos = commentEnd + 3;
+      continue;
+    }
+    if (noMoreGt) break;
+    const firstCode = lower.charCodeAt(lt + 1);
+    if (firstCode < 97 || firstCode > 122) {
+      pos = lt + 1;
+      continue;
+    }
+    let nameEnd = lt + 2;
+    while (nameEnd < lower.length) {
+      const code = lower.charCodeAt(nameEnd);
+      if (
+        (code >= 97 && code <= 122) ||
+        (code >= 48 && code <= 57) ||
+        code === 45 ||
+        code === 58
+      ) {
+        nameEnd += 1;
+      } else {
+        break;
+      }
+    }
+    const boundary = lower[nameEnd];
+    if (boundary !== undefined && boundary !== ">" && boundary !== "/" && !/\s/.test(boundary)) {
+      pos = lt + 1;
+      continue;
+    }
+    const openEnd = findMetaTagEnd(lower, nameEnd);
+    if (openEnd < 0) {
+      noMoreGt = true;
+      break;
+    }
+    const tagName = lower.slice(lt + 1, nameEnd);
+    if (RAW_SKIP_HEAD_TAGS.has(tagName)) {
+      const isSelfClosing =
+        lower[openEnd - 1] === "/" &&
+        (openEnd - 1 === nameEnd || /[\s"']/.test(lower[openEnd - 2]));
+      if (isSelfClosing) {
+        pos = openEnd + 1;
+        continue;
+      }
+      const closeTag = `</${tagName}>`;
+      const closeIdx = lower.indexOf(closeTag, openEnd + 1);
+      if (closeIdx < 0) break;
+      pos = closeIdx + closeTag.length;
+      continue;
+    }
+    if (tagName === "meta") {
+      const attrs = parseMetaTagAttributes(head.slice(nameEnd, openEnd));
+      if (attrs.has("charset")) {
+        const directLabel = (attrs.get("charset") ?? "").split(/\x3b/)[0]?.trim() ?? "";
+        if (directLabel) return directLabel;
+      }
+      if ((attrs.get("http-equiv") ?? "").trim().toLowerCase() === "content-type") {
+        const contentAttr = attrs.get("content") ?? "";
+        const found = contentAttr ? extractCharsetFromContentType(contentAttr) : null;
+        if (found) return found;
+      }
+    }
+    pos = openEnd + 1;
+  }
+  return null;
 }
 
 function decodeBoundedBuffer(buf: Uint8Array, contentType: string): string {

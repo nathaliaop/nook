@@ -601,7 +601,8 @@ export function ChatPracticePanel({
     segIdx: number,
     word: string,
     sentence: string,
-    furiganaHint?: string
+    furiganaHint?: string,
+    precedingText?: string
   ) => {
     const cleaned = word.trim();
     if (!cleaned) return;
@@ -615,9 +616,13 @@ export function ChatPracticePanel({
     const isFrAuxEte =
       language === "FR" &&
       normKey === "été" &&
-      /\b(?:ai|as|a|avons|avez|ont|avais|avait|avions|aviez|avaient|aurai|auras|aura|aurons|aurez|auront|aurais|aurait|aurions|auriez|auraient|aie|aies|ait|ayons|ayez|aient|avoir|ayant)\s+(?:(?:déjà|souvent|toujours|jamais|pas|plus|très|bien|aussi|vraiment|longtemps)\s+){0,2}été\b/i.test(
-        sentence
-      );
+      (typeof precedingText === "string"
+        ? /(?<![\p{L}])(?:ai|as|a|avons|avez|ont|avais|avait|avions|aviez|avaient|aurai|auras|aura|aurons|aurez|auront|aurais|aurait|aurions|auriez|auraient|aie|aies|ait|ayons|ayez|aient|avoir|ayant)(?:-(?:je|tu|il|elle|on|nous|vous|ils|elles|t-il|t-elle|t-on))?\s+(?:(?:déjà|souvent|toujours|jamais|pas|plus|très|bien|aussi|vraiment|longtemps)\s+){0,2}$/iu.test(
+            precedingText
+          )
+        : /(?<![\p{L}])(?:ai|as|a|avons|avez|ont|avais|avait|avions|aviez|avaient|aurai|auras|aura|aurons|aurez|auront|aurais|aurait|aurions|auriez|auraient|aie|aies|ait|ayons|ayez|aient|avoir|ayant)(?:-(?:je|tu|il|elle|on|nous|vous|ils|elles|t-il|t-elle|t-on))?\s+(?:(?:déjà|souvent|toujours|jamais|pas|plus|très|bien|aussi|vraiment|longtemps)\s+){0,2}été(?![\p{L}])/iu.test(
+            sentence
+          ));
     const hintKey = furiganaHint?.trim() ? `:${furiganaHint.trim()}` : "";
     const cacheKey = `${language}:${locale}:${normKey}${hintKey}${isFrAuxEte ? ":aux" : ""}`;
     const cached = glossCacheRef.current.get(cacheKey);
@@ -2064,6 +2069,8 @@ export function ChatPracticePanel({
       <div className="space-y-3">
         {messages.map((msg, idx) => {
           const glossHere = activeGloss?.msgIdx === idx ? activeGloss : null;
+          const assistantSegments =
+            msg.role === "assistant" ? segmentChatWords(msg.text, language) : null;
           return (
             <div
               key={idx}
@@ -2077,8 +2084,8 @@ export function ChatPracticePanel({
                 }`}
               >
                 <div>
-                  {msg.role === "assistant" ? (
-                    segmentChatWords(msg.text, language).map((seg, sIdx) => {
+                  {assistantSegments ? (
+                    assistantSegments.map((seg, sIdx) => {
                       if (!seg.isWord) {
                         return <span key={sIdx}>{seg.text}</span>;
                       }
@@ -2089,6 +2096,10 @@ export function ChatPracticePanel({
                         language === "JP"
                           ? extractInlineFuriganaReading(seg.text)
                           : undefined;
+                      const precedingText = assistantSegments
+                        .slice(0, sIdx)
+                        .map((s) => s.text)
+                        .join("");
                       const isSelected =
                         glossHere !== null && glossHere.segIdx === sIdx;
                       return (
@@ -2101,7 +2112,8 @@ export function ChatPracticePanel({
                               sIdx,
                               cleanSeg,
                               language === "JP" ? stripInlineFurigana(msg.text) : msg.text,
-                              furiganaHint
+                              furiganaHint,
+                              precedingText
                             )
                           }
                           className={`inline rounded px-0.5 text-left transition-colors ${

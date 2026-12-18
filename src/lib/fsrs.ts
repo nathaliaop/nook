@@ -416,10 +416,11 @@ export function sanitizeWeakSpotMemory(raw: unknown): WeakSpotMemory | undefined
   const missCount = toNonNegInt(obj.missCount);
   const entryCount = toNonNegInt(obj.entryCount);
   const rightStreak = toNonNegInt(obj.rightStreak);
-  const enteredAt = typeof obj.enteredAt === "string" ? obj.enteredAt : null;
+  const enteredAt =
+    typeof obj.enteredAt === "string" && obj.enteredAt.trim() ? obj.enteredAt.trim() : null;
   return {
-    active: Boolean(obj.active),
-    recurring: Boolean(obj.recurring),
+    active: obj.active === true,
+    recurring: obj.recurring === true,
     missCount,
     entryCount,
     rightStreak,
@@ -1099,7 +1100,12 @@ export function resolveCardEvaluationNowMs(
   nowMs: number,
   lockedAtMs: number | null | undefined
 ): number {
-  if (typeof lockedAtMs !== "number" || !Number.isFinite(lockedAtMs) || nowMs <= lockedAtMs) {
+  if (
+    typeof lockedAtMs !== "number" ||
+    !Number.isFinite(lockedAtMs) ||
+    lockedAtMs <= 0 ||
+    nowMs <= lockedAtMs
+  ) {
     return nowMs;
   }
   const lastReviewMs =

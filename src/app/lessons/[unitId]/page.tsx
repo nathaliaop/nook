@@ -915,17 +915,30 @@ function LessonRecapContent() {
     );
 
     return kanjiItems.map((ki) => {
-      const p = ki.payload as KanjiPayload;
+      const p = ki.payload as Partial<KanjiPayload> | undefined;
+      const targetKanji = typeof p?.targetKanji === "string" ? p.targetKanji : "";
+      const promptKana = typeof p?.promptKana === "string" ? p.promptKana : "";
+      const promptMeaning = typeof p?.promptMeaning === "string" ? p.promptMeaning : "";
+      const fullWord = typeof p?.fullWord === "string" ? p.fullWord : "";
       const relatedWords = vocabItems
-        .map((v) => v.payload as VocabPayload)
-        .filter((vp) => vp.word.includes(p.targetKanji));
+        .map((v) => v.payload as Partial<VocabPayload> | undefined)
+        .filter(
+          (vp): vp is VocabPayload =>
+            Boolean(
+              vp &&
+                typeof vp === "object" &&
+                typeof vp.word === "string" &&
+                targetKanji &&
+                vp.word.includes(targetKanji)
+            )
+        );
       return {
         id: ki.id,
-        char: p.targetKanji,
-        promptKana: p.promptKana,
-        meaning: p.promptMeaning,
-        fullWord: p.fullWord,
-        strokeCount: p.strokeCount,
+        char: targetKanji,
+        promptKana,
+        meaning: promptMeaning,
+        fullWord,
+        strokeCount: typeof p?.strokeCount === "number" ? p.strokeCount : 0,
         words: relatedWords,
       };
     });

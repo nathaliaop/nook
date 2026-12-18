@@ -32,7 +32,8 @@ function renderCueTextWithGenderEmphasis(text: string, keyPrefix: string) {
  * containing its formation table and Quick drill.
  */
 export function LinkedCueText({ text, language }: LinkedCueTextProps) {
-  const segments = parseGrammarConceptSegments(text, language);
+  const safeText = typeof text === "string" ? text : "";
+  const segments = parseGrammarConceptSegments(safeText, language);
   if (segments.length === 0) return null;
 
   return (

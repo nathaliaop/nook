@@ -545,8 +545,12 @@ export function AskDrawer() {
   const [historyContextExpanded, setHistoryContextExpanded] = useState(false);
   const [recording, setRecording] = useState(false);
 
+  const isViewingHistoryLog = Boolean(
+    openedHistoryLogId && activeLogEntry && activeLogEntry.id === openedHistoryLogId
+  );
+
   const historyOriginContext = useMemo(() => {
-    if (!openedHistoryLogId || !activeLogEntry || activeLogEntry.id !== openedHistoryLogId) {
+    if (!isViewingHistoryLog || !activeLogEntry) {
       return null;
     }
     return resolveHistoryOriginContext({
@@ -562,8 +566,8 @@ export function AskDrawer() {
     activeLogEntry,
     allItems,
     isPt,
+    isViewingHistoryLog,
     koreaderCards,
-    openedHistoryLogId,
     state.reviewStates,
     t.exerciseTypes,
     units,
@@ -1162,7 +1166,7 @@ export function AskDrawer() {
                     {isPt ? "Histórico" : "History"}
                   </span>
                 </>
-              ) : openedHistoryLogId ? (
+              ) : isViewingHistoryLog ? (
                 <>
                   <button
                     type="button"
@@ -1264,7 +1268,7 @@ export function AskDrawer() {
                 </button>
               )}
 
-              {!showLogs && !openedHistoryLogId && (askLogs.length > 0 || hasMoreOlderLogs) && (
+              {!showLogs && !isViewingHistoryLog && (askLogs.length > 0 || hasMoreOlderLogs) && (
                 <button
                   type="button"
                   onClick={() => {
