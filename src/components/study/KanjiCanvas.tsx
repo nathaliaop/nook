@@ -354,8 +354,8 @@ export function KanjiCanvas({
   return (
     <div className="space-y-3">
       <div className="flex items-start justify-between gap-2">
-        <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
-          <span className="shrink-0 text-2xl font-semibold text-[var(--nook-ink)] sm:text-3xl">
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <span className="text-2xl font-semibold leading-tight text-[var(--nook-ink)] sm:text-3xl">
             {promptKana}
           </span>
           {promptMeaning.trim().length > 0 && (
