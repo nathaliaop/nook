@@ -1533,6 +1533,8 @@ export async function extractDocItemsFromBlocks(params: {
   docKind: "fr_teacher" | "jp_teacher" | "jp_personal" | "fr_personal";
   defaultUnitId: string;
   blocks: Array<{ hash: string; sectionLabel?: string; text: string }>;
+  existingTextbookThemes?: string[];
+  existingNoteCards?: string[];
 }): Promise<StudyItem[]> {
   if (params.blocks.length === 0 || !isOpenRouterConfigured()) {
     return [];
@@ -1553,8 +1555,9 @@ export async function extractDocItemsFromBlocks(params: {
       "ALWAYS output natural, grammatical English meanings/explanations and verify canonical Japanese readings.",
       "Choose the right `exerciseType` for each item (skip anything too vague or fragmented rather than inventing a forced card):",
       "- Use `\"vocab\"` ONLY for standalone words or short fixed idioms (never for bare grammar particles like `より`, `から`, `しか`, or grammar formulas like `〜と伝えていただけませんか` or `bien que + subjonctif`).",
-      "- Use `\"cloze\"` for grammar patterns or verb conjugations drilled inside a REAL, complete, natural target-language sentence with ONE concrete word or conjugated form blanked out (`cue`, `before`, `baseVerb`, `after`, `acceptedAnswers`, `answerDisplay`, `explanation`, `askHint`). NEVER put formula notation (`Vて`, `Vます`, `N`, `Adj`, `Sub`, `+`, `〜`) in `before`/`after` or `acceptedAnswers`. NEVER duplicate any part of `answerDisplay` at the end of `before` or start of `after`, so joining `before + answerDisplay + after` MUST read as one clean, natural sentence with zero repeated words or syllables. `cue` MUST be a short natural English meaning or grammar hint (NEVER repeat the target sentence with `[blank]` or `___` and NEVER spoil the exact answer). For JP, `before`, `after`, and `acceptedAnswers` MUST use Japanese script, and any Japanese referenced in `cue` or `explanation` MUST also use Japanese kana/kanji (NEVER romaji like `ga dekimasu` or `koto ga dekimasu`). For FR compound tenses (passé composé, plus-que-parfait, conditionnel passé), blank out the ENTIRE conjugated verb (reflexive pronoun + auxiliary + past participle, e.g. `s'était vendu`), NEVER leave the past participle in `after`.",
+      "- Use `\"cloze\"` for grammar patterns or verb conjugations drilled inside a REAL, complete, natural target-language sentence with ONE concrete word or conjugated form blanked out (`cue`, `before`, `baseVerb`, `after`, `acceptedAnswers`, `answerDisplay`, `explanation`, `askHint`). NEVER put formula notation (`Vて`, `Vます`, `N`, `Adj`, `Sub`, `+`, `〜`) in `before`/`after` or `acceptedAnswers`. NEVER duplicate any part of `answerDisplay` at the end of `before` or start of `after` — joining `before + answerDisplay + after` MUST read as one clean, natural sentence with zero repeated words or syllables. `cue` MUST be a short natural English meaning or grammar hint (NEVER repeat the target sentence with `[blank]` or `___` and NEVER spoil the exact answer). For JP, `before`, `after`, and `acceptedAnswers` MUST use Japanese script, and any Japanese referenced in `cue` or `explanation` MUST also use Japanese kana/kanji (NEVER romaji like `ga dekimasu` or `koto ga dekimasu`). For FR compound tenses (passé composé, plus-que-parfait, conditionnel passé), blank out the ENTIRE conjugated verb (reflexive pronoun + auxiliary + past participle, e.g. `s'était vendu`), NEVER leave the past participle in `after`.",
       "- Use `\"nuance\"` ONLY when the notes contain a real usage/register contrast (`prompt`, `options`: 2-3 objects of `{text, correct, explanation}` with exactly 1 `correct: true`, `askHint`). Every option's `text` MUST be a real sentence or expression in the target language (Japanese kana/kanji for JP, NEVER romaji and NEVER English grammar trivia, or French for FR).",
+      "Avoid excessive repetition and textbook overlap: check `existingTextbookThemes` and `existingNoteCards` when provided. Skip basic textbook grammar or vocab already well-covered in `existingTextbookThemes` unless the teacher's notes add a distinct real-world nuance, idiom, or tricky edge case. Never duplicate words, prompts, or grammar points already in `existingNoteCards`, and within this batch create at most 1-2 distinct cards per grammar point or theme (pick the highest-signal example rather than multiple near-identical drills).",
       "Return JSON: {\"items\": [ ... ]} where each item has `blockHash` and `exerciseType` (`\"vocab\" | \"cloze\" | \"nuance\"`) plus that type's fields. For `\"vocab\"`: `word`, `reading`, `meaning`, `exampleSentence`, `exampleEnglish`, `askHint`.",
       "Limit to at most 8 highest-value items. Skip headers, names, and homework meta-text.",
       CLEAN_TYPOGRAPHY_RULE,
@@ -1562,6 +1565,12 @@ export async function extractDocItemsFromBlocks(params: {
     user: JSON.stringify({
       language: params.language,
       docKind: params.docKind,
+      ...(params.existingTextbookThemes?.length
+        ? { existingTextbookThemes: params.existingTextbookThemes }
+        : {}),
+      ...(params.existingNoteCards?.length
+        ? { existingNoteCards: params.existingNoteCards }
+        : {}),
       content: combined,
     }),
   });
