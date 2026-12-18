@@ -847,12 +847,15 @@ export function StudyStream() {
       : isReaderVocab
         ? readerVocabLabel
         : (unit?.code ?? currentItem.unitId);
-    const payload = currentItem.payload;
-    const defaultHint = "askHint" in payload ? payload.askHint : undefined;
+    const payload = currentItem.payload as unknown as Record<string, unknown>;
+    const defaultHint =
+      typeof payload?.askHint === "string" && payload.askHint.trim()
+        ? payload.askHint
+        : undefined;
     const shortHead =
-      "word" in payload
+      typeof payload?.word === "string" && payload.word.trim()
         ? payload.word
-        : "targetKanji" in payload
+        : typeof payload?.targetKanji === "string" && payload.targetKanji.trim()
           ? payload.targetKanji
           : t.exerciseTypes[currentItem.exerciseType];
     const baseRevealNote = revealed
@@ -1386,8 +1389,12 @@ export function StudyStream() {
 
   const getEditableCardDefaults = useCallback((item: StudyItem) => {
     if (item.exerciseType === "vocab" || item.exerciseType === "kanji_read") {
-      const p = item.payload as VocabPayload;
-      return { front: p.word, meaning: item.koreaderMeta?.nativeDefinition?.trim() || p.meaning };
+      const p = item.payload as Partial<VocabPayload> | undefined;
+      const front = typeof p?.word === "string" ? p.word : "";
+      const meaning =
+        item.koreaderMeta?.nativeDefinition?.trim() ||
+        (typeof p?.meaning === "string" ? p.meaning : "");
+      return { front, meaning };
     }
     return { front: "", meaning: "" };
   }, []);
@@ -1734,9 +1741,10 @@ export function StudyStream() {
   const handleContinueAutoGraded = useCallback(() => {
     if (!currentItem) return;
     if (currentItem.exerciseType === "nuance") {
-      const p = currentItem.payload as NuancePayload;
+      const p = currentItem.payload as Partial<NuancePayload> | undefined;
+      const options = Array.isArray(p?.options) ? p.options : [];
       const isRight =
-        selectedNuance !== null && Boolean(p.options[selectedNuance]?.correct);
+        selectedNuance !== null && Boolean(options[selectedNuance]?.correct);
       handleGrade(isRight);
       return;
     }
@@ -2067,14 +2075,21 @@ export function StudyStream() {
     }
 
     if (currentItem.exerciseType === "cloze") {
-      const p = currentItem.payload as ClozePayload;
+      const p = currentItem.payload as Partial<ClozePayload> | undefined;
+      const acceptedAnswers = Array.isArray(p?.acceptedAnswers)
+        ? p.acceptedAnswers.filter((a): a is string => typeof a === "string")
+        : [];
+      const answerDisplay = typeof p?.answerDisplay === "string" ? p.answerDisplay : "";
+      const before = typeof p?.before === "string" ? p.before : "";
+      const after = typeof p?.after === "string" ? p.after : "";
+      const explanation = typeof p?.explanation === "string" ? p.explanation : "";
       const match = checkClozeAnswer({
         userInput: finalInput,
-        acceptedAnswers: p.acceptedAnswers,
+        acceptedAnswers,
         language: currentItem.language,
-        answerDisplay: p.answerDisplay,
-        before: p.before,
-        after: p.after,
+        answerDisplay,
+        before,
+        after,
       });
       if (!match.passed && match.particleTypingHint) {
         setEvalError(null);
@@ -2085,7 +2100,7 @@ export function StudyStream() {
       setEvalError(null);
       setEvalResult({
         passed: match.passed,
-        feedback: p.explanation,
+        feedback: explanation,
         accentHint: match.accentHint,
       });
       setRevealed(true);
@@ -2093,11 +2108,18 @@ export function StudyStream() {
     }
 
     if (currentItem.exerciseType === "transform" || currentItem.exerciseType === "produce") {
-      const p = currentItem.payload as TransformPayload | ProducePayload;
+      const p = currentItem.payload as Partial<TransformPayload | ProducePayload> | undefined;
+      const sampleAnswer = typeof p?.sampleAnswer === "string" ? p.sampleAnswer : "";
+      const cue = typeof p?.cue === "string" ? p.cue : "";
+      const requiredKeywords = Array.isArray(p?.requiredKeywords)
+        ? p.requiredKeywords.filter((kw): kw is string => typeof kw === "string")
+        : [];
+      const explanation = typeof p?.explanation === "string" ? p.explanation : "";
       if (
+        sampleAnswer &&
         matchesSampleAnswerExactly({
           userInput: finalInput,
-          sampleAnswer: p.sampleAnswer,
+          sampleAnswer,
           language: currentItem.language,
         })
       ) {
@@ -2105,7 +2127,7 @@ export function StudyStream() {
         setEvalResult({
           passed: true,
           feedback: currentItem.language === "JP" ? "よくできました！" : "Bien joué !",
-          modelAnswer: p.sampleAnswer,
+          modelAnswer: sampleAnswer,
         });
         setRevealed(true);
         return;
@@ -2130,11 +2152,11 @@ export function StudyStream() {
           body: JSON.stringify({
             language: currentItem.language,
             exerciseType: currentItem.exerciseType,
-            cue: p.cue,
+            cue,
             userAnswer: finalInput,
-            sampleAnswer: p.sampleAnswer,
-            requiredKeywords: p.requiredKeywords,
-            explanation: p.explanation,
+            sampleAnswer,
+            requiredKeywords,
+            explanation,
             uiLocale: locale,
           }),
         });
@@ -2163,8 +2185,8 @@ export function StudyStream() {
         setEvalError(null);
         setEvalResult({
           passed: data.passed,
-          feedback: data.feedback ?? p.explanation,
-          modelAnswer: data.modelAnswer ?? p.sampleAnswer,
+          feedback: data.feedback ?? explanation,
+          modelAnswer: data.modelAnswer ?? sampleAnswer,
           minorSlips: Array.isArray(data.minorSlips) ? data.minorSlips : undefined,
           modelAnswerKana:
             typeof data.modelAnswerKana === "string" && data.modelAnswerKana.trim()
@@ -3615,20 +3637,30 @@ export function StudyStream() {
                 (currentItem.exerciseType === "vocab" ||
                   currentItem.exerciseType === "kanji_read") && (() => {
                 const isKanjiRead = currentItem.exerciseType === "kanji_read";
-                const p = currentItem.payload as VocabPayload;
-                const displayWord = overrides?.front || p.word;
+                const p = currentItem.payload as Partial<VocabPayload> | undefined;
+                const rawWord = typeof p?.word === "string" ? p.word : "";
+                const rawReading = typeof p?.reading === "string" ? p.reading : "";
+                const rawMeaning = typeof p?.meaning === "string" ? p.meaning : "";
+                const rawContextCue = typeof p?.contextCue === "string" ? p.contextCue : "";
+                const rawContextSentence =
+                  typeof p?.contextSentence === "string" ? p.contextSentence : "";
+                const rawExampleSentence =
+                  typeof p?.exampleSentence === "string" ? p.exampleSentence : "";
+                const rawExampleEnglish =
+                  typeof p?.exampleEnglish === "string" ? p.exampleEnglish : "";
+                const displayWord = overrides?.front || rawWord;
                 const koreaderMeta = currentItem.koreaderMeta;
                 const koreaderBcp47 = koreaderMeta?.bcp47;
-                const hasContext = Boolean(p.contextSentence?.trim());
-                const hasExample = Boolean(p.exampleSentence?.trim());
+                const hasContext = Boolean(rawContextSentence.trim());
+                const hasExample = Boolean(rawExampleSentence.trim());
                 return (
                   <div className="space-y-3 py-6 text-center">
                     <div className="text-4xl font-semibold leading-snug tracking-tight text-[var(--nook-ink)] sm:text-5xl">
                       {currentItem.language === "JP" ? (
                         <RubyText
                           text={displayWord}
-                          reading={overrides?.front ? undefined : p.reading}
-                          kanjiRuby={overrides?.front ? undefined : p.kanjiRuby}
+                          reading={overrides?.front ? undefined : rawReading || undefined}
+                          kanjiRuby={overrides?.front ? undefined : p?.kanjiRuby}
                           kanjiReadMode={isKanjiRead}
                           studiedKanji={studiedBkbKanji}
                           masteredWords={isKanjiRead ? undefined : masteredWords}
@@ -3638,17 +3670,17 @@ export function StudyStream() {
                         displayWord
                       )}
                     </div>
-                    {p.contextCue && (
+                    {rawContextCue && (
                       <div className="text-sm text-[var(--nook-ink-muted)]">
                         (
                         {currentItem.language === "JP" ? (
                           <RubyText
-                            text={p.contextCue}
+                            text={rawContextCue}
                             studiedKanji={studiedBkbKanji}
                             masteredWords={isKanjiRead ? undefined : masteredWords}
                           />
                         ) : (
-                          p.contextCue
+                          rawContextCue
                         )}
                         )
                       </div>
@@ -3658,7 +3690,7 @@ export function StudyStream() {
                         <ListenButton
                           text={resolveVocabSpeechText(
                             displayWord,
-                            overrides?.front ? undefined : p.reading,
+                            overrides?.front ? undefined : rawReading || undefined,
                             currentItem.language
                           )}
                           language={currentItem.language}
@@ -3686,40 +3718,40 @@ export function StudyStream() {
                         <p className="mx-auto max-w-md pt-1 text-sm leading-loose text-[var(--nook-ink-muted)]">
                           {currentItem.language === "JP" ? (
                             <RubyText
-                              text={p.contextSentence}
+                              text={rawContextSentence}
                               studiedKanji={studiedBkbKanji}
                               masteredWords={isKanjiRead ? undefined : masteredWords}
                             />
                           ) : (
-                            p.contextSentence
+                            rawContextSentence
                           )}
                         </p>
                       )
                     ) : (
                       <div className="mx-auto max-w-md space-y-2 border-t border-[var(--nook-border)] pt-3">
                         {!overrides?.front?.trim() &&
-                          p.reading &&
-                          p.reading.trim() !== displayWord.trim() && (
+                          rawReading &&
+                          rawReading.trim() !== displayWord.trim() && (
                             <div className="text-base font-medium text-[var(--nook-accent)]">
-                              {p.reading}
+                              {rawReading}
                             </div>
                           )}
                         <div className="text-base font-medium text-[var(--nook-ink)]">
                           {normalizeCardDefinition(
                             overrides?.meaning ||
                               koreaderMeta?.nativeDefinition?.trim() ||
-                              p.meaning
+                              rawMeaning
                           )}
                         </div>
-                        {(hasExample || p.exampleEnglish) && (
+                        {(hasExample || rawExampleEnglish) && (
                           <div className="space-y-1 pt-2 text-sm leading-relaxed text-[var(--nook-ink-muted)]">
                             {hasExample && (
                               <div className="flex items-center justify-center gap-1.5 text-sm leading-loose text-[var(--nook-ink)] sm:text-base">
                                 <span>
                                   {currentItem.language === "JP" ? (
-                                    <RubyText text={p.exampleSentence} showAll />
+                                    <RubyText text={rawExampleSentence} showAll />
                                   ) : (
-                                    p.exampleSentence
+                                    rawExampleSentence
                                   )}
                                 </span>
                                 <button
@@ -3727,9 +3759,9 @@ export function StudyStream() {
                                   onClick={() =>
                                     speakText(
                                       resolveVocabExampleSpeechText(
-                                        p.exampleSentence,
+                                        rawExampleSentence,
                                         displayWord,
-                                        overrides?.front ? undefined : p.reading,
+                                        overrides?.front ? undefined : rawReading || undefined,
                                         currentItem.language
                                       ),
                                       currentItem.language,
@@ -3755,9 +3787,9 @@ export function StudyStream() {
                                   </button>
                               </div>
                             )}
-                            {p.exampleEnglish && (
+                            {rawExampleEnglish && (
                               <div className="text-[var(--nook-ink-subtle)]">
-                                {p.exampleEnglish}
+                                {rawExampleEnglish}
                               </div>
                             )}
                           </div>
@@ -3769,11 +3801,23 @@ export function StudyStream() {
               })()}
 
               {currentItem.exerciseType === "nuance" && (() => {
-                const p = currentItem.payload as NuancePayload;
-                const pickedOpt = selectedNuance !== null ? p.options[selectedNuance] : null;
-                const correctOpt = p.options.find((o) => o.correct) ?? null;
+                const p = currentItem.payload as Partial<NuancePayload> | undefined;
+                const promptText = typeof p?.prompt === "string" ? p.prompt : "";
+                const options = Array.isArray(p?.options)
+                  ? p.options
+                      .filter((o): o is NonNullable<NuancePayload["options"][number]> =>
+                        Boolean(o && typeof o === "object")
+                      )
+                      .map((o) => ({
+                        text: typeof o.text === "string" ? o.text : "",
+                        correct: Boolean(o.correct),
+                        explanation: typeof o.explanation === "string" ? o.explanation : "",
+                      }))
+                  : [];
+                const pickedOpt = selectedNuance !== null ? (options[selectedNuance] ?? null) : null;
+                const correctOpt = options.find((o) => o.correct) ?? null;
                 const nuanceDiffs = computeNuanceOptionDiffs(
-                  p.options.map((o) => o.text),
+                  options.map((o) => o.text),
                   currentItem.language
                 );
                 const renderNuanceText = (text: string) =>
@@ -3801,16 +3845,16 @@ export function StudyStream() {
                     <p className="text-sm leading-loose text-[var(--nook-ink)] sm:text-base">
                       {currentItem.language === "JP" ? (
                         <RubyText
-                          text={p.prompt}
+                          text={promptText}
                           studiedKanji={studiedBkbKanji}
                           masteredWords={masteredWords}
                         />
                       ) : (
-                        p.prompt
+                        promptText
                       )}
                     </p>
                     <div className="space-y-2.5">
-                      {p.options.map((opt, idx) => {
+                      {options.map((opt, idx) => {
                         let cls =
                           "border-[var(--nook-border)] bg-[var(--nook-bg)] text-[var(--nook-ink)] hover:border-[var(--nook-border-strong)]";
                         if (selectedNuance !== null) {
@@ -3932,8 +3976,21 @@ export function StudyStream() {
               })()}
 
               {currentItem.exerciseType === "reading" && (() => {
-                const p = currentItem.payload as ReadingPayload;
-                const fullPassage = p.segments.map((s) => s.kanji ?? s.text ?? "").join("");
+                const p = currentItem.payload as Partial<ReadingPayload> | undefined;
+                const segments = Array.isArray(p?.segments)
+                  ? p.segments.filter((s): s is ReadingPayload["segments"][number] =>
+                      Boolean(s && typeof s === "object")
+                    )
+                  : [];
+                const fullPassage = segments
+                  .map((s) =>
+                    typeof s.kanji === "string"
+                      ? s.kanji
+                      : typeof s.text === "string"
+                        ? s.text
+                        : ""
+                  )
+                  .join("");
                 return (
                   <div className="space-y-4">
                     <div className="flex justify-end">
@@ -3944,11 +4001,15 @@ export function StudyStream() {
                       />
                     </div>
                     <p className="text-lg leading-loose text-[var(--nook-ink)] sm:text-xl">
-                      {p.segments.map((seg, i) => {
-                        if (!seg.kanji) return <span key={i}>{seg.text}</span>;
-                        const nextSeg = p.segments[i + 1];
+                      {segments.map((seg, i) => {
+                        if (typeof seg.kanji !== "string" || !seg.kanji) {
+                          return <span key={i}>{typeof seg.text === "string" ? seg.text : ""}</span>;
+                        }
+                        const nextSeg = segments[i + 1];
                         const followingPlain =
-                          nextSeg && !nextSeg.kanji ? (nextSeg.text ?? "") : "";
+                          nextSeg && !nextSeg.kanji && typeof nextSeg.text === "string"
+                            ? nextSeg.text
+                            : "";
                         const autoShow = !isRubyTokenMastered(
                           seg.kanji,
                           seg.furigana,
@@ -3964,14 +4025,14 @@ export function StudyStream() {
                             className={`furi-word ${autoShow || shownFurigana[i] ? "shown" : ""}`}
                           >
                             {seg.kanji}
-                            <rt>{seg.furigana}</rt>
+                            <rt>{typeof seg.furigana === "string" ? seg.furigana : ""}</rt>
                           </ruby>
                         );
                       })}
                     </p>
                     {revealed && (
                       <div className="border-t border-[var(--nook-border)] pt-3 text-sm leading-relaxed text-[var(--nook-ink-muted)]">
-                        {p.translation}
+                        {typeof p?.translation === "string" ? p.translation : ""}
                       </div>
                     )}
                   </div>
@@ -3979,37 +4040,43 @@ export function StudyStream() {
               })()}
 
               {currentItem.exerciseType === "cloze" && (() => {
-                const p = currentItem.payload as ClozePayload;
+                const p = currentItem.payload as Partial<ClozePayload> | undefined;
+                const clozeCue = typeof p?.cue === "string" ? p.cue : "";
+                const clozeBefore = typeof p?.before === "string" ? p.before : "";
+                const clozeAfter = typeof p?.after === "string" ? p.after : "";
+                const clozeBaseVerb = typeof p?.baseVerb === "string" ? p.baseVerb : "";
+                const clozeAnswerDisplay =
+                  typeof p?.answerDisplay === "string" ? p.answerDisplay : "";
                 return (
                   <div className="space-y-4">
-                    {p.cue && !/\[blank\]|_{2,}/i.test(p.cue) && (
+                    {clozeCue && !/\[blank\]|_{2,}/i.test(clozeCue) && (
                       <div className="text-sm leading-snug text-[var(--nook-ink-muted)]">
-                        <LinkedCueText text={p.cue} language={currentItem.language} />
+                        <LinkedCueText text={clozeCue} language={currentItem.language} />
                       </div>
                     )}
                     <div className="flex flex-wrap items-center gap-2 text-lg leading-loose text-[var(--nook-ink)] sm:text-xl">
                       <span>
                         {currentItem.language === "JP" ? (
                           <RubyText
-                            text={p.before}
+                            text={clozeBefore}
                             studiedKanji={studiedBkbKanji}
                             masteredWords={masteredWords}
                           />
                         ) : (
-                          p.before
+                          clozeBefore
                         )}
                       </span>
                       <span className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--nook-border)] bg-[var(--nook-surface-2)] px-3 py-1.5 text-sm">
-                        {p.baseVerb.trim() && (
+                        {clozeBaseVerb.trim() && (
                           <span className="text-xs text-[var(--nook-ink-muted)]">
                             {currentItem.language === "JP" ? (
                               <RubyText
-                                text={p.baseVerb}
+                                text={clozeBaseVerb}
                                 studiedKanji={studiedBkbKanji}
                                 masteredWords={masteredWords}
                               />
                             ) : (
-                              p.baseVerb
+                              clozeBaseVerb
                             )}{" "}
                             →
                           </span>
@@ -4018,7 +4085,7 @@ export function StudyStream() {
                         (evalResult && !evalResult.passed) ? (
                           <ClozeSlippedInline
                             typedAnswer={textInput}
-                            corrected={evalResult.accentHint ?? p.answerDisplay}
+                            corrected={evalResult.accentHint ?? clozeAnswerDisplay}
                             tone={evalResult.passed ? "accent" : "warn"}
                             extractAccentSpan={Boolean(evalResult.accentHint)}
                           />
@@ -4042,12 +4109,12 @@ export function StudyStream() {
                       <span>
                         {currentItem.language === "JP" ? (
                           <RubyText
-                            text={p.after}
+                            text={clozeAfter}
                             studiedKanji={studiedBkbKanji}
                             masteredWords={masteredWords}
                           />
                         ) : (
-                          p.after
+                          clozeAfter
                         )}
                       </span>
                     </div>
@@ -4090,7 +4157,7 @@ export function StudyStream() {
                       <ClozeFeedbackCard
                         passed={evalResult.passed}
                         feedback={evalResult.feedback}
-                        expectedDisplay={p.answerDisplay}
+                        expectedDisplay={clozeAnswerDisplay}
                         typedAnswer={textInput}
                         accentHint={evalResult.accentHint}
                         inlineSlipShown={Boolean(evalResult.accentHint)}

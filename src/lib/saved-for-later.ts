@@ -150,13 +150,16 @@ export function applySavedForLaterDelta(
   cloudSaved: SavedForLaterState | undefined,
   delta: SavedForLaterDelta
 ): SavedForLaterState | undefined {
+  if (typeof delta.date !== "string" || !ISO_DATE_RE.test(delta.date)) return cloudSaved;
   if (cloudSaved && cloudSaved.date > delta.date) return cloudSaved;
   let next = cloudSaved;
-  if (delta.add) {
-    next = addSavedForLaterForDate(next, delta.add, delta.date);
+  const addId = typeof delta.add === "string" ? delta.add.trim() : "";
+  if (addId) {
+    next = addSavedForLaterForDate(next, addId, delta.date);
   }
-  if (delta.remove) {
-    next = removeSavedForLaterForDate(next, delta.remove, delta.date);
+  const removeId = typeof delta.remove === "string" ? delta.remove.trim() : "";
+  if (removeId) {
+    next = removeSavedForLaterForDate(next, removeId, delta.date);
   }
   return next;
 }
@@ -166,21 +169,32 @@ export function applySkippedStudyCardsDelta(
   delta: SkippedStudyCardsDelta
 ): Record<string, SkippedStudyCardEntry> | undefined {
   const next: Record<string, SkippedStudyCardEntry> = { ...(cloudSkipped ?? {}) };
-  if (delta.remove) {
+  if (Array.isArray(delta.remove)) {
     for (const id of delta.remove) {
-      delete next[id];
+      if (typeof id !== "string") continue;
+      const cleanId = id.trim();
+      if (!cleanId || UNSAFE_KEYS.has(cleanId)) continue;
+      delete next[cleanId];
     }
   }
-  if (delta.upsert) {
-    for (const [id, entry] of Object.entries(delta.upsert)) {
+  if (delta.upsert && typeof delta.upsert === "object" && !Array.isArray(delta.upsert)) {
+    for (const [id, rawEntry] of Object.entries(delta.upsert)) {
       const cleanId = id.trim();
       if (!cleanId || cleanId.length > 160 || UNSAFE_KEYS.has(cleanId)) continue;
-      if (!ISO_DATE_RE.test(entry.studyDate)) continue;
+      if (!rawEntry || typeof rawEntry !== "object" || Array.isArray(rawEntry)) continue;
+      const entry = rawEntry as { studyDate?: unknown; until?: unknown; lockedForDay?: unknown };
+      if (typeof entry.studyDate !== "string" || !ISO_DATE_RE.test(entry.studyDate)) continue;
+      const lockedForDay = entry.lockedForDay === true;
+      const until =
+        typeof entry.until === "number" && Number.isFinite(entry.until)
+          ? Math.floor(entry.until)
+          : 0;
+      if (!lockedForDay && until <= 0) continue;
       if (Object.hasOwn(next, cleanId) && next[cleanId].studyDate > entry.studyDate) continue;
       next[cleanId] = {
-        until: Math.floor(entry.until),
+        until: Math.max(0, until),
         studyDate: entry.studyDate,
-        ...(entry.lockedForDay ? { lockedForDay: true } : {}),
+        ...(lockedForDay ? { lockedForDay: true } : {}),
       };
     }
   }
@@ -191,8 +205,11 @@ export function sanitizeStudyStreamLock(raw: unknown): StudyStreamLockState | un
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return undefined;
   const obj = raw as { date?: unknown; ALL?: unknown; JP?: unknown; FR?: unknown };
   if (typeof obj.date !== "string" || !ISO_DATE_RE.test(obj.date)) return undefined;
-  const toTs = (val: unknown): number | undefined =>
-    typeof val === "number" && Number.isFinite(val) && val > 0 ? Math.floor(val) : undefined;
+  const toTs = (val: unknown): number | undefined => {
+    if (typeof val !== "number" || !Number.isFinite(val)) return undefined;
+    const floored = Math.floor(val);
+    return floored > 0 ? floored : undefined;
+  };
   const allTs = toTs(obj.ALL);
   const jpTs = toTs(obj.JP);
   const frTs = toTs(obj.FR);
@@ -318,9 +335,10 @@ export function encodeSavedForLaterForDb(
   studyStreamLock?: StudyStreamLockState
 ): Record<string, unknown> {
   const payload: Record<string, unknown> = {};
-  if (savedForLater && savedForLater.ids.length > 0) {
-    payload.date = savedForLater.date;
-    payload.ids = savedForLater.ids;
+  const cleanSaved = sanitizeSavedForLaterState(savedForLater);
+  if (cleanSaved) {
+    payload.date = cleanSaved.date;
+    payload.ids = cleanSaved.ids;
   }
   const cleanPinned = sanitizePinnedStudyCards(pinnedStudyCards);
   if (cleanPinned) {

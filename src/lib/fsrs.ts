@@ -324,19 +324,31 @@ export function createInitialReviewState(
  * Normalize serialized FSRS Card date fields (strings -> Date instances)
  * after hydrating from localStorage or JSONB.
  */
-export function hydrateCard(raw: Card): Card {
-  const safeRaw = raw && typeof raw === "object" ? raw : createEmptyCard();
-  const parsedDue = safeRaw.due instanceof Date ? safeRaw.due : new Date(safeRaw.due);
-  const due = Number.isFinite(parsedDue.getTime()) ? parsedDue : new Date();
-  let lastReview: Date | undefined;
-  if (safeRaw.last_review) {
-    const parsedLast =
-      safeRaw.last_review instanceof Date ? safeRaw.last_review : new Date(safeRaw.last_review);
-    if (Number.isFinite(parsedLast.getTime())) {
-      lastReview = parsedLast;
-    }
+function parseCardDateInput(raw: unknown): Date | null {
+  if (raw instanceof Date) {
+    return Number.isFinite(raw.getTime()) ? raw : null;
   }
-  const rawState = Number(safeRaw.state);
+  if (typeof raw === "string") {
+    if (!raw.trim()) return null;
+    const parsed = new Date(raw);
+    return Number.isFinite(parsed.getTime()) ? parsed : null;
+  }
+  if (typeof raw === "number" && Number.isFinite(raw)) {
+    const parsed = new Date(raw);
+    return Number.isFinite(parsed.getTime()) ? parsed : null;
+  }
+  return null;
+}
+
+export function hydrateCard(raw: Card): Card {
+  const safeRaw: Record<string, unknown> =
+    raw && typeof raw === "object" && !Array.isArray(raw)
+      ? (raw as unknown as Record<string, unknown>)
+      : (createEmptyCard() as unknown as Record<string, unknown>);
+  const due = parseCardDateInput(safeRaw.due) ?? new Date();
+  const lastReview = parseCardDateInput(safeRaw.last_review) ?? undefined;
+  const rawState =
+    typeof safeRaw.state === "number" && Number.isFinite(safeRaw.state) ? safeRaw.state : NaN;
   const state: State =
     rawState === State.New ||
     rawState === State.Learning ||
@@ -344,20 +356,20 @@ export function hydrateCard(raw: Card): Card {
     rawState === State.Relearning
       ? rawState
       : State.New;
-  const reps = Number.isFinite(Number(safeRaw.reps))
-    ? Math.max(0, Math.floor(Number(safeRaw.reps)))
-    : 0;
-  const lapses = Number.isFinite(Number(safeRaw.lapses))
-    ? Math.max(0, Math.floor(Number(safeRaw.lapses)))
-    : 0;
-  const scheduledDays = Number.isFinite(Number(safeRaw.scheduled_days))
-    ? Math.max(0, Math.floor(Number(safeRaw.scheduled_days)))
-    : 0;
-  const learningSteps = Number.isFinite(Number(safeRaw.learning_steps))
-    ? Math.max(0, Math.floor(Number(safeRaw.learning_steps)))
-    : 0;
-  const rawStability = Number(safeRaw.stability);
-  const rawDifficulty = Number(safeRaw.difficulty);
+  const toNonNegInt = (v: unknown): number =>
+    typeof v === "number" && Number.isFinite(v) ? Math.max(0, Math.floor(v)) : 0;
+  const reps = toNonNegInt(safeRaw.reps);
+  const lapses = toNonNegInt(safeRaw.lapses);
+  const scheduledDays = toNonNegInt(safeRaw.scheduled_days);
+  const learningSteps = toNonNegInt(safeRaw.learning_steps);
+  const rawStability =
+    typeof safeRaw.stability === "number" && Number.isFinite(safeRaw.stability)
+      ? safeRaw.stability
+      : NaN;
+  const rawDifficulty =
+    typeof safeRaw.difficulty === "number" && Number.isFinite(safeRaw.difficulty)
+      ? safeRaw.difficulty
+      : NaN;
   const FSRS6_S_MIN = 0.001;
   const allowFreshZeroMemory =
     state === State.New ||
@@ -384,9 +396,8 @@ export function hydrateCard(raw: Card): Card {
       : 5;
 
   return {
-    ...safeRaw,
     due,
-    last_review: lastReview,
+    ...(lastReview ? { last_review: lastReview } : { last_review: undefined }),
     state,
     stability,
     difficulty,
@@ -400,9 +411,11 @@ export function hydrateCard(raw: Card): Card {
 export function sanitizeWeakSpotMemory(raw: unknown): WeakSpotMemory | undefined {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return undefined;
   const obj = raw as Record<string, unknown>;
-  const missCount = Math.max(0, Math.floor(Number(obj.missCount ?? 0) || 0));
-  const entryCount = Math.max(0, Math.floor(Number(obj.entryCount ?? 0) || 0));
-  const rightStreak = Math.max(0, Math.floor(Number(obj.rightStreak ?? 0) || 0));
+  const toNonNegInt = (v: unknown): number =>
+    typeof v === "number" && Number.isFinite(v) ? Math.max(0, Math.floor(v)) : 0;
+  const missCount = toNonNegInt(obj.missCount);
+  const entryCount = toNonNegInt(obj.entryCount);
+  const rightStreak = toNonNegInt(obj.rightStreak);
   const enteredAt = typeof obj.enteredAt === "string" ? obj.enteredAt : null;
   return {
     active: Boolean(obj.active),

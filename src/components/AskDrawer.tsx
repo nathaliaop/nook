@@ -31,6 +31,7 @@ import {
   mapKoreaderCardToStudyItem,
   type KoreaderClientCard,
 } from "@/lib/koreader-study";
+import { stripInlineRuby } from "@/lib/reading-progress";
 import type {
   AskLogEntry,
   ClozePayload,
@@ -205,11 +206,17 @@ function resolveHistoryOriginContext(params: {
         }
         case "listen": {
           const p = item.payload as ListenPayload;
-          const first = p.variants[0];
+          const first = Array.isArray(p.variants) ? p.variants[0] : undefined;
+          const summaryQuestion =
+            typeof first?.question === "string" && first.question
+              ? isJp
+                ? stripInlineRuby(first.question)
+                : first.question
+              : entry.contextLabel;
           return {
             badge,
             meta: unitMeta,
-            summary: first?.question ?? entry.contextLabel,
+            summary: summaryQuestion,
             detailPrimary: first?.question,
             detailSecondary: first?.transcript,
             isJp,

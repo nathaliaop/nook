@@ -27,8 +27,13 @@ export function sanitizeBirthdayMonthDay(
   month: unknown,
   day: unknown
 ): BirthdayMonthDay | null {
-  const m = typeof month === "number" ? month : Number(month);
-  const d = typeof day === "number" ? day : Number(day);
+  const parsePart = (v: unknown): number => {
+    if (typeof v === "number") return v;
+    if (typeof v === "string" && /^\d+$/.test(v.trim())) return Number(v.trim());
+    return NaN;
+  };
+  const m = parsePart(month);
+  const d = parsePart(day);
   if (!Number.isInteger(m) || !Number.isInteger(d)) return null;
   const maxDay = MAX_DAYS_BY_MONTH[m];
   if (!maxDay || d < 1 || d > maxDay) return null;

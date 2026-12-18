@@ -41,20 +41,32 @@ export function buildListenSession(
   repIndex?: number,
   rng: () => number = Math.random
 ): ActiveListenSession | null {
-  if (!payload.variants || payload.variants.length === 0) return null;
+  if (!Array.isArray(payload?.variants) || payload.variants.length === 0) return null;
   const variantIdx =
     typeof repIndex === "number" && Number.isFinite(repIndex)
       ? Math.abs(Math.floor(repIndex)) % payload.variants.length
       : Math.floor(rng() * payload.variants.length);
-  const variant = payload.variants[variantIdx] ?? payload.variants[0];
-  const indexedDistractors = variant.distractors.map((text, distractorIndex) => ({
+  const rawVariant = payload.variants[variantIdx] ?? payload.variants[0];
+  if (!rawVariant || typeof rawVariant !== "object") return null;
+  const safeDistractors = Array.isArray(rawVariant.distractors)
+    ? rawVariant.distractors.filter((d): d is string => typeof d === "string")
+    : [];
+  const safeCorrectAnswer =
+    typeof rawVariant.correctAnswer === "string" ? rawVariant.correctAnswer : "";
+  const variant = {
+    ...rawVariant,
+    audioText: typeof rawVariant.audioText === "string" ? rawVariant.audioText : "",
+    correctAnswer: safeCorrectAnswer,
+    distractors: safeDistractors,
+  };
+  const indexedDistractors = safeDistractors.map((text, distractorIndex) => ({
     text,
     correct: false,
     distractorIndex,
   }));
   const wrongPool = shuffleArray(indexedDistractors, rng).slice(0, 2);
   const options = shuffleArray<ShuffledListenOption>(
-    [{ text: variant.correctAnswer, correct: true }, ...wrongPool],
+    [{ text: safeCorrectAnswer, correct: true }, ...wrongPool],
     rng
   );
   return { variantIndex: variantIdx, variant, options };
@@ -68,13 +80,19 @@ export function resolveListenSessionOptions(
   session: ActiveListenSession,
   payload: ListenPayload
 ): ShuffledListenOption[] {
-  const variant = payload.variants[session.variantIndex] ?? session.variant;
+  const candidate = Array.isArray(payload?.variants)
+    ? payload.variants[session.variantIndex]
+    : undefined;
+  const variant = candidate && typeof candidate === "object" ? candidate : session.variant;
+  const distractors = Array.isArray(variant?.distractors) ? variant.distractors : [];
+  const correctAnswer =
+    typeof variant?.correctAnswer === "string" ? variant.correctAnswer : undefined;
   return session.options.map((opt) => ({
     ...opt,
     text: opt.correct
-      ? variant.correctAnswer
-      : (opt.distractorIndex !== undefined
-          ? variant.distractors[opt.distractorIndex]
+      ? (correctAnswer ?? opt.text)
+      : (opt.distractorIndex !== undefined && typeof distractors[opt.distractorIndex] === "string"
+          ? distractors[opt.distractorIndex]
           : undefined) ?? opt.text,
   }));
 }
@@ -130,7 +148,7 @@ export function ListenCard({
       hasPlayedRef.current = true;
       playCachedAudioOrTts({
         objectKey,
-        fallbackText: session.variant.audioText,
+        fallbackText: typeof session.variant.audioText === "string" ? session.variant.audioText : "",
         language,
         rate,
         onStart: () => setPlayingMode("normal"),
@@ -144,7 +162,10 @@ export function ListenCard({
 
   if (!session) return null;
   const { variantIndex } = session;
-  const variant = payload.variants[variantIndex] ?? session.variant;
+  const liveVariant = Array.isArray(payload?.variants)
+    ? payload.variants[variantIndex]
+    : undefined;
+  const variant = liveVariant && typeof liveVariant === "object" ? liveVariant : session.variant;
   const options = resolveListenSessionOptions(session, payload);
   const revealed = pickedIdx !== null;
 
@@ -158,7 +179,7 @@ export function ListenCard({
       : null;
     const started = playCachedAudioOrTts({
       objectKey,
-      fallbackText: variant.audioText,
+      fallbackText: typeof variant.audioText === "string" ? variant.audioText : "",
       language,
       rate,
       onStart: () => setPlayingMode(mode),

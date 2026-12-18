@@ -351,6 +351,8 @@ export async function runDocsSyncForUser(params: {
   const partiallyPersistedDocIds: string[] = [];
   let docsChecked = 0;
   let failedExtractions = 0;
+  let keptExistingDocsOnReset = 0;
+  let retryableFailedDocs = 0;
   let remainingUnprocessedBlocks = 0;
   let hasMore = false;
   let processedAnyDocInCall = false;
@@ -386,7 +388,12 @@ export async function runDocsSyncForUser(params: {
     } catch {
       failedExtractions += 1;
       allSavedDocItems.push(...storedCursor.items);
-      if (shouldResetDoc) baselineExistingItems.push(...storedCursor.items);
+      if (shouldResetDoc) {
+        keptExistingDocsOnReset += 1;
+        baselineExistingItems.push(...storedCursor.items);
+      } else {
+        retryableFailedDocs += 1;
+      }
       continue;
     }
     if (res.status === 401 || res.status === 403) {
@@ -407,7 +414,12 @@ export async function runDocsSyncForUser(params: {
     if (!res.ok) {
       failedExtractions += 1;
       allSavedDocItems.push(...storedCursor.items);
-      if (shouldResetDoc) baselineExistingItems.push(...storedCursor.items);
+      if (shouldResetDoc) {
+        keptExistingDocsOnReset += 1;
+        baselineExistingItems.push(...storedCursor.items);
+      } else {
+        retryableFailedDocs += 1;
+      }
       continue;
     }
     docsChecked += 1;
@@ -418,13 +430,23 @@ export async function runDocsSyncForUser(params: {
     } catch {
       failedExtractions += 1;
       allSavedDocItems.push(...storedCursor.items);
-      if (shouldResetDoc) baselineExistingItems.push(...storedCursor.items);
+      if (shouldResetDoc) {
+        keptExistingDocsOnReset += 1;
+        baselineExistingItems.push(...storedCursor.items);
+      } else {
+        retryableFailedDocs += 1;
+      }
       continue;
     }
     if (!json || typeof json !== "object" || Array.isArray(json)) {
       failedExtractions += 1;
       allSavedDocItems.push(...storedCursor.items);
-      if (shouldResetDoc) baselineExistingItems.push(...storedCursor.items);
+      if (shouldResetDoc) {
+        keptExistingDocsOnReset += 1;
+        baselineExistingItems.push(...storedCursor.items);
+      } else {
+        retryableFailedDocs += 1;
+      }
       continue;
     }
     const rawText = flattenGoogleDocText(json);
@@ -435,9 +457,22 @@ export async function runDocsSyncForUser(params: {
         ? diffFrenchDateBlocks(rawText, seen)
         : diffParagraphBlocks(rawText, seen);
 
+    if (
+      newBlocks.length > 0 &&
+      (fullyPersistedDocIds.length > 0 || partiallyPersistedDocIds.length > 0) &&
+      timeBudgetMs > 0 &&
+      Date.now() - startedAt >= timeBudgetMs
+    ) {
+      docsChecked -= 1;
+      hasMore = true;
+      allSavedDocItems.push(...storedCursor.items);
+      continue;
+    }
+
     const freshForDoc: StudyItem[] = [];
     let docExtractionFailed = false;
     let docStoppedByBudget = false;
+    let docRemainingBlocks = 0;
     let hasSucceededChunk = false;
 
     if (newBlocks.length > 0) {
@@ -453,7 +488,7 @@ export async function runDocsSyncForUser(params: {
       for (let waveStart = 0; waveStart < chunks.length; waveStart += CONCURRENCY) {
         if (waveStart > 0 && timeBudgetMs > 0 && Date.now() - startedAt >= timeBudgetMs) {
           for (let remIdx = waveStart; remIdx < chunks.length; remIdx += 1) {
-            remainingUnprocessedBlocks += chunks[remIdx].length;
+            docRemainingBlocks += chunks[remIdx].length;
           }
           docStoppedByBudget = true;
           hasMore = true;
@@ -584,6 +619,10 @@ export async function runDocsSyncForUser(params: {
     }
 
     if (persisted) {
+      remainingUnprocessedBlocks += docRemainingBlocks;
+      if (docExtractionFailed) {
+        retryableFailedDocs += 1;
+      }
       if (isPartialDoc) {
         partiallyPersistedDocIds.push(doc.id);
       } else {
@@ -592,11 +631,19 @@ export async function runDocsSyncForUser(params: {
       newlyExtractedItems.push(...dedupedFreshForDoc);
       allSavedDocItems.push(...mergedDocItems);
     } else {
+      if (docExtractionFailed) {
+        if (shouldResetDoc) {
+          keptExistingDocsOnReset += 1;
+        } else {
+          retryableFailedDocs += 1;
+        }
+      }
       allSavedDocItems.push(...storedCursor.items);
       if (shouldResetDoc) baselineExistingItems.push(...storedCursor.items);
     }
   }
 
+  const madeProgress = fullyPersistedDocIds.length > 0 || partiallyPersistedDocIds.length > 0;
   const totalNewlyAdded = priorNewlyAddedCount + newlyExtractedItems.length;
   const suffixParts: string[] = [];
   if (remainingUnprocessedBlocks > 0) {
@@ -606,15 +653,18 @@ export async function runDocsSyncForUser(params: {
         : `${remainingUnprocessedBlocks} older block(s) left for next sync`
     );
   }
-  if (failedExtractions > 0) {
+  if (keptExistingDocsOnReset > 0) {
     suffixParts.push(
-      reset
-        ? isPt
-          ? `${failedExtractions} ${failedExtractions === 1 ? "documento manteve" : "documentos mantiveram"} os cartões antigos, execute a ressincronização do zero novamente para tentar de novo`
-          : `${failedExtractions} doc(s) kept existing cards, run Re-sync from scratch again to retry`
-        : isPt
-          ? `${failedExtractions} ${failedExtractions === 1 ? "documento tentará" : "documentos tentarão"} novamente na próxima sincronização`
-          : `${failedExtractions} doc(s) will retry on next sync`
+      isPt
+        ? `${keptExistingDocsOnReset} ${keptExistingDocsOnReset === 1 ? "documento manteve" : "documentos mantiveram"} os cartões antigos, execute a ressincronização do zero novamente para tentar de novo`
+        : `${keptExistingDocsOnReset} doc(s) kept existing cards, run Re-sync from scratch again to retry`
+    );
+  }
+  if (retryableFailedDocs > 0) {
+    suffixParts.push(
+      isPt
+        ? `${retryableFailedDocs} ${retryableFailedDocs === 1 ? "documento tentará" : "documentos tentarão"} novamente na próxima sincronização`
+        : `${retryableFailedDocs} doc(s) will retry on next sync`
     );
   }
   const suffix = suffixParts.length > 0 ? ` (${suffixParts.join(", ")}).` : ".";
@@ -627,7 +677,7 @@ export async function runDocsSyncForUser(params: {
     newlyAddedCount: totalNewlyAdded,
     remainingUnprocessedBlocks,
     failedExtractions,
-    ...(hasMore ? { hasMore: true } : {}),
+    ...(hasMore && madeProgress ? { hasMore: true } : {}),
     ...(fullyPersistedDocIds.length > 0 ? { fullyPersistedDocIds } : {}),
     ...(partiallyPersistedDocIds.length > 0 ? { partiallyPersistedDocIds } : {}),
     message: isPt

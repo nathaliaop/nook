@@ -114,20 +114,10 @@ export function AiCreditsCard() {
     x: number;
   } | null>(null);
 
-  const fetchCreditsData = useCallback(async (): Promise<AiCreditsSnapshot> => {
-    const res = await fetch(`/api/ai/credits?uiLocale=${encodeURIComponent(locale)}`, {
-      cache: "no-store",
-    });
-    if (!res.ok) {
-      const body = (await res.json().catch(() => ({}))) as { error?: string };
-      throw new Error(
-        body.error ||
-          (locale === "pt"
-            ? `Não foi possível carregar os créditos (HTTP ${res.status}).`
-            : `HTTP ${res.status}`)
-      );
-    }
-    const data = (await res.json()) as AiCreditsSnapshot;
+  const reqIdRef = useRef(0);
+  const abortRef = useRef<AbortController | null>(null);
+
+  const commitCreditsStatus = useCallback((data: AiCreditsSnapshot) => {
     const isLow = Boolean(data.keyStatus?.isLow);
     try {
       window.sessionStorage.setItem(
@@ -140,8 +130,27 @@ export function AiCreditsCard() {
     } catch {
       // Ignore storage/event errors
     }
-    return data;
-  }, [locale]);
+  }, []);
+
+  const fetchCreditsData = useCallback(
+    async (signal: AbortSignal): Promise<AiCreditsSnapshot> => {
+      const res = await fetch(`/api/ai/credits?uiLocale=${encodeURIComponent(locale)}`, {
+        cache: "no-store",
+        signal,
+      });
+      if (!res.ok) {
+        const body = (await res.json().catch(() => ({}))) as { error?: string };
+        throw new Error(
+          body.error ||
+            (locale === "pt"
+              ? `Não foi possível carregar os créditos (HTTP ${res.status}).`
+              : `HTTP ${res.status}`)
+        );
+      }
+      return (await res.json()) as AiCreditsSnapshot;
+    },
+    [locale]
+  );
 
   const handleRetry = useCallback(async () => {
     if (typeof navigator !== "undefined" && !navigator.onLine) {
@@ -153,12 +162,19 @@ export function AiCreditsCard() {
       );
       return;
     }
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+    const reqId = ++reqIdRef.current;
     setLoading(true);
     try {
-      const data = await fetchCreditsData();
+      const data = await fetchCreditsData(controller.signal);
+      if (reqIdRef.current !== reqId || controller.signal.aborted) return;
+      commitCreditsStatus(data);
       setError(null);
       setSnapshot(data);
     } catch (err) {
+      if (reqIdRef.current !== reqId || controller.signal.aborted) return;
       setError(
         localizeClientError(err, locale, {
           en: "Could not load AI credits.",
@@ -166,36 +182,52 @@ export function AiCreditsCard() {
         })
       );
     } finally {
-      setLoading(false);
+      if (abortRef.current === controller) {
+        abortRef.current = null;
+      }
+      if (reqIdRef.current === reqId && !controller.signal.aborted) {
+        setLoading(false);
+      }
     }
-  }, [fetchCreditsData, locale]);
+  }, [commitCreditsStatus, fetchCreditsData, locale]);
 
   useEffect(() => {
-    let cancelled = false;
-    void fetchCreditsData()
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+    const reqId = ++reqIdRef.current;
+    void fetchCreditsData(controller.signal)
       .then((data) => {
-        if (!cancelled) {
-          setSnapshot(data);
-          setError(null);
-        }
+        if (reqIdRef.current !== reqId || controller.signal.aborted) return;
+        commitCreditsStatus(data);
+        setSnapshot(data);
+        setError(null);
       })
       .catch((err) => {
-        if (!cancelled) {
-          setError(
-            localizeClientError(err, locale, {
-              en: "Could not load AI credits.",
-              pt: "Não foi possível carregar os créditos.",
-            })
-          );
-        }
+        if (reqIdRef.current !== reqId || controller.signal.aborted) return;
+        setError(
+          localizeClientError(err, locale, {
+            en: "Could not load AI credits.",
+            pt: "Não foi possível carregar os créditos.",
+          })
+        );
       })
       .finally(() => {
-        if (!cancelled) setLoading(false);
+        if (abortRef.current === controller) {
+          abortRef.current = null;
+        }
+        if (reqIdRef.current === reqId && !controller.signal.aborted) {
+          setLoading(false);
+        }
       });
     return () => {
-      cancelled = true;
+      reqIdRef.current += 1;
+      controller.abort();
+      if (abortRef.current === controller) {
+        abortRef.current = null;
+      }
     };
-  }, [fetchCreditsData, locale]);
+  }, [commitCreditsStatus, fetchCreditsData, locale]);
 
   if (loading && !snapshot && !error) {
     return (

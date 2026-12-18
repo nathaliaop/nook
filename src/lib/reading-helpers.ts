@@ -2518,6 +2518,7 @@ const FR_IRREGULAR_VERB_FORMS: Record<string, readonly string[]> = {
   recevoir: ["reçois", "reçoit", "recevons", "recevez", "reçoivent", "recevait", "reçu", "reçue", "reçus"],
   asseoir: ["assieds", "assied", "asseyons", "asseyez", "asseyent", "assis", "assise", "assis"],
   soudre: ["sous", "sout", "solvons", "solvez", "solvent", "solvait", "solvaient", "soute", "soutes", "soudra"],
+  uire: ["uis", "uit", "uisons", "uisez", "uisent", "uisais", "uisait", "uisions", "uisiez", "uisaient", "uisant", "ui", "uira", "uirait"],
 };
 
 function stripFrAccents(s: string): string {
@@ -2674,7 +2675,7 @@ export interface ReadingWordLookup {
   /** All reading variants indexed per exact key (glossary first, deduped by reading) */
   exactVariants?: Map<string, WordDefinitionEntry[]>;
   /** Sorted longest-first entries for inline highlighting/matching */
-  inlineMatchers: Array<{ pattern: string; entry: WordDefinitionEntry }>;
+  inlineMatchers: Array<{ pattern: string; entry: WordDefinitionEntry; isVerbForm?: boolean }>;
   /** French verb stem matchers (e.g. guetter -> guett*) for inflected glossary verbs */
   frVerbStems: Array<{ stem: string; group: "er" | "ir" | "re"; entry: WordDefinitionEntry }>;
   /** Japanese kana verb/i-adjective stem matchers indexed by first char */
@@ -2710,7 +2711,7 @@ export function buildReadingWordLookup(opts: {
   const { language, glossary, allItems, ptGlossaryMeanings, uiLocale } = opts;
   const exactMap = new Map<string, WordDefinitionEntry>();
   const exactVariants = new Map<string, WordDefinitionEntry[]>();
-  const inlineMatchers: Array<{ pattern: string; entry: WordDefinitionEntry }> = [];
+  const inlineMatchers: Array<{ pattern: string; entry: WordDefinitionEntry; isVerbForm?: boolean }> = [];
   const frVerbStems: Array<{ stem: string; group: "er" | "ir" | "re"; entry: WordDefinitionEntry }> = [];
   const jpConjugatedByFirstChar = new Map<string, JpConjugatedStem[]>();
   const jpKanjiConjugatedByFirstChar = new Map<string, JpConjugatedStem[]>();
@@ -2746,13 +2747,15 @@ export function buildReadingWordLookup(opts: {
     }
   };
 
-  const registerInline = (pattern: string, entry: WordDefinitionEntry) => {
+  const registerInline = (pattern: string, entry: WordDefinitionEntry, isVerbForm = false) => {
     const clean = pattern.trim();
     if (!clean) return;
     const dedupeKey = language === "FR" ? normalizeFrMatchKey(clean) : clean;
     if (seenPatterns.has(dedupeKey)) return;
     seenPatterns.add(dedupeKey);
-    inlineMatchers.push({ pattern: clean, entry });
+    inlineMatchers.push(
+      isVerbForm ? { pattern: clean, entry, isVerbForm: true } : { pattern: clean, entry }
+    );
   };
 
   const registerJpKanaStems = (
@@ -2886,16 +2889,20 @@ export function buildReadingWordLookup(opts: {
         // Support regular conjugated stems and irregular forms of glossary verbs (including reflexive se / s')
         const bareVerb = singleWord.replace(/^(?:se\s+|s['’])/i, "").trim();
         const isReflexive = Boolean(bareVerb && bareVerb.toLowerCase() !== singleWord.toLowerCase());
+        const isVerbGloss = isReflexive || /^to\s/i.test(g.meaning.trim());
         if (isReflexive) {
           registerExact(normalizeFrMatchKey(bareVerb), baseEntry, true);
           registerInline(bareVerb, baseEntry);
         }
         const verbWord = bareVerb || singleWord;
-        for (const irrForm of expandFrIrregularForms(verbWord)) {
-          registerInline(irrForm, baseEntry);
+        if (isVerbGloss) {
+          for (const irrForm of expandFrIrregularForms(verbWord)) {
+            registerInline(irrForm, baseEntry, true);
+          }
         }
         const verbLower = normalizeFrMatchKey(verbWord);
         const isInfinitive =
+          isVerbGloss &&
           !verbWord.includes(" ") &&
           verbWord.length >= 5 &&
           (verbLower.endsWith("er") || verbLower.endsWith("ir") || verbLower.endsWith("re"));
@@ -2915,13 +2922,20 @@ export function buildReadingWordLookup(opts: {
             }
           }
         } else if (!singleWord.includes(" ") && singleWord.length >= 4 && !isReflexive) {
-          // Non-article adjectives and past participles (e.g. embué -> embuée/embués/embuées, jauni -> jaunie/jaunis/jaunies)
+          // Non-article adjectives and past participles (e.g. embué -> embuée/embués/embuées, singulier -> singuliers/singulière/singulières)
           const plural = pluralizeFrWord(singleWord);
           if (plural) {
             registerExact(normalizeFrMatchKey(plural), baseEntry, false);
             registerInline(plural, baseEntry);
           }
-          if (!/[esxz]$/.test(verbLower)) {
+          if (verbLower.endsWith("er")) {
+            const fem = `${singleWord.slice(0, -2)}ère`;
+            const femPl = `${singleWord.slice(0, -2)}ères`;
+            registerExact(normalizeFrMatchKey(fem), baseEntry, false);
+            registerInline(fem, baseEntry);
+            registerExact(normalizeFrMatchKey(femPl), baseEntry, false);
+            registerInline(femPl, baseEntry);
+          } else if (!/[esxz]$/.test(verbLower)) {
             const fem = `${singleWord}e`;
             const femPl = `${singleWord}es`;
             registerExact(normalizeFrMatchKey(fem), baseEntry, false);
@@ -3581,6 +3595,12 @@ const FR_CLITIC_NOUN_HOMOGRAPHS = new Set([
   "prise",
   "sortie",
   "entrée",
+  "partie",
+  "été",
+  "est",
+  "mise",
+  "allée",
+  "tenue",
 ]);
 const FR_VERB_GROUP_SUFFIX_RE: Record<"er" | "ir" | "re", RegExp> = {
   er: /^(?:e|es|ons|ez|ent|ais|ait|ions|iez|aient|ai|as|a|âmes|âtes|èrent|erai|eras|era|erons|erez|eront|erais|erait|erions|eriez|eraient|ant|é|ée|és|ées|eons|eais|eait|eaient|eant|eai|eas|ea|eâmes|eâtes|eèrent)$/,
@@ -3746,7 +3766,8 @@ export function tokenizeTextWithGlossary(
             cand.kind === "verb"
               ? tailSlice.match(JP_VERB_TAIL_RE)
               : tailSlice.match(JP_I_ADJ_TAIL_RE);
-          if (!tailMatch) {
+          const tail = tailMatch?.[0];
+          if (!tail || (cand.kind === "verb" && !isValidJpVerbStemTail(cand.role, tail))) {
             if (
               cand.kind === "verb" &&
               cand.entry.fromGlossary &&
@@ -3761,8 +3782,6 @@ export function tokenizeTextWithGlossary(
             }
             continue;
           }
-          const tail = tailMatch[0];
-          if (cand.kind === "verb" && !isValidJpVerbStemTail(cand.role, tail)) continue;
           // かわいそう ("pitiful") is a distinct adjective, not かわいい ("cute") + そう
           if (!cand.entry.fromGlossary && cand.stem === "かわい" && tail === "そう") continue;
           // はじめて ("for the first time") and かえって ("on the contrary") collide with 始める/帰る + て
@@ -3870,6 +3889,15 @@ export function tokenizeTextWithGlossary(
           normalizedText.startsWith(patNorm, pos) &&
           isBoundaryAfter(pos + patNorm.length)
         ) {
+          if (m.isVerbForm) {
+            const irrSuffix =
+              patNorm.match(
+                /(?:ais|ait|aient|ons|ez|iez|âmes|âtes|èrent|îmes|îtes|irent)$/
+              )?.[0] ?? "";
+            if (isPrecededByFrenchNominalDeterminer(normalizedText, pos, patNorm, irrSuffix)) {
+              continue;
+            }
+          }
           matched = { len: patNorm.length, entry: m.entry };
           break;
         }
