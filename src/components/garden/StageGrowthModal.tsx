@@ -1,0 +1,288 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { useNook } from "@/context/NookProvider";
+import { StageBotanicalSvg } from "@/components/garden/BotanicalSvg";
+import {
+  getLocalizedSpeciesName,
+  getLocalizedStageLabel,
+} from "@/i18n/pt-garden";
+import { useMessages } from "@/i18n/useMessages";
+import {
+  clampPlantStage,
+  getActiveGardenPlants,
+  MAX_PLANT_STAGE,
+} from "@/lib/garden";
+import type { BotanicalSpeciesId, Language, PlantStage } from "@/types/nook";
+
+const STAGE_GROWTH_SEEN_KEY = "nook_stage_growth_seen_v1";
+
+interface GrewPlantEntry {
+  language: Language;
+  speciesId: BotanicalSpeciesId;
+  fromStage: PlantStage;
+  toStage: PlantStage;
+}
+
+export function StageGrowthModal({ suppressed = false }: { suppressed?: boolean } = {}) {
+  const {
+    state,
+    studiedLanguages,
+    hydrated,
+    todayPlantGrowths,
+    pendingSpecialBlooms,
+    pendingWeeklyBoost,
+  } = useNook();
+  const { t, locale } = useMessages();
+  const isPt = locale === "pt";
+
+  const activePlants = useMemo(
+    () => getActiveGardenPlants(state.gardenActive, studiedLanguages),
+    [state.gardenActive, studiedLanguages]
+  );
+
+  const hasBloomingPlant = useMemo(
+    () => activePlants.some((p) => p.stage === MAX_PLANT_STAGE),
+    [activePlants]
+  );
+
+  const grewPlants = useMemo<GrewPlantEntry[]>(() => {
+    const list: GrewPlantEntry[] = [];
+    for (const p of activePlants) {
+      if (p.stage >= MAX_PLANT_STAGE) continue;
+      const g = todayPlantGrowths?.[p.language];
+      if (
+        typeof g?.fromStage === "number" &&
+        Number.isFinite(g.fromStage) &&
+        clampPlantStage(g.fromStage) < p.stage
+      ) {
+        list.push({
+          language: p.language,
+          speciesId: p.speciesId,
+          fromStage: clampPlantStage(g.fromStage),
+          toStage: p.stage,
+        });
+      }
+    }
+    return list;
+  }, [activePlants, todayPlantGrowths]);
+
+  const growthSignature = useMemo(() => {
+    if (grewPlants.length === 0) return "";
+    const date = state.dailyEffort.studyDate || "";
+    const parts = grewPlants.map(
+      (p) => `${p.language}:${p.speciesId}:${p.fromStage}->${p.toStage}`
+    );
+    return `${date}|${parts.join(",")}`;
+  }, [grewPlants, state.dailyEffort.studyDate]);
+
+  const [dismissedSignature, setDismissedSignature] = useState<string | null>(null);
+  const [grown, setGrown] = useState(false);
+
+  const alreadySeenInStorage = useMemo(() => {
+    if (!growthSignature || typeof window === "undefined") return false;
+    try {
+      return window.localStorage.getItem(STAGE_GROWTH_SEEN_KEY) === growthSignature;
+    } catch {
+      return false;
+    }
+  }, [growthSignature]);
+
+  const isVisible =
+    hydrated &&
+    !suppressed &&
+    !hasBloomingPlant &&
+    pendingSpecialBlooms.length === 0 &&
+    !pendingWeeklyBoost &&
+    grewPlants.length > 0 &&
+    growthSignature !== "" &&
+    dismissedSignature !== growthSignature &&
+    !alreadySeenInStorage;
+
+  const handleClose = () => {
+    if (!growthSignature) return;
+    setDismissedSignature(growthSignature);
+    try {
+      window.localStorage.setItem(STAGE_GROWTH_SEEN_KEY, growthSignature);
+    } catch {
+      // Ignore storage write errors
+    }
+  };
+
+  useEffect(() => {
+    if (!isVisible) {
+      setGrown(false);
+      return;
+    }
+    setGrown(false);
+    const timer = window.setTimeout(() => setGrown(true), 420);
+    return () => window.clearTimeout(timer);
+  }, [isVisible, growthSignature]);
+
+  useEffect(() => {
+    if (!isVisible) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        handleClose();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isVisible, growthSignature]);
+
+  if (!isVisible) return null;
+
+  const joinWord = isPt ? " e " : " and ";
+  const getName = (id: BotanicalSpeciesId) => getLocalizedSpeciesName(id, locale, 1);
+
+  const headline =
+    grewPlants.length === 2
+      ? t.study.celebration.bothGrewToday(
+          `${getName(grewPlants[0].speciesId)}${joinWord}${getName(grewPlants[1].speciesId)}`
+        )
+      : t.study.celebration.oneGrewToday(getName(grewPlants[0].speciesId));
+
+  const subtitle =
+    grewPlants.length === 2
+      ? t.study.celebration.bothGrewSub
+      : t.study.celebration.oneGrewSub(getName(grewPlants[0].speciesId));
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="stage-growth-title"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-[3px]"
+      onClick={handleClose}
+    >
+      <div
+        className={`relative w-full space-y-4 rounded-2xl border border-[var(--nook-accent-border)] bg-[var(--nook-surface)] px-6 py-6 text-center shadow-2xl ${
+          grewPlants.length > 1 ? "max-w-sm" : "max-w-[300px]"
+        }`}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <button
+          type="button"
+          onClick={handleClose}
+          aria-label={isPt ? "Fechar" : "Close"}
+          className="absolute right-3.5 top-3.5 flex h-7 w-7 items-center justify-center rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] text-sm leading-none text-[var(--nook-ink-muted)] transition-colors hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-ink)]"
+        >
+          ×
+        </button>
+
+        <div className="space-y-1 pt-0.5">
+          <div className="text-xs font-medium text-[var(--nook-accent)]">
+            {t.study.celebration.dayComplete}
+          </div>
+          <h2
+            id="stage-growth-title"
+            className="text-base font-semibold leading-snug text-[var(--nook-ink)]"
+          >
+            {headline}
+          </h2>
+          <p className="mx-auto max-w-[240px] text-xs leading-relaxed text-[var(--nook-ink-muted)]">
+            {subtitle}
+          </p>
+        </div>
+
+        <div
+          className={`flex items-start justify-center ${
+            grewPlants.length > 1 ? "gap-5" : ""
+          }`}
+        >
+          {grewPlants.map((plant) => {
+            const speciesName = getName(plant.speciesId);
+            const fromLabel = getLocalizedStageLabel(plant.fromStage, locale);
+            const toLabel = getLocalizedStageLabel(plant.toStage, locale);
+            return (
+              <div
+                key={plant.language}
+                className="flex flex-1 flex-col items-center gap-3"
+              >
+                <div className="relative flex h-28 w-28 items-center justify-center">
+                  {/* Soft breathing sage halo */}
+                  <div
+                    aria-hidden="true"
+                    className={`pointer-events-none absolute inset-1 rounded-full transition-all duration-700 ease-out ${
+                      grown ? "scale-115 opacity-100" : "scale-90 opacity-30"
+                    }`}
+                    style={{
+                      background:
+                        "radial-gradient(circle, rgba(134,184,154,0.22) 0%, rgba(134,184,154,0) 70%)",
+                    }}
+                  />
+                  <div
+                    aria-hidden="true"
+                    className={`pointer-events-none absolute inset-2.5 rounded-full border bg-[var(--nook-bg)]/65 transition-colors duration-700 ${
+                      grown
+                        ? "border-[var(--nook-accent-border)]"
+                        : "border-[var(--nook-border)]"
+                    }`}
+                  />
+
+                  {/* Before stage -> fades gently out */}
+                  <div
+                    className={`absolute inset-0 flex items-center justify-center transition-all duration-500 ease-out ${
+                      grown
+                        ? "scale-105 -translate-y-1 opacity-0"
+                        : "scale-100 translate-y-0 opacity-100"
+                    }`}
+                  >
+                    <StageBotanicalSvg stage={plant.fromStage} className="h-20 w-20" />
+                  </div>
+
+                  {/* After stage -> unfolds gently in */}
+                  <div
+                    className={`absolute inset-0 flex items-center justify-center transition-all duration-700 ease-out delay-100 ${
+                      grown
+                        ? "scale-100 translate-y-0 opacity-100"
+                        : "scale-75 translate-y-2 opacity-0"
+                    }`}
+                  >
+                    <StageBotanicalSvg stage={plant.toStage} className="h-20 w-20" />
+                  </div>
+                </div>
+
+                {/* 6-segment Garden stage bar */}
+                <div className="w-full max-w-[168px] space-y-1.5">
+                  <div className="grid grid-cols-6 gap-1">
+                    {Array.from({ length: MAX_PLANT_STAGE }, (_, idx) => {
+                      const stageNum = idx + 1;
+                      const wasFilled = stageNum <= plant.fromStage;
+                      const newlyFilled =
+                        stageNum > plant.fromStage && stageNum <= plant.toStage;
+                      return (
+                        <div
+                          key={stageNum}
+                          className="h-1.5 overflow-hidden rounded-full bg-[var(--nook-border)]"
+                        >
+                          <div
+                            className={`h-full rounded-full bg-[var(--nook-accent)] ${
+                              wasFilled
+                                ? "w-full"
+                                : newlyFilled
+                                  ? `transition-all duration-700 ease-out delay-150 ${
+                                      grown ? "w-full" : "w-0"
+                                    }`
+                                  : "w-0"
+                            }`}
+                          />
+                        </div>
+                      );
+                    })}
+                  </div>
+                  <div className="text-[11.5px] font-medium text-[var(--nook-accent)]">
+                    {grewPlants.length > 1 ? `${speciesName}: ` : ""}
+                    {fromLabel} → {toLabel}
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
