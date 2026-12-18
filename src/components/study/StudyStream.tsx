@@ -333,6 +333,9 @@ export function StudyStream() {
     getLessonKaiwaAudioUrl,
     cloudUser,
     cloudSyncReady,
+    syncStatus,
+    syncError,
+    pendingOfflineCount,
     isAdmin,
     aiAllowed,
   } = useNook();
@@ -2531,6 +2534,29 @@ export function StudyStream() {
               </button>
             );
           })()}
+
+          {cloudUser &&
+            (syncStatus === "error" || (syncStatus === "offline" && pendingOfflineCount > 0)) && (
+              <Link
+                href="/settings"
+                title={
+                  syncError ||
+                  (locale === "pt"
+                    ? "Há alterações pendentes para sincronizar"
+                    : "Some changes are waiting to sync")
+                }
+                className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/35 bg-amber-500/10 px-2 py-1 font-mono text-[11px] font-medium text-amber-600 whitespace-nowrap transition-colors hover:bg-amber-500/15 dark:text-amber-400 sm:px-2.5"
+              >
+                <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+                <span>
+                  {syncStatus === "offline"
+                    ? `${t.settings.offline} (${pendingOfflineCount})`
+                    : pendingOfflineCount > 0
+                      ? `${t.settings.syncIssue} (${pendingOfflineCount})`
+                      : t.settings.syncIssue}
+                </span>
+              </Link>
+            )}
         </div>
 
         <div className="flex items-center justify-end gap-2 shrink-0">
