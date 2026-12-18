@@ -6,7 +6,8 @@ import {
   JP_COUNTER_GUIDES,
   resolveCounterClozeProgress,
 } from "@/data/jp-counters";
-import { gradeBinaryReview } from "@/lib/fsrs";
+import { buildStudyQueueDetailed, gradeBinaryReview } from "@/lib/fsrs";
+import type { CurriculumUnit, StudyItem } from "@/types/nook";
 
 describe("JP Counter Cloze progression", () => {
   it("resolves valid shuffled Cloze steps covering every test number without repeats across all 26 cards", () => {
@@ -126,5 +127,64 @@ describe("JP Counter Cloze progression", () => {
     expect(wrapped.stepIndex).toBe(1);
     expect(wrapped.cycleCount).toBe(1);
     expect(wrapped.cycledOnce).toBe(true);
+  });
+
+  it("gently weaves up to 2 unseen unlocked Maintenance counters ahead of newer regular Maintenance trickle", () => {
+    const units: CurriculumUnit[] = [
+      {
+        id: "mnn-11",
+        language: "JP",
+        track: "mnn",
+        code: "MNN L11",
+        title: "Counters",
+        sortOrder: 11,
+      },
+      {
+        id: "mnn-33",
+        language: "JP",
+        track: "mnn",
+        code: "MNN L33",
+        title: "Imperative",
+        sortOrder: 33,
+      },
+    ];
+    const makeVocab = (id: string, unitId: string): StudyItem => ({
+      id,
+      unitId,
+      language: "JP",
+      exerciseType: "vocab",
+      isQuickEligible: true,
+      payload: {
+        word: id,
+        reading: id,
+        meaning: id,
+        contextSentence: id,
+        exampleSentence: id,
+        exampleEnglish: id,
+      },
+    });
+    const items: StudyItem[] = [
+      makeVocab("mnn-33-regular-1", "mnn-33"),
+      makeVocab("mnn-33-regular-2", "mnn-33"),
+      makeVocab("mnn-11-v-people-counter-17", "mnn-11"),
+      makeVocab("mnn-11-v-counter-for-flat-obj-19", "mnn-11"),
+      makeVocab("mnn-11-v-counter-for-machines-18", "mnn-11"),
+    ];
+
+    const { queue } = buildStudyQueueDetailed({
+      items,
+      units,
+      unitStates: { "mnn-11": "maintenance", "mnn-33": "maintenance" },
+      reviewStates: {},
+      langFilter: "JP",
+    });
+
+    expect(queue.map((item) => item.id)).toEqual([
+      "mnn-11-v-people-counter-17",
+      "mnn-11-v-counter-for-flat-obj-19",
+      "mnn-33-regular-1",
+      "mnn-33-regular-2",
+      "mnn-11-v-counter-for-machines-18",
+    ]);
   });
 });

@@ -353,6 +353,7 @@ export async function runDocsSyncForUser(params: {
   const partiallyPersistedDocIds: string[] = [];
   let docsChecked = 0;
   let failedExtractions = 0;
+  let lastExtractionError: string | null = null;
   let keptExistingDocsOnReset = 0;
   let retryableFailedDocs = 0;
   let deferredResetDocs = 0;
@@ -398,8 +399,9 @@ export async function runDocsSyncForUser(params: {
         headers: { Authorization: `Bearer ${accessToken}` },
         signal: AbortSignal.timeout(15_000),
       });
-    } catch {
+    } catch (err) {
       failedExtractions += 1;
+      lastExtractionError = err instanceof Error ? err.message : String(err);
       allSavedDocItems.push(...storedCursor.items);
       if (shouldResetDoc) {
         keptExistingDocsOnReset += 1;
@@ -426,6 +428,7 @@ export async function runDocsSyncForUser(params: {
     }
     if (!res.ok) {
       failedExtractions += 1;
+      lastExtractionError = `Google Docs HTTP ${res.status}`;
       allSavedDocItems.push(...storedCursor.items);
       if (shouldResetDoc) {
         keptExistingDocsOnReset += 1;
@@ -490,10 +493,10 @@ export async function runDocsSyncForUser(params: {
     let hasSucceededChunk = false;
 
     if (newBlocks.length > 0) {
-      // Process unseen blocks in chunks of 6 (up to 4 chunks concurrently) within the
-      // per-request time budget so full Claude re-syncs finish reliably without timeouts.
-      const CHUNK_SIZE = 6;
-      const CONCURRENCY = 4;
+      // Process unseen blocks in smaller chunks of 4 (up to 2 chunks concurrently) within the
+      // per-request time budget so full Claude re-syncs finish reliably without timeouts or 429s.
+      const CHUNK_SIZE = 4;
+      const CONCURRENCY = 2;
       const chunks: Array<typeof newBlocks> = [];
       for (let i = 0; i < newBlocks.length; i += CHUNK_SIZE) {
         chunks.push(newBlocks.slice(i, i + CHUNK_SIZE));
@@ -508,7 +511,7 @@ export async function runDocsSyncForUser(params: {
             u.track !== "bkb"
         )
         .map((u) => `${u.code}: ${u.title}`.slice(0, 90))
-        .slice(0, 80);
+        .slice(0, 40);
 
       const summarizeExistingNoteCards = (items: StudyItem[]): string[] => {
         const seenLabels = new Set<string>();
@@ -534,7 +537,7 @@ export async function runDocsSyncForUser(params: {
           seenLabels.add(clean.toLowerCase());
           labels.push(clean);
         }
-        return labels.slice(-80);
+        return labels.slice(-40);
       };
 
       for (let waveStart = 0; waveStart < chunks.length; waveStart += CONCURRENCY) {
@@ -556,6 +559,7 @@ export async function runDocsSyncForUser(params: {
           wave.map(async (chunk) => {
             const chunkItems: StudyItem[] = [];
             let chunkSucceeded = false;
+            let chunkError: string | null = null;
 
             if (isOpenRouterConfigured()) {
               try {
@@ -570,10 +574,11 @@ export async function runDocsSyncForUser(params: {
                 chunkItems.push(...llmItems);
                 chunkSucceeded = true;
               } catch (err) {
+                chunkError = err instanceof Error ? err.message : String(err);
                 console.error("[doc-sync] chunk extraction failed", {
                   docKind: doc.kind,
                   blocks: chunk.length,
-                  error: err instanceof Error ? err.message : String(err),
+                  error: chunkError,
                 });
                 chunkSucceeded = false;
               }
@@ -581,6 +586,7 @@ export async function runDocsSyncForUser(params: {
               // Only jp_personal has a deterministic fallback when OpenRouter is unconfigured.
               chunkSucceeded = true;
             } else {
+              chunkError = "OpenRouter API key not configured";
               chunkSucceeded = false;
             }
 
@@ -610,17 +616,18 @@ export async function runDocsSyncForUser(params: {
               }
             }
 
-            return { chunk, chunkItems, chunkSucceeded };
+            return { chunk, chunkItems, chunkSucceeded, chunkError };
           })
         );
 
-        for (const { chunk, chunkItems, chunkSucceeded } of results) {
+        for (const { chunk, chunkItems, chunkSucceeded, chunkError } of results) {
           if (chunkSucceeded) {
             hasSucceededChunk = true;
             freshForDoc.push(...chunkItems);
             for (const b of chunk) seen.add(b.hash);
           } else {
             docExtractionFailed = true;
+            if (chunkError) lastExtractionError = chunkError;
           }
         }
       }
@@ -738,6 +745,12 @@ export async function runDocsSyncForUser(params: {
         ? `${retryableFailedDocs} ${retryableFailedDocs === 1 ? "documento tentará" : "documentos tentarão"} novamente na próxima sincronização`
         : `${retryableFailedDocs} doc(s) will retry on next sync`
     );
+  }
+  if (failedExtractions > 0 && lastExtractionError) {
+    const compactError = lastExtractionError.replace(/\s+/g, " ").trim().slice(0, 110);
+    if (compactError) {
+      suffixParts.push(isPt ? `último erro: ${compactError}` : `last error: ${compactError}`);
+    }
   }
   const suffix = suffixParts.length > 0 ? ` (${suffixParts.join(", ")}).` : ".";
 

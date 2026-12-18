@@ -905,6 +905,7 @@ const COUNTER_CLOZE_PROMPT_POOLS: Record<string, JpCounterClozePrompt[]> = {
     { before: "映画を", after: "見ました。", objectEn: "movies", objectPt: "filmes", singularEn: "movie", singularPt: "filme" },
     { before: "バラを", after: "もらいました。", objectEn: "roses", objectPt: "rosas", singularEn: "rose", singularPt: "rosa", questionPt: "quantas (rosas)" },
     { before: "きゅうりを", after: "買いました。", objectEn: "cucumbers", objectPt: "pepinos", singularEn: "cucumber", singularPt: "pepino" },
+    { before: "公園に木が", after: "あります。", objectEn: "trees", objectPt: "árvores", singularEn: "tree", singularPt: "árvore", questionPt: "quantas (árvores)" },
   ],
   杯: [
     { before: "コーヒーを", after: "ください。", objectEn: "cups of coffee", objectPt: "xícaras de café", singularEn: "cup of coffee", singularPt: "xícara de café", questionPt: "quantas (xícaras de café)" },
@@ -916,6 +917,8 @@ const COUNTER_CLOZE_PROMPT_POOLS: Record<string, JpCounterClozePrompt[]> = {
     { before: "ジュースを", after: "飲みました。", objectEn: "glasses of juice", objectPt: "copos de suco", singularEn: "glass of juice", singularPt: "copo de suco" },
     { before: "みそ汁を", after: "飲みました。", objectEn: "bowls of miso soup", objectPt: "tigelas de missoshiru", singularEn: "bowl of miso soup", singularPt: "tigela de missoshiru", questionPt: "quantas (tigelas de missoshiru)" },
     { before: "ワインを", after: "飲みました。", objectEn: "glasses of wine", objectPt: "taças de vinho", singularEn: "glass of wine", singularPt: "taça de vinho", questionPt: "quantas (taças de vinho)" },
+    { before: "牛乳を", after: "飲みました。", objectEn: "glasses of milk", objectPt: "copos de leite", singularEn: "glass of milk", singularPt: "copo de leite" },
+    { before: "スープを", after: "飲みました。", objectEn: "bowls of soup", objectPt: "tigelas de sopa", singularEn: "bowl of soup", singularPt: "tigela de sopa", questionPt: "quantas (tigelas de sopa)" },
   ],
   冊: [
     { before: "小説を", after: "読みました。", objectEn: "novels", objectPt: "romances", singularEn: "novel", singularPt: "romance" },
@@ -926,6 +929,9 @@ const COUNTER_CLOZE_PROMPT_POOLS: Record<string, JpCounterClozePrompt[]> = {
     { before: "マンガを", after: "読みました。", objectEn: "manga", objectPt: "mangás", singularEn: "manga", singularPt: "mangá" },
     { before: "教科書を", after: "買いました。", objectEn: "textbooks", objectPt: "livros didáticos", singularEn: "textbook", singularPt: "livro didático" },
     { before: "絵本を", after: "読みました。", objectEn: "picture books", objectPt: "livros ilustrados", singularEn: "picture book", singularPt: "livro ilustrado" },
+    { before: "ガイドブックを", after: "買いました。", objectEn: "guidebooks", objectPt: "guias de viagem", singularEn: "guidebook", singularPt: "guia de viagem" },
+    { before: "アルバムを", after: "作りました。", objectEn: "photo albums", objectPt: "álbuns", singularEn: "photo album", singularPt: "álbum" },
+    { before: "手帳を", after: "持っています。", objectEn: "planners", objectPt: "agendas", singularEn: "planner", singularPt: "agenda", questionPt: "quantas (agendas)" },
   ],
   枚: [
     { before: "切手を", after: "買いました。", objectEn: "stamps", objectPt: "selos", singularEn: "stamp", singularPt: "selo" },
@@ -938,6 +944,7 @@ const COUNTER_CLOZE_PROMPT_POOLS: Record<string, JpCounterClozePrompt[]> = {
     { before: "はがきを", after: "書きました。", objectEn: "postcards", objectPt: "cartões-postais", singularEn: "postcard", singularPt: "cartão-postal" },
     { before: "Tシャツを", after: "持っています。", objectEn: "T-shirts", objectPt: "camisetas", singularEn: "T-shirt", singularPt: "camiseta", questionPt: "quantas (camisetas)" },
     { before: "パンを", after: "食べました。", objectEn: "slices of bread", objectPt: "fatias de pão", singularEn: "slice of bread", singularPt: "fatia de pão", questionPt: "quantas (fatias de pão)" },
+    { before: "セーターを", after: "買いました。", objectEn: "sweaters", objectPt: "suéteres", singularEn: "sweater", singularPt: "suéter" },
   ],
   台: [
     { before: "パソコンが", after: "あります。", objectEn: "computers", objectPt: "computadores", singularEn: "computer", singularPt: "computador" },
@@ -948,6 +955,9 @@ const COUNTER_CLOZE_PROMPT_POOLS: Record<string, JpCounterClozePrompt[]> = {
     { before: "ピアノが", after: "あります。", objectEn: "pianos", objectPt: "pianos", singularEn: "piano", singularPt: "piano" },
     { before: "エアコンが", after: "あります。", objectEn: "air conditioners", objectPt: "ares-condicionados", singularEn: "air conditioner", singularPt: "ar-condicionado" },
     { before: "プリンターが", after: "あります。", objectEn: "printers", objectPt: "impressoras", singularEn: "printer", singularPt: "impressora", questionPt: "quantas (impressoras)" },
+    { before: "冷蔵庫が", after: "あります。", objectEn: "refrigerators", objectPt: "geladeiras", singularEn: "refrigerator", singularPt: "geladeira", questionPt: "quantas (geladeiras)" },
+    { before: "洗濯機が", after: "あります。", objectEn: "washing machines", objectPt: "máquinas de lavar", singularEn: "washing machine", singularPt: "máquina de lavar", questionPt: "quantas (máquinas de lavar)" },
+    { before: "スマホを", after: "持っています。", objectEn: "smartphones", objectPt: "celulares", singularEn: "smartphone", singularPt: "celular" },
   ],
   人: [
     { before: "友達が", after: "来ました。", objectEn: "friends", objectPt: "amigos", singularEn: "friend", singularPt: "amigo" },
@@ -958,6 +968,9 @@ const COUNTER_CLOZE_PROMPT_POOLS: Record<string, JpCounterClozePrompt[]> = {
     { before: "お客さんが", after: "来ました。", objectEn: "guests", objectPt: "convidados", singularEn: "guest", singularPt: "convidado" },
     { before: "兄弟が", after: "います。", objectEn: "siblings", objectPt: "irmãos", singularEn: "sibling", singularPt: "irmão" },
     { before: "社員が", after: "います。", objectEn: "employees", objectPt: "funcionários", singularEn: "employee", singularPt: "funcionário" },
+    { before: "姉が", after: "います。", objectEn: "older sisters", objectPt: "irmãs mais velhas", singularEn: "older sister", singularPt: "irmã mais velha", questionPt: "quantas (irmãs mais velhas)" },
+    { before: "医者が", after: "います。", objectEn: "doctors", objectPt: "médicos", singularEn: "doctor", singularPt: "médico" },
+    { before: "店員が", after: "います。", objectEn: "shop clerks", objectPt: "atendentes", singularEn: "shop clerk", singularPt: "atendente" },
   ],
   回: [
     { before: "映画を", after: "見ました。", objectEn: "times", objectPt: "vezes", singularEn: "time", singularPt: "vez", questionPt: "quantas (vezes)" },
@@ -966,6 +979,11 @@ const COUNTER_CLOZE_PROMPT_POOLS: Record<string, JpCounterClozePrompt[]> = {
     { before: "週に", after: "運動します。", objectEn: "times", objectPt: "vezes", singularEn: "time", singularPt: "vez", questionPt: "quantas (vezes)" },
     { before: "テストを", after: "受けました。", objectEn: "times", objectPt: "vezes", singularEn: "time", singularPt: "vez", questionPt: "quantas (vezes)" },
     { before: "パリへ", after: "行ったことがあります。", objectEn: "times", objectPt: "vezes", singularEn: "time", singularPt: "vez", questionPt: "quantas (vezes)" },
+    { before: "京都へ", after: "行ったことがあります。", objectEn: "times", objectPt: "vezes", singularEn: "time", singularPt: "vez", questionPt: "quantas (vezes)" },
+    { before: "月に", after: "図書館へ行きます。", objectEn: "times", objectPt: "vezes", singularEn: "time", singularPt: "vez", questionPt: "quantas (vezes)" },
+    { before: "この曲を", after: "聞きました。", objectEn: "times", objectPt: "vezes", singularEn: "time", singularPt: "vez", questionPt: "quantas (vezes)" },
+    { before: "日に", after: "薬を飲みます。", objectEn: "times", objectPt: "vezes", singularEn: "time", singularPt: "vez", questionPt: "quantas (vezes)" },
+    { before: "電話を", after: "かけました。", objectEn: "times", objectPt: "vezes", singularEn: "time", singularPt: "vez", questionPt: "quantas (vezes)" },
   ],
   匹: [
     { before: "猫を", after: "飼っています。", objectEn: "cats", objectPt: "gatos", singularEn: "cat", singularPt: "gato" },
@@ -976,6 +994,9 @@ const COUNTER_CLOZE_PROMPT_POOLS: Record<string, JpCounterClozePrompt[]> = {
     { before: "ハムスターを", after: "飼っています。", objectEn: "hamsters", objectPt: "hamsters", singularEn: "hamster", singularPt: "hamster" },
     { before: "かえるが", after: "います。", objectEn: "frogs", objectPt: "sapos", singularEn: "frog", singularPt: "sapo" },
     { before: "ねずみが", after: "います。", objectEn: "mice", objectPt: "ratos", singularEn: "mouse", singularPt: "rato" },
+    { before: "うさぎが", after: "います。", objectEn: "rabbits", objectPt: "coelhos", singularEn: "rabbit", singularPt: "coelho" },
+    { before: "かめを", after: "飼っています。", objectEn: "turtles", objectPt: "tartarugas", singularEn: "turtle", singularPt: "tartaruga", questionPt: "quantas (tartarugas)" },
+    { before: "子犬が", after: "います。", objectEn: "puppies", objectPt: "filhotes de cachorro", singularEn: "puppy", singularPt: "filhote de cachorro" },
   ],
   軒: [
     { before: "近くに店が", after: "あります。", objectEn: "shops", objectPt: "lojas", singularEn: "shop", singularPt: "loja", questionPt: "quantas (lojas)" },
@@ -984,6 +1005,11 @@ const COUNTER_CLOZE_PROMPT_POOLS: Record<string, JpCounterClozePrompt[]> = {
     { before: "あそこに家が", after: "あります。", objectEn: "houses", objectPt: "casas", singularEn: "house", singularPt: "casa", questionPt: "quantas (casas)" },
     { before: "角にパン屋が", after: "あります。", objectEn: "bakeries", objectPt: "padarias", singularEn: "bakery", singularPt: "padaria", questionPt: "quantas (padarias)" },
     { before: "近くに本屋が", after: "あります。", objectEn: "bookstores", objectPt: "livrarias", singularEn: "bookstore", singularPt: "livraria", questionPt: "quantas (livrarias)" },
+    { before: "近くにスーパーが", after: "あります。", objectEn: "supermarkets", objectPt: "supermercados", singularEn: "supermarket", singularPt: "supermercado" },
+    { before: "この町にホテルが", after: "あります。", objectEn: "hotels", objectPt: "hotéis", singularEn: "hotel", singularPt: "hotel" },
+    { before: "駅の近くに銀行が", after: "あります。", objectEn: "banks", objectPt: "bancos", singularEn: "bank", singularPt: "banco" },
+    { before: "近くに薬局が", after: "あります。", objectEn: "pharmacies", objectPt: "farmácias", singularEn: "pharmacy", singularPt: "farmácia", questionPt: "quantas (farmácias)" },
+    { before: "通りに花屋が", after: "あります。", objectEn: "flower shops", objectPt: "floriculturas", singularEn: "flower shop", singularPt: "floricultura", questionPt: "quantas (floriculturas)" },
   ],
   足: [
     { before: "靴を", after: "買いました。", objectEn: "pairs of shoes", objectPt: "pares de sapatos", singularEn: "pair of shoes", singularPt: "par de sapatos" },
@@ -992,6 +1018,11 @@ const COUNTER_CLOZE_PROMPT_POOLS: Record<string, JpCounterClozePrompt[]> = {
     { before: "ブーツを", after: "持っています。", objectEn: "pairs of boots", objectPt: "pares de botas", singularEn: "pair of boots", singularPt: "par de botas" },
     { before: "スリッパが", after: "あります。", objectEn: "pairs of slippers", objectPt: "pares de chinelos", singularEn: "pair of slippers", singularPt: "par de chinelos" },
     { before: "サンダルを", after: "買いました。", objectEn: "pairs of sandals", objectPt: "pares de sandálias", singularEn: "pair of sandals", singularPt: "par de sandálias" },
+    { before: "運動靴を", after: "持っています。", objectEn: "pairs of running shoes", objectPt: "pares de tênis de corrida", singularEn: "pair of running shoes", singularPt: "par de tênis de corrida" },
+    { before: "長靴を", after: "買いました。", objectEn: "pairs of rain boots", objectPt: "pares de galochas", singularEn: "pair of rain boots", singularPt: "par de galochas" },
+    { before: "革靴を", after: "持っています。", objectEn: "pairs of leather shoes", objectPt: "pares de sapatos de couro", singularEn: "pair of leather shoes", singularPt: "par de sapatos de couro" },
+    { before: "ハイヒールを", after: "持っています。", objectEn: "pairs of high heels", objectPt: "pares de salto alto", singularEn: "pair of high heels", singularPt: "par de salto alto" },
+    { before: "ルームシューズを", after: "買いました。", objectEn: "pairs of house shoes", objectPt: "pares de pantufas", singularEn: "pair of house shoes", singularPt: "par de pantufas" },
   ],
   着: [
     { before: "コートを", after: "持っています。", objectEn: "coats", objectPt: "casacos", singularEn: "coat", singularPt: "casaco" },
@@ -1000,6 +1031,11 @@ const COUNTER_CLOZE_PROMPT_POOLS: Record<string, JpCounterClozePrompt[]> = {
     { before: "ジャケットを", after: "持っています。", objectEn: "jackets", objectPt: "jaquetas", singularEn: "jacket", singularPt: "jaqueta", questionPt: "quantas (jaquetas)" },
     { before: "着物を", after: "持っています。", objectEn: "kimonos", objectPt: "quimonos", singularEn: "kimono", singularPt: "quimono" },
     { before: "パジャマを", after: "買いました。", objectEn: "sets of pajamas", objectPt: "pijamas", singularEn: "set of pajamas", singularPt: "pijama" },
+    { before: "ドレスを", after: "持っています。", objectEn: "dresses", objectPt: "vestidos de festa", singularEn: "dress", singularPt: "vestido de festa" },
+    { before: "ジャンパーを", after: "買いました。", objectEn: "windbreakers", objectPt: "corta-ventos", singularEn: "windbreaker", singularPt: "corta-vento" },
+    { before: "浴衣を", after: "持っています。", objectEn: "yukatas", objectPt: "yukatas", singularEn: "yukata", singularPt: "yukata" },
+    { before: "水着を", after: "買いました。", objectEn: "swimsuits", objectPt: "trajes de banho", singularEn: "swimsuit", singularPt: "traje de banho" },
+    { before: "制服を", after: "持っています。", objectEn: "uniforms", objectPt: "uniformes", singularEn: "uniform", singularPt: "uniforme" },
   ],
 };
 

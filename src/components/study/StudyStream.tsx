@@ -90,7 +90,8 @@ import {
 } from "@/lib/furigana";
 import { normalizeCardDefinition } from "@/lib/typography";
 import { SpecimenSvg, StageBotanicalSvg } from "@/components/garden/BotanicalSvg";
-import { KanjiCanvas } from "./KanjiCanvas";
+import { KanjiCanvas, KanjiStrokeThumbnail } from "./KanjiCanvas";
+import type { Point } from "@/lib/kanjivg";
 import { DayCompleteCard } from "./DayCompleteCard";
 import { LinkedCueText } from "./LinkedCueText";
 import { ListenCard } from "./ListenCard";
@@ -446,6 +447,11 @@ export function StudyStream() {
     frozenCounterStep?: ReturnType<typeof getCounterClozeStep> | null;
   } | null>(null);
   const [kaiwaAudio, setKaiwaAudio] = useState<{ unitId: string; url: string } | null>(null);
+  const [kanjiFailedAttempt, setKanjiFailedAttempt] = useState<{
+    cardKey: string;
+    strokes: Point[][];
+  } | null>(null);
+  const [kanjiCompareOpen, setKanjiCompareOpen] = useState(false);
 
   useEffect(() => {
     if (!cardMenuOpen) return;
@@ -3331,6 +3337,17 @@ export function StudyStream() {
               )}
             </div>
 
+            {currentItem.exerciseType === "kanji" &&
+              kanjiFailedAttempt?.cardKey === `${currentItem.id}-${cardStep}` && (
+                <div className="flex flex-1 items-center justify-center">
+                  <KanjiStrokeThumbnail
+                    strokes={kanjiFailedAttempt.strokes}
+                    onClick={() => setKanjiCompareOpen((o) => !o)}
+                    label={locale === "pt" ? "Comparar sua tentativa" : "Compare your attempt"}
+                  />
+                </div>
+              )}
+
             {/* Sprint / Vocab prep progress pips (4x Right to master) + universal overflow menu */}
             <div className="flex shrink-0 items-center gap-2">
               {(unitStatus === "sprint" || unitStatus === "vocab_prep") &&
@@ -3520,6 +3537,17 @@ export function StudyStream() {
               autoGuided={state.settings.autoGuidedKanji}
               onGrade={handleGrade}
               askOpen={askOpen}
+              onFailedAttemptChange={(strokes) => {
+                setKanjiCompareOpen(false);
+                setKanjiFailedAttempt(
+                  strokes ? { cardKey: `${currentItem.id}-${cardStep}`, strokes } : null
+                );
+              }}
+              compareOpen={
+                kanjiCompareOpen &&
+                kanjiFailedAttempt?.cardKey === `${currentItem.id}-${cardStep}`
+              }
+              onCompareOpenChange={setKanjiCompareOpen}
             />
           ) : currentItem.exerciseType === "speak" ? (
             <SpeakCard

@@ -12,11 +12,63 @@ import type { KanjiPayload } from "@/types/nook";
 
 const CANVAS_SIZE = 380;
 
+function strokesToSvgPaths(strokes: Point[][]): Array<{ d?: string; dot?: Point }> {
+  return strokes
+    .filter((s) => s.length > 0)
+    .map((s) => {
+      if (s.length === 1) return { dot: s[0] };
+      const parts = s.map((pt, i) => `${i === 0 ? "M" : "L"}${pt.x.toFixed(1)},${pt.y.toFixed(1)}`);
+      return { d: parts.join(" ") };
+    });
+}
+
+export function KanjiStrokeThumbnail({
+  strokes,
+  onClick,
+  label = "Compare your attempt",
+}: {
+  strokes: Point[][];
+  onClick: () => void;
+  label?: string;
+}) {
+  const paths = strokesToSvgPaths(strokes);
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      title={label}
+      aria-label={label}
+      className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[var(--nook-border-strong)] bg-[var(--nook-bg)] p-1 transition-colors hover:border-[var(--nook-accent-border)]"
+    >
+      <svg viewBox={`0 0 ${CANVAS_SIZE} ${CANVAS_SIZE}`} className="h-full w-full" aria-hidden="true">
+        {paths.map((p, idx) =>
+          p.dot ? (
+            <circle key={idx} cx={p.dot.x} cy={p.dot.y} r="9" fill="var(--nook-stroke)" />
+          ) : (
+            <path
+              key={idx}
+              d={p.d}
+              fill="none"
+              stroke="var(--nook-stroke)"
+              strokeWidth="18"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          )
+        )}
+      </svg>
+    </button>
+  );
+}
+
 interface KanjiCanvasProps {
   payload: KanjiPayload;
   autoGuided: boolean;
   onGrade: (isRight: boolean) => void;
   askOpen?: boolean;
+  onFailedAttemptChange?: (strokes: Point[][] | null) => void;
+  compareOpen?: boolean;
+  onCompareOpenChange?: (open: boolean) => void;
 }
 
 export function KanjiCanvas({
@@ -24,6 +76,9 @@ export function KanjiCanvas({
   autoGuided,
   onGrade,
   askOpen = false,
+  onFailedAttemptChange,
+  compareOpen = false,
+  onCompareOpenChange,
 }: KanjiCanvasProps) {
   const { t, locale } = useMessages();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -32,6 +87,7 @@ export function KanjiCanvas({
   // Once graded (right or wrong), the grade, feedback, and Continue button stay locked even if the learner clears or redraws freely.
   const [gradedResult, setGradedResult] = useState<"right" | "wrong" | null>(null);
   const [strokes, setStrokes] = useState<Point[][]>([]);
+  const [failedStrokes, setFailedStrokes] = useState<Point[][] | null>(null);
   const strokesCountRef = useRef(0);
   const [drawing, setDrawing] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
@@ -255,6 +311,9 @@ export function KanjiCanvas({
             : "A ordem dos traços não bateu. Tente de novo ou ative o guia."
           : (res.reason ?? "Stroke order didn’t match.")
       );
+      const captured = strokes.map((s) => [...s]);
+      setFailedStrokes(captured);
+      onFailedAttemptChange?.(captured);
       activePointerIdRef.current = null;
       setDrawing(false);
       setStrokes([]);
@@ -263,6 +322,10 @@ export function KanjiCanvas({
       }
     }
   };
+
+  const targetGeom = Object.hasOwn(KANJI_GEOMETRIES, targetKanji)
+    ? KANJI_GEOMETRIES[targetKanji]
+    : undefined;
 
   return (
     <div className="space-y-3">
@@ -288,7 +351,7 @@ export function KanjiCanvas({
 
       <div className="flex flex-col items-center gap-2.5">
         <div
-          className="aspect-square overflow-hidden rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-bg)]"
+          className="relative aspect-square overflow-hidden rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-bg)]"
           style={{ width: "min(100%, 420px, max(190px, calc(100dvh - 375px)))" }}
         >
           <canvas
@@ -302,6 +365,88 @@ export function KanjiCanvas({
             onLostPointerCapture={handlePointerUp}
             className="block h-full w-full touch-none cursor-crosshair"
           />
+
+          {compareOpen && failedStrokes && (
+            <div
+              onClick={() => onCompareOpenChange?.(false)}
+              className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-[var(--nook-bg)]/92 p-4 backdrop-blur-[2px]"
+            >
+              <div
+                onClick={(e) => e.stopPropagation()}
+                className="grid w-full grid-cols-2 gap-2.5"
+              >
+                <div className="rounded-xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-2.5 text-center">
+                  <div className="mb-1 text-[10px] font-medium text-[var(--nook-ink-muted)]">
+                    {locale === "pt"
+                      ? `Sua tentativa (${failedStrokes.length})`
+                      : `Your attempt (${failedStrokes.length})`}
+                  </div>
+                  <svg
+                    viewBox={`0 0 ${CANVAS_SIZE} ${CANVAS_SIZE}`}
+                    className="aspect-square w-full"
+                    aria-hidden="true"
+                  >
+                    {strokesToSvgPaths(failedStrokes).map((p, idx) =>
+                      p.dot ? (
+                        <circle key={idx} cx={p.dot.x} cy={p.dot.y} r="7" fill="var(--nook-stroke)" />
+                      ) : (
+                        <path
+                          key={idx}
+                          d={p.d}
+                          fill="none"
+                          stroke="var(--nook-stroke)"
+                          strokeWidth="13"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                      )
+                    )}
+                  </svg>
+                </div>
+
+                <div className="rounded-xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-2.5 text-center">
+                  <div className="mb-1 text-[10px] font-medium text-[var(--nook-ink-muted)]">
+                    {locale === "pt"
+                      ? `Correto (${targetGeom?.strokes.length ?? "?"})`
+                      : `Target (${targetGeom?.strokes.length ?? "?"})`}
+                  </div>
+                  <svg
+                    viewBox={`0 0 ${CANVAS_SIZE} ${CANVAS_SIZE}`}
+                    className="aspect-square w-full"
+                    aria-hidden="true"
+                  >
+                    {targetGeom?.strokes.map((s, idx) => {
+                      const d = s.points
+                        .map(
+                          (pt, i) =>
+                            `${i === 0 ? "M" : "L"}${(pt.x * CANVAS_SIZE).toFixed(1)},${(pt.y * CANVAS_SIZE).toFixed(1)}`
+                        )
+                        .join(" ");
+                      return (
+                        <path
+                          key={idx}
+                          d={d}
+                          fill="none"
+                          stroke="var(--nook-accent)"
+                          strokeWidth="13"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                      );
+                    })}
+                  </svg>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => onCompareOpenChange?.(false)}
+                className="rounded-lg border border-[var(--nook-border)] bg-[var(--nook-surface)] px-3 py-1.5 text-xs font-medium text-[var(--nook-ink-muted)] transition-colors hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-ink)]"
+              >
+                {locale === "pt" ? "Voltar ao treino" : "Back to tracing"}
+              </button>
+            </div>
+          )}
         </div>
 
         {feedback && (
