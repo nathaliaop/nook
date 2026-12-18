@@ -423,9 +423,8 @@ async function callOpenRouter(params: {
     });
 
     if (!creditsIssue && res.status !== 401) {
-      const fastModel = getFastModel();
       const fallbacks = Array.from(
-        new Set([fastModel, DEFAULT_FAST_MODEL, SECONDARY_FAST_MODEL])
+        new Set([getFlashModel(), SECONDARY_FAST_MODEL, getFastModel(), DEFAULT_FAST_MODEL])
       ).filter((candidate) => candidate !== activeModel);
 
       for (const fallbackModel of fallbacks) {
@@ -938,7 +937,7 @@ async function callOpenRouterAskWithTools(params: {
 
         if (!isOpenRouterCreditsError(res.status, errorBody) && res.status !== 401) {
           const fallbacks = Array.from(
-            new Set([getFastModel(), DEFAULT_FAST_MODEL, SECONDARY_FAST_MODEL])
+            new Set([getFlashModel(), SECONDARY_FAST_MODEL, getFastModel(), DEFAULT_FAST_MODEL])
           ).filter((candidate) => candidate !== activeModel);
 
           for (const fallbackModel of fallbacks) {
@@ -1859,7 +1858,7 @@ async function callOpenRouterWithAudio(params: {
 
       if (!res.ok && !isOpenRouterCreditsError(res.status, errorBody) && res.status !== 401) {
         const fallbacks = Array.from(
-          new Set([DEFAULT_FAST_MODEL, SECONDARY_FAST_MODEL])
+          new Set([getFlashModel(), SECONDARY_FAST_MODEL, getFastModel(), DEFAULT_FAST_MODEL])
         ).filter((candidate) => candidate !== activeModel);
 
         for (const fallbackModel of fallbacks) {
