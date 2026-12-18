@@ -531,7 +531,7 @@ export default function ExtraCardsPage() {
                                   {row.reading}
                                 </span>
                               )}
-                            <span className="rounded border border-[var(--nook-border)] bg-[var(--nook-bg)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--nook-ink-muted)]">
+                            <span className="rounded border border-[var(--nook-border-strong)] bg-[var(--nook-surface-2)] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[var(--nook-ink-muted)]">
                               {row.languageTag}
                             </span>
                             {effectiveWordSourceFilter === "all" &&
@@ -540,27 +540,27 @@ export default function ExtraCardsPage() {
                                   {sourceLabel}
                                 </span>
                               )}
-                            <span
-                              className={`text-[11px] ${
-                                row.status === "perennial"
-                                  ? "text-[var(--nook-accent)]"
-                                  : row.status === "active"
-                                    ? "text-[var(--nook-ink-muted)]"
-                                    : "text-[var(--nook-ink-subtle)]"
-                              }`}
-                            >
-                              {row.status === "perennial"
-                                ? isPt
-                                  ? "Perene"
-                                  : "Perennial"
-                                : row.status === "active"
-                                  ? isPt
-                                    ? "Ativo"
-                                    : "Active"
-                                  : isPt
-                                    ? "Novo"
-                                    : "Unreviewed"}
-                            </span>
+                            {row.status === "perennial" ? (
+                              <span className="inline-flex items-center gap-1 rounded-md border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-1.5 py-0.5 text-[10.5px] font-medium text-[var(--nook-accent)]">
+                                {isPt ? "Perene" : "Perennial"}
+                              </span>
+                            ) : row.status === "active" ? (
+                              <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[var(--nook-accent)]">
+                                <span
+                                  aria-hidden="true"
+                                  className="h-1.5 w-1.5 rounded-full bg-[var(--nook-accent)]"
+                                />
+                                {isPt ? "Ativo" : "Active"}
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[var(--nook-warn)]">
+                                <span
+                                  aria-hidden="true"
+                                  className="h-1.5 w-1.5 rounded-full bg-[var(--nook-warn)]"
+                                />
+                                {isPt ? "Novo" : "Unreviewed"}
+                              </span>
+                            )}
                           </div>
                           {row.meaning && (
                             <p className="text-xs text-[var(--nook-ink-muted)]">
