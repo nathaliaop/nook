@@ -2516,10 +2516,15 @@ const FR_IRREGULAR_VERB_FORMS: Record<string, readonly string[]> = {
   croire: ["crois", "croit", "croyons", "croyez", "croient", "croyait", "cru", "crue"],
   courir: ["cours", "court", "courons", "courez", "courent", "courait", "couru"],
   recevoir: ["reçois", "reçoit", "recevons", "recevez", "reçoivent", "recevait", "reçu", "reçue", "reçus"],
+  cevoir: ["çois", "çoit", "cevons", "cevez", "çoivent", "cevait", "cevaient", "çu", "çue", "çus", "çues", "cevra", "cevrait"],
   asseoir: ["assieds", "assied", "asseyons", "asseyez", "asseyent", "assis", "assise", "assis"],
   soudre: ["sous", "sout", "solvons", "solvez", "solvent", "solvait", "solvaient", "soute", "soutes", "soudra"],
-  uire: ["uis", "uit", "uisons", "uisez", "uisent", "uisais", "uisait", "uisions", "uisiez", "uisaient", "uisant", "ui", "uira", "uirait"],
+  uire: ["uis", "uit", "uisons", "uisez", "uisent", "uisais", "uisait", "uisions", "uisiez", "uisaient", "uisant", "ui", "uite", "uits", "uites", "uira", "uirait"],
 };
+
+const FR_IRREGULAR_BASES_DESC = Object.entries(FR_IRREGULAR_VERB_FORMS).sort(
+  (a, b) => b[0].length - a[0].length
+);
 
 function stripFrAccents(s: string): string {
   return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
@@ -2532,10 +2537,16 @@ function expandFrIrregularForms(infinitiveRaw: string): string[] {
   if (Object.hasOwn(FR_IRREGULAR_VERB_FORMS, ascii)) {
     return [...FR_IRREGULAR_VERB_FORMS[ascii]];
   }
-  for (const [base, forms] of Object.entries(FR_IRREGULAR_VERB_FORMS)) {
+  for (const [base, forms] of FR_IRREGULAR_BASES_DESC) {
+    if (
+      base === "voir" &&
+      (ascii.endsWith("mouvoir") || ascii.endsWith("pleuvoir"))
+    ) {
+      continue;
+    }
     if (ascii.endsWith(base) && ascii.length > base.length) {
       const prefix = clean.slice(0, clean.length - base.length);
-      if (/^[a-zà-öø-ÿ]{1,5}$/i.test(prefix)) {
+      if (/^[a-zà-öø-ÿ]{1,8}$/i.test(prefix)) {
         return forms.map((f) => `${prefix}${f}`);
       }
     }
@@ -2815,6 +2826,81 @@ export function buildReadingWordLookup(opts: {
     return `${word}s`;
   };
 
+  const isPtDirectGloss = uiLocale === "pt" && !ptGlossaryMeanings;
+  const ptNonVerbRWords = new Set([
+    "ar",
+    "bar",
+    "lar",
+    "mar",
+    "par",
+    "por",
+    "lugar",
+    "solar",
+    "lunar",
+    "polar",
+    "militar",
+    "escolar",
+    "popular",
+    "regular",
+    "singular",
+    "peculiar",
+    "familiar",
+    "particular",
+    "similar",
+    "circular",
+    "celular",
+    "melhor",
+    "maior",
+    "menor",
+    "pior",
+    "interior",
+    "exterior",
+    "superior",
+    "inferior",
+    "anterior",
+    "posterior",
+    "mulher",
+    "prazer",
+    "lazer",
+    "cor",
+    "flor",
+    "dor",
+    "amor",
+    "calor",
+    "valor",
+    "sabor",
+    "odor",
+    "humor",
+    "rumor",
+    "temor",
+    "terror",
+    "horror",
+    "favor",
+    "fator",
+    "setor",
+    "motor",
+    "autor",
+    "ator",
+    "doutor",
+    "professor",
+    "diretor",
+    "senhor",
+    "leitor",
+    "escritor",
+    "corredor",
+    "computador",
+  ]);
+  const isVerbGlossaryMeaning = (rawMeaning: string): boolean => {
+    const trimmed = rawMeaning.trim();
+    if (/^to\s/i.test(trimmed)) return true;
+    if (!isPtDirectGloss || !trimmed) return false;
+    const firstWord = trimmed.split(/[\s/,;(:]/)[0]?.toLowerCase() ?? "";
+    if (!firstWord || ptNonVerbRWords.has(firstWord)) return false;
+    return /^(?:ir|pôr|ser|ter|ver|dar|vir|[a-záàâãéêíóôõúç]+(?:ar|er|ir|or|ôr))(?:-se)?$/i.test(
+      firstWord
+    );
+  };
+
   // 1. Curated chapter glossary (highest priority)
   glossary.forEach((g, idx) => {
     const meaning = normalizeCardDefinition(ptGlossaryMeanings?.[idx] ?? g.meaning);
@@ -2828,13 +2914,13 @@ export function buildReadingWordLookup(opts: {
 
     if (language === "JP") {
       const clean = g.word.trim();
-      const isEnglishVerbGloss = /^to\s/i.test(g.meaning.trim());
+      const isVerbGloss = isVerbGlossaryMeaning(g.meaning);
       registerExact(clean, baseEntry, true);
       registerInline(clean, baseEntry);
-      registerJpKanaStems(clean, baseEntry, undefined, isEnglishVerbGloss);
+      registerJpKanaStems(clean, baseEntry, undefined, isVerbGloss);
       const hasKanjiConjStems = registerJpKanjiStems(clean, baseEntry);
       if (g.reading && hasKanjiConjStems) {
-        registerJpKanaStems(g.reading, baseEntry, undefined, isEnglishVerbGloss);
+        registerJpKanaStems(g.reading, baseEntry, undefined, isVerbGloss);
       }
       if (clean.endsWith("する") && clean.length > 2) {
         const stem = clean.slice(0, -2);
@@ -2889,7 +2975,7 @@ export function buildReadingWordLookup(opts: {
         // Support regular conjugated stems and irregular forms of glossary verbs (including reflexive se / s')
         const bareVerb = singleWord.replace(/^(?:se\s+|s['’])/i, "").trim();
         const isReflexive = Boolean(bareVerb && bareVerb.toLowerCase() !== singleWord.toLowerCase());
-        const isVerbGloss = isReflexive || /^to\s/i.test(g.meaning.trim());
+        const isVerbGloss = isReflexive || isVerbGlossaryMeaning(g.meaning);
         if (isReflexive) {
           registerExact(normalizeFrMatchKey(bareVerb), baseEntry, true);
           registerInline(bareVerb, baseEntry);
@@ -2905,6 +2991,7 @@ export function buildReadingWordLookup(opts: {
           isVerbGloss &&
           !verbWord.includes(" ") &&
           verbWord.length >= 5 &&
+          !verbLower.endsWith("oir") &&
           (verbLower.endsWith("er") || verbLower.endsWith("ir") || verbLower.endsWith("re"));
         if (isInfinitive) {
           const group = verbLower.slice(-2) as "er" | "ir" | "re";
@@ -3771,8 +3858,8 @@ export function tokenizeTextWithGlossary(
             if (
               cand.kind === "verb" &&
               cand.entry.fromGlossary &&
-              (cand.role === "masu" || cand.role === "masu_su") &&
-              JP_I_COL_RE.test(cand.stem) &&
+              (cand.role === "masu" || cand.role === "masu_su" || cand.role === "base") &&
+              JP_IE_COL_RE.test(cand.stem) &&
               JP_COMPOUND_AUX_START_RE.test(tailSlice)
             ) {
               const totalLen = cand.stem.length;
@@ -3890,10 +3977,17 @@ export function tokenizeTextWithGlossary(
           isBoundaryAfter(pos + patNorm.length)
         ) {
           if (m.isVerbForm) {
-            const irrSuffix =
+            const rawIrrSuffix =
               patNorm.match(
                 /(?:ais|ait|aient|ons|ez|iez|âmes|âtes|èrent|îmes|îtes|irent)$/
               )?.[0] ?? "";
+            const irrSuffix =
+              rawIrrSuffix &&
+              !FR_CLITIC_NOUN_HOMOGRAPHS.has(patNorm) &&
+              !patNorm.endsWith("fait") &&
+              patNorm.length - rawIrrSuffix.length >= 2
+                ? rawIrrSuffix
+                : "";
             if (isPrecededByFrenchNominalDeterminer(normalizedText, pos, patNorm, irrSuffix)) {
               continue;
             }

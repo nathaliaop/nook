@@ -247,7 +247,6 @@ export function LessonPracticeDeck({
 
   useEffect(() => {
     if (prevItemsSigRef.current === itemsSig) return;
-    prevItemsSigRef.current = itemsSig;
     const effectiveFilter =
       filter !== "all" && !items.some((i) => classifyItem(i) === filter) ? "all" : filter;
     const allowed =
@@ -256,6 +255,7 @@ export function LessonPracticeDeck({
     let cancelled = false;
     queueMicrotask(() => {
       if (cancelled) return;
+      prevItemsSigRef.current = itemsSig;
       if (effectiveFilter !== filter) {
         setFilter(effectiveFilter);
       }
@@ -407,9 +407,11 @@ export function LessonPracticeDeck({
     if (currentItem.exerciseType !== "vocab" && currentItem.exerciseType !== "kanji_read") return;
     const cardKey = `${currentEntryKey}:${deckRevision}`;
     if (lastVocabAutoPlayedRef.current === cardKey) return;
-    const p = currentItem.payload as VocabPayload;
-    if (!p.word) return;
-    const spoken = resolveVocabSpeechText(p.word, p.reading, currentItem.language);
+    const p = currentItem.payload as Partial<VocabPayload> | undefined;
+    const word = typeof p?.word === "string" ? p.word : "";
+    const reading = typeof p?.reading === "string" ? p.reading : undefined;
+    if (!word) return;
+    const spoken = resolveVocabSpeechText(word, reading, currentItem.language);
     const timer = window.setTimeout(() => {
       lastVocabAutoPlayedRef.current = cardKey;
       speakText(spoken, currentItem.language);
@@ -425,13 +427,18 @@ export function LessonPracticeDeck({
       setPageContext(null);
       return;
     }
-    const payload = currentItem.payload;
-    const defaultHint = "askHint" in payload ? payload.askHint : undefined;
+    const rawPayload: unknown = currentItem.payload;
+    const payloadObj =
+      rawPayload && typeof rawPayload === "object" && !Array.isArray(rawPayload)
+        ? (rawPayload as Record<string, unknown>)
+        : null;
+    const defaultHint =
+      payloadObj && typeof payloadObj.askHint === "string" ? payloadObj.askHint : undefined;
     const shortHead =
-      "word" in payload
-        ? payload.word
-        : "targetKanji" in payload
-          ? payload.targetKanji
+      payloadObj && typeof payloadObj.word === "string" && payloadObj.word
+        ? payloadObj.word
+        : payloadObj && typeof payloadObj.targetKanji === "string" && payloadObj.targetKanji
+          ? payloadObj.targetKanji
           : t.exerciseTypes[currentItem.exerciseType];
     const practiceThreadKey = getLessonPracticeThreadKey(currentUnitId, currentItem.id);
     setPageContext({
@@ -442,7 +449,7 @@ export function LessonPracticeDeck({
         mode: modeLabel ?? "Lesson practice deck",
         exerciseType: currentItem.exerciseType,
         revealed,
-        card: payload,
+        card: payloadObj ?? {},
       }),
       language: currentItem.language,
       defaultHint,
@@ -528,14 +535,21 @@ export function LessonPracticeDeck({
     if (finalInput !== textInput) setTextInput(finalInput);
 
     if (currentItem.exerciseType === "cloze") {
-      const p = currentItem.payload as ClozePayload;
+      const p = currentItem.payload as Partial<ClozePayload> | undefined;
+      const acceptedAnswers = Array.isArray(p?.acceptedAnswers)
+        ? p.acceptedAnswers.filter((a): a is string => typeof a === "string")
+        : [];
+      const answerDisplay = typeof p?.answerDisplay === "string" ? p.answerDisplay : "";
+      const before = typeof p?.before === "string" ? p.before : "";
+      const after = typeof p?.after === "string" ? p.after : "";
+      const explanation = typeof p?.explanation === "string" ? p.explanation : "";
       const match = checkClozeAnswer({
         userInput: finalInput,
-        acceptedAnswers: p.acceptedAnswers,
+        acceptedAnswers,
         language: currentItem.language,
-        answerDisplay: p.answerDisplay,
-        before: p.before,
-        after: p.after,
+        answerDisplay,
+        before,
+        after,
       });
       if (!match.passed && match.particleTypingHint) {
         setEvalError(null);
@@ -546,7 +560,7 @@ export function LessonPracticeDeck({
       setEvalError(null);
       setEvalResult({
         passed: match.passed,
-        feedback: p.explanation,
+        feedback: explanation,
         accentHint: match.accentHint,
       });
       setRevealed(true);
@@ -554,11 +568,18 @@ export function LessonPracticeDeck({
     }
 
     if (currentItem.exerciseType === "transform" || currentItem.exerciseType === "produce") {
-      const p = currentItem.payload as TransformPayload | ProducePayload;
+      const p = currentItem.payload as Partial<TransformPayload & ProducePayload> | undefined;
+      const cue = typeof p?.cue === "string" ? p.cue : "";
+      const sampleAnswer = typeof p?.sampleAnswer === "string" ? p.sampleAnswer : "";
+      const explanation = typeof p?.explanation === "string" ? p.explanation : "";
+      const requiredKeywords = Array.isArray(p?.requiredKeywords)
+        ? p.requiredKeywords.filter((k): k is string => typeof k === "string")
+        : undefined;
       if (
+        sampleAnswer &&
         matchesSampleAnswerExactly({
           userInput: finalInput,
-          sampleAnswer: p.sampleAnswer,
+          sampleAnswer,
           language: currentItem.language,
         })
       ) {
@@ -566,7 +587,7 @@ export function LessonPracticeDeck({
         setEvalResult({
           passed: true,
           feedback: currentItem.language === "JP" ? "よくできました！" : "Bien joué !",
-          modelAnswer: p.sampleAnswer,
+          modelAnswer: sampleAnswer,
         });
         setRevealed(true);
         return;
@@ -591,16 +612,19 @@ export function LessonPracticeDeck({
           body: JSON.stringify({
             language: currentItem.language,
             exerciseType: currentItem.exerciseType,
-            cue: p.cue,
+            cue,
             userAnswer: finalInput,
-            sampleAnswer: p.sampleAnswer,
-            requiredKeywords: p.requiredKeywords,
-            explanation: p.explanation,
+            sampleAnswer,
+            requiredKeywords,
+            explanation,
             uiLocale: locale,
           }),
         });
-        if (controller.signal.aborted) return;
-        const data = (await res.json().catch(() => ({}))) as {
+        if (controller.signal.aborted || evalAbortRef.current !== controller) return;
+        const rawData = (await res.json().catch(() => null)) as unknown;
+        const data = (
+          rawData && typeof rawData === "object" && !Array.isArray(rawData) ? rawData : {}
+        ) as {
           passed?: boolean;
           feedback?: string;
           modelAnswer?: string;
@@ -608,21 +632,22 @@ export function LessonPracticeDeck({
           minorSlips?: MinorSlip[];
           error?: string;
         };
-        if (controller.signal.aborted) return;
+        if (controller.signal.aborted || evalAbortRef.current !== controller) return;
         if (!res.ok || typeof data.passed !== "boolean") {
           setEvalError(
-            data.error ??
-              (isPt
+            typeof data.error === "string" && data.error
+              ? data.error
+              : isPt
                 ? "A verificação por IA não conseguiu responder agora. Toque em Tentar novamente."
-                : "AI check couldn’t reach the server right now. Tap Retry.")
+                : "AI check couldn’t reach the server right now. Tap Retry."
           );
           return;
         }
         setEvalError(null);
         setEvalResult({
           passed: Boolean(data.passed),
-          feedback: data.feedback ?? p.explanation,
-          modelAnswer: data.modelAnswer ?? p.sampleAnswer,
+          feedback: typeof data.feedback === "string" ? data.feedback : explanation,
+          modelAnswer: typeof data.modelAnswer === "string" ? data.modelAnswer : sampleAnswer,
           minorSlips: Array.isArray(data.minorSlips) ? data.minorSlips : undefined,
           modelAnswerKana:
             typeof data.modelAnswerKana === "string" && data.modelAnswerKana.trim()
@@ -631,7 +656,7 @@ export function LessonPracticeDeck({
         });
         setRevealed(true);
       } catch {
-        if (controller.signal.aborted) return;
+        if (controller.signal.aborted || evalAbortRef.current !== controller) return;
         setEvalError(
           isPt
             ? "Erro de rede ao verificar sua resposta. Toque em Tentar novamente."
@@ -819,38 +844,49 @@ export function LessonPracticeDeck({
               {(currentItem.exerciseType === "vocab" ||
                 currentItem.exerciseType === "kanji_read") && (() => {
                 const isKanjiRead = currentItem.exerciseType === "kanji_read";
-                const p = currentItem.payload as VocabPayload;
-                const hasContext = Boolean(p.contextSentence?.trim());
-                const hasExample = Boolean(p.exampleSentence?.trim());
-                const hasExampleEnglish = Boolean(p.exampleEnglish?.trim());
+                const p = currentItem.payload as Partial<VocabPayload> | undefined;
+                const word = typeof p?.word === "string" ? p.word : "";
+                const reading = typeof p?.reading === "string" ? p.reading : "";
+                const kanjiRuby = typeof p?.kanjiRuby === "string" ? p.kanjiRuby : undefined;
+                const meaning = typeof p?.meaning === "string" ? p.meaning : "";
+                const contextCue = typeof p?.contextCue === "string" ? p.contextCue : "";
+                const contextSentence =
+                  typeof p?.contextSentence === "string" ? p.contextSentence : "";
+                const exampleSentence =
+                  typeof p?.exampleSentence === "string" ? p.exampleSentence : "";
+                const exampleEnglish =
+                  typeof p?.exampleEnglish === "string" ? p.exampleEnglish : "";
+                const hasContext = Boolean(contextSentence.trim());
+                const hasExample = Boolean(exampleSentence.trim());
+                const hasExampleEnglish = Boolean(exampleEnglish.trim());
                 return (
                   <div className="space-y-3 py-5 text-center">
                     <div className="text-4xl font-semibold leading-snug tracking-tight text-[var(--nook-ink)] sm:text-5xl">
                       {currentItem.language === "JP" ? (
                         <RubyText
-                          text={p.word}
-                          reading={p.reading}
-                          kanjiRuby={p.kanjiRuby}
+                          text={word}
+                          reading={reading || undefined}
+                          kanjiRuby={kanjiRuby}
                           kanjiReadMode={isKanjiRead}
                           studiedKanji={studiedKanji}
                           masteredWords={isKanjiRead ? undefined : masteredWords}
                           scale="display"
                         />
                       ) : (
-                        p.word
+                        word
                       )}
                     </div>
-                    {p.contextCue && (
+                    {contextCue && (
                       <div className="text-sm text-[var(--nook-ink-muted)]">
                         (
                         {currentItem.language === "JP" ? (
                           <RubyText
-                            text={p.contextCue}
+                            text={contextCue}
                             studiedKanji={studiedKanji}
                             masteredWords={isKanjiRead ? undefined : masteredWords}
                           />
                         ) : (
-                          p.contextCue
+                          contextCue
                         )}
                         )
                       </div>
@@ -859,7 +895,11 @@ export function LessonPracticeDeck({
                       <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
                         {revealed && (
                           <ListenChip
-                            text={resolveVocabSpeechText(p.word, p.reading, currentItem.language)}
+                            text={resolveVocabSpeechText(
+                              word,
+                              reading || undefined,
+                              currentItem.language
+                            )}
                             language={currentItem.language}
                             label={t.common.listen}
                           />
@@ -886,24 +926,24 @@ export function LessonPracticeDeck({
                         <p className="mx-auto max-w-md pt-1 text-sm leading-loose text-[var(--nook-ink-muted)]">
                           {currentItem.language === "JP" ? (
                             <RubyText
-                              text={p.contextSentence}
+                              text={contextSentence}
                               studiedKanji={studiedKanji}
                               masteredWords={isKanjiRead ? undefined : masteredWords}
                             />
                           ) : (
-                            p.contextSentence
+                            contextSentence
                           )}
                         </p>
                       )
                     ) : (
                       <div className="mx-auto max-w-md space-y-2 border-t border-[var(--nook-border)] pt-3">
-                        {p.reading && p.reading.trim() !== p.word.trim() && (
+                        {reading && reading.trim() !== word.trim() && (
                           <div className="text-base font-medium text-[var(--nook-accent)]">
-                            {p.reading}
+                            {reading}
                           </div>
                         )}
                         <div className="text-base font-medium text-[var(--nook-ink)]">
-                          {normalizeCardDefinition(p.meaning)}
+                          {normalizeCardDefinition(meaning)}
                         </div>
                         {(hasExample || hasExampleEnglish) && (
                           <div className="space-y-1 pt-2 text-xs leading-relaxed text-[var(--nook-ink-muted)]">
@@ -911,9 +951,9 @@ export function LessonPracticeDeck({
                               <div className="flex items-center justify-center gap-1.5 leading-loose text-[var(--nook-ink)]">
                                 <span>
                                   {currentItem.language === "JP" ? (
-                                    <RubyText text={p.exampleSentence} showAll />
+                                    <RubyText text={exampleSentence} showAll />
                                   ) : (
-                                    p.exampleSentence
+                                    exampleSentence
                                   )}
                                 </span>
                                 <button
@@ -921,9 +961,9 @@ export function LessonPracticeDeck({
                                   onClick={() =>
                                     speakText(
                                       resolveVocabExampleSpeechText(
-                                        p.exampleSentence,
-                                        p.word,
-                                        p.reading,
+                                        exampleSentence,
+                                        word,
+                                        reading || undefined,
                                         currentItem.language
                                       ),
                                       currentItem.language
@@ -945,7 +985,7 @@ export function LessonPracticeDeck({
                               </div>
                             )}
                             {hasExampleEnglish && (
-                              <div className="text-[var(--nook-ink-subtle)]">{p.exampleEnglish}</div>
+                              <div className="text-[var(--nook-ink-subtle)]">{exampleEnglish}</div>
                             )}
                           </div>
                         )}
@@ -956,11 +996,23 @@ export function LessonPracticeDeck({
               })()}
 
               {currentItem.exerciseType === "nuance" && (() => {
-                const p = currentItem.payload as NuancePayload;
-                const pickedOpt = selectedNuance !== null ? p.options[selectedNuance] : null;
-                const correctOpt = p.options.find((o) => o.correct) ?? null;
+                const p = currentItem.payload as Partial<NuancePayload> | undefined;
+                const promptText = typeof p?.prompt === "string" ? p.prompt : "";
+                const options = Array.isArray(p?.options)
+                  ? p.options
+                      .filter((o): o is NonNullable<NuancePayload["options"][number]> =>
+                        Boolean(o && typeof o === "object")
+                      )
+                      .map((o) => ({
+                        text: typeof o.text === "string" ? o.text : "",
+                        correct: Boolean(o.correct),
+                        explanation: typeof o.explanation === "string" ? o.explanation : "",
+                      }))
+                  : [];
+                const pickedOpt = selectedNuance !== null ? (options[selectedNuance] ?? null) : null;
+                const correctOpt = options.find((o) => o.correct) ?? null;
                 const nuanceDiffs = computeNuanceOptionDiffs(
-                  p.options.map((o) => o.text),
+                  options.map((o) => o.text),
                   currentItem.language
                 );
                 const renderNuanceText = (text: string) =>
@@ -988,16 +1040,16 @@ export function LessonPracticeDeck({
                     <p className="text-sm leading-loose text-[var(--nook-ink)] sm:text-base">
                       {currentItem.language === "JP" ? (
                         <RubyText
-                          text={p.prompt}
+                          text={promptText}
                           studiedKanji={studiedKanji}
                           masteredWords={masteredWords}
                         />
                       ) : (
-                        p.prompt
+                        promptText
                       )}
                     </p>
                     <div className="space-y-2.5">
-                      {p.options.map((opt, idx) => {
+                      {options.map((opt, idx) => {
                         let cls =
                           "border-[var(--nook-border)] bg-[var(--nook-bg)] text-[var(--nook-ink)] hover:border-[var(--nook-border-strong)]";
                         if (selectedNuance !== null) {
@@ -1119,8 +1171,21 @@ export function LessonPracticeDeck({
               })()}
 
               {currentItem.exerciseType === "reading" && (() => {
-                const p = currentItem.payload as ReadingPayload;
-                const fullPassage = p.segments.map((s) => s.kanji ?? s.text ?? "").join("");
+                const p = currentItem.payload as Partial<ReadingPayload> | undefined;
+                const segments = Array.isArray(p?.segments)
+                  ? p.segments.filter((s): s is ReadingPayload["segments"][number] =>
+                      Boolean(s && typeof s === "object")
+                    )
+                  : [];
+                const fullPassage = segments
+                  .map((s) =>
+                    typeof s.kanji === "string" && s.kanji
+                      ? s.kanji
+                      : typeof s.text === "string"
+                        ? s.text
+                        : ""
+                  )
+                  .join("");
                 return (
                   <div className="space-y-4">
                     <div className="flex justify-end">
@@ -1131,15 +1196,21 @@ export function LessonPracticeDeck({
                       />
                     </div>
                     <p className="text-lg leading-loose text-[var(--nook-ink)] sm:text-xl">
-                      {p.segments.map((seg, i) => {
-                        if (!seg.kanji) return <span key={i}>{seg.text}</span>;
-                        const nextSeg = p.segments[i + 1];
+                      {segments.map((seg, i) => {
+                        if (typeof seg.kanji !== "string" || !seg.kanji) {
+                          return <span key={i}>{typeof seg.text === "string" ? seg.text : ""}</span>;
+                        }
+                        const safeFurigana =
+                          typeof seg.furigana === "string" ? seg.furigana : undefined;
+                        const nextSeg = segments[i + 1];
                         const followingPlain =
-                          nextSeg && !nextSeg.kanji ? (nextSeg.text ?? "") : "";
+                          nextSeg && !nextSeg.kanji && typeof nextSeg.text === "string"
+                            ? nextSeg.text
+                            : "";
                         const autoShow = masteredWords
                           ? !isRubyTokenMastered(
                               seg.kanji,
-                              seg.furigana,
+                              safeFurigana,
                               followingPlain,
                               masteredWords
                             )
@@ -1153,14 +1224,14 @@ export function LessonPracticeDeck({
                             className={`furi-word ${autoShow || shownFurigana[i] ? "shown" : ""}`}
                           >
                             {seg.kanji}
-                            <rt>{seg.furigana}</rt>
+                            <rt>{safeFurigana ?? ""}</rt>
                           </ruby>
                         );
                       })}
                     </p>
                     {revealed && (
                       <div className="border-t border-[var(--nook-border)] pt-3 text-xs leading-relaxed text-[var(--nook-ink-muted)]">
-                        {p.translation}
+                        {typeof p?.translation === "string" ? p.translation : ""}
                       </div>
                     )}
                   </div>
@@ -1168,37 +1239,43 @@ export function LessonPracticeDeck({
               })()}
 
               {currentItem.exerciseType === "cloze" && (() => {
-                const p = currentItem.payload as ClozePayload;
+                const p = currentItem.payload as Partial<ClozePayload> | undefined;
+                const clozeCue = typeof p?.cue === "string" ? p.cue : "";
+                const clozeBefore = typeof p?.before === "string" ? p.before : "";
+                const clozeAfter = typeof p?.after === "string" ? p.after : "";
+                const clozeBaseVerb = typeof p?.baseVerb === "string" ? p.baseVerb : "";
+                const clozeAnswerDisplay =
+                  typeof p?.answerDisplay === "string" ? p.answerDisplay : "";
                 return (
                   <div className="space-y-4">
-                    {p.cue && !/\[blank\]|_{2,}/i.test(p.cue) && (
+                    {clozeCue && !/\[blank\]|_{2,}/i.test(clozeCue) && (
                       <div className="text-sm leading-snug text-[var(--nook-ink-muted)]">
-                        <LinkedCueText text={p.cue} language={currentItem.language} />
+                        <LinkedCueText text={clozeCue} language={currentItem.language} />
                       </div>
                     )}
                     <div className="flex flex-wrap items-center gap-2 text-lg leading-loose text-[var(--nook-ink)] sm:text-xl">
                       <span>
                         {currentItem.language === "JP" ? (
                           <RubyText
-                            text={p.before}
+                            text={clozeBefore}
                             studiedKanji={studiedKanji}
                             masteredWords={masteredWords}
                           />
                         ) : (
-                          p.before
+                          clozeBefore
                         )}
                       </span>
                       <span className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--nook-border)] bg-[var(--nook-surface-2)] px-3 py-1.5 text-sm">
-                        {p.baseVerb.trim() && (
+                        {clozeBaseVerb.trim() && (
                           <span className="text-xs text-[var(--nook-ink-muted)]">
                             {currentItem.language === "JP" ? (
                               <RubyText
-                                text={p.baseVerb}
+                                text={clozeBaseVerb}
                                 studiedKanji={studiedKanji}
                                 masteredWords={masteredWords}
                               />
                             ) : (
-                              p.baseVerb
+                              clozeBaseVerb
                             )}{" "}
                             →
                           </span>
@@ -1207,7 +1284,7 @@ export function LessonPracticeDeck({
                         (evalResult && !evalResult.passed) ? (
                           <ClozeSlippedInline
                             typedAnswer={textInput}
-                            corrected={evalResult.accentHint ?? p.answerDisplay}
+                            corrected={evalResult.accentHint ?? clozeAnswerDisplay}
                             tone={evalResult.passed ? "accent" : "warn"}
                             extractAccentSpan={Boolean(evalResult.accentHint)}
                           />
@@ -1234,12 +1311,12 @@ export function LessonPracticeDeck({
                       <span>
                         {currentItem.language === "JP" ? (
                           <RubyText
-                            text={p.after}
+                            text={clozeAfter}
                             studiedKanji={studiedKanji}
                             masteredWords={masteredWords}
                           />
                         ) : (
-                          p.after
+                          clozeAfter
                         )}
                       </span>
                     </div>
@@ -1282,7 +1359,7 @@ export function LessonPracticeDeck({
                       <ClozeFeedbackCard
                         passed={evalResult.passed}
                         feedback={evalResult.feedback}
-                        expectedDisplay={p.answerDisplay}
+                        expectedDisplay={clozeAnswerDisplay}
                         typedAnswer={textInput}
                         accentHint={evalResult.accentHint}
                         exactLabel={t.study.correct}
@@ -1297,7 +1374,12 @@ export function LessonPracticeDeck({
 
               {(currentItem.exerciseType === "transform" ||
                 currentItem.exerciseType === "produce") && (() => {
-                const p = currentItem.payload as TransformPayload | ProducePayload;
+                const p = currentItem.payload as Partial<TransformPayload & ProducePayload> | undefined;
+                const cue = typeof p?.cue === "string" ? p.cue : "";
+                const sampleAnswer = typeof p?.sampleAnswer === "string" ? p.sampleAnswer : "";
+                const sourceSentence =
+                  typeof p?.sourceSentence === "string" ? p.sourceSentence : "";
+                const placeholder = typeof p?.placeholder === "string" ? p.placeholder : "";
                 const isProduce = currentItem.exerciseType === "produce";
                 const produceLabel =
                   currentItem.language === "JP"
@@ -1319,7 +1401,7 @@ export function LessonPracticeDeck({
                   revealed && evalResult?.passed && evalResult.minorSlips?.length
                     ? evalResult.minorSlips
                     : null;
-                const resolvedModelAnswer = evalResult?.modelAnswer ?? p.sampleAnswer;
+                const resolvedModelAnswer = evalResult?.modelAnswer ?? sampleAnswer;
                 const wrongInlineDiff = (() => {
                   if (!revealed || !evalResult || evalResult.passed) return null;
                   const isJp = currentItem.language === "JP";
@@ -1341,25 +1423,25 @@ export function LessonPracticeDeck({
                           {produceLabel}
                         </div>
                         <div className="rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-4 py-3 text-sm font-medium leading-relaxed text-[var(--nook-ink)]">
-                          <LinkedCueText text={p.cue} language={currentItem.language} />
+                          <LinkedCueText text={cue} language={currentItem.language} />
                         </div>
                       </div>
                     ) : (
                       <>
                         <div className="text-sm font-medium text-[var(--nook-ink)]">
-                          <LinkedCueText text={p.cue} language={currentItem.language} />
+                          <LinkedCueText text={cue} language={currentItem.language} />
                         </div>
-                        {"sourceSentence" in p && (
+                        {sourceSentence && (
                           <div className="rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-3.5 text-sm italic leading-loose text-[var(--nook-ink-muted)]">
                             “
                             {currentItem.language === "JP" ? (
                               <RubyText
-                                text={p.sourceSentence}
+                                text={sourceSentence}
                                 studiedKanji={studiedKanji}
                                 masteredWords={masteredWords}
                               />
                             ) : (
-                              p.sourceSentence
+                              sourceSentence
                             )}
                             ”
                           </div>
@@ -1391,7 +1473,7 @@ export function LessonPracticeDeck({
                         onChange={handleTypedInputChange}
                         onPaste={answerLimitWarning.handlePaste}
                         onKeyDown={answerLimitWarning.handleKeyDown}
-                        placeholder={isProduce ? producePlaceholder : p.placeholder}
+                        placeholder={isProduce ? producePlaceholder : placeholder}
                         className="min-h-[100px] w-full rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-4 text-base leading-relaxed text-[var(--nook-ink)] placeholder:text-[var(--nook-ink-subtle)] focus:border-[var(--nook-accent-border)] focus:outline-none"
                       />
                     )}
@@ -1466,11 +1548,18 @@ export function LessonPracticeDeck({
                     <button
                       type="button"
                       onClick={() => {
-                        const failed =
-                          currentItem.exerciseType === "nuance"
-                            ? selectedNuance !== null &&
-                              !(currentItem.payload as NuancePayload).options[selectedNuance]?.correct
-                            : evalResult !== null && !evalResult.passed;
+                        let failed = evalResult !== null && !evalResult.passed;
+                        if (currentItem.exerciseType === "nuance") {
+                          const p = currentItem.payload as Partial<NuancePayload> | undefined;
+                          const options = Array.isArray(p?.options)
+                            ? p.options.filter(
+                                (o): o is NonNullable<NuancePayload["options"][number]> =>
+                                  Boolean(o && typeof o === "object")
+                              )
+                            : [];
+                          failed =
+                            selectedNuance !== null && !Boolean(options[selectedNuance]?.correct);
+                        }
                         handleAdvance(failed);
                       }}
                       className="rounded-xl bg-[var(--nook-accent)] px-5 py-2 text-xs font-semibold text-[var(--nook-accent-ink)]"

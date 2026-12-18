@@ -36,9 +36,11 @@ function dedupeIds(raw: unknown): string[] {
   const seen = new Set<string>();
   const out: string[] = [];
   for (const entry of raw) {
-    if (typeof entry === "string" && entry.trim() && !seen.has(entry)) {
-      seen.add(entry);
-      out.push(entry);
+    if (typeof entry !== "string") continue;
+    const clean = entry.trim();
+    if (clean && !seen.has(clean)) {
+      seen.add(clean);
+      out.push(clean);
     }
   }
   return out;
@@ -112,7 +114,7 @@ export function sanitizeSkippedStudyCards(
     const lockedForDay = obj.lockedForDay === true;
     if (!lockedForDay && until <= 0) continue;
     out[cleanId] = {
-      until,
+      until: Math.max(0, until),
       studyDate: obj.studyDate,
       ...(lockedForDay ? { lockedForDay: true } : {}),
     };
@@ -134,12 +136,15 @@ export function getActiveSkippedStudyCards(
   nowMs: number,
   activeStudyDate: string
 ): Record<string, SkippedStudyCardEntry> {
-  if (!skipped) return {};
+  if (!skipped || typeof skipped !== "object" || Array.isArray(skipped)) return {};
   const active: Record<string, SkippedStudyCardEntry> = {};
   for (const [id, entry] of Object.entries(skipped)) {
-    if (UNSAFE_KEYS.has(id) || !entry || typeof entry !== "object") continue;
+    if (UNSAFE_KEYS.has(id) || !entry || typeof entry !== "object" || Array.isArray(entry)) continue;
     if (entry.studyDate !== activeStudyDate) continue;
-    if (entry.lockedForDay || entry.until > nowMs) {
+    if (
+      entry.lockedForDay === true ||
+      (typeof entry.until === "number" && Number.isFinite(entry.until) && entry.until > nowMs)
+    ) {
       active[id] = entry;
     }
   }
@@ -168,7 +173,9 @@ export function applySkippedStudyCardsDelta(
   cloudSkipped: Record<string, SkippedStudyCardEntry> | undefined,
   delta: SkippedStudyCardsDelta
 ): Record<string, SkippedStudyCardEntry> | undefined {
-  const next: Record<string, SkippedStudyCardEntry> = { ...(cloudSkipped ?? {}) };
+  const next: Record<string, SkippedStudyCardEntry> = {
+    ...(sanitizeSkippedStudyCards(cloudSkipped) ?? {}),
+  };
   if (Array.isArray(delta.remove)) {
     for (const id of delta.remove) {
       if (typeof id !== "string") continue;
@@ -201,18 +208,19 @@ export function applySkippedStudyCardsDelta(
   return sanitizeSkippedStudyCards(next);
 }
 
+function toValidLockTimestamp(val: unknown): number | undefined {
+  if (typeof val !== "number" || !Number.isFinite(val)) return undefined;
+  const floored = Math.floor(val);
+  return floored > 0 ? floored : undefined;
+}
+
 export function sanitizeStudyStreamLock(raw: unknown): StudyStreamLockState | undefined {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return undefined;
   const obj = raw as { date?: unknown; ALL?: unknown; JP?: unknown; FR?: unknown };
   if (typeof obj.date !== "string" || !ISO_DATE_RE.test(obj.date)) return undefined;
-  const toTs = (val: unknown): number | undefined => {
-    if (typeof val !== "number" || !Number.isFinite(val)) return undefined;
-    const floored = Math.floor(val);
-    return floored > 0 ? floored : undefined;
-  };
-  const allTs = toTs(obj.ALL);
-  const jpTs = toTs(obj.JP);
-  const frTs = toTs(obj.FR);
+  const allTs = toValidLockTimestamp(obj.ALL);
+  const jpTs = toValidLockTimestamp(obj.JP);
+  const frTs = toValidLockTimestamp(obj.FR);
   if (allTs === undefined && jpTs === undefined && frTs === undefined) return undefined;
   return {
     date: obj.date,
@@ -228,8 +236,8 @@ export function getStudyStreamLockTimestamp(
   coreLanguage: Language | null
 ): number | null {
   if (!lock || lock.date !== activeStudyDate) return null;
-  const allTs = typeof lock.ALL === "number" ? lock.ALL : undefined;
-  const langTs = coreLanguage && typeof lock[coreLanguage] === "number" ? lock[coreLanguage] : undefined;
+  const allTs = toValidLockTimestamp(lock.ALL);
+  const langTs = coreLanguage ? toValidLockTimestamp(lock[coreLanguage]) : undefined;
   if (allTs !== undefined && langTs !== undefined) return Math.min(allTs, langTs);
   if (allTs !== undefined) return allTs;
   if (langTs !== undefined) return langTs;
@@ -410,7 +418,7 @@ export function getActiveSavedForLaterIds(
   saved: SavedForLaterState | undefined,
   activeStudyDate: string
 ): string[] {
-  if (!saved || saved.date !== activeStudyDate) return [];
+  if (!saved || saved.date !== activeStudyDate || !Array.isArray(saved.ids)) return [];
   return saved.ids;
 }
 
@@ -457,13 +465,15 @@ export function filterUnlockedSavedItems(params: {
 }
 
 export function addSavedForLaterId(current: string[], itemId: string): string[] {
-  if (!itemId || current.includes(itemId)) return current;
-  return [...current, itemId];
+  const cleanId = typeof itemId === "string" ? itemId.trim() : "";
+  if (!cleanId || current.includes(cleanId)) return current;
+  return [...current, cleanId];
 }
 
 export function removeSavedForLaterId(current: string[], itemId: string): string[] {
-  if (!current.includes(itemId)) return current;
-  return current.filter((id) => id !== itemId);
+  const cleanId = typeof itemId === "string" ? itemId.trim() : "";
+  if (!cleanId || !current.includes(cleanId)) return current;
+  return current.filter((id) => id !== cleanId);
 }
 
 export function addSavedForLaterForDate(
@@ -472,7 +482,10 @@ export function addSavedForLaterForDate(
   activeStudyDate: string
 ): SavedForLaterState {
   if (current && current.date > activeStudyDate) return current;
-  const baseIds = current && current.date === activeStudyDate ? current.ids : [];
+  const baseIds =
+    current && current.date === activeStudyDate && Array.isArray(current.ids)
+      ? current.ids
+      : [];
   return {
     date: activeStudyDate,
     ids: addSavedForLaterId(baseIds, itemId),
@@ -487,6 +500,7 @@ export function removeSavedForLaterForDate(
   if (!current) return undefined;
   if (current.date > activeStudyDate) return current;
   if (current.date !== activeStudyDate) return undefined;
+  if (!Array.isArray(current.ids)) return undefined;
   const nextIds = removeSavedForLaterId(current.ids, itemId);
   return nextIds.length > 0 ? { date: activeStudyDate, ids: nextIds } : undefined;
 }
@@ -520,9 +534,11 @@ export function readLocalPinnedStudyCards(): {
   try {
     const raw = window.localStorage.getItem(PINNED_STUDY_CARDS_LOCAL_KEY);
     if (!raw) return null;
-    const parsed = JSON.parse(raw) as { cards?: unknown; updatedAt?: unknown };
-    const cards = sanitizePinnedStudyCards(parsed?.cards);
-    const updatedAt = Number(parsed?.updatedAt);
+    const parsed = JSON.parse(raw) as unknown;
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
+    const record = parsed as { cards?: unknown; updatedAt?: unknown };
+    const cards = sanitizePinnedStudyCards(record.cards);
+    const updatedAt = typeof record.updatedAt === "number" ? record.updatedAt : NaN;
     if (!cards || !Number.isFinite(updatedAt) || updatedAt <= 0) return null;
     return { cards, updatedAt };
   } catch {

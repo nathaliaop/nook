@@ -250,7 +250,7 @@ export function sanitizeStudyCalendarLog(raw: unknown): StudyCalendarLog {
   }
   const out: StudyCalendarLog = {};
   for (const [dateKey, val] of Object.entries(raw as Record<string, unknown>)) {
-    if (!DATE_KEY_RE.test(dateKey)) continue;
+    if (!parseDateKey(dateKey)) continue;
     if (!val || typeof val !== "object" || Array.isArray(val)) continue;
     const obj = val as Record<string, unknown>;
 
@@ -443,7 +443,7 @@ export function recordStudyCalendarDuration(
   deviceId: string = LEGACY_DEVICE_ID
 ): StudyCalendarLog {
   const cleanDelta = Math.round(secondsDelta);
-  if (!DATE_KEY_RE.test(dateKey) || !Number.isFinite(cleanDelta) || cleanDelta <= 0) {
+  if (!parseDateKey(dateKey) || !Number.isFinite(cleanDelta) || cleanDelta <= 0) {
     return sanitizeStudyCalendarLog(log);
   }
   const cleanDeviceId = isValidDeviceId(deviceId) ? deviceId : LEGACY_DEVICE_ID;
@@ -481,7 +481,7 @@ export function recordStudyCalendarEffort(
     newCards?: { regular?: number; koreader?: number };
   }
 ): StudyCalendarLog {
-  if (!DATE_KEY_RE.test(dateKey)) return log ?? {};
+  if (!parseDateKey(dateKey)) return log ?? {};
   const prev = log?.[dateKey];
   const langSet = new Set<Language>(prev?.languages ?? []);
   if (params.language) langSet.add(params.language);
@@ -544,7 +544,7 @@ export function recordStudyCalendarActivity(
   dateKey: string,
   entry: StudyCalendarActivityEntry
 ): StudyCalendarLog {
-  if (!DATE_KEY_RE.test(dateKey)) return log ?? {};
+  if (!parseDateKey(dateKey)) return log ?? {};
   const clean = sanitizeActivityEntry(entry);
   if (!clean) return log ?? {};
 
@@ -653,7 +653,7 @@ export function applyStudyCalendarDelta(
   }
 ): StudyCalendarLog {
   let next = sanitizeStudyCalendarLog(log);
-  if (!DATE_KEY_RE.test(delta.date)) return next;
+  if (!parseDateKey(delta.date)) return next;
   if (delta.removeActivityId) {
     next = removeStudyCalendarActivity(next, delta.date, delta.removeActivityId);
   }

@@ -223,9 +223,10 @@ export function AiCreditsCard() {
     return () => {
       reqIdRef.current += 1;
       controller.abort();
-      if (abortRef.current === controller) {
-        abortRef.current = null;
+      if (abortRef.current && abortRef.current !== controller) {
+        abortRef.current.abort();
       }
+      abortRef.current = null;
     };
   }, [commitCreditsStatus, fetchCreditsData, locale]);
 

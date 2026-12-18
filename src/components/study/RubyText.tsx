@@ -48,11 +48,14 @@ export function RubyText({
   highlightRange,
   className,
 }: RubyTextProps) {
+  const safeText = typeof text === "string" ? text : "";
+  const safeReading = typeof reading === "string" ? reading : undefined;
+  const safeKanjiRuby = typeof kanjiRuby === "string" ? kanjiRuby : undefined;
   const segments: RubySegment[] = kanjiReadMode
-    ? segmentKanjiReadWord(text, reading ?? "", studiedKanji, kanjiRuby, showAll)
-    : reading
-      ? segmentWordWithReading(text, reading, studiedKanji, masteredWords, showAll)
-      : annotateJapaneseText(text, studiedKanji, showAll, masteredWords);
+    ? segmentKanjiReadWord(safeText, safeReading ?? "", studiedKanji, safeKanjiRuby, showAll)
+    : safeReading
+      ? segmentWordWithReading(safeText, safeReading, studiedKanji, masteredWords, showAll)
+      : annotateJapaneseText(safeText, studiedKanji, showAll, masteredWords);
 
   const rtClass =
     scale === "display"

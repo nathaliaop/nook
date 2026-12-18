@@ -151,9 +151,17 @@ export async function POST(req: Request) {
   });
 
   // If the user's short-lived OAuth provider_token expired, fall back transparently to the Service Account for configured users
+  const configuredDocIds = Array.from(
+    new Set(
+      Object.values(docIds)
+        .filter((id): id is string => typeof id === "string" && id.trim().length > 0)
+        .map((id) => id.trim())
+    )
+  );
   let priorPersistedAny = clientSkipFetchDocIds.length > 0 || clientSkipResetDocIds.length > 0;
   let fallbackFullyPersisted: string[] = [];
   let fallbackPartiallyPersisted: string[] = [];
+  let fallbackDeferredByBudget = false;
   if (!outcome.ok && outcome.needsReconnect && !usedServiceAccount && canUseServiceAccount) {
     const firstOutcome = outcome;
     fallbackFullyPersisted = firstOutcome.fullyPersistedDocIds ?? [];
@@ -164,25 +172,50 @@ export async function POST(req: Request) {
     const firstPartiallyPersisted = Array.from(
       new Set([...clientSkipResetDocIds, ...fallbackPartiallyPersisted])
     );
+    const firstPassPersisted =
+      fallbackFullyPersisted.length > 0 || fallbackPartiallyPersisted.length > 0;
     priorPersistedAny = firstFullyPersisted.length > 0 || firstPartiallyPersisted.length > 0;
-    try {
-      const saToken = await fetchGoogleServiceAccountAccessToken(GOOGLE_DOCS_READONLY_SCOPE);
-      const remainingBudgetMs = Math.max(1, ROUTE_TIME_BUDGET_MS - (Date.now() - routeStartedAt));
+    const rawRemainingBudgetMs = ROUTE_TIME_BUDGET_MS - (Date.now() - routeStartedAt);
+    if (rawRemainingBudgetMs <= 0 && firstPassPersisted) {
+      // Budget already elapsed during pass 1; return persisted items now without issuing new Docs fetches.
       outcome = await runDocsSyncForUser({
         supabase,
         userId: auth.userId,
-        accessToken: saToken,
+        accessToken,
         docIds,
         requestedUnits,
         uiLocale,
         reset,
-        skipFetchDocIds: firstFullyPersisted,
+        skipFetchDocIds: configuredDocIds,
         skipResetDocIds: firstPartiallyPersisted,
         priorNewlyAddedCount: firstOutcome.newlyAddedCount ?? clientPriorNewlyAddedCount,
-        timeBudgetMs: remainingBudgetMs,
+        priorProgressInRequest: true,
+        timeBudgetMs: 1,
       });
-    } catch {
-      // Fall through to normal reconnect response
+      if (outcome.ok) {
+        fallbackDeferredByBudget = true;
+      }
+    } else {
+      try {
+        const saToken = await fetchGoogleServiceAccountAccessToken(GOOGLE_DOCS_READONLY_SCOPE);
+        const remainingBudgetMs = Math.max(1, ROUTE_TIME_BUDGET_MS - (Date.now() - routeStartedAt));
+        outcome = await runDocsSyncForUser({
+          supabase,
+          userId: auth.userId,
+          accessToken: saToken,
+          docIds,
+          requestedUnits,
+          uiLocale,
+          reset,
+          skipFetchDocIds: firstFullyPersisted,
+          skipResetDocIds: firstPartiallyPersisted,
+          priorNewlyAddedCount: firstOutcome.newlyAddedCount ?? clientPriorNewlyAddedCount,
+          priorProgressInRequest: firstPassPersisted,
+          timeBudgetMs: remainingBudgetMs,
+        });
+      } catch {
+        // Fall through to normal reconnect response
+      }
     }
   }
 
@@ -205,11 +238,11 @@ export async function POST(req: Request) {
   ).filter((id) => !finalFullySet.has(id));
   const madeProgressThisRequest =
     finalFullyPersisted.length > 0 || finalPartiallyPersisted.length > 0;
-  const finalHasMore = Boolean(outcome.hasMore && madeProgressThisRequest);
+  const finalHasMore = Boolean(
+    (outcome.hasMore || fallbackDeferredByBudget) && madeProgressThisRequest
+  );
 
-  const configuredCount = Object.values(docIds).filter(
-    (id): id is string => typeof id === "string" && id.trim().length > 0
-  ).length;
+  const configuredCount = configuredDocIds.length;
   if (
     configuredCount > 0 &&
     !priorPersistedAny &&

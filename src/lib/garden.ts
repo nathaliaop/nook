@@ -689,11 +689,15 @@ export function sanitizeGardenWaitingQueue(raw: unknown): GardenWaitingQueue | u
         isBotanicalSpeciesId(e.speciesId) &&
         BOTANICAL_SPECIES[e.speciesId].language === lang
       ) {
+        const plantedAt =
+          typeof e.plantedAt === "string" &&
+          e.plantedAt.trim() &&
+          Number.isFinite(Date.parse(e.plantedAt.trim()))
+            ? e.plantedAt.trim()
+            : undefined;
         valid.push({
           speciesId: e.speciesId,
-          ...(typeof e.plantedAt === "string" && e.plantedAt.trim()
-            ? { plantedAt: e.plantedAt }
-            : {}),
+          ...(plantedAt ? { plantedAt } : {}),
         });
       }
     }

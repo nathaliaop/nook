@@ -68,10 +68,12 @@ export function KanjiCanvas({
     ctx.restore();
 
     // Guided ghost paths & directional numbering
+    const targetKanji = typeof payload?.targetKanji === "string" ? payload.targetKanji : "";
     if (currentMode === "guided") {
-      const geom = Object.hasOwn(KANJI_GEOMETRIES, payload.targetKanji)
-        ? KANJI_GEOMETRIES[payload.targetKanji]
-        : undefined;
+      const geom =
+        targetKanji && Object.hasOwn(KANJI_GEOMETRIES, targetKanji)
+          ? KANJI_GEOMETRIES[targetKanji]
+          : undefined;
       if (geom) {
         ctx.save();
         ctx.strokeStyle = ghostColor;
@@ -123,6 +125,10 @@ export function KanjiCanvas({
     ctx.restore();
   };
 
+  const targetKanji = typeof payload?.targetKanji === "string" ? payload.targetKanji : "";
+  const promptKana = typeof payload?.promptKana === "string" ? payload.promptKana : "";
+  const promptMeaning = typeof payload?.promptMeaning === "string" ? payload.promptMeaning : "";
+
   useEffect(() => {
     if (typeof MutationObserver === "undefined") return;
     const observer = new MutationObserver(() => {
@@ -139,7 +145,7 @@ export function KanjiCanvas({
     strokesCountRef.current = strokes.length;
     redraw(strokes, mode);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [strokes, mode, payload.targetKanji, themeRevision]);
+  }, [strokes, mode, targetKanji, themeRevision]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -232,7 +238,7 @@ export function KanjiCanvas({
 
   const checkFreestyle = () => {
     if (strokes.length === 0 || gradedResult !== null) return;
-    const res = validateKanjiFreestyle(payload.targetKanji, strokes, CANVAS_SIZE);
+    const res = validateKanjiFreestyle(targetKanji, strokes, CANVAS_SIZE);
     if (res.passed) {
       setGradedResult("right");
       setFeedback(
@@ -263,10 +269,10 @@ export function KanjiCanvas({
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <div className="flex items-baseline gap-2.5">
           <span className="text-2xl font-semibold text-[var(--nook-ink)] sm:text-3xl">
-            {payload.promptKana}
+            {promptKana}
           </span>
-          {typeof payload.promptMeaning === "string" && payload.promptMeaning.trim().length > 0 && (
-            <span className="text-sm text-[var(--nook-ink-muted)]">({payload.promptMeaning})</span>
+          {promptMeaning.trim().length > 0 && (
+            <span className="text-sm text-[var(--nook-ink-muted)]">({promptMeaning})</span>
           )}
         </div>
 
