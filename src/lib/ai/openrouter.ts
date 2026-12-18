@@ -2029,7 +2029,7 @@ export async function runConversationTurn(params: {
       : `Start the conversation on topic: "${params.topic}".`;
 
   const raw = await callOpenRouterWithAudio({
-    model: getFastModel(),
+    model: getFlashModel(),
     surface: "chat",
     uiLocale: params.uiLocale,
     system: systemPrompt,
@@ -2286,7 +2286,7 @@ export async function evaluateSpokenAudio(params: {
   });
 
   const raw = await callOpenRouterWithAudio({
-    model: getFastModel(),
+    model: getFlashModel(),
     surface: "speech",
     uiLocale: params.uiLocale,
     system,
