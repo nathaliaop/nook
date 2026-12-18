@@ -277,8 +277,30 @@ export function TopNav() {
             })}
           </nav>
 
-          {/* Right: Global Ask button + Trip airplane + SVG Info (About) + Moon/Sun + Gear (Settings) */}
+          {/* Right: Trip airplane + Global Ask button + SVG Info (About) + Moon/Sun + Gear (Settings) */}
           <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
+            {tripActive && (
+              <Link
+                href="/settings"
+                aria-label={locale === "pt" ? "Modo viagem ativo" : "Trip mode active"}
+                title={locale === "pt" ? "Modo viagem ativo" : "Trip mode active"}
+                className="flex h-8 w-8 items-center justify-center rounded-lg text-[var(--nook-warn)] transition-colors hover:bg-[var(--nook-surface)] sm:h-9 sm:w-9"
+              >
+                <svg
+                  className="h-[17px] w-[17px]"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.9"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z" />
+                </svg>
+              </Link>
+            )}
+
             {aiAllowed && (
               <button
                 type="button"
@@ -306,28 +328,6 @@ export function TopNav() {
                 </svg>
                 <span>{t.common.ask}</span>
               </button>
-            )}
-
-            {tripActive && (
-              <Link
-                href="/settings"
-                aria-label={locale === "pt" ? "Modo viagem ativo" : "Trip mode active"}
-                title={locale === "pt" ? "Modo viagem ativo" : "Trip mode active"}
-                className="flex h-8 w-8 items-center justify-center rounded-lg text-[var(--nook-warn)] transition-colors hover:bg-[var(--nook-surface)] sm:h-9 sm:w-9"
-              >
-                <svg
-                  className="h-[17px] w-[17px]"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.9"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z" />
-                </svg>
-              </Link>
             )}
 
             <Link
