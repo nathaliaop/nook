@@ -473,8 +473,8 @@ export default function AboutPage() {
             </div>
             <p className="text-xs leading-relaxed text-[var(--nook-ink-muted)]">
               {locale === "pt"
-                ? "Novos cartões pausam; revisões pendentes seguem opcionais."
-                : "New cards pause; due reviews stay optional."}
+                ? "Novos cartões pausam e revisões pendentes seguem opcionais."
+                : "New cards pause and due reviews stay optional."}
             </p>
           </div>
 
