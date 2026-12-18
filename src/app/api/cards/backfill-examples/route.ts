@@ -27,19 +27,19 @@ const MAX_BATCH_SIZE = 30;
 export async function POST(req: Request) {
   const hasAuthHeader = Boolean(req.headers.get("authorization"));
   let targetUserId: string;
-
-  const admin = createSupabaseAdminClient();
-  if (!admin) {
-    return NextResponse.json(
-      { error: "Supabase service-role credentials are not configured." },
-      { status: 503 }
-    );
-  }
+  let admin: ReturnType<typeof createSupabaseAdminClient>;
 
   if (hasAuthHeader) {
     const auth = verifyVocabSyncBearerToken(req);
     if (!auth.ok) {
       return NextResponse.json({ error: auth.error }, { status: auth.status });
+    }
+    admin = createSupabaseAdminClient();
+    if (!admin) {
+      return NextResponse.json(
+        { error: "Supabase service-role credentials are not configured." },
+        { status: 503 }
+      );
     }
     const targetUser = await resolveAdminUserId(admin);
     if (!targetUser.ok) {
@@ -53,6 +53,13 @@ export async function POST(req: Request) {
     }
     if (!auth.isAdmin) {
       return NextResponse.json({ error: "forbidden" }, { status: 403 });
+    }
+    admin = createSupabaseAdminClient();
+    if (!admin) {
+      return NextResponse.json(
+        { error: "Supabase service-role credentials are not configured." },
+        { status: 503 }
+      );
     }
     targetUserId = auth.userId;
   }

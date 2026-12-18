@@ -101,10 +101,33 @@ function readStoredWordLookup(cacheKey: string): WordDefinitionEntry | null {
     if (!raw) return null;
     const parsed = JSON.parse(raw) as unknown;
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
-    const hit = (parsed as Record<string, WordDefinitionEntry>)[cacheKey];
-    if (!hit || typeof hit.meaning !== "string") return null;
-    const normalizedMeaning = normalizeCardDefinition(hit.meaning);
-    return normalizedMeaning === hit.meaning ? hit : { ...hit, meaning: normalizedMeaning };
+    if (!Object.hasOwn(parsed, cacheKey)) return null;
+    const hit = (parsed as Record<string, unknown>)[cacheKey];
+    if (!hit || typeof hit !== "object" || Array.isArray(hit)) return null;
+    const rec = hit as Record<string, unknown>;
+    if (
+      typeof rec.word !== "string" ||
+      !rec.word.trim() ||
+      typeof rec.meaning !== "string" ||
+      !rec.meaning.trim()
+    ) {
+      return null;
+    }
+    const baseWord =
+      typeof rec.baseWord === "string" && rec.baseWord.trim() ? rec.baseWord.trim() : undefined;
+    const reading =
+      typeof rec.reading === "string" && rec.reading.trim() ? rec.reading.trim() : undefined;
+    const level =
+      typeof rec.level === "string" && rec.level.trim() ? rec.level.trim() : undefined;
+    return {
+      word: rec.word.trim(),
+      ...(baseWord ? { baseWord } : {}),
+      ...(reading ? { reading } : {}),
+      meaning: normalizeCardDefinition(rec.meaning),
+      ...(level ? { level } : {}),
+      key: cacheKey,
+      fromGlossary: Boolean(rec.fromGlossary),
+    };
   } catch {
     return null;
   }
@@ -893,6 +916,7 @@ export function GradedReaderView({
         mp3UrlRef.current = chapterMp3Url;
       }
 
+      audio.defaultPlaybackRate = desiredRate;
       audio.playbackRate = desiredRate;
       if (typeof startSeconds === "number" && Number.isFinite(startSeconds)) {
         try {
@@ -1030,7 +1054,9 @@ export function GradedReaderView({
     speedRef.current = nextSpeed;
     if (audioEngine === "mp3" && mp3AudioRef.current) {
       // Live smooth playbackRate change with zero audio glitch!
-      mp3AudioRef.current.playbackRate = nextSpeed === "slow" ? 0.8 : 1.0;
+      const nextRate = nextSpeed === "slow" ? 0.8 : 1.0;
+      mp3AudioRef.current.defaultPlaybackRate = nextRate;
+      mp3AudioRef.current.playbackRate = nextRate;
       return;
     }
     if (isPlaying) {

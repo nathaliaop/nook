@@ -519,9 +519,9 @@ export const FR_VOCAB_ENRICHED_VARIANTS: ExerciseVariantsRegistry = {
     variants: [
       {
         cue: "Rewrite the cause clause using the participe présent composé (Défi 3 U8 ras-le-bol / ne rien lâcher)",
-        sourceSentence: "Comme elle a exprimé son ras-le-bol sans rien lâcher, la direction l’a enfin écoutée.",
+        sourceSentence: "Comme elle a exprimé son ras-le-bol sans rien lâcher, elle a enfin été écoutée par la direction.",
         placeholder: "Ayant exprimé son ras-le-bol…",
-        sampleAnswer: "Ayant exprimé son ras-le-bol sans rien lâcher, la direction l’a enfin écoutée.",
+        sampleAnswer: "Ayant exprimé son ras-le-bol sans rien lâcher, elle a enfin été écoutée par la direction.",
         requiredKeywords: ["Ayant exprimé", "ras-le-bol", "lâcher"],
         explanation: "Participe présent composé with Défi 3 U8 le ras-le-bol and ne rien lâcher.",
       },

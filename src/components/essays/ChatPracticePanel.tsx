@@ -42,6 +42,7 @@ import {
   segmentChatWords,
   stripInlineFurigana,
 } from "@/lib/chat-word-segments";
+import { parseEssayGradingApiPayload } from "@/lib/backup";
 import { jpReadingMatchesFurigana } from "@/lib/reading-helpers";
 import { normalizeCardDefinition } from "@/lib/typography";
 import { localizeStudyItem } from "@/i18n/localize";
@@ -1746,7 +1747,7 @@ export function ChatPracticePanel({
           uiLocale: locale,
         }),
       });
-      const data = (await res.json().catch(() => ({}))) as EssayGradingResult & { error?: string };
+      const rawData = (await res.json().catch(() => null)) as unknown;
       if (
         !mountedRef.current ||
         sessionGenRef.current !== gen ||
@@ -1755,11 +1756,26 @@ export function ChatPracticePanel({
         return;
       }
       if (!res.ok) {
+        const errMsg =
+          rawData &&
+          typeof rawData === "object" &&
+          "error" in rawData &&
+          typeof (rawData as { error?: unknown }).error === "string"
+            ? (rawData as { error: string }).error
+            : null;
         throw new Error(
-          data.error ??
+          errMsg ??
             (isPt
               ? "Não foi possível gerar o resumo da conversa."
               : "Unable to generate conversation recap.")
+        );
+      }
+      const grading = parseEssayGradingApiPayload(rawData, language);
+      if (!grading) {
+        throw new Error(
+          isPt
+            ? "Não foi possível gerar o resumo da conversa."
+            : "Unable to generate conversation recap."
         );
       }
       const formattedTranscript = messages
@@ -1770,14 +1786,14 @@ export function ChatPracticePanel({
           language,
           prompt: `${CHAT_PROMPT_PREFIX}${activeTopic}`,
           essayText: formattedTranscript,
-          grading: data,
+          grading,
         },
         targetUserId
       );
       if (saved === false) {
         return;
       }
-      setRecap(data);
+      setRecap(grading);
       clearSavedDraft(targetUserId);
     } catch (err) {
       if (

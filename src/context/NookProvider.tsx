@@ -235,6 +235,7 @@ const LAST_REP_UNDO_KEY = "nook_last_rep_undo_v1";
 const KOREADER_CARDS_CACHE_KEY = "nook_koreader_cards_v1";
 const LAST_CLOUD_USER_KEY = "nook_cloud_user_v1";
 const WEEKLY_AWARDED_ACTIVITIES_KEY = "nook_weekly_awarded_activities_v1";
+const STAGE_GROWTH_SEEN_KEY = "nook_stage_growth_seen_v1";
 const PENDING_GARDEN_MIG_STORAGE_KEY = "nook_pending_garden_mig_v4";
 const STATIC_SEED_ISO = "2026-11-28T12:00:00Z";
 
@@ -243,6 +244,7 @@ const PER_USER_LOCAL_STORAGE_KEYS = [
   KOREADER_CARDS_CACHE_KEY,
   STORAGE_KEY,
   DAILY_PLANT_GROWTH_KEY,
+  STAGE_GROWTH_SEEN_KEY,
   DAILY_NEW_CARDS_KEY,
   LAST_REP_UNDO_KEY,
   WEEKLY_AWARDED_ACTIVITIES_KEY,
@@ -7432,6 +7434,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       try {
         window.localStorage.setItem(DAILY_NEW_CARDS_KEY, JSON.stringify(nextDailyNew));
         window.localStorage.removeItem(DAILY_PLANT_GROWTH_KEY);
+        window.localStorage.removeItem(STAGE_GROWTH_SEEN_KEY);
         window.localStorage.removeItem(WEEKLY_AWARDED_ACTIVITIES_KEY);
         for (const lang of ["JP", "FR"] as const) {
           const essayDraft = restored.settings.deskDrafts?.essays?.[lang];

@@ -27,12 +27,28 @@ export function GradingFeedback({
   const isPt = locale === "pt";
   const isJp = language === "JP";
 
+  const safeCorrections = useMemo(
+    () => (Array.isArray(grading.corrections) ? grading.corrections : []),
+    [grading.corrections]
+  );
+  const safePatternsUsed = Array.isArray(grading.patternsUsed) ? grading.patternsUsed : [];
+  const safeKanjiUsed = Array.isArray(grading.kanjiUsed) ? grading.kanjiUsed : [];
+  const safeKanaForLearnedKanji = Array.isArray(grading.kanaForLearnedKanji)
+    ? grading.kanaForLearnedKanji
+    : [];
+  const safeNaturalnessSummary =
+    typeof grading.naturalnessSummary === "string" ? grading.naturalnessSummary : "";
+  const safeAccuracyScore =
+    typeof grading.accuracyScore === "number" && Number.isFinite(grading.accuracyScore)
+      ? Math.max(0, Math.min(100, Math.round(grading.accuracyScore)))
+      : 0;
+
   const visibleCorrections = useMemo(() => {
     if (essayText !== undefined) {
-      return getUnmatchedEssayCorrections(essayText, grading.corrections);
+      return getUnmatchedEssayCorrections(essayText, safeCorrections);
     }
-    return grading.corrections;
-  }, [essayText, grading.corrections]);
+    return safeCorrections;
+  }, [essayText, safeCorrections]);
 
   const aspectItems = useMemo(() => {
     if (isSpokenChat || !grading.aspectScores) return [];
@@ -42,7 +58,7 @@ export function GradingFeedback({
         ? ["grammar", "naturalness", "agreement", "spelling", "accents"]
         : ["grammar", "naturalness", "kanji"];
     return keys
-      .filter((k) => typeof scores[k] === "number")
+      .filter((k) => typeof scores[k] === "number" && Number.isFinite(scores[k]))
       .map((k) => ({
         key: k,
         label: getEssayAspectLabel(k, locale),
@@ -57,7 +73,7 @@ export function GradingFeedback({
           {isPt ? (isSpokenChat ? "Resumo da conversa" : "Comentários") : "Feedback"}
         </div>
         <div className="rounded-lg bg-[var(--nook-accent-soft)] px-2.5 py-1 text-xs font-semibold tabular-nums text-[var(--nook-accent)]">
-          {grading.accuracyScore}/100
+          {safeAccuracyScore}/100
         </div>
       </div>
 
@@ -99,9 +115,9 @@ export function GradingFeedback({
         }`}
       >
         {isJp ? (
-          <RubyText text={grading.naturalnessSummary} showAll />
+          <RubyText text={safeNaturalnessSummary} showAll />
         ) : (
-          grading.naturalnessSummary
+          safeNaturalnessSummary
         )}
       </p>
 
@@ -163,9 +179,9 @@ export function GradingFeedback({
         <div className="text-xs font-medium text-[var(--nook-ink)]">
           {isPt ? "Estruturas usadas" : "Grammar patterns used"}
         </div>
-        {grading.patternsUsed.length > 0 ? (
+        {safePatternsUsed.length > 0 ? (
           <div className="flex flex-wrap gap-1.5">
-            {grading.patternsUsed.map((pat, i) => (
+            {safePatternsUsed.map((pat, i) => (
               <span
                 key={i}
                 className="max-w-full break-words rounded-lg border border-[var(--nook-border)] bg-[var(--nook-surface)] px-2.5 py-1 text-xs text-[var(--nook-ink-muted)]"
@@ -187,11 +203,11 @@ export function GradingFeedback({
         <>
           <div className="space-y-1.5">
             <div className="text-xs font-medium text-[var(--nook-ink)]">
-              {isPt ? "Kanji usados" : "Kanji used"} ({grading.kanjiUsed.length})
+              {isPt ? "Kanji usados" : "Kanji used"} ({safeKanjiUsed.length})
             </div>
-            {grading.kanjiUsed.length > 0 ? (
+            {safeKanjiUsed.length > 0 ? (
               <div className="flex flex-wrap gap-1.5">
-                {grading.kanjiUsed.map((k) => (
+                {safeKanjiUsed.map((k) => (
                   <span
                     key={k}
                     className="rounded-md border border-[var(--nook-border)] bg-[var(--nook-surface)] px-2 py-0.5 text-sm text-[var(--nook-ink)]"
@@ -213,9 +229,9 @@ export function GradingFeedback({
                 ? "Kanji já estudados escritos em hiragana"
                 : "Kanji you’ve already studied, written in hiragana"}
             </div>
-            {grading.kanaForLearnedKanji.length > 0 ? (
+            {safeKanaForLearnedKanji.length > 0 ? (
               <div className="flex flex-wrap gap-1.5">
-                {grading.kanaForLearnedKanji.map((entry, idx) => (
+                {safeKanaForLearnedKanji.map((entry, idx) => (
                   <span
                     key={`${entry.kana}-${idx}`}
                     className="rounded-lg border border-[var(--nook-warn)]/30 bg-[var(--nook-warn-soft)] px-2.5 py-1 text-xs text-[var(--nook-warn)]"

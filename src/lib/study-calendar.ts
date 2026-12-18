@@ -655,6 +655,8 @@ export function recordStudyCalendarEffort(
       ? { timeByDevice: prev.timeByDevice }
       : {}),
     ...(Object.keys(nextNewCards).length > 0 ? { newCards: nextNewCards } : {}),
+    ...(prev?.tripDay ? { tripDay: true } : {}),
+    ...(prev?.devSeconds && prev.devSeconds > 0 ? { devSeconds: prev.devSeconds } : {}),
   };
 
   return {
@@ -708,6 +710,8 @@ export function recordStudyCalendarActivity(
       ...(prev?.newCards && Object.keys(prev.newCards).length > 0
         ? { newCards: prev.newCards }
         : {}),
+      ...(prev?.tripDay ? { tripDay: true } : {}),
+      ...(prev?.devSeconds && prev.devSeconds > 0 ? { devSeconds: prev.devSeconds } : {}),
       activities: nextActivities,
     },
   };
@@ -740,7 +744,9 @@ export function removeStudyCalendarActivity(
     (!prev.graduatedUnitIds || prev.graduatedUnitIds.length === 0) &&
     (!prev.timeSeconds || Object.keys(prev.timeSeconds).length === 0) &&
     !hasNewCards &&
-    !hasTimeByDevice
+    !hasTimeByDevice &&
+    !prev.tripDay &&
+    !(prev.devSeconds && prev.devSeconds > 0)
   ) {
     delete next[dateKey];
     return next;

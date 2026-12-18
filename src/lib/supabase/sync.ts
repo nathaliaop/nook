@@ -2222,13 +2222,22 @@ export async function upsertUserSettings(
                 ...localDay,
                 ...(mergedDay?.timeSeconds ? { timeSeconds: mergedDay.timeSeconds } : {}),
                 ...(mergedDay?.timeByDevice ? { timeByDevice: mergedDay.timeByDevice } : {}),
+                ...(mergedDay?.tripDay ? { tripDay: true } : {}),
+                ...(mergedDay?.devSeconds ? { devSeconds: mergedDay.devSeconds } : {}),
               };
-            } else if (mergedDay?.timeSeconds || mergedDay?.timeByDevice) {
+            } else if (
+              mergedDay?.timeSeconds ||
+              mergedDay?.timeByDevice ||
+              mergedDay?.tripDay ||
+              mergedDay?.devSeconds
+            ) {
               mergedCal[replaceDate] = {
                 effortPoints: 0,
                 cardsReviewed: 0,
                 ...(mergedDay.timeSeconds ? { timeSeconds: mergedDay.timeSeconds } : {}),
                 ...(mergedDay.timeByDevice ? { timeByDevice: mergedDay.timeByDevice } : {}),
+                ...(mergedDay.tripDay ? { tripDay: true } : {}),
+                ...(mergedDay.devSeconds ? { devSeconds: mergedDay.devSeconds } : {}),
               };
             } else {
               delete mergedCal[replaceDate];
@@ -2981,10 +2990,24 @@ function sanitizeReaderVocabItem(raw: unknown): StudyItem | null {
   ) {
     return null;
   }
-  const cleanItem =
-    trimmedId === item.id && trimmedUnitId === item.unitId
-      ? item
-      : { ...item, id: trimmedId, unitId: trimmedUnitId };
+  const rawItem = item as unknown as Record<string, unknown>;
+  const defiSubLessonIndex =
+    typeof rawItem.defiSubLessonIndex === "number" &&
+    Number.isInteger(rawItem.defiSubLessonIndex) &&
+    rawItem.defiSubLessonIndex >= 0 &&
+    rawItem.defiSubLessonIndex < 4
+      ? rawItem.defiSubLessonIndex
+      : undefined;
+  const cleanItem: StudyItem = {
+    id: trimmedId,
+    unitId: trimmedUnitId,
+    language: item.language,
+    exerciseType: "vocab",
+    isQuickEligible: Boolean(rawItem.isQuickEligible),
+    payload: item.payload,
+    ...(typeof rawItem.sourceRef === "string" ? { sourceRef: rawItem.sourceRef } : {}),
+    ...(defiSubLessonIndex !== undefined ? { defiSubLessonIndex } : {}),
+  };
   if (isGrammarPatternVocabCard(cleanItem)) {
     return null;
   }
