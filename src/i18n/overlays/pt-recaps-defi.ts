@@ -558,7 +558,7 @@ export const PT_DEFI_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
       },
       {
         summary:
-          "Substitua o genérico dire por verbos introdutores precisos (annoncer, déclarer, considérer, entendre dire, informer, raconter, répondre, préciser, affirmer, expliquer, ajouter, constater; para perguntas: demander, se demander, vouloir savoir) e recue tempos e marcadores temporais no passado.",
+          "Substitua o genérico dire por verbos introdutores precisos (annoncer, déclarer, considérer, entendre dire, informer, raconter, répondre, préciser, affirmer, expliquer, ajouter, constater, e para perguntas: demander, se demander, vouloir savoir) e recue tempos e marcadores temporais no passado.",
         formation:
           "Présent → imparfait, Passé composé → plus-que-parfait, Futur simple → conditionnel présent, Futur proche → aller (imparfait) + inf. Não mudam: imparfait, plus-que-parfait, conditionnel présent e subjonctif (présent e passé). Tempo: aujourd’hui → ce jour-là, hier → la veille, avant-hier → l’avant-veille, demain → le lendemain, après-demain → le surlendemain, il y a X → X avant/plus tôt, dans X → X après/plus tard, prochain(e) → suivant(e) (mais formal/escrito) ou d’après (mais oral), dernier(ère) → précédent(e) (mais formal/escrito) ou d’avant (mais oral), ce/cette → ce/cette ...-là.",
         exampleTranslations: [

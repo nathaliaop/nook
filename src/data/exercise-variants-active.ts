@@ -1150,7 +1150,7 @@ export const ACTIVE_UNIT_EXERCISE_VARIANTS: ExerciseVariantsRegistry = {
             text: "L’astronaute a expliqué qu’il fallait qu’ils faisaient la queue pendant la journée.",
             correct: false,
             explanation:
-              "Keep the subjonctif présent (fassent) after il fallait que — never replace it with imparfait (faisaient).",
+              "Keep the subjonctif présent (fassent) after il fallait que, and never replace it with imparfait (faisaient).",
           },
           {
             text: "L’astronaute a expliqué qu’il faut qu’ils fassent la queue pendant la journée.",
@@ -1198,19 +1198,19 @@ export const ACTIVE_UNIT_EXERCISE_VARIANTS: ExerciseVariantsRegistry = {
             text: "Both translate « la semaine prochaine »: « la semaine suivante » is more formal/written, while « la semaine d’après » is more everyday/spoken.",
             correct: true,
             explanation:
-              "Correct! They share the exact same meaning, differing mainly in register (suivant(e) = formal/written + agrees in gender; d’après = everyday/spoken + invariable).",
+              "Correct! They share the exact same meaning, differing mainly in register (suivant(e) = formal/written + agrees in gender, while d’après = everyday/spoken + invariable).",
           },
           {
             text: "« La semaine suivante » is for the future and « la semaine d’après » is for the past.",
             correct: false,
             explanation:
-              "Both refer to the following week (shifting « la semaine prochaine »); for the past (« la semaine dernière »), use précédente or d’avant.",
+              "Both refer to the following week (shifting « la semaine prochaine »). For the past (« la semaine dernière »), use précédente or d’avant.",
           },
           {
-            text: "« La semaine d’après » is grammatically wrong; only « la semaine suivante » is accepted in French.",
+            text: "« La semaine d’après » is grammatically wrong, and only « la semaine suivante » is accepted in French.",
             correct: false,
             explanation:
-              "Both are standard French — d’après is simply more natural in everyday speech, while suivant(e) sounds more formal or journalistic.",
+              "Both are standard French: d’après is simply more natural in everyday speech, while suivant(e) sounds more formal or journalistic.",
           },
         ],
       },

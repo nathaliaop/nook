@@ -1202,7 +1202,7 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
         },
       ],
       askHint:
-        "Tenses that stay unchanged in discours rapporté au passé: imparfait, plus-que-parfait, conditionnel présent, and subjonctif (présent & passé).",
+        "Tenses that stay unchanged in discours rapporté au passé: imparfait, plus-que-parfait, conditionnel présent, and subjonctif (présent and passé).",
     },
   },
   {

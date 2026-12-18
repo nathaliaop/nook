@@ -2212,7 +2212,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "No discurso indireto no passado, l’année prochaine precisa mudar para l’année suivante (mais formal/escrito) ou l’année d’après (mais oral).",
     ],
     askHint:
-      "Registro no discurso indireto no passado: suivant(e) é mais formal/escrito e concorda em gênero (le mois suivant, la semaine suivante); d’après é mais oral/cotidiano e invariável (le mois d’après, la semaine d’après).",
+      "Registro no discurso indireto no passado: suivant(e) é mais formal/escrito e concorda em gênero (le mois suivant, la semaine suivante). Já d’après é mais oral/cotidiano e invariável (le mois d’après, la semaine d’après).",
   },
   "defi36-nuance-4": {
     prompt:
@@ -2223,7 +2223,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "No discurso indireto no passado, la semaine dernière precisa mudar para la semaine précédente (mais formal/escrito) ou la semaine d’avant (mais oral).",
     ],
     askHint:
-      "Registro no discurso indireto no passado: précédent(e) é mais formal/escrito e concorda em gênero (le mois précédent, la semaine précédente); d’avant é mais oral/cotidiano e invariável (le mois d’avant, la semaine d’avant).",
+      "Registro no discurso indireto no passado: précédent(e) é mais formal/escrito e concorda em gênero (le mois précédent, la semaine précédente). Já d’avant é mais oral/cotidiano e invariável (le mois d’avant, la semaine d’avant).",
   },
   "defi36-produce-2": {
     cue: "Esta oficina de consertos do bairro foi criada por voluntários e é apreciada por todos.",
