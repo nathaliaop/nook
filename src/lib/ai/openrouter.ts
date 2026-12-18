@@ -62,6 +62,10 @@ function getFastModel(): string {
   return resolveOpenRouterModel(process.env.OPENROUTER_FAST_MODEL, DEFAULT_FAST_MODEL);
 }
 
+function getFlashModel(): string {
+  return resolveOpenRouterModel(process.env.OPENROUTER_FLASH_MODEL, SECONDARY_FAST_MODEL);
+}
+
 function getAskModel(): string {
   return resolveOpenRouterModel(process.env.OPENROUTER_ASK_MODEL, DEFAULT_ASK_MODEL);
 }
@@ -2180,9 +2184,9 @@ export async function defineWordInContext(params: {
   const glossLang = isPt ? "Brazilian Portuguese (PT-BR)" : "concise English";
 
   const raw = await callOpenRouter({
-    model: getFastModel(),
+    model: getFlashModel(),
     jsonMode: true,
-    timeoutMs: 12_000,
+    timeoutMs: 15_000,
     surface: "dictionary",
     uiLocale: params.uiLocale,
     system: [
@@ -2717,7 +2721,7 @@ export async function translateReadingArticle(params: {
           .join(" ");
 
   const raw = await callOpenRouter({
-    model: getFastModel(),
+    model: getFlashModel(),
     surface: "reading",
     uiLocale: params.uiLocale,
     system: systemPrompt,
@@ -2798,7 +2802,7 @@ export async function translateHighlightSelection(params: {
     : `Translate the learner's highlighted ${sourceLang} phrase or sentence into ${targetLang}.`;
 
   const raw = await callOpenRouter({
-    model: getFastModel(),
+    model: getFlashModel(),
     surface: "reading",
     uiLocale: params.uiLocale,
     system: [
@@ -2854,9 +2858,9 @@ export async function enrichKoreaderDefinitionWithAi(params: {
       : "Also return base_word: the base dictionary/lemma form in that language (infinitive for verbs like 'run' or 'trazer', singular for nouns, base form for adjectives, keeping multi-word idioms as-is).";
 
   const raw = await callOpenRouter({
-    model: getFastModel(),
+    model: getFlashModel(),
     jsonMode: true,
-    timeoutMs: 12_000,
+    timeoutMs: 15_000,
     surface: "koreader_definitions",
     system: [
       "You are a concise, accurate dictionary helper for a personal reading flashcard app.",
@@ -2981,9 +2985,9 @@ export async function generateKoreaderExamplesBatchWithAi(
   }));
 
   const raw = await callOpenRouter({
-    model: getFastModel(),
+    model: getFlashModel(),
     jsonMode: true,
-    timeoutMs: 25_000,
+    timeoutMs: 30_000,
     surface: "koreader_definitions",
     system: [
       "You are a concise, accurate dictionary writer for a personal reading flashcard app.",
