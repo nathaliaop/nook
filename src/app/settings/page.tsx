@@ -1298,9 +1298,9 @@ export default function SettingsPage() {
         />
       )}
 
-      {/* Google Docs & JSON Backup */}
-      <section className="divide-y divide-[var(--nook-border)] overflow-hidden rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)]">
-        {docsSyncAvailable && (
+      {/* Google Docs */}
+      {docsSyncAvailable && (
+        <section className="overflow-hidden rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)]">
           <div className="space-y-2.5 px-5 py-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="min-w-0 space-y-0.5">
@@ -1417,8 +1417,11 @@ export default function SettingsPage() {
               </div>
             )}
           </div>
-        )}
+        </section>
+      )}
 
+      {/* JSON Backup */}
+      <section className="overflow-hidden rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)]">
         <div className="space-y-3 px-5 py-4">
           {(() => {
             const hasAnySnapshots = cloudSnapshots.length > 0 || dailySnapshots.length > 0;
