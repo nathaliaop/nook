@@ -346,7 +346,7 @@ export function ListenCard({
         const safeNote = typeof variant.note === "string" ? variant.note : "";
         return (
           <div
-            className={`space-y-1.5 rounded-xl border p-3.5 ${
+            className={`space-y-2.5 rounded-xl border p-3.5 ${
               passed
                 ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)]"
                 : "border-[var(--nook-warn-border)] bg-[var(--nook-warn-soft)]"
@@ -359,20 +359,28 @@ export function ListenCard({
             >
               {passed ? t.study.correct : t.study.wrong}
             </div>
-            <div
-              className={`text-base font-medium text-[var(--nook-ink)] ${
-                language === "JP" ? "leading-[2]" : "leading-relaxed"
-              }`}
-            >
-              {language === "JP" ? (
-                <RubyText text={safeTranscript} showAll />
-              ) : (
-                safeTranscript
-              )}
-            </div>
-            <div className="text-sm leading-relaxed text-[var(--nook-ink-muted)]">
-              {safeEnglish}
-            </div>
+            {(safeTranscript || safeEnglish) && (
+              <blockquote className="space-y-1.5 rounded-r-lg border-l-2 border-[var(--nook-accent)] bg-[var(--nook-bg)]/45 py-2 pl-3 pr-2.5">
+                {safeTranscript && (
+                  <div
+                    className={`text-base font-medium text-[var(--nook-ink)] ${
+                      language === "JP" ? "leading-[2]" : "leading-relaxed"
+                    }`}
+                  >
+                    {language === "JP" ? (
+                      <RubyText text={safeTranscript} showAll />
+                    ) : (
+                      safeTranscript
+                    )}
+                  </div>
+                )}
+                {safeEnglish && (
+                  <div className="text-sm leading-relaxed text-[var(--nook-ink-muted)]">
+                    {safeEnglish}
+                  </div>
+                )}
+              </blockquote>
+            )}
             {safeNote && (
               <div
                 className={`pt-0.5 text-sm text-[var(--nook-ink)] ${
