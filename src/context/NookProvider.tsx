@@ -732,6 +732,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   const pendingEnqueueTokensRef = useRef<Set<symbol>>(new Set());
   const docCursorsBackupLoadedForUserRef = useRef<string | null>(null);
   const koreaderCardsLoadedForUserRef = useRef<string | null>(null);
+  const koreaderCardsInFlightRef = useRef<symbol | null>(null);
   const restoringBackupRef = useRef(false);
   const restoreEpochRef = useRef(0);
   const restoreFailedRef = useRef(false);
@@ -821,7 +822,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   const localMutationEpochRef = useRef<number>(0);
   const authEpochRef = useRef<number>(0);
   const lastVisibilitySyncRef = useRef<number>(0);
-  const syncDownInFlightForUserRef = useRef<string | null>(null);
+  const syncDownInFlightTokensRef = useRef<Map<symbol, string>>(new Map());
   const repUndoRef = useRef<RepUndoSnapshot | null>(null);
   const [dailyNewCards, setDailyNewCards] = useState<{
     date: string;
@@ -914,7 +915,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     (options?: { keepAiStatusLoaded?: boolean }) => {
       clearRepUndo();
       lastVisibilitySyncRef.current = 0;
-      syncDownInFlightForUserRef.current = null;
+      syncDownInFlightTokensRef.current.clear();
       weeklyAwardedRef.current = null;
       cloudDocSyncCursorsRef.current = [];
       cloudAllAskLogsRef.current = [];
@@ -927,6 +928,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       pendingEnqueueTokensRef.current.clear();
       docCursorsBackupLoadedForUserRef.current = null;
       koreaderCardsLoadedForUserRef.current = null;
+      koreaderCardsInFlightRef.current = null;
       restoringBackupRef.current = false;
       restoreFailedRef.current = false;
       setIsRestoreBlocked(false);
@@ -1081,17 +1083,22 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
 
     let verifiedOk = false;
     let inFlight = false;
+    let retryOnFinish = false;
     const fetchAiStatus = () => {
       if (
         cancelled ||
         verifiedOk ||
-        inFlight ||
         signingOutRef.current ||
         (cloudUserRef.current?.id ?? null) !== expectedUserId
       ) {
         return;
       }
+      if (inFlight) {
+        retryOnFinish = true;
+        return;
+      }
       inFlight = true;
+      retryOnFinish = false;
       void fetch("/api/ai/status", { cache: "no-store" })
         .then((res) => {
           if (!res.ok) {
@@ -1155,6 +1162,10 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         })
         .finally(() => {
           inFlight = false;
+          if (retryOnFinish && !verifiedOk && !cancelled) {
+            retryOnFinish = false;
+            fetchAiStatus();
+          }
         });
     };
 
@@ -1163,12 +1174,19 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         fetchAiStatus();
       }
     };
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "visible" && !verifiedOk) {
+        fetchAiStatus();
+      }
+    };
     window.addEventListener("online", onOnline);
+    document.addEventListener("visibilitychange", onVisibilityChange);
     fetchAiStatus();
 
     return () => {
       cancelled = true;
       window.removeEventListener("online", onOnline);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
     };
   }, [hydrated, cloudUser?.id]);
 
@@ -1511,7 +1529,8 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
 
   const syncDownForUser = useCallback(
     async (client: SupabaseClient, user: CloudUserInfo) => {
-      syncDownInFlightForUserRef.current = user.id;
+      const syncToken = Symbol("syncDown");
+      syncDownInFlightTokensRef.current.set(syncToken, user.id);
       const MAX_PULL_ATTEMPTS = 5;
       try {
         for (let attempt = 0; attempt < MAX_PULL_ATTEMPTS; attempt += 1) {
@@ -1538,6 +1557,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
             }
             setSyncStatus("syncing");
             setSyncError(null);
+            let pullStarted = false;
             try {
               // First push any queued offline mutations before pulling latest cloud state
               const remainingCount = await flushOfflineQueue(client, user.id);
@@ -1560,6 +1580,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
                 cloudUserRef.current?.id !== user.id ||
                 restoringBackupRef.current ||
                 restoreEpochRef.current !== pullRestoreEpoch;
+              pullStarted = true;
               const res = await loadOrBootstrapCloudState(
                 client,
                 user.id,
@@ -1637,6 +1658,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
                   for (const enqId of enqueuedMigIds) {
                     await removeOfflineMutation(enqId).catch(() => {});
                   }
+                  writeLocalPinnedStudyCards(stateRef.current.settings.pinnedStudyCards);
                   return;
                 }
                 try {
@@ -1788,7 +1810,11 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
             restoreFailedRef.current = false;
             setIsRestoreBlocked(false);
             lastVisibilitySyncRef.current = Date.now();
-            if (isAdminRef.current && koreaderCardsLoadedForUserRef.current === user.id) {
+            if (
+              isAdminRef.current &&
+              (koreaderCardsLoadedForUserRef.current === user.id ||
+                koreaderCardsInFlightRef.current === null)
+            ) {
               koreaderCardsLoadedForUserRef.current = null;
               setKoreaderRefreshVersion((v) => v + 1);
             }
@@ -1801,6 +1827,9 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
               setSyncStatus("synced");
             }
           } catch (err) {
+            if (pullStarted) {
+              writeLocalPinnedStudyCards(stateRef.current.settings.pinnedStudyCards);
+            }
             if (cloudUserRef.current?.id !== user.id) return;
             const isOffline = typeof navigator !== "undefined" && !navigator.onLine;
             setSyncStatus(isOffline ? "offline" : "error");
@@ -1815,37 +1844,52 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       // Exhausted retries under sustained local writes; allow immediate follow-up sync
       // and settle syncStatus out of "syncing" if no local enqueue is still pending.
       lastVisibilitySyncRef.current = 0;
+      const exhaustedEpoch = localMutationEpochRef.current;
       if (
         cloudUserRef.current?.id === user.id &&
         !restoringBackupRef.current &&
         !restoreFailedRef.current &&
         pendingEnqueueTokensRef.current.size === 0
       ) {
-        if (typeof navigator !== "undefined" && !navigator.onLine) {
-          setSyncStatus("offline");
-          setSyncError(null);
-        } else {
-          const remaining = await safeListOfflineMutations();
+        await enqueueCloudWork(async () => {
           if (
-            cloudUserRef.current?.id === user.id &&
-            !restoringBackupRef.current &&
-            !restoreFailedRef.current &&
-            pendingEnqueueTokensRef.current.size === 0
+            cloudUserRef.current?.id !== user.id ||
+            restoringBackupRef.current ||
+            restoreFailedRef.current ||
+            pendingEnqueueTokensRef.current.size > 0 ||
+            localMutationEpochRef.current !== exhaustedEpoch
           ) {
-            setPendingOfflineCount(remaining.length);
-            if (remaining.length > 0) {
-              setSyncStatus("error");
-              setSyncError("Some changes remain queued offline for retry");
-            } else {
-              setSyncStatus("synced");
-            }
+            return;
           }
-        }
+          if (typeof navigator !== "undefined" && !navigator.onLine) {
+            setSyncStatus("offline");
+            setSyncError(null);
+            return;
+          }
+          const remaining = (await safeListOfflineMutations()).filter(
+            (m) => !m.userId || m.userId === user.id
+          );
+          if (
+            cloudUserRef.current?.id !== user.id ||
+            restoringBackupRef.current ||
+            restoreFailedRef.current ||
+            pendingEnqueueTokensRef.current.size > 0 ||
+            localMutationEpochRef.current !== exhaustedEpoch
+          ) {
+            return;
+          }
+          setPendingOfflineCount(remaining.length);
+          if (remaining.length > 0) {
+            setSyncStatus("error");
+            setSyncError("Some changes remain queued offline for retry");
+          } else {
+            setSyncStatus("synced");
+            setSyncError(null);
+          }
+        });
       }
       } finally {
-        if (syncDownInFlightForUserRef.current === user.id) {
-          syncDownInFlightForUserRef.current = null;
-        }
+        syncDownInFlightTokensRef.current.delete(syncToken);
       }
     },
     [clearRepUndo, enqueueCloudWork, flushOfflineQueue, safeListOfflineMutations]
@@ -2430,7 +2474,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       if (restoringBackupRef.current || restoreFailedRef.current) return;
       const user = cloudUserRef.current;
       if (!user) return;
-      if (syncDownInFlightForUserRef.current === user.id) return;
+      if (Array.from(syncDownInFlightTokensRef.current.values()).includes(user.id)) return;
       if (Date.now() - lastVisibilitySyncRef.current < 15_000) return;
       void syncDownForUser(client, user);
     };
@@ -2916,6 +2960,8 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     }
     let cancelled = false;
     const startRestoreEpoch = restoreEpochRef.current;
+    const fetchToken = Symbol("koreaderFetch");
+    koreaderCardsInFlightRef.current = fetchToken;
     void fetch("/api/cards", { cache: "no-store" })
       .then(async (res) => {
         if (!res.ok) return null;
@@ -2947,9 +2993,17 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       })
       .catch(() => {
         // Ignore network errors while offline
+      })
+      .finally(() => {
+        if (koreaderCardsInFlightRef.current === fetchToken) {
+          koreaderCardsInFlightRef.current = null;
+        }
       });
     return () => {
       cancelled = true;
+      if (koreaderCardsInFlightRef.current === fetchToken) {
+        koreaderCardsInFlightRef.current = null;
+      }
     };
   }, [
     hydrated,

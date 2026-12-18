@@ -612,8 +612,14 @@ export function ChatPracticePanel({
     }
 
     const normKey = language === "FR" ? cleaned.replace(/[’‘]/g, "'").toLowerCase() : cleaned;
+    const isFrAuxEte =
+      language === "FR" &&
+      normKey === "été" &&
+      /\b(?:ai|as|a|avons|avez|ont|avais|avait|avions|aviez|avaient|aurai|auras|aura|aurons|aurez|auront|aurais|aurait|aurions|auriez|auraient|aie|aies|ait|ayons|ayez|aient|avoir|ayant)\s+(?:(?:déjà|souvent|toujours|jamais|pas|plus|très|bien|aussi|vraiment|longtemps)\s+){0,2}été\b/i.test(
+        sentence
+      );
     const hintKey = furiganaHint?.trim() ? `:${furiganaHint.trim()}` : "";
-    const cacheKey = `${language}:${locale}:${normKey}${hintKey}`;
+    const cacheKey = `${language}:${locale}:${normKey}${hintKey}${isFrAuxEte ? ":aux" : ""}`;
     const cached = glossCacheRef.current.get(cacheKey);
     if (cached) {
       setActiveGloss({ msgIdx, segIdx, word: cleaned, ...cached });
@@ -621,17 +627,20 @@ export function ChatPracticePanel({
     }
 
     // 1. Try instant 0ms offline lookup from built-in catalog
-    const frStemKey =
-      language === "FR" ? normKey.replace(/^(?:l|d|s|j|n|c|m|t|qu)'/i, "") : "";
-    const localHits =
-      localVocabMap.get(normKey) ?? (frStemKey && frStemKey !== normKey ? localVocabMap.get(frStemKey) : undefined);
-    const localHit = localHits?.find(
-      (hit) => !furiganaHint || jpReadingMatchesFurigana(hit.reading, furiganaHint)
-    );
-    if (localHit) {
-      glossCacheRef.current.set(cacheKey, localHit);
-      setActiveGloss({ msgIdx, segIdx, word: cleaned, ...localHit });
-      return;
+    if (!isFrAuxEte) {
+      const frStemKey =
+        language === "FR" ? normKey.replace(/^(?:l|d|s|j|n|c|m|t|qu)'/i, "") : "";
+      const localHits =
+        localVocabMap.get(normKey) ??
+        (frStemKey && frStemKey !== normKey ? localVocabMap.get(frStemKey) : undefined);
+      const localHit = localHits?.find(
+        (hit) => !furiganaHint || jpReadingMatchesFurigana(hit.reading, furiganaHint)
+      );
+      if (localHit) {
+        glossCacheRef.current.set(cacheKey, localHit);
+        setActiveGloss({ msgIdx, segIdx, word: cleaned, ...localHit });
+        return;
+      }
     }
 
     // 2. Context-aware fast AI lookup via /api/ai/chat (action: "define")

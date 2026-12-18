@@ -90,9 +90,15 @@ export function SpeakCard({
     };
   }, []);
 
-  const prevCardKeyRef = useRef(`${language}:${payload.targetText}`);
+  const targetText = typeof payload?.targetText === "string" ? payload.targetText : "";
+  const englishGloss = typeof payload?.englishGloss === "string" ? payload.englishGloss : "";
+  const acceptedKeywords = Array.isArray(payload?.acceptedKeywords)
+    ? payload.acceptedKeywords.filter((kw): kw is string => typeof kw === "string")
+    : [];
+
+  const prevCardKeyRef = useRef(`${language}:${targetText}`);
   useEffect(() => {
-    const cardKey = `${language}:${payload.targetText}`;
+    const cardKey = `${language}:${targetText}`;
     if (prevCardKeyRef.current === cardKey) return;
     prevCardKeyRef.current = cardKey;
     hasPlayedRef.current = false;
@@ -129,10 +135,10 @@ export function SpeakCard({
     return () => {
       cancelled = true;
     };
-  }, [language, payload.targetText]);
+  }, [language, targetText]);
 
   useEffect(() => {
-    if (!autoPlay || hasPlayedRef.current || !isTtsSupported()) return;
+    if (!autoPlay || hasPlayedRef.current || !isTtsSupported() || !targetText) return;
     const autoTimer = window.setTimeout(() => {
       if (
         !mountedRef.current ||
@@ -144,7 +150,7 @@ export function SpeakCard({
         return;
       }
       hasPlayedRef.current = true;
-      speakText(payload.targetText, language, {
+      speakText(targetText, language, {
         onStart: () => setSpeakingTts(true),
         onEnd: () => setSpeakingTts(false),
       });
@@ -152,13 +158,13 @@ export function SpeakCard({
     return () => {
       window.clearTimeout(autoTimer);
     };
-  }, [autoPlay, language, payload.targetText]);
+  }, [autoPlay, language, targetText]);
 
   const handlePlayTarget = () => {
     if (listening || browserRecRef.current || voiceRecRef.current || startingMicRef.current) return;
     hasPlayedRef.current = true;
-    if (!isTtsSupported()) return;
-    speakText(payload.targetText, language, {
+    if (!isTtsSupported() || !targetText) return;
+    speakText(targetText, language, {
       onStart: () => setSpeakingTts(true),
       onEnd: () => setSpeakingTts(false),
     });
@@ -210,9 +216,9 @@ export function SpeakCard({
         signal: controller.signal,
         body: JSON.stringify({
           language,
-          targetText: payload.targetText,
-          englishGloss: payload.englishGloss,
-          acceptedKeywords: payload.acceptedKeywords,
+          targetText,
+          englishGloss,
+          acceptedKeywords,
           audioBase64Wav: base64Wav,
           uiLocale: locale,
         }),
@@ -519,8 +525,8 @@ export function SpeakCard({
       if (!hadFatalError && latestAlternatives.length > 0) {
         const best = pickBestSpokenAlternative({
           alternatives: latestAlternatives,
-          targetText: payload.targetText,
-          acceptedKeywords: payload.acceptedKeywords,
+          targetText,
+          acceptedKeywords,
           language,
           locale,
         });
@@ -580,12 +586,12 @@ export function SpeakCard({
       <div className="space-y-2 py-2 text-center">
         <div className="text-lg font-medium leading-loose text-[var(--nook-ink)] sm:text-xl">
           {language === "JP" ? (
-            <RubyText text={payload.targetText} studiedKanji={studiedKanji} showAll />
+            <RubyText text={targetText} studiedKanji={studiedKanji} showAll />
           ) : (
-            payload.targetText
+            targetText
           )}
         </div>
-        <p className="text-xs text-[var(--nook-ink-muted)]">{payload.englishGloss}</p>
+        <p className="text-xs text-[var(--nook-ink-muted)]">{englishGloss}</p>
       </div>
 
       {/* Microphone capture box */}

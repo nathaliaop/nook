@@ -194,7 +194,10 @@ export function speakText(
   language: Language,
   options?: { rate?: number; bcp47?: string; onStart?: () => void; onEnd?: () => void }
 ): boolean {
-  const spoken = text.replace(/\[[^\]\s]{1,24}\]/g, "").trim();
+  const spoken = text
+    .replace(/([\u4e00-\u9faf\u3005\u30f5\u30f6]+)\[[^\]\s]{1,24}\]/g, "$1")
+    .replace(/[\[\]]/g, "")
+    .trim();
   if (!isTtsSupported() || !spoken) return false;
   cancelPendingSpeak();
 
@@ -313,7 +316,8 @@ const HAS_KANJI_RE = /[\u4e00-\u9fff]/;
 function cleanJpReadingForSpeech(reading: string | undefined, keepSlashes: boolean): string | null {
   if (!reading) return null;
   let candidate = reading
-    .replace(/\[[^\]]*\]/g, "")
+    .replace(/([\u4e00-\u9faf\u3005\u30f5\u30f6]+)\[[^\]]*\]/g, "$1")
+    .replace(/[\[\]]/g, "")
     .replace(/[（(][^）)]*[）)]/g, "")
     .trim();
   if (/[\/／]/.test(candidate)) {

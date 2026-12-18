@@ -772,21 +772,15 @@ export function encodeDefiLessonsForDb(
   defiSprintLessons?: Record<string, number[]>
 ): Record<string, unknown> {
   const out: Record<string, unknown> = {};
-  if (defiUnlockedLessons) {
-    for (const [k, v] of Object.entries(defiUnlockedLessons)) {
-      if (k === DB_SPRINT_KEY || UNSAFE_DEFI_KEYS.has(k) || !Array.isArray(v)) continue;
+  const cleanUnlocked = sanitizeDefiLessonIndexMap(defiUnlockedLessons);
+  if (cleanUnlocked) {
+    for (const [k, v] of Object.entries(cleanUnlocked)) {
       out[k] = v;
     }
   }
-  if (defiSprintLessons && Object.keys(defiSprintLessons).length > 0) {
-    const cleanSprint: Record<string, number[]> = {};
-    for (const [k, v] of Object.entries(defiSprintLessons)) {
-      if (UNSAFE_DEFI_KEYS.has(k) || !Array.isArray(v) || v.length === 0) continue;
-      cleanSprint[k] = v;
-    }
-    if (Object.keys(cleanSprint).length > 0) {
-      out[DB_SPRINT_KEY] = cleanSprint;
-    }
+  const cleanSprint = sanitizeDefiLessonIndexMap(defiSprintLessons);
+  if (cleanSprint && Object.keys(cleanSprint).length > 0) {
+    out[DB_SPRINT_KEY] = cleanSprint;
   }
   return out;
 }
@@ -797,12 +791,15 @@ export function sanitizeDefiLessonIndexMap(
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return undefined;
   const out: Record<string, number[]> = {};
   for (const [unitId, val] of Object.entries(raw as Record<string, unknown>)) {
-    if (unitId === DB_SPRINT_KEY || UNSAFE_DEFI_KEYS.has(unitId) || !Array.isArray(val)) continue;
+    const cleanId = unitId.trim();
+    if (!cleanId || cleanId === DB_SPRINT_KEY || UNSAFE_DEFI_KEYS.has(cleanId) || !Array.isArray(val)) {
+      continue;
+    }
     const nums = Array.from(
       new Set(val.filter((n): n is number => typeof n === "number" && Number.isInteger(n) && n >= 0))
     ).sort((a, b) => a - b);
     if (nums.length > 0) {
-      out[unitId] = nums;
+      out[cleanId] = nums;
     }
   }
   return Object.keys(out).length > 0 ? out : undefined;

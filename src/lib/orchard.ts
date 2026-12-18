@@ -343,16 +343,15 @@ export function sanitizeOrchardState(raw: unknown): OrchardState {
         isOrchardSpeciesId(e.speciesId) && ORCHARD_SPECIES[e.speciesId].language === lang
           ? e.speciesId
           : getDefaultOrchardSpecies(lang);
-      const rawStage = Number(e.stage);
-      const stage: OrchardStage = Number.isFinite(rawStage)
-        ? (Math.max(0, Math.min(MAX_ORCHARD_STAGE, Math.floor(rawStage))) as OrchardStage)
-        : 0;
-      const rawEffort = Number(e.effortInStage);
+      const stage: OrchardStage =
+        typeof e.stage === "number" && Number.isFinite(e.stage)
+          ? (Math.max(0, Math.min(MAX_ORCHARD_STAGE, Math.floor(e.stage))) as OrchardStage)
+          : 0;
       const effortInStage =
         stage >= MAX_ORCHARD_STAGE
           ? 0
-          : Number.isFinite(rawEffort)
-            ? Math.max(0, Math.min(ORCHARD_STAGE_EFFORT - 1, Math.floor(rawEffort)))
+          : typeof e.effortInStage === "number" && Number.isFinite(e.effortInStage)
+            ? Math.max(0, Math.min(ORCHARD_STAGE_EFFORT - 1, Math.floor(e.effortInStage)))
             : 0;
       const plantedAt =
         typeof e.plantedAt === "string" &&

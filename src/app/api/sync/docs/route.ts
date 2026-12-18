@@ -133,6 +133,9 @@ export async function POST(req: Request) {
     );
   }
 
+  const ROUTE_TIME_BUDGET_MS = 32_000;
+  const routeStartedAt = Date.now();
+
   let outcome = await runDocsSyncForUser({
     supabase,
     userId: auth.userId,
@@ -144,21 +147,27 @@ export async function POST(req: Request) {
     skipFetchDocIds: clientSkipFetchDocIds,
     skipResetDocIds: clientSkipResetDocIds,
     priorNewlyAddedCount: clientPriorNewlyAddedCount,
+    timeBudgetMs: ROUTE_TIME_BUDGET_MS,
   });
 
   // If the user's short-lived OAuth provider_token expired, fall back transparently to the Service Account for configured users
   let priorPersistedAny = clientSkipFetchDocIds.length > 0 || clientSkipResetDocIds.length > 0;
+  let fallbackFullyPersisted: string[] = [];
+  let fallbackPartiallyPersisted: string[] = [];
   if (!outcome.ok && outcome.needsReconnect && !usedServiceAccount && canUseServiceAccount) {
     const firstOutcome = outcome;
+    fallbackFullyPersisted = firstOutcome.fullyPersistedDocIds ?? [];
+    fallbackPartiallyPersisted = firstOutcome.partiallyPersistedDocIds ?? [];
     const firstFullyPersisted = Array.from(
-      new Set([...clientSkipFetchDocIds, ...(firstOutcome.fullyPersistedDocIds ?? [])])
+      new Set([...clientSkipFetchDocIds, ...fallbackFullyPersisted])
     );
     const firstPartiallyPersisted = Array.from(
-      new Set([...clientSkipResetDocIds, ...(firstOutcome.partiallyPersistedDocIds ?? [])])
+      new Set([...clientSkipResetDocIds, ...fallbackPartiallyPersisted])
     );
     priorPersistedAny = firstFullyPersisted.length > 0 || firstPartiallyPersisted.length > 0;
     try {
       const saToken = await fetchGoogleServiceAccountAccessToken(GOOGLE_DOCS_READONLY_SCOPE);
+      const remainingBudgetMs = Math.max(1, ROUTE_TIME_BUDGET_MS - (Date.now() - routeStartedAt));
       outcome = await runDocsSyncForUser({
         supabase,
         userId: auth.userId,
@@ -170,6 +179,7 @@ export async function POST(req: Request) {
         skipFetchDocIds: firstFullyPersisted,
         skipResetDocIds: firstPartiallyPersisted,
         priorNewlyAddedCount: firstOutcome.newlyAddedCount ?? clientPriorNewlyAddedCount,
+        timeBudgetMs: remainingBudgetMs,
       });
     } catch {
       // Fall through to normal reconnect response
@@ -186,14 +196,25 @@ export async function POST(req: Request) {
     );
   }
 
+  const finalFullyPersisted = Array.from(
+    new Set([...fallbackFullyPersisted, ...(outcome.fullyPersistedDocIds ?? [])])
+  );
+  const finalFullySet = new Set(finalFullyPersisted);
+  const finalPartiallyPersisted = Array.from(
+    new Set([...fallbackPartiallyPersisted, ...(outcome.partiallyPersistedDocIds ?? [])])
+  ).filter((id) => !finalFullySet.has(id));
+  const madeProgressThisRequest =
+    finalFullyPersisted.length > 0 || finalPartiallyPersisted.length > 0;
+  const finalHasMore = Boolean(outcome.hasMore && madeProgressThisRequest);
+
   const configuredCount = Object.values(docIds).filter(
     (id): id is string => typeof id === "string" && id.trim().length > 0
   ).length;
   if (
     configuredCount > 0 &&
     !priorPersistedAny &&
-    !outcome.hasMore &&
-    outcome.failedExtractions >= configuredCount &&
+    !madeProgressThisRequest &&
+    outcome.failedExtractions > 0 &&
     outcome.newlyAddedCount === 0
   ) {
     return NextResponse.json(
@@ -213,12 +234,10 @@ export async function POST(req: Request) {
     newItems: outcome.allSavedDocItems,
     newlyAddedCount: outcome.newlyAddedCount,
     failedExtractions: outcome.failedExtractions,
-    ...(outcome.hasMore ? { hasMore: true } : {}),
-    ...(outcome.fullyPersistedDocIds?.length
-      ? { fullyPersistedDocIds: outcome.fullyPersistedDocIds }
-      : {}),
-    ...(outcome.partiallyPersistedDocIds?.length
-      ? { partiallyPersistedDocIds: outcome.partiallyPersistedDocIds }
+    ...(finalHasMore ? { hasMore: true } : {}),
+    ...(finalFullyPersisted.length > 0 ? { fullyPersistedDocIds: finalFullyPersisted } : {}),
+    ...(finalPartiallyPersisted.length > 0
+      ? { partiallyPersistedDocIds: finalPartiallyPersisted }
       : {}),
     message: outcome.message,
   });

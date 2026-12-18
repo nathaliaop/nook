@@ -273,11 +273,60 @@ function isTagNameBoundary(ch: string | undefined): boolean {
   return ch === undefined || ch === ">" || ch === "/" || /\s/.test(ch);
 }
 
+const RUBY_WRAPPER_TAGS = new Set(["ruby", "rb", "rtc", "rt", "rp"]);
+
 function stripTags(html: string): string {
-  const withoutRubyWrappers = html.replace(/<\/?(?:ruby|rb|rtc|rt|rp)(?=[\s/>])[^<>]*>/gi, "");
-  return decodeHtmlEntities(withoutRubyWrappers.replace(/<[^<>]+>/g, " "))
-    .replace(/\s+/g, " ")
-    .trim();
+  const lower = asciiLower(html);
+  const parts: string[] = [];
+  let pos = 0;
+  let lastCopied = 0;
+  let noMoreGt = false;
+  while (pos < lower.length) {
+    const lt = lower.indexOf("<", pos);
+    if (lt < 0) break;
+    const nextCh = lower[lt + 1];
+    const isClosing = nextCh === "/";
+    const nameStart = isClosing ? lt + 2 : lt + 1;
+    const firstCode = lower.charCodeAt(nameStart);
+    const isLetter = firstCode >= 97 && firstCode <= 122;
+    const isMarkupDecl = !isClosing && (nextCh === "!" || nextCh === "?");
+    if (!noMoreGt && (isLetter || isMarkupDecl)) {
+      let nameEnd = nameStart;
+      if (isLetter) {
+        while (nameEnd < lower.length) {
+          const code = lower.charCodeAt(nameEnd);
+          if (
+            (code >= 97 && code <= 122) ||
+            (code >= 48 && code <= 57) ||
+            code === 45 ||
+            code === 58
+          ) {
+            nameEnd += 1;
+          } else {
+            break;
+          }
+        }
+      }
+      if (isMarkupDecl || isTagNameBoundary(lower[nameEnd])) {
+        const end = findOpeningTagEnd(lower, isMarkupDecl ? lt + 2 : nameEnd);
+        if (end < 0) {
+          noMoreGt = true;
+          pos = lt + 1;
+          continue;
+        }
+        const tagName = isLetter ? lower.slice(nameStart, nameEnd) : "";
+        const replacement = RUBY_WRAPPER_TAGS.has(tagName) ? "" : " ";
+        parts.push(html.slice(lastCopied, lt), replacement);
+        pos = end + 1;
+        lastCopied = pos;
+        continue;
+      }
+    }
+    pos = lt + 1;
+  }
+  const stripped =
+    lastCopied === 0 ? html : (parts.push(html.slice(lastCopied)), parts.join(""));
+  return decodeHtmlEntities(stripped).replace(/\s+/g, " ").trim();
 }
 
 function extractMetaContent(html: string, key: string): string | null {
@@ -304,7 +353,8 @@ function extractMetaContent(html: string, key: string): string | null {
     if (foundKey === targetKey) {
       const contentMatch = META_CONTENT_ATTR_RE.exec(tag);
       const val = contentMatch?.[1] ?? contentMatch?.[2];
-      if (val) return decodeHtmlEntities(val).trim();
+      const trimmed = val ? decodeHtmlEntities(val).trim() : "";
+      if (trimmed) return trimmed;
     }
     pos = end + 1;
   }
@@ -314,6 +364,7 @@ function extractMetaContent(html: string, key: string): string | null {
 function findOpeningTagEnd(str: string, start: number): number {
   let quote: string | null = null;
   let quoteStart = -1;
+  let expectAttrVal = false;
   for (let i = start; i < str.length; i += 1) {
     const ch = str[i];
     if (quote) {
@@ -323,11 +374,16 @@ function findOpeningTagEnd(str: string, start: number): number {
       }
       continue;
     }
-    if (ch === '"' || ch === "'") {
+    if (expectAttrVal && (ch === '"' || ch === "'")) {
       quote = ch;
       quoteStart = i;
+      expectAttrVal = false;
     } else if (ch === ">") {
       return i;
+    } else if (ch === "=") {
+      expectAttrVal = true;
+    } else if (ch !== " " && ch !== "\t" && ch !== "\n" && ch !== "\r" && ch !== "\f") {
+      expectAttrVal = false;
     }
   }
   if (quoteStart >= 0) {
@@ -346,6 +402,7 @@ function stripNonContentTags(
   const parts: string[] = [];
   let pos = 0;
   let lastCopied = 0;
+  let noMoreGt = false;
 
   while (pos < lower.length) {
     const lt = lower.indexOf("<", pos);
@@ -423,6 +480,35 @@ function stripNonContentTags(
         pos = closeIdx + closeTag.length;
         lastCopied = pos;
       }
+    } else if (!noMoreGt) {
+      const firstCode = lower.charCodeAt(lt + 1);
+      if (firstCode >= 97 && firstCode <= 122) {
+        let fullNameEnd = lt + 2;
+        while (fullNameEnd < lower.length) {
+          const code = lower.charCodeAt(fullNameEnd);
+          if (
+            (code >= 97 && code <= 122) ||
+            (code >= 48 && code <= 57) ||
+            code === 45 ||
+            code === 58
+          ) {
+            fullNameEnd += 1;
+          } else {
+            break;
+          }
+        }
+        if (isTagNameBoundary(lower[fullNameEnd])) {
+          const openEnd = findOpeningTagEnd(lower, fullNameEnd);
+          if (openEnd < 0) {
+            noMoreGt = true;
+            pos = lt + 1;
+          } else {
+            pos = openEnd + 1;
+          }
+          continue;
+        }
+      }
+      pos = lt + 1;
     } else {
       pos = lt + 1;
     }

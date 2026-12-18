@@ -224,15 +224,25 @@ export function lookupCurriculumSyllabus(params: {
     }
   }
 
+  const needleMatchers = Array.from(needles).map((needle) => {
+    if (/^[a-z0-9]{1,4}$/.test(needle)) {
+      const re = new RegExp(`(?<![a-z0-9])${needle}(?![a-z0-9])`);
+      return { test: (haystack: string) => re.test(haystack) };
+    }
+    return { test: (haystack: string) => haystack.includes(needle) };
+  });
+
   const tokens = normalizedQuery
     .split(/[\s,/]+/)
     .map((t) => t.trim())
     .filter((t) => t.length >= 2);
-  const tokenMatchers = tokens.map((tok) =>
-    /^[a-z0-9]+$/.test(tok)
-      ? { test: (haystack: string) => new RegExp(`(?<![a-z0-9])${tok}(?![a-z0-9])`).test(haystack) }
-      : { test: (haystack: string) => haystack.includes(tok) }
-  );
+  const tokenMatchers = tokens.map((tok) => {
+    if (/^[a-z0-9]+$/.test(tok)) {
+      const re = new RegExp(`(?<![a-z0-9])${tok}(?![a-z0-9])`);
+      return { test: (haystack: string) => re.test(haystack) };
+    }
+    return { test: (haystack: string) => haystack.includes(tok) };
+  });
 
   const scored: Array<{ recap: LessonRecap; score: number }> = [];
   for (const recap of Object.values(allRecaps)) {
@@ -252,9 +262,9 @@ export function lookupCurriculumSyllabus(params: {
     );
 
     let score = 0;
-    for (const needle of needles) {
-      if (patternHaystack.includes(needle)) score += 6;
-      else if (fullHaystack.includes(needle)) score += 3;
+    for (const matcher of needleMatchers) {
+      if (matcher.test(patternHaystack)) score += 6;
+      else if (matcher.test(fullHaystack)) score += 3;
     }
     if (score === 0 && tokenMatchers.length > 1) {
       for (const matcher of tokenMatchers) {

@@ -161,14 +161,29 @@ export default function SettingsPage() {
   const downloadBackupReqIdRef = useRef(0);
   const emailBackupReqIdRef = useRef(0);
   const syncDocsReqIdRef = useRef(0);
+  const syncDocsAbortRef = useRef<AbortController | null>(null);
   const currentCloudUserId = cloudUser?.id ?? null;
   const cloudUserIdRef = useRef<string | null>(currentCloudUserId);
   const prevCloudUserIdRef = useRef<string | null>(currentCloudUserId);
 
   useEffect(() => {
+    return () => {
+      syncDocsAbortRef.current?.abort();
+      syncDocsAbortRef.current = null;
+      cloudSnapshotReqIdRef.current += 1;
+      restoreSelectionReqIdRef.current += 1;
+      downloadBackupReqIdRef.current += 1;
+      emailBackupReqIdRef.current += 1;
+      syncDocsReqIdRef.current += 1;
+    };
+  }, []);
+
+  useEffect(() => {
     cloudUserIdRef.current = currentCloudUserId;
     if (prevCloudUserIdRef.current === currentCloudUserId) return;
     prevCloudUserIdRef.current = currentCloudUserId;
+    syncDocsAbortRef.current?.abort();
+    syncDocsAbortRef.current = null;
     cloudSnapshotReqIdRef.current += 1;
     restoreSelectionReqIdRef.current += 1;
     downloadBackupReqIdRef.current += 1;
@@ -703,8 +718,15 @@ export default function SettingsPage() {
   };
 
   const handleSyncDocs = async (reset = false) => {
+    syncDocsAbortRef.current?.abort();
+    const controller = new AbortController();
+    syncDocsAbortRef.current = controller;
     const reqId = ++syncDocsReqIdRef.current;
     const targetUserId = cloudUserIdRef.current;
+    const isStale = () =>
+      controller.signal.aborted ||
+      syncDocsReqIdRef.current !== reqId ||
+      cloudUserIdRef.current !== targetUserId;
     setConfirmResetDocs(false);
     setSyncingDocs(true);
     setSyncMessage(
@@ -732,6 +754,7 @@ export default function SettingsPage() {
       let priorNewlyAddedCount = 0;
 
       for (let batch = 1; batch <= MAX_BATCHES; batch += 1) {
+        if (isStale()) return;
         if (batch > 1) {
           setSyncMessage(
             reset
@@ -746,6 +769,7 @@ export default function SettingsPage() {
         const res = await fetch("/api/sync/docs", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
+          signal: controller.signal,
           body: JSON.stringify({
             activeUnitIds,
             uiLocale,
@@ -767,7 +791,7 @@ export default function SettingsPage() {
           error?: string;
           needsReconnect?: boolean;
         };
-        if (syncDocsReqIdRef.current !== reqId || cloudUserIdRef.current !== targetUserId) {
+        if (isStale()) {
           return;
         }
         if (!res.ok) {
@@ -810,13 +834,14 @@ export default function SettingsPage() {
         }
       }
 
+      if (isStale()) return;
       setSyncMessage(
         isPt
           ? "Sincronização parcial concluída. Clique em Sincronizar novamente para terminar os blocos restantes."
           : "Partial sync saved. Click Sync again to finish any remaining blocks."
       );
     } catch {
-      if (syncDocsReqIdRef.current !== reqId || cloudUserIdRef.current !== targetUserId) {
+      if (isStale()) {
         return;
       }
       setSyncMessage(
@@ -825,7 +850,10 @@ export default function SettingsPage() {
           : "Network error while checking Google Docs."
       );
     } finally {
-      if (syncDocsReqIdRef.current === reqId) {
+      if (syncDocsAbortRef.current === controller) {
+        syncDocsAbortRef.current = null;
+      }
+      if (!controller.signal.aborted && syncDocsReqIdRef.current === reqId) {
         setSyncingDocs(false);
       }
     }
