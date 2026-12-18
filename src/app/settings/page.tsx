@@ -1262,7 +1262,7 @@ export default function SettingsPage() {
                 days === 0 ? (isPt ? "hoje" : "today") : `${days}d`;
               return (
                 <span className="block text-xs font-medium text-[var(--nook-warn)]">
-                  {isPt ? `Desde ${dateLabel}` : `Since ${dateLabel}`} · {durationLabel}
+                  {isPt ? `Desde ${dateLabel}` : `Since ${dateLabel}`} ({durationLabel})
                 </span>
               );
             })()}
