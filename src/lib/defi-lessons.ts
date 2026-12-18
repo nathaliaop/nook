@@ -603,9 +603,16 @@ export function computeDefiSubLessonToggle(params: {
     .filter((n) => n >= 0 && n < count && currentUnlocked.has(n) && !currentVocabPrep.has(n))
     .sort((a, b) => a - b);
 
-  const nextUnlockedMap: Record<string, number[]> = { ...(currentDefiUnlockedLessons ?? {}) };
-  const nextSprintMap: Record<string, number[]> = { ...(currentDefiSprintLessons ?? {}) };
-  const nextVocabPrepMap: Record<string, number[]> = { ...(currentDefiVocabPrepLessons ?? {}) };
+  const clonePlainIndexMap = (
+    raw: Record<string, number[]> | undefined
+  ): Record<string, number[]> =>
+    raw && typeof raw === "object" && !Array.isArray(raw) ? { ...raw } : {};
+
+  const nextUnlockedMap: Record<string, number[]> = clonePlainIndexMap(currentDefiUnlockedLessons);
+  const nextSprintMap: Record<string, number[]> = clonePlainIndexMap(currentDefiSprintLessons);
+  const nextVocabPrepMap: Record<string, number[]> = clonePlainIndexMap(
+    currentDefiVocabPrepLessons
+  );
 
   if (sortedUnlocked.length === 0) {
     delete nextUnlockedMap[unitId];
@@ -688,8 +695,18 @@ export function computeDefiSubLessonModeChange(params: {
   } = params;
 
   const unlocked = getUnlockedDefiLessonIndices(unitId, currentStatus, currentDefiUnlockedLessons);
-  const nextSprintMap: Record<string, number[]> = { ...(currentDefiSprintLessons ?? {}) };
-  const nextVocabPrepMap: Record<string, number[]> = { ...(currentDefiVocabPrepLessons ?? {}) };
+  const nextSprintMap: Record<string, number[]> =
+    currentDefiSprintLessons &&
+    typeof currentDefiSprintLessons === "object" &&
+    !Array.isArray(currentDefiSprintLessons)
+      ? { ...currentDefiSprintLessons }
+      : {};
+  const nextVocabPrepMap: Record<string, number[]> =
+    currentDefiVocabPrepLessons &&
+    typeof currentDefiVocabPrepLessons === "object" &&
+    !Array.isArray(currentDefiVocabPrepLessons)
+      ? { ...currentDefiVocabPrepLessons }
+      : {};
 
   if (!unlocked.includes(lessonIndex)) {
     return {

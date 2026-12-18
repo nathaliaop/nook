@@ -63,6 +63,43 @@ export function retireCompetingActiveUnits(params: {
   const nextUnitStates: Record<string, UnitStatus> = { ...unitStates };
   const retiredUnitIds: string[] = [];
 
+  const cloneCleanDefiMap = (
+    raw: Record<string, number[]> | undefined
+  ): { map: Record<string, number[]> | undefined; sanitizedChange: boolean } => {
+    if (raw === undefined) return { map: undefined, sanitizedChange: false };
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+      return { map: undefined, sanitizedChange: true };
+    }
+    const out: Record<string, number[]> = {};
+    let sanitizedChange = false;
+    for (const [k, v] of Object.entries(raw)) {
+      if (!Array.isArray(v)) {
+        sanitizedChange = true;
+        continue;
+      }
+      const clean = Array.from(
+        new Set(
+          v.filter((n): n is number => typeof n === "number" && Number.isInteger(n) && n >= 0)
+        )
+      ).sort((a, b) => a - b);
+      if (clean.length === 0) {
+        sanitizedChange = true;
+        continue;
+      }
+      if (clean.length !== v.length || clean.some((n, idx) => n !== v[idx])) {
+        sanitizedChange = true;
+      }
+      out[k] = clean;
+    }
+    return {
+      map: Object.keys(out).length > 0 ? out : undefined,
+      sanitizedChange,
+    };
+  };
+
+  const cleanSprintInit = cloneCleanDefiMap(defiSprintLessons);
+  const cleanVocabPrepInit = cloneCleanDefiMap(defiVocabPrepLessons);
+
   const trackUnits = units.filter((u) => u.track === targetUnit.track);
   for (const unit of trackUnits) {
     if (unit.id === targetUnitId) continue;
@@ -70,11 +107,11 @@ export function retireCompetingActiveUnits(params: {
       const hasRemainingDefiVocabPrep =
         targetUnit.track === "defi" &&
         targetMode === "sprint" &&
-        (defiVocabPrepLessons?.[unit.id]?.length ?? 0) > 0;
+        (cleanVocabPrepInit.map?.[unit.id]?.length ?? 0) > 0;
       const hasRemainingDefiSprint =
         targetUnit.track === "defi" &&
         targetMode === "vocab_prep" &&
-        (defiSprintLessons?.[unit.id]?.length ?? 0) > 0;
+        (cleanSprintInit.map?.[unit.id]?.length ?? 0) > 0;
       nextUnitStates[unit.id] = hasRemainingDefiVocabPrep
         ? "vocab_prep"
         : hasRemainingDefiSprint
@@ -84,10 +121,10 @@ export function retireCompetingActiveUnits(params: {
     }
   }
 
-  let nextDefiSprintLessons = defiSprintLessons ? { ...defiSprintLessons } : undefined;
-  let defiSprintLessonsChanged = false;
-  let nextDefiVocabPrepLessons = defiVocabPrepLessons ? { ...defiVocabPrepLessons } : undefined;
-  let defiVocabPrepLessonsChanged = false;
+  let nextDefiSprintLessons = cleanSprintInit.map;
+  let defiSprintLessonsChanged = cleanSprintInit.sanitizedChange;
+  let nextDefiVocabPrepLessons = cleanVocabPrepInit.map;
+  let defiVocabPrepLessonsChanged = cleanVocabPrepInit.sanitizedChange;
 
   if (targetUnit.track === "defi" && targetMode === "sprint") {
     if (nextDefiSprintLessons) {
@@ -101,10 +138,11 @@ export function retireCompetingActiveUnits(params: {
 
     if (typeof targetDefiLessonIndex === "number") {
       const prevIndices = nextDefiSprintLessons?.[targetUnitId];
-      const hasOtherSprintSibling =
-        prevIndices === undefined ||
-        prevIndices.some((idx) => idx !== targetDefiLessonIndex);
-      if (hasOtherSprintSibling) {
+      const needsTargetUpdate =
+        !Array.isArray(prevIndices) ||
+        prevIndices.length !== 1 ||
+        prevIndices[0] !== targetDefiLessonIndex;
+      if (needsTargetUpdate) {
         nextDefiSprintLessons = {
           ...(nextDefiSprintLessons ?? {}),
           [targetUnitId]: [targetDefiLessonIndex],
@@ -128,10 +166,11 @@ export function retireCompetingActiveUnits(params: {
 
     if (typeof targetDefiLessonIndex === "number") {
       const prevIndices = nextDefiVocabPrepLessons?.[targetUnitId];
-      const hasOtherVocabSibling =
-        prevIndices === undefined ||
-        prevIndices.some((idx) => idx !== targetDefiLessonIndex);
-      if (hasOtherVocabSibling) {
+      const needsTargetUpdate =
+        !Array.isArray(prevIndices) ||
+        prevIndices.length !== 1 ||
+        prevIndices[0] !== targetDefiLessonIndex;
+      if (needsTargetUpdate) {
         nextDefiVocabPrepLessons = {
           ...(nextDefiVocabPrepLessons ?? {}),
           [targetUnitId]: [targetDefiLessonIndex],

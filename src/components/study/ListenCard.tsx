@@ -42,12 +42,20 @@ export function buildListenSession(
   rng: () => number = Math.random
 ): ActiveListenSession | null {
   if (!Array.isArray(payload?.variants) || payload.variants.length === 0) return null;
-  const variantIdx =
+  const preferredIdx =
     typeof repIndex === "number" && Number.isFinite(repIndex)
       ? Math.abs(Math.floor(repIndex)) % payload.variants.length
       : Math.floor(rng() * payload.variants.length);
-  const rawVariant = payload.variants[variantIdx] ?? payload.variants[0];
-  if (!rawVariant || typeof rawVariant !== "object") return null;
+  const preferredVariant = payload.variants[preferredIdx];
+  let resolvedIdx = preferredIdx;
+  let rawVariant: ListenClipVariant | null =
+    preferredVariant && typeof preferredVariant === "object" ? preferredVariant : null;
+  if (!rawVariant) {
+    const fallbackIdx = payload.variants.findIndex((v) => Boolean(v && typeof v === "object"));
+    if (fallbackIdx < 0) return null;
+    resolvedIdx = fallbackIdx;
+    rawVariant = payload.variants[fallbackIdx];
+  }
   const indexedDistractors = Array.isArray(rawVariant.distractors)
     ? rawVariant.distractors.flatMap((d, distractorIndex) =>
         typeof d === "string"
@@ -69,7 +77,7 @@ export function buildListenSession(
     [{ text: safeCorrectAnswer, correct: true }, ...wrongPool],
     rng
   );
-  return { variantIndex: variantIdx, variant, options };
+  return { variantIndex: resolvedIdx, variant, options };
 }
 
 /**

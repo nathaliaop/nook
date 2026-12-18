@@ -435,10 +435,11 @@ export function resolveWeakSpotFlags(
   if (!review || unitStatus === "locked") {
     return { isRecent: false, isRecurring: false };
   }
-  if (review.weakSpot) {
+  const cleanWeakSpot = sanitizeWeakSpotMemory(review.weakSpot);
+  if (cleanWeakSpot) {
     return {
-      isRecent: review.weakSpot.active,
-      isRecurring: review.weakSpot.recurring,
+      isRecent: cleanWeakSpot.active,
+      isRecurring: cleanWeakSpot.recurring,
     };
   }
   // Legacy migration: cards reviewed before weakSpot tracking existed only enter
@@ -456,8 +457,9 @@ export function updateWeakSpotMemory(
   isRight: boolean,
   nowIso: string
 ): WeakSpotMemory {
-  const current: WeakSpotMemory = existing
-    ? { ...existing }
+  const cleanExisting = sanitizeWeakSpotMemory(existing);
+  const current: WeakSpotMemory = cleanExisting
+    ? { ...cleanExisting }
     : legacyLapseCount >= WEAK_SPOT_ENTER_MISSES
       ? {
           active: true,

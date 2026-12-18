@@ -261,7 +261,8 @@ const NON_CONTENT_TAGS = new Set([
   "template",
 ]);
 const INLINE_STRIP_CONTENT_TAGS = new Set(["rt", "rp"]);
-const RUBY_INLINE_IMPLICIT_STOP_RE = /<(?:\/ruby|rt|rp|rb|rtc)(?=[\s/>])/g;
+const RAW_TEXT_STRIP_TAGS = new Set(["script", "style", "noscript", "iframe"]);
+const RUBY_INLINE_STOP_RE = /<(?:\/(?:ruby|rt|rp)|rt|rp|rb|rtc)(?=[\s/>])/g;
 
 function asciiLower(input: string): string {
   return input.replace(/[A-Z]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) + 32));
@@ -269,6 +270,27 @@ function asciiLower(input: string): string {
 
 function isTagNameBoundary(ch: string | undefined): boolean {
   return ch === undefined || ch === ">" || ch === "/" || /\s/.test(ch);
+}
+
+function findClosingTag(
+  lower: string,
+  tagName: string,
+  from: number
+): { start: number; end: number } | null {
+  const needle = `</${tagName}`;
+  let search = from;
+  while (search < lower.length) {
+    const idx = lower.indexOf(needle, search);
+    if (idx < 0) return null;
+    const afterName = idx + needle.length;
+    const boundary = lower[afterName];
+    if (boundary === ">" || (boundary !== undefined && /\s/.test(boundary))) {
+      const gt = lower.indexOf(">", afterName);
+      return gt < 0 ? null : { start: idx, end: gt + 1 };
+    }
+    search = afterName;
+  }
+  return null;
 }
 
 function readTagNameEnd(lower: string, nameStart: number): number {
@@ -346,6 +368,9 @@ function parseHtmlTagAttributes(tagInner: string): Map<string, string> {
           i += 1;
         }
         val = tagInner.slice(valStart, i);
+        if (i === len && val.endsWith("/")) {
+          val = val.slice(0, -1);
+        }
       }
     }
     if (!attrs.has(attrName)) {
@@ -456,6 +481,15 @@ function extractMetaContent(html: string, key: string): string | null {
           continue;
         }
         const tagName = lower.slice(lt + 1, nameEnd);
+        const isSelfClosing =
+          lower[openEnd - 1] === "/" &&
+          (openEnd - 1 === nameEnd || /[\s"']/.test(lower[openEnd - 2]));
+        if (tagName === "title" && !isSelfClosing) {
+          const closeTitle = findClosingTag(lower, "title", openEnd + 1);
+          if (!closeTitle) break;
+          pos = closeTitle.end;
+          continue;
+        }
         if (tagName === "meta") {
           const attrs = parseHtmlTagAttributes(html.slice(nameEnd, openEnd));
           const propKey = (attrs.get("property") ?? "").trim().toLowerCase();
@@ -513,32 +547,19 @@ function stripNonContentTags(
 ): string {
   const lower = asciiLower(html);
   const missingCloseTags = new Set<string>();
+  const unclosedNestedTags = new Set<string>();
   const parts: string[] = [];
   let pos = 0;
   let lastCopied = 0;
   let noMoreGt = false;
+  let noMoreRubyInlineStop = false;
 
   while (pos < lower.length) {
     const lt = lower.indexOf("<", pos);
     if (lt < 0) break;
     if (lower.startsWith("<!--", lt)) {
       parts.push(html.slice(lastCopied, lt), " ");
-      if (lower[lt + 4] === ">") {
-        pos = lt + 5;
-        lastCopied = pos;
-        continue;
-      }
-      if (lower[lt + 4] === "-" && lower[lt + 5] === ">") {
-        pos = lt + 6;
-        lastCopied = pos;
-        continue;
-      }
-      const commentEnd = lower.indexOf("-->", lt + 4);
-      if (commentEnd < 0) {
-        lastCopied = html.length;
-        break;
-      }
-      pos = commentEnd + 3;
+      pos = skipHtmlCommentEnd(lower, lt);
       lastCopied = pos;
       continue;
     }
@@ -569,55 +590,169 @@ function stripNonContentTags(
         lastCopied = pos;
         continue;
       }
+      if (isInlineStrip) {
+        if (noMoreRubyInlineStop) {
+          pos = openEnd + 1;
+          continue;
+        }
+        RUBY_INLINE_STOP_RE.lastIndex = openEnd + 1;
+        const stopMatch = RUBY_INLINE_STOP_RE.exec(lower);
+        if (!stopMatch) {
+          noMoreRubyInlineStop = true;
+          pos = openEnd + 1;
+          continue;
+        }
+        const matchedToken = stopMatch[0];
+        if (matchedToken === `</${tagName}`) {
+          const closeGt = lower.indexOf(">", stopMatch.index + matchedToken.length);
+          if (closeGt < 0) {
+            noMoreRubyInlineStop = true;
+            pos = openEnd + 1;
+            continue;
+          }
+          parts.push(html.slice(lastCopied, lt), "");
+          pos = closeGt + 1;
+          lastCopied = pos;
+        } else {
+          parts.push(html.slice(lastCopied, lt), "");
+          pos = stopMatch.index;
+          lastCopied = pos;
+        }
+        continue;
+      }
       if (missingCloseTags.has(tagName)) {
         pos = openEnd + 1;
         continue;
       }
-      const closeTag = `</${tagName}>`;
-      const closeIdx = lower.indexOf(closeTag, openEnd + 1);
-      if (isInlineStrip) {
-        RUBY_INLINE_IMPLICIT_STOP_RE.lastIndex = openEnd + 1;
-        const implicitMatch = RUBY_INLINE_IMPLICIT_STOP_RE.exec(lower);
-        const implicitIdx = implicitMatch ? implicitMatch.index : -1;
-        if (implicitIdx >= 0 && (closeIdx < 0 || implicitIdx < closeIdx)) {
-          parts.push(html.slice(lastCopied, lt), "");
-          pos = implicitIdx;
+      if (RAW_TEXT_STRIP_TAGS.has(tagName) || unclosedNestedTags.has(tagName)) {
+        const closeTag = findClosingTag(lower, tagName, openEnd + 1);
+        if (!closeTag) {
+          missingCloseTags.add(tagName);
+          pos = openEnd + 1;
+        } else {
+          parts.push(html.slice(lastCopied, lt), replacement);
+          pos = closeTag.end;
           lastCopied = pos;
+        }
+        continue;
+      }
+      // Track nesting depth for structural non-content tags (aside, nav, header, footer, form, svg, template)
+      let innerPos = openEnd + 1;
+      let innerNoMoreGt = false;
+      let depth = 1;
+      let firstCloseEnd = -1;
+      let matchedCloseEnd = -1;
+      while (innerPos < lower.length) {
+        const innerLt = lower.indexOf("<", innerPos);
+        if (innerLt < 0) break;
+        if (lower.startsWith("<!--", innerLt)) {
+          innerPos = skipHtmlCommentEnd(lower, innerLt);
           continue;
         }
+        const innerNext = lower[innerLt + 1];
+        if (innerNext === "/") {
+          const closeNameStart = innerLt + 2;
+          const closeFirst = lower.charCodeAt(closeNameStart);
+          const closeGt = lower.indexOf(">", innerLt + 2);
+          if (closeFirst >= 97 && closeFirst <= 122) {
+            const closeNameEnd = readTagNameEnd(lower, closeNameStart);
+            if (
+              isTagNameBoundary(lower[closeNameEnd]) &&
+              lower.slice(closeNameStart, closeNameEnd) === tagName
+            ) {
+              const closeEnd = closeGt >= 0 ? closeGt + 1 : lower.length;
+              if (firstCloseEnd < 0) firstCloseEnd = closeEnd;
+              depth -= 1;
+              if (depth === 0) {
+                matchedCloseEnd = closeEnd;
+                break;
+              }
+            }
+          }
+          if (closeGt < 0) break;
+          innerPos = closeGt + 1;
+          continue;
+        }
+        if (innerNext === "!" || innerNext === "?") {
+          if (innerNoMoreGt) {
+            innerPos = innerLt + 1;
+            continue;
+          }
+          const end = findOpeningTagEnd(lower, innerLt + 2);
+          if (end < 0) {
+            innerNoMoreGt = true;
+            innerPos = innerLt + 1;
+          } else {
+            innerPos = end + 1;
+          }
+          continue;
+        }
+        const innerFirst = lower.charCodeAt(innerLt + 1);
+        if (innerFirst >= 97 && innerFirst <= 122) {
+          const innerNameEnd = readTagNameEnd(lower, innerLt + 1);
+          if (isTagNameBoundary(lower[innerNameEnd])) {
+            if (innerNoMoreGt) {
+              innerPos = innerLt + 1;
+              continue;
+            }
+            const innerOpenEnd = findOpeningTagEnd(lower, innerNameEnd);
+            if (innerOpenEnd < 0) {
+              innerNoMoreGt = true;
+              innerPos = innerLt + 1;
+              continue;
+            }
+            const innerTag = lower.slice(innerLt + 1, innerNameEnd);
+            const innerSelfClosing =
+              lower[innerOpenEnd - 1] === "/" &&
+              (innerOpenEnd - 1 === innerNameEnd || /[\s"']/.test(lower[innerOpenEnd - 2]));
+            if (innerTag === tagName && !innerSelfClosing) {
+              depth += 1;
+            } else if (RAW_TEXT_STRIP_TAGS.has(innerTag) && !innerSelfClosing) {
+              const rawClose = findClosingTag(lower, innerTag, innerOpenEnd + 1);
+              if (rawClose) {
+                innerPos = rawClose.end;
+                continue;
+              }
+            }
+            innerPos = innerOpenEnd + 1;
+            continue;
+          }
+        }
+        innerPos = innerLt + 1;
       }
-      if (closeIdx < 0) {
+      if (matchedCloseEnd >= 0) {
+        parts.push(html.slice(lastCopied, lt), replacement);
+        pos = matchedCloseEnd;
+        lastCopied = pos;
+      } else if (firstCloseEnd >= 0) {
+        unclosedNestedTags.add(tagName);
+        parts.push(html.slice(lastCopied, lt), replacement);
+        pos = firstCloseEnd;
+        lastCopied = pos;
+      } else {
         missingCloseTags.add(tagName);
         pos = openEnd + 1;
-      } else {
-        parts.push(html.slice(lastCopied, lt), replacement);
-        pos = closeIdx + closeTag.length;
-        lastCopied = pos;
       }
     } else if (!noMoreGt) {
       const firstCode = lower.charCodeAt(lt + 1);
       if (firstCode >= 97 && firstCode <= 122) {
-        let fullNameEnd = lt + 2;
-        while (fullNameEnd < lower.length) {
-          const code = lower.charCodeAt(fullNameEnd);
-          if (
-            (code >= 97 && code <= 122) ||
-            (code >= 48 && code <= 57) ||
-            code === 45 ||
-            code === 58
-          ) {
-            fullNameEnd += 1;
-          } else {
-            break;
-          }
-        }
+        const fullNameEnd = readTagNameEnd(lower, lt + 1);
         if (isTagNameBoundary(lower[fullNameEnd])) {
           const openEnd = findOpeningTagEnd(lower, fullNameEnd);
           if (openEnd < 0) {
             noMoreGt = true;
             pos = lt + 1;
           } else {
-            pos = openEnd + 1;
+            const foundTag = lower.slice(lt + 1, fullNameEnd);
+            const isSelfClosing =
+              lower[openEnd - 1] === "/" &&
+              (openEnd - 1 === fullNameEnd || /[\s"']/.test(lower[openEnd - 2]));
+            if (foundTag === "title" && !isSelfClosing) {
+              const closeTitle = findClosingTag(lower, "title", openEnd + 1);
+              pos = closeTitle ? closeTitle.end : openEnd + 1;
+            } else {
+              pos = openEnd + 1;
+            }
           }
           continue;
         }
@@ -891,6 +1026,62 @@ export function detectArticleLanguage(text: string): ExtractedArticleLanguage {
   return "OTHER";
 }
 
+const P_IMPLICIT_CLOSE_OPEN_TAGS = new Set([
+  "address",
+  "article",
+  "aside",
+  "blockquote",
+  "details",
+  "dialog",
+  "div",
+  "dl",
+  "fieldset",
+  "figcaption",
+  "figure",
+  "footer",
+  "form",
+  "h1",
+  "h2",
+  "h3",
+  "h4",
+  "h5",
+  "h6",
+  "header",
+  "hgroup",
+  "hr",
+  "main",
+  "menu",
+  "nav",
+  "ol",
+  "p",
+  "pre",
+  "search",
+  "section",
+  "table",
+  "ul",
+]);
+
+const P_IMPLICIT_CLOSE_END_TAGS = new Set([
+  "article",
+  "aside",
+  "blockquote",
+  "body",
+  "dd",
+  "details",
+  "div",
+  "dt",
+  "figcaption",
+  "figure",
+  "footer",
+  "header",
+  "html",
+  "li",
+  "main",
+  "section",
+  "td",
+  "th",
+]);
+
 function collectParagraphsFromHtml(fragment: string): string[] {
   const paragraphs: string[] = [];
   const seen = new Set<string>();
@@ -978,13 +1169,13 @@ function collectParagraphsFromHtml(fragment: string): string[] {
         const closeGt = lower.indexOf(">", innerLt + 2);
         if (closeFirst >= 97 && closeFirst <= 122) {
           const closeNameEnd = readTagNameEnd(lower, closeNameStart);
-          if (
-            isTagNameBoundary(lower[closeNameEnd]) &&
-            lower.slice(closeNameStart, closeNameEnd) === "p"
-          ) {
-            closeLt = innerLt;
-            nextPosAfterP = closeGt >= 0 ? closeGt + 1 : lower.length;
-            break;
+          if (isTagNameBoundary(lower[closeNameEnd])) {
+            const closeName = lower.slice(closeNameStart, closeNameEnd);
+            if (closeName === "p" || P_IMPLICIT_CLOSE_END_TAGS.has(closeName)) {
+              closeLt = innerLt;
+              nextPosAfterP = closeGt >= 0 ? closeGt + 1 : lower.length;
+              break;
+            }
           }
         }
         if (closeGt < 0) break;
@@ -1009,6 +1200,12 @@ function collectParagraphsFromHtml(fragment: string): string[] {
       if (innerFirst >= 97 && innerFirst <= 122) {
         const innerNameEnd = readTagNameEnd(lower, innerLt + 1);
         if (isTagNameBoundary(lower[innerNameEnd])) {
+          const innerTag = lower.slice(innerLt + 1, innerNameEnd);
+          if (P_IMPLICIT_CLOSE_OPEN_TAGS.has(innerTag)) {
+            closeLt = innerLt;
+            nextPosAfterP = innerLt;
+            break;
+          }
           if (innerNoMoreGt) {
             innerPos = innerLt + 1;
             continue;
@@ -1025,7 +1222,10 @@ function collectParagraphsFromHtml(fragment: string): string[] {
       }
       innerPos = innerLt + 1;
     }
-    if (closeLt < 0) break;
+    if (closeLt < 0) {
+      closeLt = lower.length;
+      nextPosAfterP = lower.length;
+    }
     const rawInner = fragment.slice(openEnd + 1, closeLt);
     pos = nextPosAfterP;
 

@@ -90,6 +90,17 @@ function localizeAuthError(message: string | null, isPt: boolean): string | null
   return "Não foi possível concluir o acesso agora. Tente novamente.";
 }
 
+type LocalizedMessage =
+  | { en: string; pt: string }
+  | { text: string; locale: UiLocale; fallback?: { en: string; pt: string } };
+
+function resolveLocalizedMessage(msg: LocalizedMessage | null, locale: UiLocale): string | null {
+  if (!msg) return null;
+  if ("en" in msg) return locale === "pt" ? msg.pt : msg.en;
+  if (msg.locale === locale) return msg.text;
+  return msg.fallback ? (locale === "pt" ? msg.fallback.pt : msg.fallback.en) : null;
+}
+
 export default function SettingsPage() {
   const {
     state,
@@ -125,12 +136,12 @@ export default function SettingsPage() {
   const isPt = uiLocale === "pt";
 
   const [syncingDocs, setSyncingDocs] = useState(false);
-  const [syncMessage, setSyncMessage] = useState<string | null>(null);
+  const [syncMessageState, setSyncMessage] = useState<LocalizedMessage | null>(null);
   const [needsGoogleReconnect, setNeedsGoogleReconnect] = useState(false);
   const [confirmResetDocs, setConfirmResetDocs] = useState(false);
   const [emailInput, setEmailInput] = useState("");
   const [magicLinkSending, setMagicLinkSending] = useState(false);
-  const [authNotice, setAuthNotice] = useState<string | null>(null);
+  const [authNoticeState, setAuthNotice] = useState<LocalizedMessage | null>(null);
   const [authError, setAuthError] = useState<string | null>(null);
   const [pendingRestore, setPendingRestore] = useState<{
     state: NookStoreState;
@@ -145,8 +156,8 @@ export default function SettingsPage() {
   const [restoringBackup, setRestoringBackup] = useState(false);
   const [downloadingBackup, setDownloadingBackup] = useState(false);
   const [emailingBackup, setEmailingBackup] = useState(false);
-  const [backupNotice, setBackupNotice] = useState<string | null>(null);
-  const [backupError, setBackupError] = useState<string | null>(null);
+  const [backupNoticeState, setBackupNotice] = useState<LocalizedMessage | null>(null);
+  const [backupErrorState, setBackupError] = useState<LocalizedMessage | null>(null);
   const [dailySnapshots, setDailySnapshots] = useState<DailyBackupRecord[]>([]);
   const [cloudSnapshots, setCloudSnapshots] = useState<CloudDailyBackupMeta[]>([]);
   const [snapshotTab, setSnapshotTab] = useState<"cloud" | "local">("cloud");
@@ -167,6 +178,16 @@ export default function SettingsPage() {
   const currentCloudUserId = cloudUser?.id ?? null;
   const cloudUserIdRef = useRef<string | null>(currentCloudUserId);
   const prevCloudUserIdRef = useRef<string | null>(currentCloudUserId);
+  const uiLocaleRef = useRef<UiLocale>(uiLocale);
+
+  const syncMessage = resolveLocalizedMessage(syncMessageState, uiLocale);
+  const authNotice = resolveLocalizedMessage(authNoticeState, uiLocale);
+  const backupNotice = resolveLocalizedMessage(backupNoticeState, uiLocale);
+  const backupError = resolveLocalizedMessage(backupErrorState, uiLocale);
+
+  useEffect(() => {
+    uiLocaleRef.current = uiLocale;
+  }, [uiLocale]);
 
   useEffect(() => {
     return () => {
@@ -287,7 +308,7 @@ export default function SettingsPage() {
     let docSyncCursors: DocSyncCursorBackup[] | undefined;
     let askLogsComplete = !cloudUser?.id;
     let mergedState: NookStoreState = state;
-    const omittedParts: string[] = [];
+    const omittedParts: Array<"cursors" | "askLogs"> = [];
 
     if (cloudUser?.id) {
       const supabase = createSupabaseBrowserClient();
@@ -305,10 +326,10 @@ export default function SettingsPage() {
           }),
         ]);
         if (cursorsFailed) {
-          omittedParts.push(isPt ? "cursores do Google Docs" : "Google Docs sync cursors");
+          omittedParts.push("cursors");
         }
         if (askLogsFailed) {
-          omittedParts.push(isPt ? "histórico completo do Ask na nuvem" : "full cloud Ask history");
+          omittedParts.push("askLogs");
         }
         if (!cursorsFailed) {
           docSyncCursors = cursorsRes;
@@ -372,26 +393,32 @@ export default function SettingsPage() {
       link.click();
       link.remove();
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-      const omittedSuffix =
-        omittedParts.length > 0
-          ? isPt
-            ? ` (Aviso: não foi possível incluir ${omittedParts.join(" e ")}.)`
-            : ` (Note: could not include ${omittedParts.join(" and ")}.)`
-          : "";
-      setBackupNotice(
-        isPt
-          ? `${filename} salvo no dispositivo.${omittedSuffix}`
-          : `Saved ${filename} to your device.${omittedSuffix}`
+      const omittedPartsEn = omittedParts.map((part) =>
+        part === "cursors" ? "Google Docs sync cursors" : "full cloud Ask history"
       );
+      const omittedPartsPt = omittedParts.map((part) =>
+        part === "cursors" ? "cursores do Google Docs" : "histórico completo do Ask na nuvem"
+      );
+      const omittedSuffixEn =
+        omittedPartsEn.length > 0
+          ? ` (Note: could not include ${omittedPartsEn.join(" and ")}.)`
+          : "";
+      const omittedSuffixPt =
+        omittedPartsPt.length > 0
+          ? ` (Aviso: não foi possível incluir ${omittedPartsPt.join(" e ")}.)`
+          : "";
+      setBackupNotice({
+        en: `Saved ${filename} to your device.${omittedSuffixEn}`,
+        pt: `${filename} salvo no dispositivo.${omittedSuffixPt}`,
+      });
     } catch {
       if (downloadBackupReqIdRef.current !== reqId || cloudUserIdRef.current !== targetUserId) {
         return;
       }
-      setBackupError(
-        isPt
-          ? "Não foi possível gerar o arquivo de backup."
-          : "Could not create your backup file."
-      );
+      setBackupError({
+        en: "Could not create your backup file.",
+        pt: "Não foi possível gerar o arquivo de backup.",
+      });
     } finally {
       if (downloadBackupReqIdRef.current === reqId) {
         setDownloadingBackup(false);
@@ -402,6 +429,7 @@ export default function SettingsPage() {
   const handleEmailBackup = async () => {
     const reqId = ++emailBackupReqIdRef.current;
     const targetUserId = cloudUserIdRef.current;
+    const reqLocale = uiLocaleRef.current;
     setBackupError(null);
     setBackupNotice(null);
     setEmailingBackup(true);
@@ -409,7 +437,7 @@ export default function SettingsPage() {
       const res = await fetch("/api/backup/email", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ uiLocale }),
+        body: JSON.stringify({ uiLocale: reqLocale }),
       });
       const data = (await res.json().catch(() => ({}))) as {
         ok?: boolean;
@@ -421,29 +449,29 @@ export default function SettingsPage() {
         return;
       }
       if (!res.ok) {
+        const fallback = {
+          en: "Could not email your backup.",
+          pt: "Não foi possível enviar o backup por e-mail.",
+        };
         setBackupError(
-          data.error ??
-            (isPt
-              ? "Não foi possível enviar o backup por e-mail."
-              : "Could not email your backup.")
+          data.error ? { text: data.error, locale: reqLocale, fallback } : fallback
         );
         return;
       }
       const sentFilename = data.filename ?? formatBackupFilename(new Date());
-      setBackupNotice(
-        isPt
-          ? `${sentFilename} enviado para ${data.email ?? cloudUser?.email ?? "seu e-mail"}.`
-          : `Sent ${sentFilename} to ${data.email ?? cloudUser?.email ?? "your email"}.`
-      );
+      const targetEmail = data.email ?? cloudUser?.email;
+      setBackupNotice({
+        en: `Sent ${sentFilename} to ${targetEmail ?? "your email"}.`,
+        pt: `${sentFilename} enviado para ${targetEmail ?? "seu e-mail"}.`,
+      });
     } catch {
       if (emailBackupReqIdRef.current !== reqId || cloudUserIdRef.current !== targetUserId) {
         return;
       }
-      setBackupError(
-        isPt
-          ? "Erro de conexão ao enviar o backup por e-mail."
-          : "Network error while emailing your backup."
-      );
+      setBackupError({
+        en: "Network error while emailing your backup.",
+        pt: "Erro de conexão ao enviar o backup por e-mail.",
+      });
     } finally {
       if (emailBackupReqIdRef.current === reqId) {
         setEmailingBackup(false);
@@ -466,9 +494,10 @@ export default function SettingsPage() {
     link.click();
     link.remove();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-    setBackupNotice(
-      isPt ? `${filename} salvo no dispositivo.` : `Saved ${filename} to your device.`
-    );
+    setBackupNotice({
+      en: `Saved ${filename} to your device.`,
+      pt: `${filename} salvo no dispositivo.`,
+    });
   };
 
   const handleSelectDailySnapshot = (snap: DailyBackupRecord) => {
@@ -477,13 +506,21 @@ export default function SettingsPage() {
     setPendingRestore(null);
     setBackupError(null);
     setBackupNotice(null);
+    const activeLocale = uiLocaleRef.current;
     const parsed = parseBackupPayload(
       JSON.stringify(snap.payload),
       buildDefaultState(new Date()),
-      uiLocale
+      activeLocale
     );
     if (!parsed.ok) {
-      setBackupError(parsed.error);
+      setBackupError({
+        text: parsed.error,
+        locale: activeLocale,
+        fallback: {
+          en: "Invalid backup snapshot.",
+          pt: "Cópia de backup inválida.",
+        },
+      });
       return;
     }
     setPendingRestore({
@@ -513,11 +550,10 @@ export default function SettingsPage() {
         return;
       }
       if (!payload) {
-        setBackupError(
-          isPt
-            ? "Não foi possível carregar esta cópia na nuvem."
-            : "Could not load that cloud snapshot."
-        );
+        setBackupError({
+          en: "Could not load that cloud snapshot.",
+          pt: "Não foi possível carregar esta cópia na nuvem.",
+        });
         return;
       }
       const filename = `nook-backup-${snap.date}.json`;
@@ -532,18 +568,18 @@ export default function SettingsPage() {
       link.click();
       link.remove();
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-      setBackupNotice(
-        isPt ? `${filename} salvo no dispositivo.` : `Saved ${filename} to your device.`
-      );
+      setBackupNotice({
+        en: `Saved ${filename} to your device.`,
+        pt: `${filename} salvo no dispositivo.`,
+      });
     } catch {
       if (cloudSnapshotReqIdRef.current !== reqId || cloudUserIdRef.current !== targetUserId) {
         return;
       }
-      setBackupError(
-        isPt
-          ? "Erro ao baixar esta cópia da nuvem."
-          : "Could not download that cloud snapshot."
-      );
+      setBackupError({
+        en: "Could not download that cloud snapshot.",
+        pt: "Erro ao baixar esta cópia da nuvem.",
+      });
     } finally {
       if (cloudSnapshotReqIdRef.current === reqId) {
         setDownloadingCloudSnapshotDate(null);
@@ -567,20 +603,27 @@ export default function SettingsPage() {
         return;
       }
       if (!payload) {
-        setBackupError(
-          isPt
-            ? "Não foi possível carregar esta cópia na nuvem."
-            : "Could not load that cloud snapshot."
-        );
+        setBackupError({
+          en: "Could not load that cloud snapshot.",
+          pt: "Não foi possível carregar esta cópia na nuvem.",
+        });
         return;
       }
+      const activeLocale = uiLocaleRef.current;
       const parsed = parseBackupPayload(
         JSON.stringify(payload),
         buildDefaultState(new Date()),
-        uiLocale
+        activeLocale
       );
       if (!parsed.ok) {
-        setBackupError(parsed.error);
+        setBackupError({
+          text: parsed.error,
+          locale: activeLocale,
+          fallback: {
+            en: "Invalid backup snapshot.",
+            pt: "Cópia de backup inválida.",
+          },
+        });
         return;
       }
       setSnapshotsOpen(false);
@@ -598,11 +641,10 @@ export default function SettingsPage() {
       if (restoreSelectionReqIdRef.current !== reqId || cloudUserIdRef.current !== targetUserId) {
         return;
       }
-      setBackupError(
-        isPt
-          ? "Erro ao carregar esta cópia da nuvem."
-          : "Could not load that cloud snapshot."
-      );
+      setBackupError({
+        en: "Could not load that cloud snapshot.",
+        pt: "Erro ao carregar esta cópia da nuvem.",
+      });
     } finally {
       if (restoreSelectionReqIdRef.current === reqId) {
         setSelectingCloudSnapshotDate(null);
@@ -632,11 +674,10 @@ export default function SettingsPage() {
       let text: string;
       if (isGzip) {
         if (typeof DecompressionStream !== "function") {
-          setBackupError(
-            isPt
-              ? "Este navegador não suporta arquivos .gz compactados. Descompacte o arquivo primeiro."
-              : "This browser cannot decompress .gz files directly. Unzip the file first."
-          );
+          setBackupError({
+            en: "This browser cannot decompress .gz files directly. Unzip the file first.",
+            pt: "Este navegador não suporta arquivos .gz compactados. Descompacte o arquivo primeiro.",
+          });
           return;
         }
         const decompressedStream = new Blob([bytes])
@@ -650,9 +691,17 @@ export default function SettingsPage() {
         text = new TextDecoder("utf-8").decode(bytes);
       }
 
-      const parsed = parseBackupPayload(text, buildDefaultState(new Date()), uiLocale);
+      const activeLocale = uiLocaleRef.current;
+      const parsed = parseBackupPayload(text, buildDefaultState(new Date()), activeLocale);
       if (!parsed.ok) {
-        setBackupError(parsed.error);
+        setBackupError({
+          text: parsed.error,
+          locale: activeLocale,
+          fallback: {
+            en: "Invalid backup file.",
+            pt: "Arquivo de backup inválido.",
+          },
+        });
         return;
       }
       setPendingRestore({
@@ -669,7 +718,10 @@ export default function SettingsPage() {
       if (restoreSelectionReqIdRef.current !== reqId || cloudUserIdRef.current !== targetUserId) {
         return;
       }
-      setBackupError(isPt ? "Não foi possível ler este arquivo." : "Could not read that file.");
+      setBackupError({
+        en: "Could not read that file.",
+        pt: "Não foi possível ler este arquivo.",
+      });
     }
   };
 
@@ -696,33 +748,30 @@ export default function SettingsPage() {
       }
       setBackupNotice(
         targetUserId
-          ? isPt
-            ? "Backup restaurado localmente e sincronizado na nuvem."
-            : "Backup restored locally and synced to your cloud account."
-          : isPt
-            ? "Backup restaurado neste dispositivo."
-            : "Backup restored on this device."
+          ? {
+              en: "Backup restored locally and synced to your cloud account.",
+              pt: "Backup restaurado localmente e sincronizado na nuvem.",
+            }
+          : {
+              en: "Backup restored on this device.",
+              pt: "Backup restaurado neste dispositivo.",
+            }
       );
       setPendingRestore(null);
     } catch (err) {
       if (confirmRestoreReqIdRef.current !== reqId || cloudUserIdRef.current !== targetUserId) {
         return;
       }
-      if (isPt) {
-        const rawMsg = err instanceof Error ? err.message.trim() : "";
-        const localizedDetail = rawMsg ? localizeKnownSyncError(rawMsg, true) : null;
-        setBackupError(
-          localizedDetail
-            ? `Restaurado localmente, mas a sincronização na nuvem falhou: ${localizedDetail}`
-            : "Restaurado localmente, mas não foi possível concluir a sincronização na nuvem."
-        );
-      } else {
-        setBackupError(
-          err instanceof Error
-            ? `Restored locally, but cloud sync hit an error: ${err.message}`
-            : "Restored locally, but cloud sync could not complete."
-        );
-      }
+      const rawMsg = err instanceof Error ? err.message.trim() : "";
+      const localizedPtDetail = rawMsg ? localizeKnownSyncError(rawMsg, true) : null;
+      setBackupError({
+        en: rawMsg
+          ? `Restored locally, but cloud sync hit an error: ${rawMsg}`
+          : "Restored locally, but cloud sync could not complete.",
+        pt: localizedPtDetail
+          ? `Restaurado localmente, mas a sincronização na nuvem falhou: ${localizedPtDetail}`
+          : "Restaurado localmente, mas não foi possível concluir a sincronização na nuvem.",
+      });
       setPendingRestore(null);
     } finally {
       if (confirmRestoreReqIdRef.current === reqId && cloudUserIdRef.current === targetUserId) {
@@ -745,9 +794,10 @@ export default function SettingsPage() {
     setSyncingDocs(true);
     setSyncMessage(
       reset
-        ? isPt
-          ? "Regenerando notas com Claude… lote 1"
-          : "Regenerating notes with Claude… batch 1"
+        ? {
+            en: "Regenerating notes with Claude… batch 1",
+            pt: "Regenerando notas com Claude… lote 1",
+          }
         : null
     );
     setNeedsGoogleReconnect(false);
@@ -772,21 +822,24 @@ export default function SettingsPage() {
         if (batch > 1) {
           setSyncMessage(
             reset
-              ? isPt
-                ? `Regenerando notas com Claude… lote ${batch}`
-                : `Regenerating notes with Claude… batch ${batch}`
-              : isPt
-                ? `Sincronizando Google Docs… lote ${batch}`
-                : `Syncing Google Docs… batch ${batch}`
+              ? {
+                  en: `Regenerating notes with Claude… batch ${batch}`,
+                  pt: `Regenerando notas com Claude… lote ${batch}`,
+                }
+              : {
+                  en: `Syncing Google Docs… batch ${batch}`,
+                  pt: `Sincronizando Google Docs… lote ${batch}`,
+                }
           );
         }
+        const reqLocale = uiLocaleRef.current;
         const res = await fetch("/api/sync/docs", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           signal: controller.signal,
           body: JSON.stringify({
             activeUnitIds,
-            uiLocale,
+            uiLocale: reqLocale,
             ...(reset ? { reset: true } : {}),
             ...(skipFetchSet.size > 0 ? { skipFetchDocIds: Array.from(skipFetchSet) } : {}),
             ...(skipResetSet.size > 0 ? { skipResetDocIds: Array.from(skipResetSet) } : {}),
@@ -809,13 +862,20 @@ export default function SettingsPage() {
           return;
         }
         if (!res.ok) {
+          const isReconnect = Boolean(data.needsReconnect || res.status === 401);
+          const fallback = isReconnect
+            ? {
+                en: "Your Google Docs connection expired. Reconnect with Google to sync.",
+                pt: "Sua conexão com o Google Docs expirou. Reconecte com o Google para sincronizar.",
+              }
+            : {
+                en: `Google Docs sync failed (HTTP ${res.status}).`,
+                pt: `Falha ao sincronizar com o Google Docs (HTTP ${res.status}).`,
+              };
           setSyncMessage(
-            data.error ??
-              (isPt
-                ? `Falha ao sincronizar com o Google Docs (HTTP ${res.status}).`
-                : `Google Docs sync failed (HTTP ${res.status}).`)
+            data.error ? { text: data.error, locale: reqLocale, fallback } : fallback
           );
-          if (data.needsReconnect || res.status === 401) {
+          if (isReconnect) {
             setNeedsGoogleReconnect(true);
           }
           return;
@@ -841,28 +901,30 @@ export default function SettingsPage() {
         }
 
         if (!data.hasMore) {
+          const fallback = {
+            en: "Google Docs checked.",
+            pt: "Google Docs verificado.",
+          };
           setSyncMessage(
-            data.message ?? (isPt ? "Google Docs verificado." : "Google Docs checked.")
+            data.message ? { text: data.message, locale: reqLocale, fallback } : fallback
           );
           return;
         }
       }
 
       if (isStale()) return;
-      setSyncMessage(
-        isPt
-          ? "Sincronização parcial concluída. Clique em Sincronizar novamente para terminar os blocos restantes."
-          : "Partial sync saved. Click Sync again to finish any remaining blocks."
-      );
+      setSyncMessage({
+        en: "Partial sync saved. Click Sync again to finish any remaining blocks.",
+        pt: "Sincronização parcial concluída. Clique em Sincronizar novamente para terminar os blocos restantes.",
+      });
     } catch {
       if (isStale()) {
         return;
       }
-      setSyncMessage(
-        isPt
-          ? "Erro de rede ao verificar o Google Docs."
-          : "Network error while checking Google Docs."
-      );
+      setSyncMessage({
+        en: "Network error while checking Google Docs.",
+        pt: "Erro de rede ao verificar o Google Docs.",
+      });
     } finally {
       if (syncDocsAbortRef.current === controller) {
         syncDocsAbortRef.current = null;
@@ -897,11 +959,10 @@ export default function SettingsPage() {
       if (error) {
         setAuthError(error.message.trim() || AUTH_FALLBACK_SEND_LINK);
       } else {
-        setAuthNotice(
-          isPt
-            ? `Link de acesso enviado para ${email}. Abra neste dispositivo para conectar a sincronização na nuvem.`
-            : `Magic sign-in link sent to ${email}. Open it on this device to connect cloud sync.`
-        );
+        setAuthNotice({
+          en: `Magic sign-in link sent to ${email}. Open it on this device to connect cloud sync.`,
+          pt: `Link de acesso enviado para ${email}. Abra neste dispositivo para conectar a sincronização na nuvem.`,
+        });
         setEmailInput("");
       }
     } catch (err) {
