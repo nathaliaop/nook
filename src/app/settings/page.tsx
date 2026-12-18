@@ -1141,44 +1141,101 @@ export default function SettingsPage() {
         )}
       </section>
 
-      {/* Language: BR | EN */}
-      <section className="rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] px-5 py-4">
-        <div className="flex items-center justify-between gap-4">
-          <div className="text-sm font-medium text-[var(--nook-ink)]">
-            {t.settings.interfaceLanguage}
+      <div className="space-y-2.5 pt-2">
+        <h2 className="px-1 text-sm font-semibold text-[var(--nook-ink)]">
+          {isPt ? "Geral" : "General"}
+        </h2>
+
+        <section className="divide-y divide-[var(--nook-border)] overflow-hidden rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)]">
+          {/* Language: BR | EN */}
+          <div className="flex items-center justify-between gap-4 px-5 py-4">
+            <div className="text-sm font-medium text-[var(--nook-ink)]">
+              {t.settings.interfaceLanguage}
+            </div>
+
+            <div
+              role="group"
+              aria-label={t.settings.interfaceLanguage}
+              className="inline-flex shrink-0 items-center rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-0.5 text-xs font-medium"
+            >
+              {(
+                [
+                  { key: "pt" as UiLocale, label: t.settings.portugueseOption, title: "Português (BR)" },
+                  { key: "en" as UiLocale, label: t.settings.englishOption, title: "English" },
+                ] as const
+              ).map((opt) => {
+                const active = uiLocale === opt.key;
+                return (
+                  <button
+                    key={opt.key}
+                    type="button"
+                    title={opt.title}
+                    onClick={() => setUiLocale(opt.key)}
+                    className={`rounded-lg px-3.5 py-1.5 transition-colors ${
+                      active
+                        ? "bg-[var(--nook-accent-soft)] font-semibold text-[var(--nook-accent)]"
+                        : "text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
-          <div
-            role="group"
-            aria-label={t.settings.interfaceLanguage}
-            className="inline-flex shrink-0 items-center rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-0.5 text-xs font-medium"
-          >
-            {(
-              [
-                { key: "pt" as UiLocale, label: t.settings.portugueseOption, title: "Português (BR)" },
-                { key: "en" as UiLocale, label: t.settings.englishOption, title: "English" },
-              ] as const
-            ).map((opt) => {
-              const active = uiLocale === opt.key;
-              return (
-                <button
-                  key={opt.key}
-                  type="button"
-                  title={opt.title}
-                  onClick={() => setUiLocale(opt.key)}
-                  className={`rounded-lg px-3.5 py-1.5 transition-colors ${
-                    active
-                      ? "bg-[var(--nook-accent-soft)] font-semibold text-[var(--nook-accent)]"
-                      : "text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              );
-            })}
+          {/* Study languages (Japanese / French / Both) */}
+          <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+            <div className="min-w-0 space-y-0.5">
+              <div className="text-sm font-medium text-[var(--nook-ink)]">
+                {isPt ? "Idiomas de estudo" : "Study languages"}
+              </div>
+              <p className="text-xs text-[var(--nook-ink-muted)]">
+                {isPt
+                  ? "Escolha quais idiomas aparecem no app"
+                  : "Choose which languages appear across the app"}
+              </p>
+            </div>
+            <div className="inline-flex shrink-0 rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] p-0.5 text-xs">
+              {(
+                [
+                  { key: "JP", label: isPt ? "Japonês" : "Japanese" },
+                  { key: "FR", label: isPt ? "Francês" : "French" },
+                  { key: "BOTH", label: isPt ? "Ambos" : "Both" },
+                ] as Array<{ key: StudyLanguageMode; label: string }>
+              ).map((opt) => {
+                const active = (state.settings.studyLanguages ?? "BOTH") === opt.key;
+                return (
+                  <button
+                    key={opt.key}
+                    type="button"
+                    onClick={() => setStudyLanguages(opt.key)}
+                    className={`rounded-md px-3 py-1.5 transition-colors ${
+                      active
+                        ? "bg-[var(--nook-accent-soft)] font-semibold text-[var(--nook-accent)]"
+                        : "text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
           </div>
-        </div>
-      </section>
+
+          {(state.settings.studyLanguages ?? "BOTH") === "BOTH" && (
+            <label className="group flex cursor-pointer items-center justify-between gap-4 px-5 py-4 transition-colors hover:bg-[var(--nook-surface-2)]/60">
+              <span className="text-sm font-medium text-[var(--nook-ink)]">
+                {t.settings.showAllLang}
+              </span>
+              <SettingsToggle
+                checked={state.settings.showAllLang}
+                onChange={setShowAllLang}
+              />
+            </label>
+          )}
+        </section>
+      </div>
 
       <div className="space-y-2.5 pt-2">
         <h2 className="px-1 text-sm font-semibold text-[var(--nook-ink)]">
@@ -1187,57 +1244,6 @@ export default function SettingsPage() {
 
       {/* Study preferences */}
       <section className="divide-y divide-[var(--nook-border)] overflow-hidden rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)]">
-        {/* Study languages (Japanese / French / Both) */}
-        <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
-          <div className="min-w-0 space-y-0.5">
-            <div className="text-sm font-medium text-[var(--nook-ink)]">
-              {isPt ? "Idiomas de estudo" : "Study languages"}
-            </div>
-            <p className="text-xs text-[var(--nook-ink-muted)]">
-              {isPt
-                ? "Escolha quais idiomas aparecem no app"
-                : "Choose which languages appear across the app"}
-            </p>
-          </div>
-          <div className="inline-flex shrink-0 rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] p-0.5 text-xs">
-            {(
-              [
-                { key: "JP", label: isPt ? "Japonês" : "Japanese" },
-                { key: "FR", label: isPt ? "Francês" : "French" },
-                { key: "BOTH", label: isPt ? "Ambos" : "Both" },
-              ] as Array<{ key: StudyLanguageMode; label: string }>
-            ).map((opt) => {
-              const active = (state.settings.studyLanguages ?? "BOTH") === opt.key;
-              return (
-                <button
-                  key={opt.key}
-                  type="button"
-                  onClick={() => setStudyLanguages(opt.key)}
-                  className={`rounded-md px-3 py-1.5 transition-colors ${
-                    active
-                      ? "bg-[var(--nook-accent-soft)] font-semibold text-[var(--nook-accent)]"
-                      : "text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {(state.settings.studyLanguages ?? "BOTH") === "BOTH" && (
-          <label className="group flex cursor-pointer items-center justify-between gap-4 px-5 py-4 transition-colors hover:bg-[var(--nook-surface-2)]/60">
-            <span className="text-sm font-medium text-[var(--nook-ink)]">
-              {t.settings.showAllLang}
-            </span>
-            <SettingsToggle
-              checked={state.settings.showAllLang}
-              onChange={setShowAllLang}
-            />
-          </label>
-        )}
-
         <label className="group flex cursor-pointer items-center justify-between gap-4 px-5 py-4 transition-colors hover:bg-[var(--nook-surface-2)]/60">
           <span className="text-sm font-medium text-[var(--nook-ink)]">
             {t.settings.autoGuidedKanji}
