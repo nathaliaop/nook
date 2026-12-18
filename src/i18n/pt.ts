@@ -162,7 +162,7 @@ export const PT_MESSAGES: Messages = {
     tripActive: "Pausado",
     pauseReviews: "Pausar",
     resumeReviews: "Retomar",
-    cloudSync: "Nuvem",
+    cloudSync: "Conta",
     localMode: "Modo local",
     synced: "Sincronizado",
     syncing: "Sincronizando...",

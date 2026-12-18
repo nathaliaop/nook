@@ -328,7 +328,7 @@ export const EN_MESSAGES: Messages = {
     tripActive: "Paused",
     pauseReviews: "Pause",
     resumeReviews: "Resume",
-    cloudSync: "Cloud sync",
+    cloudSync: "Account",
     localMode: "Local mode",
     synced: "Synced",
     syncing: "Syncing...",
