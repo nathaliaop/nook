@@ -1,4 +1,5 @@
 import { createEmptyCard, fsrs, Rating, State, type Card } from "ts-fsrs";
+import { isCounterClozeItem } from "@/data/jp-counters";
 import {
   buildDefiItemStatusMap,
   buildLockedDefiItemIdSet,
@@ -1299,12 +1300,34 @@ export function buildStudyQueueDetailed(params: BuildStudyQueueParams): StudyQue
   vocabPrepReview.sort(sortLapsedFirst);
   sprintReview.sort(sortLapsedFirst);
 
-  // Reverse-chronological backlog trickle: newest completed lessons first
-  trickle.sort((a, b) => {
+  // Reverse-chronological backlog trickle: newest completed lessons first, with a gentle
+  // weave-in of up to 2 unseen unlocked Japanese counter cards ahead of regular Maintenance
+  // trickle so foundational counters steadily surface alongside newer lessons.
+  const counterTrickle: StudyItem[] = [];
+  const regularTrickle: StudyItem[] = [];
+  for (const item of trickle) {
+    if (isCounterClozeItem(item.id)) {
+      counterTrickle.push(item);
+    } else {
+      regularTrickle.push(item);
+    }
+  }
+  counterTrickle.sort((a, b) => {
+    const orderA = unitMap.get(a.unitId)?.sortOrder ?? 0;
+    const orderB = unitMap.get(b.unitId)?.sortOrder ?? 0;
+    return orderA - orderB;
+  });
+  regularTrickle.sort((a, b) => {
     const orderA = unitMap.get(a.unitId)?.sortOrder ?? 0;
     const orderB = unitMap.get(b.unitId)?.sortOrder ?? 0;
     return orderB - orderA;
   });
+  const COUNTER_TRICKLE_WEAVE_CAP = 2;
+  const orderedTrickle = [
+    ...counterTrickle.slice(0, COUNTER_TRICKLE_WEAVE_CAP),
+    ...regularTrickle,
+    ...counterTrickle.slice(COUNTER_TRICKLE_WEAVE_CAP),
+  ];
 
   // Phase 1: Due reviews woven across active and Maintenance tiers
   const dueQueue = weaveStudyTiers(
@@ -1317,7 +1340,7 @@ export function buildStudyQueueDetailed(params: BuildStudyQueueParams): StudyQue
   const rawNewQueue = weaveStudyTiers(
     interleaveTier(vocabPrepNew),
     interleaveTier(sprintNew),
-    interleaveTier(trickle)
+    interleaveTier(orderedTrickle)
   );
   const cappedNewQueue =
     params.maxNewCards !== undefined

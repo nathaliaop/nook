@@ -30,7 +30,8 @@ import {
   type MasteredJapaneseWords,
 } from "@/lib/furigana";
 import { normalizeCardDefinition } from "@/lib/typography";
-import { KanjiCanvas } from "@/components/study/KanjiCanvas";
+import { KanjiCanvas, KanjiStrokeThumbnail } from "@/components/study/KanjiCanvas";
+import type { Point } from "@/lib/kanjivg";
 import { LinkedCueText } from "@/components/study/LinkedCueText";
 import { ListenCard } from "@/components/study/ListenCard";
 import {
@@ -157,6 +158,11 @@ export function LessonPracticeDeck({
   const isPt = locale === "pt";
   const audioAutoPlayActive = canListen && autoPlayAudio;
   const lastVocabAutoPlayedRef = useRef<string | null>(null);
+  const [kanjiFailedAttempt, setKanjiFailedAttempt] = useState<{
+    cardKey: string;
+    strokes: Point[][];
+  } | null>(null);
+  const [kanjiCompareOpen, setKanjiCompareOpen] = useState(false);
 
   useEffect(() => {
     dispatchLessonPracticeActive(true);
@@ -773,18 +779,29 @@ export function LessonPracticeDeck({
       ) : (
         <div className="space-y-6 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-5 sm:p-7">
           <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <span className="rounded-md border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-2 py-0.5 text-xs font-medium text-[var(--nook-accent)]">
+            <div className="flex min-w-0 items-center gap-2">
+              <span className="shrink-0 rounded-md border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-2 py-0.5 text-xs font-medium text-[var(--nook-accent)]">
                 {t.exerciseTypes[currentItem.exerciseType]}
               </span>
-              <span className="text-xs text-[var(--nook-ink-muted)]">
+              <span className="truncate text-xs text-[var(--nook-ink-muted)]">
                 {currentUnitTitle ? `${currentUnitCode}: ${currentUnitTitle}` : currentUnitCode}
               </span>
             </div>
+            {currentItem.exerciseType === "kanji" &&
+              kanjiFailedAttempt?.cardKey ===
+                `${currentItem.id}-${currentEntry.entryKey}-${deckRevision}` && (
+                <div className="flex flex-1 items-center justify-center">
+                  <KanjiStrokeThumbnail
+                    strokes={kanjiFailedAttempt.strokes}
+                    onClick={() => setKanjiCompareOpen((o) => !o)}
+                    label={isPt ? "Comparar sua tentativa" : "Compare your attempt"}
+                  />
+                </div>
+              )}
             <button
               type="button"
               onClick={() => handleAdvance(false)}
-              className="inline-flex items-center gap-1 rounded-lg border border-transparent px-2 py-1 text-xs font-medium text-[var(--nook-ink-muted)] transition-colors hover:border-[var(--nook-border)] hover:bg-[var(--nook-surface-2)] hover:text-[var(--nook-ink)]"
+              className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-transparent px-2 py-1 text-xs font-medium text-[var(--nook-ink-muted)] transition-colors hover:border-[var(--nook-border)] hover:bg-[var(--nook-surface-2)] hover:text-[var(--nook-ink)]"
             >
               <span>{isPt ? "Pular" : "Skip"}</span>
               <svg
@@ -811,6 +828,23 @@ export function LessonPracticeDeck({
               autoGuided={autoGuidedKanji}
               onGrade={(isRight) => handleAdvance(!isRight)}
               askOpen={askOpen}
+              onFailedAttemptChange={(strokes) => {
+                setKanjiCompareOpen(false);
+                setKanjiFailedAttempt(
+                  strokes
+                    ? {
+                        cardKey: `${currentItem.id}-${currentEntry.entryKey}-${deckRevision}`,
+                        strokes,
+                      }
+                    : null
+                );
+              }}
+              compareOpen={
+                kanjiCompareOpen &&
+                kanjiFailedAttempt?.cardKey ===
+                  `${currentItem.id}-${currentEntry.entryKey}-${deckRevision}`
+              }
+              onCompareOpenChange={setKanjiCompareOpen}
             />
           ) : currentItem.exerciseType === "speak" ? (
             <SpeakCard

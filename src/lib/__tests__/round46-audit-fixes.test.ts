@@ -691,10 +691,29 @@ describe("Round 46 - Track 8 JP Counter Cloze Hints", () => {
     expect(koOne.hintEn).toMatch(/^1 .+[^s]$/);
     expect(koOne.hintPt).toMatch(/^1 .+[^s]$/);
 
-    // Every step in a full 11-step cycle of 〜個 uses a distinct counted object
-    const koObjects = new Set(
-      Array.from({ length: 11 }, (_, idx) => getCounterClozeStep("mnn-34-v-counter-ko-2ed", idx, 0)!.before)
-    );
-    expect(koObjects.size).toBe(11);
+    // Every step in a full 11-step cycle of all 12 pooled object/event counters uses a distinct prompt
+    const pooledCounterIds = [
+      "mnn-34-v-counter-ko-2ed",
+      "mnn-40-v-counter-for-long-cylin-29",
+      "mnn-40-v-counter-for-cups-glass-30",
+      "mnn-38-v-counter-for-books-and-26",
+      "mnn-11-v-counter-for-flat-obj-19",
+      "mnn-11-v-counter-for-machines-18",
+      "mnn-11-v-people-counter-17",
+      "mnn-11-v-times-counter-20",
+      "mnn-11-v-counter-hiki-appendix",
+      "mnn-11-v-counter-ken-appendix",
+      "mnn-11-v-counter-soku-appendix",
+      "mnn-11-v-counter-chaku-appendix",
+    ];
+    for (const counterId of pooledCounterIds) {
+      const prompts = new Set(
+        Array.from({ length: 11 }, (_, idx) => {
+          const step = getCounterClozeStep(counterId, idx, 0)!;
+          return `${step.before}__${step.after}`;
+        })
+      );
+      expect(prompts.size).toBe(11);
+    }
   });
 });
