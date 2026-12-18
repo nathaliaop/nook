@@ -1547,7 +1547,7 @@ export async function extractDocItemsFromBlocks(params: {
   const raw = await callOpenRouter({
     model: getEssayModel(),
     jsonMode: true,
-    timeoutMs: 30_000,
+    timeoutMs: 35_000,
     surface: "docs_sync",
     system: [
       "You extract concise, high-signal language flashcards from raw class notes.",
