@@ -606,6 +606,7 @@ export function StudyCalendarView() {
       {viewMode === "month" && (() => {
         const timeEntries = getStudyTimeBreakdownEntries(selectedDay, locale);
         const hasStudyTime = Boolean(selectedDay && selectedDay.totalStudySeconds >= 1);
+        const hasDevTime = Boolean(selectedDay && (selectedDay.devSeconds ?? 0) >= 1);
 
         return (
           <section className="space-y-3 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-4 sm:p-5">
@@ -622,20 +623,35 @@ export function StudyCalendarView() {
                     </span>
                   )}
                 </div>
-                {hasStudyTime && selectedDay && (
-                  <button
-                    type="button"
-                    onClick={() => setTimeBreakdownOpen((v) => !v)}
-                    aria-expanded={timeBreakdownOpen}
-                    className="inline-flex items-center gap-1 text-[11px] font-medium tabular-nums text-[var(--nook-accent)] transition-opacity hover:opacity-80"
-                  >
-                    <span>
-                      {isPt
-                        ? `${formatStudyDuration(selectedDay.totalStudySeconds)} estudados`
-                        : `${formatStudyDuration(selectedDay.totalStudySeconds)} studied`}
-                    </span>
-                    <span aria-hidden="true">{timeBreakdownOpen ? "▴" : "▾"}</span>
-                  </button>
+                {(hasStudyTime || hasDevTime) && selectedDay && (
+                  <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-medium tabular-nums">
+                    {hasStudyTime && (
+                      <button
+                        type="button"
+                        onClick={() => setTimeBreakdownOpen((v) => !v)}
+                        aria-expanded={timeBreakdownOpen}
+                        className="inline-flex items-center gap-1 text-[var(--nook-accent)] transition-opacity hover:opacity-80"
+                      >
+                        <span>
+                          {isPt
+                            ? `${formatStudyDuration(selectedDay.totalStudySeconds)} estudados`
+                            : `${formatStudyDuration(selectedDay.totalStudySeconds)} studied`}
+                        </span>
+                        <span aria-hidden="true">{timeBreakdownOpen ? "▴" : "▾"}</span>
+                      </button>
+                    )}
+                    {hasStudyTime && hasDevTime && (
+                      <span className="text-[var(--nook-ink-subtle)]" aria-hidden="true">
+                        ·
+                      </span>
+                    )}
+                    {hasDevTime && (
+                      <span className="inline-flex items-center gap-1 text-[var(--nook-ink-muted)]">
+                        <CalendarGlyph type="dev" size={11} />
+                        <span>{formatStudyDuration(selectedDay.devSeconds ?? 0)} dev</span>
+                      </span>
+                    )}
+                  </div>
                 )}
               </div>
               {selectedDay && selectedDay.cardsReviewed > 0 && (

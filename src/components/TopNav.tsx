@@ -48,7 +48,7 @@ function TabIcon({ href }: { href: string }) {
 
 export function TopNav() {
   const pathname = usePathname();
-  const { state, langFilter, setLangFilter, toggleTheme, aiAllowed, isAdmin, cloudUser } = useNook();
+  const { state, langFilter, setLangFilter, toggleTheme, toggleDevTimer, aiAllowed, isAdmin, cloudUser } = useNook();
   const { askOpen, toggleAsk } = useAsk();
   const { t, locale } = useMessages();
   const [lastLessonPath, setLastLessonPath] = useState<string | null>(null);
@@ -56,6 +56,7 @@ export function TopNav() {
   const [aiCreditsLow, setAiCreditsLow] = useState(false);
   const isDark = state.settings.theme === "dark";
   const tripActive = Boolean(state.settings.tripModeStartedAt);
+  const devTimerActive = Boolean(state.settings.devTimerStartedAt);
 
   useEffect(() => {
     if (!isAdmin) {
@@ -299,6 +300,53 @@ export function TopNav() {
                   <path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z" />
                 </svg>
               </Link>
+            )}
+
+            {isAdmin && (
+              <button
+                type="button"
+                onClick={toggleDevTimer}
+                aria-pressed={devTimerActive}
+                aria-label={
+                  devTimerActive
+                    ? locale === "pt"
+                      ? "Parar contagem de tempo dev"
+                      : "Stop dev time tracking"
+                    : locale === "pt"
+                      ? "Iniciar contagem de tempo dev"
+                      : "Start dev time tracking"
+                }
+                title={
+                  devTimerActive
+                    ? locale === "pt"
+                      ? "Contando tempo dev — toque para parar"
+                      : "Tracking dev time — tap to stop"
+                    : locale === "pt"
+                      ? "Contar tempo dev"
+                      : "Track dev time"
+                }
+                className={`flex h-8 w-8 items-center justify-center rounded-lg border transition-colors sm:h-9 sm:w-9 ${
+                  devTimerActive
+                    ? isDark
+                      ? "border-slate-400/35 bg-slate-400/15 text-slate-300 hover:bg-slate-400/20"
+                      : "border-slate-500/30 bg-slate-500/12 text-slate-700 hover:bg-slate-500/18"
+                    : "border-transparent text-[var(--nook-ink-muted)] hover:bg-[var(--nook-surface)] hover:text-[var(--nook-ink)]"
+                }`}
+              >
+                <svg
+                  className="h-[16px] w-[16px]"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.9"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <polyline points="16 18 22 12 16 6" />
+                  <polyline points="8 6 2 12 8 18" />
+                </svg>
+              </button>
             )}
 
             {aiAllowed && (

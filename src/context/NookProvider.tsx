@@ -115,7 +115,9 @@ import {
 } from "@/lib/study-prefs";
 import {
   getOrCreateStudyDeviceId,
+  MAX_DEV_SESSION_SECONDS,
   recordStudyCalendarActivity,
+  recordStudyCalendarDevDuration,
   recordStudyCalendarDuration,
   recordStudyCalendarEffort,
   recordStudyCalendarTripDays,
@@ -630,6 +632,7 @@ interface NookContextValue {
     }
   ) => void;
   setTripMode: (enabled: boolean) => void;
+  toggleDevTimer: () => void;
   setWeeklyDocSync: (schedule: WeeklyDocSyncSchedule) => void;
   saveComposition: (
     entry: {
@@ -6172,6 +6175,69 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     persistCloudMutations(mutations);
   };
 
+  const toggleDevTimer = () => {
+    const prev = stateRef.current;
+    const now = new Date();
+    const nowIso = now.toISOString();
+    const runningSince = prev.settings.devTimerStartedAt;
+
+    if (!runningSince) {
+      const nextSettings = { ...prev.settings, devTimerStartedAt: nowIso };
+      const nextState: NookStoreState = { ...prev, settings: nextSettings };
+      stateRef.current = nextState;
+      setState(nextState);
+      persistCloudMutations([
+        {
+          id: createUuid(),
+          createdAt: nowIso,
+          kind: "upsert_settings",
+          settings: nextSettings,
+          columns: ["koreader_sync_settings"],
+          koreaderSettingsField: "devTimerStartedAt",
+        },
+      ]);
+      return;
+    }
+
+    const startMs = Date.parse(runningSince);
+    const elapsedSec = Number.isFinite(startMs)
+      ? Math.min(
+          MAX_DEV_SESSION_SECONDS,
+          Math.max(0, Math.round((now.getTime() - startMs) / 1000))
+        )
+      : 0;
+    const effectiveDate = resolveEffectiveStudyDate(prev.dailyEffort, now);
+    const nextStudyCalendar =
+      elapsedSec > 0
+        ? recordStudyCalendarDevDuration(
+            prev.settings.studyCalendar,
+            effectiveDate,
+            elapsedSec
+          )
+        : prev.settings.studyCalendar;
+    const nextSettings = {
+      ...prev.settings,
+      devTimerStartedAt: null,
+      studyCalendar: nextStudyCalendar,
+    };
+    const nextState: NookStoreState = { ...prev, settings: nextSettings };
+    stateRef.current = nextState;
+    setState(nextState);
+    persistCloudMutations([
+      {
+        id: createUuid(),
+        createdAt: nowIso,
+        kind: "upsert_settings",
+        settings: nextSettings,
+        columns:
+          elapsedSec > 0
+            ? ["koreader_sync_settings", "study_calendar"]
+            : ["koreader_sync_settings"],
+        koreaderSettingsField: "devTimerStartedAt",
+      },
+    ]);
+  };
+
   const saveComposition = (
     entry: {
       language: Language;
@@ -7676,6 +7742,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         setAutoPlayAudio,
         saveAskLogs,
         setTripMode,
+        toggleDevTimer,
         setWeeklyDocSync,
         saveComposition,
         readingProgress,
