@@ -1143,7 +1143,7 @@ export default function SettingsPage() {
 
       <div className="space-y-2.5 pt-2">
         <h2 className="px-1 text-sm font-semibold text-[var(--nook-ink)]">
-          {isPt ? "Idiomas" : "Languages"}
+          {isPt ? "Idioma" : "Language"}
         </h2>
 
         <section className="divide-y divide-[var(--nook-border)] overflow-hidden rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)]">
