@@ -21,6 +21,7 @@ export interface StudyItemPtOverlay {
   translation?: string;
   // cloze / transform / produce / speak
   cue?: string;
+  baseVerb?: string;
   placeholder?: string;
   explanation?: string;
   englishGloss?: string;

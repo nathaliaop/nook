@@ -789,6 +789,15 @@ export function shiftReviewsForTripResume(
   const nowMs = now.getTime();
   const updated: Record<string, ReviewState> = {};
   for (const [id, st] of Object.entries(reviewStates)) {
+    if (
+      id === "__proto__" ||
+      id === "constructor" ||
+      id === "prototype" ||
+      !st ||
+      typeof st !== "object"
+    ) {
+      continue;
+    }
     const card = hydrateCard(st.fsrsCard);
     const lastReviewMs = card.last_review?.getTime();
     const anchorMs =

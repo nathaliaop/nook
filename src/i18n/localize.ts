@@ -273,6 +273,7 @@ export function localizeStudyItem(item: StudyItem, locale: UiLocale): StudyItem 
       const next: ClozePayload = {
         ...p,
         cue: overlay.cue ?? p.cue,
+        baseVerb: overlay.baseVerb ?? p.baseVerb,
         explanation: overlay.explanation ?? p.explanation,
         variants: undefined,
         ...(overlay.askHint ? { askHint: overlay.askHint } : {}),

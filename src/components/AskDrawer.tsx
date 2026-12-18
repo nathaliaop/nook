@@ -27,6 +27,10 @@ import {
   inferExerciseVariantForMessages,
   resolveExerciseVariant,
 } from "@/lib/exercise-variants";
+import {
+  mapKoreaderCardToStudyItem,
+  type KoreaderClientCard,
+} from "@/lib/koreader-study";
 import type {
   AskLogEntry,
   ClozePayload,
@@ -65,16 +69,18 @@ interface HistoryOriginContext {
 function resolveHistoryOriginContext(params: {
   entry: AskLogEntry;
   allItems: StudyItem[];
+  koreaderCards: KoreaderClientCard[];
   reviewStates: Record<string, ReviewState>;
   units: CurriculumUnit[];
   exerciseLabels: Record<StudyItem["exerciseType"], string>;
   isPt: boolean;
 }): HistoryOriginContext | null {
-  const { entry, allItems, reviewStates, units, exerciseLabels, isPt } = params;
+  const { entry, allItems, koreaderCards, reviewStates, units, exerciseLabels, isPt } = params;
   const threadKey = entry.threadKey ?? "";
 
   const parsedStudyKey = parseStudyThreadKey(threadKey);
   if (parsedStudyKey) {
+    const matchedKoreader = koreaderCards.find((c) => c.external_id === parsedStudyKey.itemId);
     const baseItem =
       allItems.find((candidate) => candidate.id === parsedStudyKey.itemId) ??
       (parsedStudyKey.variantSlot !== null
@@ -82,7 +88,8 @@ function resolveHistoryOriginContext(params: {
             (candidate) =>
               candidate.id === `${parsedStudyKey.itemId}:v${parsedStudyKey.variantSlot}`
           )
-        : undefined);
+        : undefined) ??
+      (matchedKoreader ? mapKoreaderCardToStudyItem(matchedKoreader, isPt ? "pt" : "en") : undefined);
     if (baseItem) {
       const explicitSlot =
         baseItem.id === parsedStudyKey.itemId ? parsedStudyKey.variantSlot : null;
@@ -95,8 +102,14 @@ function resolveHistoryOriginContext(params: {
               reviewStates[baseItem.id]
             );
       const unit = units.find((u) => u.id === item.unitId);
-      const unitMeta = unit ? `${item.language} ${unit.code}` : item.language;
-      const isJp = item.language === "JP";
+      const unitMeta = item.koreaderMeta
+        ? `${item.koreaderMeta.bcp47.toUpperCase()} Kindle`
+        : unit
+          ? `${item.language} ${unit.code}`
+          : item.language;
+      const isJp = item.koreaderMeta
+        ? item.koreaderMeta.bcp47.toLowerCase().startsWith("ja")
+        : item.language === "JP";
       const badge = isCounterClozeItem(item.id)
         ? exerciseLabels.cloze
         : exerciseLabels[item.exerciseType];
@@ -242,49 +255,53 @@ function resolveHistoryOriginContext(params: {
   }
 
   const badge =
-    lowerKey.startsWith("desk:essays") || lowerKey.startsWith("/essays")
+    lowerKey.startsWith("study:") || lowerKey.startsWith("practice:")
       ? isPt
-        ? "Redação"
-        : "Essay"
-      : lowerKey.startsWith("desk:read")
+        ? "Estudo"
+        : "Study"
+      : lowerKey.startsWith("desk:essays") || lowerKey.startsWith("/essays")
         ? isPt
-          ? "História"
-          : "Story"
-        : lowerKey.startsWith("desk:watch")
+          ? "Redação"
+          : "Essay"
+        : lowerKey.startsWith("desk:read")
           ? isPt
-            ? "Vídeo"
-            : "Watch"
-          : lowerKey.startsWith("desk:chat") || lowerKey.startsWith("/chat")
+            ? "História"
+            : "Story"
+          : lowerKey.startsWith("desk:watch")
             ? isPt
-              ? "Conversa"
-              : "Chat"
-            : lowerKey.startsWith("lesson:") || lowerKey.startsWith("/lessons")
+              ? "Vídeo"
+              : "Watch"
+            : lowerKey.startsWith("desk:chat") || lowerKey.startsWith("/chat")
               ? isPt
-                ? "Lição"
-                : "Lesson"
-              : lowerKey.includes("essay")
+                ? "Conversa"
+                : "Chat"
+              : lowerKey.startsWith("lesson:") || lowerKey.startsWith("/lessons")
                 ? isPt
-                  ? "Redação"
-                  : "Essay"
-                : lowerKey.includes("read") || lowerKey.includes("story")
+                  ? "Lição"
+                  : "Lesson"
+                : lowerKey.includes("essay")
                   ? isPt
-                    ? "História"
-                    : "Story"
-                  : lowerKey.includes("watch") || lowerKey.includes("video")
+                    ? "Redação"
+                    : "Essay"
+                  : lowerKey.includes("read") || lowerKey.includes("story")
                     ? isPt
-                      ? "Vídeo"
-                      : "Watch"
-                    : lowerKey.includes("chat")
+                      ? "História"
+                      : "Story"
+                    : lowerKey.includes("watch") || lowerKey.includes("video")
                       ? isPt
-                        ? "Conversa"
-                        : "Chat"
-                      : lowerKey.includes("lesson")
+                        ? "Vídeo"
+                        : "Watch"
+                      : lowerKey.includes("chat")
                         ? isPt
-                          ? "Lição"
-                          : "Lesson"
-                        : isPt
-                          ? "Contexto"
-                          : "Context";
+                          ? "Conversa"
+                          : "Chat"
+                        : lowerKey.includes("lesson")
+                          ? isPt
+                            ? "Lição"
+                            : "Lesson"
+                          : isPt
+                            ? "Contexto"
+                            : "Context";
   return {
     badge,
     meta: entry.language !== "ALL" ? entry.language : "",
@@ -505,7 +522,7 @@ export function AskDrawer() {
     quotedText,
     setQuotedText,
   } = useAsk();
-  const { state, units, allItems } = useNook();
+  const { state, units, allItems, koreaderCards } = useNook();
   const { t, locale } = useMessages();
   const isPt = locale === "pt";
 
@@ -526,6 +543,7 @@ export function AskDrawer() {
     return resolveHistoryOriginContext({
       entry: activeLogEntry,
       allItems,
+      koreaderCards,
       reviewStates: state.reviewStates,
       units,
       exerciseLabels: t.exerciseTypes,
@@ -535,6 +553,7 @@ export function AskDrawer() {
     activeLogEntry,
     allItems,
     isPt,
+    koreaderCards,
     openedHistoryLogId,
     state.reviewStates,
     t.exerciseTypes,

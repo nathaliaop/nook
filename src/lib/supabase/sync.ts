@@ -251,7 +251,7 @@ export function mapDbReviewRowToState(row: DbReviewStateRow): ReviewState {
       : undefined;
 
   return {
-    itemId: row.item_id,
+    itemId: typeof row.item_id === "string" ? row.item_id.trim() : "",
     fsrsCard: hydrateCard(row.fsrs_card),
     sprintRightCount: row.sprint_right_count,
     isBacklogTrickle: row.is_backlog_trickle,
@@ -772,8 +772,9 @@ export async function loadOrBootstrapCloudState(
     ? { ...localState.reviewStates }
     : {};
   for (const row of allReviewRows) {
-    if (typeof row.item_id !== "string" || UNSAFE_SYNC_KEYS.has(row.item_id)) continue;
-    reviewStates[row.item_id] = mapDbReviewRowToState(row);
+    const cleanItemId = typeof row.item_id === "string" ? row.item_id.trim() : "";
+    if (!cleanItemId || UNSAFE_SYNC_KEYS.has(cleanItemId)) continue;
+    reviewStates[cleanItemId] = mapDbReviewRowToState(row);
   }
 
   const effortRows = (effortRes.data ?? []) as DbDailyEffortRow[];
@@ -1601,7 +1602,10 @@ async function bootstrapNewCloudUser(
   const nowIso = new Date().toISOString();
 
   const allReviews = Object.values(localState.reviewStates).filter(
-    (r) => typeof r.itemId === "string" && !UNSAFE_SYNC_KEYS.has(r.itemId)
+    (r) =>
+      typeof r?.itemId === "string" &&
+      r.itemId.trim().length > 0 &&
+      !UNSAFE_SYNC_KEYS.has(r.itemId.trim())
   );
   const localReaderVocab = localState.extraItems.filter((item) =>
     item.id.startsWith("read-vocab-")
@@ -1729,7 +1733,10 @@ export async function syncRestoredBackupToCloud(
       : restoredState.gardenBlooms;
 
   const allReviews = Object.values(restoredState.reviewStates).filter(
-    (r) => typeof r.itemId === "string" && !UNSAFE_SYNC_KEYS.has(r.itemId)
+    (r) =>
+      typeof r?.itemId === "string" &&
+      r.itemId.trim().length > 0 &&
+      !UNSAFE_SYNC_KEYS.has(r.itemId.trim())
   );
   const restoredReaderVocab = restoredState.extraItems.filter((item) =>
     item.id.startsWith("read-vocab-")
@@ -1758,7 +1765,7 @@ export async function syncRestoredBackupToCloud(
   ]);
 
   // Batch review upserts so large backups stay well within PostgREST request limits
-  await upsertReviewStates(supabase, userId, allReviews);
+  const keptReviewIds = await upsertReviewStates(supabase, userId, allReviews);
 
   // Upsert blooms and compositions by UUID, re-minting any IDs that collide with another account
   const [bloomResult, compResult] = await Promise.all([
@@ -1775,7 +1782,7 @@ export async function syncRestoredBackupToCloud(
       "review_states",
       "item_id",
       userId,
-      new Set(allReviews.map((r) => r.itemId))
+      new Set(keptReviewIds)
     ),
     pruneStaleUserRows(
       supabase,
@@ -2373,9 +2380,17 @@ export async function upsertReviewStates(
   supabase: SupabaseClient,
   userId: string,
   reviews: ReviewState[]
-) {
-  if (reviews.length === 0) return;
-  const rows = reviews.map((r) => mapStateToDbReviewRow(userId, r));
+): Promise<string[]> {
+  if (reviews.length === 0) return [];
+  const deduped = new Map<string, ReviewState>();
+  for (const r of reviews) {
+    const cleanItemId = typeof r?.itemId === "string" ? r.itemId.trim() : "";
+    if (!cleanItemId || UNSAFE_SYNC_KEYS.has(cleanItemId)) continue;
+    deduped.set(cleanItemId, cleanItemId === r.itemId ? r : { ...r, itemId: cleanItemId });
+  }
+  const keptItemIds = Array.from(deduped.keys());
+  if (keptItemIds.length === 0) return keptItemIds;
+  const rows = Array.from(deduped.values()).map((r) => mapStateToDbReviewRow(userId, r));
 
   // Chunk into batches of 200 so Trip Mode resume & first-login bootstrap stay
   // well within PostgREST payload size limits.
@@ -2402,6 +2417,7 @@ export async function upsertReviewStates(
     }
     throw error;
   }
+  return keptItemIds;
 }
 
 export async function upsertDailyEffort(
@@ -2526,11 +2542,13 @@ export async function deleteReviewState(
   userId: string,
   itemId: string
 ) {
+  const cleanItemId = typeof itemId === "string" ? itemId.trim() : "";
+  if (!cleanItemId || UNSAFE_SYNC_KEYS.has(cleanItemId)) return;
   const { error } = await supabase
     .from("review_states")
     .delete()
     .eq("user_id", userId)
-    .eq("item_id", itemId);
+    .eq("item_id", cleanItemId);
   if (error) throw error;
 }
 
@@ -3335,8 +3353,9 @@ export async function fetchCloudBackupPayload(
 
   const reviewStates: Record<string, ReviewState> = {};
   for (const row of allReviewRows) {
-    if (typeof row.item_id !== "string" || UNSAFE_SYNC_KEYS.has(row.item_id)) continue;
-    reviewStates[row.item_id] = mapDbReviewRowToState(row);
+    const cleanItemId = typeof row.item_id === "string" ? row.item_id.trim() : "";
+    if (!cleanItemId || UNSAFE_SYNC_KEYS.has(cleanItemId)) continue;
+    reviewStates[cleanItemId] = mapDbReviewRowToState(row);
   }
 
   const dailyEffort = selectCloudDailyEffort(

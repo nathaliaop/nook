@@ -78,6 +78,32 @@ const VALID_DOC_SYNC_EXERCISE_TYPES = new Set([
 const UNSAFE_STUDY_ITEM_KEYS = new Set(["__proto__", "constructor", "prototype"]);
 
 /**
+ * Verifies that optional string term fields on `vocab`, `kanji_read`, and `kanji`
+ * payloads are actually strings when present (allowing `undefined` to preserve
+ * partial `read-vocab-*` backup fixtures).
+ */
+export function hasValidStudyItemTermFields(item: {
+  exerciseType: string;
+  payload: Record<string, unknown>;
+}): boolean {
+  const p = item.payload;
+  if (item.exerciseType === "vocab" || item.exerciseType === "kanji_read") {
+    return (
+      (p.word === undefined || typeof p.word === "string") &&
+      (p.reading === undefined || typeof p.reading === "string")
+    );
+  }
+  if (item.exerciseType === "kanji") {
+    return (
+      (p.targetKanji === undefined || typeof p.targetKanji === "string") &&
+      (p.fullWord === undefined || typeof p.fullWord === "string") &&
+      (p.promptKana === undefined || typeof p.promptKana === "string")
+    );
+  }
+  return true;
+}
+
+/**
  * Runtime guard for untrusted StudyItem entries stored in JSON blobs
  * (e.g. backup payloads and `doc_sync_cursors.synced_block_hashes.items`).
  */
@@ -106,6 +132,14 @@ export function isValidDocSyncStudyItem(value: unknown): value is StudyItem {
     return false;
   }
   if (!item.payload || typeof item.payload !== "object" || Array.isArray(item.payload)) {
+    return false;
+  }
+  if (
+    !hasValidStudyItemTermFields({
+      exerciseType: item.exerciseType,
+      payload: item.payload as Record<string, unknown>,
+    })
+  ) {
     return false;
   }
   return true;
@@ -270,8 +304,8 @@ export function isGrammarPatternVocabCard(item: StudyItem | null | undefined): b
 
 const DEDUP_KANJI_REGEX = /[\u4E00-\u9FFF\u3400-\u4DBF]/u;
 
-function normalizeJpTerm(raw: string | undefined): string {
-  if (!raw) return "";
+function normalizeJpTerm(raw: unknown): string {
+  if (typeof raw !== "string" || !raw) return "";
   return raw
     .replace(/[（(][^）)]*[）)]/g, "")
     .replace(/[\[\]]/g, "")
@@ -279,14 +313,14 @@ function normalizeJpTerm(raw: string | undefined): string {
     .trim();
 }
 
-function normalizeJpKana(raw: string | undefined): string {
+function normalizeJpKana(raw: unknown): string {
   const cleaned = normalizeJpTerm(raw);
   if (!cleaned) return "";
   return toHiragana(finalizeJapaneseRomaji(cleaned.toLowerCase()), { passRomaji: true });
 }
 
-function normalizeFrTerm(raw: string | undefined): string {
-  if (!raw) return "";
+function normalizeFrTerm(raw: unknown): string {
+  if (typeof raw !== "string" || !raw) return "";
   let text = raw
     .toLowerCase()
     .replace(/œ/g, "oe")
@@ -302,14 +336,21 @@ function normalizeFrTerm(raw: string | undefined): string {
 }
 
 function getItemWordAndReading(item: StudyItem): { word: string; reading: string } | null {
+  if (!item?.payload || typeof item.payload !== "object") return null;
   if (item.exerciseType === "vocab" || item.exerciseType === "kanji_read") {
-    const p = item.payload as VocabPayload;
-    return { word: p.word ?? "", reading: p.reading ?? "" };
+    const p = item.payload as Partial<VocabPayload>;
+    return {
+      word: typeof p.word === "string" ? p.word : "",
+      reading: typeof p.reading === "string" ? p.reading : "",
+    };
   }
   if (item.exerciseType === "kanji") {
-    const p = item.payload as KanjiPayload;
-    if (!p.targetKanji || !DEDUP_KANJI_REGEX.test(p.targetKanji)) return null;
-    return { word: p.fullWord ?? "", reading: p.promptKana ?? "" };
+    const p = item.payload as Partial<KanjiPayload>;
+    if (typeof p.targetKanji !== "string" || !DEDUP_KANJI_REGEX.test(p.targetKanji)) return null;
+    return {
+      word: typeof p.fullWord === "string" ? p.fullWord : "",
+      reading: typeof p.promptKana === "string" ? p.promptKana : "",
+    };
   }
   return null;
 }
