@@ -2225,6 +2225,17 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     askHint:
       "Registro no discurso indireto no passado: précédent(e) é mais formal/escrito e concorda em gênero (le mois précédent, la semaine précédente). Já d’avant é mais oral/cotidiano e invariável (le mois d’avant, la semaine d’avant).",
   },
+  "defi36-nuance-5": {
+    prompt:
+      "Você quer dizer “A prefeita anunciou um novo projeto de reciclagem” (a pessoa, não a prefeitura). Qual frase está certa?",
+    optionExplanations: [
+      "Correto! Le maire / la maire é o prefeito / a prefeita (a pessoa). Já la mairie é a prefeitura (a instituição ou o prédio).",
+      "La mairie significa a prefeitura (instituição/prédio, feminino singular), não a prefeita.",
+      "La préfecture é o órgão administrativo departamental/regional do Estado francês, não a prefeita.",
+    ],
+    askHint:
+      "Nuance de vocabulário: la mairie = a prefeitura (feminino singular, retoma com elle), enquanto le maire / la maire = o prefeito / a prefeita (a pessoa).",
+  },
   "defi36-produce-2": {
     cue: "Esta oficina de consertos do bairro foi criada por voluntários e é apreciada por todos.",
     placeholder: PRODUCE_PLACEHOLDER_PT,

@@ -1274,6 +1274,40 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
     },
   },
   {
+    id: "defi36-nuance-5",
+    unitId: "defi-3-6",
+    language: "FR",
+    exerciseType: "nuance",
+    isQuickEligible: true,
+    sourceRef: "Défi 3 U6 and discours-raporte-au-passe.pdf",
+    payload: {
+      prompt:
+        "You want to say « The mayor announced a new recycling plan » (referring to the person, not city hall). Which sentence is right?",
+      options: [
+        {
+          text: "La maire a annoncé un nouveau projet de recyclage.",
+          correct: true,
+          explanation:
+            "Correct! Le maire / la maire is the mayor (the person). La mairie is city hall / the municipal government.",
+        },
+        {
+          text: "La mairie a annoncé un nouveau projet de recyclage.",
+          correct: false,
+          explanation:
+            "La mairie means city hall or the municipal government (the institution/building, feminine singular), not the mayor herself.",
+        },
+        {
+          text: "La préfecture a annoncé un nouveau projet de recyclage.",
+          correct: false,
+          explanation:
+            "La préfecture is the regional/departmental administrative office representing the French state, not the mayor.",
+        },
+      ],
+      askHint:
+        "Vocabulary nuance in Défi 3 U6 (discours rapporté): la mairie = city hall / municipal government (feminine singular, takes elle), whereas le maire / la maire = the mayor (the person).",
+    },
+  },
+  {
     id: "defi36-produce-2",
     unitId: "defi-3-6",
     language: "FR",
