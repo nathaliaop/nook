@@ -453,6 +453,8 @@ export function ReadShelfPanel() {
       const detected: ExtractedArticleLanguage =
         data?.detectedLanguage === "JP" ||
         data?.detectedLanguage === "FR" ||
+        data?.detectedLanguage === "EN" ||
+        data?.detectedLanguage === "PT" ||
         data?.detectedLanguage === "OTHER"
           ? data.detectedLanguage
           : "OTHER";

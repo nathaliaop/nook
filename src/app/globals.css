@@ -223,6 +223,7 @@ button.nook-glossary-word {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .nook-evidence-pulse,
   .nook-halo-breathe,
   .nook-breeze-sway,
   .nook-sunbeam-breathe,

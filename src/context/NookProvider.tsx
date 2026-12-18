@@ -266,6 +266,22 @@ const PER_USER_LOCAL_STORAGE_KEYS = [
   "nook_ask_logs_cloud_synced_v1",
 ] as const;
 
+function hasCalendarActivityInWeek(
+  calendar: UserSettings["studyCalendar"],
+  weekStart: string,
+  today: string,
+  entryId: string
+): boolean {
+  if (!calendar) return false;
+  for (const [dateKey, day] of Object.entries(calendar)) {
+    if (dateKey < weekStart || dateKey > today) continue;
+    if (day?.activities?.some((a) => a.id === entryId)) {
+      return true;
+    }
+  }
+  return false;
+}
+
 function readWeeklyAwardedSet(weekStart: string): Set<string> {
   if (typeof window === "undefined") return new Set();
   try {
@@ -1783,6 +1799,13 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
             }
             if (res.gardenScaleMigrated) {
               clearRepUndo();
+              dailyPlantGrowthRef.current = { date: "", growths: {} };
+              setDailyPlantGrowthRecord({ date: "", growths: {} });
+              try {
+                window.localStorage.removeItem(DAILY_PLANT_GROWTH_KEY);
+              } catch {
+                // Ignore storage errors
+              }
             }
             if (
               !migrationStillPending &&
@@ -1816,6 +1839,49 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
               const snap = repUndoRef.current;
               if (snap && shouldClearRepUndoAfterSync(prev, next, snap.itemId, snap)) {
                 clearRepUndo();
+              }
+              if (dailyPlantGrowthRef.current.date && !res.gardenScaleMigrated) {
+                const prevPlants = getActiveGardenPlants(prev.gardenActive, ["JP", "FR"]);
+                const nextPlants = getActiveGardenPlants(next.gardenActive, ["JP", "FR"]);
+                let growthChanged = false;
+                const remainingGrowths: DailyPlantGrowths = {};
+                for (const lang of ["JP", "FR"] as const) {
+                  const existingGrowth = dailyPlantGrowthRef.current.growths[lang];
+                  if (!existingGrowth) continue;
+                  const prevPlant = prevPlants.find((p) => p.language === lang);
+                  const nextPlant = nextPlants.find((p) => p.language === lang);
+                  const plantReplaced =
+                    !prevPlant ||
+                    !nextPlant ||
+                    nextPlant.speciesId !== prevPlant.speciesId ||
+                    nextPlant.plantedAt !== prevPlant.plantedAt ||
+                    nextPlant.stage < prevPlant.stage;
+                  if (plantReplaced) {
+                    growthChanged = true;
+                  } else {
+                    remainingGrowths[lang] = existingGrowth;
+                  }
+                }
+                if (growthChanged) {
+                  const nextGrowthRec: { date: string; growths: DailyPlantGrowths } =
+                    Object.keys(remainingGrowths).length > 0
+                      ? { date: dailyPlantGrowthRef.current.date, growths: remainingGrowths }
+                      : { date: "", growths: {} };
+                  dailyPlantGrowthRef.current = nextGrowthRec;
+                  setDailyPlantGrowthRecord(nextGrowthRec);
+                  try {
+                    if (nextGrowthRec.date) {
+                      window.localStorage.setItem(
+                        DAILY_PLANT_GROWTH_KEY,
+                        JSON.stringify(nextGrowthRec)
+                      );
+                    } else {
+                      window.localStorage.removeItem(DAILY_PLANT_GROWTH_KEY);
+                    }
+                  } catch {
+                    // Ignore storage errors
+                  }
+                }
               }
               stateRef.current = next;
               setState(next);
@@ -2003,6 +2069,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
             pendingLocalGardenMigRef.current = pendingMig;
             try {
               window.localStorage.removeItem(LAST_REP_UNDO_KEY);
+              window.localStorage.removeItem(DAILY_PLANT_GROWTH_KEY);
             } catch {
               // Ignore storage errors
             }
@@ -6539,10 +6606,16 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       const alreadyInTodayCalendar = Boolean(
         prevState.settings.studyCalendar?.[today]?.activities?.some((a) => a.id === entryId)
       );
+      const alreadyInWeekCalendar = hasCalendarActivityInWeek(
+        prevState.settings.studyCalendar,
+        weekStart,
+        today,
+        entryId
+      );
       const canAwardDailyWatch =
         completed &&
         Boolean(language) &&
-        !alreadyInTodayCalendar &&
+        !alreadyInWeekCalendar &&
         !hasWeeklyActivityAwarded(weekStart, entryId) &&
         weeklyBefore.watches < WEEKLY_WATCH_GOAL;
 
@@ -6704,8 +6777,11 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       const entryId = `read:${readingId}`;
       const rewardLanguage = meta?.language;
       const weeklyBefore = countWeeklyCalendarActivities(prevState.settings.studyCalendar, today);
-      const alreadyInTodayCalendar = Boolean(
-        prevState.settings.studyCalendar?.[today]?.activities?.some((a) => a.id === entryId)
+      const alreadyInWeekCalendar = hasCalendarActivityInWeek(
+        prevState.settings.studyCalendar,
+        weekStart,
+        today,
+        entryId
       );
       const hasMatchingEntryInTodayCalendar = Boolean(
         prevState.settings.studyCalendar?.[today]?.activities?.some(
@@ -6715,7 +6791,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       const canAwardDailyPip =
         completed &&
         Boolean(rewardLanguage) &&
-        !alreadyInTodayCalendar &&
+        !alreadyInWeekCalendar &&
         !hasWeeklyActivityAwarded(weekStart, entryId) &&
         weeklyBefore.reads < WEEKLY_READ_GOAL;
 
@@ -6868,10 +6944,16 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       const alreadyInTodayCalendar = Boolean(
         prevState.settings.studyCalendar?.[today]?.activities?.some((a) => a.id === entryId)
       );
+      const alreadyInWeekCalendar = hasCalendarActivityInWeek(
+        prevState.settings.studyCalendar,
+        weekStart,
+        today,
+        entryId
+      );
       const canAwardDailyPip =
         markingRead &&
         Boolean(language) &&
-        !alreadyInTodayCalendar &&
+        !alreadyInWeekCalendar &&
         !hasWeeklyActivityAwarded(weekStart, entryId) &&
         weeklyBefore.reads < WEEKLY_READ_GOAL;
 
@@ -7023,11 +7105,14 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           : `read:${reading.id}`;
       // Both Short Reads and Mini-Book chapters share the up-to-2x/week +150 pts reading bonus
       const weeklyBefore = countWeeklyCalendarActivities(prevState.settings.studyCalendar, today);
-      const alreadyInTodayCalendar = Boolean(
-        prevState.settings.studyCalendar?.[today]?.activities?.some((a) => a.id === readEntryId)
+      const alreadyInWeekCalendar = hasCalendarActivityInWeek(
+        prevState.settings.studyCalendar,
+        weekStart,
+        today,
+        readEntryId
       );
       const canAwardDailyPip =
-        !alreadyInTodayCalendar &&
+        !alreadyInWeekCalendar &&
         !hasWeeklyActivityAwarded(weekStart, readEntryId) &&
         weeklyBefore.reads < WEEKLY_READ_GOAL;
       const nextProgress: ReadingProgressState = {
@@ -7412,6 +7497,10 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       setIsRestoreBlocked(true);
       localMutationEpochRef.current += 1;
       clearRepUndo();
+      setPendingSpecialBlooms([]);
+      setPendingWeeklyBoost(null);
+      setDayCompleteVisible(false);
+      setFocusUnitId(null);
       stateRef.current = restored;
       setState(restored);
       setClientNow(restoreNow);
