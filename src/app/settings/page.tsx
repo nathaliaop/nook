@@ -1141,6 +1141,11 @@ export default function SettingsPage() {
         )}
       </section>
 
+      <div className="space-y-2.5 pt-2">
+        <h2 className="px-1 text-[11px] font-semibold uppercase tracking-wider text-[var(--nook-ink-subtle)]">
+          {isPt ? "Estudo" : "Study"}
+        </h2>
+
       {/* Language: BR | EN */}
       <section className="rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] px-5 py-4">
         <div className="flex items-center justify-between gap-4">
@@ -1278,6 +1283,12 @@ export default function SettingsPage() {
         </label>
 
       </section>
+      </div>
+
+      <div className="space-y-2.5 pt-2">
+        <h2 className="px-1 text-[11px] font-semibold uppercase tracking-wider text-[var(--nook-ink-subtle)]">
+          {isPt ? "Sincronização e dados" : "Sync & Data"}
+        </h2>
 
       {isAdmin && (
         <KoreaderSettingsCard
@@ -1839,8 +1850,16 @@ export default function SettingsPage() {
           )}
         </div>
       </section>
+      </div>
 
-      {isAdmin && <AiCreditsCard />}
+      {isAdmin && (
+        <div className="space-y-2.5 pt-2">
+          <h2 className="px-1 text-[11px] font-semibold uppercase tracking-wider text-[var(--nook-ink-subtle)]">
+            {isPt ? "Uso" : "Usage"}
+          </h2>
+          <AiCreditsCard />
+        </div>
+      )}
     </div>
   );
 }
