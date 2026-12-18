@@ -318,7 +318,7 @@ export const EN_MESSAGES: Messages = {
     englishOption: "EN",
     portugueseOption: "BR",
     showAllLang: "Show “All” filter",
-    autoGuidedKanji: "Auto-guided kanji strokes",
+    autoGuidedKanji: "Auto-guided kanji strokes on miss",
     autoPlayAudio: "Play audio by default on card reveal",
     pauseStudyTime: "Pause study time counting",
     pauseStudyTimeHint:
