@@ -242,6 +242,13 @@ export function decodeHtmlEntities(input: string): string {
 const HEAD_SCAN_LIMIT = 65_536;
 const META_KEY_ATTR_RE = /(?:^|\s)(?:property|name)\s*=\s*(?:"([^"]*)"|'([^']*)')/i;
 const META_CONTENT_ATTR_RE = /(?:^|\s)content\s*=\s*(?:"([^"]*)"|'([^']*)')/i;
+const HIDDEN_NON_PROSE_TAGS = new Set([
+  "script",
+  "style",
+  "noscript",
+  "svg",
+  "template",
+]);
 const NON_CONTENT_TAGS = new Set([
   "script",
   "style",
@@ -289,7 +296,7 @@ function extractMetaContent(html: string, key: string): string | null {
       pos = start + 5;
       continue;
     }
-    const end = scope.indexOf(">", start + 5);
+    const end = findOpeningTagEnd(scope, start + 5);
     if (end < 0) break;
     const tag = scope.slice(start + 5, end);
     const keyMatch = META_KEY_ATTR_RE.exec(tag);
@@ -302,24 +309,6 @@ function extractMetaContent(html: string, key: string): string | null {
     pos = end + 1;
   }
   return null;
-}
-
-function stripHtmlComments(html: string): string {
-  let out = "";
-  let pos = 0;
-  while (pos < html.length) {
-    const start = html.indexOf("<!--", pos);
-    if (start < 0) {
-      out += html.slice(pos);
-      break;
-    }
-    out += html.slice(pos, start);
-    out += " ";
-    const end = html.indexOf("-->", start + 4);
-    if (end < 0) break;
-    pos = end + 3;
-  }
-  return out;
 }
 
 function findOpeningTagEnd(str: string, start: number): number {
@@ -347,7 +336,11 @@ function findOpeningTagEnd(str: string, start: number): number {
   return -1;
 }
 
-function stripNonContentTags(html: string): string {
+function stripNonContentTags(
+  html: string,
+  blockTags: ReadonlySet<string> = NON_CONTENT_TAGS,
+  stripRuby = true
+): string {
   const lower = asciiLower(html);
   const missingCloseTags = new Set<string>();
   const parts: string[] = [];
@@ -357,6 +350,27 @@ function stripNonContentTags(html: string): string {
   while (pos < lower.length) {
     const lt = lower.indexOf("<", pos);
     if (lt < 0) break;
+    if (lower.startsWith("<!--", lt)) {
+      parts.push(html.slice(lastCopied, lt), " ");
+      if (lower[lt + 4] === ">") {
+        pos = lt + 5;
+        lastCopied = pos;
+        continue;
+      }
+      if (lower[lt + 4] === "-" && lower[lt + 5] === ">") {
+        pos = lt + 6;
+        lastCopied = pos;
+        continue;
+      }
+      const commentEnd = lower.indexOf("-->", lt + 4);
+      if (commentEnd < 0) {
+        lastCopied = html.length;
+        break;
+      }
+      pos = commentEnd + 3;
+      lastCopied = pos;
+      continue;
+    }
     let nameEnd = lt + 1;
     while (nameEnd < lower.length && nameEnd - lt <= 12) {
       const code = lower.charCodeAt(nameEnd);
@@ -367,8 +381,8 @@ function stripNonContentTags(html: string): string {
       }
     }
     const tagName = lower.slice(lt + 1, nameEnd);
-    const isBlockStrip = NON_CONTENT_TAGS.has(tagName);
-    const isInlineStrip = !isBlockStrip && INLINE_STRIP_CONTENT_TAGS.has(tagName);
+    const isBlockStrip = blockTags.has(tagName);
+    const isInlineStrip = stripRuby && !isBlockStrip && INLINE_STRIP_CONTENT_TAGS.has(tagName);
     if ((isBlockStrip || isInlineStrip) && isTagNameBoundary(lower[nameEnd])) {
       const openEnd = findOpeningTagEnd(lower, nameEnd);
       if (openEnd < 0) {
@@ -430,7 +444,7 @@ function extractFirstTagInnerHtml(html: string, tagName: string): string | null 
       pos = start + openToken.length;
       continue;
     }
-    const openEnd = html.indexOf(">", start + openToken.length);
+    const openEnd = findOpeningTagEnd(html, start + openToken.length);
     if (openEnd < 0) return null;
     const closeIdx = lower.indexOf(closeToken, openEnd + 1);
     if (closeIdx < 0) return null;
@@ -561,7 +575,7 @@ function collectParagraphsFromHtml(fragment: string): string[] {
       pos = start + 2;
       continue;
     }
-    const openEnd = fragment.indexOf(">", start + 2);
+    const openEnd = findOpeningTagEnd(fragment, start + 2);
     if (openEnd < 0) break;
     const closeIdx = lower.indexOf("</p>", openEnd + 1);
     if (closeIdx < 0) break;
@@ -603,22 +617,22 @@ export function extractArticleFromHtml(html: string, sourceUrl: string): Extract
     sourceHost = "";
   }
 
-  const withoutComments = stripHtmlComments(html);
+  const withoutHidden = stripNonContentTags(html, HIDDEN_NON_PROSE_TAGS, false);
   const ogTitle =
-    extractMetaContent(withoutComments, "og:title") ??
-    extractMetaContent(withoutComments, "twitter:title");
-  const h1Inner = extractFirstTagInnerHtml(withoutComments, "h1");
-  const titleInner = extractFirstTagInnerHtml(withoutComments, "title");
+    extractMetaContent(withoutHidden, "og:title") ??
+    extractMetaContent(withoutHidden, "twitter:title");
+  const h1Inner = extractFirstTagInnerHtml(withoutHidden, "h1");
+  const titleInner = extractFirstTagInnerHtml(withoutHidden, "title");
 
   const rawTitle =
     ogTitle ||
-    (h1Inner !== null ? stripTags(stripNonContentTags(h1Inner)) : "") ||
+    (h1Inner !== null ? stripTags(stripNonContentTags(h1Inner, NON_CONTENT_TAGS, true)) : "") ||
     (titleInner !== null ? stripTags(titleInner) : "") ||
     sourceHost;
   const title = cleanArticleTitle(rawTitle);
 
-  // Remove non-content structural tags in linear time
-  const cleaned = stripNonContentTags(withoutComments);
+  // Remove remaining non-content structural tags and ruby furigana in linear time
+  const cleaned = stripNonContentTags(withoutHidden, NON_CONTENT_TAGS, true);
 
   const articleInner = extractFirstTagInnerHtml(cleaned, "article");
   const mainInner = extractFirstTagInnerHtml(cleaned, "main");

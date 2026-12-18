@@ -136,10 +136,10 @@ function sniffHtmlMetaCharset(buf: Uint8Array): string | null {
     if (label) return label;
   }
   const httpEquivA = head.match(
-    /<meta\b[^<>]*\bhttp-equiv\s*=\s*(?:"content-type"|'content-type'|content-type)\b[^<>]*\bcontent\s*=\s*(?:"([^"]*)"|'([^']*)')/i
+    /<meta\b(?:[^<>"']|"[^"]*"|'[^']*')*(?:\s|(?<=["']))http-equiv\s*=\s*(?:"\s*content-type\s*"|'\s*content-type\s*'|content-type(?=[\s/>]))(?:[^<>"']|"[^"]*"|'[^']*')*(?:\s|(?<=["']))content\s*=\s*(?:"([^"]*)"|'([^']*)')/i
   );
   const httpEquivB = head.match(
-    /<meta\b[^<>]*\bcontent\s*=\s*(?:"([^"]*)"|'([^']*)')[^<>]*\bhttp-equiv\s*=\s*(?:"content-type"|'content-type'|content-type)\b/i
+    /<meta\b(?:[^<>"']|"[^"]*"|'[^']*')*(?:\s|(?<=["']))content\s*=\s*(?:"([^"]*)"|'([^']*)')(?:[^<>"']|"[^"]*"|'[^']*')*(?:\s|(?<=["']))http-equiv\s*=\s*(?:"\s*content-type\s*"|'\s*content-type\s*'|content-type(?=[\s/>]))/i
   );
   const contentAttr =
     httpEquivA?.[1] ?? httpEquivA?.[2] ?? httpEquivB?.[1] ?? httpEquivB?.[2] ?? "";

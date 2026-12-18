@@ -820,6 +820,9 @@ export function LessonPracticeDeck({
                 currentItem.exerciseType === "kanji_read") && (() => {
                 const isKanjiRead = currentItem.exerciseType === "kanji_read";
                 const p = currentItem.payload as VocabPayload;
+                const hasContext = Boolean(p.contextSentence?.trim());
+                const hasExample = Boolean(p.exampleSentence?.trim());
+                const hasExampleEnglish = Boolean(p.exampleEnglish?.trim());
                 return (
                   <div className="space-y-3 py-5 text-center">
                     <div className="text-4xl font-semibold leading-snug tracking-tight text-[var(--nook-ink)] sm:text-5xl">
@@ -852,30 +855,33 @@ export function LessonPracticeDeck({
                         )
                       </div>
                     )}
-                    <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
-                      {revealed && (
-                        <ListenChip
-                          text={resolveVocabSpeechText(p.word, p.reading, currentItem.language)}
-                          language={currentItem.language}
-                          label={t.common.listen}
-                        />
-                      )}
-                      {!revealed && (
-                        <button
-                          type="button"
-                          onClick={() => setContextPeeked((v) => !v)}
-                          aria-expanded={contextPeeked}
-                          className={`rounded-full border px-2.5 py-1 text-xs transition-colors ${
-                            contextPeeked
-                              ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
-                              : "border-[var(--nook-border)] bg-[var(--nook-bg)] text-[var(--nook-ink-muted)] hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-ink)]"
-                          }`}
-                        >
-                          {contextPeeked ? t.common.hide : isPt ? "Contexto" : "Context"}
-                        </button>
-                      )}
-                    </div>
+                    {(revealed || hasContext) && (
+                      <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+                        {revealed && (
+                          <ListenChip
+                            text={resolveVocabSpeechText(p.word, p.reading, currentItem.language)}
+                            language={currentItem.language}
+                            label={t.common.listen}
+                          />
+                        )}
+                        {!revealed && hasContext && (
+                          <button
+                            type="button"
+                            onClick={() => setContextPeeked((v) => !v)}
+                            aria-expanded={contextPeeked}
+                            className={`rounded-full border px-2.5 py-1 text-xs transition-colors ${
+                              contextPeeked
+                                ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
+                                : "border-[var(--nook-border)] bg-[var(--nook-bg)] text-[var(--nook-ink-muted)] hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-ink)]"
+                            }`}
+                          >
+                            {contextPeeked ? t.common.hide : isPt ? "Contexto" : "Context"}
+                          </button>
+                        )}
+                      </div>
+                    )}
                     {!revealed ? (
+                      hasContext &&
                       contextPeeked && (
                         <p className="mx-auto max-w-md pt-1 text-sm leading-loose text-[var(--nook-ink-muted)]">
                           {currentItem.language === "JP" ? (
@@ -899,44 +905,50 @@ export function LessonPracticeDeck({
                         <div className="text-base font-medium text-[var(--nook-ink)]">
                           {normalizeCardDefinition(p.meaning)}
                         </div>
-                        <div className="space-y-1 pt-2 text-xs leading-relaxed text-[var(--nook-ink-muted)]">
-                          <div className="flex items-center justify-center gap-1.5 leading-loose text-[var(--nook-ink)]">
-                            <span>
-                              {currentItem.language === "JP" ? (
-                                <RubyText text={p.exampleSentence} showAll />
-                              ) : (
-                                p.exampleSentence
-                              )}
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                speakText(
-                                  resolveVocabExampleSpeechText(
-                                    p.exampleSentence,
-                                    p.word,
-                                    p.reading,
-                                    currentItem.language
-                                  ),
-                                  currentItem.language
-                                )
-                              }
-                              title={
-                                isPt ? "Ouvir frase de exemplo" : "Listen to example sentence"
-                              }
-                              aria-label={
-                                isPt ? "Ouvir frase de exemplo" : "Listen to example sentence"
-                              }
-                              className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[var(--nook-ink-subtle)] transition-colors hover:bg-[var(--nook-surface-2)] hover:text-[var(--nook-accent)]"
-                            >
-                              <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
-                                <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
-                              </svg>
-                            </button>
+                        {(hasExample || hasExampleEnglish) && (
+                          <div className="space-y-1 pt-2 text-xs leading-relaxed text-[var(--nook-ink-muted)]">
+                            {hasExample && (
+                              <div className="flex items-center justify-center gap-1.5 leading-loose text-[var(--nook-ink)]">
+                                <span>
+                                  {currentItem.language === "JP" ? (
+                                    <RubyText text={p.exampleSentence} showAll />
+                                  ) : (
+                                    p.exampleSentence
+                                  )}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    speakText(
+                                      resolveVocabExampleSpeechText(
+                                        p.exampleSentence,
+                                        p.word,
+                                        p.reading,
+                                        currentItem.language
+                                      ),
+                                      currentItem.language
+                                    )
+                                  }
+                                  title={
+                                    isPt ? "Ouvir frase de exemplo" : "Listen to example sentence"
+                                  }
+                                  aria-label={
+                                    isPt ? "Ouvir frase de exemplo" : "Listen to example sentence"
+                                  }
+                                  className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[var(--nook-ink-subtle)] transition-colors hover:bg-[var(--nook-surface-2)] hover:text-[var(--nook-accent)]"
+                                >
+                                  <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                                    <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+                                  </svg>
+                                </button>
+                              </div>
+                            )}
+                            {hasExampleEnglish && (
+                              <div className="text-[var(--nook-ink-subtle)]">{p.exampleEnglish}</div>
+                            )}
                           </div>
-                          <div className="text-[var(--nook-ink-subtle)]">{p.exampleEnglish}</div>
-                        </div>
+                        )}
                       </div>
                     )}
                   </div>

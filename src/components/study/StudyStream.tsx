@@ -69,6 +69,7 @@ import {
 } from "@/lib/saved-for-later";
 import { useNook } from "@/context/NookProvider";
 import { useAsk } from "@/context/AskProvider";
+import { localizeSyncError } from "@/i18n/localize";
 import { useMessages } from "@/i18n/useMessages";
 import {
   getLocalizedDailyPhrase,
@@ -838,9 +839,14 @@ export function StudyStream() {
       ? koreaderCardMatchesCoreLanguage(koreaderMeta.bcp47)
       : null;
     const isNonCoreKoreader = Boolean(koreaderMeta && koreaderCoreLang === null);
+    const isPt = locale === "pt";
+    const isReaderVocab = isReaderVocabStudyItem(currentItem);
+    const readerVocabLabel = `${currentItem.language} ${isPt ? "Histórias" : "Stories"}`;
     const unitCode = koreaderMeta
       ? `${koreaderMeta.bcp47.toUpperCase()} Kindle`
-      : (unit?.code ?? currentItem.unitId);
+      : isReaderVocab
+        ? readerVocabLabel
+        : (unit?.code ?? currentItem.unitId);
     const payload = currentItem.payload;
     const defaultHint = "askHint" in payload ? payload.askHint : undefined;
     const shortHead =
@@ -849,7 +855,6 @@ export function StudyStream() {
         : "targetKanji" in payload
           ? payload.targetKanji
           : t.exerciseTypes[currentItem.exerciseType];
-    const isPt = locale === "pt";
     const baseRevealNote = revealed
       ? "Card is already revealed. Explain freely. If learnerEvaluation is present, align with the exact correctedSentence and graderFeedback shown on screen (noting when the card's stored sampleAnswer uses a different valid phrasing)."
       : "Card is NOT revealed yet. Give helpful hints without directly spoiling the answer unless the learner explicitly asks for it.";
@@ -875,9 +880,11 @@ export function StudyStream() {
       contextText: JSON.stringify({
         unit: koreaderMeta
           ? `${koreaderMeta.bcp47.toUpperCase()} Kindle${koreaderMeta.book ? ` (${koreaderMeta.book})` : ""}`
-          : unit
-            ? `${unit.code}: ${unit.title}`
-            : currentItem.unitId,
+          : isReaderVocab
+            ? readerVocabLabel
+            : unit
+              ? `${unit.code}: ${unit.title}`
+              : currentItem.unitId,
         ...(koreaderMeta ? { cardLanguage: koreaderMeta.bcp47 } : {}),
         exerciseType: currentItem.exerciseType,
         revealed,
@@ -2258,6 +2265,39 @@ export function StudyStream() {
       queueEmpty: queueGenuinelyEmpty,
     });
 
+  const syncWarningPill =
+    cloudUser &&
+    (syncStatus === "error" || (syncStatus === "offline" && pendingOfflineCount > 0)) ? (
+      <Link
+        href="/settings"
+        title={
+          localizeSyncError(syncError, locale === "pt") ||
+          (locale === "pt"
+            ? "Há alterações pendentes para sincronizar"
+            : "Some changes are waiting to sync")
+        }
+        className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-1 font-mono text-[11px] font-medium whitespace-nowrap transition-opacity hover:opacity-85 sm:px-2.5 ${
+          syncStatus === "error"
+            ? "border-[var(--nook-danger-border)] bg-[var(--nook-danger-soft)] text-[var(--nook-danger)]"
+            : "border-[var(--nook-warn-border)] bg-[var(--nook-warn-soft)] text-[var(--nook-warn)]"
+        }`}
+      >
+        <span
+          aria-hidden="true"
+          className={`h-1.5 w-1.5 rounded-full ${
+            syncStatus === "error" ? "bg-[var(--nook-danger)]" : "bg-[var(--nook-warn)]"
+          }`}
+        />
+        <span>
+          {syncStatus === "offline"
+            ? `${t.settings.offline} (${pendingOfflineCount})`
+            : pendingOfflineCount > 0
+              ? `${t.settings.syncIssue} (${pendingOfflineCount})`
+              : t.settings.syncIssue}
+        </span>
+      </Link>
+    ) : null;
+
   if (isDayCompleteScreen) {
     return (
       <DayCompleteCard
@@ -2281,6 +2321,7 @@ export function StudyStream() {
         }}
         canUndo={Boolean(lastDeletedUndo || lastSavedActionUndo || lastSkippedUndo || lastRepUndo)}
         onUndo={handleUndo}
+        syncWarning={syncWarningPill}
       />
     );
   }
@@ -2421,7 +2462,7 @@ export function StudyStream() {
                 : "new";
             const totalTitle =
               locale === "pt"
-                ? `${queuePhaseCounts.total} restantes hoje`
+                ? `${queuePhaseCounts.total} ${queuePhaseCounts.total === 1 ? "restante" : "restantes"} hoje`
                 : `${queuePhaseCounts.total} left today`;
             return (
               <div
@@ -2535,28 +2576,7 @@ export function StudyStream() {
             );
           })()}
 
-          {cloudUser &&
-            (syncStatus === "error" || (syncStatus === "offline" && pendingOfflineCount > 0)) && (
-              <Link
-                href="/settings"
-                title={
-                  syncError ||
-                  (locale === "pt"
-                    ? "Há alterações pendentes para sincronizar"
-                    : "Some changes are waiting to sync")
-                }
-                className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/35 bg-amber-500/10 px-2 py-1 font-mono text-[11px] font-medium text-amber-600 whitespace-nowrap transition-colors hover:bg-amber-500/15 dark:text-amber-400 sm:px-2.5"
-              >
-                <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-amber-500" />
-                <span>
-                  {syncStatus === "offline"
-                    ? `${t.settings.offline} (${pendingOfflineCount})`
-                    : pendingOfflineCount > 0
-                      ? `${t.settings.syncIssue} (${pendingOfflineCount})`
-                      : t.settings.syncIssue}
-                </span>
-              </Link>
-            )}
+          {syncWarningPill}
         </div>
 
         <div className="flex items-center justify-end gap-2 shrink-0">

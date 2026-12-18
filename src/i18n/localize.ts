@@ -466,3 +466,43 @@ export function getLocalizationStats() {
     gradedReadingOverlayCount: Object.keys(readingPtOverlays).length,
   };
 }
+
+export function isBrowserNetworkErrorText(trimmed: string): boolean {
+  return (
+    /^(?:failed to fetch|load failed|networkerror|network request failed|the internet connection appears to be offline|fetch failed|offline)$/i.test(
+      trimmed
+    ) || /networkerror when attempting to fetch/i.test(trimmed)
+  );
+}
+
+export function localizeKnownSyncError(message: string | null, isPt: boolean): string | null {
+  if (!message || !isPt) return message;
+  const trimmed = message.trim();
+  switch (trimmed) {
+    case "Queued offline for retry":
+      return "Salvo na fila offline para tentar novamente";
+    case "Unable to queue change for cloud sync":
+      return "Não foi possível colocar a alteração na fila de sincronização";
+    case "Some changes remain queued offline for retry":
+      return "Algumas alterações continuam na fila offline para nova tentativa";
+    case "Unable to sync with cloud":
+      return "Não foi possível sincronizar com a nuvem";
+    case "Unable to sync restored backup":
+      return "Não foi possível sincronizar o backup restaurado";
+    default:
+      if (isBrowserNetworkErrorText(trimmed)) {
+        return "Erro de conexão. Verifique sua internet e tente novamente.";
+      }
+      return null;
+  }
+}
+
+export function localizeSyncError(message: string | null, isPt: boolean): string | null {
+  if (!message || !isPt) return message;
+  const trimmed = message.trim();
+  if (!trimmed) return null;
+  return (
+    localizeKnownSyncError(trimmed, true) ??
+    "Não foi possível sincronizar com a nuvem. Tente novamente."
+  );
+}

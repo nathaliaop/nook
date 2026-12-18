@@ -60,6 +60,7 @@ interface HistoryOriginContext {
   summary: string;
   detailCue?: string;
   detailPrimary?: string;
+  detailCloze?: { before: string; blank: string; after: string };
   detailSecondary?: string;
   detailOptions?: Array<{ text: string; correct: boolean }>;
   href?: string;
@@ -147,12 +148,13 @@ function resolveHistoryOriginContext(params: {
         }
         case "cloze": {
           const p = item.payload as ClozePayload;
-          const sentence = `${p.before}[ ${p.baseVerb || "___"} ]${p.after}`;
+          const blank = p.baseVerb || "___";
+          const sentence = `${p.before}[ ${blank} ]${p.after}`;
           return {
             badge,
             meta: unitMeta,
             summary: sentence,
-            detailPrimary: sentence,
+            detailCloze: { before: p.before, blank, after: p.after },
             detailSecondary: isPt ? `Resposta: ${p.answerDisplay}` : `Answer: ${p.answerDisplay}`,
             isJp,
           };
@@ -563,6 +565,7 @@ export function AskDrawer() {
     historyOriginContext &&
       (historyOriginContext.detailCue ||
         historyOriginContext.detailPrimary ||
+        historyOriginContext.detailCloze ||
         historyOriginContext.detailSecondary ||
         (historyOriginContext.detailOptions &&
           historyOriginContext.detailOptions.length > 0))
@@ -1384,6 +1387,29 @@ export function AskDrawer() {
                         <RubyText text={historyOriginContext.detailPrimary} showAll />
                       ) : (
                         historyOriginContext.detailPrimary
+                      )}
+                    </div>
+                  )}
+                  {historyOriginContext.detailCloze && (
+                    <div
+                      className={`text-[var(--nook-ink)] ${
+                        historyOriginContext.isJp ? "leading-[2]" : ""
+                      }`}
+                    >
+                      {historyOriginContext.isJp ? (
+                        <>
+                          {historyOriginContext.detailCloze.before && (
+                            <RubyText text={historyOriginContext.detailCloze.before} showAll />
+                          )}
+                          <span>[ </span>
+                          <RubyText text={historyOriginContext.detailCloze.blank} showAll />
+                          <span> ]</span>
+                          {historyOriginContext.detailCloze.after && (
+                            <RubyText text={historyOriginContext.detailCloze.after} showAll />
+                          )}
+                        </>
+                      ) : (
+                        `${historyOriginContext.detailCloze.before}[ ${historyOriginContext.detailCloze.blank} ]${historyOriginContext.detailCloze.after}`
                       )}
                     </div>
                   )}

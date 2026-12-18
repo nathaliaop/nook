@@ -27,6 +27,7 @@ import { SEED_STUDY_ITEMS } from "@/data/curriculum-seed";
 import { sanitizeWeeklyDocSyncSchedule } from "@/lib/doc-sync-schedule";
 import {
   deduplicateExtractedDocItems,
+  hasValidStudyItemTermFields,
   isGrammarPatternVocabCard,
   isValidDocSyncStudyItem,
 } from "@/lib/vocab-filter";
@@ -713,8 +714,8 @@ export async function loadOrBootstrapCloudState(
       localState,
       localReading
     );
-    const localReaderVocab = localState.extraItems.filter((item) =>
-      item.id.startsWith("read-vocab-")
+    const localReaderVocab = localState.extraItems.filter(
+      (item) => typeof item?.id === "string" && item.id.trim().startsWith("read-vocab-")
     );
     const mergedExtraItems =
       extraItemsFromDocs.length > 0
@@ -1238,9 +1239,10 @@ export async function loadOrBootstrapCloudState(
   if (!customReadingsOutcome.available) {
     const seenLocalVocabIds = new Set<string>();
     for (const item of localState.extraItems) {
-      if (!item.id.startsWith("read-vocab-") || seenLocalVocabIds.has(item.id)) continue;
-      seenLocalVocabIds.add(item.id);
-      mergedReaderVocab.push(item);
+      const trimmedId = typeof item?.id === "string" ? item.id.trim() : "";
+      if (!trimmedId.startsWith("read-vocab-") || seenLocalVocabIds.has(trimmedId)) continue;
+      seenLocalVocabIds.add(trimmedId);
+      mergedReaderVocab.push(trimmedId === item.id ? item : { ...item, id: trimmedId });
     }
   }
 
@@ -1607,8 +1609,8 @@ async function bootstrapNewCloudUser(
       r.itemId.trim().length > 0 &&
       !UNSAFE_SYNC_KEYS.has(r.itemId.trim())
   );
-  const localReaderVocab = localState.extraItems.filter((item) =>
-    item.id.startsWith("read-vocab-")
+  const localReaderVocab = localState.extraItems.filter(
+    (item) => typeof item?.id === "string" && item.id.trim().startsWith("read-vocab-")
   );
 
   const [, , , , bloomResult, compResult] = await Promise.all([
@@ -1738,11 +1740,21 @@ export async function syncRestoredBackupToCloud(
       r.itemId.trim().length > 0 &&
       !UNSAFE_SYNC_KEYS.has(r.itemId.trim())
   );
-  const restoredReaderVocab = restoredState.extraItems.filter((item) =>
-    item.id.startsWith("read-vocab-")
+  const restoredReaderVocab = restoredState.extraItems.filter(
+    (item) => typeof item?.id === "string" && item.id.trim().startsWith("read-vocab-")
   );
 
-  const [, , , keptUnitIds] = await Promise.all([
+  const [
+    ,
+    ,
+    ,
+    keptUnitIds,
+    ,
+    keptCustomReadingIds,
+    keptCustomVideoIds,
+    keptReaderVocabIds,
+    keptAskLogIds,
+  ] = await Promise.all([
     upsertUserSettings(supabase, userId, effectiveSettings),
     upsertGardenActive(supabase, userId, effectiveGardenActive),
     upsertDailyEffort(supabase, userId, effectiveDailyEffort),
@@ -1752,16 +1764,16 @@ export async function syncRestoredBackupToCloud(
       : Promise.resolve(),
     restoredReading
       ? upsertCustomReadingsBatch(supabase, userId, restoredReading.customReadings)
-      : Promise.resolve(),
+      : Promise.resolve([] as string[]),
     restoredReading
       ? upsertCustomVideosBatch(supabase, userId, restoredReading.customVideos ?? [])
-      : Promise.resolve(),
+      : Promise.resolve([] as string[]),
     restoredReaderVocab.length > 0
       ? upsertReaderVocabBatch(supabase, userId, restoredReaderVocab)
-      : Promise.resolve(),
+      : Promise.resolve([] as string[]),
     (restoredState.settings.askLogs?.length ?? 0) > 0
       ? upsertAskLogsBatch(supabase, userId, restoredState.settings.askLogs ?? [])
-      : Promise.resolve(),
+      : Promise.resolve([] as string[]),
   ]);
 
   // Batch review upserts so large backups stay well within PostgREST request limits
@@ -1811,7 +1823,7 @@ export async function syncRestoredBackupToCloud(
           "user_ask_logs",
           "id",
           userId,
-          new Set((restoredState.settings.askLogs ?? []).map((a) => a.id)),
+          new Set(keptAskLogIds),
           { ignoreMissingRelation: true }
         )
       : Promise.resolve(),
@@ -1826,11 +1838,7 @@ export async function syncRestoredBackupToCloud(
           "user_custom_readings",
           "id",
           userId,
-          new Set([
-            ...restoredReading.customReadings.map((r) => r.id),
-            ...(restoredReading.customVideos ?? []).map((v) => v.id),
-            ...restoredReaderVocab.map((item) => item.id),
-          ]),
+          new Set([...keptCustomReadingIds, ...keptCustomVideoIds, ...keptReaderVocabIds]),
           { ignoreMissingRelation: true }
         )
       : pruneStaleUserRows(
@@ -1838,22 +1846,41 @@ export async function syncRestoredBackupToCloud(
           "user_custom_readings",
           "id",
           userId,
-          new Set(restoredReaderVocab.map((item) => item.id)),
+          new Set(keptReaderVocabIds),
           {
             ignoreMissingRelation: true,
-            predicate: (id) => id.startsWith("read-vocab-"),
+            predicate: (id) => id.trim().startsWith("read-vocab-"),
           }
         ),
   ]);
 
   if (restoredReading?.koreaderCards !== undefined) {
     const nowIso = new Date().toISOString();
-    const keepExternalIds = new Set<string>();
-    const rows = restoredReading.koreaderCards.map((c) => {
-      keepExternalIds.add(c.external_id);
-      return {
+    const koreaderByExternalId = new Map<
+      string,
+      {
+        user_id: string;
+        external_id: string;
+        word: string;
+        language: string;
+        language_locked: boolean;
+        definition: string | null;
+        definitions: unknown;
+        phonetic: string | null;
+        context: unknown;
+        book: string | null;
+        looked_up_at: string;
+        source: string;
+        deleted_at: null;
+        updated_at: string;
+      }
+    >();
+    for (const c of restoredReading.koreaderCards) {
+      const trimmedExtId = typeof c?.external_id === "string" ? c.external_id.trim() : "";
+      if (!trimmedExtId || UNSAFE_SYNC_KEYS.has(trimmedExtId)) continue;
+      koreaderByExternalId.set(trimmedExtId, {
         user_id: userId,
-        external_id: c.external_id,
+        external_id: trimmedExtId,
         word: c.word,
         language: c.language,
         language_locked: Boolean(c.language_locked),
@@ -1866,8 +1893,10 @@ export async function syncRestoredBackupToCloud(
         source: c.source || "koreader",
         deleted_at: null,
         updated_at: nowIso,
-      };
-    });
+      });
+    }
+    const keepExternalIds = new Set(koreaderByExternalId.keys());
+    const rows = Array.from(koreaderByExternalId.values());
     let koreaderTableMissing = false;
     for (let i = 0; i < rows.length; i += REVIEW_BATCH_SIZE) {
       const chunk = rows.slice(i, i + REVIEW_BATCH_SIZE);
@@ -1920,18 +1949,30 @@ export async function syncRestoredBackupToCloud(
   }
 
   if (restoredReading?.docSyncCursors !== undefined) {
-    const keepDocIds = new Set<string>();
-    if (restoredReading.docSyncCursors.length > 0) {
-      const cursorRows = restoredReading.docSyncCursors.map((c) => {
-        keepDocIds.add(c.doc_id);
-        return {
-          user_id: userId,
-          doc_id: c.doc_id,
-          doc_kind: c.doc_kind,
-          synced_block_hashes: c.synced_block_hashes,
-          last_synced_at: c.last_synced_at,
-        };
+    const cursorByDocId = new Map<
+      string,
+      {
+        user_id: string;
+        doc_id: string;
+        doc_kind: DocSyncCursorKind;
+        synced_block_hashes: unknown;
+        last_synced_at: string | null;
+      }
+    >();
+    for (const c of restoredReading.docSyncCursors) {
+      const trimmedDocId = typeof c?.doc_id === "string" ? c.doc_id.trim() : "";
+      if (!trimmedDocId || UNSAFE_SYNC_KEYS.has(trimmedDocId)) continue;
+      cursorByDocId.set(trimmedDocId, {
+        user_id: userId,
+        doc_id: trimmedDocId,
+        doc_kind: c.doc_kind,
+        synced_block_hashes: c.synced_block_hashes,
+        last_synced_at: c.last_synced_at,
       });
+    }
+    const keepDocIds = new Set(cursorByDocId.keys());
+    const cursorRows = Array.from(cursorByDocId.values());
+    if (cursorRows.length > 0) {
       const { error } = await supabase
         .from("doc_sync_cursors")
         .upsert(cursorRows, { onConflict: "user_id,doc_id" });
@@ -2616,11 +2657,21 @@ export async function upsertCustomReadingsBatch(
   supabase: SupabaseClient,
   userId: string,
   readings: GradedReadingItem[]
-) {
-  const cleanItems = readings
-    .map((r) => sanitizeCustomReadingItem(r))
-    .filter((r): r is GradedReadingItem => r !== null);
-  if (cleanItems.length === 0) return;
+): Promise<string[]> {
+  const byId = new Map<string, GradedReadingItem>();
+  for (const r of readings) {
+    const clean = sanitizeCustomReadingItem(r);
+    if (!clean) continue;
+    const trimmedId = clean.id.trim();
+    if (!trimmedId || UNSAFE_SYNC_KEYS.has(trimmedId)) continue;
+    const normalized = trimmedId === clean.id ? clean : { ...clean, id: trimmedId };
+    if (!byId.has(trimmedId)) {
+      byId.set(trimmedId, normalized);
+    }
+  }
+  const cleanItems = Array.from(byId.values());
+  const keptIds = cleanItems.map((item) => item.id);
+  if (cleanItems.length === 0) return keptIds;
 
   const baseMs = Date.now();
   // Preserve newest-first display order by assigning descending created_at timestamps
@@ -2639,10 +2690,11 @@ export async function upsertCustomReadingsBatch(
       .from("user_custom_readings")
       .upsert(chunk, { onConflict: "user_id,id" });
     if (error) {
-      if (isMissingRelationError(error)) return;
+      if (isMissingRelationError(error)) return keptIds;
       throw error;
     }
   }
+  return keptIds;
 }
 
 export async function deleteCustomReading(
@@ -2650,11 +2702,13 @@ export async function deleteCustomReading(
   userId: string,
   readingId: string
 ) {
+  const trimmedId = typeof readingId === "string" ? readingId.trim() : "";
+  if (!trimmedId || UNSAFE_SYNC_KEYS.has(trimmedId)) return;
   const { error } = await supabase
     .from("user_custom_readings")
     .delete()
     .eq("user_id", userId)
-    .eq("id", readingId);
+    .eq("id", trimmedId);
   if (error) {
     if (isMissingRelationError(error)) return;
     throw error;
@@ -2689,11 +2743,21 @@ export async function upsertCustomVideosBatch(
   supabase: SupabaseClient,
   userId: string,
   videos: WatchVideoItem[]
-) {
-  const cleanItems = videos
-    .map((v) => sanitizeCustomWatchVideo(v))
-    .filter((v): v is WatchVideoItem => v !== null);
-  if (cleanItems.length === 0) return;
+): Promise<string[]> {
+  const byId = new Map<string, WatchVideoItem>();
+  for (const v of videos) {
+    const clean = sanitizeCustomWatchVideo(v);
+    if (!clean) continue;
+    const trimmedId = clean.id.trim();
+    if (!trimmedId || UNSAFE_SYNC_KEYS.has(trimmedId)) continue;
+    const normalized = trimmedId === clean.id ? clean : { ...clean, id: trimmedId };
+    if (!byId.has(trimmedId)) {
+      byId.set(trimmedId, normalized);
+    }
+  }
+  const cleanItems = Array.from(byId.values());
+  const keptIds = cleanItems.map((item) => item.id);
+  if (cleanItems.length === 0) return keptIds;
 
   const baseMs = Date.now();
   const rows = cleanItems.map((clean, idx) => ({
@@ -2711,10 +2775,11 @@ export async function upsertCustomVideosBatch(
       .from("user_custom_readings")
       .upsert(chunk, { onConflict: "user_id,id" });
     if (error) {
-      if (isMissingRelationError(error)) return;
+      if (isMissingRelationError(error)) return keptIds;
       throw error;
     }
   }
+  return keptIds;
 }
 
 export async function deleteCustomVideo(
@@ -2854,21 +2919,31 @@ function isReaderVocabRowPayload(raw: unknown): raw is ReaderVocabRowEnvelope {
 function sanitizeReaderVocabItem(raw: unknown): StudyItem | null {
   if (!isReaderVocabRowPayload(raw)) return null;
   const item = raw.item;
+  const trimmedId = typeof item.id === "string" ? item.id.trim() : "";
   const trimmedUnitId = typeof item.unitId === "string" ? item.unitId.trim() : "";
   if (
-    typeof item.id !== "string" ||
-    !item.id.startsWith("read-vocab-") ||
+    !trimmedId ||
+    !trimmedId.startsWith("read-vocab-") ||
+    UNSAFE_SYNC_KEYS.has(trimmedId) ||
     !trimmedUnitId ||
     UNSAFE_SYNC_KEYS.has(trimmedUnitId) ||
     (item.language !== "JP" && item.language !== "FR") ||
     item.exerciseType !== "vocab" ||
     !item.payload ||
     typeof item.payload !== "object" ||
-    typeof (item.payload as { word?: unknown }).word !== "string"
+    Array.isArray(item.payload) ||
+    typeof (item.payload as { word?: unknown }).word !== "string" ||
+    !hasValidStudyItemTermFields({
+      exerciseType: "vocab",
+      payload: item.payload as unknown as Record<string, unknown>,
+    })
   ) {
     return null;
   }
-  const cleanItem = trimmedUnitId === item.unitId ? item : { ...item, unitId: trimmedUnitId };
+  const cleanItem =
+    trimmedId === item.id && trimmedUnitId === item.unitId
+      ? item
+      : { ...item, id: trimmedId, unitId: trimmedUnitId };
   if (isGrammarPatternVocabCard(cleanItem)) {
     return null;
   }
@@ -2884,10 +2959,7 @@ export async function upsertReaderVocabItem(
   userId: string,
   item: StudyItem
 ) {
-  const trimmedId = typeof item?.id === "string" ? item.id.trim() : "";
-  if (!trimmedId) return;
-  const candidate = trimmedId === item.id ? item : { ...item, id: trimmedId };
-  const clean = sanitizeReaderVocabItem({ __kind: "reader_vocab", item: candidate });
+  const clean = sanitizeReaderVocabItem({ __kind: "reader_vocab", item });
   if (!clean) return;
   const nowIso = new Date().toISOString();
   const { error } = await supabase.from("user_custom_readings").upsert(
@@ -2910,17 +2982,15 @@ export async function upsertReaderVocabBatch(
   supabase: SupabaseClient,
   userId: string,
   items: StudyItem[]
-) {
+): Promise<string[]> {
   const byId = new Map<string, StudyItem>();
   for (const item of items) {
-    const trimmedId = typeof item?.id === "string" ? item.id.trim() : "";
-    if (!trimmedId) continue;
-    const candidate = trimmedId === item.id ? item : { ...item, id: trimmedId };
-    const clean = sanitizeReaderVocabItem({ __kind: "reader_vocab", item: candidate });
-    if (clean) byId.set(trimmedId, clean);
+    const clean = sanitizeReaderVocabItem({ __kind: "reader_vocab", item });
+    if (clean) byId.set(clean.id, clean);
   }
   const valid = Array.from(byId.values());
-  if (valid.length === 0) return;
+  const keptIds = valid.map((item) => item.id);
+  if (valid.length === 0) return keptIds;
   const baseMs = Date.now();
   const rows = valid.map((item, idx) => ({
     id: item.id,
@@ -2936,10 +3006,11 @@ export async function upsertReaderVocabBatch(
       .from("user_custom_readings")
       .upsert(chunk, { onConflict: "user_id,id" });
     if (error) {
-      if (isMissingRelationError(error)) return;
+      if (isMissingRelationError(error)) return keptIds;
       throw error;
     }
   }
+  return keptIds;
 }
 
 export async function deleteReaderVocabItem(
@@ -2947,11 +3018,13 @@ export async function deleteReaderVocabItem(
   userId: string,
   itemId: string
 ) {
+  const trimmedId = typeof itemId === "string" ? itemId.trim() : "";
+  if (!trimmedId || UNSAFE_SYNC_KEYS.has(trimmedId)) return;
   const { error } = await supabase
     .from("user_custom_readings")
     .delete()
     .eq("user_id", userId)
-    .eq("id", itemId);
+    .eq("id", trimmedId);
   if (error) {
     if (isMissingRelationError(error)) return;
     throw error;
@@ -3124,9 +3197,12 @@ export async function upsertAskLogRow(
   userId: string,
   entry: AskLogEntry
 ): Promise<void> {
+  const trimmedId = typeof entry?.id === "string" ? entry.id.trim() : "";
+  if (!trimmedId || UNSAFE_SYNC_KEYS.has(trimmedId)) return;
+  const normalized = trimmedId === entry.id ? entry : { ...entry, id: trimmedId };
   const { error } = await supabase
     .from("user_ask_logs")
-    .upsert(toDbAskLogRow(userId, entry), { onConflict: "user_id,id" });
+    .upsert(toDbAskLogRow(userId, normalized), { onConflict: "user_id,id" });
   if (error) {
     if (isMissingRelationError(error)) return;
     throw error;
@@ -3137,19 +3213,32 @@ export async function upsertAskLogsBatch(
   supabase: SupabaseClient,
   userId: string,
   entries: AskLogEntry[]
-): Promise<void> {
-  if (entries.length === 0) return;
-  const rows = entries.map((e) => toDbAskLogRow(userId, e));
+): Promise<string[]> {
+  const byId = new Map<string, AskLogEntry>();
+  for (const e of entries) {
+    const trimmedId = typeof e?.id === "string" ? e.id.trim() : "";
+    if (!trimmedId || UNSAFE_SYNC_KEYS.has(trimmedId)) continue;
+    const normalized = trimmedId === e.id ? e : { ...e, id: trimmedId };
+    const existing = byId.get(trimmedId);
+    if (!existing || normalized.updatedAt >= existing.updatedAt) {
+      byId.set(trimmedId, normalized);
+    }
+  }
+  const deduped = Array.from(byId.values());
+  const keptIds = deduped.map((e) => e.id);
+  if (deduped.length === 0) return keptIds;
+  const rows = deduped.map((e) => toDbAskLogRow(userId, e));
   for (let i = 0; i < rows.length; i += REVIEW_BATCH_SIZE) {
     const chunk = rows.slice(i, i + REVIEW_BATCH_SIZE);
     const { error } = await supabase
       .from("user_ask_logs")
       .upsert(chunk, { onConflict: "user_id,id" });
     if (error) {
-      if (isMissingRelationError(error)) return;
+      if (isMissingRelationError(error)) return keptIds;
       throw error;
     }
   }
+  return keptIds;
 }
 
 export async function deleteAskLogRow(
@@ -3157,11 +3246,13 @@ export async function deleteAskLogRow(
   userId: string,
   logId: string
 ): Promise<void> {
+  const trimmedId = typeof logId === "string" ? logId.trim() : "";
+  if (!trimmedId || UNSAFE_SYNC_KEYS.has(trimmedId)) return;
   const { error } = await supabase
     .from("user_ask_logs")
     .delete()
     .eq("user_id", userId)
-    .eq("id", logId);
+    .eq("id", trimmedId);
   if (error) {
     if (isMissingRelationError(error)) return;
     throw error;
@@ -3428,12 +3519,17 @@ export async function fetchCloudBackupPayload(
     createdAt: r.created_at as string,
   }));
 
-  const extraItems: StudyItem[] = [];
+  const rawDocItems: StudyItem[] = [];
   let latestDocSyncIso: string | null = null;
-  for (const row of docCursorsRes.data ?? []) {
+  const sortedDocCursorRows = [...(docCursorsRes.data ?? [])].sort((a, b) => {
+    const idA = typeof a.doc_id === "string" ? a.doc_id : "";
+    const idB = typeof b.doc_id === "string" ? b.doc_id : "";
+    return idA.localeCompare(idB);
+  });
+  for (const row of sortedDocCursorRows) {
     const raw = row.synced_block_hashes as { items?: unknown[] } | null;
     if (raw && !Array.isArray(raw) && Array.isArray(raw.items)) {
-      extraItems.push(
+      rawDocItems.push(
         ...raw.items
           .filter(
             (i): i is StudyItem =>
@@ -3450,6 +3546,8 @@ export async function fetchCloudBackupPayload(
       latestDocSyncIso = syncedAt;
     }
   }
+  const extraItemsFromDocs = deduplicateExtractedDocItems(rawDocItems, SEED_STUDY_ITEMS);
+  const readerVocabItems: StudyItem[] = [];
 
   let readingProgress: ReadingProgressState | undefined;
   let customReadings: GradedReadingItem[] | undefined;
@@ -3469,7 +3567,7 @@ export async function fetchCloudBackupPayload(
     for (const row of customReadingsOutcome.rows) {
       if (isReaderVocabRowPayload(row.payload)) {
         const cleanVocab = sanitizeReaderVocabItem(row.payload);
-        if (cleanVocab) extraItems.push(cleanVocab);
+        if (cleanVocab) readerVocabItems.push(cleanVocab);
       } else if (isCustomWatchRowPayload(row.payload)) {
         const cleanVideo = sanitizeCustomWatchVideo(row.payload);
         if (cleanVideo) videos.push(cleanVideo);
@@ -3481,6 +3579,7 @@ export async function fetchCloudBackupPayload(
     customReadings = readings;
     customVideos = videos;
   }
+  const extraItems: StudyItem[] = [...readerVocabItems, ...extraItemsFromDocs];
 
   const askLogs: AskLogEntry[] | undefined =
     askLogsOutcome.available && askLogsOutcome.rows.length > 0
@@ -3635,6 +3734,7 @@ function normalizeDocSyncCursorRows(
       r &&
       typeof r.doc_id === "string" &&
       r.doc_id.trim().length > 0 &&
+      !UNSAFE_SYNC_KEYS.has(r.doc_id.trim()) &&
       typeof r.doc_kind === "string" &&
       validDocKinds.has(r.doc_kind as DocSyncCursorKind)
     ) {
@@ -3646,6 +3746,7 @@ function normalizeDocSyncCursorRows(
       });
     }
   }
+  out.sort((a, b) => a.doc_id.localeCompare(b.doc_id));
   return out;
 }
 
