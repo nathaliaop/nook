@@ -235,21 +235,9 @@ export function KoreaderSettingsCard({
   return (
     <section className="overflow-hidden rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)]">
       <label className="group flex cursor-pointer items-center justify-between gap-4 px-5 py-4 transition-colors hover:bg-[var(--nook-surface-2)]/60">
-        <div className="min-w-0 space-y-0.5">
-          <div className="flex items-center gap-2">
-            <span className="text-sm font-medium text-[var(--nook-ink)]">
-              {isPt ? "Vocabulário do Kindle (KOReader)" : "Kindle vocabulary (KOReader)"}
-            </span>
-            <span className="rounded bg-[var(--nook-surface-2)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--nook-ink-muted)]">
-              Admin
-            </span>
-          </div>
-          <p className="text-xs text-[var(--nook-ink-muted)]">
-            {isPt
-              ? "Incluir palavras sincronizadas do Exlibris no fluxo de Estudo"
-              : "Include synced Exlibris lookups in your Study stream"}
-          </p>
-        </div>
+        <span className="text-sm font-medium text-[var(--nook-ink)]">
+          {isPt ? "Vocabulário do Kindle (KOReader)" : "Kindle vocabulary (KOReader)"}
+        </span>
         <SettingsToggle
           checked={settings.enabled}
           onChange={handleToggleEnabled}
