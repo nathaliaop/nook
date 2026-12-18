@@ -1624,8 +1624,9 @@ export async function extractDocItemsFromBlocks(params: {
       "- Use `\"vocab\"` ONLY for standalone words or short fixed idioms (never for bare grammar particles like `より`, `から`, `しか`, or grammar formulas like `〜と伝えていただけませんか` or `bien que + subjonctif`).",
       "- Use `\"cloze\"` for grammar patterns or verb conjugations drilled inside a REAL, complete, natural target-language sentence with ONE concrete word or conjugated form blanked out (`cue`, `before`, `baseVerb`, `after`, `acceptedAnswers`, `answerDisplay`, `explanation`, `askHint`). NEVER put formula notation (`Vて`, `Vます`, `N`, `Adj`, `Sub`, `+`, `〜`) in `before`/`after` or `acceptedAnswers`. NEVER duplicate any part of `answerDisplay` at the end of `before` or start of `after` — joining `before + answerDisplay + after` MUST read as one clean, natural sentence with zero repeated words or syllables. `cue` MUST be a short natural English meaning or grammar hint (NEVER repeat the target sentence with `[blank]` or `___` and NEVER spoil the exact answer). For JP, `before`, `after`, and `acceptedAnswers` MUST use Japanese script, and any Japanese referenced in `cue` or `explanation` MUST also use Japanese kana/kanji (NEVER romaji like `ga dekimasu` or `koto ga dekimasu`). For FR compound tenses (passé composé, plus-que-parfait, conditionnel passé), blank out the ENTIRE conjugated verb (reflexive pronoun + auxiliary + past participle, e.g. `s'était vendu`), NEVER leave the past participle in `after`.",
       "- Use `\"nuance\"` ONLY when the notes contain a real usage/register contrast (`prompt`, `options`: 2-3 objects of `{text, correct, explanation}` with exactly 1 `correct: true`, `askHint`). Every option's `text` MUST be a real sentence or expression in the target language (Japanese kana/kanji for JP, NEVER romaji and NEVER English grammar trivia, or French for FR).",
+      "- Use `\"produce\"` when the notes introduce a practical expression, grammar pattern, or useful vocabulary word worth actively recalling in a full sentence (`cue`: a natural English sentence for the learner to express, `patternHint`: concise target-language grammar pattern hint or empty string, `placeholder`: short target-language starter hint, `sampleAnswer`: natural target-language sentence that weaves in vocabulary/kanji from the same note block, `requiredKeywords`: array of 1-3 short target-language stems/words, `explanation`: concise English note, `askHint`). For JP, `sampleAnswer`, `patternHint`, and `requiredKeywords` MUST use Japanese script (kanji + kana, NEVER romaji).",
       "Avoid excessive repetition and textbook overlap: check `existingTextbookThemes` and `existingNoteCards` when provided. Skip basic textbook grammar or vocab already well-covered in `existingTextbookThemes` unless the teacher's notes add a distinct real-world nuance, idiom, or tricky edge case. Never duplicate words, prompts, or grammar points already in `existingNoteCards`, and within this batch create at most 1-2 distinct cards per grammar point or theme (pick the highest-signal example rather than multiple near-identical drills).",
-      "Return JSON: {\"items\": [ ... ]} where each item has `blockHash` and `exerciseType` (`\"vocab\" | \"cloze\" | \"nuance\"`) plus that type's fields. For `\"vocab\"`: `word`, `reading`, `meaning`, `exampleSentence`, `exampleEnglish`, `askHint`.",
+      "Return JSON: {\"items\": [ ... ]} where each item has `blockHash` and `exerciseType` (`\"vocab\" | \"cloze\" | \"nuance\" | \"produce\"`) plus that type's fields. For `\"vocab\"`: `word`, `reading`, `meaning`, `exampleSentence`, `exampleEnglish`, `askHint`.",
       "Limit to at most 8 highest-value items. Skip headers, names, and homework meta-text.",
       CLEAN_TYPOGRAPHY_RULE,
     ].join(" "),
@@ -1656,9 +1657,54 @@ export async function extractDocItemsFromBlocks(params: {
         : params.blocks[0].hash;
     const askHint = typeof entry.askHint === "string" ? entry.askHint.trim() : "";
     const kind =
-      entry.exerciseType === "cloze" || entry.exerciseType === "nuance"
+      entry.exerciseType === "cloze" ||
+      entry.exerciseType === "nuance" ||
+      entry.exerciseType === "produce"
         ? entry.exerciseType
         : "vocab";
+
+    if (kind === "produce") {
+      const cue = typeof entry.cue === "string" ? entry.cue.trim() : "";
+      const sampleAnswer =
+        typeof entry.sampleAnswer === "string" ? entry.sampleAnswer.trim() : "";
+      const patternHint =
+        typeof entry.patternHint === "string" ? entry.patternHint.trim() : "";
+      const placeholder =
+        typeof entry.placeholder === "string" && entry.placeholder.trim()
+          ? entry.placeholder.trim()
+          : params.language === "JP"
+            ? "日本語で書いてみましょう…"
+            : "Écrivez votre phrase en français…";
+      const explanation =
+        typeof entry.explanation === "string" ? entry.explanation.trim() : "";
+      const requiredKeywords = Array.isArray(entry.requiredKeywords)
+        ? entry.requiredKeywords
+            .filter((v): v is string => typeof v === "string" && v.trim().length > 0)
+            .map((v) => v.trim())
+            .slice(0, 4)
+        : [];
+      if (!cue || !sampleAnswer) {
+        continue;
+      }
+      items.push({
+        id: `doc-${params.docKind}-${hash}-${idx}`,
+        unitId: params.defaultUnitId,
+        language: params.language,
+        exerciseType: "produce",
+        isQuickEligible: false,
+        sourceRef: `Google Docs (${params.docKind})`,
+        payload: {
+          cue,
+          patternHint,
+          placeholder,
+          sampleAnswer,
+          requiredKeywords,
+          explanation: explanation || cue,
+          ...(askHint ? { askHint } : {}),
+        },
+      });
+      continue;
+    }
 
     if (kind === "cloze") {
       const cue = typeof entry.cue === "string" ? entry.cue.trim() : "";

@@ -883,10 +883,12 @@ describe("FSRS binary scheduler & queue", () => {
       makeJp("jp-c2", "cloze"),
       makeJp("jp-t1", "transform"),
       makeJp("jp-t2", "transform"),
+      makeJp("jp-t3", "transform"),
       makeJp("jp-n1", "nuance"),
       makeJp("jp-n2", "nuance"),
       makeJp("jp-p1", "produce"),
       makeJp("jp-p2", "produce"),
+      makeJp("jp-p3", "produce"),
       makeJp("jp-l1", "listen"),
       makeJp("jp-s1", "speak"),
     ];
@@ -899,15 +901,17 @@ describe("FSRS binary scheduler & queue", () => {
       now,
     });
     expect(jpGrammarQueue.map((i) => i.exerciseType)).toEqual([
+      "produce",
       "cloze",
       "transform",
       "nuance",
       "produce",
       "listen",
-      "cloze",
       "transform",
-      "nuance",
+      "cloze",
       "produce",
+      "nuance",
+      "transform",
       "speak",
     ]);
   });
