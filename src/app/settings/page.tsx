@@ -1188,7 +1188,7 @@ export default function SettingsPage() {
               <span className="text-[var(--nook-ink-muted)]">
                 {isPt
                   ? "Regenerar todos os cartões de notas com Claude"
-                  : "Wipe old note cards & regenerate with Claude"}
+                  : "Wipe old note cards and regenerate with Claude"}
               </span>
               {confirmResetDocs ? (
                 <div className="flex items-center gap-1.5">
