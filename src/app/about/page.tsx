@@ -445,14 +445,9 @@ export default function AboutPage() {
 
       {/* Trip mode */}
       <section className="space-y-3 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] px-5 py-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-sm font-medium text-[var(--nook-ink)]">
-            {locale === "pt" ? "Modo viagem" : "Trip mode"}
-          </h2>
-          <span className="text-xs text-[var(--nook-ink-subtle)]">
-            {locale === "pt" ? "Ajustes → Estudo" : "Settings → Study"}
-          </span>
-        </div>
+        <h2 className="text-sm font-medium text-[var(--nook-ink)]">
+          {locale === "pt" ? "Modo viagem" : "Trip mode"}
+        </h2>
 
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           <div className="space-y-0.5 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2.5">
@@ -461,8 +456,8 @@ export default function AboutPage() {
             </div>
             <p className="text-xs leading-relaxed text-[var(--nook-ink-muted)]">
               {locale === "pt"
-                ? "Novos cartões pausam e revisões pendentes seguem opcionais."
-                : "New cards pause and due reviews stay optional."}
+                ? "Novos cartões ficam pausados e revisões pendentes seguem opcionais."
+                : "New cards are paused and due reviews stay optional."}
             </p>
           </div>
 
