@@ -1244,26 +1244,6 @@ export default function SettingsPage() {
 
       {/* Study preferences */}
       <section className="divide-y divide-[var(--nook-border)] overflow-hidden rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)]">
-        <label className="group flex cursor-pointer items-center justify-between gap-4 px-5 py-4 transition-colors hover:bg-[var(--nook-surface-2)]/60">
-          <span className="text-sm font-medium text-[var(--nook-ink)]">
-            {t.settings.autoGuidedKanji}
-          </span>
-          <SettingsToggle
-            checked={state.settings.autoGuidedKanji}
-            onChange={setAutoGuidedKanji}
-          />
-        </label>
-
-        <label className="group flex cursor-pointer items-center justify-between gap-4 px-5 py-4 transition-colors hover:bg-[var(--nook-surface-2)]/60">
-          <span className="text-sm font-medium text-[var(--nook-ink)]">
-            {t.settings.autoPlayAudio}
-          </span>
-          <SettingsToggle
-            checked={Boolean(state.settings.autoPlayAudio)}
-            onChange={setAutoPlayAudio}
-          />
-        </label>
-
         {/* Pause / Trip Mode */}
         <label className="group flex cursor-pointer items-center justify-between gap-4 px-5 py-4 transition-colors hover:bg-[var(--nook-surface-2)]/60">
           <span className="min-w-0 space-y-0.5">
@@ -1288,6 +1268,25 @@ export default function SettingsPage() {
           <SettingsToggle checked={tripActive} onChange={setTripMode} />
         </label>
 
+        <label className="group flex cursor-pointer items-center justify-between gap-4 px-5 py-4 transition-colors hover:bg-[var(--nook-surface-2)]/60">
+          <span className="text-sm font-medium text-[var(--nook-ink)]">
+            {t.settings.autoGuidedKanji}
+          </span>
+          <SettingsToggle
+            checked={state.settings.autoGuidedKanji}
+            onChange={setAutoGuidedKanji}
+          />
+        </label>
+
+        <label className="group flex cursor-pointer items-center justify-between gap-4 px-5 py-4 transition-colors hover:bg-[var(--nook-surface-2)]/60">
+          <span className="text-sm font-medium text-[var(--nook-ink)]">
+            {t.settings.autoPlayAudio}
+          </span>
+          <SettingsToggle
+            checked={Boolean(state.settings.autoPlayAudio)}
+            onChange={setAutoPlayAudio}
+          />
+        </label>
       </section>
       </div>
 
