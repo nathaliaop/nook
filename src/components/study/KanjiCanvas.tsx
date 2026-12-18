@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
   KANJI_GEOMETRIES,
+  layoutKanjiGuidedLabels,
   resolveKanjiGrade,
   validateKanjiFreestyle,
   type FreestyleStrokeDiagnosis,
@@ -100,6 +101,7 @@ export function KanjiCanvas({
     if (!ctx) return;
 
     const styles = getComputedStyle(document.documentElement);
+    const bgColor = styles.getPropertyValue("--nook-bg").trim() || "#121514";
     const gridColor = styles.getPropertyValue("--nook-canvas-grid").trim() || "rgba(255,255,255,0.08)";
     const ghostColor = styles.getPropertyValue("--nook-ghost").trim() || "rgba(134,184,154,0.3)";
     const accentColor = styles.getPropertyValue("--nook-accent").trim() || "#86B89A";
@@ -144,10 +146,13 @@ export function KanjiCanvas({
           ctx.stroke();
         }
         ctx.fillStyle = accentColor;
+        ctx.strokeStyle = bgColor;
+        ctx.lineWidth = 3.5;
+        ctx.lineJoin = "round";
         ctx.font = "600 14px sans-serif";
-        for (const s of geom.strokes) {
-          const start = s.points[0];
-          ctx.fillText(s.guideLabel, start.x * CANVAS_SIZE + 6, start.y * CANVAS_SIZE - 6);
+        for (const lbl of layoutKanjiGuidedLabels(geom.strokes, CANVAS_SIZE)) {
+          ctx.strokeText(lbl.text, lbl.x, lbl.y);
+          ctx.fillText(lbl.text, lbl.x, lbl.y);
         }
         ctx.restore();
       }
@@ -307,8 +312,8 @@ export function KanjiCanvas({
       setCompareOpen(false);
       setFeedback(
         locale === "pt"
-          ? "Ótimo traçado: ordem e direção certinhas."
-          : "Clean match: stroke order and direction verified."
+          ? "Correto: Ordem e direção certinhas."
+          : "Match: Stroke order and direction verified."
       );
     } else {
       if (isFirstGrade) setGradedResult("wrong");
@@ -401,20 +406,28 @@ export function KanjiCanvas({
                 )
               : [];
             const targetLabels = targetGeom
-              ? placeNonOverlappingLabels(
-                  targetGeom.strokes
-                    .map((s, idx) => ({ s, idx }))
-                    .filter(
-                      ({ s, idx }) =>
-                        s.points[0] && (!hasCloseHighlight || targetHighlightSet.has(idx))
-                    )
-                    .map(({ s, idx }) => ({
-                      key: `t-lbl-${idx}`,
-                      x: s.points[0].x * CANVAS_SIZE,
-                      y: s.points[0].y * CANVAS_SIZE,
-                      text: s.guideLabel,
-                    }))
-                )
+              ? hasCloseHighlight
+                ? placeNonOverlappingLabels(
+                    targetGeom.strokes
+                      .map((s, idx) => ({ s, idx }))
+                      .filter(({ s, idx }) => s.points[0] && targetHighlightSet.has(idx))
+                      .map(({ s, idx }) => ({
+                        key: `t-lbl-${idx}`,
+                        x: s.points[0].x * CANVAS_SIZE,
+                        y: s.points[0].y * CANVAS_SIZE,
+                        text: s.guideLabel,
+                      }))
+                  )
+                : layoutKanjiGuidedLabels(targetGeom.strokes, CANVAS_SIZE, {
+                    charWidth: 14,
+                    labelHeight: 24,
+                    pad: 6,
+                  }).map((lbl, idx) => ({
+                    key: `t-lbl-${idx}`,
+                    x: lbl.x,
+                    y: lbl.y,
+                    text: lbl.text,
+                  }))
               : [];
             return (
               <div
@@ -534,23 +547,32 @@ export function KanjiCanvas({
         {feedback && (() => {
           const colonIdx = feedback.indexOf(":");
           const hasPrefix = colonIdx > 0 && colonIdx <= 24;
-          const prefix = hasPrefix ? feedback.slice(0, colonIdx + 1) : null;
-          const body = hasPrefix ? feedback.slice(colonIdx + 1) : feedback;
+          const prefix = hasPrefix ? feedback.slice(0, colonIdx) : null;
+          const body = hasPrefix ? feedback.slice(colonIdx + 1).trim() : feedback;
+          const isRight = displayResult === "right";
           return (
             <div
-              className={`rounded-lg px-3 py-1.5 text-xs ${
-                displayResult === "right"
-                  ? "bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
-                  : "bg-[var(--nook-warn-soft)] text-[var(--nook-warn)]"
+              className={`flex items-start gap-2 rounded-xl border px-3 py-2 text-xs ${
+                isRight
+                  ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
+                  : "border-[var(--nook-warn-border)] bg-[var(--nook-warn-soft)] text-[var(--nook-warn)]"
               }`}
             >
               {prefix ? (
                 <>
-                  <span className="font-semibold">{prefix}</span>
-                  {body}
+                  <span
+                    className={`shrink-0 rounded-md border px-1.5 py-0.5 text-[10.5px] font-semibold leading-tight ${
+                      isRight
+                        ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)]"
+                        : "border-[var(--nook-warn-border)] bg-[var(--nook-warn-soft)]"
+                    }`}
+                  >
+                    {prefix}
+                  </span>
+                  <span className="leading-snug">{body}</span>
                 </>
               ) : (
-                feedback
+                <span className="leading-snug">{feedback}</span>
               )}
             </div>
           );

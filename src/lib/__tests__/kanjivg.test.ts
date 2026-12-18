@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   KANJI_GEOMETRIES,
+  layoutKanjiGuidedLabels,
   resolveKanjiGrade,
   stripHaneHook,
   validateKanjiFreestyle,
@@ -23,7 +24,7 @@ describe("KanjiVG Freestyle validation & Guided invariant", () => {
       .map((s) => s.points.map((p) => ({ x: p.x * CANVAS, y: p.y * CANVAS })));
     const result = validateKanjiFreestyle("止", strokes, CANVAS);
     expect(result.passed).toBe(false);
-    expect(result.reason).toContain("Stroke count: expected 4, drew 3");
+    expect(result.reason).toContain("Count: Expected 4, drew 3");
   });
 
   it("rejects reversed stroke direction", () => {
@@ -162,14 +163,45 @@ describe("KanjiVG Freestyle validation & Guided invariant", () => {
     const swapped = [canonical[0], canonical[2], canonical[1], canonical[3]];
     const swapRes = validateKanjiFreestyle("止", swapped, CANVAS);
     expect(swapRes.passed).toBe(false);
-    expect(swapRes.reason).toBe("Stroke order: drew stroke 3 before stroke 2.");
-    expect(swapRes.reasonPt).toBe("Ordem dos traços: fez o traço 3 antes do traço 2.");
+    expect(swapRes.reason).toBe("Order: Drew stroke 3 before stroke 2.");
+    expect(swapRes.reasonPt).toBe("Ordem: Fez o traço 3 antes do traço 2.");
 
     // Reverse stroke 1 (top→bottom drawn bottom→top)
     const reversed = [[...canonical[0]].reverse(), canonical[1], canonical[2], canonical[3]];
     const dirRes = validateKanjiFreestyle("止", reversed, CANVAS);
     expect(dirRes.passed).toBe(false);
-    expect(dirRes.reason).toBe("Direction: stroke 1 went bottom→top instead of top→bottom.");
-    expect(dirRes.reasonPt).toBe("Direção: traço 1 foi baixo→cima em vez de cima→baixo.");
+    expect(dirRes.reason).toBe("Direction: Stroke 1 went bottom→top instead of top→bottom.");
+    expect(dirRes.reasonPt).toBe("Direção: Traço 1 foi baixo→cima em vez de cima→baixo.");
+  });
+
+  it("marks far-off wrong-shape drawings as isClose=false instead of misleadingly highlighting strokes", () => {
+    // Draw a 7-stroke wrong kanji (見) when asked for 9-stroke 乗
+    const wrongKanji = KANJI_GEOMETRIES["見"].strokes.map((s) =>
+      s.points.map((p) => ({ x: p.x * CANVAS, y: p.y * CANVAS }))
+    );
+    const res = validateKanjiFreestyle("乗", wrongKanji, CANVAS);
+    expect(res.passed).toBe(false);
+    expect(res.diagnosis?.isClose).toBe(false);
+    expect(res.reason).toBe("Count: Expected 9, drew 7.");
+  });
+
+  it("places Guided stroke labels with zero bounding-box overlaps across all KanjiVG characters", () => {
+    const charsWithOverlap: string[] = [];
+    for (const [ch, geom] of Object.entries(KANJI_GEOMETRIES)) {
+      const labels = layoutKanjiGuidedLabels(geom.strokes, 380);
+      let hasOverlap = false;
+      for (let i = 0; i < labels.length && !hasOverlap; i++) {
+        for (let j = i + 1; j < labels.length; j++) {
+          const a = labels[i];
+          const b = labels[j];
+          if (a.x < b.x + b.w && a.x + a.w > b.x && a.y - a.h < b.y && a.y > b.y - b.h) {
+            hasOverlap = true;
+            break;
+          }
+        }
+      }
+      if (hasOverlap) charsWithOverlap.push(ch);
+    }
+    expect(charsWithOverlap).toEqual([]);
   });
 });
