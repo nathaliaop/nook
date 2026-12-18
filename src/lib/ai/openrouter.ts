@@ -295,6 +295,35 @@ function buildOpenRouterHeaders(apiKey: string): Record<string, string> {
   };
 }
 
+function resolveMaxTokensForSurface(
+  surface?: AiFeatureSurface,
+  explicitMaxTokens?: number
+): number {
+  if (typeof explicitMaxTokens === "number" && Number.isFinite(explicitMaxTokens) && explicitMaxTokens > 0) {
+    return Math.floor(explicitMaxTokens);
+  }
+  switch (surface) {
+    case "produce":
+    case "transform":
+    case "dictionary":
+    case "speech":
+      return 1024;
+    case "chat":
+    case "ask":
+      return 2048;
+    case "watch":
+    case "koreader_definitions":
+      return 3072;
+    case "essay":
+    case "docs_sync":
+      return 4096;
+    case "reading":
+      return 6144;
+    default:
+      return 2048;
+  }
+}
+
 async function requestOpenRouterCompletion(params: {
   apiKey: string;
   model: string;
@@ -303,6 +332,8 @@ async function requestOpenRouterCompletion(params: {
   history?: Array<{ role: "user" | "assistant"; text: string }>;
   jsonMode?: boolean;
   timeoutMs?: number;
+  surface?: AiFeatureSurface;
+  maxTokens?: number;
 }): Promise<Response> {
   // Anthropic models on OpenRouter reject OpenAI's response_format: { type: "json_object" }
   const useJsonFormat = Boolean(params.jsonMode) && !params.model.startsWith("anthropic/");
@@ -321,6 +352,7 @@ async function requestOpenRouterCompletion(params: {
         { role: "user", content: params.user },
       ],
       ...(useJsonFormat ? { response_format: { type: "json_object" } } : {}),
+      max_tokens: resolveMaxTokensForSurface(params.surface, params.maxTokens),
       temperature: 0.3,
     }),
     signal: AbortSignal.timeout(params.timeoutMs ?? DEFAULT_AI_TIMEOUT_MS),
@@ -334,6 +366,7 @@ async function callOpenRouter(params: {
   history?: Array<{ role: "user" | "assistant"; text: string }>;
   jsonMode?: boolean;
   timeoutMs?: number;
+  maxTokens?: number;
   surface?: AiFeatureSurface;
   source?: string;
   uiLocale?: UiLocale;
@@ -767,6 +800,7 @@ async function callOpenRouterAskWithTools(params: {
               ? { tools: [CURRICULUM_SYLLABUS_TOOL], tool_choice: "none" }
               : {}),
           ...(useJson ? { response_format: { type: "json_object" } } : {}),
+          max_tokens: resolveMaxTokensForSurface("ask"),
           temperature: 0.25,
         }),
         signal: AbortSignal.timeout(35_000),
@@ -1758,6 +1792,7 @@ async function callOpenRouterWithAudio(params: {
           { role: "user", content: userContent },
         ],
         ...(useJsonFormat ? { response_format: { type: "json_object" } } : {}),
+        max_tokens: resolveMaxTokensForSurface(params.surface),
         temperature: 0.2,
       }),
       signal: AbortSignal.timeout(params.timeoutMs ?? 35_000),
