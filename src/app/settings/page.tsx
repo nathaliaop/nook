@@ -1198,7 +1198,13 @@ export default function SettingsPage() {
           <div className="min-w-0 space-y-0.5">
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-sm font-medium text-[var(--nook-ink)]">
-                {supabaseReady ? t.settings.cloudSync : t.settings.localMode}
+                {!supabaseReady
+                  ? t.settings.localMode
+                  : cloudUser
+                    ? t.settings.cloudSync
+                    : isPt
+                      ? "Entrar"
+                      : "Sign in"}
               </span>
               {cloudUser && (
                 <span
