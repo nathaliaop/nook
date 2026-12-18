@@ -64,8 +64,12 @@ export function sanitizeSavedForLaterState(raw: unknown): SavedForLaterState | u
   return { date: obj.date, ids };
 }
 
-const MAX_PINNED_STUDY_SLOTS = 24;
+const MAX_PINNED_STUDY_SLOTS = 48;
 const UNSAFE_KEYS = new Set(["__proto__", "constructor", "prototype"]);
+
+export function getSecondPinnedStudySlotKey(slot: string): string {
+  return `${slot}#2`;
+}
 
 export function sanitizePinnedStudyCards(raw: unknown): Record<string, string> | undefined {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return undefined;

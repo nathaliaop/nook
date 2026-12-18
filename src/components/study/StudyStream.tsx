@@ -727,12 +727,24 @@ export function StudyStream() {
     : streamCardStorageKey;
 
   const persistedPinnedId = state.settings.pinnedStudyCards?.[studyCardStorageKey] ?? null;
+  const persistedNextPinnedId =
+    state.settings.pinnedStudyCards?.[`${studyCardStorageKey}#2`] ?? null;
   const effectivePinnedId =
     dismissedPin &&
     dismissedPin.slot === studyCardStorageKey &&
     dismissedPin.id === persistedPinnedId
       ? null
       : persistedPinnedId;
+  const effectiveNextPinnedId =
+    persistedNextPinnedId &&
+    persistedNextPinnedId !== effectivePinnedId &&
+    !(
+      dismissedPin &&
+      dismissedPin.slot === studyCardStorageKey &&
+      dismissedPin.id === persistedNextPinnedId
+    )
+      ? persistedNextPinnedId
+      : null;
 
   const activeIndex = useMemo(() => {
     if (activeQueue.length === 0) return 0;
@@ -746,15 +758,34 @@ export function StudyStream() {
         return idx;
       }
     }
+    if (effectiveNextPinnedId) {
+      const idx = activeQueue.findIndex((item) => item.id === effectiveNextPinnedId);
+      if (idx >= 0) {
+        return idx;
+      }
+    }
     return cursor % activeQueue.length;
   }, [
     activeQueue,
     pendingUndoItemId,
     studyCardStorageKey,
     effectivePinnedId,
+    effectiveNextPinnedId,
     cursor,
   ]);
   const rawCurrentItem = activeQueue.length > 0 ? activeQueue[activeIndex] : null;
+  const nextCardItemId = useMemo(() => {
+    if (!rawCurrentItem || activeQueue.length <= 1) return null;
+    if (
+      effectiveNextPinnedId &&
+      effectiveNextPinnedId !== rawCurrentItem.id &&
+      activeQueue.some((item) => item.id === effectiveNextPinnedId)
+    ) {
+      return effectiveNextPinnedId;
+    }
+    const nextItem = activeQueue[(activeIndex + 1) % activeQueue.length];
+    return nextItem && nextItem.id !== rawCurrentItem.id ? nextItem.id : null;
+  }, [activeIndex, activeQueue, effectiveNextPinnedId, rawCurrentItem]);
   const liveVariantSlot = useMemo(
     () =>
       rawCurrentItem
@@ -790,21 +821,24 @@ export function StudyStream() {
   const isCounterCloze = Boolean(counterClozeStep);
   const focusUnit = focusUnitId ? unitMap.get(focusUnitId) : null;
   const awaitingPinnedKoreader =
-    Boolean(persistedPinnedId?.startsWith("koreader:")) &&
+    (Boolean(persistedPinnedId?.startsWith("koreader:")) ||
+      Boolean(persistedNextPinnedId?.startsWith("koreader:"))) &&
     koreaderCards.length === 0 &&
     !hasNavigated;
 
   useEffect(() => {
     if (!hydrated || !currentItem || awaitingPinnedKoreader) return;
     if (!cloudSyncReady && !hasNavigated) return;
-    if (persistedPinnedId === currentItem.id) return;
-    setPinnedStudyCard(studyCardStorageKey, currentItem.id);
+    if (persistedPinnedId === currentItem.id && persistedNextPinnedId === nextCardItemId) return;
+    setPinnedStudyCard(studyCardStorageKey, currentItem.id, nextCardItemId);
   }, [
     awaitingPinnedKoreader,
     cloudSyncReady,
     currentItem,
     hasNavigated,
     hydrated,
+    nextCardItemId,
+    persistedNextPinnedId,
     persistedPinnedId,
     setPinnedStudyCard,
     studyCardStorageKey,
