@@ -30,8 +30,7 @@ import {
   type MasteredJapaneseWords,
 } from "@/lib/furigana";
 import { normalizeCardDefinition } from "@/lib/typography";
-import { KanjiCanvas, KanjiStrokeThumbnail } from "@/components/study/KanjiCanvas";
-import type { Point } from "@/lib/kanjivg";
+import { KanjiCanvas, KanjiStrokeThumbnail, type KanjiComparePreview } from "@/components/study/KanjiCanvas";
 import { LinkedCueText } from "@/components/study/LinkedCueText";
 import { ListenCard } from "@/components/study/ListenCard";
 import {
@@ -158,9 +157,9 @@ export function LessonPracticeDeck({
   const isPt = locale === "pt";
   const audioAutoPlayActive = canListen && autoPlayAudio;
   const lastVocabAutoPlayedRef = useRef<string | null>(null);
-  const [kanjiFailedAttempt, setKanjiFailedAttempt] = useState<{
+  const [kanjiComparePreview, setKanjiComparePreview] = useState<{
     cardKey: string;
-    strokes: Point[][];
+    preview: KanjiComparePreview;
   } | null>(null);
   const [kanjiCompareOpen, setKanjiCompareOpen] = useState(false);
 
@@ -788,13 +787,23 @@ export function LessonPracticeDeck({
               </span>
             </div>
             {currentItem.exerciseType === "kanji" &&
-              kanjiFailedAttempt?.cardKey ===
+              kanjiComparePreview?.cardKey ===
                 `${currentItem.id}-${currentEntry.entryKey}-${deckRevision}` && (
                 <div className="flex flex-1 items-center justify-center">
                   <KanjiStrokeThumbnail
-                    strokes={kanjiFailedAttempt.strokes}
+                    passed={kanjiComparePreview.preview.passed}
+                    strokes={kanjiComparePreview.preview.strokes}
+                    targetKanji={kanjiComparePreview.preview.targetKanji}
                     onClick={() => setKanjiCompareOpen((o) => !o)}
-                    label={isPt ? "Comparar sua tentativa" : "Compare your attempt"}
+                    label={
+                      kanjiComparePreview.preview.passed
+                        ? isPt
+                          ? "Comparar com o kanji de referência"
+                          : "Compare with reference kanji"
+                        : isPt
+                          ? "Comparar sua tentativa"
+                          : "Compare your attempt"
+                    }
                   />
                 </div>
               )}
@@ -828,20 +837,20 @@ export function LessonPracticeDeck({
               autoGuided={autoGuidedKanji}
               onGrade={(isRight) => handleAdvance(!isRight)}
               askOpen={askOpen}
-              onFailedAttemptChange={(strokes) => {
+              onComparePreviewChange={(preview) => {
                 setKanjiCompareOpen(false);
-                setKanjiFailedAttempt(
-                  strokes
+                setKanjiComparePreview(
+                  preview
                     ? {
                         cardKey: `${currentItem.id}-${currentEntry.entryKey}-${deckRevision}`,
-                        strokes,
+                        preview,
                       }
                     : null
                 );
               }}
               compareOpen={
                 kanjiCompareOpen &&
-                kanjiFailedAttempt?.cardKey ===
+                kanjiComparePreview?.cardKey ===
                   `${currentItem.id}-${currentEntry.entryKey}-${deckRevision}`
               }
               onCompareOpenChange={setKanjiCompareOpen}
