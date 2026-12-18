@@ -2518,7 +2518,7 @@ export interface GeneratedWatchQuizOutput {
 
 /**
  * Generate 3 transcript-grounded comprehension questions and 4-6 helpful glossary
- * phrases for a saved Desk -> Watch YouTube video using the fast OpenRouter model.
+ * phrases for a saved Desk -> Watch YouTube video using the essay/deep Claude model.
  */
 export async function generateWatchVideoQuiz(params: {
   language: Language;
@@ -2543,9 +2543,9 @@ export async function generateWatchVideoQuiz(params: {
       : "Keep French natural, clear, and concise.";
 
   const raw = await callOpenRouter({
-    model: getFastModel(),
+    model: getEssayModel(),
     jsonMode: true,
-    timeoutMs: 25_000,
+    timeoutMs: 35_000,
     surface: "watch",
     uiLocale: params.uiLocale,
     system: [
