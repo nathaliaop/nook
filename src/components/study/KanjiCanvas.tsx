@@ -329,9 +329,9 @@ export function KanjiCanvas({
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <div className="flex items-baseline gap-2.5">
-          <span className="text-2xl font-semibold text-[var(--nook-ink)] sm:text-3xl">
+      <div className="flex items-start justify-between gap-2">
+        <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+          <span className="shrink-0 text-2xl font-semibold text-[var(--nook-ink)] sm:text-3xl">
             {promptKana}
           </span>
           {promptMeaning.trim().length > 0 && (
@@ -343,7 +343,7 @@ export function KanjiCanvas({
           type="button"
           disabled={strokes.length === 0}
           onClick={clearCanvas}
-          className="rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2.5 py-1 text-xs text-[var(--nook-ink-muted)] transition-colors hover:text-[var(--nook-ink)] disabled:cursor-not-allowed disabled:opacity-40"
+          className="mt-1 shrink-0 rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2.5 py-1 text-xs text-[var(--nook-ink-muted)] transition-colors hover:text-[var(--nook-ink)] disabled:cursor-not-allowed disabled:opacity-40"
         >
           {t.common.clear}
         </button>
