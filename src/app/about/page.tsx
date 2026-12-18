@@ -212,6 +212,37 @@ export default function AboutPage() {
         <ExerciseExampleCard key={`${activeType}-${locale}`} type={activeType} />
       </section>
 
+      {/* Trip mode */}
+      <section className="space-y-3 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] px-5 py-4">
+        <h2 className="text-sm font-medium text-[var(--nook-ink)]">
+          {locale === "pt" ? "Modo viagem" : "Trip mode"}
+        </h2>
+
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <div className="space-y-0.5 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2.5">
+            <div className="text-xs font-semibold text-[var(--nook-ink)]">
+              {locale === "pt" ? "Enquanto ativo" : "While active"}
+            </div>
+            <p className="text-xs leading-relaxed text-[var(--nook-ink-muted)]">
+              {locale === "pt"
+                ? "Novos cartões ficam pausados e revisões pendentes seguem opcionais."
+                : "New cards are paused and due reviews stay optional."}
+            </p>
+          </div>
+
+          <div className="space-y-0.5 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2.5">
+            <div className="text-xs font-semibold text-[var(--nook-ink)]">
+              {locale === "pt" ? "Ao desativar" : "When turned off"}
+            </div>
+            <p className="text-xs leading-relaxed text-[var(--nook-ink-muted)]">
+              {locale === "pt"
+                ? "Datas pendentes avançam pelos dias fora, mantendo o FSRS intacto."
+                : "Unreviewed due dates shift forward by the days away, without resetting FSRS intervals."}
+            </p>
+          </div>
+        </div>
+      </section>
+
       {/* Garden points & milestones */}
       <section className="space-y-3 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] px-5 py-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -441,37 +472,6 @@ export default function AboutPage() {
             ? "Com os três ativos, o fluxo alterna 1 Vocabulário, 1 Sprint e 1 Manutenção (pendentes primeiro, depois lições concluídas). Sem Sprint ou sem Vocabulário, a etapa ativa entra 2:1 com a Manutenção."
             : "When all three are active, the stream weaves 1 Vocab prep, 1 Sprint, and 1 Maintenance (due cards first, then completed lessons). When only Vocab prep or Sprint is active, it weaves 2:1 with Maintenance."}
         </p>
-      </section>
-
-      {/* Trip mode */}
-      <section className="space-y-3 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] px-5 py-4">
-        <h2 className="text-sm font-medium text-[var(--nook-ink)]">
-          {locale === "pt" ? "Modo viagem" : "Trip mode"}
-        </h2>
-
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-          <div className="space-y-0.5 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2.5">
-            <div className="text-xs font-semibold text-[var(--nook-ink)]">
-              {locale === "pt" ? "Enquanto ativo" : "While active"}
-            </div>
-            <p className="text-xs leading-relaxed text-[var(--nook-ink-muted)]">
-              {locale === "pt"
-                ? "Novos cartões ficam pausados e revisões pendentes seguem opcionais."
-                : "New cards are paused and due reviews stay optional."}
-            </p>
-          </div>
-
-          <div className="space-y-0.5 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2.5">
-            <div className="text-xs font-semibold text-[var(--nook-ink)]">
-              {locale === "pt" ? "Ao desativar" : "When turned off"}
-            </div>
-            <p className="text-xs leading-relaxed text-[var(--nook-ink-muted)]">
-              {locale === "pt"
-                ? "Datas pendentes avançam pelos dias fora, mantendo o FSRS intacto."
-                : "Unreviewed due dates shift forward by the days away, without resetting FSRS intervals."}
-            </p>
-          </div>
-        </div>
       </section>
 
       {/* Essay scoring weights */}
