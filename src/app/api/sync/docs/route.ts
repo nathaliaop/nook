@@ -250,11 +250,12 @@ export async function POST(req: Request) {
     outcome.failedExtractions > 0 &&
     outcome.newlyAddedCount === 0
   ) {
+    const detailSuffix = outcome.lastError ? ` (${outcome.lastError})` : "";
     return NextResponse.json(
       {
         error: isPt
-          ? "Não foi possível sincronizar o Google Docs agora. Tente novamente."
-          : "Could not sync Google Docs right now. Please try again.",
+          ? `Não foi possível sincronizar o Google Docs agora. Tente novamente.${detailSuffix}`
+          : `Could not sync Google Docs right now. Please try again.${detailSuffix}`,
       },
       { status: 502 }
     );
