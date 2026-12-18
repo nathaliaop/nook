@@ -530,9 +530,11 @@ export async function runDocsSyncForUser(params: {
               ? `vocab: ${p.word}`
               : item.exerciseType === "cloze" && typeof p.cue === "string"
                 ? `cloze: ${p.cue}${typeof p.answerDisplay === "string" ? ` (${p.answerDisplay})` : ""}`
-                : item.exerciseType === "nuance" && typeof p.prompt === "string"
-                  ? `nuance: ${p.prompt}`
-                  : "";
+                : item.exerciseType === "produce" && typeof p.cue === "string"
+                  ? `produce: ${p.cue}`
+                  : item.exerciseType === "nuance" && typeof p.prompt === "string"
+                    ? `nuance: ${p.prompt}`
+                    : "";
           const clean = rawLabel.trim().slice(0, 90);
           if (!clean || seenLabels.has(clean.toLowerCase())) continue;
           seenLabels.add(clean.toLowerCase());

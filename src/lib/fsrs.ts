@@ -867,19 +867,21 @@ const FR_TYPE_ROTATION: ReadonlyArray<StudyItem["exerciseType"]> = [
 ];
 
 /**
- * Inside JP's 20% grammar slot, bias 2:1 toward active grammar recall
- * (Cloze, Transform, Nuance, Produce) over Listen/Speak.
+ * Inside JP's 20% grammar slot, favor active production (Produce & Transform: 50% combined)
+ * alongside Cloze & Nuance, with Listen/Speak as lighter sprinkles.
  */
 const JP_GRAMMAR_TYPE_ROTATION: ReadonlyArray<StudyItem["exerciseType"]> = [
+  "produce",
   "cloze",
   "transform",
   "nuance",
   "produce",
   "listen",
-  "cloze",
   "transform",
-  "nuance",
+  "cloze",
   "produce",
+  "nuance",
+  "transform",
   "speak",
 ];
 

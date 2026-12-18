@@ -90,7 +90,7 @@ describe("exercise-variants rotation", () => {
     const grammarTypes = new Set(["cloze", "transform", "nuance", "produce"]);
     const allGrammar = SEED_STUDY_ITEMS.filter((i) => grammarTypes.has(i.exerciseType));
 
-    expect(allGrammar.length).toBe(501);
+    expect(allGrammar.length).toBe(502);
 
     // Every registry key should match an actual seed item
     const seedIds = new Set(SEED_STUDY_ITEMS.map((i) => i.id));
