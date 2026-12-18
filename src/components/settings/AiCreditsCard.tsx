@@ -8,6 +8,49 @@ import type {
   AiCreditFeatureId,
   AiCreditsSnapshot,
 } from "@/lib/ai/credits";
+import type { UiLocale } from "@/types/nook";
+
+class CreditsHttpError extends Error {
+  status: number;
+  serverMessage?: string;
+  locale: UiLocale;
+
+  constructor(status: number, serverMessage: string | undefined, locale: UiLocale) {
+    super(serverMessage || `HTTP ${status}`);
+    this.status = status;
+    this.serverMessage = serverMessage;
+    this.locale = locale;
+  }
+}
+
+type CreditsErrorState = { kind: "offline" } | { kind: "error"; err: unknown };
+
+function resolveCreditsError(state: CreditsErrorState | null, locale: UiLocale): string | null {
+  if (!state) return null;
+  if (state.kind === "offline") {
+    return localizeClientError(new TypeError("offline"), locale, {
+      en: "Could not load AI credits.",
+      pt: "Não foi possível carregar os créditos.",
+    });
+  }
+  if (state.err instanceof CreditsHttpError) {
+    if (state.err.serverMessage && state.err.locale === locale) {
+      return state.err.serverMessage;
+    }
+    return locale === "pt"
+      ? `Não foi possível carregar os créditos (HTTP ${state.err.status}).`
+      : `HTTP ${state.err.status}`;
+  }
+  return localizeClientError(
+    state.err,
+    locale,
+    {
+      en: "Could not load AI credits.",
+      pt: "Não foi possível carregar os créditos.",
+    },
+    { hideRawMessageInPt: true }
+  );
+}
 
 type CreditPeriod = "today" | "week" | "month";
 
@@ -96,21 +139,18 @@ export function AiCreditsCard() {
 
   const [snapshot, setSnapshot] = useState<AiCreditsSnapshot | null>(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [errorState, setErrorState] = useState<CreditsErrorState | null>(null);
+  const error = resolveCreditsError(errorState, locale);
   const [period, setPeriod] = useState<CreditPeriod>("month");
 
   const mainBarWrapRef = useRef<HTMLDivElement | null>(null);
   const [mainPop, setMainPop] = useState<{
-    name: string;
-    value: string;
-    hex: string;
+    id: AiCreditFeatureId;
     x: number;
   } | null>(null);
 
   const [rowPop, setRowPop] = useState<{
-    idx: number;
-    text: string;
-    hex: string;
+    id: AiCreditFeatureId;
     x: number;
   } | null>(null);
 
@@ -140,11 +180,10 @@ export function AiCreditsCard() {
       });
       if (!res.ok) {
         const body = (await res.json().catch(() => ({}))) as { error?: string };
-        throw new Error(
-          body.error ||
-            (locale === "pt"
-              ? `Não foi possível carregar os créditos (HTTP ${res.status}).`
-              : `HTTP ${res.status}`)
+        throw new CreditsHttpError(
+          res.status,
+          typeof body.error === "string" && body.error.trim() ? body.error.trim() : undefined,
+          locale
         );
       }
       return (await res.json()) as AiCreditsSnapshot;
@@ -154,12 +193,11 @@ export function AiCreditsCard() {
 
   const handleRetry = useCallback(async () => {
     if (typeof navigator !== "undefined" && !navigator.onLine) {
-      setError(
-        localizeClientError(new TypeError("offline"), locale, {
-          en: "Could not load AI credits.",
-          pt: "Não foi possível carregar os créditos.",
-        })
-      );
+      abortRef.current?.abort();
+      abortRef.current = null;
+      reqIdRef.current += 1;
+      setLoading(false);
+      setErrorState({ kind: "offline" });
       return;
     }
     abortRef.current?.abort();
@@ -171,16 +209,11 @@ export function AiCreditsCard() {
       const data = await fetchCreditsData(controller.signal);
       if (reqIdRef.current !== reqId || controller.signal.aborted) return;
       commitCreditsStatus(data);
-      setError(null);
+      setErrorState(null);
       setSnapshot(data);
     } catch (err) {
       if (reqIdRef.current !== reqId || controller.signal.aborted) return;
-      setError(
-        localizeClientError(err, locale, {
-          en: "Could not load AI credits.",
-          pt: "Não foi possível carregar os créditos.",
-        })
-      );
+      setErrorState({ kind: "error", err });
     } finally {
       if (abortRef.current === controller) {
         abortRef.current = null;
@@ -189,28 +222,29 @@ export function AiCreditsCard() {
         setLoading(false);
       }
     }
-  }, [commitCreditsStatus, fetchCreditsData, locale]);
+  }, [commitCreditsStatus, fetchCreditsData]);
 
   useEffect(() => {
     abortRef.current?.abort();
     const controller = new AbortController();
     abortRef.current = controller;
     const reqId = ++reqIdRef.current;
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (!cancelled && reqIdRef.current === reqId) {
+        setLoading(true);
+      }
+    });
     void fetchCreditsData(controller.signal)
       .then((data) => {
         if (reqIdRef.current !== reqId || controller.signal.aborted) return;
         commitCreditsStatus(data);
         setSnapshot(data);
-        setError(null);
+        setErrorState(null);
       })
       .catch((err) => {
         if (reqIdRef.current !== reqId || controller.signal.aborted) return;
-        setError(
-          localizeClientError(err, locale, {
-            en: "Could not load AI credits.",
-            pt: "Não foi possível carregar os créditos.",
-          })
-        );
+        setErrorState({ kind: "error", err });
       })
       .finally(() => {
         if (abortRef.current === controller) {
@@ -221,6 +255,7 @@ export function AiCreditsCard() {
         }
       });
     return () => {
+      cancelled = true;
       reqIdRef.current += 1;
       controller.abort();
       if (abortRef.current && abortRef.current !== controller) {
@@ -228,7 +263,7 @@ export function AiCreditsCard() {
       }
       abortRef.current = null;
     };
-  }, [commitCreditsStatus, fetchCreditsData, locale]);
+  }, [commitCreditsStatus, fetchCreditsData]);
 
   if (loading && !snapshot && !error) {
     return (
@@ -333,6 +368,26 @@ export function AiCreditsCard() {
     { key: "month", label: isPt ? "Mês" : "This month" },
   ];
 
+  let activeMainPop: {
+    name: string;
+    value: string;
+    hex: string;
+    x: number;
+  } | null = null;
+  if (mainPop) {
+    const idx = walletRows.findIndex((r) => r.id === mainPop.id);
+    if (idx >= 0) {
+      const row = walletRows[idx];
+      const sharePct = Math.round((row.costUsd / walletTotal) * 100);
+      activeMainPop = {
+        name: getFeatureLabel(row.id, isPt),
+        value: `${formatUsd(row.costUsd)} (${sharePct}%)`,
+        hex: getAdaptiveShade(idx, isLow, isLightTheme),
+        x: mainPop.x,
+      };
+    }
+  }
+
   return (
     <section className="space-y-4 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] px-5 py-4">
       {/* Header: title on left, balance readout on right */}
@@ -378,18 +433,18 @@ export function AiCreditsCard() {
 
       {/* Main stacked balance bar with cursor-following popover */}
       <div ref={mainBarWrapRef} className="relative pt-1">
-        {mainPop && (
+        {activeMainPop && (
           <div
             className="pointer-events-none absolute -top-8 z-20 flex -translate-x-1/2 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[var(--nook-border)] bg-[var(--nook-surface-2)] px-2.5 py-1 text-[11px] text-[var(--nook-ink)] shadow-lg"
-            style={{ left: `${mainPop.x}px` }}
+            style={{ left: `${activeMainPop.x}px` }}
           >
             <span
               className="h-2 w-2 shrink-0 rounded-full"
-              style={{ backgroundColor: mainPop.hex }}
+              style={{ backgroundColor: activeMainPop.hex }}
             />
-            <span className="font-medium">{mainPop.name}</span>
+            <span className="font-medium">{activeMainPop.name}</span>
             <span className="font-mono tabular-nums text-[var(--nook-ink-muted)]">
-              {mainPop.value}
+              {activeMainPop.value}
             </span>
           </div>
         )}
@@ -400,17 +455,14 @@ export function AiCreditsCard() {
               100,
               Math.max(1.5, (row.costUsd / totalBarDenominator) * 100)
             );
-            const sharePct = Math.round((row.costUsd / walletTotal) * 100);
             const hex = getAdaptiveShade(idx, isLow, isLightTheme);
-            const name = getFeatureLabel(row.id, isPt);
-            const valueText = `${formatUsd(row.costUsd)} (${sharePct}%)`;
 
             const updatePos = (clientX: number) => {
               const rect = mainBarWrapRef.current?.getBoundingClientRect();
               if (!rect) return;
               const rawX = clientX - rect.left;
               const clampedX = Math.max(82, Math.min(rect.width - 82, rawX));
-              setMainPop({ name, value: valueText, hex, x: clampedX });
+              setMainPop({ id: row.id, x: clampedX });
             };
 
             return (
@@ -497,7 +549,7 @@ export function AiCreditsCard() {
                 const rect = e.currentTarget.getBoundingClientRect();
                 const rawX = e.clientX - rect.left;
                 const clampedX = Math.max(66, Math.min(rect.width - 66, rawX));
-                setRowPop({ idx, text: popText, hex, x: clampedX });
+                setRowPop({ id: row.id, x: clampedX });
               };
 
               return (
@@ -509,17 +561,17 @@ export function AiCreditsCard() {
                   onMouseLeave={() => setRowPop(null)}
                   onClick={handleRowPointer}
                 >
-                  {rowPop?.idx === idx && (
+                  {rowPop?.id === row.id && (
                     <div
                       className="pointer-events-none absolute -top-7 z-20 flex -translate-x-1/2 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[var(--nook-border)] bg-[var(--nook-surface-2)] px-2 py-1 text-[11px] text-[var(--nook-ink)] shadow-lg"
                       style={{ left: `${rowPop.x}px` }}
                     >
                       <span
                         className="h-2 w-2 shrink-0 rounded-full"
-                        style={{ backgroundColor: rowPop.hex }}
+                        style={{ backgroundColor: hex }}
                       />
                       <span className="font-mono tabular-nums">
-                        {rowPop.text}
+                        {popText}
                       </span>
                     </div>
                   )}

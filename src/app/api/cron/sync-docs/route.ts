@@ -12,6 +12,9 @@ import {
   isGoogleServiceAccountConfigured,
 } from "@/lib/google-service-account";
 
+export const maxDuration = 60;
+const ROUTE_TIME_BUDGET_MS = 32_000;
+
 function verifyCronSecret(req: Request): { ok: true } | { ok: false; status: number; error: string } {
   const expected = process.env.CRON_SECRET?.trim();
   if (!expected) {
@@ -166,9 +169,11 @@ export async function GET(req: Request) {
   }
 
   let accessToken: string | null = null;
+  const routeStartedAt = Date.now();
+  let ranAnyTarget = false;
   const results: Array<{
     email: string;
-    status: "synced" | "skipped_schedule" | "user_not_found" | "error";
+    status: "synced" | "skipped_schedule" | "user_not_found" | "deferred_budget" | "error";
     docsChecked?: number;
     newlyAddedCount?: number;
     error?: string;
@@ -213,6 +218,12 @@ export async function GET(req: Request) {
       }
     }
 
+    const remainingBudgetMs = ROUTE_TIME_BUDGET_MS - (Date.now() - routeStartedAt);
+    if (ranAnyTarget && remainingBudgetMs <= 0) {
+      results.push({ email: target.email, status: "deferred_budget" });
+      continue;
+    }
+
     if (!accessToken) {
       try {
         accessToken = await fetchGoogleServiceAccountAccessToken(GOOGLE_DOCS_READONLY_SCOPE);
@@ -229,11 +240,14 @@ export async function GET(req: Request) {
       }
     }
 
+    ranAnyTarget = true;
+    const targetBudgetMs = Math.max(1, ROUTE_TIME_BUDGET_MS - (Date.now() - routeStartedAt));
     const outcome = await runDocsSyncForUser({
       supabase: admin,
       userId,
       accessToken,
       docIds: target.docIds,
+      timeBudgetMs: targetBudgetMs,
     });
 
     if (!outcome.ok) {

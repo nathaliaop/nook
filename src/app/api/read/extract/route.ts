@@ -199,7 +199,19 @@ function parseMetaTagAttributes(tagBody: string): Map<string, string> {
   return attrs;
 }
 
-const RAW_SKIP_HEAD_TAGS = new Set(["script", "style", "noscript", "template", "title"]);
+const RAW_SKIP_HEAD_TAGS = new Set(["script", "style", "noscript", "title"]);
+
+function tryCreateTextDecoder(label: string, fromMeta: boolean): TextDecoder | null {
+  try {
+    const decoder = new TextDecoder(label, { fatal: false });
+    if (fromMeta && (decoder.encoding === "utf-16le" || decoder.encoding === "utf-16be")) {
+      return new TextDecoder("utf-8", { fatal: false });
+    }
+    return decoder;
+  } catch {
+    return null;
+  }
+}
 
 function findClosingRawTagEnd(lower: string, tagName: string, from: number): number {
   const needle = `</${tagName}`;
@@ -223,6 +235,7 @@ function sniffHtmlMetaCharset(buf: Uint8Array): string | null {
   const lower = head.replace(/[A-Z]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) + 32));
   let pos = 0;
   let noMoreGt = false;
+  let templateDepth = 0;
 
   while (pos < lower.length) {
     const lt = lower.indexOf("<", pos);
@@ -242,6 +255,39 @@ function sniffHtmlMetaCharset(buf: Uint8Array): string | null {
       continue;
     }
     if (noMoreGt) break;
+    if (lower[lt + 1] === "/") {
+      let closeNameEnd = lt + 2;
+      while (closeNameEnd < lower.length) {
+        const code = lower.charCodeAt(closeNameEnd);
+        if (
+          (code >= 97 && code <= 122) ||
+          (code >= 48 && code <= 57) ||
+          code === 45 ||
+          code === 58
+        ) {
+          closeNameEnd += 1;
+        } else {
+          break;
+        }
+      }
+      const closeTag = lower.slice(lt + 2, closeNameEnd);
+      const closeBoundary = lower[closeNameEnd];
+      if (
+        closeTag === "template" &&
+        (closeBoundary === ">" || (closeBoundary !== undefined && /\s/.test(closeBoundary)))
+      ) {
+        const closeGt = lower.indexOf(">", closeNameEnd);
+        if (closeGt < 0) {
+          noMoreGt = true;
+          break;
+        }
+        if (templateDepth > 0) templateDepth -= 1;
+        pos = closeGt + 1;
+        continue;
+      }
+      pos = lt + 1;
+      continue;
+    }
     const firstCode = lower.charCodeAt(lt + 1);
     if (firstCode < 97 || firstCode > 122) {
       pos = lt + 1;
@@ -272,10 +318,10 @@ function sniffHtmlMetaCharset(buf: Uint8Array): string | null {
       break;
     }
     const tagName = lower.slice(lt + 1, nameEnd);
+    const isSelfClosing =
+      lower[openEnd - 1] === "/" &&
+      (openEnd - 1 === nameEnd || /[\s"']/.test(lower[openEnd - 2]));
     if (RAW_SKIP_HEAD_TAGS.has(tagName)) {
-      const isSelfClosing =
-        lower[openEnd - 1] === "/" &&
-        (openEnd - 1 === nameEnd || /[\s"']/.test(lower[openEnd - 2]));
       if (isSelfClosing) {
         pos = openEnd + 1;
         continue;
@@ -285,16 +331,23 @@ function sniffHtmlMetaCharset(buf: Uint8Array): string | null {
       pos = closeEnd;
       continue;
     }
-    if (tagName === "meta") {
+    if (tagName === "template") {
+      if (!isSelfClosing) {
+        templateDepth += 1;
+      }
+      pos = openEnd + 1;
+      continue;
+    }
+    if (tagName === "meta" && templateDepth === 0) {
       const attrs = parseMetaTagAttributes(head.slice(nameEnd, openEnd));
       if (attrs.has("charset")) {
         const directLabel = (attrs.get("charset") ?? "").split(/\x3b/)[0]?.trim() ?? "";
-        if (directLabel) return directLabel;
+        if (directLabel && tryCreateTextDecoder(directLabel, true)) return directLabel;
       }
       if ((attrs.get("http-equiv") ?? "").trim().toLowerCase() === "content-type") {
         const contentAttr = attrs.get("content") ?? "";
         const found = contentAttr ? extractCharsetFromContentType(contentAttr) : null;
-        if (found) return found;
+        if (found && tryCreateTextDecoder(found, true)) return found;
       }
     }
     pos = openEnd + 1;
@@ -303,25 +356,29 @@ function sniffHtmlMetaCharset(buf: Uint8Array): string | null {
 }
 
 function decodeBoundedBuffer(buf: Uint8Array, contentType: string): string {
-  let label: string | null = null;
   if (buf.length >= 3 && buf[0] === 0xef && buf[1] === 0xbb && buf[2] === 0xbf) {
-    label = "utf-8";
-  } else if (buf.length >= 2 && buf[0] === 0xff && buf[1] === 0xfe) {
-    label = "utf-16le";
-  } else if (buf.length >= 2 && buf[0] === 0xfe && buf[1] === 0xff) {
-    label = "utf-16be";
+    return new TextDecoder("utf-8", { fatal: false }).decode(buf);
   }
-  if (!label) {
-    label = extractCharsetFromContentType(contentType);
+  if (buf.length >= 2 && buf[0] === 0xff && buf[1] === 0xfe) {
+    return new TextDecoder("utf-16le", { fatal: false }).decode(buf);
   }
-  if (!label && !contentType.toLowerCase().startsWith("text/plain")) {
-    label = sniffHtmlMetaCharset(buf);
+  if (buf.length >= 2 && buf[0] === 0xfe && buf[1] === 0xff) {
+    return new TextDecoder("utf-16be", { fatal: false }).decode(buf);
   }
-  if (label) {
-    try {
-      return new TextDecoder(label, { fatal: false }).decode(buf);
-    } catch {
-      // Unsupported/invalid charset label: fall back to UTF-8
+  const headerLabel = extractCharsetFromContentType(contentType);
+  if (headerLabel) {
+    const headerDecoder = tryCreateTextDecoder(headerLabel, false);
+    if (headerDecoder) {
+      return headerDecoder.decode(buf);
+    }
+  }
+  if (!contentType.toLowerCase().startsWith("text/plain")) {
+    const metaLabel = sniffHtmlMetaCharset(buf);
+    if (metaLabel) {
+      const metaDecoder = tryCreateTextDecoder(metaLabel, true);
+      if (metaDecoder) {
+        return metaDecoder.decode(buf);
+      }
     }
   }
   return new TextDecoder("utf-8", { fatal: false }).decode(buf);

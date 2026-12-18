@@ -383,6 +383,7 @@ export function StudyStream() {
     lockedSkippedIds?: string[];
     prevStreamLockUndo?: { prev: StudyStreamLockState | undefined };
   } | null>(null);
+  const dayCompleteUndoTokenRef = useRef<object | null>(null);
 
   const unlockSkippedForDay = useCallback(
     (ids?: string[] | null) => {
@@ -1574,7 +1575,11 @@ export function StudyStream() {
     const restoreId = lastDeletedUndo.itemId;
     const matchesCurrentLang =
       langFilter === "ALL" || lastDeletedUndo.itemLang === langFilter;
-    if (lastDeletedUndo.triggeredDayComplete) {
+    if (
+      lastDeletedUndo.triggeredDayComplete ||
+      dayCompleteUndoTokenRef.current === lastDeletedUndo
+    ) {
+      dayCompleteUndoTokenRef.current = null;
       revertDailyQueueComplete();
     }
     unlockSkippedForDay(lastDeletedUndo.lockedSkippedIds);
@@ -1627,7 +1632,11 @@ export function StudyStream() {
     const restoredItem = savedLookupItemById.get(restoreId);
     const matchesCurrentLang =
       !restoredItem || studyItemMatchesLangFilter(restoredItem, langFilter);
-    if (lastSkippedUndo.triggeredDayComplete) {
+    if (
+      lastSkippedUndo.triggeredDayComplete ||
+      dayCompleteUndoTokenRef.current === lastSkippedUndo
+    ) {
+      dayCompleteUndoTokenRef.current = null;
       revertDailyQueueComplete();
     }
     const rawSkipped = state.settings.skippedStudyCards ?? {};
@@ -2290,11 +2299,14 @@ export function StudyStream() {
 
   useEffect(() => {
     if (!queueGenuinelyEmpty || isDailyStageAwardedToday || justCompletedYesterdayInGrace) return;
+    dayCompleteUndoTokenRef.current = lastDeletedUndo ?? lastSkippedUndo ?? null;
     markDailyQueueComplete();
   }, [
     queueGenuinelyEmpty,
     isDailyStageAwardedToday,
     justCompletedYesterdayInGrace,
+    lastDeletedUndo,
+    lastSkippedUndo,
     markDailyQueueComplete,
   ]);
 

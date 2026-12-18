@@ -594,13 +594,20 @@ export function computeDefiSubLessonToggle(params: {
   }
 
   const sortedUnlocked = Array.from(currentUnlocked)
-    .filter((n) => n >= 0 && n < count)
+    .filter((n) => Number.isInteger(n) && n >= 0 && n < count)
     .sort((a, b) => a - b);
   const sortedVocabPrep = Array.from(currentVocabPrep)
-    .filter((n) => n >= 0 && n < count && currentUnlocked.has(n))
+    .filter((n) => Number.isInteger(n) && n >= 0 && n < count && currentUnlocked.has(n))
     .sort((a, b) => a - b);
   const sortedSprint = Array.from(currentSprint)
-    .filter((n) => n >= 0 && n < count && currentUnlocked.has(n) && !currentVocabPrep.has(n))
+    .filter(
+      (n) =>
+        Number.isInteger(n) &&
+        n >= 0 &&
+        n < count &&
+        currentUnlocked.has(n) &&
+        !currentVocabPrep.has(n)
+    )
     .sort((a, b) => a - b);
 
   const clonePlainIndexMap = (

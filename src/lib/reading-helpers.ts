@@ -2896,7 +2896,7 @@ export function buildReadingWordLookup(opts: {
     if (!isPtDirectGloss || !trimmed) return false;
     const firstWord = trimmed.split(/[\s/,;(:]/)[0]?.toLowerCase() ?? "";
     if (!firstWord || ptNonVerbRWords.has(firstWord)) return false;
-    return /^(?:ir|pôr|ser|ter|ver|dar|vir|[a-záàâãéêíóôõúç]+(?:ar|er|ir|or|ôr))(?:-se)?$/i.test(
+    return /^(?:ir|pôr|ser|ter|ver|dar|vir|[a-záàâãéêíóôõúç]+(?:ar|er|ir|por|pôr))(?:-se)?$/i.test(
       firstWord
     );
   };
@@ -3012,7 +3012,7 @@ export function buildReadingWordLookup(opts: {
           !singleWord.includes(" ") &&
           singleWord.length >= 4 &&
           !isReflexive &&
-          !isVerbGloss
+          !(isVerbGloss && /(?:er|ir|re|oir)$/.test(verbLower))
         ) {
           // Non-article adjectives and past participles (e.g. embué -> embuée/embués/embuées, singulier -> singuliers/singulière/singulières)
           const plural = pluralizeFrWord(singleWord);
@@ -3650,12 +3650,11 @@ const FR_STRICT_DETERMINERS = new Set([
   "nos",
   "votre",
   "vos",
-  "leur",
   "leurs",
   "d'",
 ]);
 
-const FR_ARTICLE_OR_CLITIC = new Set(["le", "la", "les", "l'"]);
+const FR_ARTICLE_OR_CLITIC = new Set(["le", "la", "les", "l'", "leur"]);
 
 const FR_SUBJECT_OR_NEG_BEFORE_CLITIC = new Set([
   "je",
@@ -3667,6 +3666,9 @@ const FR_SUBJECT_OR_NEG_BEFORE_CLITIC = new Set([
   "vous",
   "ils",
   "elles",
+  "me",
+  "te",
+  "se",
   "qui",
   "ne",
   "n'",
@@ -3754,11 +3756,18 @@ function isPrecededByFrenchNominalDeterminer(
     if (prevPrev && FR_SUBJECT_OR_NEG_BEFORE_CLITIC.has(prevPrev.token)) {
       return false;
     }
+    const isCliticNounHomograph = Boolean(
+      wordLower &&
+        (FR_CLITIC_NOUN_HOMOGRAPHS.has(wordLower) ||
+          (prev.token === "les" &&
+            wordLower.endsWith("s") &&
+            FR_CLITIC_NOUN_HOMOGRAPHS.has(wordLower.slice(0, -1))))
+    );
     if (
       prevPrev &&
       FR_CONJ_BEFORE_CLITIC.has(prevPrev.token) &&
       verbSuffix !== undefined &&
-      (!wordLower || !FR_CLITIC_NOUN_HOMOGRAPHS.has(wordLower))
+      !isCliticNounHomograph
     ) {
       return false;
     }

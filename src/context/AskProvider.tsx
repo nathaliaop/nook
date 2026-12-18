@@ -324,6 +324,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
     if (openForPath !== null) setOpenForPath(null);
   }
   const threadGenRef = useRef<Record<string, number>>({});
+  const lastOpenThreadKeyRef = useRef<string | null>(null);
 
   // Older chats loaded on demand from Supabase (kept in memory only, never bloating localStorage)
   const [olderRemoteLogs, setOlderRemoteLogs] = useState<AskLogEntry[]>([]);
@@ -382,6 +383,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
       threadGenRef.current[k] = (threadGenRef.current[k] ?? 0) + 1;
     }
     inFlightByKeyRef.current.clear();
+    lastOpenThreadKeyRef.current = null;
     threadsByKeyRef.current = {};
     activeLogIdByKeyRef.current = {};
     openedLogSnapshotByKeyRef.current = {};
@@ -567,6 +569,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
         threadGenRef.current[key] = (threadGenRef.current[key] ?? 0) + 1;
       }
       inFlightByKeyRef.current.clear();
+      lastOpenThreadKeyRef.current = null;
       threadsByKeyRef.current = {};
       lastFailedByKeyRef.current = {};
       activeLogIdByKeyRef.current = {};
@@ -1113,9 +1116,27 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
 
   const closeAsk = useCallback(() => {
     setQuotedText(null);
+    lastOpenThreadKeyRef.current = null;
     clearThread(activeThreadKey);
     setOpenForPath(null);
   }, [activeThreadKey, clearThread]);
+
+  React.useEffect(() => {
+    if (askOpen) {
+      lastOpenThreadKeyRef.current = activeThreadKey;
+      return;
+    }
+    const staleKey = lastOpenThreadKeyRef.current;
+    if (!staleKey) return;
+    lastOpenThreadKeyRef.current = null;
+    threadGenRef.current[staleKey] = (threadGenRef.current[staleKey] ?? 0) + 1;
+    inFlightByKeyRef.current.delete(staleKey);
+    queueMicrotask(() => {
+      if (lastOpenThreadKeyRef.current !== staleKey) {
+        clearThread(staleKey);
+      }
+    });
+  }, [askOpen, activeThreadKey, clearThread]);
 
   const toggleAsk = useCallback(() => {
     if (!aiAllowed) return;

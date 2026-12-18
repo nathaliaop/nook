@@ -266,8 +266,14 @@ function extractAlternateReadings(rawReading: string): string[] {
 
 function isReviewMastered(rev: ReviewState | undefined): boolean {
   if (!rev) return false;
-  if (rev.weakSpot?.active) return false;
-  return Boolean(rev.masteredAt) || (rev.fsrsCard?.scheduled_days ?? 0) >= MASTERED_INTERVAL_DAYS;
+  if (rev.weakSpot?.active === true) return false;
+  const hasMasteredAt = typeof rev.masteredAt === "string" && rev.masteredAt.trim().length > 0;
+  const scheduledDays =
+    typeof rev.fsrsCard?.scheduled_days === "number" &&
+    Number.isFinite(rev.fsrsCard.scheduled_days)
+      ? rev.fsrsCard.scheduled_days
+      : 0;
+  return hasMasteredAt || scheduledDays >= MASTERED_INTERVAL_DAYS;
 }
 
 function addExactWordReading(
@@ -431,7 +437,8 @@ export function getMasteredJapaneseWords(
 
   for (const item of items) {
     if (item.language !== "JP") continue;
-    if (!isReviewMastered(reviewStates[item.id])) continue;
+    const rev = Object.hasOwn(reviewStates, item.id) ? reviewStates[item.id] : undefined;
+    if (!isReviewMastered(rev)) continue;
 
     if (item.exerciseType === "vocab" || item.exerciseType === "kanji_read") {
       const payload = item.payload as VocabPayload;
@@ -1996,20 +2003,39 @@ export function annotateJapaneseText(
     INLINE_RUBY_TOKEN_RE.lastIndex = 0;
     const segments: RubySegment[] = [];
     let lastIndex = 0;
+    let lastKanjiChar = "";
     let match: RegExpExecArray | null;
     while ((match = INLINE_RUBY_TOKEN_RE.exec(text)) !== null) {
       if (match.index > lastIndex) {
         const gap = text.slice(lastIndex, match.index);
+        for (const ch of gap) {
+          if (KANJI_CHAR_RE.test(ch)) {
+            lastKanjiChar = ch;
+          }
+        }
         segments.push(...annotatePlainJapaneseText(gap, studiedKanji, showAll, masteredWords));
       }
       const kanji = match[1];
       const furigana = match[2];
       const afterMatch = text.slice(match.index + match[0].length);
+      let tokenHasUnstudied = false;
+      for (const ch of kanji) {
+        if (ch === "々") {
+          if (lastKanjiChar && !studiedKanji.has(lastKanjiChar)) {
+            tokenHasUnstudied = true;
+          }
+        } else if (KANJI_CHAR_RE.test(ch)) {
+          lastKanjiChar = ch;
+          if (!studiedKanji.has(ch)) {
+            tokenHasUnstudied = true;
+          }
+        }
+      }
       const shouldShow =
         showAll ||
         (masteredWords
           ? !isRubyTokenMastered(kanji, furigana, afterMatch, masteredWords)
-          : hasUnstudiedKanji(kanji, studiedKanji));
+          : tokenHasUnstudied);
       if (shouldShow) {
         segments.push({ text: kanji, furigana });
       } else {
