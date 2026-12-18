@@ -1248,19 +1248,24 @@ export default function SettingsPage() {
             <span className="block text-sm font-medium text-[var(--nook-ink)]">
               {t.settings.tripMode}
             </span>
-            {tripActive && state.settings.tripModeStartedAt && (
-              <span className="block text-xs font-medium text-[var(--nook-warn)]">
-                {t.settings.tripActive} (
-                {new Date(state.settings.tripModeStartedAt).toLocaleDateString(
-                  isPt ? "pt-BR" : "en-US",
-                  {
-                    month: "short",
-                    day: "numeric",
-                  }
-                )}
-                )
-              </span>
-            )}
+            {tripActive && state.settings.tripModeStartedAt && (() => {
+              const startedDate = new Date(state.settings.tripModeStartedAt);
+              const dateLabel = startedDate.toLocaleDateString(
+                isPt ? "pt-BR" : "en-US",
+                { month: "short", day: "numeric" }
+              );
+              const days = Math.max(
+                0,
+                Math.floor((Date.now() - startedDate.getTime()) / (24 * 60 * 60 * 1000))
+              );
+              const durationLabel =
+                days === 0 ? (isPt ? "hoje" : "today") : `${days}d`;
+              return (
+                <span className="block text-xs font-medium text-[var(--nook-warn)]">
+                  {isPt ? `Desde ${dateLabel}` : `Since ${dateLabel}`} · {durationLabel}
+                </span>
+              );
+            })()}
           </span>
 
           <SettingsToggle checked={tripActive} onChange={setTripMode} />
