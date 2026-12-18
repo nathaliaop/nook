@@ -158,7 +158,7 @@ export function DayCompleteCard({
               : "Já na sua estufa. Sua próxima planta da Bancada está pronta para plantar."
             : isDualBloom
               ? "Added to your greenhouse. Your next plants on the Potting Bench are ready to plant."
-              : "Added to your greenhouse. Your next plant on the Potting Bench are ready to plant."
+              : "Added to your greenhouse. Your next plant on the Potting Bench is ready to plant."
     : bothGrew
       ? t.study.celebration.bothGrewSub
       : oneGrew && singleGrewPlant

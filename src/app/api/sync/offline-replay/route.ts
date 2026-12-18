@@ -1,9 +1,18 @@
 import { NextResponse } from "next/server";
 import type { OfflineMutation } from "@/lib/storage/offline-queue";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { replayOfflineMutation } from "@/lib/supabase/sync";
+import { isPermanentSyncError, replayOfflineMutation } from "@/lib/supabase/sync";
 
 const MAX_MUTATIONS_PER_BATCH = 200;
+const VALID_UNIT_STATUSES = new Set(["locked", "sprint", "maintenance", "vocab_prep"]);
+const PERMANENT_DATA_ERROR_CODES = new Set([
+  "22P02",
+  "23502",
+  "22001",
+  "22003",
+  "22007",
+  "22008",
+]);
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === "object" && !Array.isArray(value);
@@ -31,38 +40,133 @@ const KNOWN_KINDS = new Set<OfflineMutation["kind"]>([
 function hasValidPayloadShape(m: Record<string, unknown>): boolean {
   switch (m.kind as OfflineMutation["kind"]) {
     case "upsert_reviews":
-      return Array.isArray(m.reviews);
+      return (
+        Array.isArray(m.reviews) &&
+        m.reviews.every(
+          (r) =>
+            isRecord(r) &&
+            typeof r.itemId === "string" &&
+            r.itemId.trim().length > 0 &&
+            isRecord(r.fsrsCard)
+        )
+      );
     case "delete_review":
     case "delete_reader_vocab":
-      return typeof m.itemId === "string" && m.itemId.length > 0;
+      return typeof m.itemId === "string" && m.itemId.trim().length > 0;
     case "upsert_unit":
-      return typeof m.unitId === "string" && typeof m.status === "string";
-    case "upsert_effort":
-      return isRecord(m.effort);
-    case "upsert_garden_active":
-      return isRecord(m.active);
-    case "insert_bloom":
-      return isRecord(m.bloom);
-    case "delete_bloom":
-      return typeof m.bloomId === "string" && m.bloomId.length > 0;
-    case "insert_composition":
-      return isRecord(m.comp);
-    case "upsert_settings":
       return (
-        isRecord(m.settings) &&
-        (m.columns === undefined ||
-          (Array.isArray(m.columns) && m.columns.every((c) => typeof c === "string")))
+        typeof m.unitId === "string" &&
+        m.unitId.trim().length > 0 &&
+        typeof m.status === "string" &&
+        VALID_UNIT_STATUSES.has(m.status)
       );
+    case "upsert_effort":
+      return (
+        isRecord(m.effort) &&
+        typeof m.effort.studyDate === "string" &&
+        /^\d{4}-\d{2}-\d{2}$/.test(m.effort.studyDate) &&
+        typeof m.effort.effortPoints === "number" &&
+        Number.isFinite(m.effort.effortPoints) &&
+        typeof m.effort.dailyStageAwarded === "boolean"
+      );
+    case "upsert_garden_active":
+      return (
+        isRecord(m.active) &&
+        typeof m.active.speciesId === "string" &&
+        m.active.speciesId.trim().length > 0 &&
+        (m.active.language === "JP" || m.active.language === "FR") &&
+        typeof m.active.stage === "number" &&
+        Number.isInteger(m.active.stage) &&
+        m.active.stage >= 0 &&
+        m.active.stage <= 6
+      );
+    case "insert_bloom":
+      return (
+        isRecord(m.bloom) &&
+        typeof m.bloom.speciesId === "string" &&
+        m.bloom.speciesId.trim().length > 0 &&
+        (m.bloom.language === "JP" || m.bloom.language === "FR") &&
+        typeof m.bloom.reason === "string" &&
+        typeof m.bloom.bloomedAt === "string" &&
+        m.bloom.bloomedAt.trim().length > 0
+      );
+    case "delete_bloom":
+      return typeof m.bloomId === "string" && m.bloomId.trim().length > 0;
+    case "insert_composition":
+      return (
+        isRecord(m.comp) &&
+        (m.comp.language === "JP" || m.comp.language === "FR") &&
+        typeof m.comp.prompt === "string" &&
+        typeof m.comp.essayText === "string" &&
+        isRecord(m.comp.grading) &&
+        typeof m.comp.createdAt === "string" &&
+        m.comp.createdAt.trim().length > 0
+      );
+    case "upsert_settings": {
+      if (!isRecord(m.settings)) return false;
+      if (
+        m.columns !== undefined &&
+        !(Array.isArray(m.columns) && m.columns.every((c) => typeof c === "string"))
+      ) {
+        return false;
+      }
+      if (
+        m.settings.savedForLater !== undefined &&
+        !(isRecord(m.settings.savedForLater) && Array.isArray(m.settings.savedForLater.ids))
+      ) {
+        return false;
+      }
+      if (
+        m.savedForLaterDelta !== undefined &&
+        !(
+          isRecord(m.savedForLaterDelta) &&
+          (m.savedForLaterDelta.add === undefined || Array.isArray(m.savedForLaterDelta.add)) &&
+          (m.savedForLaterDelta.remove === undefined || Array.isArray(m.savedForLaterDelta.remove))
+        )
+      ) {
+        return false;
+      }
+      if (
+        m.skippedStudyCardsDelta !== undefined &&
+        !(
+          isRecord(m.skippedStudyCardsDelta) &&
+          (m.skippedStudyCardsDelta.remove === undefined ||
+            Array.isArray(m.skippedStudyCardsDelta.remove)) &&
+          (m.skippedStudyCardsDelta.upsert === undefined ||
+            (isRecord(m.skippedStudyCardsDelta.upsert) &&
+              Object.values(m.skippedStudyCardsDelta.upsert).every((v) => isRecord(v))))
+        )
+      ) {
+        return false;
+      }
+      if (
+        m.deletedItemDelta !== undefined &&
+        !(
+          isRecord(m.deletedItemDelta) &&
+          (m.deletedItemDelta.add === undefined || Array.isArray(m.deletedItemDelta.add)) &&
+          (m.deletedItemDelta.remove === undefined || Array.isArray(m.deletedItemDelta.remove))
+        )
+      ) {
+        return false;
+      }
+      if (
+        m.studyCalendarDelta !== undefined &&
+        !(isRecord(m.studyCalendarDelta) && typeof m.studyCalendarDelta.date === "string")
+      ) {
+        return false;
+      }
+      return true;
+    }
     case "upsert_reading_progress":
       return isRecord(m.progress);
     case "upsert_custom_reading":
       return isRecord(m.reading);
     case "delete_custom_reading":
-      return typeof m.readingId === "string" && m.readingId.length > 0;
+      return typeof m.readingId === "string" && m.readingId.trim().length > 0;
     case "upsert_custom_video":
       return isRecord(m.video);
     case "delete_custom_video":
-      return typeof m.videoId === "string" && m.videoId.length > 0;
+      return typeof m.videoId === "string" && m.videoId.trim().length > 0;
     case "upsert_reader_vocab":
       return isRecord(m.item);
     default:
@@ -130,8 +234,23 @@ export async function POST(req: Request) {
       await replayOfflineMutation(supabase, user.id, mutation as unknown as OfflineMutation);
       replayedIds.push(mutation.id);
     } catch (err) {
+      const errCode =
+        err && typeof err === "object" && typeof (err as { code?: unknown }).code === "string"
+          ? (err as { code: string }).code
+          : "";
+      const isPermanentDataErr =
+        err instanceof TypeError ||
+        PERMANENT_DATA_ERROR_CODES.has(errCode) ||
+        (isPermanentSyncError(err) &&
+          typeof mutation.attempts === "number" &&
+          mutation.attempts >= 1);
+      if (isPermanentDataErr) {
+        console.error("[offline-replay] discarding permanently failing mutation:", mutation.kind, err);
+        replayedIds.push(mutation.id);
+        continue;
+      }
       console.error("[offline-replay] failed to replay mutation:", mutation.kind, err);
-      // Stop on first failure to preserve chronological mutation ordering
+      // Stop on first transient failure to preserve chronological mutation ordering
       break;
     }
   }

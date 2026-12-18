@@ -565,11 +565,15 @@ export function computeInlineSentenceDiff(
       }
       const afterNext = merged[cIdx + 2];
       if (afterNext && afterNext.type !== "equal" && (next.typed ?? "").trim() === "") {
-        const ws = next.typed ?? "";
-        typed += ws + (afterNext.typed ?? "");
-        corrected += ws + (afterNext.corrected ?? "");
-        cIdx += 2;
-        continue;
+        const hasTyped = typed.trim() !== "" || (afterNext.typed ?? "").trim() !== "";
+        const hasCorrected = corrected.trim() !== "" || (afterNext.corrected ?? "").trim() !== "";
+        if (hasTyped && hasCorrected) {
+          const ws = next.typed ?? "";
+          typed += ws + (afterNext.typed ?? "");
+          corrected += ws + (afterNext.corrected ?? "");
+          cIdx += 2;
+          continue;
+        }
       }
       break;
     }

@@ -232,21 +232,23 @@ export function parseBackupPayload(
   // Sanitize unitStates
   const unitStates: Record<string, UnitStatus> = { ...fallbackDefaults.unitStates };
   for (const [unitId, status] of Object.entries(rawState.unitStates)) {
-    if (UNSAFE_OBJECT_KEYS.has(unitId)) continue;
+    const cleanUnitId = unitId.trim();
+    if (!cleanUnitId || UNSAFE_OBJECT_KEYS.has(cleanUnitId)) continue;
     if (typeof status === "string" && VALID_UNIT_STATUSES.has(status as UnitStatus)) {
-      unitStates[unitId] = status as UnitStatus;
+      unitStates[cleanUnitId] = status as UnitStatus;
     }
   }
 
   // Hydrate & sanitize reviewStates
   const reviewStates: Record<string, ReviewState> = {};
   for (const [itemId, val] of Object.entries(rawState.reviewStates)) {
-    if (UNSAFE_OBJECT_KEYS.has(itemId) || !itemId.trim()) continue;
+    const cleanItemId = itemId.trim();
+    if (!cleanItemId || UNSAFE_OBJECT_KEYS.has(cleanItemId)) continue;
     if (!isRecord(val) || !isRecord(val.fsrsCard)) continue;
     const weakSpot = sanitizeWeakSpotMemory(val.weakSpot);
     const masteredAt = parseValidIsoDate(val.masteredAt);
-    reviewStates[itemId] = {
-      itemId,
+    reviewStates[cleanItemId] = {
+      itemId: cleanItemId,
       fsrsCard: hydrateCard(val.fsrsCard as unknown as ReviewState["fsrsCard"]),
       sprintRightCount: clampNonNegInt(val.sprintRightCount),
       isBacklogTrickle: Boolean(val.isBacklogTrickle),
@@ -539,6 +541,18 @@ export function parseBackupPayload(
     ...(deletedItemIds ? { deletedItemIds } : {}),
   };
 
+  const VALID_STUDY_EXERCISE_TYPES = new Set([
+    "vocab",
+    "kanji_read",
+    "nuance",
+    "reading",
+    "kanji",
+    "cloze",
+    "transform",
+    "produce",
+    "speak",
+    "listen",
+  ]);
   const extraItems: StudyItem[] = (() => {
     if (!Array.isArray(rawState.extraItems)) return [];
     const byId = new Map<string, StudyItem>();
@@ -553,13 +567,20 @@ export function parseBackupPayload(
         continue;
       }
       const trimmedId = item.id.trim();
-      if (!trimmedId || UNSAFE_OBJECT_KEYS.has(trimmedId) || UNSAFE_OBJECT_KEYS.has(item.unitId)) {
+      const trimmedUnitId = item.unitId.trim();
+      if (
+        !trimmedId ||
+        !trimmedUnitId ||
+        UNSAFE_OBJECT_KEYS.has(trimmedId) ||
+        UNSAFE_OBJECT_KEYS.has(trimmedUnitId) ||
+        (item.language !== "JP" && item.language !== "FR") ||
+        !VALID_STUDY_EXERCISE_TYPES.has(item.exerciseType)
+      ) {
         continue;
       }
       if (
         trimmedId.startsWith("read-vocab-") &&
         (item.exerciseType !== "vocab" ||
-          (item.language !== "JP" && item.language !== "FR") ||
           (item.payload.word !== undefined && typeof item.payload.word !== "string"))
       ) {
         continue;
@@ -567,6 +588,7 @@ export function parseBackupPayload(
       const candidateItem: StudyItem = {
         ...(item as unknown as StudyItem),
         id: trimmedId,
+        unitId: trimmedUnitId,
       };
       if (isGrammarPatternVocabCard(candidateItem)) {
         continue;

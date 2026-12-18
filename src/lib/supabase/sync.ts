@@ -758,8 +758,8 @@ export async function loadOrBootstrapCloudState(
     ? { ...INITIAL_UNIT_STATES, ...localState.unitStates }
     : { ...INITIAL_UNIT_STATES };
   for (const row of unitStatesRes.data ?? []) {
-    const unitId = row.unit_id as string;
-    if (typeof unitId !== "string" || UNSAFE_SYNC_KEYS.has(unitId)) continue;
+    const unitId = typeof row.unit_id === "string" ? row.unit_id.trim() : "";
+    if (!unitId || UNSAFE_SYNC_KEYS.has(unitId)) continue;
     unitStates[unitId] = row.status as UnitStatus;
   }
 
@@ -1545,17 +1545,24 @@ async function upsertUnitStatesBatch(
   unitStates: Record<string, UnitStatus>,
   nowIso: string
 ): Promise<string[]> {
-  const unitRows = Object.entries(unitStates)
-    .filter(
-      ([unitId]) =>
-        unitId !== "koreader" && unitId !== "reader-vocab" && !UNSAFE_SYNC_KEYS.has(unitId)
-    )
-    .map(([unitId, status]) => ({
-      user_id: userId,
-      unit_id: unitId,
-      status,
-      updated_at: nowIso,
-    }));
+  const dedupedUnits = new Map<string, UnitStatus>();
+  for (const [rawUnitId, status] of Object.entries(unitStates)) {
+    const unitId = rawUnitId.trim();
+    if (
+      unitId.length > 0 &&
+      unitId !== "koreader" &&
+      unitId !== "reader-vocab" &&
+      !UNSAFE_SYNC_KEYS.has(unitId)
+    ) {
+      dedupedUnits.set(unitId, status);
+    }
+  }
+  const unitRows = Array.from(dedupedUnits.entries()).map(([unitId, status]) => ({
+    user_id: userId,
+    unit_id: unitId,
+    status,
+    updated_at: nowIso,
+  }));
 
   const keptUnitIds = unitRows.map((u) => u.unit_id);
   if (unitRows.length === 0) return keptUnitIds;
@@ -2337,14 +2344,20 @@ export async function upsertUnitState(
   unitId: string,
   status: UnitStatus
 ) {
-  if (!unitId || unitId === "koreader" || unitId === "reader-vocab" || UNSAFE_SYNC_KEYS.has(unitId)) {
+  const cleanUnitId = typeof unitId === "string" ? unitId.trim() : "";
+  if (
+    !cleanUnitId ||
+    cleanUnitId === "koreader" ||
+    cleanUnitId === "reader-vocab" ||
+    UNSAFE_SYNC_KEYS.has(cleanUnitId)
+  ) {
     return;
   }
   const nowIso = new Date().toISOString();
   const { error } = await supabase.from("user_unit_states").upsert(
     {
       user_id: userId,
-      unit_id: unitId,
+      unit_id: cleanUnitId,
       status,
       unlocked_at: status === "sprint" || status === "vocab_prep" ? nowIso : undefined,
       graduated_at: status === "maintenance" ? nowIso : undefined,
@@ -2822,9 +2835,12 @@ function isReaderVocabRowPayload(raw: unknown): raw is ReaderVocabRowEnvelope {
 function sanitizeReaderVocabItem(raw: unknown): StudyItem | null {
   if (!isReaderVocabRowPayload(raw)) return null;
   const item = raw.item;
+  const trimmedUnitId = typeof item.unitId === "string" ? item.unitId.trim() : "";
   if (
     typeof item.id !== "string" ||
     !item.id.startsWith("read-vocab-") ||
+    !trimmedUnitId ||
+    UNSAFE_SYNC_KEYS.has(trimmedUnitId) ||
     (item.language !== "JP" && item.language !== "FR") ||
     item.exerciseType !== "vocab" ||
     !item.payload ||
@@ -2833,10 +2849,11 @@ function sanitizeReaderVocabItem(raw: unknown): StudyItem | null {
   ) {
     return null;
   }
-  if (isGrammarPatternVocabCard(item)) {
+  const cleanItem = trimmedUnitId === item.unitId ? item : { ...item, unitId: trimmedUnitId };
+  if (isGrammarPatternVocabCard(cleanItem)) {
     return null;
   }
-  return item;
+  return cleanItem;
 }
 
 function toReaderVocabRowPayload(item: StudyItem): ReaderVocabRowEnvelope {
@@ -3310,8 +3327,8 @@ export async function fetchCloudBackupPayload(
 
   const unitStates: Record<string, UnitStatus> = {};
   for (const row of unitStatesRes.data ?? []) {
-    const unitId = row.unit_id as string;
-    if (typeof unitId !== "string" || UNSAFE_SYNC_KEYS.has(unitId)) continue;
+    const unitId = typeof row.unit_id === "string" ? row.unit_id.trim() : "";
+    if (!unitId || UNSAFE_SYNC_KEYS.has(unitId)) continue;
     unitStates[unitId] = row.status as UnitStatus;
   }
 

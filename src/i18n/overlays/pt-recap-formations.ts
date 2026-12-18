@@ -141,6 +141,9 @@ export const PT_FORMATION_ROW_LABELS: Record<string, string> = {
   "1st / 2nd person": "1ª / 2ª pessoa",
   "à + fem. / vowel": "à + fem. / vogal",
   "de + fem. / vowel": "de + fem. / vogal",
+  "Unchanged tenses": "Tempos inalterados",
+  "Questions and Impératif": "Perguntas e Impératif",
+  "Time markers": "Marcadores de tempo",
 };
 
 export const PT_FORMATION_ROW_VALUES: Record<string, string> = {
@@ -219,6 +222,10 @@ export const PT_FORMATION_ROW_VALUES: Record<string, string> = {
     "le (ou l’ antes de vogal) : Je le porte, Je l’achète",
   "la (or l’ before vowel) : Je la vois, Je l’essaye":
     "la (ou l’ antes de vogal) : Je la vois, Je l’essaye",
+  "Imparfait, plus-que-parfait, conditionnel présent, and subjonctif (présent and passé) stay unchanged.":
+    "Imparfait, plus-que-parfait, conditionnel présent e subjonctif (présent e passé) permanecem inalterados.",
+  "aujourd’hui → ce jour-là, hier → la veille, avant-hier → l’avant-veille, demain → le lendemain, après-demain → le surlendemain, il y a un an → un an avant / plus tôt, dans un an → un an après / plus tard, prochain(e) → suivant(e) (formal/written) / d’après (spoken), dernier(ère) → précédent(e) (formal/written) / d’avant (spoken), ce mois / cette année → ce mois-là / cette année-là.":
+    "aujourd’hui → ce jour-là, hier → la veille, avant-hier → l’avant-veille, demain → le lendemain, après-demain → le surlendemain, il y a un an → un an avant / plus tôt, dans un an → un an après / plus tard, prochain(e) → suivant(e) (formal/escrito) / d’après (oral), dernier(ère) → précédent(e) (formal/escrito) / d’avant (oral), ce mois / cette année → ce mois-là / cette année-là.",
 };
 
 export const PT_FORMATION_IRREGULARS: Record<string, string> = {

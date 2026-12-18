@@ -255,6 +255,8 @@ const NON_CONTENT_TAGS = new Set([
   "iframe",
   "template",
 ]);
+const INLINE_STRIP_CONTENT_TAGS = new Set(["rt", "rp"]);
+const RUBY_INLINE_IMPLICIT_STOP_RE = /<(?:\/ruby|rt|rp|rb|rtc)(?=[\s/>])/g;
 
 function asciiLower(input: string): string {
   return input.replace(/[A-Z]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) + 32));
@@ -265,7 +267,8 @@ function isTagNameBoundary(ch: string | undefined): boolean {
 }
 
 function stripTags(html: string): string {
-  return decodeHtmlEntities(html.replace(/<[^<>]+>/g, " "))
+  const withoutRubyWrappers = html.replace(/<\/?(?:ruby|rb|rtc|rt|rp)(?=[\s/>])[^<>]*>/gi, "");
+  return decodeHtmlEntities(withoutRubyWrappers.replace(/<[^<>]+>/g, " "))
     .replace(/\s+/g, " ")
     .trim();
 }
@@ -364,16 +367,19 @@ function stripNonContentTags(html: string): string {
       }
     }
     const tagName = lower.slice(lt + 1, nameEnd);
-    if (NON_CONTENT_TAGS.has(tagName) && isTagNameBoundary(lower[nameEnd])) {
+    const isBlockStrip = NON_CONTENT_TAGS.has(tagName);
+    const isInlineStrip = !isBlockStrip && INLINE_STRIP_CONTENT_TAGS.has(tagName);
+    if ((isBlockStrip || isInlineStrip) && isTagNameBoundary(lower[nameEnd])) {
       const openEnd = findOpeningTagEnd(lower, nameEnd);
       if (openEnd < 0) {
         break;
       }
+      const replacement = isInlineStrip ? "" : " ";
       const isSelfClosing =
         lower[openEnd - 1] === "/" &&
         (openEnd - 1 === nameEnd || /[\s"']/.test(lower[openEnd - 2]));
       if (isSelfClosing) {
-        parts.push(html.slice(lastCopied, lt), " ");
+        parts.push(html.slice(lastCopied, lt), replacement);
         pos = openEnd + 1;
         lastCopied = pos;
         continue;
@@ -384,11 +390,22 @@ function stripNonContentTags(html: string): string {
       }
       const closeTag = `</${tagName}>`;
       const closeIdx = lower.indexOf(closeTag, openEnd + 1);
+      if (isInlineStrip) {
+        RUBY_INLINE_IMPLICIT_STOP_RE.lastIndex = openEnd + 1;
+        const implicitMatch = RUBY_INLINE_IMPLICIT_STOP_RE.exec(lower);
+        const implicitIdx = implicitMatch ? implicitMatch.index : -1;
+        if (implicitIdx >= 0 && (closeIdx < 0 || implicitIdx < closeIdx)) {
+          parts.push(html.slice(lastCopied, lt), "");
+          pos = implicitIdx;
+          lastCopied = pos;
+          continue;
+        }
+      }
       if (closeIdx < 0) {
         missingCloseTags.add(tagName);
         pos = openEnd + 1;
       } else {
-        parts.push(html.slice(lastCopied, lt), " ");
+        parts.push(html.slice(lastCopied, lt), replacement);
         pos = closeIdx + closeTag.length;
         lastCopied = pos;
       }

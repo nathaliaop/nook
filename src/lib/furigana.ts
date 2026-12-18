@@ -1465,6 +1465,7 @@ const SENTENCE_FURIGANA_ENTRIES: ReadonlyArray<readonly [string, string, string]
   ["を降り", "降", "お"],
   ["に通っ", "通", "かよ"],
   ["へ通っ", "通", "かよ"],
+  ["を通っ", "通", "とお"],
   ["の方へ", "方", "ほう"],
   ["の方から", "方", "ほう"],
   ["降ろ", "降", "お"],

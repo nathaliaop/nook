@@ -446,6 +446,7 @@ export function SpeakCard({
     setTranscript("");
     setResult(null);
     setErrorMsg(null);
+    setLastAudioBase64(null);
     setActiveMicMode("browser");
     setListening(true);
 
@@ -485,6 +486,7 @@ export function SpeakCard({
       if (errCode !== "no-speech") {
         hadFatalError = true;
         latestAlternatives = [];
+        setTranscript("");
       }
       if (errCode === "not-allowed" || errCode === "service-not-allowed") {
         setErrorMsg(
@@ -689,7 +691,7 @@ export function SpeakCard({
         {errorMsg && (
           <div className="flex w-full items-center justify-between gap-2.5 rounded-xl border border-[var(--nook-danger)]/35 bg-[var(--nook-danger-soft)] px-3.5 py-2.5 text-left text-xs text-[var(--nook-danger)]">
             <span>{errorMsg}</span>
-            {lastAudioBase64 && (
+            {aiAllowed && lastAudioBase64 && (
               <button
                 type="button"
                 disabled={checking}
