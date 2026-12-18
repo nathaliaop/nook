@@ -499,6 +499,44 @@ export async function runDocsSyncForUser(params: {
         chunks.push(newBlocks.slice(i, i + CHUNK_SIZE));
       }
 
+      const textbookThemes = mergedUnits
+        .filter(
+          (u) =>
+            u.language === doc.language &&
+            !u.hiddenInV1 &&
+            u.track !== "kana" &&
+            u.track !== "bkb"
+        )
+        .map((u) => `${u.code}: ${u.title}`.slice(0, 90))
+        .slice(0, 80);
+
+      const summarizeExistingNoteCards = (items: StudyItem[]): string[] => {
+        const seenLabels = new Set<string>();
+        const labels: string[] = [];
+        for (const item of items) {
+          if (item.language !== doc.language) continue;
+          const p = item.payload as {
+            word?: unknown;
+            cue?: unknown;
+            prompt?: unknown;
+            answerDisplay?: unknown;
+          };
+          const rawLabel =
+            item.exerciseType === "vocab" && typeof p.word === "string"
+              ? `vocab: ${p.word}`
+              : item.exerciseType === "cloze" && typeof p.cue === "string"
+                ? `cloze: ${p.cue}${typeof p.answerDisplay === "string" ? ` (${p.answerDisplay})` : ""}`
+                : item.exerciseType === "nuance" && typeof p.prompt === "string"
+                  ? `nuance: ${p.prompt}`
+                  : "";
+          const clean = rawLabel.trim().slice(0, 90);
+          if (!clean || seenLabels.has(clean.toLowerCase())) continue;
+          seenLabels.add(clean.toLowerCase());
+          labels.push(clean);
+        }
+        return labels.slice(-80);
+      };
+
       for (let waveStart = 0; waveStart < chunks.length; waveStart += CONCURRENCY) {
         if (waveStart > 0 && timeBudgetMs > 0 && Date.now() - startedAt >= timeBudgetMs) {
           for (let remIdx = waveStart; remIdx < chunks.length; remIdx += 1) {
@@ -508,6 +546,11 @@ export async function runDocsSyncForUser(params: {
           hasMore = true;
           break;
         }
+        const existingNoteCards = summarizeExistingNoteCards([
+          ...existingCursor.items,
+          ...newlyExtractedItems,
+          ...freshForDoc,
+        ]);
         const wave = chunks.slice(waveStart, waveStart + CONCURRENCY);
         const results = await Promise.all(
           wave.map(async (chunk) => {
@@ -521,6 +564,8 @@ export async function runDocsSyncForUser(params: {
                   docKind: doc.kind,
                   defaultUnitId: doc.defaultUnitId,
                   blocks: chunk,
+                  existingTextbookThemes: textbookThemes,
+                  existingNoteCards,
                 });
                 chunkItems.push(...llmItems);
                 chunkSucceeded = true;
