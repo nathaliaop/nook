@@ -22,7 +22,6 @@ import { formatDailyCloudBackupLocalTime } from "@/lib/backup-email";
 import { getActiveUnitIdForLanguage } from "@/lib/curriculum-context";
 import { DEFAULT_WEEKLY_DOC_SYNC_SCHEDULE } from "@/lib/doc-sync-schedule";
 import { getActiveTimezone } from "@/lib/fsrs";
-import { setStudyTimePaused, useStudyTimePaused } from "@/lib/study-time-pause";
 import {
   listDailyBackupSnapshots,
   type DailyBackupRecord,
