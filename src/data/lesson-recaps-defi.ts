@@ -881,7 +881,7 @@ export const DEFI_LESSON_RECAPS: Record<string, LessonRecap> = {
       },
       {
         pattern: "Les verbes introducteurs et le discours rapporté au passé",
-        summary: "Replace generic dire with nuanced reporting verbs (annoncer, déclarer, considérer, entendre dire, informer, raconter, répondre, préciser, affirmer, expliquer, ajouter, constater; and for questions: demander, se demander, vouloir savoir), and when the reporting verb is in the past, shift tenses and time markers accordingly.",
+        summary: "Replace generic dire with nuanced reporting verbs (annoncer, déclarer, considérer, entendre dire, informer, raconter, répondre, préciser, affirmer, expliquer, ajouter, constater, and for questions: demander, se demander, vouloir savoir), and when the reporting verb is in the past, shift tenses and time markers accordingly.",
         examples: [
           { text: "L’association reproche aux marques de cibler les enfants et affirme qu’une loi est nécessaire.", translation: "The association blames brands for targeting children and states that a law is necessary." },
           { text: "Elle a expliqué qu’elle vérifiait toujours ses sources avant de partager un article.", translation: "She explained that she always verified her sources before sharing an article." },
@@ -894,8 +894,8 @@ export const DEFI_LESSON_RECAPS: Record<string, LessonRecap> = {
             { label: "Passé composé → Plus-que-parfait", value: "« J’ai fini » → Elle a dit qu’elle avait fini." },
             { label: "Futur simple → Conditionnel présent", value: "« Je viendrai » → Il a dit qu’il viendrait." },
             { label: "Futur proche → aller (imparfait) + inf.", value: "« On va partir » → Il a dit qu’ils allaient partir." },
-            { label: "Unchanged tenses", value: "Imparfait, plus-que-parfait, conditionnel présent, and subjonctif (présent & passé) stay unchanged." },
-            { label: "Questions & Impératif", value: "Est-ce que → si, Qu’est-ce que → ce que, Impératif → de + infinitif (demander, se demander, vouloir savoir)." },
+            { label: "Unchanged tenses", value: "Imparfait, plus-que-parfait, conditionnel présent, and subjonctif (présent and passé) stay unchanged." },
+            { label: "Questions and Impératif", value: "Est-ce que → si, Qu’est-ce que → ce que, Impératif → de + infinitif (demander, se demander, vouloir savoir)." },
             { label: "Time markers", value: "aujourd’hui → ce jour-là, hier → la veille, avant-hier → l’avant-veille, demain → le lendemain, après-demain → le surlendemain, il y a un an → un an avant / plus tôt, dans un an → un an après / plus tard, prochain(e) → suivant(e) (formal/written) / d’après (spoken), dernier(ère) → précédent(e) (formal/written) / d’avant (spoken), ce mois / cette année → ce mois-là / cette année-là." },
           ],
         },
