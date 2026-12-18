@@ -151,8 +151,10 @@ export function playCachedAudioOrTts(params: {
   const audio = new Audio();
   audio.crossOrigin = "anonymous";
   audio.preload = "auto";
+  const targetRate = rate ?? 1.0;
   audio.src = url;
-  audio.playbackRate = rate ?? 1.0;
+  audio.defaultPlaybackRate = targetRate;
+  audio.playbackRate = targetRate;
   // Preserve natural pitch when playing at 0.8x slow speed
   const pitchedAudio = audio as HTMLAudioElement & {
     preservesPitch?: boolean;

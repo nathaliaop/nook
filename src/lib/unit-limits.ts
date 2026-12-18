@@ -63,6 +63,8 @@ export function retireCompetingActiveUnits(params: {
   const nextUnitStates: Record<string, UnitStatus> = { ...unitStates };
   const retiredUnitIds: string[] = [];
 
+  const UNSAFE_KEYS = new Set(["__proto__", "constructor", "prototype"]);
+
   const cloneCleanDefiMap = (
     raw: Record<string, number[]> | undefined
   ): { map: Record<string, number[]> | undefined; sanitizedChange: boolean } => {
@@ -73,6 +75,11 @@ export function retireCompetingActiveUnits(params: {
     const out: Record<string, number[]> = {};
     let sanitizedChange = false;
     for (const [k, v] of Object.entries(raw)) {
+      const cleanKey = k.trim();
+      if (!cleanKey || UNSAFE_KEYS.has(cleanKey)) {
+        sanitizedChange = true;
+        continue;
+      }
       if (!Array.isArray(v)) {
         sanitizedChange = true;
         continue;
@@ -86,10 +93,17 @@ export function retireCompetingActiveUnits(params: {
         sanitizedChange = true;
         continue;
       }
-      if (clean.length !== v.length || clean.some((n, idx) => n !== v[idx])) {
+      if (
+        cleanKey !== k ||
+        Object.hasOwn(out, cleanKey) ||
+        clean.length !== v.length ||
+        clean.some((n, idx) => n !== v[idx])
+      ) {
         sanitizedChange = true;
       }
-      out[k] = clean;
+      out[cleanKey] = Object.hasOwn(out, cleanKey)
+        ? Array.from(new Set([...out[cleanKey], ...clean])).sort((a, b) => a - b)
+        : clean;
     }
     return {
       map: Object.keys(out).length > 0 ? out : undefined,
@@ -126,6 +140,11 @@ export function retireCompetingActiveUnits(params: {
   let nextDefiVocabPrepLessons = cleanVocabPrepInit.map;
   let defiVocabPrepLessonsChanged = cleanVocabPrepInit.sanitizedChange;
 
+  const hasValidTargetDefiLessonIndex =
+    typeof targetDefiLessonIndex === "number" &&
+    Number.isInteger(targetDefiLessonIndex) &&
+    targetDefiLessonIndex >= 0;
+
   if (targetUnit.track === "defi" && targetMode === "sprint") {
     if (nextDefiSprintLessons) {
       for (const otherId of Object.keys(nextDefiSprintLessons)) {
@@ -136,7 +155,7 @@ export function retireCompetingActiveUnits(params: {
       }
     }
 
-    if (typeof targetDefiLessonIndex === "number") {
+    if (hasValidTargetDefiLessonIndex) {
       const prevIndices = nextDefiSprintLessons?.[targetUnitId];
       const needsTargetUpdate =
         !Array.isArray(prevIndices) ||
@@ -164,7 +183,7 @@ export function retireCompetingActiveUnits(params: {
       }
     }
 
-    if (typeof targetDefiLessonIndex === "number") {
+    if (hasValidTargetDefiLessonIndex) {
       const prevIndices = nextDefiVocabPrepLessons?.[targetUnitId];
       const needsTargetUpdate =
         !Array.isArray(prevIndices) ||

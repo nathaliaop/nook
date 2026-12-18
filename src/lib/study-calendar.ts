@@ -799,7 +799,7 @@ export function buildStudyCalendarMap(params: {
   }
 
   // 2. Live today effort from state.dailyEffort
-  const todayLogRecord = state.settings.studyCalendar?.[todayKey];
+  const todayLogRecord = storedLog[todayKey];
   const todayMatchesFilter =
     langFilter === "ALL" ||
     !todayLogRecord?.languages ||

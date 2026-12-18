@@ -6152,10 +6152,12 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       return false;
     }
     clearRepUndo();
-    const prev = stateRef.current;
     const now = new Date();
     const nowIso = now.toISOString();
     const isChat = entry.kind === "chat";
+    const prev = isChat
+      ? stateRef.current
+      : applyWeeklyCreditAccrual(stateRef.current, now.getTime());
     const nextWeek = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000).toISOString();
     const comp: CompositionEntry = {
       id: createUuid(),

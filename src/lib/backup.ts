@@ -28,6 +28,11 @@ import {
   sanitizeGardenWaitingQueue,
 } from "@/lib/garden";
 import { sanitizeReadingProgress, type ReadingProgressState } from "@/lib/reading-progress";
+import {
+  parseFiniteScore,
+  sanitizeEssayAspectScores,
+  sanitizeEssayCorrections,
+} from "@/lib/essay-annotations";
 import { sanitizeStudyCalendarLog } from "@/lib/study-calendar";
 import {
   hasValidStudyItemTermFields,
@@ -37,8 +42,10 @@ import {
 import type {
   CompositionEntry,
   DailyEffortState,
+  EssayGradingResult,
   GardenActiveState,
   GardenBloomEvent,
+  Language,
   NookStoreState,
   ReviewState,
   StudyItem,
@@ -195,6 +202,49 @@ function parseCanonicalTimestampIso(value: unknown): string | null {
   const year = d.getUTCFullYear();
   if (year < 1 || year > 9999) return null;
   return d.toISOString();
+}
+
+export function sanitizeEssayGradingResult(
+  raw: unknown,
+  language: Language
+): EssayGradingResult {
+  const g = isRecord(raw) ? raw : {};
+  const parsedScore = parseFiniteScore(g.accuracyScore);
+  const accuracyScore =
+    parsedScore !== null ? Math.max(0, Math.min(100, Math.round(parsedScore))) : 0;
+  const aspectScores = isRecord(g.aspectScores)
+    ? sanitizeEssayAspectScores(g.aspectScores, language, accuracyScore)
+    : undefined;
+  const naturalnessSummary = typeof g.naturalnessSummary === "string" ? g.naturalnessSummary : "";
+  const corrections = sanitizeEssayCorrections(g.corrections);
+  const patternsUsed = Array.isArray(g.patternsUsed)
+    ? g.patternsUsed.filter((p): p is string => typeof p === "string")
+    : [];
+  const kanjiUsed = Array.isArray(g.kanjiUsed)
+    ? g.kanjiUsed.filter((k): k is string => typeof k === "string")
+    : [];
+  const kanaForLearnedKanji: Array<{ kana: string; kanji: string; unitCode: string }> = [];
+  if (Array.isArray(g.kanaForLearnedKanji)) {
+    for (const entry of g.kanaForLearnedKanji) {
+      if (!isRecord(entry) || typeof entry.kana !== "string" || typeof entry.kanji !== "string") {
+        continue;
+      }
+      kanaForLearnedKanji.push({
+        kana: entry.kana,
+        kanji: entry.kanji,
+        unitCode: typeof entry.unitCode === "string" ? entry.unitCode : "",
+      });
+    }
+  }
+  return {
+    accuracyScore,
+    ...(aspectScores ? { aspectScores } : {}),
+    naturalnessSummary,
+    corrections,
+    patternsUsed,
+    kanjiUsed,
+    kanaForLearnedKanji,
+  };
 }
 
 export function parseBackupPayload(
@@ -381,16 +431,21 @@ export function parseBackupPayload(
         (c.language !== "JP" && c.language !== "FR") ||
         typeof c.prompt !== "string" ||
         typeof c.essayText !== "string" ||
-        !isRecord(c.grading) ||
-        parseValidTimestamp(c.createdAt) === null
+        !isRecord(c.grading)
       ) {
         continue;
       }
+      const createdAt = parseValidTimestamp(c.createdAt);
+      if (createdAt === null) continue;
       const normId = normalizeBackupRowId(c.id);
       if (!normId) continue;
       compositionsById.set(normId, {
-        ...(c as unknown as CompositionEntry),
         id: normId,
+        language: c.language,
+        prompt: c.prompt,
+        essayText: c.essayText,
+        grading: sanitizeEssayGradingResult(c.grading, c.language),
+        createdAt,
       });
     }
   }

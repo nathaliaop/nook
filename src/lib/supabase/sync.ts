@@ -6,6 +6,7 @@ import type { KoreaderClientCard } from "@/lib/koreader-study";
 import type { StudyCalendarSyncDelta } from "@/lib/storage/offline-queue";
 import {
   createBackupPayload,
+  sanitizeEssayGradingResult,
   type BackupSummary,
   type DocSyncCursorBackup,
   type DocSyncCursorKind,
@@ -900,14 +901,17 @@ export async function loadOrBootstrapCloudState(
     gardenBlooms = [...remoteBlooms, ...missingLocalBlooms];
   }
 
-  const remoteCompositions: CompositionEntry[] = allCompRows.map((r) => ({
-    id: r.id as string,
-    language: r.language as Language,
-    prompt: r.prompt as string,
-    essayText: r.essay_text as string,
-    grading: r.grading as EssayGradingResult,
-    createdAt: r.created_at as string,
-  }));
+  const remoteCompositions: CompositionEntry[] = allCompRows.map((r) => {
+    const language = r.language as Language;
+    return {
+      id: r.id as string,
+      language,
+      prompt: r.prompt as string,
+      essayText: r.essay_text as string,
+      grading: sanitizeEssayGradingResult(r.grading, language),
+      createdAt: r.created_at as string,
+    };
+  });
   let compositions: CompositionEntry[] = remoteCompositions;
   if (isPartialBootstrap && localState.compositions.length > 0) {
     const seenCompIds = new Set(remoteCompositions.map((c) => c.id));
@@ -3510,14 +3514,17 @@ export async function fetchCloudBackupPayload(
       ...(typeof r.planted_at === "string" ? { plantedAt: r.planted_at } : {}),
     }));
 
-  const compositions: CompositionEntry[] = allCompRows.map((r) => ({
-    id: r.id as string,
-    language: r.language as Language,
-    prompt: r.prompt as string,
-    essayText: r.essay_text as string,
-    grading: r.grading as EssayGradingResult,
-    createdAt: r.created_at as string,
-  }));
+  const compositions: CompositionEntry[] = allCompRows.map((r) => {
+    const language = r.language as Language;
+    return {
+      id: r.id as string,
+      language,
+      prompt: r.prompt as string,
+      essayText: r.essay_text as string,
+      grading: sanitizeEssayGradingResult(r.grading, language),
+      createdAt: r.created_at as string,
+    };
+  });
 
   const rawDocItems: StudyItem[] = [];
   let latestDocSyncIso: string | null = null;

@@ -116,174 +116,226 @@ function resolveHistoryOriginContext(params: {
         ? exerciseLabels.cloze
         : exerciseLabels[item.exerciseType];
 
-      switch (item.exerciseType) {
-        case "vocab":
-        case "kanji_read": {
-          const p = item.payload as VocabPayload;
-          const head = p.reading && p.reading !== p.word ? `${p.word} (${p.reading})` : p.word;
-          return {
-            badge,
-            meta: unitMeta,
-            summary: head,
-            detailPrimary: p.meaning,
-            detailSecondary: p.exampleSentence || undefined,
-            isJp,
-          };
-        }
-        case "kanji": {
-          const p = item.payload as KanjiPayload;
-          const cleanReading = p.promptKana.replace(/[\[\]]/g, "").trim();
-          const baseWord = p.fullWord || p.targetKanji;
-          const head =
-            cleanReading && cleanReading !== baseWord
-              ? `${baseWord} (${cleanReading})`
-              : baseWord;
-          return {
-            badge,
-            meta: unitMeta,
-            summary: head,
-            detailPrimary: p.promptMeaning,
-            detailSecondary: isPt ? `Escrever ${p.targetKanji}` : `Write ${p.targetKanji}`,
-            isJp,
-          };
-        }
-        case "cloze": {
-          const p = item.payload as ClozePayload;
-          const blank = p.baseVerb || "___";
-          const sentence = `${p.before}[ ${blank} ]${p.after}`;
-          return {
-            badge,
-            meta: unitMeta,
-            summary: sentence,
-            detailCloze: { before: p.before, blank, after: p.after },
-            detailSecondary: isPt ? `Resposta: ${p.answerDisplay}` : `Answer: ${p.answerDisplay}`,
-            isJp,
-          };
-        }
-        case "transform": {
-          const p = item.payload as TransformPayload;
-          return {
-            badge,
-            meta: unitMeta,
-            summary: p.sourceSentence,
-            detailCue: p.cue || undefined,
-            detailPrimary: p.sourceSentence,
-            detailSecondary: isPt ? `Modelo: ${p.sampleAnswer}` : `Sample: ${p.sampleAnswer}`,
-            isJp,
-          };
-        }
-        case "produce": {
-          const p = item.payload as ProducePayload;
-          return {
-            badge,
-            meta: unitMeta,
-            summary: p.cue,
-            detailPrimary: p.cue,
-            detailSecondary: isPt ? `Modelo: ${p.sampleAnswer}` : `Sample: ${p.sampleAnswer}`,
-            isJp,
-          };
-        }
-        case "nuance": {
-          const p = item.payload as NuancePayload;
-          return {
-            badge,
-            meta: unitMeta,
-            summary: p.prompt,
-            detailPrimary: p.prompt,
-            detailOptions: p.options.map((o) => ({ text: o.text, correct: o.correct })),
-            isJp,
-          };
-        }
-        case "speak": {
-          const p = item.payload as SpeakPayload;
-          return {
-            badge,
-            meta: unitMeta,
-            summary: p.targetText,
-            detailPrimary: p.targetText,
-            isJp,
-          };
-        }
-        case "listen": {
-          const p = item.payload as Partial<ListenPayload> | undefined;
-          const variants = Array.isArray(p?.variants) ? p.variants : [];
-          let selected =
-            explicitSlot !== null &&
-            explicitSlot >= 0 &&
-            variants[explicitSlot] &&
-            typeof variants[explicitSlot] === "object"
-              ? variants[explicitSlot]
+      if (item.payload && typeof item.payload === "object") {
+        switch (item.exerciseType) {
+          case "vocab":
+          case "kanji_read": {
+            const p = item.payload as Partial<VocabPayload>;
+            const word = typeof p.word === "string" ? p.word : "";
+            const reading = typeof p.reading === "string" ? p.reading : "";
+            const meaning = typeof p.meaning === "string" ? p.meaning : "";
+            const exampleSentence =
+              typeof p.exampleSentence === "string" && p.exampleSentence
+                ? p.exampleSentence
+                : undefined;
+            const head = reading && reading !== word ? `${word} (${reading})` : word;
+            return {
+              badge,
+              meta: unitMeta,
+              summary: head || entry.contextLabel,
+              detailPrimary: meaning || undefined,
+              detailSecondary: exampleSentence,
+              isJp,
+            };
+          }
+          case "kanji": {
+            const p = item.payload as Partial<KanjiPayload>;
+            const promptKana = typeof p.promptKana === "string" ? p.promptKana : "";
+            const cleanReading = promptKana.replace(/[\[\]]/g, "").trim();
+            const fullWord = typeof p.fullWord === "string" ? p.fullWord : "";
+            const targetKanji = typeof p.targetKanji === "string" ? p.targetKanji : "";
+            const promptMeaning = typeof p.promptMeaning === "string" ? p.promptMeaning : "";
+            const baseWord = fullWord || targetKanji;
+            const head =
+              cleanReading && cleanReading !== baseWord
+                ? baseWord
+                  ? `${baseWord} (${cleanReading})`
+                  : cleanReading
+                : baseWord;
+            return {
+              badge,
+              meta: unitMeta,
+              summary: head || entry.contextLabel,
+              detailPrimary: promptMeaning || undefined,
+              detailSecondary: targetKanji
+                ? isPt
+                  ? `Escrever ${targetKanji}`
+                  : `Write ${targetKanji}`
+                : undefined,
+              isJp,
+            };
+          }
+          case "cloze": {
+            const p = item.payload as Partial<ClozePayload>;
+            const before = typeof p.before === "string" ? p.before : "";
+            const after = typeof p.after === "string" ? p.after : "";
+            const blank = typeof p.baseVerb === "string" && p.baseVerb ? p.baseVerb : "___";
+            const answerDisplay = typeof p.answerDisplay === "string" ? p.answerDisplay : "";
+            const hasSentence = Boolean(before || after || (typeof p.baseVerb === "string" && p.baseVerb));
+            const sentence = `${before}[ ${blank} ]${after}`;
+            return {
+              badge,
+              meta: unitMeta,
+              summary: hasSentence ? sentence : entry.contextLabel,
+              detailCloze: hasSentence ? { before, blank, after } : undefined,
+              detailSecondary: answerDisplay
+                ? isPt
+                  ? `Resposta: ${answerDisplay}`
+                  : `Answer: ${answerDisplay}`
+                : undefined,
+              isJp,
+            };
+          }
+          case "transform": {
+            const p = item.payload as Partial<TransformPayload>;
+            const sourceSentence = typeof p.sourceSentence === "string" ? p.sourceSentence : "";
+            const cue = typeof p.cue === "string" && p.cue ? p.cue : undefined;
+            const sampleAnswer = typeof p.sampleAnswer === "string" ? p.sampleAnswer : "";
+            return {
+              badge,
+              meta: unitMeta,
+              summary: sourceSentence || entry.contextLabel,
+              detailCue: cue,
+              detailPrimary: sourceSentence || undefined,
+              detailSecondary: sampleAnswer
+                ? isPt
+                  ? `Modelo: ${sampleAnswer}`
+                  : `Sample: ${sampleAnswer}`
+                : undefined,
+              isJp,
+            };
+          }
+          case "produce": {
+            const p = item.payload as Partial<ProducePayload>;
+            const cue = typeof p.cue === "string" ? p.cue : "";
+            const sampleAnswer = typeof p.sampleAnswer === "string" ? p.sampleAnswer : "";
+            return {
+              badge,
+              meta: unitMeta,
+              summary: cue || entry.contextLabel,
+              detailPrimary: cue || undefined,
+              detailSecondary: sampleAnswer
+                ? isPt
+                  ? `Modelo: ${sampleAnswer}`
+                  : `Sample: ${sampleAnswer}`
+                : undefined,
+              isJp,
+            };
+          }
+          case "nuance": {
+            const p = item.payload as Partial<NuancePayload>;
+            const prompt = typeof p.prompt === "string" ? p.prompt : "";
+            const detailOptions = Array.isArray(p.options)
+              ? p.options
+                  .filter(
+                    (o): o is NonNullable<NuancePayload["options"][number]> =>
+                      Boolean(o && typeof o === "object" && typeof o.text === "string")
+                  )
+                  .map((o) => ({ text: o.text, correct: Boolean(o.correct) }))
               : undefined;
-          if (!selected && Array.isArray(entry.messages) && entry.messages.length > 0) {
-            const msgCorpus = entry.messages
-              .map((m) => (typeof m.text === "string" ? m.text : ""))
-              .join("\n")
-              .toLowerCase();
-            let bestScore = 0;
-            for (const candidate of variants) {
-              if (!candidate || typeof candidate !== "object") continue;
-              let score = 0;
-              const checks = [
-                candidate.question,
-                candidate.transcript,
-                candidate.audioText,
-                candidate.correctAnswer,
-                candidate.english,
-              ];
-              for (const rawField of checks) {
-                if (typeof rawField !== "string") continue;
-                const cleanField = (isJp ? stripInlineRuby(rawField) : rawField)
-                  .trim()
-                  .toLowerCase();
-                if (cleanField.length >= 4 && msgCorpus.includes(cleanField)) {
-                  score += cleanField.length;
+            return {
+              badge,
+              meta: unitMeta,
+              summary: prompt || entry.contextLabel,
+              detailPrimary: prompt || undefined,
+              detailOptions: detailOptions && detailOptions.length > 0 ? detailOptions : undefined,
+              isJp,
+            };
+          }
+          case "speak": {
+            const p = item.payload as Partial<SpeakPayload>;
+            const targetText = typeof p.targetText === "string" ? p.targetText : "";
+            return {
+              badge,
+              meta: unitMeta,
+              summary: targetText || entry.contextLabel,
+              detailPrimary: targetText || undefined,
+              isJp,
+            };
+          }
+          case "listen": {
+            const p = item.payload as Partial<ListenPayload>;
+            const variants = Array.isArray(p.variants) ? p.variants : [];
+            let selected =
+              explicitSlot !== null &&
+              explicitSlot >= 0 &&
+              variants[explicitSlot] &&
+              typeof variants[explicitSlot] === "object"
+                ? variants[explicitSlot]
+                : undefined;
+            if (!selected && Array.isArray(entry.messages) && entry.messages.length > 0) {
+              const msgCorpus = entry.messages
+                .map((m) => (typeof m.text === "string" ? m.text : ""))
+                .join("\n")
+                .toLowerCase();
+              let bestScore = 0;
+              for (const candidate of variants) {
+                if (!candidate || typeof candidate !== "object") continue;
+                let score = 0;
+                const checks = [
+                  candidate.question,
+                  candidate.transcript,
+                  candidate.audioText,
+                  candidate.correctAnswer,
+                  candidate.english,
+                ];
+                for (const rawField of checks) {
+                  if (typeof rawField !== "string") continue;
+                  const cleanField = (isJp ? stripInlineRuby(rawField) : rawField)
+                    .trim()
+                    .toLowerCase();
+                  if (cleanField.length >= 4 && msgCorpus.includes(cleanField)) {
+                    score += cleanField.length;
+                  }
+                }
+                if (score > bestScore) {
+                  bestScore = score;
+                  selected = candidate;
                 }
               }
-              if (score > bestScore) {
-                bestScore = score;
-                selected = candidate;
-              }
             }
+            if (!selected && variants.length > 0) {
+              const repIdx = reviewStates[baseItem.id]?.fsrsCard?.reps ?? 0;
+              const slotIdx =
+                typeof repIdx === "number" && Number.isFinite(repIdx)
+                  ? Math.abs(Math.floor(repIdx)) % variants.length
+                  : 0;
+              const repCandidate = variants[slotIdx];
+              selected =
+                repCandidate && typeof repCandidate === "object"
+                  ? repCandidate
+                  : variants.find((v) => Boolean(v && typeof v === "object"));
+            }
+            const rawQuestion = typeof selected?.question === "string" ? selected.question : "";
+            const rawTranscript =
+              typeof selected?.transcript === "string" ? selected.transcript : undefined;
+            const summaryQuestion = rawQuestion
+              ? isJp
+                ? stripInlineRuby(rawQuestion)
+                : rawQuestion
+              : entry.contextLabel;
+            return {
+              badge,
+              meta: unitMeta,
+              summary: summaryQuestion,
+              detailPrimary: rawQuestion || undefined,
+              detailSecondary: rawTranscript,
+              isJp,
+            };
           }
-          if (!selected && variants.length > 0) {
-            const repIdx = reviewStates[baseItem.id]?.fsrsCard?.reps ?? 0;
-            const slotIdx =
-              typeof repIdx === "number" && Number.isFinite(repIdx)
-                ? Math.abs(Math.floor(repIdx)) % variants.length
-                : 0;
-            const repCandidate = variants[slotIdx];
-            selected =
-              repCandidate && typeof repCandidate === "object"
-                ? repCandidate
-                : variants.find((v) => Boolean(v && typeof v === "object"));
+          case "reading": {
+            const p = item.payload as Partial<ReadingPayload>;
+            const instruction = typeof p.instruction === "string" ? p.instruction : "";
+            const translation = typeof p.translation === "string" ? p.translation : undefined;
+            return {
+              badge,
+              meta: unitMeta,
+              summary: instruction || entry.contextLabel,
+              detailPrimary: instruction || undefined,
+              detailSecondary: translation || undefined,
+              isJp,
+            };
           }
-          const rawQuestion = typeof selected?.question === "string" ? selected.question : "";
-          const rawTranscript =
-            typeof selected?.transcript === "string" ? selected.transcript : undefined;
-          const summaryQuestion = rawQuestion
-            ? isJp
-              ? stripInlineRuby(rawQuestion)
-              : rawQuestion
-            : entry.contextLabel;
-          return {
-            badge,
-            meta: unitMeta,
-            summary: summaryQuestion,
-            detailPrimary: rawQuestion || undefined,
-            detailSecondary: rawTranscript,
-            isJp,
-          };
-        }
-        case "reading": {
-          const p = item.payload as ReadingPayload;
-          return {
-            badge,
-            meta: unitMeta,
-            summary: p.instruction,
-            detailPrimary: p.instruction,
-            detailSecondary: p.translation,
-            isJp,
-          };
         }
       }
     }

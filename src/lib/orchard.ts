@@ -425,9 +425,10 @@ export function getEnabledOrchardLanguages(params: {
   }
 
   if (orchard) {
-    if (orchard.active.PT) enabled.add("PT");
-    if (orchard.active.EN) enabled.add("EN");
-    for (const h of orchard.harvests) {
+    const cleanOrchard = sanitizeOrchardState(orchard);
+    if (cleanOrchard.active.PT) enabled.add("PT");
+    if (cleanOrchard.active.EN) enabled.add("EN");
+    for (const h of cleanOrchard.harvests) {
       enabled.add(h.language);
     }
   }
@@ -442,7 +443,7 @@ export function getOrchardPlant(
   orchard: OrchardState | undefined,
   language: OrchardLanguage
 ): OrchardPlantState {
-  const existing = orchard?.active?.[language];
+  const existing = sanitizeOrchardState(orchard).active[language];
   if (existing) return existing;
   return {
     speciesId: getDefaultOrchardSpecies(language),
@@ -577,8 +578,10 @@ export interface CondensedOrchardSpecimen {
 export function condenseOrchardHarvests(
   harvests: OrchardHarvestEvent[]
 ): CondensedOrchardSpecimen[] {
+  if (!Array.isArray(harvests)) return [];
   const grouped = new Map<OrchardSpeciesId, OrchardHarvestEvent[]>();
   for (const h of harvests) {
+    if (!h || typeof h !== "object" || !isOrchardSpeciesId(h.speciesId)) continue;
     const list = grouped.get(h.speciesId) ?? [];
     list.push(h);
     grouped.set(h.speciesId, list);
@@ -586,13 +589,15 @@ export function condenseOrchardHarvests(
 
   const result: CondensedOrchardSpecimen[] = [];
   for (const [speciesId, list] of grouped.entries()) {
+    const meta = ORCHARD_SPECIES[speciesId];
+    if (!meta) continue;
     const sorted = [...list].sort(
       (a, b) => new Date(b.harvestedAt).getTime() - new Date(a.harvestedAt).getTime()
     );
     const count = sorted.length;
     result.push({
       speciesId,
-      language: ORCHARD_SPECIES[speciesId].language,
+      language: meta.language,
       count,
       tier: getCondenseTier(count),
       history: sorted,

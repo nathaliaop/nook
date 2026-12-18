@@ -16,6 +16,8 @@ import {
   upsertCloudDailyBackup,
 } from "@/lib/supabase/sync";
 
+export const maxDuration = 60;
+
 function verifyCronSecret(
   req: Request
 ): { ok: true } | { ok: false; status: number; error: string } {

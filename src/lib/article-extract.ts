@@ -245,6 +245,8 @@ const HIDDEN_NON_PROSE_TAGS = new Set([
   "style",
   "noscript",
   "svg",
+  "iframe",
+  "textarea",
   "template",
 ]);
 const NON_CONTENT_TAGS = new Set([
@@ -258,10 +260,11 @@ const NON_CONTENT_TAGS = new Set([
   "aside",
   "form",
   "iframe",
+  "textarea",
   "template",
 ]);
 const INLINE_STRIP_CONTENT_TAGS = new Set(["rt", "rp"]);
-const RAW_TEXT_STRIP_TAGS = new Set(["script", "style", "noscript", "iframe"]);
+const RAW_TEXT_STRIP_TAGS = new Set(["script", "style", "noscript", "iframe", "textarea"]);
 const RUBY_INLINE_STOP_RE = /<(?:\/(?:ruby|rt|rp)|rt|rp|rb|rtc)(?=[\s/>])/g;
 
 function asciiLower(input: string): string {
@@ -814,13 +817,18 @@ function extractFirstTagInnerHtml(html: string, tagName: string): string | null 
           continue;
         }
         const foundTag = lower.slice(lt + 1, nameEnd);
-        if (foundTag !== tagName) {
-          pos = openEnd + 1;
-          continue;
-        }
         const isSelfClosing =
           lower[openEnd - 1] === "/" &&
           (openEnd - 1 === nameEnd || /[\s"']/.test(lower[openEnd - 2]));
+        if (foundTag !== tagName) {
+          if (foundTag === "title" && !isSelfClosing) {
+            const titleClose = findClosingTag(lower, "title", openEnd + 1);
+            pos = titleClose ? titleClose.end : lower.length;
+            continue;
+          }
+          pos = openEnd + 1;
+          continue;
+        }
         if (isSelfClosing) {
           pos = openEnd + 1;
           continue;
@@ -1139,13 +1147,18 @@ function collectParagraphsFromHtml(fragment: string): string[] {
       continue;
     }
     const tagName = lower.slice(lt + 1, nameEnd);
-    if (tagName !== "p") {
-      pos = openEnd + 1;
-      continue;
-    }
     const isSelfClosing =
       lower[openEnd - 1] === "/" &&
       (openEnd - 1 === nameEnd || /[\s"']/.test(lower[openEnd - 2]));
+    if (tagName !== "p") {
+      if (tagName === "title" && !isSelfClosing) {
+        const titleClose = findClosingTag(lower, "title", openEnd + 1);
+        pos = titleClose ? titleClose.end : lower.length;
+        continue;
+      }
+      pos = openEnd + 1;
+      continue;
+    }
     if (isSelfClosing) {
       pos = openEnd + 1;
       continue;
@@ -1274,7 +1287,7 @@ export function extractArticleFromHtml(html: string, sourceUrl: string): Extract
   const rawTitle =
     ogTitle ||
     (h1Inner !== null ? stripTags(stripNonContentTags(h1Inner, NON_CONTENT_TAGS, true)) : "") ||
-    (titleInner !== null ? stripTags(titleInner) : "") ||
+    (titleInner !== null ? decodeHtmlEntities(titleInner).replace(/\s+/g, " ").trim() : "") ||
     sourceHost;
   const title = cleanArticleTitle(rawTitle);
 

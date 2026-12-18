@@ -34,12 +34,17 @@ export default function WeakSpotsPage() {
     snoozeSpeakOneHour,
     canListen,
     aiAllowed,
+    aiStatusLoaded,
   } = useNook();
   const { t, locale } = useMessages();
   const isPt = locale === "pt";
   const [filter, setFilter] = useState<WeakSpotFilter>("all");
   const [urlSynced, setUrlSynced] = useState(false);
-  const [drillItemIds, setDrillItemIds] = useState<string[] | null>(null);
+  const [drillSession, setDrillSession] = useState<{
+    itemIds: string[];
+    filter: WeakSpotFilter;
+    startedBeforeAiLoaded: boolean;
+  } | null>(null);
   const drillScopeKey = `${cloudUser?.id ?? ""}:${langFilter}`;
   const prevDrillScopeKeyRef = useRef<string>(drillScopeKey);
 
@@ -48,7 +53,7 @@ export default function WeakSpotsPage() {
     prevDrillScopeKeyRef.current = drillScopeKey;
     let cancelled = false;
     queueMicrotask(() => {
-      if (!cancelled) setDrillItemIds(null);
+      if (!cancelled) setDrillSession(null);
     });
     return () => {
       cancelled = true;
@@ -136,11 +141,20 @@ export default function WeakSpotsPage() {
   const handleStartDrill = () => {
     const target = drillableWeakSpots.map((w) => w.item.id);
     if (target.length === 0) return;
-    setDrillItemIds(target);
+    setDrillSession({
+      itemIds: target,
+      filter,
+      startedBeforeAiLoaded: !aiStatusLoaded,
+    });
     window.scrollTo(0, 0);
   };
 
-  if (!hydrated || (!hasLocalCache && !cloudSyncReady) || !urlSynced) {
+  if (
+    !hydrated ||
+    (!hasLocalCache && !cloudSyncReady) ||
+    (!aiStatusLoaded && !aiAllowed && filteredWeakSpots.length === 0) ||
+    !urlSynced
+  ) {
     return (
       <div className="space-y-4" aria-hidden="true">
         <div className="h-9 w-40 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-surface)]" />
@@ -149,8 +163,20 @@ export default function WeakSpotsPage() {
     );
   }
 
-  if (drillItemIds) {
-    const visibleDrillItems = drillItemIds
+  if (drillSession) {
+    const baseIdSet = new Set(drillSession.itemIds);
+    const mergedIds = [...drillSession.itemIds];
+    if (drillSession.startedBeforeAiLoaded && aiAllowed) {
+      for (const w of weakSpots) {
+        if (baseIdSet.has(w.item.id)) continue;
+        if (!isAiOnlyExerciseType(w.item.exerciseType)) continue;
+        if (drillSession.filter === "recent" && !w.isRecent) continue;
+        if (drillSession.filter === "recurring" && !w.isRecurring) continue;
+        mergedIds.push(w.item.id);
+        baseIdSet.add(w.item.id);
+      }
+    }
+    const visibleDrillItems = mergedIds
       .map((id) => liveWeakSpotItemById.get(id))
       .filter((item): item is StudyItem => item !== undefined && isItemDrillable(item));
     return (
@@ -170,7 +196,7 @@ export default function WeakSpotsPage() {
           modeLabel="Weak spots drill"
           onCantSpeakNow={snoozeSpeakOneHour}
           onBackToRecap={() => {
-            setDrillItemIds(null);
+            setDrillSession(null);
             window.scrollTo(0, 0);
           }}
         />

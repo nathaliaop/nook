@@ -156,8 +156,16 @@ export function applySavedForLaterDelta(
   delta: SavedForLaterDelta
 ): SavedForLaterState | undefined {
   if (typeof delta.date !== "string" || !ISO_DATE_RE.test(delta.date)) return cloudSaved;
-  if (cloudSaved && cloudSaved.date > delta.date) return cloudSaved;
-  let next = cloudSaved;
+  const hasValidCloudDate =
+    Boolean(cloudSaved) &&
+    typeof cloudSaved === "object" &&
+    !Array.isArray(cloudSaved) &&
+    typeof cloudSaved.date === "string" &&
+    ISO_DATE_RE.test(cloudSaved.date);
+  if (hasValidCloudDate && cloudSaved!.date > delta.date) return cloudSaved;
+  let next: SavedForLaterState | undefined = hasValidCloudDate
+    ? sanitizeSavedForLaterState(cloudSaved)
+    : undefined;
   const addId = typeof delta.add === "string" ? delta.add.trim() : "";
   if (addId) {
     next = addSavedForLaterForDate(next, addId, delta.date);
@@ -481,11 +489,15 @@ export function addSavedForLaterForDate(
   itemId: string,
   activeStudyDate: string
 ): SavedForLaterState {
-  if (current && current.date > activeStudyDate) return current;
+  const hasValidCurrentDate =
+    Boolean(current) &&
+    typeof current === "object" &&
+    !Array.isArray(current) &&
+    typeof current.date === "string" &&
+    ISO_DATE_RE.test(current.date);
+  if (hasValidCurrentDate && current!.date > activeStudyDate) return current!;
   const baseIds =
-    current && current.date === activeStudyDate && Array.isArray(current.ids)
-      ? current.ids
-      : [];
+    hasValidCurrentDate && current!.date === activeStudyDate ? dedupeIds(current!.ids) : [];
   return {
     date: activeStudyDate,
     ids: addSavedForLaterId(baseIds, itemId),
@@ -497,11 +509,13 @@ export function removeSavedForLaterForDate(
   itemId: string,
   activeStudyDate: string
 ): SavedForLaterState | undefined {
-  if (!current) return undefined;
+  if (!current || typeof current !== "object" || Array.isArray(current)) return undefined;
+  if (typeof current.date !== "string" || !ISO_DATE_RE.test(current.date)) return undefined;
   if (current.date > activeStudyDate) return current;
   if (current.date !== activeStudyDate) return undefined;
-  if (!Array.isArray(current.ids)) return undefined;
-  const nextIds = removeSavedForLaterId(current.ids, itemId);
+  const cleanIds = dedupeIds(current.ids);
+  if (cleanIds.length === 0) return undefined;
+  const nextIds = removeSavedForLaterId(cleanIds, itemId);
   return nextIds.length > 0 ? { date: activeStudyDate, ids: nextIds } : undefined;
 }
 
