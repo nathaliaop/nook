@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNook } from "@/context/NookProvider";
 import { useMessages } from "@/i18n/useMessages";
-import { SpecimenSvg } from "@/components/garden/BotanicalSvg";
+import { SpecimenSvg, StageBotanicalSvg } from "@/components/garden/BotanicalSvg";
 import { OrchardPotSvg, OrchardSpecimenSvg } from "@/components/garden/OrchardArt";
 import { getLocalizedSpeciesName } from "@/i18n/pt-garden";
 import {
@@ -135,6 +135,18 @@ export function ActiveBloomModal({
     setSnoozedOrchardSignature,
     setSnoozedSignature,
   ]);
+
+  const [bloomUnfolded, setBloomUnfolded] = useState(false);
+
+  useEffect(() => {
+    if (!isGardenVisible) {
+      setBloomUnfolded(false);
+      return;
+    }
+    setBloomUnfolded(false);
+    const timer = window.setTimeout(() => setBloomUnfolded(true), 420);
+    return () => window.clearTimeout(timer);
+  }, [isGardenVisible, bloomSignature]);
 
   useEffect(() => {
     if (!isGardenVisible && !isOrchardVisible) return;
@@ -467,11 +479,62 @@ export function ActiveBloomModal({
 
         <div className="flex items-center justify-center gap-6">
           {bloomingPlants.map((plant) => (
-            <div key={plant.language} className="flex flex-col items-center gap-1">
-              <div className="flex h-20 w-20 items-center justify-center rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-bg)]">
-                <SpecimenSvg speciesId={plant.speciesId} tier={1} className="h-16 w-16" />
+            <div key={plant.language} className="flex flex-col items-center gap-1.5">
+              <div className="relative flex h-28 w-28 items-center justify-center">
+                <div
+                  aria-hidden="true"
+                  className={`pointer-events-none absolute inset-0 rounded-full transition-all duration-700 ${
+                    bloomUnfolded ? "nook-halo-breathe opacity-100" : "scale-90 opacity-30"
+                  }`}
+                  style={{
+                    background:
+                      "radial-gradient(circle, rgba(226,184,107,0.28) 0%, rgba(134,184,154,0.12) 48%, rgba(134,184,154,0) 74%)",
+                  }}
+                />
+                <div
+                  aria-hidden="true"
+                  className={`pointer-events-none absolute inset-2.5 overflow-hidden rounded-full border bg-[var(--nook-bg)]/65 transition-colors duration-700 ${
+                    bloomUnfolded
+                      ? "border-[var(--nook-warn-border)]"
+                      : "border-[var(--nook-border)]"
+                  }`}
+                >
+                  <div
+                    className={`nook-sunbeam-breathe absolute -top-4 left-3 h-28 w-14 blur-[4px] transition-opacity duration-700 ${
+                      bloomUnfolded ? "opacity-100" : "opacity-0"
+                    }`}
+                    style={{
+                      background:
+                        "linear-gradient(180deg, rgba(226,184,107,0.30) 0%, rgba(226,184,107,0) 86%)",
+                    }}
+                  />
+                </div>
+
+                {/* Stage 5 (Opening) fades gently out */}
+                <div
+                  className={`absolute inset-0 flex items-center justify-center transition-all duration-500 ease-out ${
+                    bloomUnfolded
+                      ? "scale-105 -translate-y-1 opacity-0"
+                      : "scale-100 translate-y-0 opacity-100"
+                  }`}
+                >
+                  <StageBotanicalSvg stage={5} className="h-18 w-18" />
+                </div>
+
+                {/* Full Bloom unfolds once, then sways gently in the breeze */}
+                <div
+                  className={`relative z-10 flex items-center justify-center transition-all duration-700 ease-out delay-100 ${
+                    bloomUnfolded
+                      ? "scale-100 translate-y-0 opacity-100"
+                      : "scale-75 translate-y-2 opacity-0"
+                  }`}
+                >
+                  <div className={bloomUnfolded ? "nook-breeze-sway" : undefined}>
+                    <SpecimenSvg speciesId={plant.speciesId} tier={1} className="h-18 w-18" />
+                  </div>
+                </div>
               </div>
-              <span className="text-xs font-medium text-[var(--nook-accent)]">
+              <span className="text-xs font-medium text-[var(--nook-warn)]">
                 {getName(plant.speciesId)}
               </span>
             </div>

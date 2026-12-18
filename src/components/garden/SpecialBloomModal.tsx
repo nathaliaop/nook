@@ -41,19 +41,52 @@ export function SpecialBloomModal() {
       onClick={dismissSpecialBloom}
     >
       <div
-        className="w-full max-w-xs space-y-3.5 rounded-2xl border border-[var(--nook-accent-border)] bg-[var(--nook-surface)] p-5 text-center shadow-2xl"
+        className="w-full max-w-xs space-y-3.5 rounded-2xl border border-[var(--nook-warn-border)] bg-[var(--nook-surface)] p-5 text-center shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="text-xs font-medium text-[var(--nook-accent)]">
+        <div className="text-xs font-medium text-[var(--nook-warn)]">
           {isPt ? "Nova na sua Estufa" : "New in your Greenhouse"}
         </div>
 
-        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-bg)]">
-          <SpecimenSvg
-            speciesId={bloom.speciesId}
-            tier={1}
-            className="h-12 w-12"
+        <div className="relative mx-auto flex h-28 w-28 items-center justify-center">
+          <div
+            aria-hidden="true"
+            className="nook-halo-breathe pointer-events-none absolute inset-0 rounded-full"
+            style={{
+              background:
+                "radial-gradient(circle, rgba(226,184,107,0.30) 0%, rgba(134,184,154,0.13) 50%, rgba(134,184,154,0) 74%)",
+            }}
           />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-2.5 rounded-full border border-[var(--nook-warn-border)] bg-[var(--nook-bg)]/65"
+          />
+          <span
+            aria-hidden="true"
+            className="nook-twinkle pointer-events-none absolute left-5 top-4 h-1.5 w-1.5 rounded-full bg-[var(--nook-warn)] shadow-[0_0_8px_rgba(226,184,107,0.7)]"
+          />
+          <span
+            aria-hidden="true"
+            className="nook-twinkle pointer-events-none absolute right-4 top-6 h-1 w-1 rounded-full bg-[var(--nook-accent)]"
+            style={{ animationDelay: "0.8s" }}
+          />
+          <span
+            aria-hidden="true"
+            className="nook-twinkle pointer-events-none absolute bottom-7 left-4 h-1 w-1 rounded-full bg-[var(--nook-accent)]"
+            style={{ animationDelay: "1.4s" }}
+          />
+          <span
+            aria-hidden="true"
+            className="nook-twinkle pointer-events-none absolute bottom-5 right-5 h-1.5 w-1.5 rounded-full bg-[var(--nook-warn)] shadow-[0_0_8px_rgba(226,184,107,0.7)]"
+            style={{ animationDelay: "1.9s" }}
+          />
+          <div className="nook-special-float relative z-10 flex items-center justify-center">
+            <SpecimenSvg
+              speciesId={bloom.speciesId}
+              tier={1}
+              className="h-16 w-16"
+            />
+          </div>
         </div>
 
         <div className="space-y-1">
