@@ -901,6 +901,7 @@ async function callOpenRouterAskWithTools(params: {
               messages: buildFallbackMessages(),
               ...(useJson ? { response_format: { type: "json_object" } } : {}),
               temperature: 0.25,
+              max_tokens: resolveMaxTokensForSurface("ask"),
             }),
             signal: AbortSignal.timeout(35_000),
           });
@@ -1602,6 +1603,7 @@ export async function extractDocItemsFromBlocks(params: {
   blocks: Array<{ hash: string; sectionLabel?: string; text: string }>;
   existingTextbookThemes?: string[];
   existingNoteCards?: string[];
+  uiLocale?: UiLocale;
 }): Promise<StudyItem[]> {
   if (params.blocks.length === 0 || !isOpenRouterConfigured()) {
     return [];
@@ -1616,6 +1618,7 @@ export async function extractDocItemsFromBlocks(params: {
     jsonMode: true,
     timeoutMs: 35_000,
     surface: "docs_sync",
+    uiLocale: params.uiLocale,
     system: [
       "You extract concise, high-signal language flashcards from raw class notes.",
       "Notes may contain Portuguese (PT-BR), Japanese, French, or live-typed teacher typos (e.g. 水道 しゅどう -> すいどう).",
@@ -1645,7 +1648,7 @@ export async function extractDocItemsFromBlocks(params: {
 
   const parsed = parseAiJsonOrThrow<{
     items?: Array<Record<string, unknown>>;
-  }>(raw, { surface: "docs_sync" });
+  }>(raw, { surface: "docs_sync", uiLocale: params.uiLocale });
 
   const items: StudyItem[] = [];
   const rawItems = Array.isArray(parsed.items) ? parsed.items : [];

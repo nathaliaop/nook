@@ -258,7 +258,7 @@ export const JP_VOCAB_ENRICHED_VARIANTS: ExerciseVariantsRegistry = {
     exerciseType: "transform",
     variants: [
       {
-        cue: "Rewrite as a cleft sentence emphasizing 花を育てること / 庭 (L38 育てる)",
+        cue: "Rewrite as a cleft sentence emphasizing 庭 (L38 育てる)",
         sourceSentence: "わたしは庭で野菜を育てています。",
         placeholder: "わたしが野菜を育てているのは…",
         sampleAnswer: "わたしが野菜を育てているのは庭です。",

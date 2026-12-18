@@ -573,6 +573,7 @@ export async function runDocsSyncForUser(params: {
                   blocks: chunk,
                   existingTextbookThemes: textbookThemes,
                   existingNoteCards,
+                  uiLocale,
                 });
                 chunkItems.push(...llmItems);
                 chunkSucceeded = true;
@@ -594,7 +595,9 @@ export async function runDocsSyncForUser(params: {
               // Only jp_personal has a deterministic fallback when OpenRouter is unconfigured.
               chunkSucceeded = true;
             } else {
-              chunkError = "OpenRouter API key not configured";
+              chunkError = isPt
+                ? "Chave de API do OpenRouter não configurada"
+                : "OpenRouter API key not configured";
               chunkSucceeded = false;
             }
 

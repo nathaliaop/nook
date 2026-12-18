@@ -42,6 +42,7 @@ import {
   useInputLimitWarning,
 } from "@/hooks/useInputLimitWarning";
 import { AI_INPUT_LIMITS, clampToCharLimit } from "@/lib/ai/input-limits";
+import { parseEssayGradingApiPayload } from "@/lib/backup";
 import { completedPromptSet, pickUncompletedPromptIdx } from "@/lib/essay-prompt-pick";
 import {
   convertJapaneseRomajiAtCaret,
@@ -718,13 +719,21 @@ export function EssaysPanel() {
               : "Unable to grade essay right now.")
         );
       }
-      const grading = (await res.json()) as EssayGradingResult;
+      const rawGrading = (await res.json().catch(() => null)) as unknown;
       if (
         controller.signal.aborted ||
         !mountedRef.current ||
         cloudUserIdRef.current !== submitUserId
       ) {
         return;
+      }
+      const grading = parseEssayGradingApiPayload(rawGrading, submitLang);
+      if (!grading) {
+        throw new Error(
+          locale === "pt"
+            ? "Não foi possível corrigir a redação agora."
+            : "Unable to grade essay right now."
+        );
       }
       const savedComp = saveComposition(
         {

@@ -247,6 +247,18 @@ export function sanitizeEssayGradingResult(
   };
 }
 
+export function parseEssayGradingApiPayload(
+  raw: unknown,
+  language: Language
+): EssayGradingResult | null {
+  if (!isRecord(raw)) return null;
+  if (parseFiniteScore(raw.accuracyScore) === null) return null;
+  if (typeof raw.naturalnessSummary !== "string" || !raw.naturalnessSummary.trim()) {
+    return null;
+  }
+  return sanitizeEssayGradingResult(raw, language);
+}
+
 export function parseBackupPayload(
   rawJson: string,
   fallbackDefaults: NookStoreState,
@@ -659,10 +671,22 @@ export function parseBackupPayload(
       if (trimmedId.startsWith("read-vocab-") && item.exerciseType !== "vocab") {
         continue;
       }
+      const defiSubLessonIndex =
+        typeof item.defiSubLessonIndex === "number" &&
+        Number.isInteger(item.defiSubLessonIndex) &&
+        item.defiSubLessonIndex >= 0 &&
+        item.defiSubLessonIndex < 4
+          ? item.defiSubLessonIndex
+          : undefined;
       const candidateItem: StudyItem = {
-        ...(item as unknown as StudyItem),
         id: trimmedId,
         unitId: trimmedUnitId,
+        language: item.language,
+        exerciseType: item.exerciseType as StudyItem["exerciseType"],
+        isQuickEligible: Boolean(item.isQuickEligible),
+        payload: item.payload as unknown as StudyItem["payload"],
+        ...(typeof item.sourceRef === "string" ? { sourceRef: item.sourceRef } : {}),
+        ...(defiSubLessonIndex !== undefined ? { defiSubLessonIndex } : {}),
       };
       if (isGrammarPatternVocabCard(candidateItem)) {
         continue;
