@@ -138,7 +138,6 @@ export default function SettingsPage() {
   const [syncingDocs, setSyncingDocs] = useState(false);
   const [syncMessageState, setSyncMessage] = useState<LocalizedMessage | null>(null);
   const [needsGoogleReconnect, setNeedsGoogleReconnect] = useState(false);
-  const [confirmResetDocs, setConfirmResetDocs] = useState(false);
   const [emailInput, setEmailInput] = useState("");
   const [magicLinkSending, setMagicLinkSending] = useState(false);
   const [authNoticeState, setAuthNotice] = useState<LocalizedMessage | null>(null);
@@ -232,7 +231,6 @@ export default function SettingsPage() {
       setBackupError(null);
       setSyncMessage(null);
       setNeedsGoogleReconnect(false);
-      setConfirmResetDocs(false);
       setAuthError(null);
       setAuthNotice(null);
       setMagicLinkSending(false);
@@ -790,7 +788,6 @@ export default function SettingsPage() {
       controller.signal.aborted ||
       syncDocsReqIdRef.current !== reqId ||
       cloudUserIdRef.current !== targetUserId;
-    setConfirmResetDocs(false);
     setSyncingDocs(true);
     setSyncMessage(
       reset
@@ -1341,43 +1338,6 @@ export default function SettingsPage() {
               >
                 {syncingDocs ? t.settings.checkingDocs : t.settings.syncDocsBtn}
               </button>
-            </div>
-
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--nook-border)] pt-2.5 text-xs">
-              <span className="text-[var(--nook-ink-muted)]">
-                {isPt
-                  ? "Regenerar todos os cartões de notas com Claude"
-                  : "Wipe old note cards and regenerate with Claude"}
-              </span>
-              {confirmResetDocs ? (
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    disabled={syncingDocs}
-                    onClick={() => setConfirmResetDocs(false)}
-                    className="rounded-lg border border-[var(--nook-border)] px-2.5 py-1 text-xs text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)] disabled:opacity-50"
-                  >
-                    {isPt ? "Cancelar" : "Cancel"}
-                  </button>
-                  <button
-                    type="button"
-                    disabled={syncingDocs}
-                    onClick={() => handleSyncDocs(true)}
-                    className="rounded-lg border border-[var(--nook-warn-border)] bg-[var(--nook-warn-soft)] px-2.5 py-1 text-xs font-medium text-[var(--nook-warn)] disabled:opacity-50"
-                  >
-                    {isPt ? "Confirmar" : "Confirm"}
-                  </button>
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  disabled={syncingDocs}
-                  onClick={() => setConfirmResetDocs(true)}
-                  className="shrink-0 rounded-lg border border-[var(--nook-border)] px-2.5 py-1 text-xs text-[var(--nook-ink-muted)] transition-colors hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-ink)] disabled:opacity-50"
-                >
-                  {isPt ? "Re-sincronizar do zero" : "Re-sync from scratch"}
-                </button>
-              )}
             </div>
 
             {weeklyDocSyncEligible && (() => {
