@@ -136,8 +136,11 @@ export function KanjiCanvas({
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const activePointerIdRef = useRef<number | null>(null);
   const [mode, setMode] = useState<"freestyle" | "guided">("freestyle");
-  // Once graded (right or wrong), the grade, feedback, and Continue button stay locked even if the learner clears or redraws freely.
+  // Once graded (right or wrong), gradedResult stays locked as the official SRS grade,
+  // while displayResult and feedback can update on subsequent practice re-checks.
   const [gradedResult, setGradedResult] = useState<"right" | "wrong" | null>(null);
+  const [displayResult, setDisplayResult] = useState<"right" | "wrong" | null>(null);
+  const [hasUncheckedEdits, setHasUncheckedEdits] = useState(false);
   const [strokes, setStrokes] = useState<Point[][]>([]);
   const [gradedStrokes, setGradedStrokes] = useState<Point[][] | null>(null);
   const strokesCountRef = useRef(0);
@@ -274,6 +277,7 @@ export function KanjiCanvas({
           e.stopImmediatePropagation();
           activePointerIdRef.current = null;
           setDrawing(false);
+          setHasUncheckedEdits(true);
           setStrokes((prev) => prev.slice(0, -1));
         }
       }
@@ -304,6 +308,7 @@ export function KanjiCanvas({
       // Ignore synthetic events without pointer capture
     }
     setDrawing(true);
+    setHasUncheckedEdits(true);
     setStrokes((prev) => [...prev, [p]]);
   };
 
@@ -335,22 +340,27 @@ export function KanjiCanvas({
   const clearCanvas = () => {
     activePointerIdRef.current = null;
     setDrawing(false);
+    setHasUncheckedEdits(true);
     setStrokes([]);
   };
 
   const undoLastStroke = () => {
     activePointerIdRef.current = null;
     setDrawing(false);
+    setHasUncheckedEdits(true);
     setStrokes((prev) => prev.slice(0, -1));
   };
 
   const checkFreestyle = () => {
-    if (strokes.length === 0 || gradedResult !== null) return;
+    if (strokes.length === 0) return;
+    const isFirstGrade = gradedResult === null;
     const res = validateKanjiFreestyle(targetKanji, strokes, CANVAS_SIZE);
     const captured = strokes.map((s) => [...s]);
     setGradedStrokes(captured);
+    setHasUncheckedEdits(false);
     if (res.passed) {
-      setGradedResult("right");
+      if (isFirstGrade) setGradedResult("right");
+      setDisplayResult("right");
       setFeedback(
         locale === "pt"
           ? "Ótimo traçado: ordem e direção certinhas."
@@ -358,7 +368,8 @@ export function KanjiCanvas({
       );
       onComparePreviewChange?.({ passed: true, strokes: captured, targetKanji });
     } else {
-      setGradedResult("wrong");
+      if (isFirstGrade) setGradedResult("wrong");
+      setDisplayResult("wrong");
       setFeedback(
         locale === "pt"
           ? autoGuided
@@ -370,7 +381,7 @@ export function KanjiCanvas({
       activePointerIdRef.current = null;
       setDrawing(false);
       setStrokes([]);
-      if (autoGuided) {
+      if (isFirstGrade && autoGuided) {
         setMode("guided");
       }
     }
@@ -496,7 +507,7 @@ export function KanjiCanvas({
                 onClick={() => onCompareOpenChange?.(false)}
                 className="rounded-lg border border-[var(--nook-border)] bg-[var(--nook-surface)] px-3 py-1.5 text-xs font-medium text-[var(--nook-ink-muted)] transition-colors hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-ink)]"
               >
-                {gradedResult === "right"
+                {displayResult === "right"
                   ? locale === "pt"
                     ? "Voltar ao quadro"
                     : "Back to canvas"
@@ -511,7 +522,7 @@ export function KanjiCanvas({
         {feedback && (
           <div
             className={`rounded-lg px-3 py-1.5 text-xs ${
-              gradedResult === "right"
+              displayResult === "right"
                 ? "bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
                 : "bg-[var(--nook-warn-soft)] text-[var(--nook-warn)]"
             }`}
@@ -521,7 +532,7 @@ export function KanjiCanvas({
         )}
 
         {/* Single divider-free control row: Guided (left), Undo (center below canvas), Check/Continue (right) */}
-        <div className="grid w-full grid-cols-3 items-center gap-2 pt-0.5">
+        <div className="grid w-full grid-cols-[auto_1fr_auto] items-center gap-2 pt-0.5">
           <button
             type="button"
             onClick={() => {
@@ -575,14 +586,33 @@ export function KanjiCanvas({
           </button>
 
           <div className="flex items-center justify-self-end gap-2">
-            {gradedResult !== null || mode === "guided" ? (
+            {gradedResult !== null ? (
+              <>
+                {strokes.length > 0 && hasUncheckedEdits && (
+                  <button
+                    type="button"
+                    onClick={checkFreestyle}
+                    className="rounded-xl border border-[var(--nook-border-strong)] bg-[var(--nook-bg)] px-3.5 py-2 text-xs font-medium text-[var(--nook-ink)] transition-colors hover:border-[var(--nook-accent-border)]"
+                  >
+                    {t.common.check}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() =>
+                    onGrade(
+                      resolveKanjiGrade(mode, gradedResult === "right", gradedResult === "right")
+                    )
+                  }
+                  className="rounded-xl bg-[var(--nook-accent)] px-5 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] hover:opacity-90"
+                >
+                  {t.common.continue}
+                </button>
+              </>
+            ) : mode === "guided" ? (
               <button
                 type="button"
-                onClick={() =>
-                  onGrade(
-                    resolveKanjiGrade(mode, gradedResult === "right", gradedResult === "right")
-                  )
-                }
+                onClick={() => onGrade(resolveKanjiGrade(mode, false, false))}
                 className="rounded-xl bg-[var(--nook-accent)] px-5 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] hover:opacity-90"
               >
                 {t.common.continue}
