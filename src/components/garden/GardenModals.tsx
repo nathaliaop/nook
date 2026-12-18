@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useNook } from "@/context/NookProvider";
 import { ActiveBloomModal } from "@/components/garden/ActiveBloomModal";
 import { SpecialBloomModal } from "@/components/garden/SpecialBloomModal";
+import { StageGrowthModal } from "@/components/garden/StageGrowthModal";
 import { WeeklyBoostModal } from "@/components/garden/WeeklyBoostModal";
 import {
   getActiveGardenPlants,
@@ -97,6 +98,7 @@ export function GardenModals() {
       />
       <SpecialBloomModal />
       <WeeklyBoostModal suppressed={activeBloomOpen} />
+      <StageGrowthModal suppressed={activeBloomOpen} />
     </>
   );
 }
