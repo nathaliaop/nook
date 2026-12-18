@@ -33,7 +33,31 @@ export function KoreaderSettingsCard({
   const [missingExamples, setMissingExamples] = useState(0);
   const [backfilling, setBackfilling] = useState(false);
   const [backfillProgress, setBackfillProgress] = useState<{ done: number; total: number } | null>(null);
-  const [backfillError, setBackfillError] = useState<string | null>(null);
+  type BackfillErrorState =
+    | { kind: "failed" }
+    | { kind: "stalled" }
+    | { kind: "error"; err: unknown };
+  const [backfillErrorState, setBackfillErrorState] = useState<BackfillErrorState | null>(null);
+  const backfillError =
+    backfillErrorState === null
+      ? null
+      : backfillErrorState.kind === "failed"
+        ? isPt
+          ? "Não foi possível gerar os exemplos agora."
+          : "Could not generate examples right now."
+        : backfillErrorState.kind === "stalled"
+          ? isPt
+            ? "Não foi possível gerar mais exemplos agora. Tente novamente mais tarde."
+            : "Could not generate any more examples right now. Please try again later."
+          : localizeClientError(
+              backfillErrorState.err,
+              uiLocale,
+              {
+                en: "Could not generate examples right now.",
+                pt: "Não foi possível gerar os exemplos agora.",
+              },
+              { hideRawMessageInPt: true }
+            );
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
@@ -90,7 +114,7 @@ export function KoreaderSettingsCard({
     const controller = new AbortController();
     backfillAbortRef.current = controller;
     setBackfilling(true);
-    setBackfillError(null);
+    setBackfillErrorState(null);
     const initialTotal = missingExamples;
     let done = 0;
     setBackfillProgress({ done: 0, total: initialTotal });
@@ -109,11 +133,8 @@ export function KoreaderSettingsCard({
         });
         if (controller.signal.aborted) break;
         if (!res.ok) {
-          throw new Error(
-            isPt
-              ? "Não foi possível gerar os exemplos agora."
-              : "Could not generate examples right now."
-          );
+          setBackfillErrorState({ kind: "failed" });
+          return;
         }
         const data = (await res.json().catch(() => null)) as {
           updated?: unknown;
@@ -126,11 +147,8 @@ export function KoreaderSettingsCard({
           typeof data?.remaining !== "number" ||
           !Number.isFinite(data.remaining)
         ) {
-          throw new Error(
-            isPt
-              ? "Não foi possível gerar os exemplos agora."
-              : "Could not generate examples right now."
-          );
+          setBackfillErrorState({ kind: "failed" });
+          return;
         }
         const batchUpdated = data.updated;
         remaining = data.remaining;
@@ -139,28 +157,14 @@ export function KoreaderSettingsCard({
         setBackfillProgress({ done: Math.min(initialTotal, done), total: initialTotal });
         if (batchUpdated === 0) {
           if (remaining > 0) {
-            setBackfillError(
-              isPt
-                ? "Não foi possível gerar mais exemplos agora. Tente novamente mais tarde."
-                : "Could not generate any more examples right now. Please try again later."
-            );
+            setBackfillErrorState({ kind: "stalled" });
           }
           break;
         }
       }
     } catch (err) {
       if (controller.signal.aborted) return;
-      setBackfillError(
-        localizeClientError(
-          err,
-          uiLocale,
-          {
-            en: "Could not generate examples right now.",
-            pt: "Não foi possível gerar os exemplos agora.",
-          },
-          { hideRawMessageInPt: true }
-        )
-      );
+      setBackfillErrorState({ kind: "error", err });
     } finally {
       if (!controller.signal.aborted) {
         setBackfilling(false);

@@ -245,6 +245,8 @@ export function lookupCurriculumSyllabus(params: {
     return { test: (haystack: string) => haystack.includes(tok) };
   });
 
+  const maxTokenScore = tokenMatchers.length * 2;
+  const exactMultiplier = maxTokenScore + 1;
   const scored: Array<{ recap: LessonRecap; score: number }> = [];
   for (const recap of Object.values(allRecaps)) {
     const patternHaystack = stripAccentsLower(
@@ -262,17 +264,20 @@ export function lookupCurriculumSyllabus(params: {
       ].join(" ")
     );
 
-    let score = 0;
+    let exactScore = 0;
     for (const matcher of needleMatchers) {
-      if (matcher.test(patternHaystack)) score += 6;
-      else if (matcher.test(fullHaystack)) score += 3;
+      if (matcher.test(patternHaystack)) exactScore += 6;
+      else if (matcher.test(fullHaystack)) exactScore += 3;
     }
-    if (score === 0 && tokenMatchers.length > 1) {
+    let tokenScore = 0;
+    if (tokenMatchers.length > 1) {
       for (const matcher of tokenMatchers) {
-        if (matcher.test(patternHaystack)) score += 2;
-        else if (matcher.test(fullHaystack)) score += 1;
+        if (matcher.test(patternHaystack)) tokenScore += 2;
+        else if (matcher.test(fullHaystack)) tokenScore += 1;
       }
     }
+    const score =
+      exactScore > 0 ? exactScore * exactMultiplier + tokenScore : tokenScore;
     if (score > 0) {
       scored.push({ recap, score });
     }

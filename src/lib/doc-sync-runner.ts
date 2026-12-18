@@ -374,7 +374,11 @@ export async function runDocsSyncForUser(params: {
       continue;
     }
     const shouldResetDoc = reset && !skipResetSet.has(doc.id);
-    if (processedAnyDocInCall && timeBudgetMs > 0 && Date.now() - startedAt >= timeBudgetMs) {
+    if (
+      (processedAnyDocInCall || priorProgressInRequest) &&
+      timeBudgetMs > 0 &&
+      Date.now() - startedAt >= timeBudgetMs
+    ) {
       hasMore = true;
       if (shouldResetDoc) {
         deferredResetDocs += 1;
@@ -467,7 +471,9 @@ export async function runDocsSyncForUser(params: {
 
     if (
       newBlocks.length > 0 &&
-      (fullyPersistedDocIds.length > 0 || partiallyPersistedDocIds.length > 0) &&
+      (priorProgressInRequest ||
+        fullyPersistedDocIds.length > 0 ||
+        partiallyPersistedDocIds.length > 0) &&
       timeBudgetMs > 0 &&
       Date.now() - startedAt >= timeBudgetMs
     ) {

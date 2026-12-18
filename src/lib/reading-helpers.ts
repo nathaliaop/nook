@@ -3008,7 +3008,12 @@ export function buildReadingWordLookup(opts: {
               frVerbStems.push({ stem: `${stem.slice(0, -1)}i`, group: "er", entry: baseEntry });
             }
           }
-        } else if (!singleWord.includes(" ") && singleWord.length >= 4 && !isReflexive) {
+        } else if (
+          !singleWord.includes(" ") &&
+          singleWord.length >= 4 &&
+          !isReflexive &&
+          !isVerbGloss
+        ) {
           // Non-article adjectives and past participles (e.g. embué -> embuée/embués/embuées, singulier -> singuliers/singulière/singulières)
           const plural = pluralizeFrWord(singleWord);
           if (plural) {
@@ -3688,6 +3693,8 @@ const FR_CLITIC_NOUN_HOMOGRAPHS = new Set([
   "mise",
   "allée",
   "tenue",
+  "avions",
+  "savons",
 ]);
 const FR_VERB_GROUP_SUFFIX_RE: Record<"er" | "ir" | "re", RegExp> = {
   er: /^(?:e|es|ons|ez|ent|ais|ait|ions|iez|aient|ai|as|a|âmes|âtes|èrent|erai|eras|era|erons|erez|eront|erais|erait|erions|eriez|eraient|ant|é|ée|és|ées|eons|eais|eait|eaient|eant|eai|eas|ea|eâmes|eâtes|eèrent)$/,
@@ -3979,7 +3986,7 @@ export function tokenizeTextWithGlossary(
           if (m.isVerbForm) {
             const rawIrrSuffix =
               patNorm.match(
-                /(?:ais|ait|aient|ons|ez|iez|âmes|âtes|èrent|îmes|îtes|irent)$/
+                /(?:ais|ait|aient|ions|ons|iez|ez|âmes|âtes|èrent|îmes|îtes|irent)$/
               )?.[0] ?? "";
             const irrSuffix =
               rawIrrSuffix &&

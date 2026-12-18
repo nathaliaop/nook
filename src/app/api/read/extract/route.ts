@@ -121,7 +121,7 @@ function requestWithPinnedIp(
 }
 
 function extractCharsetFromContentType(contentType: string): string | null {
-  const m = contentType.match(/(?:^|;)\s*charset\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s;]+))/i);
+  const m = contentType.match(/(?:^|\x3b)\s*charset\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s\x3b"']+))/i);
   const label = (m?.[1] ?? m?.[2] ?? m?.[3] ?? "").trim();
   return label || null;
 }
@@ -185,8 +185,11 @@ function parseMetaTagAttributes(tagBody: string): Map<string, string> {
         if (i < n && tagBody[i] === q) i += 1;
       } else {
         const valStart = i;
-        while (i < n && !/[\s/>]/.test(tagBody[i])) i += 1;
+        while (i < n && !/[\s>]/.test(tagBody[i])) i += 1;
         value = tagBody.slice(valStart, i);
+        if (i === n && value.endsWith("/")) {
+          value = value.slice(0, -1);
+        }
       }
     }
     if (!attrs.has(name)) {
@@ -196,7 +199,24 @@ function parseMetaTagAttributes(tagBody: string): Map<string, string> {
   return attrs;
 }
 
-const RAW_SKIP_HEAD_TAGS = new Set(["script", "style", "noscript", "template"]);
+const RAW_SKIP_HEAD_TAGS = new Set(["script", "style", "noscript", "template", "title"]);
+
+function findClosingRawTagEnd(lower: string, tagName: string, from: number): number {
+  const needle = `</${tagName}`;
+  let search = from;
+  while (search < lower.length) {
+    const idx = lower.indexOf(needle, search);
+    if (idx < 0) return -1;
+    const afterName = idx + needle.length;
+    const boundary = lower[afterName];
+    if (boundary === ">" || (boundary !== undefined && /\s/.test(boundary))) {
+      const gt = lower.indexOf(">", afterName);
+      return gt < 0 ? -1 : gt + 1;
+    }
+    search = afterName;
+  }
+  return -1;
+}
 
 function sniffHtmlMetaCharset(buf: Uint8Array): string | null {
   const head = Buffer.from(buf.subarray(0, Math.min(buf.length, 4096))).toString("latin1");
@@ -260,10 +280,9 @@ function sniffHtmlMetaCharset(buf: Uint8Array): string | null {
         pos = openEnd + 1;
         continue;
       }
-      const closeTag = `</${tagName}>`;
-      const closeIdx = lower.indexOf(closeTag, openEnd + 1);
-      if (closeIdx < 0) break;
-      pos = closeIdx + closeTag.length;
+      const closeEnd = findClosingRawTagEnd(lower, tagName, openEnd + 1);
+      if (closeEnd < 0) break;
+      pos = closeEnd;
       continue;
     }
     if (tagName === "meta") {

@@ -7016,7 +7016,14 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     options?: { replaceDocItems?: boolean }
   ) => {
     const targetUserId = cloudUserRef.current?.id ?? null;
-    if (!targetUserId || signingOutRef.current) return;
+    if (
+      !targetUserId ||
+      signingOutRef.current ||
+      restoringBackupRef.current ||
+      restoreFailedRef.current
+    ) {
+      return;
+    }
     localMutationEpochRef.current += 1;
     const prev = stateRef.current;
     const baseExtras = options?.replaceDocItems

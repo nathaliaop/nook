@@ -205,20 +205,72 @@ function resolveHistoryOriginContext(params: {
           };
         }
         case "listen": {
-          const p = item.payload as ListenPayload;
-          const first = Array.isArray(p.variants) ? p.variants[0] : undefined;
-          const summaryQuestion =
-            typeof first?.question === "string" && first.question
-              ? isJp
-                ? stripInlineRuby(first.question)
-                : first.question
-              : entry.contextLabel;
+          const p = item.payload as Partial<ListenPayload> | undefined;
+          const variants = Array.isArray(p?.variants) ? p.variants : [];
+          let selected =
+            explicitSlot !== null &&
+            explicitSlot >= 0 &&
+            variants[explicitSlot] &&
+            typeof variants[explicitSlot] === "object"
+              ? variants[explicitSlot]
+              : undefined;
+          if (!selected && Array.isArray(entry.messages) && entry.messages.length > 0) {
+            const msgCorpus = entry.messages
+              .map((m) => (typeof m.text === "string" ? m.text : ""))
+              .join("\n")
+              .toLowerCase();
+            let bestScore = 0;
+            for (const candidate of variants) {
+              if (!candidate || typeof candidate !== "object") continue;
+              let score = 0;
+              const checks = [
+                candidate.question,
+                candidate.transcript,
+                candidate.audioText,
+                candidate.correctAnswer,
+                candidate.english,
+              ];
+              for (const rawField of checks) {
+                if (typeof rawField !== "string") continue;
+                const cleanField = (isJp ? stripInlineRuby(rawField) : rawField)
+                  .trim()
+                  .toLowerCase();
+                if (cleanField.length >= 4 && msgCorpus.includes(cleanField)) {
+                  score += cleanField.length;
+                }
+              }
+              if (score > bestScore) {
+                bestScore = score;
+                selected = candidate;
+              }
+            }
+          }
+          if (!selected && variants.length > 0) {
+            const repIdx = reviewStates[baseItem.id]?.fsrsCard?.reps ?? 0;
+            const slotIdx =
+              typeof repIdx === "number" && Number.isFinite(repIdx)
+                ? Math.abs(Math.floor(repIdx)) % variants.length
+                : 0;
+            const repCandidate = variants[slotIdx];
+            selected =
+              repCandidate && typeof repCandidate === "object"
+                ? repCandidate
+                : variants.find((v) => Boolean(v && typeof v === "object"));
+          }
+          const rawQuestion = typeof selected?.question === "string" ? selected.question : "";
+          const rawTranscript =
+            typeof selected?.transcript === "string" ? selected.transcript : undefined;
+          const summaryQuestion = rawQuestion
+            ? isJp
+              ? stripInlineRuby(rawQuestion)
+              : rawQuestion
+            : entry.contextLabel;
           return {
             badge,
             meta: unitMeta,
             summary: summaryQuestion,
-            detailPrimary: first?.question,
-            detailSecondary: first?.transcript,
+            detailPrimary: rawQuestion || undefined,
+            detailSecondary: rawTranscript,
             isJp,
           };
         }

@@ -1094,7 +1094,9 @@ export function StudyStream() {
       // cards do not reappear later today (even when saved-for-later cards remain).
       const hasSnoozedSavedAudioCurrent =
         snoozedSavedSpeakCount > 0 || snoozedSavedListenCount > 0;
+      const readyToFinishStream = cloudSyncReady && aiStatusLoaded;
       const finishingRegularToday =
+        readyToFinishStream &&
         !effectiveSavedMode &&
         !focusUnitId &&
         regularQueue.length <= 1 &&
@@ -1102,6 +1104,7 @@ export function StudyStream() {
         !snoozedAudioPending.afterGradeCurrent &&
         !gradingLastCardBackfills;
       const finishingSavedToday =
+        readyToFinishStream &&
         effectiveSavedMode &&
         !focusUnitId &&
         visibleSavedItems.length <= 1 &&
@@ -1189,8 +1192,10 @@ export function StudyStream() {
     },
     [
       advance,
+      aiStatusLoaded,
       captureSessionQueueOrder,
       clearThread,
+      cloudSyncReady,
       collectLockedSkippedUpsert,
       counterClozeStep,
       currentItem,
@@ -1231,6 +1236,8 @@ export function StudyStream() {
     setLastSkippedUndo(null);
     setLastDeletedUndo(null);
     const finishingRegularToday =
+      cloudSyncReady &&
+      aiStatusLoaded &&
       !effectiveSavedMode &&
       !focusUnitId &&
       regularQueue.length <= 1 &&
@@ -1260,8 +1267,10 @@ export function StudyStream() {
     advance(false);
   }, [
     advance,
+    aiStatusLoaded,
     allLanguagesRegularClear,
     clearThread,
+    cloudSyncReady,
     collectLockedSkippedUpsert,
     currentItem,
     effectiveSavedMode,
@@ -1287,13 +1296,16 @@ export function StudyStream() {
     const liveNow = new Date();
     const liveToday = resolveEffectiveStudyDate(state.dailyEffort, liveNow);
     const expiresAt = liveNow.getTime() + SKIP_SNOOZE_MS;
+    const readyToFinishStream = cloudSyncReady && aiStatusLoaded;
     const finishingRegularToday =
+      readyToFinishStream &&
       !effectiveSavedMode &&
       !focusUnitId &&
       regularQueue.length <= 1 &&
       waitingLearnAheadQueue.length === 0 &&
       !hasRegularSnoozedCurrent;
     const finishingSavedToday =
+      readyToFinishStream &&
       effectiveSavedMode &&
       !focusUnitId &&
       visibleSavedItems.length <= 1 &&
@@ -1336,6 +1348,7 @@ export function StudyStream() {
       state.dailyEffort.studyDate === previousIsoDate(liveNow) &&
       state.dailyEffort.dailyStageAwarded;
     const willTriggerDayComplete =
+      readyToFinishStream &&
       emptiesAllQueues &&
       allLanguagesClear &&
       !hasSnoozedPending &&
@@ -1357,9 +1370,11 @@ export function StudyStream() {
     advance(false);
   }, [
     advance,
+    aiStatusLoaded,
     allLanguagesClear,
     allLanguagesRegularClear,
     clearThread,
+    cloudSyncReady,
     collectLockedSkippedUpsert,
     currentItem,
     effectiveSavedMode,
@@ -1437,7 +1452,9 @@ export function StudyStream() {
     setToastMsg(null);
     const deletedId = currentItem.id;
     const wasInSavedForLater = savedForLaterIds.includes(deletedId);
+    const readyToFinishStream = cloudSyncReady && aiStatusLoaded;
     const finishingRegularToday =
+      readyToFinishStream &&
       !effectiveSavedMode &&
       !focusUnitId &&
       regularQueue.length <= 1 &&
@@ -1445,6 +1462,7 @@ export function StudyStream() {
       !hasRegularSnoozedCurrent &&
       !deletingLastCardBackfills;
     const finishingSavedToday =
+      readyToFinishStream &&
       effectiveSavedMode &&
       !focusUnitId &&
       visibleSavedItems.length <= 1 &&
@@ -1488,6 +1506,7 @@ export function StudyStream() {
       state.dailyEffort.studyDate === previousIsoDate(liveNow) &&
       state.dailyEffort.dailyStageAwarded;
     const willTriggerDayComplete =
+      readyToFinishStream &&
       emptiesAllQueues &&
       allLanguagesClear &&
       !hasSnoozedPending &&
@@ -1517,9 +1536,11 @@ export function StudyStream() {
     advance(false);
   }, [
     advance,
+    aiStatusLoaded,
     allLanguagesClear,
     allLanguagesRegularClear,
     clearThread,
+    cloudSyncReady,
     collectLockedSkippedUpsert,
     currentItem,
     deleteItem,
