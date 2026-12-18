@@ -59,8 +59,6 @@ export function KoreaderSettingsCard({
               { hideRawMessageInPt: true }
             );
   const [loading, setLoading] = useState(true);
-  const [query, setQuery] = useState("");
-  const [open, setOpen] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -180,23 +178,10 @@ export function KoreaderSettingsCard({
     return map;
   }, [availableLangs]);
 
-  // Only show chips for languages that actually have synced cards
-  const activeAvailableChips = useMemo(
-    () =>
-      settings.languages.filter((code) => countsByCode.has(code)),
-    [settings.languages, countsByCode]
+  const selectedSet = useMemo(
+    () => new Set(settings.languages),
+    [settings.languages]
   );
-
-  // Dropdown suggestions: only languages that actually have cards and are not yet selected
-  const suggestions = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return availableLangs.filter((item) => {
-      if (settings.languages.includes(item.code)) return false;
-      if (!q) return true;
-      const label = formatBcp47LanguageLabel(item.code, uiLocale).toLowerCase();
-      return label.includes(q) || item.code.toLowerCase().includes(q);
-    });
-  }, [availableLangs, settings.languages, query, uiLocale]);
 
   const handleToggleEnabled = (enabled: boolean) => {
     if (!enabled) {
@@ -210,25 +195,18 @@ export function KoreaderSettingsCard({
     });
   };
 
-  const handleAddLanguage = (code: string) => {
-    if (settings.languages.includes(code)) return;
+  const handleToggleLanguage = (code: string) => {
+    const nextLanguages = selectedSet.has(code)
+      ? settings.languages.filter((c) => c !== code)
+      : [...settings.languages, code];
     onChange({
       ...settings,
-      languages: [...settings.languages, code],
-    });
-    setQuery("");
-    setOpen(false);
-  };
-
-  const handleRemoveLanguage = (code: string) => {
-    onChange({
-      ...settings,
-      languages: settings.languages.filter((c) => c !== code),
+      languages: nextLanguages,
     });
   };
 
-  const totalSelectedCards = activeAvailableChips.reduce(
-    (sum, code) => sum + (countsByCode.get(code) ?? 0),
+  const totalSelectedCards = availableLangs.reduce(
+    (sum, item) => sum + (selectedSet.has(item.code) ? item.count : 0),
     0
   );
 
@@ -273,101 +251,33 @@ export function KoreaderSettingsCard({
                 : "No KOReader cards synced yet."}
             </p>
           ) : (
-            <div
-              className="relative"
-              onBlur={(e) => {
-                if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
-                  setOpen(false);
-                }
-              }}
-            >
-              <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2.5 py-2 focus-within:border-[var(--nook-accent)]">
-                {activeAvailableChips.map((code) => {
-                  const label = formatBcp47LanguageLabel(code, uiLocale);
-                  const count = countsByCode.get(code) ?? 0;
-                  return (
+            <div className="flex flex-wrap gap-2">
+              {availableLangs.map((item) => {
+                const label = formatBcp47LanguageLabel(item.code, uiLocale);
+                const active = selectedSet.has(item.code);
+                return (
+                  <button
+                    key={item.code}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => handleToggleLanguage(item.code)}
+                    className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
+                      active
+                        ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-ink)]"
+                        : "border-[var(--nook-border)] bg-[var(--nook-bg)] text-[var(--nook-ink-muted)] hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-ink)]"
+                    }`}
+                  >
+                    <span>{label}</span>
                     <span
-                      key={code}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--nook-border)] bg-[var(--nook-surface)] px-2 py-0.5 text-xs font-medium text-[var(--nook-ink)]"
+                      className={`font-mono text-[11px] tabular-nums ${
+                        active ? "text-[var(--nook-accent)]" : "text-[var(--nook-ink-subtle)]"
+                      }`}
                     >
-                      <span>{label}</span>
-                      <span className="font-mono text-[11px] text-[var(--nook-ink-muted)]">
-                        {code}
-                      </span>
-                      <span className="font-mono text-[11px] text-[var(--nook-ink-subtle)]">
-                        {count}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveLanguage(code)}
-                        aria-label={isPt ? `Remover ${label}` : `Remove ${label}`}
-                        className="ml-0.5 text-[var(--nook-ink-muted)] transition-colors hover:text-[var(--nook-danger)]"
-                      >
-                        ×
-                      </button>
+                      {item.count}
                     </span>
-                  );
-                })}
-
-                {suggestions.length > 0 || query.trim().length > 0 ? (
-                  <input
-                    type="text"
-                    value={query}
-                    onFocus={() => setOpen(true)}
-                    onChange={(e) => {
-                      setQuery(e.target.value);
-                      setOpen(true);
-                    }}
-                    onKeyDown={(e) => {
-                      if (e.nativeEvent.isComposing || e.keyCode === 229) return;
-                      if (e.key === "Backspace" && query === "" && activeAvailableChips.length > 0) {
-                        handleRemoveLanguage(activeAvailableChips[activeAvailableChips.length - 1]);
-                      } else if (e.key === "Enter" && suggestions.length > 0) {
-                        e.preventDefault();
-                        handleAddLanguage(suggestions[0].code);
-                      }
-                    }}
-                    placeholder={
-                      isPt
-                        ? "Digite um idioma para adicionar..."
-                        : "Type a language to add..."
-                    }
-                    className="min-w-[140px] flex-1 bg-transparent py-0.5 text-xs text-[var(--nook-ink)] placeholder:text-[var(--nook-ink-subtle)] focus:outline-none"
-                  />
-                ) : null}
-              </div>
-
-              {open && suggestions.length > 0 && (
-                <div className="mt-1.5 overflow-hidden rounded-xl border border-[var(--nook-border)] bg-[var(--nook-surface)] shadow-sm">
-                  {suggestions.map((item) => {
-                    const label = formatBcp47LanguageLabel(item.code, uiLocale);
-                    return (
-                      <button
-                        key={item.code}
-                        type="button"
-                        onMouseDown={(e) => e.preventDefault()}
-                        onClick={() => handleAddLanguage(item.code)}
-                        className="flex w-full items-center justify-between px-3 py-2 text-left text-xs transition-colors hover:bg-[var(--nook-surface-2)]"
-                      >
-                        <span className="flex items-center gap-2">
-                          <span className="font-medium text-[var(--nook-ink)]">{label}</span>
-                          <span className="font-mono text-[var(--nook-ink-muted)]">{item.code}</span>
-                        </span>
-                        <span className="font-mono text-[var(--nook-ink-subtle)]">
-                          {item.count}{" "}
-                          {isPt
-                            ? item.count === 1
-                              ? "cartão"
-                              : "cartões"
-                            : item.count === 1
-                              ? "card"
-                              : "cards"}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
+                  </button>
+                );
+              })}
             </div>
           )}
 
