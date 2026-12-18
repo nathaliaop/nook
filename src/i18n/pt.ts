@@ -151,7 +151,7 @@ export const PT_MESSAGES: Messages = {
     interfaceLanguage: "Idioma",
     englishOption: "EN",
     portugueseOption: "BR",
-    showAllLang: "Mostrar filtro “Todos”",
+    showAllLang: "Mostrar filtro de idioma “Todos”",
     autoGuidedKanji: "Traços guiados de kanji ao errar",
     autoPlayAudio: "Tocar áudio automaticamente ao revelar o cartão",
     pauseStudyTime: "Pausar contagem do tempo de estudo",

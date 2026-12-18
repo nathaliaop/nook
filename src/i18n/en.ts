@@ -317,7 +317,7 @@ export const EN_MESSAGES: Messages = {
     interfaceLanguage: "Language",
     englishOption: "EN",
     portugueseOption: "BR",
-    showAllLang: "Show “All” filter",
+    showAllLang: "Show “All” language filter",
     autoGuidedKanji: "Auto-guided kanji strokes on miss",
     autoPlayAudio: "Play audio by default on card reveal",
     pauseStudyTime: "Pause study time counting",
