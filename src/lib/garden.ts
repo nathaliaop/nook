@@ -12,8 +12,9 @@ import { isoDateStartMs, resolveEffectiveStudyDate, studyDateForTimestamp, today
 
 /** Reference daily effort for calendar dot shading on the 1/2 card-point scale. */
 export const DAILY_EFFORT_TARGET = 60;
-export const PLANT_STAGE_EFFORT = 250;
-export const GARDEN_SCALE_VERSION = 4;
+export const PLANT_STAGE_EFFORT = 120;
+export const V4_PLANT_STAGE_EFFORT = 250;
+export const GARDEN_SCALE_VERSION = 5;
 export const LEGACY_PLANT_STAGE_EFFORT = 600;
 export const LEGACY_EFFORT_DIVISOR = 5;
 export const RECALL_CARD_EFFORT_POINTS = 1;
@@ -25,7 +26,7 @@ export const MAX_PLANT_STAGE: PlantStage = 6;
 export const LEGACY_BLOOM_NEW_POINTS = Math.round(
   (MAX_PLANT_STAGE * LEGACY_PLANT_STAGE_EFFORT) / LEGACY_EFFORT_DIVISOR
 );
-/** New-scale points required for one Full Bloom (6 * 250 = 1,500 pts). */
+/** Points required for one Full Bloom (6 * 120 = 720 pts). */
 export const FULL_BLOOM_EFFORT = MAX_PLANT_STAGE * PLANT_STAGE_EFFORT;
 
 export type CondenseTier = 1 | 2 | 3 | 4;
@@ -664,8 +665,22 @@ function rescalePlantToV2(
   const legacyPts =
     Math.max(0, stage) * LEGACY_PLANT_STAGE_EFFORT + Math.max(0, effortInStage ?? 0);
   const newPts = Math.round(legacyPts / LEGACY_EFFORT_DIVISOR);
-  const nextStage = clampPlantStage(Math.floor(newPts / PLANT_STAGE_EFFORT));
-  const nextEffort = nextStage >= MAX_PLANT_STAGE ? 0 : newPts % PLANT_STAGE_EFFORT;
+  const nextStage = clampPlantStage(Math.floor(newPts / V4_PLANT_STAGE_EFFORT));
+  const nextEffort = nextStage >= MAX_PLANT_STAGE ? 0 : newPts % V4_PLANT_STAGE_EFFORT;
+  return { stage: nextStage, effortInStage: nextEffort };
+}
+
+function rescalePlantV4ToV5(
+  stage: PlantStage,
+  effortInStage?: number
+): { stage: PlantStage; effortInStage: number } {
+  if (stage >= MAX_PLANT_STAGE) {
+    return { stage: MAX_PLANT_STAGE, effortInStage: 0 };
+  }
+  const totalPts =
+    Math.max(0, stage) * V4_PLANT_STAGE_EFFORT + Math.max(0, effortInStage ?? 0);
+  const nextStage = clampPlantStage(Math.floor(totalPts / PLANT_STAGE_EFFORT));
+  const nextEffort = nextStage >= MAX_PLANT_STAGE ? 0 : totalPts % PLANT_STAGE_EFFORT;
   return { stage: nextStage, effortInStage: nextEffort };
 }
 
@@ -840,9 +855,10 @@ export function migrateGardenScaleToV2(input: {
           ? nextActive.secondaryPlantedAt
           : undefined;
 
-      const activePts = curStage * PLANT_STAGE_EFFORT + curEffort;
+      const v4FullBloomEffort = MAX_PLANT_STAGE * V4_PLANT_STAGE_EFFORT;
+      const activePts = curStage * V4_PLANT_STAGE_EFFORT + curEffort;
       const totalPts = dailyBlooms.length * LEGACY_BLOOM_NEW_POINTS + activePts;
-      const keepCount = Math.min(dailyBlooms.length, Math.floor(totalPts / FULL_BLOOM_EFFORT));
+      const keepCount = Math.min(dailyBlooms.length, Math.floor(totalPts / v4FullBloomEffort));
       const unbloomed = dailyBlooms.slice(keepCount);
 
       for (const b of unbloomed) {
@@ -864,9 +880,9 @@ export function migrateGardenScaleToV2(input: {
       if (benchLineup.length === 0) continue;
 
       const [growingFirst, ...waitingRest] = benchLineup;
-      const remPts = Math.max(0, totalPts - keepCount * FULL_BLOOM_EFFORT);
-      const nextStage = clampPlantStage(Math.floor(remPts / PLANT_STAGE_EFFORT));
-      const nextEffort = nextStage >= MAX_PLANT_STAGE ? 0 : remPts % PLANT_STAGE_EFFORT;
+      const remPts = Math.max(0, totalPts - keepCount * v4FullBloomEffort);
+      const nextStage = clampPlantStage(Math.floor(remPts / V4_PLANT_STAGE_EFFORT));
+      const nextEffort = nextStage >= MAX_PLANT_STAGE ? 0 : remPts % V4_PLANT_STAGE_EFFORT;
 
       if (isPrimary) {
         nextActive = {
@@ -896,6 +912,30 @@ export function migrateGardenScaleToV2(input: {
 
     if (removedIdSet.size > 0) {
       nextBlooms = input.gardenBlooms.filter((b) => !removedIdSet.has(b.id));
+    }
+  }
+
+  // Step 3 (v4 -> v5): rescale active plants from 250 pts/stage to 120 pts/stage
+  if (currentVersion < 5) {
+    const preStep3PrimaryStage = nextActive.stage;
+    const primary = rescalePlantV4ToV5(nextActive.stage, nextActive.effortInStage);
+    nextActive = {
+      ...nextActive,
+      stage: primary.stage,
+      effortInStage: primary.effortInStage,
+    };
+
+    if (
+      nextActive.secondarySpeciesId !== undefined ||
+      nextActive.secondaryStage !== undefined ||
+      nextActive.secondaryEffortInStage !== undefined
+    ) {
+      const secondary = rescalePlantV4ToV5(
+        nextActive.secondaryStage ?? preStep3PrimaryStage,
+        nextActive.secondaryEffortInStage
+      );
+      nextActive.secondaryStage = secondary.stage;
+      nextActive.secondaryEffortInStage = secondary.effortInStage;
     }
   }
 

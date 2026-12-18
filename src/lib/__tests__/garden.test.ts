@@ -89,14 +89,14 @@ describe("Living Garden effort, 7-stage growth, 18-species catalog & 4-tier cond
     expect(getExerciseEffortPoints("voice_chat")).toBe(25);
     expect(getExerciseEffortPoints("essay")).toBe(40);
     expect(DAILY_EFFORT_TARGET).toBe(60);
-    expect(PLANT_STAGE_EFFORT).toBe(250);
+    expect(PLANT_STAGE_EFFORT).toBe(120);
     expect(SHORT_READ_EFFORT_POINTS).toBe(15);
     expect(WATCH_VIDEO_EFFORT_POINTS).toBe(15);
     expect(VOICE_CHAT_EFFORT_POINTS).toBe(25);
     expect(ESSAY_EFFORT_POINTS).toBe(40);
   });
 
-  it("grows across 7 stages (0..6) at 250 pts/stage (1,500 pts to Full Bloom) with uncapped cards and Desk bonuses", () => {
+  it("grows across 7 stages (0..6) at 120 pts/stage (720 pts to Full Bloom) with uncapped cards and Desk bonuses", () => {
     expect(MAX_PLANT_STAGE).toBe(6);
     expect(STAGE_LABELS).toEqual([
       "Seed",
@@ -108,7 +108,7 @@ describe("Living Garden effort, 7-stage growth, 18-species catalog & 4-tier cond
       "Full Bloom",
     ]);
 
-    // 1) Cards alone: 125 cloze cards (2 pts each = 250 pts) = 1 stage; 6 stages = 1,500 pts to Full Bloom
+    // 1) Cards alone: 60 cloze cards (2 pts each = 120 pts) = 1 stage; 6 stages = 720 pts to Full Bloom
     let active: GardenActiveState = {
       speciesId: "sakura",
       language: "JP",
@@ -124,7 +124,7 @@ describe("Living Garden effort, 7-stage growth, 18-species catalog & 4-tier cond
     for (let day = 1; day <= 6; day++) {
       const dateStr = `2026-11-${String(day).padStart(2, "0")}`;
       const date = new Date(`${dateStr}T14:00:00Z`);
-      for (let i = 0; i < 125; i++) {
+      for (let i = 0; i < 60; i++) {
         const res = applyStudyEffort(daily, active, "cloze", date, { language: "JP" });
         active = res.gardenActive;
         daily = res.dailyEffort;
@@ -687,13 +687,13 @@ describe("Living Garden effort, 7-stage growth, 18-species catalog & 4-tier cond
     }
     expect(daily.effortPoints).toBe(135);
     expect(daily.dailyStageAwarded).toBe(false);
-    expect(active.stage).toBe(0);
-    expect(active.effortInStage).toBe(135);
+    expect(active.stage).toBe(1);
+    expect(active.effortInStage).toBe(15);
   });
 
-  it("migrates active v1 plants and daily effort to v2 scale once without touching blooms", () => {
-    // Primary (JP): Sprout (stage 1) + 300/600 = 900 old pts -> 180 new pts -> Seed (stage 0) + 180/250
-    // Secondary (FR): Seedling (stage 2) + 300/600 = 1,500 old pts -> 300 new pts -> Sprout (stage 1) + 50/250
+  it("migrates active v1 plants and daily effort to v5 (120 pts/stage) scale once without touching blooms", () => {
+    // Primary (JP): Sprout (stage 1) + 300/600 = 900 old pts -> 180 new pts -> Sprout (stage 1) + 60/120
+    // Secondary (FR): Seedling (stage 2) + 300/600 = 1,500 old pts -> 300 new pts -> Seedling (stage 2) + 60/120
     const v1Active: GardenActiveState = {
       speciesId: "wisteria",
       language: "JP",
@@ -715,11 +715,32 @@ describe("Living Garden effort, 7-stage growth, 18-species catalog & 4-tier cond
     });
     expect(res.migrated).toBe(true);
     expect(res.gardenScaleVersion).toBe(GARDEN_SCALE_VERSION);
-    expect(res.gardenActive.stage).toBe(0);
-    expect(res.gardenActive.effortInStage).toBe(180);
-    expect(res.gardenActive.secondaryStage).toBe(1);
-    expect(res.gardenActive.secondaryEffortInStage).toBe(50);
+    expect(res.gardenActive.stage).toBe(1);
+    expect(res.gardenActive.effortInStage).toBe(60);
+    expect(res.gardenActive.secondaryStage).toBe(2);
+    expect(res.gardenActive.secondaryEffortInStage).toBe(60);
     expect(res.dailyEffort.effortPoints).toBe(90);
+
+    // v4 -> v5: rescale active plants from 250 pts/stage to 120 pts/stage
+    const v4ToV5 = migrateGardenScaleToV2({
+      gardenScaleVersion: 4,
+      gardenActive: {
+        speciesId: "maple",
+        language: "JP",
+        stage: 0,
+        effortInStage: 150,
+        secondarySpeciesId: "sunflower",
+        secondaryStage: 2,
+        secondaryEffortInStage: 40,
+      },
+      dailyEffort: { studyDate: "2026-12-18", effortPoints: 45, dailyStageAwarded: false },
+    });
+    expect(v4ToV5.migrated).toBe(true);
+    expect(v4ToV5.gardenScaleVersion).toBe(5);
+    expect(v4ToV5.gardenActive.stage).toBe(1);
+    expect(v4ToV5.gardenActive.effortInStage).toBe(30);
+    expect(v4ToV5.gardenActive.secondaryStage).toBe(4);
+    expect(v4ToV5.gardenActive.secondaryEffortInStage).toBe(60);
 
     // Idempotent once gardenScaleVersion === GARDEN_SCALE_VERSION
     const second = migrateGardenScaleToV2({
@@ -776,8 +797,8 @@ describe("Living Garden effort, 7-stage growth, 18-species catalog & 4-tier cond
     expect(v4.removedBloomIds).toEqual(["bloom-jp-2"]);
     expect(v4.gardenBlooms?.map((b) => b.id)).toEqual(["bloom-jp-1", "bloom-milestone"]);
     expect(v4.gardenActive.speciesId).toBe("camellia");
-    expect(v4.gardenActive.stage).toBe(0);
-    expect(v4.gardenActive.effortInStage).toBe(120);
+    expect(v4.gardenActive.stage).toBe(1);
+    expect(v4.gardenActive.effortInStage).toBe(0);
     expect(v4.gardenWaitingQueue?.JP).toEqual([
       { speciesId: "wisteria", plantedAt: "2026-12-15T10:00:00Z" },
     ]);
@@ -911,10 +932,10 @@ describe("Living Garden effort, 7-stage growth, 18-species catalog & 4-tier cond
       },
       dailyEffort: { studyDate: "2026-12-16", effortPoints: 0, dailyStageAwarded: false },
     });
-    expect(legacyCompanion.gardenActive.stage).toBe(2);
-    expect(legacyCompanion.gardenActive.effortInStage).toBe(100);
-    expect(legacyCompanion.gardenActive.secondaryStage).toBe(2);
-    expect(legacyCompanion.gardenActive.secondaryEffortInStage).toBe(100);
+    expect(legacyCompanion.gardenActive.stage).toBe(5);
+    expect(legacyCompanion.gardenActive.effortInStage).toBe(0);
+    expect(legacyCompanion.gardenActive.secondaryStage).toBe(5);
+    expect(legacyCompanion.gardenActive.secondaryEffortInStage).toBe(0);
 
     const v3Companion = migrateGardenScaleToV2({
       gardenScaleVersion: 3,

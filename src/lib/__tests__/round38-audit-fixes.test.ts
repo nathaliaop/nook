@@ -381,8 +381,8 @@ describe("Round 38 — v3->v4 garden migration conserves points when all blooms 
     });
     expect(overflow.removedBloomIds).toEqual([]);
     expect(overflow.gardenBlooms).toHaveLength(1);
-    expect(overflow.gardenActive.stage).toBe(2);
-    expect(overflow.gardenActive.effortInStage).toBe(220);
+    expect(overflow.gardenActive.stage).toBe(6);
+    expect(overflow.gardenActive.effortInStage).toBe(0);
 
     const companion = migrateGardenScaleToV2({
       gardenScaleVersion: 3,
@@ -406,7 +406,7 @@ describe("Round 38 — v3->v4 garden migration conserves points when all blooms 
     });
     expect(companion.removedBloomIds).toEqual([]);
     expect(companion.gardenBlooms).toHaveLength(1);
-    expect(companion.gardenActive.secondaryStage).toBe(0);
-    expect(companion.gardenActive.secondaryEffortInStage).toBe(220);
+    expect(companion.gardenActive.secondaryStage).toBe(1);
+    expect(companion.gardenActive.secondaryEffortInStage).toBe(100);
   });
 });
