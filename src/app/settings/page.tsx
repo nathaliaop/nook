@@ -1287,8 +1287,6 @@ export default function SettingsPage() {
         />
       )}
 
-      {isAdmin && <AiCreditsCard />}
-
       {/* Google Docs & JSON Backup */}
       <section className="divide-y divide-[var(--nook-border)] overflow-hidden rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)]">
         {docsSyncAvailable && (
@@ -1841,6 +1839,8 @@ export default function SettingsPage() {
           )}
         </div>
       </section>
+
+      {isAdmin && <AiCreditsCard />}
     </div>
   );
 }
