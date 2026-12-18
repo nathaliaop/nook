@@ -53,6 +53,7 @@ export type DocSyncRunOutcome =
       hasMore?: boolean;
       fullyPersistedDocIds?: string[];
       partiallyPersistedDocIds?: string[];
+      lastError?: string;
       message: string;
     }
   | {
@@ -770,6 +771,9 @@ export async function runDocsSyncForUser(params: {
     ...(hasMore && madeProgress ? { hasMore: true } : {}),
     ...(fullyPersistedDocIds.length > 0 ? { fullyPersistedDocIds } : {}),
     ...(partiallyPersistedDocIds.length > 0 ? { partiallyPersistedDocIds } : {}),
+    ...(failedExtractions > 0 && lastExtractionError
+      ? { lastError: lastExtractionError.replace(/\s+/g, " ").trim().slice(0, 220) }
+      : {}),
     message: isPt
       ? totalNewlyAdded > 0
         ? `Sincronizou ${docsChecked} Google Docs: adicionou ${totalNewlyAdded} ${totalNewlyAdded === 1 ? "novo item" : "novos itens"} ao Sprint${suffix}`
