@@ -27,8 +27,14 @@ export type ExerciseVariantsRegistry = Record<string, ExerciseVariantEntry>;
  */
 export function getExerciseVariantIndex(reviewState?: ReviewState): number {
   if (!reviewState) return 0;
-  const reps = reviewState.fsrsCard?.reps ?? 0;
-  const lapses = reviewState.lapseCount ?? 0;
+  const rawReps = reviewState.fsrsCard?.reps;
+  const rawLapses = reviewState.lapseCount;
+  const reps =
+    typeof rawReps === "number" && Number.isFinite(rawReps) ? Math.max(0, Math.floor(rawReps)) : 0;
+  const lapses =
+    typeof rawLapses === "number" && Number.isFinite(rawLapses)
+      ? Math.max(0, Math.floor(rawLapses))
+      : 0;
   return Math.max(0, reps - lapses);
 }
 

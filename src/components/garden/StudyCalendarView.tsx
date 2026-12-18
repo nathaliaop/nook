@@ -641,9 +641,10 @@ export function StudyCalendarView() {
                       </button>
                     )}
                     {hasStudyTime && hasDevTime && (
-                      <span className="text-[var(--nook-ink-subtle)]" aria-hidden="true">
-                        ·
-                      </span>
+                      <span
+                        className="h-2.5 w-px bg-[var(--nook-border)]"
+                        aria-hidden="true"
+                      />
                     )}
                     {hasDevTime && (
                       <span className="inline-flex items-center gap-1 text-[var(--nook-ink-muted)]">

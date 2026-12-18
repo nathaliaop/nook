@@ -23,6 +23,7 @@ export function computeNuanceOptionDiffs(
   language: Language
 ): NuanceOptionDiffPart[] | null {
   if (texts.length < 2) return null;
+  if (texts.every((t) => t === texts[0])) return null;
 
   const minLen = Math.min(...texts.map((t) => t.length));
   const maxLen = Math.max(...texts.map((t) => t.length));

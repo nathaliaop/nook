@@ -244,13 +244,20 @@ export function SpeakCard({
       if (controller.signal.aborted || !mountedRef.current) return;
       if (!res.ok || typeof data.passed !== "boolean") {
         throw new Error(
-          data.error ??
-            (locale === "pt"
+          typeof data.error === "string" && data.error.trim()
+            ? data.error.trim()
+            : locale === "pt"
               ? "Não foi possível avaliar sua fala agora. Tente novamente."
-              : "AI speech check is unavailable. Please try again.")
+              : "AI speech check is unavailable. Please try again."
         );
       }
-      const heard = (data.transcript ?? "").trim();
+      const heard = (typeof data.transcript === "string" ? data.transcript : "").trim();
+      const apiFeedback =
+        typeof data.feedback === "string" && data.feedback.trim() ? data.feedback.trim() : null;
+      const apiTip =
+        typeof data.pronunciationTip === "string" && data.pronunciationTip.trim()
+          ? data.pronunciationTip.trim()
+          : undefined;
       setErrorMsg(null);
       setLastAudioBase64(null);
       setTranscript(heard);
@@ -259,7 +266,7 @@ export function SpeakCard({
         matchedKeywords: [],
         similarity: data.passed ? 1 : 0,
         feedback:
-          data.feedback ??
+          apiFeedback ??
           (data.passed
             ? locale === "pt"
               ? "Pronúncia clara e natural!"
@@ -267,7 +274,7 @@ export function SpeakCard({
             : locale === "pt"
               ? "Quase lá. Ouça uma vez e tente falar com calma."
               : "Close. Listen once and try speaking it smoothly."),
-        pronunciationTip: data.pronunciationTip,
+        pronunciationTip: apiTip,
       });
     } catch (err) {
       if (controller.signal.aborted || !mountedRef.current) return;

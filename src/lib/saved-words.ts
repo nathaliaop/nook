@@ -42,8 +42,8 @@ export interface UnifiedWordRow {
 }
 
 function isClassNotesStudyItem(item: StudyItem): boolean {
-  if (isReaderVocabStudyItem(item)) return false;
-  const ref = item.sourceRef?.trim() ?? "";
+  if (!item || typeof item !== "object" || isReaderVocabStudyItem(item)) return false;
+  const ref = typeof item.sourceRef === "string" ? item.sourceRef.trim() : "";
   return ref.startsWith("Google Docs") || /\bNotes\b/i.test(ref);
 }
 
@@ -196,9 +196,10 @@ export function buildUnifiedSavedWords(params: {
     const baseFront = asStr(payload.word) || item.id;
     const baseMeaning = asStr(payload.meaning);
     const askHint = asStr(payload.askHint);
+    const sourceRef = typeof item.sourceRef === "string" ? item.sourceRef.trim() : "";
     const rawSubtitle =
-      item.sourceRef && item.sourceRef !== "Reader"
-        ? item.sourceRef
+      sourceRef && sourceRef !== "Reader"
+        ? sourceRef
         : askHint.replace(/^Saved from reading:\s*/i, "").trim() || "";
     const subtitle = rawSubtitle === "Stories" && isPt ? "Histórias" : rawSubtitle;
     rows.push({
@@ -282,7 +283,7 @@ export function localizeClassNotesSourceRef(
   rawRef: string | undefined,
   isPt: boolean
 ): string {
-  const trimmed = rawRef?.trim() ?? "";
+  const trimmed = typeof rawRef === "string" ? rawRef.trim() : "";
   if (!trimmed) return isPt ? "Notas" : "Class notes";
   if (!isPt) return trimmed;
   switch (trimmed) {

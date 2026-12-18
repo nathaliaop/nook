@@ -2246,10 +2246,11 @@ export function StudyStream() {
         if (controller.signal.aborted || evalAbortRef.current !== controller) return;
         if (!res.ok || typeof data.passed !== "boolean") {
           setEvalError(
-            data.error ??
-              (locale === "pt"
+            typeof data.error === "string" && data.error.trim()
+              ? data.error.trim()
+              : locale === "pt"
                 ? "A verificação por IA não conseguiu responder agora. Toque em Tentar novamente."
-                : "AI check couldn’t reach the server right now. Tap Retry.")
+                : "AI check couldn’t reach the server right now. Tap Retry."
           );
           return;
         }

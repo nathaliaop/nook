@@ -142,6 +142,9 @@ export function isValidDocSyncStudyItem(value: unknown): value is StudyItem {
   ) {
     return false;
   }
+  if (item.sourceRef !== undefined && typeof item.sourceRef !== "string") {
+    return false;
+  }
   return true;
 }
 

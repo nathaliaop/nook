@@ -77,7 +77,7 @@ export function StageGrowthModal({ suppressed = false }: { suppressed?: boolean 
   }, [grewPlants, state.dailyEffort.studyDate]);
 
   const [dismissedSignature, setDismissedSignature] = useState<string | null>(null);
-  const [grown, setGrown] = useState(false);
+  const [grownSignature, setGrownSignature] = useState<string | null>(null);
 
   const alreadySeenInStorage = useMemo(() => {
     if (!growthSignature || typeof window === "undefined") return false;
@@ -99,6 +99,8 @@ export function StageGrowthModal({ suppressed = false }: { suppressed?: boolean 
     dismissedSignature !== growthSignature &&
     !alreadySeenInStorage;
 
+  const grown = isVisible && grownSignature === growthSignature;
+
   const handleClose = () => {
     if (!growthSignature) return;
     setDismissedSignature(growthSignature);
@@ -110,12 +112,8 @@ export function StageGrowthModal({ suppressed = false }: { suppressed?: boolean 
   };
 
   useEffect(() => {
-    if (!isVisible) {
-      setGrown(false);
-      return;
-    }
-    setGrown(false);
-    const timer = window.setTimeout(() => setGrown(true), 420);
+    if (!isVisible) return;
+    const timer = window.setTimeout(() => setGrownSignature(growthSignature), 420);
     return () => window.clearTimeout(timer);
   }, [isVisible, growthSignature]);
 

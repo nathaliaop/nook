@@ -104,6 +104,7 @@ export default function SettingsPage() {
   const {
     state,
     hydrated,
+    nowMs,
     uiLocale,
     setUiLocale,
     units,
@@ -1256,7 +1257,7 @@ export default function SettingsPage() {
               );
               const days = Math.max(
                 0,
-                Math.floor((Date.now() - startedDate.getTime()) / (24 * 60 * 60 * 1000))
+                Math.floor((nowMs - startedDate.getTime()) / (24 * 60 * 60 * 1000))
               );
               const durationLabel =
                 days === 0 ? (isPt ? "hoje" : "today") : `${days}d`;

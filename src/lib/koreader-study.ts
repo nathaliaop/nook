@@ -56,7 +56,8 @@ export function isKoreaderStudyItem(item: StudyItem | null | undefined): boolean
 export function isReaderVocabStudyItem(item: StudyItem | null | undefined): boolean {
   return Boolean(
     item &&
-      (item.unitId === READER_VOCAB_UNIT_ID || item.id.startsWith("read-vocab-"))
+      (item.unitId === READER_VOCAB_UNIT_ID ||
+        (typeof item.id === "string" && item.id.startsWith("read-vocab-")))
   );
 }
 

@@ -42,7 +42,7 @@ export const FR_VOCAB_ENRICHED_VARIANTS: ExerciseVariantsRegistry = {
         placeholder: "Je le prends le soir et…",
         sampleAnswer: "Je le prends le soir et je lui explique mes symptômes.",
         requiredKeywords: ["le prends", "lui explique"],
-        explanation: "COD le replaces cet antidouleur; COI lui replaces au médecin.",
+        explanation: "COD le replaces cet antidouleur, and COI lui replaces au médecin.",
       },
     ],
   },
