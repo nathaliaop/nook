@@ -1,4 +1,5 @@
 import { toHiragana } from "wanakana";
+import { finalizeJapaneseRomaji } from "@/lib/romaji";
 import type { KanjiPayload, StudyItem, VocabPayload } from "@/types/nook";
 
 /**
@@ -149,15 +150,23 @@ const CLOZE_FORMULA_PLACEHOLDER_RE =
 const CLOZE_SYMBOL_ONLY_ANSWER_RE = /^[\s+＋→\-〜～.,。、!?！？()（）\[\]]+$/;
 
 /**
- * Returns true if a `nuance` card is malformed (for JP, any option written
- * purely in English grammar trivia or romaji without Japanese script).
+ * Returns true if a `nuance` card is malformed (missing/empty options for any
+ * language, or for JP, any option written purely in English grammar trivia or
+ * romaji without Japanese script).
  */
 export function isMalformedNuanceCard(item: StudyItem | null | undefined): boolean {
   if (!item || typeof item !== "object") return false;
   if (item.exerciseType !== "nuance") return false;
-  if (item.language !== "JP") return false;
   const payload = item.payload as { options?: Array<{ text?: unknown }> } | undefined;
   if (!payload || !Array.isArray(payload.options) || payload.options.length === 0) return true;
+  if (
+    payload.options.some(
+      (opt) => !opt || typeof opt !== "object" || typeof opt.text !== "string" || !opt.text.trim()
+    )
+  ) {
+    return true;
+  }
+  if (item.language !== "JP") return false;
   return payload.options.some(
     (opt) => typeof opt?.text !== "string" || !JP_SCRIPT_RE.test(opt.text)
   );
@@ -249,7 +258,7 @@ function normalizeJpTerm(raw: string | undefined): string {
 function normalizeJpKana(raw: string | undefined): string {
   const cleaned = normalizeJpTerm(raw);
   if (!cleaned) return "";
-  return toHiragana(cleaned, { passRomaji: false });
+  return toHiragana(finalizeJapaneseRomaji(cleaned.toLowerCase()), { passRomaji: true });
 }
 
 function normalizeFrTerm(raw: string | undefined): string {

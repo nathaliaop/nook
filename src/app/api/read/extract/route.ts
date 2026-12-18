@@ -120,11 +120,63 @@ function requestWithPinnedIp(
   });
 }
 
+function extractCharsetFromContentType(contentType: string): string | null {
+  const m = contentType.match(/(?:^|;)\s*charset\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s;]+))/i);
+  const label = (m?.[1] ?? m?.[2] ?? m?.[3] ?? "").trim();
+  return label || null;
+}
+
+function sniffHtmlMetaCharset(buf: Uint8Array): string | null {
+  const head = Buffer.from(buf.subarray(0, Math.min(buf.length, 4096))).toString("latin1");
+  const direct = head.match(
+    /<meta\b[^<>]*\bcharset\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s"'/>]+))/i
+  );
+  if (direct) {
+    const label = (direct[1] ?? direct[2] ?? direct[3] ?? "").trim();
+    if (label) return label;
+  }
+  const httpEquivA = head.match(
+    /<meta\b[^<>]*\bhttp-equiv\s*=\s*(?:"content-type"|'content-type'|content-type)\b[^<>]*\bcontent\s*=\s*(?:"([^"]*)"|'([^']*)')/i
+  );
+  const httpEquivB = head.match(
+    /<meta\b[^<>]*\bcontent\s*=\s*(?:"([^"]*)"|'([^']*)')[^<>]*\bhttp-equiv\s*=\s*(?:"content-type"|'content-type'|content-type)\b/i
+  );
+  const contentAttr =
+    httpEquivA?.[1] ?? httpEquivA?.[2] ?? httpEquivB?.[1] ?? httpEquivB?.[2] ?? "";
+  return contentAttr ? extractCharsetFromContentType(contentAttr) : null;
+}
+
+function decodeBoundedBuffer(buf: Uint8Array, contentType: string): string {
+  let label: string | null = null;
+  if (buf.length >= 3 && buf[0] === 0xef && buf[1] === 0xbb && buf[2] === 0xbf) {
+    label = "utf-8";
+  } else if (buf.length >= 2 && buf[0] === 0xff && buf[1] === 0xfe) {
+    label = "utf-16le";
+  } else if (buf.length >= 2 && buf[0] === 0xfe && buf[1] === 0xff) {
+    label = "utf-16be";
+  }
+  if (!label) {
+    label = extractCharsetFromContentType(contentType);
+  }
+  if (!label && !contentType.toLowerCase().startsWith("text/plain")) {
+    label = sniffHtmlMetaCharset(buf);
+  }
+  if (label) {
+    try {
+      return new TextDecoder(label, { fatal: false }).decode(buf);
+    } catch {
+      // Unsupported/invalid charset label: fall back to UTF-8
+    }
+  }
+  return new TextDecoder("utf-8", { fatal: false }).decode(buf);
+}
+
 async function readBoundedNodeText(
   res: IncomingMessage,
   maxBytes: number,
   signal: AbortSignal
 ): Promise<string> {
+  const contentType = getHeaderString(res, "content-type").trim();
   const encoding = getHeaderString(res, "content-encoding").trim().toLowerCase();
   let decoder: Transform | null = null;
   if (encoding === "gzip" || encoding === "x-gzip") {
@@ -153,7 +205,7 @@ async function readBoundedNodeText(
       if (decoder) decoder.destroy();
       res.destroy();
       const merged = Buffer.concat(chunks, totalBytes);
-      resolve(new TextDecoder("utf-8", { fatal: false }).decode(merged));
+      resolve(decodeBoundedBuffer(merged, contentType));
     };
 
     const finishErr = (err: unknown) => {

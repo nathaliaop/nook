@@ -94,9 +94,10 @@ function extractItemFrontAndMeaning(item: StudyItem): {
     }
     case "nuance": {
       const p = item.payload as NuancePayload;
+      const options = Array.isArray(p.options) ? p.options : [];
       return {
         front: p.prompt || item.id,
-        meaning: p.options.find((o) => o.correct)?.text || p.options[0]?.explanation || "",
+        meaning: options.find((o) => o?.correct)?.text || options[0]?.explanation || "",
         canEdit: false,
       };
     }
@@ -111,7 +112,7 @@ function extractItemFrontAndMeaning(item: StudyItem): {
     }
     case "listen": {
       const p = item.payload as ListenPayload;
-      const first = p.variants[0];
+      const first = Array.isArray(p.variants) ? p.variants[0] : undefined;
       return {
         front: first?.question || first?.transcript || item.id,
         meaning: first?.correctAnswer || first?.english || "",
@@ -120,8 +121,9 @@ function extractItemFrontAndMeaning(item: StudyItem): {
     }
     case "reading": {
       const p = item.payload as ReadingPayload;
+      const segments = Array.isArray(p.segments) ? p.segments : [];
       return {
-        front: p.instruction || p.segments.map((s) => s.kanji ?? s.text ?? "").join("") || item.id,
+        front: p.instruction || segments.map((s) => s?.kanji ?? s?.text ?? "").join("") || item.id,
         meaning: p.translation,
         canEdit: false,
       };

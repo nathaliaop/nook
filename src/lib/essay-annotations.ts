@@ -291,7 +291,9 @@ export interface EssayTextSegment {
 }
 
 const WORD_CHAR_RE = /[\p{L}\p{N}]/u;
-const CJK_CHAR_RE = /[\u3040-\u30ff\u3400-\u9fff]/;
+const CJK_CHAR_RE = /[\u3005-\u3007\u3040-\u30ff\u3400-\u9fff\uff66-\uff9f]/;
+const isNonCjkWordChar = (ch: string) =>
+  Boolean(ch) && WORD_CHAR_RE.test(ch) && !CJK_CHAR_RE.test(ch);
 
 function escapeRegex(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, (ch) => `\\${ch}`);
@@ -327,8 +329,8 @@ export function segmentEssayWithCorrections(
     if (!cleanNeedle) return null;
     const firstChar = cleanNeedle[0];
     const lastChar = cleanNeedle[cleanNeedle.length - 1];
-    const checkStartBoundary = WORD_CHAR_RE.test(firstChar) && !CJK_CHAR_RE.test(firstChar);
-    const checkEndBoundary = WORD_CHAR_RE.test(lastChar) && !CJK_CHAR_RE.test(lastChar);
+    const checkStartBoundary = isNonCjkWordChar(firstChar);
+    const checkEndBoundary = isNonCjkWordChar(lastChar);
     const flags = caseInsensitive ? "giu" : "gu";
     const re = new RegExp(escapeRegex(cleanNeedle), flags);
     let m: RegExpExecArray | null;
@@ -339,8 +341,8 @@ export function segmentEssayWithCorrections(
         const before = start > 0 ? searchableText[start - 1] : "";
         const after = end < searchableText.length ? searchableText[end] : "";
         if (
-          (checkStartBoundary && before && WORD_CHAR_RE.test(before)) ||
-          (checkEndBoundary && after && WORD_CHAR_RE.test(after))
+          (checkStartBoundary && isNonCjkWordChar(before)) ||
+          (checkEndBoundary && isNonCjkWordChar(after))
         ) {
           continue;
         }

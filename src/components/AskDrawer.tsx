@@ -241,29 +241,50 @@ function resolveHistoryOriginContext(params: {
     href = "/desk?tab=chat";
   }
 
-  const badge = lowerKey.includes("essay")
-    ? isPt
-      ? "Redação"
-      : "Essay"
-    : lowerKey.includes("read") || lowerKey.includes("story")
+  const badge =
+    lowerKey.startsWith("desk:essays") || lowerKey.startsWith("/essays")
       ? isPt
-        ? "História"
-        : "Story"
-      : lowerKey.includes("watch") || lowerKey.includes("video")
+        ? "Redação"
+        : "Essay"
+      : lowerKey.startsWith("desk:read")
         ? isPt
-          ? "Vídeo"
-          : "Watch"
-        : lowerKey.includes("chat")
+          ? "História"
+          : "Story"
+        : lowerKey.startsWith("desk:watch")
           ? isPt
-            ? "Conversa"
-            : "Chat"
-          : lowerKey.includes("lesson")
+            ? "Vídeo"
+            : "Watch"
+          : lowerKey.startsWith("desk:chat") || lowerKey.startsWith("/chat")
             ? isPt
-              ? "Lição"
-              : "Lesson"
-            : isPt
-              ? "Contexto"
-              : "Context";
+              ? "Conversa"
+              : "Chat"
+            : lowerKey.startsWith("lesson:") || lowerKey.startsWith("/lessons")
+              ? isPt
+                ? "Lição"
+                : "Lesson"
+              : lowerKey.includes("essay")
+                ? isPt
+                  ? "Redação"
+                  : "Essay"
+                : lowerKey.includes("read") || lowerKey.includes("story")
+                  ? isPt
+                    ? "História"
+                    : "Story"
+                  : lowerKey.includes("watch") || lowerKey.includes("video")
+                    ? isPt
+                      ? "Vídeo"
+                      : "Watch"
+                    : lowerKey.includes("chat")
+                      ? isPt
+                        ? "Conversa"
+                        : "Chat"
+                      : lowerKey.includes("lesson")
+                        ? isPt
+                          ? "Lição"
+                          : "Lesson"
+                        : isPt
+                          ? "Contexto"
+                          : "Context";
   return {
     badge,
     meta: entry.language !== "ALL" ? entry.language : "",
@@ -1006,7 +1027,7 @@ export function AskDrawer() {
     const nextHeight = Math.min(ta.scrollHeight, maxHeight);
     ta.style.height = `${nextHeight}px`;
     ta.style.overflowY = ta.scrollHeight > maxHeight ? "auto" : "hidden";
-  }, [draft, askOpen]);
+  }, [draft, askOpen, showLogs, recording]);
 
   if (!askOpen) return null;
 

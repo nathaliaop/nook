@@ -2138,27 +2138,33 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     const bootAuthEpoch = authEpochRef.current;
 
     const scheduleAccountIndexedDbCleanup = (
-      nextUserId: string | null,
+      departingUserId: string | null,
       clearBackups: boolean
     ) => {
       void enqueueCloudWork(async () => {
-        if ((cloudUserRef.current?.id ?? null) !== nextUserId) return;
         const queued = await safeListOfflineMutations();
-        let remaining = queued.length;
+        let remaining = 0;
         for (const m of queued) {
           const currentId = cloudUserRef.current?.id ?? null;
-          if (currentId !== nextUserId) return;
-          if (nextUserId === null || m.userId !== nextUserId) {
-            await removeOfflineMutation(m.id).catch(() => {});
-            remaining = Math.max(0, remaining - 1);
+          if (currentId === null || m.userId !== currentId) {
+            let removed = true;
+            await removeOfflineMutation(m.id).catch(() => {
+              removed = false;
+            });
+            if (!removed && currentId !== null) remaining += 1;
+          } else {
+            remaining += 1;
           }
         }
-        if ((cloudUserRef.current?.id ?? null) !== nextUserId) return;
-        if (clearBackups) {
+        const finalId = cloudUserRef.current?.id ?? null;
+        if (
+          clearBackups &&
+          (finalId === null || (departingUserId !== null && finalId !== departingUserId))
+        ) {
           await clearDailyBackupSnapshots().catch(() => {});
         }
-        if ((cloudUserRef.current?.id ?? null) === nextUserId) {
-          setPendingOfflineCount(nextUserId === null ? 0 : remaining);
+        if ((cloudUserRef.current?.id ?? null) === finalId) {
+          setPendingOfflineCount(finalId === null ? 0 : remaining);
         }
       });
     };
@@ -2184,7 +2190,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           setCloudUser(info);
           cloudUserRef.current = info;
           if (switchedAccount) {
-            scheduleAccountIndexedDbCleanup(info.id, true);
+            scheduleAccountIndexedDbCleanup(prevUserId, true);
           }
           const syncAuthEpoch = authEpochRef.current;
           void syncDownForUser(client, info).finally(() => {
@@ -2227,7 +2233,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
             setCloudUser(fallbackUser);
             cloudUserRef.current = fallbackUser;
             if (switchedAccount) {
-              scheduleAccountIndexedDbCleanup(fallbackUser.id, true);
+              scheduleAccountIndexedDbCleanup(prevUserId, true);
             }
             setSyncStatus(
               typeof navigator !== "undefined" && !navigator.onLine ? "offline" : "error"
@@ -2236,7 +2242,8 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
             return;
           }
         }
-        const hadSignedInUser = Boolean(cloudUserRef.current) && !signingOutRef.current;
+        const departingUserId = cloudUserRef.current?.id ?? null;
+        const hadSignedInUser = Boolean(departingUserId) && !signingOutRef.current;
         if (hadSignedInUser) {
           localMutationEpochRef.current += 1;
           resetAccountScopedState();
@@ -2247,7 +2254,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         setSyncStatus("local");
         setSyncError(null);
         setCloudSyncReady(true);
-        scheduleAccountIndexedDbCleanup(null, hadSignedInUser);
+        scheduleAccountIndexedDbCleanup(departingUserId, hadSignedInUser);
       })
       .catch(() => {
         if (active && authEpochRef.current === bootAuthEpoch) {
@@ -2297,7 +2304,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         setCloudUser(info);
         cloudUserRef.current = info;
         if (switchedAccount) {
-          scheduleAccountIndexedDbCleanup(info.id, true);
+          scheduleAccountIndexedDbCleanup(prevUserId, true);
         }
         void syncDownForUser(client, info).finally(() => {
           if (active && authEpochRef.current === syncAuthEpoch) setCloudSyncReady(true);
@@ -2323,7 +2330,8 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         }
         authEpochRef.current += 1;
         localMutationEpochRef.current += 1;
-        const hadSignedInUser = Boolean(cloudUserRef.current);
+        const departingUserId = cloudUserRef.current?.id ?? null;
+        const hadSignedInUser = Boolean(departingUserId);
         if (hadSignedInUser) {
           resetAccountScopedState();
         }
@@ -2333,7 +2341,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         setSyncStatus("local");
         setSyncError(null);
         setCloudSyncReady(true);
-        scheduleAccountIndexedDbCleanup(null, hadSignedInUser);
+        scheduleAccountIndexedDbCleanup(departingUserId, hadSignedInUser);
       }
     });
 
@@ -3433,6 +3441,9 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         .catch((err: unknown) => ({ error: err }));
       if (signOutErr && authEpochRef.current === signOutEpoch && !cloudUserRef.current) {
         await client.auth.signOut({ scope: "local" }).catch(() => {});
+      }
+      if (signOutSeqRef.current === signOutSeq) {
+        signingOutUserIdRef.current = null;
       }
       await cleanupPromise;
     } finally {

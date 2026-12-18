@@ -560,7 +560,7 @@ function InteractiveReadingParagraph({
                 const followingPlain = plainFull.slice(start + len);
                 const okuriganaScope = !target.isCompound
                   ? (followingPlain.match(
-                      /^(?![はがをにへとでのもやばかよわねぞ])[\u3041-\u3096]{1,6}/
+                      /^(?!(?:[はをのへぞ]|[がにでともやばかよわね](?:$|[^\u3041-\u3096]|[はがをにへとでのもやばかよわねぞ])))[\u3041-\u3096](?:(?![はがをにへとでのもやばかよわねぞ])[\u3041-\u3096]){0,5}/
                     )?.[0] ?? "")
                   : "";
                 onLookupWord(
@@ -943,13 +943,14 @@ export function GradedReaderView({
         setMp3Time(0);
       };
 
+      const isMissingSource = () =>
+        (typeof navigator === "undefined" || navigator.onLine) &&
+        audio.error?.code === 4;
+
       audio.onerror = () => {
         if (playbackGenRef.current !== gen) return;
         if (!startedPlaying) {
-          const isMissingSource =
-            (typeof navigator === "undefined" || navigator.onLine) &&
-            audio.error?.code === 4;
-          fallbackToTts(isMissingSource);
+          fallbackToTts(isMissingSource());
         } else {
           setIsPlaying(false);
         }
@@ -961,13 +962,14 @@ export function GradedReaderView({
       const playPromise = audio.play();
       if (playPromise && typeof playPromise.catch === "function") {
         playPromise.catch((err: unknown) => {
+          if (playbackGenRef.current !== gen) return;
           const errName = err instanceof Error ? err.name : "";
           if (errName === "AbortError") {
-            if (playbackGenRef.current === gen) setIsPlaying(false);
+            setIsPlaying(false);
             return;
           }
           if (!startedPlaying) {
-            fallbackToTts(false);
+            fallbackToTts(isMissingSource());
           }
         });
       }

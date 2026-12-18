@@ -11,7 +11,7 @@ export interface AskLessonPill {
 }
 
 const LESSON_REF_RE =
-  /\b(?:(?:MNN|Minna\s+no\s+Nihongo)(?:\s+(?:I{1,2}|[12]))?\s*(?:,|[-–])?\s*(?:L|Lesson|Li[çc][ãa]o)\s*(\d{1,2})|(?:BKB|Basic\s+Kanji\s+Book)\s*(?:,|[-–])?\s*(?:L|Lesson|Li[çc][ãa]o)\s*(\d{1,2})|(?:D[ée]fi\s*D?|D)([123])\s*(?:,|[-–])?\s*(?:U|Unit|Unit[ée]|Unidade)\s*(\d{1,2})(?:\s*(?:,|[-–])?\s*(?:L|Lesson|Le[çc]on|Li[çc][ãa]o)\s*(\d{1,3}))?|D[ée]fi\s*(?:,|[-–])?\s*(?:L|Lesson|Le[çc]on|Li[çc][ãa]o)\s*(\d{1,3})|(Hiragana|Katakana)\s*(?:,|[-–])?\s*(?:L|Lesson|Li[çc][ãa]o)\s*(\d{1,2}))\b/gi;
+  /\b(?:(?:MNN|Minna\s+no\s+Nihongo)(?:\s+(?:I{1,2}|[12]))?\s*(?:,|[-–])?\s*(?:L|Lesson|Li[çc][ãa]o)\s*(\d{1,2})|(?:BKB|Basic\s+Kanji\s+Book)\s*(?:,|[-–])?\s*(?:L|Lesson|Li[çc][ãa]o)\s*(\d{1,2})|(?:D[ée]fi\s*D?|D)([123])\s*(?:,|[-–])?\s*(?:U|Unit|Unit[ée]|Unidade)\s*(\d{1,2})(?:\s*(?:(?:,|[-–])\s*|[([]\s*(?:D[ée]fi\s*(?:,|[-–])?\s*)?)?(?:L|Lesson|Le[çc]on|Li[çc][ãa]o)\s*(\d{1,3}))?|D[ée]fi\s*(?:,|[-–])?\s*(?:L|Lesson|Le[çc]on|Li[çc][ãa]o)\s*(\d{1,3})|(Hiragana|Katakana)\s*(?:,|[-–])?\s*(?:L|Lesson|Li[çc][ãa]o)\s*(\d{1,2}))\b/gi;
 
 const MAX_PILLS_PER_MESSAGE = 4;
 
@@ -170,6 +170,7 @@ export function extractAskLessonPills(
   };
 
   const seen = new Set<string>();
+  const unitsWithSubLesson = new Set<string>();
   const pills: AskLessonPill[] = [];
 
   LESSON_REF_RE.lastIndex = 0;
@@ -208,12 +209,14 @@ export function extractAskLessonPills(
     let title = cleanPillTitle(unit.title);
     let href = `/lessons/${unit.id}`;
     let dedupeKey = unit.id;
+    let isDefiSubLesson = false;
 
     if (directDefiSub) {
       code = `Défi ${directDefiSub.sub.code}`;
       title = cleanPillTitle(directDefiSub.sub.topic || unit.title);
       href = buildDefiLessonHref(unit.id, directDefiSub.sub.index);
       dedupeKey = `${unit.id}:${directDefiSub.sub.index}`;
+      isDefiSubLesson = true;
     } else if (unit.track === "defi") {
       const matchedSub = pickMatchingDefiSubLesson(
         unit.id,
@@ -225,6 +228,7 @@ export function extractAskLessonPills(
         title = cleanPillTitle(matchedSub.topic || unit.title);
         href = buildDefiLessonHref(unit.id, matchedSub.index);
         dedupeKey = `${unit.id}:${matchedSub.index}`;
+        isDefiSubLesson = true;
       } else {
         const subs = getDefiSubLessons(unit.id, []);
         if (subs.length === 1) {
@@ -236,18 +240,34 @@ export function extractAskLessonPills(
     }
 
     if (seen.has(dedupeKey)) continue;
-    seen.add(dedupeKey);
+    // Skip redundant whole-unit Défi fallback if we already have a specific sub-lesson pill for this unit
+    if (unit.track === "defi" && !isDefiSubLesson && unitsWithSubLesson.has(unit.id)) {
+      seen.add(dedupeKey);
+      continue;
+    }
 
-    pills.push({
+    const pill: AskLessonPill = {
       unitId: unit.id,
       code,
       title,
       label: `${code}: ${title}`,
       href,
-    });
+    };
+    seen.add(dedupeKey);
 
-    if (pills.length >= MAX_PILLS_PER_MESSAGE) break;
+    if (isDefiSubLesson) {
+      unitsWithSubLesson.add(unit.id);
+      const fallbackIdx = pills.findIndex(
+        (existing) => existing.unitId === unit.id && existing.href === `/lessons/${unit.id}`
+      );
+      if (fallbackIdx >= 0) {
+        pills[fallbackIdx] = pill;
+        continue;
+      }
+    }
+
+    pills.push(pill);
   }
 
-  return pills;
+  return pills.slice(0, MAX_PILLS_PER_MESSAGE);
 }

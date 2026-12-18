@@ -997,7 +997,7 @@ export const ACTIVE_UNIT_EXERCISE_VARIANTS: ExerciseVariantsRegistry = {
         before: "Il a constaté que le nombre de toilettes était insuffisant",
         baseVerb: "aujourd’hui",
         after: ".",
-        acceptedAnswers: ["ce jour-là", "ce jour-la"],
+        acceptedAnswers: ["ce jour-là"],
         answerDisplay: "ce jour-là",
         explanation:
           "In past reported speech (discours rapporté au passé), aujourd’hui shifts to ce jour-là (constater = to note / observe).",
@@ -1037,7 +1037,7 @@ export const ACTIVE_UNIT_EXERCISE_VARIANTS: ExerciseVariantsRegistry = {
         before: "J’ai entendu dire qu’il avait quitté son poste",
         baseVerb: "il y a un an",
         after: ".",
-        acceptedAnswers: ["un an plus tôt", "un an avant", "un an plus tot"],
+        acceptedAnswers: ["un an plus tôt", "un an avant"],
         answerDisplay: "un an plus tôt",
         explanation:
           "In past reported speech (discours rapporté au passé), il y a un an shifts to un an plus tôt (or un an avant).",
@@ -1047,7 +1047,7 @@ export const ACTIVE_UNIT_EXERCISE_VARIANTS: ExerciseVariantsRegistry = {
         before: "Le maire a répondu que le nouveau parc ouvrirait",
         baseVerb: "dans un an",
         after: ".",
-        acceptedAnswers: ["un an plus tard", "un an après", "un an apres"],
+        acceptedAnswers: ["un an plus tard", "un an après"],
         answerDisplay: "un an plus tard",
         explanation:
           "In past reported speech (discours rapporté au passé), dans un an shifts to un an plus tard (or un an après).",
@@ -1077,7 +1077,7 @@ export const ACTIVE_UNIT_EXERCISE_VARIANTS: ExerciseVariantsRegistry = {
         before: "La maire a affirmé qu’on avait besoin de 100 millions d’euros pour rénover les parcs",
         baseVerb: "cette année",
         after: ".",
-        acceptedAnswers: ["cette année-là", "cette année-la"],
+        acceptedAnswers: ["cette année-là"],
         answerDisplay: "cette année-là",
         explanation:
           "In past reported speech (discours rapporté au passé), cette année / ce mois shifts to cette année-là / ce mois-là.",
