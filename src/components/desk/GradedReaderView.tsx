@@ -1221,16 +1221,16 @@ export function GradedReaderView({
           uiLocale: locale,
         }),
       });
-      const data = (await res.json().catch(() => ({}))) as {
-        word?: string;
-        baseWord?: string;
-        reading?: string;
-        meaning?: string;
-        level?: string;
-        error?: string;
-      };
+      const rawData = (await res.json().catch(() => null)) as unknown;
+      const data =
+        rawData && typeof rawData === "object" && !Array.isArray(rawData)
+          ? (rawData as Record<string, unknown>)
+          : null;
       if (controller.signal.aborted || lookupReqIdRef.current !== reqId) return;
-      if (!res.ok || !data.meaning) {
+      const rawMeaning = typeof data?.meaning === "string" ? data.meaning.trim() : "";
+      const apiErr =
+        typeof data?.error === "string" && data.error.trim() ? data.error.trim() : null;
+      if (!res.ok || !rawMeaning) {
         setActivePopover({
           key,
           entry: {
@@ -1238,7 +1238,7 @@ export function GradedReaderView({
             word,
             reading: readingHint,
             meaning:
-              data.error ||
+              apiErr ??
               (locale === "pt"
                 ? "Não foi possível traduzir esta palavra."
                 : "Could not translate this word."),
@@ -1251,17 +1251,26 @@ export function GradedReaderView({
         });
         return;
       }
-      const cleanBaseWord = data.baseWord?.trim() || undefined;
-      const cleanLevel = data.level?.trim() || undefined;
-      const surfaceWord = data.word || word;
+      const cleanBaseWord =
+        typeof data?.baseWord === "string" && data.baseWord.trim()
+          ? data.baseWord.trim()
+          : undefined;
+      const cleanLevel =
+        typeof data?.level === "string" && data.level.trim() ? data.level.trim() : undefined;
+      const cleanReading =
+        typeof data?.reading === "string" && data.reading.trim()
+          ? data.reading.trim()
+          : undefined;
+      const surfaceWord =
+        typeof data?.word === "string" && data.word.trim() ? data.word.trim() : word;
       const entry: WordDefinitionEntry = {
         key: cacheKey,
         word: surfaceWord,
         ...(cleanBaseWord ? { baseWord: cleanBaseWord } : {}),
         reading:
-          data.reading ||
+          cleanReading ||
           (cleanBaseWord && cleanBaseWord !== surfaceWord ? undefined : readingHint),
-        meaning: normalizeCardDefinition(data.meaning),
+        meaning: normalizeCardDefinition(rawMeaning),
         ...(cleanLevel ? { level: cleanLevel } : {}),
         fromGlossary: false,
       };
@@ -1485,14 +1494,16 @@ export function GradedReaderView({
           uiLocale: locale,
         }),
       });
-      const data = (await res.json().catch(() => ({}))) as {
-        word?: string;
-        reading?: string;
-        meaning?: string;
-        error?: string;
-      };
+      const rawData = (await res.json().catch(() => null)) as unknown;
+      const data =
+        rawData && typeof rawData === "object" && !Array.isArray(rawData)
+          ? (rawData as Record<string, unknown>)
+          : null;
       if (controller.signal.aborted || lookupReqIdRef.current !== reqId) return;
-      if (!res.ok || !data.meaning) {
+      const rawMeaning = typeof data?.meaning === "string" ? data.meaning.trim() : "";
+      const apiErr =
+        typeof data?.error === "string" && data.error.trim() ? data.error.trim() : null;
+      if (!res.ok || !rawMeaning) {
         setActivePopover({
           key,
           entry: {
@@ -1500,7 +1511,7 @@ export function GradedReaderView({
             word: sel.text,
             reading: sel.reading,
             meaning:
-              data.error ||
+              apiErr ??
               (locale === "pt"
                 ? "Não foi possível traduzir este trecho."
                 : "Could not translate this selection."),
@@ -1514,11 +1525,15 @@ export function GradedReaderView({
         });
         return;
       }
+      const cleanReading =
+        typeof data?.reading === "string" && data.reading.trim()
+          ? data.reading.trim()
+          : undefined;
       const entry: WordDefinitionEntry = {
         key: cacheKey,
         word: sel.text,
-        reading: data.reading || sel.reading,
-        meaning: normalizeCardDefinition(data.meaning),
+        reading: cleanReading || sel.reading,
+        meaning: normalizeCardDefinition(rawMeaning),
         fromGlossary: false,
       };
       wordLookupCacheRef.current.set(cacheKey, entry);

@@ -154,7 +154,7 @@ export const FR_VOCAB_ENRICHED_VARIANTS: ExerciseVariantsRegistry = {
     exerciseType: "transform",
     variants: [
       {
-        cue: "Combine with “où” and shift the second verb into the futur simple (Défi 2 U5 formation en alternance / embauche)",
+        cue: "Combine with “où” and shift the second verb into the futur simple (Défi 2 U5 formation en alternance)",
         sourceSentence: "Voici l’entreprise. Je vais suivre une formation en alternance dans cette entreprise.",
         placeholder: "Voici l’entreprise où je…",
         sampleAnswer: "Voici l’entreprise où je suivrai une formation en alternance.",
@@ -258,9 +258,9 @@ export const FR_VOCAB_ENRICHED_VARIANTS: ExerciseVariantsRegistry = {
     exerciseType: "transform",
     variants: [
       {
-        cue: "Put the spotlight on « cette pratique d’élevage » using c’est … que (Défi 3 U2 élevage / faire débat)",
+        cue: "Put the spotlight on « cette pratique d’élevage qui fait débat » using c’est … que (Défi 3 U2 élevage / faire débat)",
         sourceSentence: "Les journalistes critiquent cette pratique d’élevage qui fait débat.",
-        placeholder: "C’est cette pratique d’élevage que…",
+        placeholder: "C’est cette pratique d’élevage qui fait débat que…",
         sampleAnswer: "C’est cette pratique d’élevage qui fait débat que les journalistes critiquent.",
         requiredKeywords: ["C’est cette pratique d’élevage", "fait débat", "que"],
         explanation: "Cleft direct-object focus C’est … que with Défi 3 U2 un élevage and faire débat.",
@@ -479,7 +479,7 @@ export const FR_VOCAB_ENRICHED_VARIANTS: ExerciseVariantsRegistry = {
     exerciseType: "transform",
     variants: [
       {
-        cue: "Rewrite using faute de + noun instead of parce qu’il n’y avait pas (Défi 3 U7 sécheresse / réchauffement climatique)",
+        cue: "Rewrite using faute de + noun instead of parce qu’il n’y avait pas (Défi 3 U7 sécheresse)",
         sourceSentence: "Les récoltes ont souffert de la sécheresse parce qu’il n’y avait pas assez de pluie.",
         placeholder: "Les récoltes ont souffert de la sécheresse faute de…",
         sampleAnswer: "Les récoltes ont souffert de la sécheresse faute de pluie.",

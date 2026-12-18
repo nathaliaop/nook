@@ -28,7 +28,11 @@ import { getDeskStoryThreadKey, getDeskTabThreadKey } from "@/lib/ask-threads";
 import { RubyText } from "@/components/study/RubyText";
 import type { ExtractedArticleLanguage } from "@/lib/article-extract";
 import { localizeClientError } from "@/lib/audio/recorder";
-import { buildPastedReadingItem, localizeReadingSubtitle } from "@/lib/custom-readings";
+import {
+  buildPastedReadingItem,
+  localizeReadingSubtitle,
+  sanitizeCustomReadingItem,
+} from "@/lib/custom-readings";
 import { inferWatchVideoLanguage } from "@/lib/custom-videos";
 import { summarizeUnlockedCurriculum } from "@/lib/furigana";
 import {
@@ -429,25 +433,32 @@ export function ReadShelfPanel() {
         body: JSON.stringify({ url: raw, uiLocale: locale }),
       });
       if (controller.signal.aborted || !mountedRef.current) return;
-      const data = (await res.json().catch(() => ({}))) as {
-        title?: string;
-        body?: string;
-        detectedLanguage?: ExtractedArticleLanguage;
-        sourceHost?: string;
-        error?: string;
-      };
+      const rawData = (await res.json().catch(() => null)) as unknown;
+      const data =
+        rawData && typeof rawData === "object" && !Array.isArray(rawData)
+          ? (rawData as Record<string, unknown>)
+          : null;
       if (controller.signal.aborted || !mountedRef.current) return;
-      if (!res.ok || !data.body) {
+      const apiErr =
+        typeof data?.error === "string" && data.error.trim() ? data.error.trim() : null;
+      const rawBody = typeof data?.body === "string" ? data.body.trim() : "";
+      if (!res.ok || !rawBody) {
         throw new Error(
-          data.error ||
+          apiErr ??
             (isPt
               ? "Não foi possível extrair o artigo desse link."
               : "Could not extract an article from that link.")
         );
       }
-      const detected: ExtractedArticleLanguage = data.detectedLanguage ?? "OTHER";
-      const extractedTitle = (data.title ?? "").trim();
-      const extractedBody = data.body.trim();
+      const detected: ExtractedArticleLanguage =
+        data?.detectedLanguage === "JP" ||
+        data?.detectedLanguage === "FR" ||
+        data?.detectedLanguage === "OTHER"
+          ? data.detectedLanguage
+          : "OTHER";
+      const extractedTitle = typeof data?.title === "string" ? data.title.trim() : "";
+      const extractedBody = rawBody;
+      const sourceHost = typeof data?.sourceHost === "string" ? data.sourceHost : "";
       setTranslatedPreview(null);
       setPasteTitle(extractedTitle);
       setPasteBody(extractedBody);
@@ -455,7 +466,7 @@ export function ReadShelfPanel() {
         title: extractedTitle,
         body: extractedBody,
         detectedLanguage: detected,
-        sourceHost: data.sourceHost ?? "",
+        sourceHost,
       });
       if (detected === "JP" || detected === "FR") {
         setManualPasteLang(detected);
@@ -521,32 +532,53 @@ export function ReadShelfPanel() {
         }),
       });
       if (controller.signal.aborted || !mountedRef.current) return;
-      const data = (await res.json().catch(() => ({}))) as {
-        title?: string;
-        titleRuby?: string;
-        blurb?: string;
-        paragraphs?: Array<{ text: string; english: string }>;
-        error?: string;
-      };
+      const rawData = (await res.json().catch(() => null)) as unknown;
+      const data =
+        rawData && typeof rawData === "object" && !Array.isArray(rawData)
+          ? (rawData as Record<string, unknown>)
+          : null;
       if (controller.signal.aborted || !mountedRef.current) return;
-      if (!res.ok || !Array.isArray(data.paragraphs) || data.paragraphs.length === 0) {
+      const apiErr =
+        typeof data?.error === "string" && data.error.trim() ? data.error.trim() : null;
+      const cleanParagraphs = Array.isArray(data?.paragraphs)
+        ? data.paragraphs
+            .filter(
+              (p): p is Record<string, unknown> =>
+                Boolean(p && typeof p === "object" && !Array.isArray(p)) &&
+                typeof (p as Record<string, unknown>).text === "string" &&
+                (p as Record<string, unknown>).text !== ""
+            )
+            .map((p) => ({
+              text: (p.text as string).trim(),
+              english: typeof p.english === "string" ? p.english : "",
+            }))
+            .filter((p) => p.text.length > 0)
+        : [];
+      if (!res.ok || cleanParagraphs.length === 0) {
         throw new Error(
-          data.error ||
+          apiErr ??
             (isPt
               ? "Não foi possível traduzir o artigo agora."
               : "Could not translate that article right now.")
         );
       }
-      const nextTitle = (data.title ?? sourceTitle).trim();
-      const plainParagraphs = data.paragraphs.map((p) =>
+      const nextTitle = (
+        typeof data?.title === "string" && data.title.trim() ? data.title : sourceTitle
+      ).trim();
+      const titleRuby =
+        typeof data?.titleRuby === "string" && data.titleRuby.trim()
+          ? data.titleRuby
+          : undefined;
+      const blurb = typeof data?.blurb === "string" ? data.blurb : "";
+      const plainParagraphs = cleanParagraphs.map((p) =>
         p.text.replace(/\[[^\]]+\]/g, "")
       );
       setTranslatedPreview({
         targetLanguage,
         title: nextTitle,
-        titleRuby: data.titleRuby,
-        blurb: data.blurb ?? "",
-        paragraphs: data.paragraphs,
+        titleRuby,
+        blurb,
+        paragraphs: cleanParagraphs,
       });
       setManualPasteLang(targetLanguage);
       setPasteTitle(nextTitle);
@@ -679,18 +711,11 @@ export function ReadShelfPanel() {
       ) {
         return;
       }
-      const data = (await res.json().catch(() => ({}))) as {
-        title?: string;
-        titleRuby?: string;
-        englishTitle?: string;
-        levelBadge?: GradedReadingItem["levelBadge"];
-        readTimeLabel?: string;
-        blurb?: string;
-        paragraphs?: Array<{ text: string; english: string }>;
-        glossary?: Array<{ word: string; reading?: string; meaning: string }>;
-        comprehension?: GradedReadingItem["chapters"][number]["comprehension"];
-        error?: string;
-      };
+      const rawData = (await res.json().catch(() => null)) as unknown;
+      const data =
+        rawData && typeof rawData === "object" && !Array.isArray(rawData)
+          ? (rawData as Record<string, unknown>)
+          : null;
       if (
         controller.signal.aborted ||
         !mountedRef.current ||
@@ -698,9 +723,12 @@ export function ReadShelfPanel() {
       ) {
         return;
       }
-      if (!res.ok || !data.title || !Array.isArray(data.paragraphs) || data.paragraphs.length === 0) {
+      const apiErr =
+        typeof data?.error === "string" && data.error.trim() ? data.error.trim() : null;
+      const storyTitle = typeof data?.title === "string" ? data.title.trim() : "";
+      if (!res.ok || !storyTitle || !Array.isArray(data?.paragraphs) || data.paragraphs.length === 0) {
         throw new Error(
-          data.error ??
+          apiErr ??
             (isPt
               ? "Não foi possível gerar a história agora. Tente novamente."
               : "Unable to generate a story right now. Please try again.")
@@ -708,34 +736,52 @@ export function ReadShelfPanel() {
       }
 
       const id = `custom-ai-${targetLang.toLowerCase()}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-      const created: GradedReadingItem = {
+      const titleRuby =
+        typeof data.titleRuby === "string" && data.titleRuby.trim() ? data.titleRuby : undefined;
+      const sanitizedCreated = sanitizeCustomReadingItem({
         id,
         language: targetLang,
         format: "short",
         origin: "custom",
         sourceKind: "ai",
-        title: data.title,
-        titleRuby: data.titleRuby,
-        englishTitle: data.englishTitle ?? data.title,
+        title: storyTitle,
+        ...(titleRuby ? { titleRuby } : {}),
+        englishTitle:
+          typeof data.englishTitle === "string" && data.englishTitle.trim()
+            ? data.englishTitle
+            : storyTitle,
         levelBadge:
-          data.levelBadge ??
-          (targetLang === "JP" ? "Steady (N4)" : "Steady (B1)"),
-        readTimeLabel: data.readTimeLabel ?? "3 min",
-        blurb: data.blurb ?? "",
+          typeof data.levelBadge === "string" && data.levelBadge.trim()
+            ? data.levelBadge
+            : targetLang === "JP"
+              ? "Steady (N4)"
+              : "Steady (B1)",
+        readTimeLabel:
+          typeof data.readTimeLabel === "string" && data.readTimeLabel.trim()
+            ? data.readTimeLabel
+            : "3 min",
+        blurb: typeof data.blurb === "string" ? data.blurb : "",
         chapters: [
           {
-            title: data.title,
-            titleRuby: data.titleRuby,
+            title: storyTitle,
+            ...(titleRuby ? { titleRuby } : {}),
             paragraphs: data.paragraphs,
-            glossary: data.glossary ?? [],
-            ...(data.comprehension && data.comprehension.length > 0
+            glossary: Array.isArray(data.glossary) ? data.glossary : [],
+            ...(Array.isArray(data.comprehension) && data.comprehension.length > 0
               ? { comprehension: data.comprehension }
               : {}),
           },
         ],
-      };
+      });
+      if (!sanitizedCreated) {
+        throw new Error(
+          isPt
+            ? "Não foi possível gerar a história agora. Tente novamente."
+            : "Unable to generate a story right now. Please try again."
+        );
+      }
 
-      if (!addCustomReading(created, targetUserId)) {
+      if (!addCustomReading(sanitizedCreated, targetUserId)) {
         return;
       }
       setGenTopic("");
@@ -745,7 +791,7 @@ export function ReadShelfPanel() {
         (langFilterRef.current === "ALL" || langFilterRef.current === targetLang)
       ) {
         handleSelectShelfTab("unread");
-        openStory(created.id, created);
+        openStory(sanitizedCreated.id, sanitizedCreated);
       }
     } catch (err) {
       if (

@@ -676,13 +676,14 @@ export function ChatPracticePanel({
           uiLocale: locale,
         }),
       });
-      const data = (await res.json().catch(() => ({}))) as {
-        baseWord?: string;
-        reading?: string;
-        meaning?: string;
-      };
+      const rawData = (await res.json().catch(() => null)) as unknown;
+      const data =
+        rawData && typeof rawData === "object" && !Array.isArray(rawData)
+          ? (rawData as Record<string, unknown>)
+          : null;
       if (!mountedRef.current || glossGenRef.current !== gen) return;
-      if (!res.ok || !data.meaning) {
+      const rawMeaning = typeof data?.meaning === "string" ? data.meaning.trim() : "";
+      if (!res.ok || !rawMeaning) {
         const offline = typeof navigator !== "undefined" && navigator.onLine === false;
         setActiveGloss({
           msgIdx,
@@ -700,9 +701,15 @@ export function ChatPracticePanel({
         return;
       }
       const resolved = {
-        baseWord: data.baseWord?.trim() || cleaned,
-        reading: data.reading?.trim() || undefined,
-        meaning: normalizeCardDefinition(data.meaning),
+        baseWord:
+          typeof data?.baseWord === "string" && data.baseWord.trim()
+            ? data.baseWord.trim()
+            : cleaned,
+        reading:
+          typeof data?.reading === "string" && data.reading.trim()
+            ? data.reading.trim()
+            : undefined,
+        meaning: normalizeCardDefinition(rawMeaning),
       };
       glossCacheRef.current.set(cacheKey, resolved);
       setActiveGloss({ msgIdx, segIdx, word: cleaned, ...resolved });
@@ -1303,27 +1310,32 @@ export function ChatPracticePanel({
           uiLocale: locale,
         }),
       });
-      const data = (await res.json().catch(() => ({}))) as {
-        assistantReply?: string;
-        error?: string;
-      };
+      const rawData = (await res.json().catch(() => null)) as unknown;
+      const data =
+        rawData && typeof rawData === "object" && !Array.isArray(rawData)
+          ? (rawData as Record<string, unknown>)
+          : null;
       if (!mountedRef.current || sessionGenRef.current !== gen) return false;
-      if (!res.ok || !data.assistantReply) {
+      const assistantReply =
+        typeof data?.assistantReply === "string" ? data.assistantReply.trim() : "";
+      const apiErr =
+        typeof data?.error === "string" && data.error.trim() ? data.error.trim() : null;
+      if (!res.ok || !assistantReply) {
         throw new Error(
-          data.error ??
+          apiErr ??
             (isPt
               ? "Não foi possível iniciar a conversa agora."
               : "Unable to start conversation right now.")
         );
       }
       if (autoPlayVoiceRef.current) {
-        await prefetchChatVoice(data.assistantReply);
+        await prefetchChatVoice(assistantReply);
         if (!mountedRef.current || sessionGenRef.current !== gen) return false;
       }
-      setMessages([{ role: "assistant", text: data.assistantReply }]);
+      setMessages([{ role: "assistant", text: assistantReply }]);
       if (autoPlayVoiceRef.current) {
         setSpeakingMsgIdx(0);
-        playChatVoice(data.assistantReply, () => {
+        playChatVoice(assistantReply, () => {
           setSpeakingMsgIdx((cur) => (cur === 0 ? null : cur));
         });
       }
@@ -1401,13 +1413,11 @@ export function ChatPracticePanel({
           uiLocale: locale,
         }),
       });
-      const data = (await res.json().catch(() => ({}))) as {
-        userTranscript?: string;
-        assistantReply?: string;
-        pronunciationNote?: string;
-        shouldWrapUp?: boolean;
-        error?: string;
-      };
+      const rawData = (await res.json().catch(() => null)) as unknown;
+      const data =
+        rawData && typeof rawData === "object" && !Array.isArray(rawData)
+          ? (rawData as Record<string, unknown>)
+          : null;
       if (
         !mountedRef.current ||
         sessionGenRef.current !== gen ||
@@ -1415,18 +1425,25 @@ export function ChatPracticePanel({
       ) {
         return;
       }
-      if (!res.ok || !data.assistantReply) {
+      const assistantReply =
+        typeof data?.assistantReply === "string" ? data.assistantReply.trim() : "";
+      const apiErr =
+        typeof data?.error === "string" && data.error.trim() ? data.error.trim() : null;
+      if (!res.ok || !assistantReply) {
         throw new Error(
-          data.error ??
+          apiErr ??
             (isPt
               ? "Não foi possível enviar sua resposta agora."
               : "Unable to send your reply right now.")
         );
       }
 
+      const transcriptFromApi =
+        typeof data?.userTranscript === "string" && data.userTranscript.trim()
+          ? data.userTranscript.trim()
+          : "";
       const userLine =
-        data.userTranscript || opts.userText || (isPt ? "(Resposta falada)" : "(Spoken reply)");
-      const assistantReply = data.assistantReply;
+        transcriptFromApi || opts.userText || (isPt ? "(Resposta falada)" : "(Spoken reply)");
       const assistantMsgIdx = messages.length + 1;
       if (autoPlayVoiceRef.current) {
         await prefetchChatVoice(assistantReply);
@@ -1446,8 +1463,12 @@ export function ChatPracticePanel({
         { role: "assistant", text: assistantReply },
       ]);
       setUserTurnCount(nextTurn);
-      if (data.pronunciationNote) {
-        setPronunciationNotes((prev) => [...prev, data.pronunciationNote!]);
+      const cleanPronunciationNote =
+        typeof data?.pronunciationNote === "string" && data.pronunciationNote.trim()
+          ? data.pronunciationNote.trim()
+          : "";
+      if (cleanPronunciationNote) {
+        setPronunciationNotes((prev) => [...prev, cleanPronunciationNote]);
       }
       if (nextTurn >= clampedLimit) {
         setShouldWrapUp(true);

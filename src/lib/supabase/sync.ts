@@ -6,6 +6,7 @@ import type { KoreaderClientCard } from "@/lib/koreader-study";
 import type { StudyCalendarSyncDelta } from "@/lib/storage/offline-queue";
 import {
   createBackupPayload,
+  projectCleanDocSyncStudyItem,
   sanitizeEssayGradingResult,
   type BackupSummary,
   type DocSyncCursorBackup,
@@ -682,7 +683,7 @@ export async function loadOrBootstrapCloudState(
               !UNSAFE_SYNC_KEYS.has(i.id.trim()) &&
               !UNSAFE_SYNC_KEYS.has(i.unitId.trim())
           )
-          .map((i) => ({ ...i, id: i.id.trim(), unitId: i.unitId.trim() }))
+          .map(projectCleanDocSyncStudyItem)
       );
     }
     const syncedAt = row.last_synced_at as string | null;
@@ -3605,7 +3606,7 @@ export async function fetchCloudBackupPayload(
               !UNSAFE_SYNC_KEYS.has(i.id.trim()) &&
               !UNSAFE_SYNC_KEYS.has(i.unitId.trim())
           )
-          .map((i) => ({ ...i, id: i.id.trim(), unitId: i.unitId.trim() }))
+          .map(projectCleanDocSyncStudyItem)
       );
     }
     const syncedAt = row.last_synced_at as string | null;
