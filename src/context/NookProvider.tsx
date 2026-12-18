@@ -118,6 +118,7 @@ import {
   recordStudyCalendarActivity,
   recordStudyCalendarDuration,
   recordStudyCalendarEffort,
+  recordStudyCalendarTripDays,
   removeStudyCalendarActivity,
 } from "@/lib/study-calendar";
 import {
@@ -6130,7 +6131,18 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     const shifted = prev.settings.tripModeStartedAt
       ? shiftReviewsForTripResume(prev.reviewStates, prev.settings.tripModeStartedAt, now)
       : prev.reviewStates;
-    const nextSettings = { ...prev.settings, tripModeStartedAt: null };
+    const nextStudyCalendar = prev.settings.tripModeStartedAt
+      ? recordStudyCalendarTripDays(
+          prev.settings.studyCalendar,
+          prev.settings.tripModeStartedAt,
+          now
+        )
+      : prev.settings.studyCalendar;
+    const nextSettings = {
+      ...prev.settings,
+      tripModeStartedAt: null,
+      studyCalendar: nextStudyCalendar,
+    };
     const nextState: NookStoreState = {
       ...prev,
       reviewStates: shifted,
@@ -6146,7 +6158,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         createdAt: nowIso,
         kind: "upsert_settings",
         settings: nextSettings,
-        columns: ["trip_mode_started_at"],
+        columns: ["trip_mode_started_at", "study_calendar"],
       },
     ];
     if (allShifted.length > 0) {

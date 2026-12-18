@@ -3,6 +3,7 @@ import { getLocalizedSpeciesName } from "@/i18n/pt-garden";
 import {
   isAiOnlyExerciseType,
   MASTERED_INTERVAL_DAYS,
+  nextIsoDate,
   resolveEffectiveStudyDate,
   studyDateForTimestamp,
 } from "@/lib/fsrs";
@@ -22,6 +23,9 @@ import type {
 } from "@/types/nook";
 
 export type CalendarActivityType = "bloom" | "read" | "watch" | "chat" | "essay";
+
+/** Minimum time Trip mode must be active during a study day to mark it on the calendar (1 hour). */
+export const TRIP_DAY_MIN_MS = 60 * 60 * 1000;
 
 export const STUDY_TIME_CATEGORIES: readonly StudyTimeCategory[] = [
   "study",
@@ -51,6 +55,7 @@ export interface ResolvedCalendarDay {
   items: ResolvedCalendarItem[];
   timeSeconds: Partial<Record<StudyTimeCategory, number>>;
   totalStudySeconds: number;
+  tripDay?: boolean;
 }
 
 export interface CalendarRangeSummary {
@@ -307,6 +312,8 @@ export function sanitizeStudyCalendarLog(raw: unknown): StudyCalendarLog {
       if (Object.keys(cleanNc).length > 0) newCards = cleanNc;
     }
 
+    const tripDay = obj.tripDay === true ? true : undefined;
+
     if (
       effortPoints > 0 ||
       cardsReviewed > 0 ||
@@ -314,7 +321,8 @@ export function sanitizeStudyCalendarLog(raw: unknown): StudyCalendarLog {
       (graduatedUnitIds && graduatedUnitIds.length > 0) ||
       (activities && activities.length > 0) ||
       timeSeconds ||
-      newCards
+      newCards ||
+      tripDay
     ) {
       out[dateKey] = {
         effortPoints,
@@ -328,6 +336,7 @@ export function sanitizeStudyCalendarLog(raw: unknown): StudyCalendarLog {
         ...(timeSeconds ? { timeSeconds } : {}),
         ...(timeByDevice ? { timeByDevice } : {}),
         ...(newCards ? { newCards } : {}),
+        ...(tripDay ? { tripDay: true } : {}),
       };
     }
   }
@@ -429,10 +438,80 @@ export function mergeStudyCalendarLogs(
       ...(mergedTime ? { timeSeconds: mergedTime } : {}),
       ...(keepByDevice ? { timeByDevice: mergedByDevice } : {}),
       ...(Object.keys(mergedNewCards).length > 0 ? { newCards: mergedNewCards } : {}),
+      ...(a.tripDay || b.tripDay ? { tripDay: true } : {}),
     };
   }
 
   return merged;
+}
+
+/**
+ * Returns every study date (YYYY-MM-DD, under the 4 AM study-day cutoff) during which
+ * Trip mode was active for at least `minDurationMs` (default 1 hour).
+ */
+export function getTripModeDateKeys(
+  startedAtIso: string | null | undefined,
+  endedAt: Date = new Date(),
+  minDurationMs: number = TRIP_DAY_MIN_MS,
+  timeZone?: string
+): string[] {
+  if (!startedAtIso) return [];
+  const startMs = Date.parse(startedAtIso);
+  const endMs = endedAt.getTime();
+  if (!Number.isFinite(startMs) || !Number.isFinite(endMs)) return [];
+  if (endMs - startMs < minDurationMs) return [];
+
+  const dStart = studyDateForTimestamp(new Date(startMs), timeZone);
+  const dEnd = studyDateForTimestamp(new Date(endMs), timeZone);
+
+  if (dStart === dEnd) {
+    return [dStart];
+  }
+
+  const out: string[] = [];
+  // First day qualifies iff at least minDurationMs elapsed before the next study day starts.
+  if (studyDateForTimestamp(new Date(startMs + minDurationMs - 1), timeZone) === dStart) {
+    out.push(dStart);
+  }
+
+  // Every strictly intermediate day has ~24h of Trip mode (always >= minDurationMs).
+  let cursor = nextIsoDate(dStart);
+  let safety = 0;
+  while (cursor < dEnd && safety < 400) {
+    out.push(cursor);
+    cursor = nextIsoDate(cursor);
+    safety += 1;
+  }
+
+  // Final day qualifies iff at least minDurationMs elapsed after that study day started.
+  if (studyDateForTimestamp(new Date(endMs - minDurationMs), timeZone) === dEnd) {
+    out.push(dEnd);
+  }
+
+  return out;
+}
+
+/**
+ * Marks all qualifying Trip mode study days (>= 1 hour active) in the calendar log.
+ */
+export function recordStudyCalendarTripDays(
+  log: StudyCalendarLog | undefined,
+  startedAtIso: string | null | undefined,
+  endedAt: Date = new Date(),
+  minDurationMs: number = TRIP_DAY_MIN_MS,
+  timeZone?: string
+): StudyCalendarLog {
+  const clean = sanitizeStudyCalendarLog(log);
+  const tripKeys = getTripModeDateKeys(startedAtIso, endedAt, minDurationMs, timeZone);
+  if (tripKeys.length === 0) return clean;
+  const next: StudyCalendarLog = { ...clean };
+  for (const dateKey of tripKeys) {
+    const existing = next[dateKey];
+    next[dateKey] = existing
+      ? { ...existing, tripDay: true }
+      : { effortPoints: 0, cardsReviewed: 0, tripDay: true };
+  }
+  return next;
 }
 
 export function recordStudyCalendarDuration(
@@ -762,9 +841,12 @@ export function buildStudyCalendarMap(params: {
       (a) => langFilter === "ALL" || a.language === langFilter
     );
 
-    if (!matchesLang && matchingActivities.length === 0) continue;
+    if (!matchesLang && matchingActivities.length === 0 && !rec.tripDay) continue;
 
     const day = ensureDay(dateKey);
+    if (rec.tripDay) {
+      day.tripDay = true;
+    }
     if (matchesLang) {
       day.effortPoints = Math.max(day.effortPoints, rec.effortPoints);
       day.cardsReviewed = Math.max(day.cardsReviewed, rec.cardsReviewed);
@@ -888,6 +970,13 @@ export function buildStudyCalendarMap(params: {
       if (day.effortPoints === 0 && day.cardsReviewed === 0) {
         day.cardsReviewed = 1;
       }
+    }
+  }
+
+  // 6. Active Trip mode session (mark days where Trip mode has been active >= 1 hour)
+  if (state.settings.tripModeStartedAt) {
+    for (const dateKey of getTripModeDateKeys(state.settings.tripModeStartedAt, now)) {
+      ensureDay(dateKey).tripDay = true;
     }
   }
 
