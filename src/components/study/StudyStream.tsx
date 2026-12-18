@@ -2260,6 +2260,7 @@ export function StudyStream() {
       <DayCompleteCard
         key={cloudUser?.id ?? "local"}
         gardenActive={state.gardenActive}
+        gardenWaitingQueue={state.settings.gardenWaitingQueue}
         studiedLanguages={studiedLanguages}
         todayPlantGrowths={todayPlantGrowths}
         onSelectNextSeed={(choice, secondaryChoice) => {

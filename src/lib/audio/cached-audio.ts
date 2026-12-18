@@ -200,13 +200,14 @@ export function playCachedAudioOrTts(params: {
     onEnd?.();
   };
 
+  const isMissingSource = () =>
+    (typeof navigator === "undefined" || navigator.onLine) &&
+    audio.error?.code === 4;
+
   audio.onerror = () => {
     if (activePlaybackToken !== token) return;
     if (!startedPlaying) {
-      const isMissingSource =
-        (typeof navigator === "undefined" || navigator.onLine) &&
-        audio.error?.code === 4;
-      fallbackOnce(isMissingSource);
+      fallbackOnce(isMissingSource());
     } else {
       if (activeHtmlAudio === audio) activeHtmlAudio = null;
       onEnd?.();
@@ -218,7 +219,7 @@ export function playCachedAudioOrTts(params: {
   if (playPromise && typeof playPromise.catch === "function") {
     playPromise.catch(() => {
       if (!startedPlaying) {
-        fallbackOnce(false);
+        fallbackOnce(isMissingSource());
       }
     });
   }

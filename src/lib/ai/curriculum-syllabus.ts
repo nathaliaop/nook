@@ -2,6 +2,7 @@ import { DEFI_1_LESSON_RECAPS } from "@/data/lesson-recaps-defi-1";
 import { DEFI_LESSON_RECAPS } from "@/data/lesson-recaps-defi";
 import { MNN_LESSON_RECAPS } from "@/data/lesson-recaps-mnn";
 import type { LessonRecap } from "@/data/lesson-recaps";
+import { getDefiGlobalLessonNumber, getDefiSubLessonCount } from "@/lib/defi-lessons";
 import { finalizeJapaneseRomaji } from "@/lib/romaji";
 import type { Language } from "@/types/nook";
 
@@ -31,6 +32,34 @@ function formatUnitLevel(unitId: string): string {
   return "";
 }
 
+function getDefiUnitLessonCodes(recap: LessonRecap): string[] {
+  if (!recap.unitId.startsWith("defi-")) return [];
+  const count = Math.max(recap.grammarPoints.length, getDefiSubLessonCount(recap.unitId, recap));
+  const codes: string[] = [];
+  for (let idx = 0; idx < count; idx++) {
+    codes.push(`Défi L${getDefiGlobalLessonNumber(recap.unitId, idx)}`);
+  }
+  return codes;
+}
+
+let cachedDefiGlobalLessonToUnit: Map<number, string> | null = null;
+
+function getDefiUnitIdByGlobalLesson(globalLessonNum: number): string | null {
+  if (!Number.isInteger(globalLessonNum) || globalLessonNum <= 0) return null;
+  if (!cachedDefiGlobalLessonToUnit) {
+    const map = new Map<number, string>();
+    const defiRecaps = { ...DEFI_1_LESSON_RECAPS, ...DEFI_LESSON_RECAPS };
+    for (const recap of Object.values(defiRecaps)) {
+      const count = Math.max(recap.grammarPoints.length, getDefiSubLessonCount(recap.unitId, recap));
+      for (let idx = 0; idx < count; idx++) {
+        map.set(getDefiGlobalLessonNumber(recap.unitId, idx), recap.unitId);
+      }
+    }
+    cachedDefiGlobalLessonToUnit = map;
+  }
+  return cachedDefiGlobalLessonToUnit.get(globalLessonNum) ?? null;
+}
+
 function buildSectionIndex(recaps: Record<string, LessonRecap>): string {
   return Object.values(recaps)
     .map((recap) => {
@@ -45,8 +74,13 @@ function formatDetailedRecap(recap: LessonRecap): string {
   const code = formatUnitCode(recap.unitId);
   const level = formatUnitLevel(recap.unitId);
   const header = level ? `${code} (${level})` : code;
+  const isDefi = recap.unitId.startsWith("defi-");
   const points = recap.grammarPoints
-    .map((gp) => `- ${gp.pattern}: ${gp.summary}`)
+    .map((gp, idx) =>
+      isDefi
+        ? `- [Défi L${getDefiGlobalLessonNumber(recap.unitId, idx)}] ${gp.pattern}: ${gp.summary}`
+        : `- ${gp.pattern}: ${gp.summary}`
+    )
     .join("\n");
   return `${header}\n${points}`;
 }
@@ -100,6 +134,12 @@ function resolveUnitIdFromCode(lessonCode: string, language: Language | "ALL"): 
     const book = defiMatch[1] ?? defiMatch[3];
     const unit = defiMatch[2] ?? defiMatch[4];
     return `defi-${Number(book)}-${Number(unit)}`;
+  }
+  const defiGlobalMatch = clean.match(
+    /(?:^|\b)defi\s*(?:,|[-–])?\s*(?:l|lesson|lecon|licao)\s*(\d{1,3})\b/
+  );
+  if (defiGlobalMatch) {
+    return getDefiUnitIdByGlobalLesson(Number(defiGlobalMatch[1]));
   }
   if (
     clean.includes("defi") ||
@@ -187,6 +227,7 @@ export function lookupCurriculumSyllabus(params: {
     const fullHaystack = stripAccentsLower(
       [
         formatUnitCode(recap.unitId),
+        ...getDefiUnitLessonCodes(recap),
         ...recap.grammarPoints.flatMap((gp) => [
           gp.pattern,
           gp.summary,

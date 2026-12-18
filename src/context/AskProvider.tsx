@@ -1418,6 +1418,9 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
 
         const resolvedTranscript =
           data.transcript?.trim() || (isPt ? "Pergunta por voz" : "Voice question");
+        const displayTranscript = activeQuote
+          ? `> ${activeQuote}\n\n${resolvedTranscript}`
+          : resolvedTranscript;
         const assistantMsg: AskMessage = {
           id: `a-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
           role: "assistant",
@@ -1431,7 +1434,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
         const resolvedUserMsg: AskMessage = {
           id: placeholderId,
           role: "user",
-          text: resolvedTranscript,
+          text: displayTranscript,
           transcribing: false,
         };
         const nextThreadMessages = [...currentMessages, resolvedUserMsg, assistantMsg];
@@ -1441,7 +1444,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
           requestKey,
           placeholderId,
           {
-            text: resolvedTranscript,
+            text: displayTranscript,
             transcribing: false,
           }
         );

@@ -18,10 +18,12 @@ import type {
   BotanicalSpeciesId,
   GardenActiveState,
   Language,
+  UserSettings,
 } from "@/types/nook";
 
 interface DayCompleteCardProps {
   gardenActive: GardenActiveState;
+  gardenWaitingQueue?: UserSettings["gardenWaitingQueue"];
   studiedLanguages: Language[];
   todayPlantGrowths?: DailyPlantGrowths;
   onSelectNextSeed: (
@@ -36,6 +38,7 @@ interface DayCompleteCardProps {
 
 export function DayCompleteCard({
   gardenActive,
+  gardenWaitingQueue,
   studiedLanguages,
   todayPlantGrowths,
   onSelectNextSeed,
@@ -66,6 +69,11 @@ export function DayCompleteCard({
   const bothGrew = !isBloomDay && activePlants.length === 2 && grewNonBloomPlants.length === 2;
   const oneGrew = !isBloomDay && grewNonBloomPlants.length === 1;
 
+  const jpBloom = bloomingPlants.find((p) => p.language === "JP") ?? null;
+  const frBloom = bloomingPlants.find((p) => p.language === "FR") ?? null;
+  const jpWaiting = gardenWaitingQueue?.JP?.[0] ?? null;
+  const frWaiting = gardenWaitingQueue?.FR?.[0] ?? null;
+
   const jpSpeciesId = activePlants.find((p) => p.language === "JP")?.speciesId;
   const frSpeciesId = activePlants.find((p) => p.language === "FR")?.speciesId;
 
@@ -79,12 +87,12 @@ export function DayCompleteCard({
   );
   const [pickedJp, setPickedJp] = useState<BotanicalSpeciesId | null>(null);
   const [pickedFr, setPickedFr] = useState<BotanicalSpeciesId | null>(null);
-  const selectedJp = pickedJp && jpChoices.includes(pickedJp) ? pickedJp : null;
-  const selectedFr = pickedFr && frChoices.includes(pickedFr) ? pickedFr : null;
 
   const singleBloomingPlant = bloomingPlants[0] ?? activePlants[0];
-  const needsJpPick = isDualBloom || (isBloomDay && singleBloomingPlant.language === "JP");
-  const needsFrPick = isDualBloom || (isBloomDay && singleBloomingPlant.language === "FR");
+  const needsJpPick = Boolean(jpBloom) && !jpWaiting;
+  const needsFrPick = Boolean(frBloom) && !frWaiting;
+  const selectedJp = needsJpPick && pickedJp && jpChoices.includes(pickedJp) ? pickedJp : null;
+  const selectedFr = needsFrPick && pickedFr && frChoices.includes(pickedFr) ? pickedFr : null;
   const canPlant =
     (!needsJpPick || selectedJp !== null) && (!needsFrPick || selectedFr !== null);
 
@@ -133,33 +141,61 @@ export function DayCompleteCard({
               )
           : t.study.celebration.tendedToday;
 
-  const subtitle = isDualBloom
-    ? t.study.celebration.dualBloomSub
-    : steadyCompanionPlant
-      ? t.study.celebration.bloomSteadySub(
-          getName(steadyCompanionPlant.speciesId),
-          bloomNamesHeadline
-        )
-      : isBloomDay
-        ? t.study.celebration.bloomSub
-        : bothGrew
-          ? t.study.celebration.bothGrewSub
-          : oneGrew && singleGrewPlant
-            ? t.study.celebration.oneGrewSub(getName(singleGrewPlant.speciesId))
-            : activePlants.length === 2
-              ? t.study.celebration.dayCompleteSub
-              : t.study.celebration.dayCompleteSingleSub;
+  const pickCount = Number(needsJpPick) + Number(needsFrPick);
+  const subtitle = isBloomDay
+    ? pickCount === 2
+      ? t.study.celebration.dualBloomSub
+      : steadyCompanionPlant
+        ? t.study.celebration.bloomSteadySub(
+            getName(steadyCompanionPlant.speciesId),
+            bloomNamesHeadline
+          )
+        : pickCount === 1
+          ? t.study.celebration.bloomSub
+          : locale === "pt"
+            ? isDualBloom
+              ? "Já na sua estufa. Suas próximas plantas da Bancada estão prontas para plantar."
+              : "Já na sua estufa. Sua próxima planta da Bancada está pronta para plantar."
+            : isDualBloom
+              ? "Added to your greenhouse. Your next plants on the Potting Bench are ready to plant."
+              : "Added to your greenhouse. Your next plant on the Potting Bench are ready to plant."
+    : bothGrew
+      ? t.study.celebration.bothGrewSub
+      : oneGrew && singleGrewPlant
+        ? t.study.celebration.oneGrewSub(getName(singleGrewPlant.speciesId))
+        : activePlants.length === 2
+          ? t.study.celebration.dayCompleteSub
+          : t.study.celebration.dayCompleteSingleSub;
 
   const handleConfirmPlant = () => {
     if (!canPlant) return;
-    if (isDualBloom) {
-      onSelectNextSeed(selectedJp ?? undefined, selectedFr ?? undefined);
-    } else {
-      onSelectNextSeed((needsJpPick ? selectedJp : selectedFr) ?? undefined);
-    }
+    const jpTarget = jpBloom ? (selectedJp ?? jpWaiting?.speciesId ?? null) : null;
+    const frTarget = frBloom ? (selectedFr ?? frWaiting?.speciesId ?? null) : null;
+    const first = jpTarget ?? frTarget ?? undefined;
+    const second = jpTarget && frTarget ? frTarget : undefined;
+    onSelectNextSeed(first, second);
     setPickedJp(null);
     setPickedFr(null);
   };
+
+  const renderWaitingRow = (label: string, speciesId: BotanicalSpeciesId) => (
+    <div className="space-y-1.5 text-left">
+      <div className="text-[11px] font-medium text-[var(--nook-ink-muted)]">{label}</div>
+      <div className="flex items-center gap-3 rounded-xl border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-3 py-2 text-left">
+        <SpecimenSvg speciesId={speciesId} tier={1} className="h-9 w-9 shrink-0" />
+        <div className="min-w-0">
+          <div className="truncate text-xs font-semibold text-[var(--nook-accent)]">
+            {getName(speciesId)}
+          </div>
+          <div className="text-[11px] text-[var(--nook-ink-muted)]">
+            {locale === "pt"
+              ? "Vai ser plantada automaticamente da Bancada."
+              : "Will be planted automatically from the Potting Bench."}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
 
   const renderSeedRow = (
     label: string,
@@ -297,20 +333,34 @@ export function DayCompleteCard({
 
       {isBloomDay ? (
         <div className="mx-auto max-w-sm space-y-3 pt-1">
-          {needsJpPick &&
-            renderSeedRow(
-              t.study.celebration.nextJpSeed,
-              jpChoices,
-              selectedJp,
-              setPickedJp
-            )}
-          {needsFrPick &&
-            renderSeedRow(
-              t.study.celebration.nextFrSeed,
-              frChoices,
-              selectedFr,
-              setPickedFr
-            )}
+          {Boolean(jpBloom) &&
+            (jpWaiting
+              ? renderWaitingRow(
+                  locale === "pt"
+                    ? "Próxima da Bancada (Japonês)"
+                    : "Next from Potting Bench (Japanese)",
+                  jpWaiting.speciesId
+                )
+              : renderSeedRow(
+                  t.study.celebration.nextJpSeed,
+                  jpChoices,
+                  selectedJp,
+                  setPickedJp
+                ))}
+          {Boolean(frBloom) &&
+            (frWaiting
+              ? renderWaitingRow(
+                  locale === "pt"
+                    ? "Próxima da Bancada (Francês)"
+                    : "Next from Potting Bench (French)",
+                  frWaiting.speciesId
+                )
+              : renderSeedRow(
+                  t.study.celebration.nextFrSeed,
+                  frChoices,
+                  selectedFr,
+                  setPickedFr
+                ))}
           <button
             type="button"
             disabled={!canPlant}

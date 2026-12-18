@@ -1483,9 +1483,12 @@ export async function gradeWeeklyComposition(params: {
   const essayNfc = params.essayText.normalize("NFC");
   const frPatterns: string[] = [];
   const frChecks: Array<[RegExp, string]> = [
-    [/bien que|quoique/i, "bien que / quoique + subjonctif (Défi 3 U5)"],
+    [/\b(?:bien\s+qu(?:e\b|['’])|quoiqu(?:e\b|['’]))/i, "bien que / quoique + subjonctif (Défi 3 U5)"],
     [/malgr[ée]/i, "malgré + nom (Défi 3 U5)"],
-    [/surprend que|[ée]tonne que|scandaleux que/i, "surprise + subjonctif (Défi 3 U5)"],
+    [
+      /(?:surprend|surprennent|[ée]tonn(?:e|ent)|scandaleu(?:x|se))\s+qu(?:e\b|['’])/i,
+      "surprise + subjonctif (Défi 3 U5)",
+    ],
     [
       /(?<!\p{L})(?:aie|aies|ait|sois|soit|ayons|soyons|ayez|soyez|aient|soient)\s+(?:(?:pas|plus|jamais|rien|d[eé]j[aà]|encore|toujours|bien|mal|trop|tout|presque|beaucoup|enfin|vraiment|m[eê]me|mieux|peu|assez|vite|aussi)\s+){0,2}(?!\p{L}+[qg]ues?(?!\p{L}))(?!(?:vrai|aussi|ici|oui|qui|quoi|lui|moi|toi|soi|nous|vous|tous|sous|parmi|depuis|plus|vite|parfait|pr[eé]cis|peu|beau|nouveau|lieu|feu|jeu|dieu|merci|ami|demi|midi|minuit|joli|poli|petit|gratuit|nuit|bruit|fruit|tort|envie|droit|fort|ainsi|jamais|parfois|piti[eé]|vert|bleu|gris|fou|mou|lundi|mardi|mercredi|jeudi|vendredi|samedi|mai|mauvais|fran[cç]ais|japonais|anglais|portugais|chinois|frais|[eé]pais|celui|ceci|trois|huit|foi|souci|app[eé]tit|cr[eé]dit|d[eé]lai|essai|[eé]troit|favori|flou|t[eê]tu|expert|d[eé]sert|saint)e?s?(?!\p{L}))(?:\p{L}+ée?s?|(?:eu|vu|lu|bu|pu|su|dû|cru)e?s?|due|dus|dues|\p{L}{2,}[iuû]e?s?|\p{L}+(?:is|it|ert|ort|int)e?s?)(?!\p{L})/iu,
       "subjonctif passé (Défi 3 U5)",
@@ -1496,7 +1499,10 @@ export async function gradeWeeklyComposition(params: {
     ],
     [/il faut/i, "il faut + infinitif / subjonctif (Défi 3 U2)"],
     [/\bdont\b/i, "pronom relatif dont (Défi 3 U4)"],
-    [/apr[èe]s avoir|apr[èe]s [êe]tre/i, "après + infinitif passé (Défi 3 U4)"],
+    [
+      /\bapr[èe]s\s+(?:(?:(?:m|t|s|l)['’]|(?:me|te|se|le|la|les|lui|leur|nous|vous|y|en)\s+){0,2})(?:avoir|[êe]tre)\b/i,
+      "après + infinitif passé (Défi 3 U4)",
+    ],
   ];
   for (const [re, label] of frChecks) {
     if (re.test(essayNfc) && !frPatterns.includes(label)) frPatterns.push(label);

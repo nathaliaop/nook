@@ -325,17 +325,23 @@ export function segmentEssayWithCorrections(
   ): { start: number; end: number } | null => {
     const cleanNeedle = normalizeQuotes(needle.normalize("NFC").trim());
     if (!cleanNeedle) return null;
-    const singleLatinWord = !/\s/.test(cleanNeedle) && !CJK_CHAR_RE.test(cleanNeedle);
+    const firstChar = cleanNeedle[0];
+    const lastChar = cleanNeedle[cleanNeedle.length - 1];
+    const checkStartBoundary = WORD_CHAR_RE.test(firstChar) && !CJK_CHAR_RE.test(firstChar);
+    const checkEndBoundary = WORD_CHAR_RE.test(lastChar) && !CJK_CHAR_RE.test(lastChar);
     const flags = caseInsensitive ? "giu" : "gu";
     const re = new RegExp(escapeRegex(cleanNeedle), flags);
     let m: RegExpExecArray | null;
     while ((m = re.exec(searchableText)) !== null) {
       const start = m.index;
       const end = start + m[0].length;
-      if (singleLatinWord) {
+      if (checkStartBoundary || checkEndBoundary) {
         const before = start > 0 ? searchableText[start - 1] : "";
         const after = end < searchableText.length ? searchableText[end] : "";
-        if ((before && WORD_CHAR_RE.test(before)) || (after && WORD_CHAR_RE.test(after))) {
+        if (
+          (checkStartBoundary && before && WORD_CHAR_RE.test(before)) ||
+          (checkEndBoundary && after && WORD_CHAR_RE.test(after))
+        ) {
           continue;
         }
       }

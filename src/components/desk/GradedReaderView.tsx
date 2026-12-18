@@ -160,7 +160,7 @@ const PHRASE_GLOW_CLASS =
   "rounded-none bg-[var(--nook-accent)]/22 py-0.5 text-[var(--nook-ink)] transition-colors";
 
 const FR_TAPPABLE_WORD_RE =
-  /([A-Za-zÀ-ÖØ-öø-ÿŒœ]{2,}(?:-[A-Za-zÀ-ÖØ-öø-ÿŒœ]+)*|[A-Za-zÀ-ÖØ-öø-ÿŒœ]+(?:-[A-Za-zÀ-ÖØ-öø-ÿŒœ]+)+)/g;
+  /(?<![A-Za-zÀ-ÖØ-öø-ÿŒœ])((?:aujourd|quelqu|presqu|entr)['’][A-Za-zÀ-ÖØ-öø-ÿŒœ]+|jusqu['’](?:à|au|aux)(?![A-Za-zÀ-ÖØ-öø-ÿŒœ])|[A-Za-zÀ-ÖØ-öø-ÿŒœ]{2,}(?:-[A-Za-zÀ-ÖØ-öø-ÿŒœ]+)*(?![A-Za-zÀ-ÖØ-öø-ÿŒœ'’])|[A-Za-zÀ-ÖØ-öø-ÿŒœ]+(?:-[A-Za-zÀ-ÖØ-öø-ÿŒœ]+)+(?![A-Za-zÀ-ÖØ-öø-ÿŒœ'’]))/gi;
 
 function overlapsHighlight(
   segStart: number,
@@ -350,7 +350,8 @@ function InteractiveReadingParagraph({
     word: string,
     readingHint: string | undefined,
     contextSentence: string,
-    el: HTMLElement
+    el: HTMLElement,
+    cacheScope?: string
   ) => void;
   shouldIgnoreTap?: () => boolean;
   highlightRange?: HighlightSpan | null;
@@ -556,12 +557,19 @@ function InteractiveReadingParagraph({
                   start + len,
                   lookup
                 );
+                const followingPlain = plainFull.slice(start + len);
+                const okuriganaScope = !target.isCompound
+                  ? (followingPlain.match(
+                      /^(?![はがをにへとでのもやばかよわねぞ])[\u3041-\u3096]{1,6}/
+                    )?.[0] ?? "")
+                  : "";
                 onLookupWord(
                   key,
                   target.word,
                   target.isCompound ? undefined : seg.furigana,
                   plainContext,
-                  e.currentTarget
+                  e.currentTarget,
+                  okuriganaScope || undefined
                 );
               }
             }}
@@ -1133,7 +1141,8 @@ export function GradedReaderView({
     word: string,
     readingHint: string | undefined,
     contextSentence: string,
-    el: HTMLElement
+    el: HTMLElement,
+    cacheScope?: string
   ) => {
     if (suppressNextClickRef.current) return;
     cancelPendingLookup();
@@ -1144,7 +1153,8 @@ export function GradedReaderView({
     setSelectionAction(null);
     const { top, left } = computePopoverPos(el);
     const normalizedHint = readingHint?.trim().toLowerCase() ?? "";
-    const cacheKey = `${reading.language}:${locale}:${word.toLowerCase()}${normalizedHint ? `:${normalizedHint}` : ""}`;
+    const normalizedScope = cacheScope?.trim().toLowerCase() ?? "";
+    const cacheKey = `${reading.language}:${locale}:${word.toLowerCase()}${normalizedHint ? `:${normalizedHint}` : ""}${normalizedScope ? `:${normalizedScope}` : ""}`;
     const cached =
       wordLookupCacheRef.current.get(cacheKey) ?? readStoredWordLookup(cacheKey);
     if (cached) {
