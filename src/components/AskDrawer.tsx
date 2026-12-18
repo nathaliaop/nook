@@ -737,6 +737,8 @@ export function AskDrawer() {
     }
     autoStoppingRef.current = false;
     stoppingRef.current = false;
+    startingMicRef.current = false;
+    setStartingMic(false);
     setRecording(false);
     setRecordingSec(0);
     setEncodingAudio(false);
@@ -856,9 +858,11 @@ export function AskDrawer() {
         )
       );
     } finally {
-      startingMicRef.current = false;
-      if (mountedRef.current) {
-        setStartingMic(false);
+      if (recordingGenRef.current === gen) {
+        startingMicRef.current = false;
+        if (mountedRef.current) {
+          setStartingMic(false);
+        }
       }
     }
   }, [encodingAudio, isPt, loading, recording]);
@@ -888,6 +892,7 @@ export function AskDrawer() {
       }
       autoStoppingRef.current = false;
       stoppingRef.current = false;
+      startingMicRef.current = false;
       sheetDragRef.current = null;
       mobileHeightRef.current = DEFAULT_MOBILE_HEIGHT_DVH;
       queueMicrotask(() => {

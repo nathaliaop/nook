@@ -378,7 +378,7 @@ export const JP_VOCAB_ENRICHED_VARIANTS: ExerciseVariantsRegistry = {
         cue: "Say you’ll briefly step out to check whether the stove fire is off and come right back using 〜てきます",
         sourceSentence: "ちょっと台所で火を消したかどうか見て、ここへ戻ります。",
         placeholder: "ちょっと台所で火を…",
-        sampleAnswer: "ちょっと台所で火を見てきます。",
+        sampleAnswer: "ちょっと台所で火を消したかどうか見てきます。",
         requiredKeywords: ["火", "見てきます"],
         explanation: "V-てきます (“go do something and come right back”) using L43 火.",
       },

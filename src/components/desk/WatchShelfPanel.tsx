@@ -43,6 +43,43 @@ interface OembedPreviewMeta {
   captionSource: "youtube" | "supadata" | null;
 }
 
+function parseWatchOembedPayload(raw: unknown): {
+  title: string | null;
+  authorName: string | null;
+  captionsAvailable: boolean;
+  captionLanguage: string | null;
+  captionSource: "youtube" | "supadata" | null;
+} {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    return {
+      title: null,
+      authorName: null,
+      captionsAvailable: false,
+      captionLanguage: null,
+      captionSource: null,
+    };
+  }
+  const obj = raw as Record<string, unknown>;
+  const title = typeof obj.title === "string" && obj.title.trim() ? obj.title.trim() : null;
+  const authorName =
+    typeof obj.authorName === "string" && obj.authorName.trim() ? obj.authorName.trim() : null;
+  const captionLanguage =
+    typeof obj.captionLanguage === "string" && obj.captionLanguage.trim()
+      ? obj.captionLanguage.trim()
+      : null;
+  const captionSource =
+    obj.captionSource === "youtube" || obj.captionSource === "supadata"
+      ? obj.captionSource
+      : null;
+  return {
+    title,
+    authorName,
+    captionsAvailable: Boolean(obj.captionsAvailable),
+    captionLanguage,
+    captionSource,
+  };
+}
+
 interface BackgroundQuizRequest {
   video: WatchVideoItem;
   manualTranscript?: string;
@@ -282,26 +319,21 @@ export function WatchShelfPanel() {
           }
           return;
         }
-        const meta = (await res.json()) as {
-          title?: string | null;
-          authorName?: string | null;
-          captionsAvailable?: boolean;
-          captionLanguage?: string | null;
-          captionSource?: "youtube" | "supadata" | null;
-        };
+        const rawMeta = (await res.json().catch(() => null)) as unknown;
+        const meta = parseWatchOembedPayload(rawMeta);
         if (controller.signal.aborted) return;
         setPreviewMeta({
           lookupKey: activeLookupKey,
           videoId: parsedPreviewId,
-          title: meta.title ?? null,
-          authorName: meta.authorName ?? null,
-          captionLanguage: meta.captionLanguage ?? null,
+          title: meta.title,
+          authorName: meta.authorName,
+          captionLanguage: meta.captionLanguage,
           captionState: aiAllowed
             ? meta.captionsAvailable
               ? "ready"
               : "warning"
             : "idle",
-          captionSource: meta.captionSource ?? null,
+          captionSource: meta.captionSource,
         });
       } catch {
         if (!controller.signal.aborted) {
@@ -580,11 +612,8 @@ export function WatchShelfPanel() {
             return;
           }
           if (res.ok) {
-            const meta = (await res.json().catch(() => ({}))) as {
-              title?: string | null;
-              authorName?: string | null;
-              captionLanguage?: string | null;
-            };
+            const rawMeta = (await res.json().catch(() => null)) as unknown;
+            const meta = parseWatchOembedPayload(rawMeta);
             if (
               controller.signal.aborted ||
               !mountedRef.current ||
@@ -693,6 +722,9 @@ export function WatchShelfPanel() {
       if (saveAbortRef.current === controller) {
         saveAbortRef.current = null;
         savingRef.current = false;
+        if (mountedRef.current) {
+          setSavingMode(null);
+        }
       }
     }
   };

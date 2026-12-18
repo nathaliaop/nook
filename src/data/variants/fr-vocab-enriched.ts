@@ -221,7 +221,7 @@ export const FR_VOCAB_ENRICHED_VARIANTS: ExerciseVariantsRegistry = {
       {
         cue: "Combine into a past narrative using imparfait for the scene and passé composé for the interruption (Défi 3 U1 mal du pays / garder le lien)",
         sourceSentence: "J’avais le mal du pays à l’étranger. Un ancien ami m’a écrit pour garder le lien.",
-        placeholder: "J’avais le mal du pays quand…",
+        placeholder: "J’avais le mal du pays à l’étranger quand…",
         sampleAnswer: "J’avais le mal du pays à l’étranger quand un ancien ami m’a écrit pour garder le lien.",
         requiredKeywords: ["mal du pays", "quand", "garder le lien"],
         explanation: "Imparfait background + passé composé event recycling Défi 3 U1 avoir le mal du pays and garder le lien.",
