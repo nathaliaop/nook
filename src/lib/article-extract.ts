@@ -1373,7 +1373,7 @@ export function detectArticleLanguage(text: string): ExtractedArticleLanguage {
 
   // Light diacritic tie-breakers
   if (/[ãõ]/.test(lower) || /ção\b|ções\b/.test(lower)) ptScore += 3;
-  if (/[èëîïùûœ]/.test(lower) || /\b(?:l|d|qu|c|n|j)['’]/.test(lower)) {
+  if (/[èëîïùûœ]/.test(lower) || /(?:^|[^\p{L}])(?:l|d|qu|c|n|j)['’]\p{L}/u.test(lower)) {
     frScore += 3;
   }
 

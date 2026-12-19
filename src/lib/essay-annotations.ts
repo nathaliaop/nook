@@ -252,6 +252,7 @@ export function computeWeightedEssayScore(
 export function sanitizeEssayCorrections(raw: unknown): EssayCorrection[] {
   if (!Array.isArray(raw)) return [];
   const out: EssayCorrection[] = [];
+  const seen = new Set<string>();
   for (const item of raw) {
     if (!item || typeof item !== "object") continue;
     const obj = item as {
@@ -264,7 +265,7 @@ export function sanitizeEssayCorrections(raw: unknown): EssayCorrection[] {
     const suggestion =
       typeof obj.suggestion === "string" ? obj.suggestion.normalize("NFC").trim() : "";
     const rawNote = typeof obj.note === "string" ? obj.note.trim() : "";
-    if (!original || !suggestion) continue;
+    if (!original || !suggestion || original === suggestion) continue;
     const rawCat =
       typeof obj.category === "string"
         ? (obj.category.trim().toLowerCase() as EssayCorrectionCategory)
@@ -275,10 +276,14 @@ export function sanitizeEssayCorrections(raw: unknown): EssayCorrection[] {
       note: rawNote,
       category: rawCat && VALID_CATEGORIES.has(rawCat) ? rawCat : undefined,
     });
+    const note = correctionNeedsNote(category) ? rawNote : "";
+    const dedupeKey = `${original}\0${suggestion}\0${note}`;
+    if (seen.has(dedupeKey)) continue;
+    seen.add(dedupeKey);
     out.push({
       original,
       suggestion,
-      note: correctionNeedsNote(category) ? rawNote : "",
+      note,
       category,
     });
   }
@@ -439,7 +444,7 @@ export function splitEssayCorrectionNote(note: string): string[] {
 
   // 2. Multiple sentences (avoiding common abbreviations like e.g., i.e., ex., etc.)
   const sentences = trimmed
-    .split(/(?<!\b(?:e\.g|i\.e|ex|etc|vs|Mr|Ms|Dr)\.)(?<=[.!?。])\s+/i)
+    .split(/(?:(?<!\b(?:e\.g|i\.e|ex|etc|vs|Mr|Ms|Dr)\.)(?<=[.!?])\s+|(?<=。)\s*)/i)
     .map((s) => s.trim())
     .filter(Boolean);
   if (sentences.length >= 2 && sentences.every((s) => s.length >= 8)) {

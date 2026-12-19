@@ -301,20 +301,17 @@ export function normalizeGraceRolloverForRepUndo(
   next: NookStoreState,
   now: Date
 ): NookStoreState {
-  if (getBrasiliaHour(now) >= DAY_GRACE_CUTOFF_HOUR_BRT) return next;
-  const yesterday = previousIsoDate(now);
-  const calendarToday = todayIsoDate(now);
+  const expectedActiveDate = resolveEffectiveStudyDate(prev.dailyEffort, now);
   if (
-    prev.dailyEffort.studyDate === yesterday &&
-    prev.dailyEffort.dailyStageAwarded &&
-    next.dailyEffort.studyDate === calendarToday &&
+    prev.dailyEffort.studyDate < expectedActiveDate &&
+    next.dailyEffort.studyDate === expectedActiveDate &&
     next.dailyEffort.effortPoints === 0 &&
     !next.dailyEffort.dailyStageAwarded
   ) {
-    const syncedYesterday = next.settings.studyCalendar?.[yesterday];
+    const syncedPrevDay = next.settings.studyCalendar?.[prev.dailyEffort.studyDate];
     if (
-      syncedYesterday?.dailyGoalReached &&
-      syncedYesterday.effortPoints === prev.dailyEffort.effortPoints
+      (syncedPrevDay?.effortPoints ?? 0) === prev.dailyEffort.effortPoints &&
+      Boolean(syncedPrevDay?.dailyGoalReached) === Boolean(prev.dailyEffort.dailyStageAwarded)
     ) {
       return { ...next, dailyEffort: prev.dailyEffort };
     }
