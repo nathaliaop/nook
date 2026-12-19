@@ -419,6 +419,7 @@ export function createSavedWordSearchMatcher(
         if (nfc.includes("ー")) {
           const hira = toSimpleHiragana(nfc);
           if (
+            japaneseKanaToRomaji(hira).includes(q) ||
             japaneseKanaToRomaji(expandHiraganaLongVowels(hira, "u")).includes(q) ||
             japaneseKanaToRomaji(expandHiraganaLongVowels(hira, "o")).includes(q)
           ) {

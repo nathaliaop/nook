@@ -50,13 +50,12 @@ function stripDiacritics(text: string): string {
 }
 
 function normalizeJapanese(text: string): string {
-  const stripped = text
+  const folded = text
     .normalize("NFC")
     // Japanese IMEs emit full-width digits and Latin letters (３本), so fold them to ASCII (3本)
     .replace(/[０-９Ａ-Ｚａ-ｚ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0))
-    .trim()
-    .replace(/[。、！？!?.,・「」『』〜～\s]+/g, "");
-  return finalizeJapaneseRomaji(stripped);
+    .trim();
+  return finalizeJapaneseRomaji(folded).replace(/[。、！？!?.,・「」『』〜～\s]+/g, "");
 }
 
 function joinFrenchCloze(before: string, blank: string, after: string): string {
@@ -123,6 +122,7 @@ export function checkClozeAnswer(params: {
   if (params.language === "JP") {
     const KANJI_RE = /[\u4e00-\u9faf]/;
     const ASCII_LATIN_RE = /[A-Za-z]/;
+    const INLINE_RUBY_RE = /([\u4E00-\u9FFF々]+)\[[^\]]+\]/g;
     const prepareForReading = (raw: string, stripBrackets: boolean): string => {
       const folded = raw
         .normalize("NFC")
@@ -149,9 +149,14 @@ export function checkClozeAnswer(params: {
       after: string,
       stripAnsBrackets = false
     ): string => {
-      const prepBefore = prepareForReading(before, false);
       const prepAns = prepareForReading(ans, stripAnsBrackets);
-      const prepAfter = prepareForReading(after, false);
+      if (!stripAnsBrackets && prepAns.includes("[") && INLINE_RUBY_RE.test(prepAns)) {
+        INLINE_RUBY_RE.lastIndex = 0;
+        return toReadingKana(ans, false);
+      }
+      INLINE_RUBY_RE.lastIndex = 0;
+      const prepBefore = prepareForReading(before, false).replace(INLINE_RUBY_RE, "$1");
+      const prepAfter = prepareForReading(after, false).replace(INLINE_RUBY_RE, "$1");
       const full = `${prepBefore}${prepAns}${prepAfter}`;
       if (!KANJI_RE.test(full)) return prepAns;
       const segs = annotateJapaneseText(full, new Set(), true);

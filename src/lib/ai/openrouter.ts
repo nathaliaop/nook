@@ -758,8 +758,14 @@ export async function evaluateProductionAnswer(params: {
 
       const stripQuotedAndCurriculumCodes = (text: string): string =>
         text
-          .replace(/[「『][^」』]*[」』]|"[^"]*"|`[^`]*`/g, " ")
-          .replace(/\b(?:MNN|BKB|JLPT)\b/g, " ");
+          .replace(
+            /[「『][^」』]*[」』]|"[^"]*"|“[^”]*”|‘[^’]*’|`[^`]*`|(?<!\p{Script=Latin})'[^'\n]*'(?!\p{Script=Latin})/gu,
+            " "
+          )
+          .replace(
+            /(?<!\p{Script=Latin})(?:MNN|BKB|JLPT)(?:\s*L?\d+|N[1-5])?(?!\p{Script=Latin})/giu,
+            " "
+          );
 
       // Guard against the model drifting into Japanese prose for `feedback`
       if (

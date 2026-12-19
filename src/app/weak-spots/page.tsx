@@ -10,7 +10,7 @@ import { isAiOnlyExerciseType } from "@/lib/fsrs";
 import { getMasteredJapaneseWords, getStudiedBkbKanjiSet } from "@/lib/furigana";
 import { groupWeakSpots } from "@/lib/weak-spots-grouping";
 import { normalizeCardDefinition } from "@/lib/typography";
-import type { StudyItem } from "@/types/nook";
+import type { StudyItem, VocabPayload } from "@/types/nook";
 
 type WeakSpotFilter = "all" | "recent" | "recurring";
 
@@ -94,7 +94,42 @@ export default function WeakSpotsPage() {
 
   const unitById = useMemo(() => new Map(units.map((u) => [u.id, u])), [units]);
   const liveWeakSpotItemById = useMemo(
-    () => new Map(weakSpots.map((w) => [w.item.id, w.item])),
+    () =>
+      new Map(
+        weakSpots.map((w) => {
+          const item = w.item;
+          const overrides = w.review.customOverrides;
+          if (
+            overrides &&
+            (item.exerciseType === "vocab" || item.exerciseType === "kanji_read") &&
+            item.payload &&
+            typeof item.payload === "object"
+          ) {
+            const p = item.payload as VocabPayload;
+            const baseWord = typeof p.word === "string" ? p.word : "";
+            const baseMeaning = typeof p.meaning === "string" ? p.meaning : "";
+            const overrideFront = overrides.front?.trim();
+            const overrideMeaning = overrides.meaning?.trim();
+            const frontChanged = Boolean(overrideFront && overrideFront !== baseWord.trim());
+            if (overrideFront || overrideMeaning) {
+              const nextPayload: VocabPayload = {
+                ...p,
+                word: overrideFront || baseWord,
+                meaning: overrideMeaning || baseMeaning,
+                ...(frontChanged ? { reading: "", kanjiRuby: undefined } : {}),
+              };
+              return [
+                item.id,
+                {
+                  ...item,
+                  payload: nextPayload,
+                },
+              ] as const;
+            }
+          }
+          return [item.id, item] as const;
+        })
+      ),
     [weakSpots]
   );
   const studiedKanji = useMemo(
