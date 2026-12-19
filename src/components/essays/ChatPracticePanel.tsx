@@ -87,6 +87,34 @@ function stripGrammarTagPrefix(targetGrammar?: string): string | null {
   return body || null;
 }
 
+const FR_AVOIR_PRE_ETE_RE =
+  /(?<![\p{L}])(?:ai|as|a|avons|avez|ont|avais|avait|avions|aviez|avaient|aurai|auras|aura|aurons|aurez|auront|aurais|aurait|aurions|auriez|auraient|aie|aies|ait|ayons|ayez|aient|avoir|ayant)(?:-(?:je|tu|il|elle|on|nous|vous|ils|elles|t-il|t-elle|t-on))?\s+((?:[\p{L}'’-]+\s+){0,3})$/iu;
+const FR_SUMMER_DETERMINER_RE =
+  /^(?:l['’]|d['’]|en|un|cet|chaque|mon|ton|son|notre|votre|leur|bel|bon|chaud|dernier|prochain|petit|grand|nouvel|vieil|joli|long|plein|quel|ce)$/iu;
+
+export function isFrenchEtePastParticiple(
+  normKey: string,
+  sentence: string,
+  precedingText?: string
+): boolean {
+  if (normKey !== "été") return false;
+  const checkPrefix = (prefix: string): boolean => {
+    if (/[’']\s*$/u.test(prefix)) return false;
+    const match = FR_AVOIR_PRE_ETE_RE.exec(prefix);
+    if (!match) return false;
+    const between = (match[1] ?? "").trim();
+    if (!between) return true;
+    const words = between.split(/\s+/).filter(Boolean);
+    return words.every((w) => !FR_SUMMER_DETERMINER_RE.test(w));
+  };
+  if (typeof precedingText === "string") {
+    return checkPrefix(precedingText);
+  }
+  const eteMatch = /(?<![\p{L}])été(?![\p{L}])/iu.exec(sentence);
+  if (!eteMatch) return false;
+  return checkPrefix(sentence.slice(0, eteMatch.index));
+}
+
 const JP_CHAT_TOPICS: ChatTopic[] = [
   // Favorites (default)
   {
@@ -624,12 +652,16 @@ export function ChatPracticePanel({
                 .trim();
       if (normWord) addEntry(normWord, entry);
       if (language === "JP" && !isLeadingAffix && normWord) {
-        const suruSuffixLen =
-          normWord.endsWith("します") && normWord.length >= 5
-            ? 3
-            : normWord.endsWith("する") && normWord.length > 2
-              ? 2
-              : 0;
+        const isSuruShimasu =
+          normWord.endsWith("します") &&
+          normWord.length >= 5 &&
+          (/^[\u4E00-\u9FFF々]+$/.test(normWord.slice(0, -3)) ||
+            /^[\u30A0-\u30FFー]+$/.test(normWord.slice(0, -3)));
+        const suruSuffixLen = isSuruShimasu
+          ? 3
+          : normWord.endsWith("する") && normWord.length > 2
+            ? 2
+            : 0;
         if (suruSuffixLen > 0) {
           const stemKey = normWord.slice(0, -suruSuffixLen);
           if (stemKey.length >= 2) {
@@ -690,15 +722,7 @@ export function ChatPracticePanel({
 
     const normKey = language === "FR" ? cleaned.replace(/[’‘]/g, "'").toLowerCase() : cleaned;
     const isFrAuxEte =
-      language === "FR" &&
-      normKey === "été" &&
-      (typeof precedingText === "string"
-        ? /(?<![\p{L}])(?:ai|as|a|avons|avez|ont|avais|avait|avions|aviez|avaient|aurai|auras|aura|aurons|aurez|auront|aurais|aurait|aurions|auriez|auraient|aie|aies|ait|ayons|ayez|aient|avoir|ayant)(?:-(?:je|tu|il|elle|on|nous|vous|ils|elles|t-il|t-elle|t-on))?\s+(?:(?:déjà|souvent|toujours|jamais|pas|plus|très|bien|aussi|vraiment|longtemps)\s+){0,2}$/iu.test(
-            precedingText
-          )
-        : /(?<![\p{L}])(?:ai|as|a|avons|avez|ont|avais|avait|avions|aviez|avaient|aurai|auras|aura|aurons|aurez|auront|aurais|aurait|aurions|auriez|auraient|aie|aies|ait|ayons|ayez|aient|avoir|ayant)(?:-(?:je|tu|il|elle|on|nous|vous|ils|elles|t-il|t-elle|t-on))?\s+(?:(?:déjà|souvent|toujours|jamais|pas|plus|très|bien|aussi|vraiment|longtemps)\s+){0,2}été(?![\p{L}])/iu.test(
-            sentence
-          ));
+      language === "FR" && isFrenchEtePastParticiple(normKey, sentence, precedingText);
     const hintKey = furiganaHint?.trim() ? `:${furiganaHint.trim()}` : "";
     const cacheKey = `${language}:${locale}:${normKey}${hintKey}${isFrAuxEte ? ":aux" : ""}`;
     const cached = glossCacheRef.current.get(cacheKey);

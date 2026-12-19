@@ -297,11 +297,15 @@ export function isYesterdayCompletedInGraceWindow(params: {
   } = params;
   if (getLocalHour(now) >= DAY_GRACE_CUTOFF_HOUR_BRT) return false;
   const yesterdayIso = previousIsoDate(now);
-  if (dailyEffort.studyDate === yesterdayIso && dailyEffort.dailyStageAwarded) {
-    return true;
-  }
   const activeUndoStudyDate =
     lastDeletedUndoStudyDate ?? lastSkippedUndoStudyDate ?? lastRepUndoStudyDate ?? null;
+  if (dailyEffort.studyDate === yesterdayIso && dailyEffort.dailyStageAwarded) {
+    return !(
+      activeUndoStudyDate !== null &&
+      activeUndoStudyDate === todayKey &&
+      todayKey !== yesterdayIso
+    );
+  }
   return (
     dailyEffort.studyDate === todayKey &&
     dailyEffort.effortPoints === 0 &&
