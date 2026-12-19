@@ -5,11 +5,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useNook } from "@/context/NookProvider";
 import { useMessages } from "@/i18n/useMessages";
 import { finalizeJapaneseRomaji, japaneseKanaToRomaji } from "@/lib/romaji";
-import {
-  buildUnifiedSavedWords,
-  type WordSource,
-} from "@/lib/saved-words";
+import { buildUnifiedSavedWords } from "@/lib/saved-words";
 import { normalizeCardDefinition } from "@/lib/typography";
+
+type ExtraCardFilter = "all" | "external" | "notes";
 
 export default function ExtraCardsPage() {
   const {
@@ -29,7 +28,7 @@ export default function ExtraCardsPage() {
   const { t, locale } = useMessages();
   const isPt = locale === "pt";
 
-  const [wordSourceFilter, setWordSourceFilter] = useState<"all" | WordSource>("all");
+  const [wordSourceFilter, setWordSourceFilter] = useState<ExtraCardFilter>("all");
   const [wordSearch, setWordSearch] = useState("");
   const [cardLangFilter, setCardLangFilter] = useState<string>("ALL");
   const [langMenuOpen, setLangMenuOpen] = useState(false);
@@ -112,24 +111,29 @@ export default function ExtraCardsPage() {
     ]
   );
 
+  const matchesSourceFilter = (
+    source: "stories" | "external" | "notes",
+    filter: ExtraCardFilter
+  ): boolean => {
+    if (filter === "all") return true;
+    if (filter === "external") return source === "stories" || source === "external";
+    return source === "notes";
+  };
+
   const wordSourceCounts = useMemo(() => {
-    let stories = 0;
     let external = 0;
     let notes = 0;
     for (const row of savedWords) {
-      if (row.source === "stories") stories += 1;
-      else if (row.source === "external") external += 1;
+      if (row.source === "stories" || row.source === "external") external += 1;
       else notes += 1;
     }
-    return { stories, external, notes };
+    return { external, notes };
   }, [savedWords]);
 
   const activeWordSourceCount =
-    (wordSourceCounts.stories > 0 ? 1 : 0) +
-    (wordSourceCounts.external > 0 ? 1 : 0) +
-    (wordSourceCounts.notes > 0 ? 1 : 0);
+    (wordSourceCounts.external > 0 ? 1 : 0) + (wordSourceCounts.notes > 0 ? 1 : 0);
 
-  const effectiveWordSourceFilter: "all" | WordSource =
+  const effectiveWordSourceFilter: ExtraCardFilter =
     wordSourceFilter !== "all" && wordSourceCounts[wordSourceFilter] === 0
       ? "all"
       : wordSourceFilter;
@@ -137,12 +141,12 @@ export default function ExtraCardsPage() {
   const availableLanguages = useMemo(() => {
     const langs = new Set<string>();
     for (const row of savedWords) {
-      if (effectiveWordSourceFilter !== "all" && row.source !== effectiveWordSourceFilter) {
+      if (!matchesSourceFilter(row.source, effectiveWordSourceFilter)) {
         continue;
       }
       if (row.languageTag) langs.add(row.languageTag);
     }
-    const order = ["JP", "FR", "EN", "PT"];
+    const order = ["JP", "FR", "EN", "PT-BR", "PT"];
     return Array.from(langs).sort((a, b) => {
       const ia = order.indexOf(a);
       const ib = order.indexOf(b);
@@ -178,7 +182,7 @@ export default function ExtraCardsPage() {
     const hasKanaQuery = Boolean(kanaQuery && /[\u3040-\u309f]/.test(kanaQuery));
 
     return savedWords.filter((row) => {
-      if (effectiveWordSourceFilter !== "all" && row.source !== effectiveWordSourceFilter) {
+      if (!matchesSourceFilter(row.source, effectiveWordSourceFilter)) {
         return false;
       }
       if (effectiveCardLangFilter !== "ALL" && row.languageTag !== effectiveCardLangFilter) {
@@ -277,12 +281,6 @@ export default function ExtraCardsPage() {
                       show: true,
                     },
                     {
-                      id: "stories" as const,
-                      label: isPt ? "Histórias" : "Stories",
-                      count: wordSourceCounts.stories,
-                      show: wordSourceCounts.stories > 0,
-                    },
-                    {
                       id: "external" as const,
                       label: isPt ? "Externo" : "External",
                       count: wordSourceCounts.external,
@@ -298,11 +296,7 @@ export default function ExtraCardsPage() {
                 ).filter((chip) => chip.show);
 
                 const gridColsClass =
-                  visibleChips.length === 4
-                    ? "grid-cols-4"
-                    : visibleChips.length === 3
-                      ? "grid-cols-3"
-                      : "grid-cols-2";
+                  visibleChips.length === 3 ? "grid-cols-3" : "grid-cols-2";
 
                 return (
                   <div
@@ -457,18 +451,6 @@ export default function ExtraCardsPage() {
             <div className="divide-y divide-[var(--nook-border)] rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)]">
               {filteredSavedWords.map((row) => {
                 const isEditing = editingWordId === row.id;
-                const sourceLabel =
-                  row.source === "stories"
-                    ? isPt
-                      ? "Histórias"
-                      : "Stories"
-                    : row.source === "external"
-                      ? isPt
-                        ? "Externo"
-                        : "External"
-                      : isPt
-                        ? "Notas"
-                        : "Notes";
 
                 return (
                   <div key={`${row.source}-${row.id}`} className="px-4 py-3">
@@ -534,12 +516,6 @@ export default function ExtraCardsPage() {
                             <span className="rounded border border-[var(--nook-border-strong)] bg-[var(--nook-surface-2)] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[var(--nook-ink-muted)]">
                               {row.languageTag}
                             </span>
-                            {effectiveWordSourceFilter === "all" &&
-                              activeWordSourceCount > 1 && (
-                                <span className="rounded border border-[var(--nook-border)] bg-[var(--nook-bg)] px-1.5 py-0.5 text-[10px] text-[var(--nook-ink-muted)]">
-                                  {sourceLabel}
-                                </span>
-                              )}
                             {row.status === "perennial" ? (
                               <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[var(--nook-perennial)]">
                                 <span
