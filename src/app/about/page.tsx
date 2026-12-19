@@ -271,8 +271,8 @@ export default function AboutPage() {
           <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2.5">
             <span className="text-xs text-[var(--nook-ink-muted)]">
               {locale === "pt"
-                ? "Lacuna, Escrita de Kanji e Fala (acerto)"
-                : "Cloze, Kanji Write and Speak (right)"}
+                ? "Lacuna e Fala (acerto)"
+                : "Cloze and Speak (right)"}
             </span>
             <span className="shrink-0 whitespace-nowrap font-mono text-xs font-medium text-[var(--nook-ink)]">
               {PRODUCTION_CARD_EFFORT_POINTS} pts
@@ -282,8 +282,8 @@ export default function AboutPage() {
           <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2.5">
             <span className="text-xs text-[var(--nook-ink-muted)]">
               {locale === "pt"
-                ? "Reescrita e Produção (acerto)"
-                : "Transform and Produce (right)"}
+                ? "Escrita de Kanji, Reescrita e Produção (acerto)"
+                : "Kanji Write, Transform and Produce (right)"}
             </span>
             <span className="shrink-0 whitespace-nowrap font-mono text-xs font-medium text-[var(--nook-ink)]">
               {SENTENCE_CARD_EFFORT_POINTS} pts

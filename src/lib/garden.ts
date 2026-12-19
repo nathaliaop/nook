@@ -528,11 +528,11 @@ export function getExerciseEffortPoints(
   if (type === "short_read") return SHORT_READ_EFFORT_POINTS;
   if (type === "watch_video") return WATCH_VIDEO_EFFORT_POINTS;
   if (type === "voice_chat") return VOICE_CHAT_EFFORT_POINTS;
-  if (type === "transform" || type === "produce") {
-    return SENTENCE_CARD_EFFORT_POINTS; // full-sentence writing (3 pts)
+  if (type === "kanji" || type === "transform" || type === "produce") {
+    return SENTENCE_CARD_EFFORT_POINTS; // heavy production: kanji writing & full-sentence writing (3 pts)
   }
-  if (type === "kanji" || type === "cloze" || type === "speak") {
-    return PRODUCTION_CARD_EFFORT_POINTS; // active recall / short production (2 pts)
+  if (type === "cloze" || type === "speak") {
+    return PRODUCTION_CARD_EFFORT_POINTS; // short active production (2 pts)
   }
   return RECALL_CARD_EFFORT_POINTS; // quick recall: vocab, kanji_read, nuance, reading, listen (1 pt)
 }
