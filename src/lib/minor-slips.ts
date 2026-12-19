@@ -73,7 +73,9 @@ export function sanitizeMinorSlips(raw: unknown, userAnswer: string): MinorSlip[
       corrected = originalCorrected;
     }
 
-    const key = typed.toLowerCase();
+    // Compare with collapsed whitespace (answerLower is collapsed) but keep the raw typed
+    // text, since segmentSentenceWithSlips matches the raw sentence.
+    const key = typed.replace(/\s+/g, " ").toLowerCase();
     if (seen.has(key)) continue;
     if (!answerLower.includes(key)) continue;
 

@@ -182,6 +182,7 @@ export async function lookupEnglishWiktionary(
 export function parsePtWiktionaryExtract(extract: string): KoreaderDefinitionEntry[] {
   const lines = extract.replace(/\r\n/g, "\n").split("\n");
   let inPortuguese = false;
+  let portugueseLevel = 2;
   let currentPos: string | null = null;
   const results: KoreaderDefinitionEntry[] = [];
 
@@ -215,28 +216,24 @@ export function parsePtWiktionaryExtract(extract: string): KoreaderDefinitionEnt
     const line = rawLine.trim();
     if (!line) continue;
 
-    // Top-level language heading: "== Português =="
-    const langMatch = /^==\s*([^=]+?)\s*==$/.exec(line);
-    if (langMatch) {
-      const heading = langMatch[1].trim().toLowerCase();
-      if (heading === "português") {
-        inPortuguese = true;
-        currentPos = null;
+    // Headings: the live Action API uses "= Português =" then "== Substantivo ==", while
+    // older extracts use one more "=" per level, so compare levels relative to the language.
+    const headingMatch = /^(={1,4})\s*([^=]+?)\s*\1$/.exec(line);
+    if (headingMatch) {
+      const level = headingMatch[1].length;
+      const heading = headingMatch[2].trim().toLowerCase();
+      if (!inPortuguese) {
+        if (heading === "português" && level <= 2) {
+          inPortuguese = true;
+          portugueseLevel = level;
+          currentPos = null;
+        }
         continue;
       }
-      if (inPortuguese) {
+      if (level <= portugueseLevel) {
         // Reached the next language section
         break;
       }
-      continue;
-    }
-
-    if (!inPortuguese) continue;
-
-    // Subheading: "=== Substantivo ===" or "=== Sinônimos ==="
-    const subMatch = /^={3,4}\s*([^=]+?)\s*={3,4}$/.exec(line);
-    if (subMatch) {
-      const heading = subMatch[1].trim().toLowerCase();
       currentPos = null;
       if (STOP_HEADINGS.has(heading)) {
         continue;
@@ -249,6 +246,8 @@ export function parsePtWiktionaryExtract(extract: string): KoreaderDefinitionEnt
       }
       continue;
     }
+
+    if (!inPortuguese) continue;
 
     if (!currentPos) continue;
     // Skip headword / grammatical gender / inflection lines and short metadata
