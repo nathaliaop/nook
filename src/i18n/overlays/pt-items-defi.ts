@@ -503,7 +503,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Use ce sont (plural) ao destacar um substantivo no plural como les incivilités.",
   },
   "defi37-cloze-condition": {
-    cue: "Use à condition que + subjonctif (“contanto que todos ajam”)",
+    cue: "Use à condition que (“contanto que todos ajam”)",
     explanation:
       "à condition que exige sempre o subjuntivo (agir → ils agissent → qu’il/elle agisse, equivalente a “contanto que aja”).",
     askHint:
@@ -535,7 +535,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "O sujeito « ces sources » é feminino plural.",
   },
   "defi35-speak-bienque": {
-    cue: "Diga em voz alta: Faça uma concessão usando bien que + subjonctif.",
+    cue: "Diga em voz alta: Faça uma concessão usando bien que.",
     englishGloss:
       "Embora eu passe tempo conectado, também gosto de me desconectar.",
     askHint:
@@ -1325,7 +1325,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Observe as mudanças de modo: je pense que + indicatif (convient), je ne crois pas que + subjonctif (puisse) e j’espère que + indicatif/futur (prolongera, atenção: em português usamos subjuntivo em “espero que prorrogue”, mas em francês espérer que pede indicativo!).",
   },
   "defi38-speak-1": {
-    cue: "Diga em voz alta: Expresse dúvida com delicadeza sobre terminar um relatório antes de sexta-feira usando je ne pense pas que + subjonctif.",
+    cue: "Diga em voz alta: Expresse dúvida com delicadeza sobre terminar um relatório antes de sexta-feira usando je ne pense pas que.",
     englishGloss:
       "Não acho que consigamos terminar este dossiê antes de sexta-feira.",
     askHint:
