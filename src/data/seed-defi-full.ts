@@ -162,7 +162,7 @@ export const DEFI_EXTRA_AND_SPEAK_ITEMS: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "Défi 3 U8 Grammaire",
     payload: {
-      cue: "Conjugate atteindre in the subjonctif présent after “exiger que”",
+      cue: "Conjugate atteindre in the subjonctif présent",
       before: "Nous exigeons que les grandes entreprises",
       baseVerb: "atteindre",
       after: "la parité dans leurs instances décisionnelles.",
@@ -359,7 +359,7 @@ export const DEFI_EXTRA_AND_SPEAK_ITEMS: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "Défi 3 U5 Grammaire",
     payload: {
-      cue: "Conjugate être in the subjonctif présent after bien que",
+      cue: "Conjugate être in the subjonctif présent",
       before: "Bien que son téléphone",
       baseVerb: "être",
       after: "toujours allumé, elle répond rarement le soir.",

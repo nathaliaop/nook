@@ -307,7 +307,7 @@ export const ACTIVE_UNIT_EXERCISE_VARIANTS: ExerciseVariantsRegistry = {
     exerciseType: "cloze",
     variants: [
       {
-        cue: "Conjugate in the subjonctif présent after “pour que”",
+        cue: "Conjugate in the subjonctif présent",
         before: "Nous avons préparé un résumé pour qu’elle",
         baseVerb: "prendre",
         after: "sa décision plus vite.",
@@ -317,7 +317,7 @@ export const ACTIVE_UNIT_EXERCISE_VARIANTS: ExerciseVariantsRegistry = {
           "From ils prennent → stem prenn- + -e → qu’elle prenne.",
       },
       {
-        cue: "Conjugate in the subjonctif présent after “pour que” (nous)",
+        cue: "Conjugate in the subjonctif présent (nous)",
         before: "Il nous laisse du temps pour que nous",
         baseVerb: "prendre",
         after: "du recul sur ce projet.",
@@ -333,7 +333,7 @@ export const ACTIVE_UNIT_EXERCISE_VARIANTS: ExerciseVariantsRegistry = {
     exerciseType: "cloze",
     variants: [
       {
-        cue: "Conjugate être in the subjonctif présent after bien que (nous)",
+        cue: "Conjugate être in the subjonctif présent (nous)",
         before: "Bien que nous",
         baseVerb: "être",
         after: "en vacances, il consulte encore ses e-mails.",
@@ -343,7 +343,7 @@ export const ACTIVE_UNIT_EXERCISE_VARIANTS: ExerciseVariantsRegistry = {
           "bien que triggers the subjonctif présent: être (nous) → que nous soyons.",
       },
       {
-        cue: "Conjugate être in the subjonctif présent after bien que (ils)",
+        cue: "Conjugate être in the subjonctif présent (ils)",
         before: "Bien que ces livres",
         baseVerb: "être",
         after: "anciens, ils se lisent très facilement.",
@@ -359,7 +359,7 @@ export const ACTIVE_UNIT_EXERCISE_VARIANTS: ExerciseVariantsRegistry = {
     exerciseType: "cloze",
     variants: [
       {
-        cue: "Conjugate voir in the negative subjonctif passé (il, anteriority after ça m’étonne que)",
+        cue: "Conjugate voir in the negative subjonctif passé (il)",
         before: "Ça m’étonne qu’il",
         baseVerb: "ne pas encore voir",
         after: "ce message.",
@@ -369,7 +369,7 @@ export const ACTIVE_UNIT_EXERCISE_VARIANTS: ExerciseVariantsRegistry = {
           "In negative compound tenses, ne...pas encore wraps the auxiliary before the past participle: qu’il n’ait pas encore vu.",
       },
       {
-        cue: "Conjugate voir in the subjonctif passé (vous, anteriority after je suis ravi que)",
+        cue: "Conjugate voir in the subjonctif passé (vous)",
         before: "Je suis ravi que vous",
         baseVerb: "voir",
         after: "cette exposition avant sa fermeture.",
@@ -385,7 +385,7 @@ export const ACTIVE_UNIT_EXERCISE_VARIANTS: ExerciseVariantsRegistry = {
     exerciseType: "cloze",
     variants: [
       {
-        cue: "Conjugate comprendre in the subjonctif présent after pour que (tu)",
+        cue: "Conjugate comprendre in the subjonctif présent (tu)",
         before: "Je te donne un exemple concret pour que tu",
         baseVerb: "comprendre",
         after: "la nuance tout de suite.",
@@ -395,7 +395,7 @@ export const ACTIVE_UNIT_EXERCISE_VARIANTS: ExerciseVariantsRegistry = {
           "Different subjects (je / tu) require pour que + subjonctif présent: que tu comprennes.",
       },
       {
-        cue: "Conjugate comprendre in the subjonctif présent after afin que (nous)",
+        cue: "Conjugate comprendre in the subjonctif présent (nous)",
         before: "Elle parle lentement afin que nous",
         baseVerb: "comprendre",
         after: "chaque étape du processus.",
@@ -793,7 +793,7 @@ export const ACTIVE_UNIT_EXERCISE_VARIANTS: ExerciseVariantsRegistry = {
     exerciseType: "cloze",
     variants: [
       {
-        cue: "Conjugate dire in the subjonctif présent after douter que (ils)",
+        cue: "Conjugate dire in the subjonctif présent (ils)",
         before: "Je doute qu’ils",
         baseVerb: "dire",
         after: "toute la vérité pendant la conférence.",
@@ -803,7 +803,7 @@ export const ACTIVE_UNIT_EXERCISE_VARIANTS: ExerciseVariantsRegistry = {
           "douter que triggers the subjonctif présent: ils disent → qu’ils disent.",
       },
       {
-        cue: "Conjugate dire in the subjonctif présent after je ne pense pas que (tu)",
+        cue: "Conjugate dire in the subjonctif présent (tu)",
         before: "Je ne pense pas que tu",
         baseVerb: "dire",
         after: "cela par méchanceté.",
