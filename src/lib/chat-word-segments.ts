@@ -68,6 +68,35 @@ function segmentPlainText(
 }
 
 /**
+ * Intl.Segmenter("fr") breaks on hyphens, so rejoin touching word + "-" + word runs
+ * (peut-être, grand-mère, penses-tu, a-t-il) into one tappable word like the reader does.
+ */
+function mergeFrHyphenatedWords(
+  segs: Array<{ start: number; end: number; isWord: boolean }>,
+  text: string
+): Array<{ start: number; end: number; isWord: boolean }> {
+  const out: Array<{ start: number; end: number; isWord: boolean }> = [];
+  for (let i = 0; i < segs.length; i += 1) {
+    const seg = segs[i];
+    if (!seg.isWord) {
+      out.push(seg);
+      continue;
+    }
+    let end = seg.end;
+    while (i + 2 < segs.length) {
+      const hyphen = segs[i + 1];
+      const next = segs[i + 2];
+      const isHyphen = /^[-\u2010\u2011]$/.test(text.slice(hyphen.start, hyphen.end));
+      if (!isHyphen || hyphen.start !== end || !next.isWord || next.start !== hyphen.end) break;
+      end = next.end;
+      i += 2;
+    }
+    out.push({ start: seg.start, end, isWord: true });
+  }
+  return out;
+}
+
+/**
  * Japanese chat segmentation that reuses the reader's tappable-word merging (so ICU
  * fragments like 食|べ|て or くだ|さい become 食べて / non-tappable boilerplate), while
  * keeping the raw segmenter boundaries for the non-word gaps between tappable words.
@@ -163,7 +192,9 @@ export function segmentChatWords(text: string, language: Language): ChatWordSegm
 
   const clean = language === "JP" ? stripInlineFurigana(text) : text;
   const plainSegs =
-    language === "JP" ? segmentJpPlainChatText(clean) : segmentPlainText(clean, language);
+    language === "JP"
+      ? segmentJpPlainChatText(clean)
+      : mergeFrHyphenatedWords(segmentPlainText(clean, language), clean);
   return plainSegs.map((seg) => ({
     text: clean.slice(seg.start, seg.end),
     isWord: seg.isWord,

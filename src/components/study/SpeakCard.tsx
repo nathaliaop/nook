@@ -685,7 +685,7 @@ export function SpeakCard({
           )}
         </div>
 
-        {onCantSpeakNow && !listening && !checking && !result && (
+        {onCantSpeakNow && !listening && !checking && !result && gradedPassed === null && (
           <button
             type="button"
             onClick={() => {
@@ -767,12 +767,13 @@ export function SpeakCard({
         })()}
       </div>
 
-      {/* Footer actions (only when graded; zero Wrong/Right self-grade fallback) */}
-      {result && (
+      {/* Footer actions (only when graded; zero Wrong/Right self-grade fallback).
+          Stays reachable after a locked first grade even if a practice retry ends without a result. */}
+      {(result || gradedPassed !== null) && !listening && !checking && (
         <div className="flex items-center justify-end gap-3 border-t border-[var(--nook-border)] pt-3">
           <button
             type="button"
-            onClick={() => onGrade(gradedPassed ?? result.passed)}
+            onClick={() => onGrade(gradedPassed ?? result?.passed ?? false)}
             className="rounded-xl bg-[var(--nook-accent)] px-5 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] hover:opacity-90"
           >
             {t.common.continue}

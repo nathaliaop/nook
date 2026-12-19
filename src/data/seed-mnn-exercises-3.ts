@@ -336,7 +336,7 @@ export const MNN_EXERCISES_3: StudyItem[] = [
     isQuickEligible: true,
     sourceRef: "MNN II L36 - Speaking",
     payload: {
-      cue: "Say aloud: Explain that you make a point of not forgetting to study kanji every day.",
+      cue: "Say aloud: Explain that you make a point of studying kanji every day, even just a little.",
       targetText: "毎日少しでも漢字を勉強するようにしています",
       readingHint: "まいにち すこしでも かんじを べんきょうするように しています",
       englishGloss: "I try to make a habit of studying kanji even a little bit every day.",

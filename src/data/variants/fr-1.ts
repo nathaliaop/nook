@@ -866,8 +866,8 @@ export const FR_VARIANTS_1: ExerciseVariantsRegistry = {
         cue: "Conjugate partir in the plus-que-parfait (les spectateurs, before the rain started)",
         before: "Quand l’orage a éclaté, les spectateurs",
         baseVerb: "partir",
-        after: "déjà du festival.",
-        acceptedAnswers: ["étaient partis"],
+        after: "du festival.",
+        acceptedAnswers: ["étaient partis", "étaient déjà partis"],
         answerDisplay: "étaient partis",
         explanation:
           "Partir takes être: imparfait étaient + masculine plural agreement partis.",

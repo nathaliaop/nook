@@ -1751,7 +1751,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     askHint: "Escolher/decidir: N にします (コーヒーにします, シングルにします).",
   },
   "mnn44-transform-sugimasu": {
-    cue: "Junte em “Comi bolo demais” usando 〜すぎました",
+    cue: "Junte em “Comi bolo demais, então estou com dor de barriga” usando 〜すぎて",
     explanation:
       "Radical de V-ます (食べ) + すぎる expressa fazer algo em excesso.",
     askHint: "すぎる conjuga como verbo do Grupo II (すぎます / すぎました / すぎて).",
