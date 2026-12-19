@@ -623,6 +623,37 @@ export function ChatPracticePanel({
                 .replace(/[（(][^）)]*[）)]/g, "")
                 .trim();
       if (normWord) addEntry(normWord, entry);
+      if (language === "JP" && !isLeadingAffix && normWord) {
+        const suruSuffixLen =
+          normWord.endsWith("します") && normWord.length >= 5
+            ? 3
+            : normWord.endsWith("する") && normWord.length > 2
+              ? 2
+              : 0;
+        if (suruSuffixLen > 0) {
+          const stemKey = normWord.slice(0, -suruSuffixLen);
+          if (stemKey.length >= 2) {
+            const rawReadingClean = p.reading
+              ?.trim()
+              .replace(/[～〜・]/g, "")
+              .replace(/[（(][^）)]*[）)]/g, "")
+              .trim();
+            const stemReading = rawReadingClean
+              ?.split(/[/／、,]/)
+              .map((part) => part.trim().replace(/(?:する|します)$/, ""))
+              .filter(Boolean)
+              .join("/");
+            deferredVariants.push({
+              key: stemKey,
+              entry: {
+                baseWord: entry.baseWord,
+                reading: stemReading && stemReading !== stemKey ? stemReading : undefined,
+                meaning: entry.meaning,
+              },
+            });
+          }
+        }
+      }
       if (language === "JP" && !isLeadingAffix && p.reading) {
         const rawReadingTrim = p.reading.trim();
         const isPureKanaHeadword = /^[\u3040-\u309F\u30A0-\u30FFー・]+$/.test(normWord);

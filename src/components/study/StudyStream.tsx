@@ -2212,7 +2212,13 @@ export function StudyStream() {
         before: counterClozeStep.before,
         after: counterClozeStep.after,
       });
+      if (!match.passed && match.particleTypingHint) {
+        setEvalError(null);
+        setParticleHint(match.particleTypingHint);
+        return;
+      }
       setParticleHint(null);
+      setEvalError(null);
       setEvalResult({
         passed: match.passed,
         feedback: match.passed
@@ -2388,10 +2394,15 @@ export function StudyStream() {
   const isDailyStageAwardedToday =
     state.dailyEffort.studyDate === todayKey && state.dailyEffort.dailyStageAwarded;
 
+  const yesterdayIso = previousIsoDate(new Date(nowMs));
   const justCompletedYesterdayInGrace =
     getLocalHour(new Date(nowMs)) < DAY_GRACE_CUTOFF_HOUR_BRT &&
-    state.dailyEffort.studyDate === previousIsoDate(new Date(nowMs)) &&
-    state.dailyEffort.dailyStageAwarded;
+    ((state.dailyEffort.studyDate === yesterdayIso && state.dailyEffort.dailyStageAwarded) ||
+      (state.dailyEffort.studyDate === todayKey &&
+        state.dailyEffort.effortPoints === 0 &&
+        !state.dailyEffort.dailyStageAwarded &&
+        Boolean(state.settings.studyCalendar?.[yesterdayIso]?.dailyGoalReached) &&
+        Boolean(lastDeletedUndo || lastSkippedUndo || lastRepUndo)));
 
   const isDayCompleteScreen = queueGenuinelyEmpty;
 
@@ -3747,6 +3758,42 @@ export function StudyStream() {
                         />
                       </span>
                     </div>
+
+                    {particleHint && !revealed && (
+                      <div
+                        role="status"
+                        className="rounded-xl border border-[var(--nook-warn-border)] bg-[var(--nook-warn-soft)] px-3.5 py-2.5 text-xs leading-relaxed text-[var(--nook-ink)]"
+                      >
+                        <strong className="font-semibold text-[var(--nook-warn)]">
+                          {locale === "pt" ? "Dica de digitação:" : "Typing tip:"}
+                        </strong>{" "}
+                        {locale === "pt" ? (
+                          <>
+                            Digite{" "}
+                            <code className="rounded bg-[var(--nook-bg)] px-1 py-0.5 font-mono text-[var(--nook-ink)]">
+                              {particleHint.romajiKey}
+                            </code>{" "}
+                            para a partícula{" "}
+                            <strong className="font-semibold">
+                              {particleHint.expectedParticle}
+                            </strong>{" "}
+                            e verifique de novo.
+                          </>
+                        ) : (
+                          <>
+                            Type{" "}
+                            <code className="rounded bg-[var(--nook-bg)] px-1 py-0.5 font-mono text-[var(--nook-ink)]">
+                              {particleHint.romajiKey}
+                            </code>{" "}
+                            for the particle{" "}
+                            <strong className="font-semibold">
+                              {particleHint.expectedParticle}
+                            </strong>
+                            , then check again.
+                          </>
+                        )}
+                      </div>
+                    )}
 
                     {revealed && evalResult && (
                       <div className="space-y-3">
