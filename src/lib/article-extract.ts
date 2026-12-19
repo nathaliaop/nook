@@ -159,6 +159,38 @@ export function isSafePublicHttpUrl(raw: string): URL | null {
   return parsed;
 }
 
+// Inline phrasing tags join their text without a gap, so Japanese sentences and French
+// punctuation are not split by links or emphasis (e.g. 政府は<a>新型</a>の → 政府は新型の).
+const INLINE_JOIN_TAGS = new Set([
+  "a",
+  "abbr",
+  "b",
+  "bdi",
+  "bdo",
+  "cite",
+  "code",
+  "data",
+  "del",
+  "dfn",
+  "em",
+  "font",
+  "i",
+  "ins",
+  "kbd",
+  "label",
+  "mark",
+  "q",
+  "s",
+  "small",
+  "span",
+  "strong",
+  "sub",
+  "sup",
+  "time",
+  "u",
+  "var",
+]);
+
 const NAMED_ENTITIES: Record<string, string> = {
   amp: "\u0026",
   lt: "<",
@@ -211,6 +243,34 @@ const NAMED_ENTITIES: Record<string, string> = {
   Iacute: "Í",
   Oacute: "Ó",
   Uacute: "Ú",
+  euml: "ë",
+  Euml: "Ë",
+  auml: "ä",
+  Auml: "Ä",
+  ouml: "ö",
+  Ouml: "Ö",
+  uuml: "ü",
+  Uuml: "Ü",
+  ntilde: "ñ",
+  Ntilde: "Ñ",
+  yuml: "ÿ",
+  aelig: "æ",
+  AElig: "Æ",
+  euro: "€",
+  deg: "°",
+  shy: "",
+  copy: "©",
+  reg: "®",
+  trade: "™",
+  thinsp: " ",
+  ensp: " ",
+  emsp: " ",
+  ordm: "º",
+  ordf: "ª",
+  times: "×",
+  frac12: "½",
+  sup2: "²",
+  sup3: "³",
 };
 
 const CASE_INSENSITIVE_ENTITIES = new Set(["amp", "lt", "gt", "quot", "apos", "nbsp"]);
@@ -229,7 +289,7 @@ export function decodeHtmlEntities(input: string): string {
         ? String.fromCodePoint(code)
         : "";
     })
-    .replace(/\u0026([a-z]+);/gi, (full, name: string) => {
+    .replace(/\u0026([a-z][a-z0-9]*);/gi, (full, name: string) => {
       if (Object.hasOwn(NAMED_ENTITIES, name)) return NAMED_ENTITIES[name];
       const lower = name.toLowerCase();
       if (CASE_INSENSITIVE_ENTITIES.has(lower) && Object.hasOwn(NAMED_ENTITIES, lower)) {
@@ -410,7 +470,8 @@ function stripTags(html: string): string {
           continue;
         }
         const tagName = isLetter ? lower.slice(nameStart, nameEnd) : "";
-        const replacement = RUBY_WRAPPER_TAGS.has(tagName) ? "" : " ";
+        const replacement =
+          RUBY_WRAPPER_TAGS.has(tagName) || INLINE_JOIN_TAGS.has(tagName) ? "" : " ";
         parts.push(html.slice(lastCopied, lt), replacement);
         pos = end + 1;
         lastCopied = pos;
@@ -937,14 +998,29 @@ function extractFirstTagInnerHtml(html: string, tagName: string): string | null 
   return null;
 }
 
-function cleanArticleTitle(raw: string): string {
+function normalizeSiteToken(value: string): string {
+  return value
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]/g, "");
+}
+
+function cleanArticleTitle(raw: string, sourceHost = ""): string {
   const cleaned = raw.replace(/\s+/g, " ").trim();
-  // Remove trailing " | Site Name" or " - Site Name" when title prefix is substantial
-  const parts = cleaned.split(/\s+[|\-\u2013\u2014]\s+/);
-  if (parts.length > 1 && parts[0].trim().length >= 12) {
-    return parts[0].trim();
-  }
-  return cleaned;
+  // Only strip a trailing site-name segment (" | Le Monde", " - lemonde.fr"), never real
+  // headline text after a dash ("Réforme des retraites – ce qui change au 1er septembre").
+  const match = /^(.{12,}?)\s+([|\-\u2013\u2014])\s+([^|\u2013\u2014]{1,40})$/.exec(cleaned);
+  if (!match) return cleaned;
+  const [, prefix, separator, tail] = match;
+  const tailToken = normalizeSiteToken(tail);
+  const hostLabel = normalizeSiteToken(sourceHost.split(".").slice(0, -1).join("") || sourceHost);
+  const looksLikeSite =
+    separator === "|" ||
+    (tailToken.length > 0 &&
+      hostLabel.length > 0 &&
+      (hostLabel.includes(tailToken) || tailToken.includes(hostLabel)));
+  return looksLikeSite ? prefix.trim() : cleaned;
 }
 
 export function detectArticleLanguage(text: string): ExtractedArticleLanguage {
@@ -1299,7 +1375,7 @@ export function extractArticleFromHtml(html: string, sourceUrl: string): Extract
     (h1Inner !== null ? stripTags(stripNonContentTags(h1Inner, NON_CONTENT_TAGS, true)) : "") ||
     (titleInner !== null ? decodeHtmlEntities(titleInner).replace(/\s+/g, " ").trim() : "") ||
     sourceHost;
-  const title = cleanArticleTitle(rawTitle);
+  const title = cleanArticleTitle(rawTitle, sourceHost);
 
   // Remove remaining non-content structural tags and ruby furigana in linear time
   const cleaned = stripNonContentTags(withoutHidden, NON_CONTENT_TAGS, true);

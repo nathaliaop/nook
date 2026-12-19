@@ -173,7 +173,7 @@ const CJK_CHAR_RE = /[\u3040-\u30ff\u3400-\u9fff]/;
 function countWholeWordMatches(haystack: string, needle: string): number {
   if (!needle) return 0;
   const isCjk = CJK_CHAR_RE.test(needle);
-  const re = new RegExp(escapeRegex(needle), "giu");
+  const re = new RegExp(escapeRegex(needle).replace(/\s+/g, "\\s+"), "giu");
   let count = 0;
   let match: RegExpExecArray | null;
   while ((match = re.exec(haystack)) !== null) {
@@ -326,7 +326,7 @@ export function segmentSentenceWithSlips(
     const needle = (mode === "typed" ? slip.typed : slip.corrected).normalize("NFC");
     if (!needle) continue;
     const isCjk = CJK_CHAR_RE.test(needle);
-    const re = new RegExp(escapeRegex(needle), "giu");
+    const re = new RegExp(escapeRegex(needle).replace(/\s+/g, "\\s+"), "giu");
     const slipMatches: MatchSpan[] = [];
     let match: RegExpExecArray | null;
     while ((match = re.exec(normalizedSentence)) !== null) {
@@ -341,10 +341,10 @@ export function segmentSentenceWithSlips(
       }
       slipMatches.push({ start, end, slip });
     }
-    // An ambiguous slip (e.g. "a" -> "à" in "Il a donné le livre a Marie") cannot be
-    // placed safely when the word occurs more than once, so leave it unmarked and let
-    // the UI show it as a fallback chip instead of crossing out correct words.
-    if (!isCjk && slipMatches.length > 1) continue;
+    // An ambiguous slip (e.g. "a" -> "à" in "Il a donné le livre a Marie", or a single
+    // kana like わ -> は in "わたしわがくせいです") cannot be placed safely when it occurs
+    // more than once, so leave it unmarked and let the UI show it as a fallback chip.
+    if (slipMatches.length > 1 && (!isCjk || Array.from(needle).length === 1)) continue;
     matches.push(...slipMatches);
   }
 

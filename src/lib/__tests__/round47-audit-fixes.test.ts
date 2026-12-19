@@ -459,7 +459,7 @@ describe("Round 47 - Track 5 Article extraction & charset sniffing", () => {
     const extracted = extractArticleFromHtml(html, "https://example.com/jp");
     expect(extracted.title).toBe("Actual Twitter Title");
     expect(extracted.paragraphs).toEqual([
-      "詳しくは こちらのガイド を読んでみてください。日本語の勉強が楽しくなります。",
+      "詳しくはこちらのガイドを読んでみてください。日本語の勉強が楽しくなります。",
     ]);
   });
 

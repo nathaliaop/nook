@@ -18,6 +18,9 @@ export interface KoreaderEnrichmentResult {
 function stripHtmlTags(raw: string): string {
   return decodeHtmlEntities(raw.replace(/<[^>]*>/g, " "))
     .replace(/\s+/g, " ")
+    .replace(/\s+([,:.!?)])/g, "$1")
+    .replace(/\s+\x3b/g, "\x3b")
+    .replace(/\(\s+/g, "(")
     .trim();
 }
 
@@ -82,7 +85,8 @@ export async function lookupJishoDictionary(
     const res = await fetchImpl(url, {
       method: "GET",
       signal: AbortSignal.timeout(5_000),
-      headers: { Accept: "application/json" },
+      // jisho.org answers 403 to Node's default "node" User-Agent
+      headers: { Accept: "application/json", "User-Agent": "nook-vocab-app/1.0" },
     });
     if (!res.ok) return null;
 
@@ -260,6 +264,10 @@ export function parsePtWiktionaryExtract(extract: string): KoreaderDefinitionEnt
     ) {
       continue;
     }
+    // Skip the syllabified headword line ("bo.ni.to", "ca.sa, feminino")
+    if (/^[\p{L}-]+(?:\.[\p{L}-]+)+(?:,|$)/u.test(line)) continue;
+    // Skip unnumbered example sentences: pt.wiktionary definitions start lowercase or with "("
+    if (/^\p{Lu}/u.test(line)) continue;
     // Strip leading numbering or bullets
     const cleaned = line.replace(/^(?:\d+[.)]\s*|[-*•]\s*)/, "").trim();
     if (cleaned.length < 8) continue;

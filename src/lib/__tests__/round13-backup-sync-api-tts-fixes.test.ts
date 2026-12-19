@@ -168,7 +168,7 @@ describe("Round 13 Batch A: essayCount chat exclusion, HTML entities, Wiktionary
     expect(seenUrls).toHaveLength(2);
     expect(seenUrls[0]).toContain("/Cependant");
     expect(seenUrls[1]).toContain("/cependant");
-    expect(result?.definition).toBe("however , nevertheless; someone's État \u0026 view");
+    expect(result?.definition).toBe("however, nevertheless; someone's État \u0026 view");
   });
 
   it("falls back to row-by-row user_unit_states upsert on Postgres FK 23503 during backup restore", async () => {
