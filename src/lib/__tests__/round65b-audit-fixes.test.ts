@@ -212,7 +212,7 @@ describe("Round 65 wave B audit regression fixes", () => {
   });
 
   it("returns only deterministic kanjiUsed for JP essays in gradeWeeklyComposition", async () => {
-    vi.stubEnv("OPENROUTER_API_KEY", "test-key");
+    vi.stubEnv("OPENROUTER_API_KEY", "sk-or-test-key-1234567890");
     vi.stubGlobal(
       "fetch",
       vi.fn(async () =>

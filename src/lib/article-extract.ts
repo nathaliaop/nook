@@ -276,38 +276,53 @@ const NAMED_ENTITIES: Record<string, string> = {
 
 const CASE_INSENSITIVE_ENTITIES = new Set(["amp", "lt", "gt", "quot", "apos", "nbsp"]);
 const ENTITY_TOKEN_RE = /\u0026(?:#x([0-9a-f]+)|#(\d+)|([a-z][a-z0-9]*))\x3b/gi;
-const LEADING_HTML_SPACE_RE = /^[\s\u00a0\u2002\u2003\u2009]+/;
-const TRAILING_HTML_SPACE_RE = /[\s\u00a0\u2002\u2003\u2009]+$/;
+const HTML_SPACE_CHAR_RE = /[\s\u00a0\u2002\u2003\u2009]/;
 
-export function decodeHtmlEntities(input: string): string {
+export function decodeHtmlEntities(
+  input: string,
+  options?: { preserveMdash?: boolean }
+): string {
   if (!input.includes("\u0026")) return input;
+  const preserveMdash = Boolean(options?.preserveMdash);
   const parts: string[] = [];
   let lastIdx = 0;
   let skipLeadingSpaces = false;
+  let pendingMdashSeparator = "";
 
   const pushText = (chunk: string) => {
     if (!chunk) return;
+    let out = chunk;
     if (skipLeadingSpaces) {
-      const trimmed = chunk.replace(LEADING_HTML_SPACE_RE, "");
-      if (!trimmed) return;
+      let start = 0;
+      while (start < out.length && HTML_SPACE_CHAR_RE.test(out[start])) {
+        start += 1;
+      }
+      if (start >= out.length) return;
+      out = start > 0 ? out.slice(start) : out;
       skipLeadingSpaces = false;
-      parts.push(trimmed);
-      return;
     }
-    parts.push(chunk);
+    if (pendingMdashSeparator) {
+      parts.push(pendingMdashSeparator);
+      pendingMdashSeparator = "";
+    }
+    parts.push(out);
   };
 
-  const trimTrailingSpaces = (): boolean => {
+  const trimTrailingSpaces = (): string => {
     while (parts.length > 0) {
       const idx = parts.length - 1;
-      const trimmed = parts[idx].replace(TRAILING_HTML_SPACE_RE, "");
-      if (trimmed) {
-        parts[idx] = trimmed;
-        return true;
+      const chunk = parts[idx];
+      let end = chunk.length;
+      while (end > 0 && HTML_SPACE_CHAR_RE.test(chunk[end - 1])) {
+        end -= 1;
+      }
+      if (end > 0) {
+        if (end < chunk.length) parts[idx] = chunk.slice(0, end);
+        return parts[idx][parts[idx].length - 1];
       }
       parts.pop();
     }
-    return false;
+    return "";
   };
 
   ENTITY_TOKEN_RE.lastIndex = 0;
@@ -322,10 +337,17 @@ export function decodeHtmlEntities(input: string): string {
     const dec = match[2];
     const name = match[3];
     if (name && name.toLowerCase() === "mdash") {
-      // Convert mdash entities to a comma (no em dashes in nook text), absorbing
-      // surrounding literal/entity spaces and omitting a stray comma at text start.
-      if (trimTrailingSpaces()) {
-        parts.push(", ");
+      if (preserveMdash) {
+        pushText("\u2014");
+        continue;
+      }
+      // Convert mdash entities to a comma (no em dashes in nook prose), absorbing
+      // surrounding literal/entity spaces and omitting stray leading/trailing/double commas.
+      const lastChar = trimTrailingSpaces();
+      if (lastChar) {
+        if (!pendingMdashSeparator) {
+          pendingMdashSeparator = lastChar === "," ? " " : ", ";
+        }
       }
       skipLeadingSpaces = true;
       continue;
@@ -512,7 +534,7 @@ function parseHtmlTagAttributes(tagInner: string): Map<string, string> {
 
 const RUBY_WRAPPER_TAGS = new Set(["ruby", "rb", "rtc", "rt", "rp"]);
 
-function stripTags(html: string): string {
+function stripTags(html: string, preserveMdash = false): string {
   const lower = asciiLower(html);
   const parts: string[] = [];
   let pos = 0;
@@ -549,10 +571,10 @@ function stripTags(html: string): string {
   }
   const stripped =
     lastCopied === 0 ? html : (parts.push(html.slice(lastCopied)), parts.join(""));
-  return decodeHtmlEntities(stripped).replace(/\s+/g, " ").trim();
+  return decodeHtmlEntities(stripped, { preserveMdash }).replace(/\s+/g, " ").trim();
 }
 
-function extractMetaContent(html: string, key: string): string | null {
+function extractMetaContent(html: string, key: string, preserveMdash = false): string | null {
   const lower = asciiLower(html);
   const hasHeadClose = lower.includes("</head");
   const scanLimit = hasHeadClose ? lower.length : Math.min(lower.length, HEAD_SCAN_LIMIT);
@@ -627,7 +649,7 @@ function extractMetaContent(html: string, key: string): string | null {
           const nameKey = (attrs.get("name") ?? "").trim().toLowerCase();
           if (propKey === targetKey || nameKey === targetKey) {
             const val = attrs.get("content");
-            const trimmed = val ? decodeHtmlEntities(val).trim() : "";
+            const trimmed = val ? decodeHtmlEntities(val, { preserveMdash }).trim() : "";
             if (trimmed) return trimmed;
           }
         }
@@ -1108,16 +1130,18 @@ function cleanArticleTitle(raw: string, sourceHost = ""): string {
     .split(".")
     .map((part) => part.trim())
     .filter(Boolean);
+  const suffixParts: string[] = [];
   const tld = rawParts.length >= 2 ? rawParts.pop()! : "";
+  if (tld) suffixParts.push(tld);
   if (
     tld.length === 2 &&
     rawParts.length >= 2 &&
     SECOND_LEVEL_CCTLD_PARTS.has(rawParts[rawParts.length - 1])
   ) {
-    rawParts.pop();
+    suffixParts.unshift(rawParts.pop()!);
   }
   const registrableLabel = normalizeSiteToken(rawParts[rawParts.length - 1] ?? "");
-  const tldToken = normalizeSiteToken(tld);
+  const tldToken = normalizeSiteToken(suffixParts.join(""));
   const significantLabels = rawParts
     .filter((part, idx) => idx === rawParts.length - 1 || !GENERIC_SUBDOMAIN_RE.test(part))
     .map(normalizeSiteToken)
@@ -1481,15 +1505,19 @@ export function extractArticleFromHtml(html: string, sourceUrl: string): Extract
 
   const withoutHidden = stripNonContentTags(html, HIDDEN_NON_PROSE_TAGS, false);
   const ogTitle =
-    extractMetaContent(withoutHidden, "og:title") ??
-    extractMetaContent(withoutHidden, "twitter:title");
+    extractMetaContent(withoutHidden, "og:title", true) ??
+    extractMetaContent(withoutHidden, "twitter:title", true);
   const h1Inner = extractFirstTagInnerHtml(withoutHidden, "h1");
   const titleInner = extractFirstTagInnerHtml(withoutHidden, "title");
 
   const rawTitle =
     ogTitle ||
-    (h1Inner !== null ? stripTags(stripNonContentTags(h1Inner, NON_CONTENT_TAGS, true)) : "") ||
-    (titleInner !== null ? decodeHtmlEntities(titleInner).replace(/\s+/g, " ").trim() : "") ||
+    (h1Inner !== null
+      ? stripTags(stripNonContentTags(h1Inner, NON_CONTENT_TAGS, true), true)
+      : "") ||
+    (titleInner !== null
+      ? decodeHtmlEntities(titleInner, { preserveMdash: true }).replace(/\s+/g, " ").trim()
+      : "") ||
     sourceHost;
   const title = cleanArticleTitle(rawTitle, sourceHost);
 

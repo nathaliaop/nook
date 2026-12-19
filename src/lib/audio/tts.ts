@@ -367,6 +367,9 @@ export function resolveVocabExampleSpeechText(
   if (!cleanReading) return exampleSentence;
 
   const escaped = cleanWord.replace(/[.*+?^${}()|[\]\\]/g, (ch) => `\\${ch}`);
-  const re = new RegExp(`(?<![\\u4e00-\\u9fff])${escaped}(?![\\u4e00-\\u9fff])`, "g");
+  const re = new RegExp(
+    `(?<![\\u4e00-\\u9fff])${escaped}(?:\\[[^\\]\\s]{1,24}\\])?(?![\\u4e00-\\u9fff])`,
+    "g"
+  );
   return exampleSentence.replace(re, cleanReading);
 }
