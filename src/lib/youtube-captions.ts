@@ -41,6 +41,7 @@ function decodeXmlEntities(text: string): string {
     .replace(/\x26lt\x3b/g, "<")
     .replace(/\x26gt\x3b/g, ">")
     .replace(/\x26quot\x3b/g, '"')
+    .replace(/\x26apos\x3b/g, "'")
     .replace(/\x26#39\x3b/g, "'")
     .replace(/\x26#(\d+)\x3b/g, (_, code) => {
       const n = Number(code);

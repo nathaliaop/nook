@@ -256,12 +256,72 @@ export function checkClozeAnswer(params: {
       return KANJI_RE.test(out) ? toReadingKana(out, false) : out;
     };
 
+    const INLINE_RUBY_PAIR_RE = /([\u4E00-\u9FFF々]+)\[([^\]]+)\]/g;
+    const collectInlineRubyMap = (sources: string[]): Map<string, string> => {
+      const rawMap = new Map<string, string | null>();
+      for (const src of sources) {
+        if (!src || !src.includes("[")) continue;
+        const prepared = prepareForReading(src, false);
+        INLINE_RUBY_PAIR_RE.lastIndex = 0;
+        let m: RegExpExecArray | null;
+        while ((m = INLINE_RUBY_PAIR_RE.exec(prepared)) !== null) {
+          const kanji = m[1];
+          const ruby = m[2];
+          if (!rawMap.has(kanji)) {
+            rawMap.set(kanji, ruby);
+          } else if (rawMap.get(kanji) !== ruby) {
+            rawMap.set(kanji, null);
+          }
+        }
+      }
+      const clean = new Map<string, string>();
+      for (const [k, v] of rawMap.entries()) {
+        if (v !== null) clean.set(k, v);
+      }
+      return clean;
+    };
+    const projectInlineRubyOntoInput = (
+      preparedInput: string,
+      rubyMap: Map<string, string>
+    ): string | null => {
+      if (rubyMap.size === 0) return null;
+      const keysByLen = [...rubyMap.keys()].sort((a, b) => b.length - a.length);
+      let changed = false;
+      const projected = preparedInput.replace(/[\u4E00-\u9FFF々]+/g, (run) => {
+        const direct = rubyMap.get(run);
+        if (direct !== undefined) {
+          changed = true;
+          return `${run}[${direct}]`;
+        }
+        // Only split a multi-kanji run when it is completely covered by inline ruby entries
+        // (e.g. 一[いっ]冊[さつ] -> 一冊), never corrupting an unrelated compound like 開始.
+        let pos = 0;
+        let out = "";
+        while (pos < run.length) {
+          let matchedKey: string | null = null;
+          for (const key of keysByLen) {
+            if (run.startsWith(key, pos)) {
+              matchedKey = key;
+              break;
+            }
+          }
+          if (!matchedKey) return run;
+          out += `${matchedKey}[${rubyMap.get(matchedKey)}]`;
+          pos += matchedKey.length;
+        }
+        changed = true;
+        return out;
+      });
+      return changed ? projected : null;
+    };
+
     const normInput = normalizeJapanese(cleaned);
     if (!normInput) return { passed: false };
     const kanaInputU = safeKatakanaToHiragana(normInput, "u");
     const kanaInputO = safeKatakanaToHiragana(normInput, "o");
     const kanaInputKeepChoon = safeKatakanaToHiragana(normInput, false);
     const inputHasKanji = KANJI_RE.test(cleaned);
+    const preparedInputForReading = inputHasKanji ? prepareForReading(cleaned, true) : "";
     const readingNormInput = inputHasKanji
       ? normalizeJapanese(toReadingKana(cleaned, true))
       : normInput;
@@ -281,6 +341,9 @@ export function checkClozeAnswer(params: {
       false
     );
 
+    const beforeStr = params.before ?? "";
+    const afterStr = params.after ?? "";
+
     const candidates: Array<{
       normCand: string;
       candKanaU: string;
@@ -289,6 +352,9 @@ export function checkClozeAnswer(params: {
       candReadingU: string;
       candReadingO: string;
       candReadingKeepChoon: string;
+      projectedInputU?: string;
+      projectedInputO?: string;
+      projectedInputKeepChoon?: string;
       hasKanji: boolean;
       isFullSentence: boolean;
     }> = [];
@@ -296,7 +362,8 @@ export function checkClozeAnswer(params: {
     const pushCandidate = (
       raw: string,
       isFullSentence: boolean,
-      contextReading?: string
+      contextReading?: string,
+      inlineRubySources?: string[]
     ) => {
       const plainRaw = raw.includes("[") ? raw.replace(INLINE_RUBY_RE, "$1") : raw;
       const normCand = normalizeJapanese(plainRaw);
@@ -313,6 +380,29 @@ export function checkClozeAnswer(params: {
             : null;
       const candReadingNorm =
         readingSource !== null ? normalizeJapanese(readingSource) : normCand;
+
+      let projectedInputU: string | undefined;
+      let projectedInputO: string | undefined;
+      let projectedInputKeepChoon: string | undefined;
+      if (inputHasKanji && inlineRubySources && inlineRubySources.length > 0) {
+        const rubyMap = collectInlineRubyMap(inlineRubySources);
+        const projected = projectInlineRubyOntoInput(preparedInputForReading, rubyMap);
+        if (projected) {
+          const projectedRaw =
+            !isFullSentence && hasSentenceFrame
+              ? extractContextBlankReading(beforeStr, projected, afterStr, false)
+              : annotateJapaneseText(projected, new Set(), true)
+                  .map((seg) => seg.furigana || seg.text)
+                  .join("");
+          const projectedNorm = normalizeJapanese(projectedRaw);
+          if (projectedNorm) {
+            projectedInputU = safeKatakanaToHiragana(projectedNorm, "u");
+            projectedInputO = safeKatakanaToHiragana(projectedNorm, "o");
+            projectedInputKeepChoon = safeKatakanaToHiragana(projectedNorm, false);
+          }
+        }
+      }
+
       candidates.push({
         normCand,
         candKanaU,
@@ -321,20 +411,20 @@ export function checkClozeAnswer(params: {
         candReadingU: safeKatakanaToHiragana(candReadingNorm, "u"),
         candReadingO: safeKatakanaToHiragana(candReadingNorm, "o"),
         candReadingKeepChoon: safeKatakanaToHiragana(candReadingNorm, false),
+        projectedInputU,
+        projectedInputO,
+        projectedInputKeepChoon,
         hasKanji,
         isFullSentence,
       });
     };
-
-    const beforeStr = params.before ?? "";
-    const afterStr = params.after ?? "";
 
     for (const ans of params.acceptedAnswers) {
       const blankReading =
         hasSentenceFrame && KANJI_RE.test(ans)
           ? extractContextBlankReading(beforeStr, ans, afterStr, false)
           : undefined;
-      pushCandidate(ans, false, blankReading);
+      pushCandidate(ans, false, blankReading, ans.includes("[") ? [ans] : undefined);
       if (hasSentenceFrame) {
         const plainBefore = beforeStr.includes("[")
           ? beforeStr.replace(INLINE_RUBY_RE, "$1")
@@ -357,7 +447,11 @@ export function checkClozeAnswer(params: {
               .map((seg) => seg.furigana || seg.text)
               .join("")
           : undefined;
-        pushCandidate(plainFull, true, fullReading);
+        const fullSources =
+          beforeStr.includes("[") || ans.includes("[") || afterStr.includes("[")
+            ? [beforeStr, ans, afterStr]
+            : undefined;
+        pushCandidate(plainFull, true, fullReading, fullSources);
       }
     }
 
@@ -378,12 +472,17 @@ export function checkClozeAnswer(params: {
           : readingInputKeepChoon;
         if (
           (cand.candReadingU &&
-            (cand.candReadingU === kanaInputU || cand.candReadingU === effReadU)) ||
+            (cand.candReadingU === kanaInputU ||
+              cand.candReadingU === effReadU ||
+              cand.candReadingU === cand.projectedInputU)) ||
           (cand.candReadingO &&
-            (cand.candReadingO === kanaInputO || cand.candReadingO === effReadO)) ||
+            (cand.candReadingO === kanaInputO ||
+              cand.candReadingO === effReadO ||
+              cand.candReadingO === cand.projectedInputO)) ||
           (cand.candReadingKeepChoon &&
             (cand.candReadingKeepChoon === kanaInputKeepChoon ||
-              cand.candReadingKeepChoon === effReadKeepChoon))
+              cand.candReadingKeepChoon === effReadKeepChoon ||
+              cand.candReadingKeepChoon === cand.projectedInputKeepChoon))
         ) {
           return true;
         }
@@ -421,7 +520,13 @@ export function checkClozeAnswer(params: {
         !readingInputKeepChoon.includes(trap.typed) &&
         !contextReadingInputU.includes(trap.typed) &&
         !contextReadingInputO.includes(trap.typed) &&
-        !contextReadingInputKeepChoon.includes(trap.typed)
+        !contextReadingInputKeepChoon.includes(trap.typed) &&
+        !candidates.some(
+          (c) =>
+            c.projectedInputU?.includes(trap.typed) ||
+            c.projectedInputO?.includes(trap.typed) ||
+            c.projectedInputKeepChoon?.includes(trap.typed)
+        )
       ) {
         continue;
       }
@@ -457,6 +562,13 @@ export function checkClozeAnswer(params: {
               trap.typed,
               trap.expectedParticle
             ) ||
+            (cand.projectedInputU !== undefined &&
+              matchesSingleParticleSwap(
+                cand.projectedInputU,
+                cand.candReadingU,
+                trap.typed,
+                trap.expectedParticle
+              )) ||
             matchesSingleParticleSwap(
               kanaInputO,
               cand.candReadingO,
@@ -469,6 +581,13 @@ export function checkClozeAnswer(params: {
               trap.typed,
               trap.expectedParticle
             ) ||
+            (cand.projectedInputO !== undefined &&
+              matchesSingleParticleSwap(
+                cand.projectedInputO,
+                cand.candReadingO,
+                trap.typed,
+                trap.expectedParticle
+              )) ||
             matchesSingleParticleSwap(
               kanaInputKeepChoon,
               cand.candReadingKeepChoon,
@@ -480,7 +599,14 @@ export function checkClozeAnswer(params: {
               cand.candReadingKeepChoon,
               trap.typed,
               trap.expectedParticle
-            )
+            ) ||
+            (cand.projectedInputKeepChoon !== undefined &&
+              matchesSingleParticleSwap(
+                cand.projectedInputKeepChoon,
+                cand.candReadingKeepChoon,
+                trap.typed,
+                trap.expectedParticle
+              ))
           );
         }
         return false;
