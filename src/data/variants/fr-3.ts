@@ -2139,4 +2139,190 @@ export const FR_VARIANTS_3: ExerciseVariantsRegistry = {
       },
     ],
   },
+
+  "defi32-nuance-subj-imp-1": {
+    exerciseType: "nuance",
+    variants: [
+      {
+        prompt:
+          "Which sentence correctly expresses “She wanted you (vous) to know the truth” after « elle voulait que »?",
+        options: [
+          {
+            text: "Elle voulait que vous sachiez la vérité.",
+            correct: true,
+            explanation:
+              "Correct! After vouloir que (even in the imparfait), French keeps the subjonctif présent: savoir → que vous sachiez, not imparfait saviez.",
+          },
+          {
+            text: "Elle voulait que vous saviez la vérité.",
+            correct: false,
+            explanation:
+              "saviez is the imparfait. Even though regular vous forms match (parliez), savoir has an irregular subjunctive stem sach-.",
+          },
+          {
+            text: "Elle voulait que vous savez la vérité.",
+            correct: false,
+            explanation:
+              "savez is the présent de l’indicatif. After elle voulait que, use the subjonctif présent sachiez.",
+          },
+        ],
+      },
+      {
+        prompt:
+          "Which sentence correctly expresses “We were afraid you (vous) might be late” after « nous avions peur que »?",
+        options: [
+          {
+            text: "Nous avions peur que vous soyez en retard.",
+            correct: true,
+            explanation:
+              "Correct! avoir peur que triggers the subjonctif présent even in a past narrative: être → que vous soyez, not imparfait étiez.",
+          },
+          {
+            text: "Nous avions peur que vous étiez en retard.",
+            correct: false,
+            explanation:
+              "étiez is the imparfait. After nous avions peur que, French requires the subjonctif présent soyez.",
+          },
+          {
+            text: "Nous avions peur que vous êtes en retard.",
+            correct: false,
+            explanation:
+              "êtes is the présent de l’indicatif. Fear + que requires the subjonctif présent (soyez).",
+          },
+        ],
+      },
+    ],
+  },
+
+  "defi32-nuance-subj-imp-2": {
+    exerciseType: "nuance",
+    variants: [
+      {
+        prompt:
+          "Which sentence correctly pairs the imparfait (past background) with the subjonctif présent?",
+        options: [
+          {
+            text: "Quand nous faisions ce projet, le chef voulait que nous fassions un bilan chaque soir.",
+            correct: true,
+            explanation:
+              "Correct! faisions is the imparfait (past habit) and fassions is the subjonctif présent after voulait que.",
+          },
+          {
+            text: "Quand nous fassions ce projet, le chef voulait que nous faisions un bilan chaque soir.",
+            correct: false,
+            explanation:
+              "Swapped! quand takes the indicative imparfait (faisions), while voulait que takes the subjonctif présent (fassions).",
+          },
+          {
+            text: "Quand nous faisions ce projet, le chef voulait que nous faisions un bilan chaque soir.",
+            correct: false,
+            explanation:
+              "The first faisions (imparfait) is right, but voulait que requires the subjonctif présent fassions.",
+          },
+        ],
+      },
+      {
+        prompt:
+          "Which sentence correctly pairs the imparfait in the first clause with the subjonctif présent in the second?",
+        options: [
+          {
+            text: "Nous ne savions pas l’adresse, mais il fallait que nous ayons les clés avant 18 h.",
+            correct: true,
+            explanation:
+              "Correct! savions is imparfait (past state) and ayons is the subjonctif présent of avoir after il fallait que.",
+          },
+          {
+            text: "Nous ne sachions pas l’adresse, mais il fallait que nous avions les clés avant 18 h.",
+            correct: false,
+            explanation:
+              "Swapped! Simple past state takes imparfait (savions), and il fallait que requires subjonctif présent (ayons).",
+          },
+          {
+            text: "Nous ne savions pas l’adresse, mais il fallait que nous avions les clés avant 18 h.",
+            correct: false,
+            explanation:
+              "savions is right for a past state, but il fallait que requires the subjonctif présent ayons, not imparfait avions.",
+          },
+        ],
+      },
+    ],
+  },
+
+  "defi32-cloze-subj-imp-1": {
+    exerciseType: "cloze",
+    variants: [
+      {
+        cue: "Complete with the appropriate form of pouvoir (vous)",
+        before: "Le directeur voulait que vous",
+        baseVerb: "pouvoir",
+        after: "assister à la réunion.",
+        acceptedAnswers: ["puissiez"],
+        answerDisplay: "puissiez",
+        explanation:
+          "vouloir que keeps the subjonctif présent even when vouloir is in the imparfait: pouvoir → que vous puissiez (not imparfait pouviez).",
+      },
+      {
+        cue: "Complete with the appropriate form of faire (vous)",
+        before: "Il fallait que vous",
+        baseVerb: "faire",
+        after: "attention aux détails du contrat.",
+        acceptedAnswers: ["fassiez"],
+        answerDisplay: "fassiez",
+        explanation:
+          "After il fallait que, French uses the subjonctif présent: faire → que vous fassiez (not imparfait faisiez).",
+      },
+    ],
+  },
+
+  "defi32-cloze-subj-imp-2": {
+    exerciseType: "cloze",
+    variants: [
+      {
+        cue: "Complete with the appropriate form of savoir (vous)",
+        before: "Je tenais à ce que vous",
+        baseVerb: "savoir",
+        after: "pourquoi nous avons changé de date.",
+        acceptedAnswers: ["sachiez"],
+        answerDisplay: "sachiez",
+        explanation:
+          "tenir à ce que triggers the subjonctif présent even in a past context: savoir → que vous sachiez (not imparfait saviez).",
+      },
+      {
+        cue: "Complete with the appropriate form of être (nous)",
+        before: "Nos parents craignaient que nous ne",
+        baseVerb: "être",
+        after: "pas prêts à temps.",
+        acceptedAnswers: ["soyons"],
+        answerDisplay: "soyons",
+        explanation:
+          "craindre que triggers the subjonctif présent even in the imparfait (craignaient que): être → que nous soyons (not imparfait étions).",
+      },
+    ],
+  },
+
+  "defi32-cloze-subj-imp-3": {
+    exerciseType: "cloze",
+    variants: [
+      {
+        cue: "Complete with the appropriate form of avoir (vous)",
+        before: "Bien que vous n’",
+        baseVerb: "avoir",
+        after: "pas beaucoup d’expérience, vous avez réussi le test.",
+        acceptedAnswers: ["ayez"],
+        answerDisplay: "ayez",
+        explanation:
+          "bien que requires the subjonctif présent: avoir → que vous ayez (no extra i, unlike imparfait aviez).",
+      },
+      {
+        cue: "Complete with the appropriate form of être (vous)",
+        before: "Hier, vous étiez fatigués, mais il fallait que vous",
+        baseVerb: "être",
+        after: "présents pour l’ouverture.",
+        acceptedAnswers: ["soyez"],
+        answerDisplay: "soyez",
+        explanation:
+          "Contrast the two forms in one sentence: vous étiez (imparfait) vs il fallait que vous soyez (subjonctif présent of être).",
+      },
+    ],
+  },
 };

@@ -127,7 +127,8 @@ export function ActiveStudyTimeTracker() {
   const dailyGoalDone =
     state.dailyEffort.studyDate === todayKey && state.dailyEffort.dailyStageAwarded;
 
-  const timePaused = useStudyTimePaused();
+  const devTimerActive = Boolean(state.settings.devTimerStartedAt);
+  const timePaused = useStudyTimePaused() || devTimerActive;
   const category = timePaused
     ? null
     : resolveCategory(

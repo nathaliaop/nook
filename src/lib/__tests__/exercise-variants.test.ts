@@ -86,11 +86,11 @@ describe("exercise-variants rotation", () => {
     expect((v1.payload as ClozePayload).askHint).toBe((v0.payload as ClozePayload).askHint);
   });
 
-  it("attaches valid 3+ prompt pools to all 501 grammar cards across the full catalog", () => {
+  it("attaches valid 3+ prompt pools to all grammar cards across the full catalog", () => {
     const grammarTypes = new Set(["cloze", "transform", "nuance", "produce"]);
     const allGrammar = SEED_STUDY_ITEMS.filter((i) => grammarTypes.has(i.exerciseType));
 
-    expect(allGrammar.length).toBe(502);
+    expect(allGrammar.length).toBe(507);
 
     // Every registry key should match an actual seed item
     const seedIds = new Set(SEED_STUDY_ITEMS.map((i) => i.id));

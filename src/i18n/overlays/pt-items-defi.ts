@@ -1962,6 +1962,49 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     askHint:
       "Radical irregular de faire no subjonctif = fass- + -ions para nous.",
   },
+  "defi32-nuance-subj-imp-1": {
+    prompt:
+      "Qual frase expressa corretamente “Tínhamos que fazer uma escolha rápido” depois de « il fallait que »?",
+    optionExplanations: [
+      "Correto! Mesmo quando o gatilho está no imparfait (il fallait que), o verbo seguinte continua no subjonctif présent: faire → fassions, e não no imparfait faisions.",
+      "faisions é imparfait. Nos verbos regulares, nous/vous coincidem com o imparfait (parlions), por isso é fácil escorregar, mas faire usa o radical irregular fass-.",
+      "faisons é présent de l’indicatif. Depois de il fallait que, o francês exige o subjonctif présent (fassions).",
+    ],
+    askHint:
+      "Compare subjonctif présent e imparfait em nous/vous: verbos regulares coincidem (parlions), mas irregulares se separam (fassions vs faisions).",
+  },
+  "defi32-nuance-subj-imp-2": {
+    prompt:
+      "Qual frase combina corretamente o imparfait (hábito passado) na primeira parte com o subjonctif présent na segunda?",
+    optionExplanations: [
+      "Correto! pouvions está no imparfait para um hábito passado, e soyons é o subjonctif présent de être depois de il faut que.",
+      "Invertido! puissions é subjonctif présent (não descreve um hábito passado simples), e étions é imparfait (não pode seguir il faut que).",
+      "pouvions está certo para o hábito passado, mas il faut que exige o subjonctif présent soyons, nunca o imparfait étions.",
+    ],
+    askHint:
+      "Observe os pares irregulares em nous: pouvions vs puissions, étions vs soyons, avions vs ayons, savions vs sachions.",
+  },
+  "defi32-cloze-subj-imp-1": {
+    cue: "Complete com a forma adequada de pouvoir (nous)",
+    explanation:
+      "Depois de il fallait que, o francês mantém o subjonctif présent mesmo no passado: pouvoir → que nous puissions (nunca o imparfait pouvions).",
+    askHint:
+      "Subjonctif présent irregular de pouvoir: puiss- + -ions → puissions (vs imparfait pouvions).",
+  },
+  "defi32-cloze-subj-imp-2": {
+    cue: "Complete com a forma adequada de savoir (nous)",
+    explanation:
+      "vouloir que exige o subjonctif présent mesmo quando vouloir está no imparfait (voulait que): savoir → que nous sachions (nunca o imparfait savions).",
+    askHint:
+      "Subjonctif présent irregular de savoir: sach- + -ions → sachions (vs imparfait savions).",
+  },
+  "defi32-cloze-subj-imp-3": {
+    cue: "Complete com a forma adequada de avoir (nous)",
+    explanation:
+      "Note o contraste na mesma frase: nous avions (imparfait, fato de fundo) vs il était essentiel que nous ayons (subjonctif présent de avoir, nunca avions).",
+    askHint:
+      "O subjonctif présent de avoir para nous é ayons (sem i extra), enquanto o imparfait é avions.",
+  },
   "defi32-nuance-2": {
     prompt:
       "Como substituir « aux enfants » (COI) e « de ces contes » (en) em « Le griot explique le sens de ces contes aux enfants »?",
