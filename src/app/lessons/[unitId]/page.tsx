@@ -781,10 +781,37 @@ function LessonRecapContent() {
 
   const unitItems = useMemo(
     () =>
-      allUnitItems.filter(
-        (item) => aiAllowed || !isAiOnlyExerciseType(item.exerciseType)
-      ),
-    [allUnitItems, aiAllowed]
+      allUnitItems
+        .filter((item) => aiAllowed || !isAiOnlyExerciseType(item.exerciseType))
+        .map((item) => {
+          const overrides = Object.hasOwn(state.reviewStates, item.id)
+            ? state.reviewStates[item.id]?.customOverrides
+            : undefined;
+          if (
+            overrides &&
+            (item.exerciseType === "vocab" || item.exerciseType === "kanji_read") &&
+            item.payload &&
+            typeof item.payload === "object"
+          ) {
+            const p = item.payload as VocabPayload;
+            const baseWord = typeof p.word === "string" ? p.word : "";
+            const baseMeaning = typeof p.meaning === "string" ? p.meaning : "";
+            const overrideFront = overrides.front?.trim();
+            const overrideMeaning = overrides.meaning?.trim();
+            const frontChanged = Boolean(overrideFront && overrideFront !== baseWord.trim());
+            if (overrideFront || overrideMeaning) {
+              const nextPayload: VocabPayload = {
+                ...p,
+                word: overrideFront || baseWord,
+                meaning: overrideMeaning || baseMeaning,
+                ...(frontChanged ? { reading: "", kanjiRuby: undefined } : {}),
+              };
+              return { ...item, payload: nextPayload };
+            }
+          }
+          return item;
+        }),
+    [allUnitItems, aiAllowed, state.reviewStates]
   );
 
   const studiedKanji = useMemo(
