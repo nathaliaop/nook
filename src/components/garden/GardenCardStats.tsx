@@ -265,7 +265,8 @@ export function GardenCardStats() {
     let totalCurriculum = 0;
     let masteredCount = 0;
     let unseenCount = 0;
-    let otherLangUnseen = 0;
+    let jpUnseen = 0;
+    let frUnseen = 0;
 
     for (const item of textbookItems) {
       if (isStudyStreamExcludedType(item.exerciseType)) continue;
@@ -274,10 +275,13 @@ export function GardenCardStats() {
         ? state.reviewStates[item.id]
         : undefined;
       const isUnseen = isNewStudyItem(rev);
+
+      if (isUnseen && studiedLanguages.includes(item.language)) {
+        if (item.language === "JP") jpUnseen += 1;
+        else if (item.language === "FR") frUnseen += 1;
+      }
+
       if (effectiveTextbookLangFilter !== "ALL" && item.language !== effectiveTextbookLangFilter) {
-        if (isUnseen && studiedLanguages.includes(item.language)) {
-          otherLangUnseen += 1;
-        }
         continue;
       }
       totalCurriculum += 1;
@@ -295,64 +299,77 @@ export function GardenCardStats() {
       return { done: true as const, monthLabel: "", durationLabel: "" };
     }
 
-    const dailyPace =
-      effectiveTextbookLangFilter !== "ALL" && studiedLanguages.length > 1 && otherLangUnseen > 0
-        ? DAILY_NEW_CARDS_CAP / 2
-        : DAILY_NEW_CARDS_CAP;
-
     // Holiday break with no weekly classes: Dec 20, 2026 through Jan 5, 2027 (classes resume Jan 6, 2027).
-    // Weekly inflow when classes are running: ~35 JP cards/wk (alternating kanji+vocab / grammar)
-    // + ~28.5 FR cards/wk (1 Defi lesson/wk) = ~63.5 cards/wk (~9.07/day).
+    // Weekly inflow when classes are running: ~35 JP cards/wk + ~28.5 FR cards/wk.
     const CLASS_BREAK_START_MS = Date.UTC(2026, 11, 20);
     const CLASS_BREAK_END_MS = Date.UTC(2027, 0, 6);
-    const activeHorizonLangs =
-      effectiveTextbookLangFilter === "ALL" ? studiedLanguages : [effectiveTextbookLangFilter];
-    const weeklyInflowPerDay =
-      ((activeHorizonLangs.includes("JP") ? 35 : 0) +
-        (activeHorizonLangs.includes("FR") ? 28.5 : 0)) /
-      7;
-    const netPace = Math.max(0.5, dailyPace - weeklyInflowPerDay);
+    const studiesJp = studiedLanguages.includes("JP");
+    const studiesFr = studiedLanguages.includes("FR");
+    const jpDailyInflow = studiesJp ? 35 / 7 : 0;
+    const frDailyInflow = studiesFr ? 28.5 / 7 : 0;
 
-    let remaining = unseenCount;
-    let daysToIntroduce = 0;
+    // Simulate shared daily new-card cap across JP + FR so once the smaller backlog finishes,
+    // remaining daily slots roll over to the other language (guaranteeing max(JP, FR) === All).
+    let remJp = studiesJp ? jpUnseen : 0;
+    let remFr = studiesFr ? frUnseen : 0;
+    let jpDoneDay = remJp <= 0 ? 0 : -1;
+    let frDoneDay = remFr <= 0 ? 0 : -1;
 
-    // Phase 1: before holiday break (weekly classes active)
-    if (remaining > 0 && nowMs < CLASS_BREAK_START_MS) {
-      const daysBeforeBreak = Math.max(
-        0,
-        Math.ceil((CLASS_BREAK_START_MS - nowMs) / 86_400_000)
-      );
-      const introducedBeforeBreak = daysBeforeBreak * netPace;
-      if (remaining <= introducedBeforeBreak) {
-        daysToIntroduce += Math.ceil(remaining / netPace);
-        remaining = 0;
-      } else {
-        daysToIntroduce += daysBeforeBreak;
-        remaining -= introducedBeforeBreak;
+    const MAX_SIM_DAYS = 2500;
+    for (let day = 1; day <= MAX_SIM_DAYS && (remJp > 0 || remFr > 0); day += 1) {
+      const dayMs = nowMs + (day - 1) * 86_400_000;
+      const inBreak = dayMs >= CLASS_BREAK_START_MS && dayMs < CLASS_BREAK_END_MS;
+      const jpIn = inBreak ? 0 : jpDailyInflow;
+      const frIn = inBreak ? 0 : frDailyInflow;
+
+      let cap = DAILY_NEW_CARDS_CAP;
+      // Ongoing weekly classes for a finished language still consume their share of the daily cap
+      if (remJp <= 0 && jpIn > 0) cap = Math.max(0.5, cap - jpIn);
+      if (remFr <= 0 && frIn > 0) cap = Math.max(0.5, cap - frIn);
+
+      if (remJp > 0 && remFr > 0) {
+        const half = cap / 2;
+        const jpNeed = remJp + jpIn;
+        const frNeed = remFr + frIn;
+        const jpTake = Math.min(jpNeed, half);
+        const frTake = Math.min(frNeed, half);
+        const leftover = cap - jpTake - frTake;
+
+        remJp = jpNeed - jpTake;
+        remFr = frNeed - frTake;
+        if (leftover > 0) {
+          if (remJp > 0) remJp = Math.max(0, remJp - leftover);
+          else if (remFr > 0) remFr = Math.max(0, remFr - leftover);
+        }
+      } else if (remJp > 0) {
+        remJp = Math.max(0, remJp + jpIn - cap);
+      } else if (remFr > 0) {
+        remFr = Math.max(0, remFr + frIn - cap);
+      }
+
+      if (jpDoneDay === -1 && remJp <= 0.001) {
+        remJp = 0;
+        jpDoneDay = day;
+      }
+      if (frDoneDay === -1 && remFr <= 0.001) {
+        remFr = 0;
+        frDoneDay = day;
       }
     }
 
-    // Phase 2: during holiday break Dec 20 - Jan 5 (no weekly classes)
-    if (remaining > 0 && nowMs < CLASS_BREAK_END_MS) {
-      const breakStart = Math.max(nowMs, CLASS_BREAK_START_MS);
-      const daysInBreak = Math.max(
-        0,
-        Math.ceil((CLASS_BREAK_END_MS - breakStart) / 86_400_000)
-      );
-      const introducedInBreak = daysInBreak * dailyPace;
-      if (remaining <= introducedInBreak) {
-        daysToIntroduce += Math.ceil(remaining / dailyPace);
-        remaining = 0;
-      } else {
-        daysToIntroduce += daysInBreak;
-        remaining -= introducedInBreak;
-      }
-    }
-
-    // Phase 3: Jan 6, 2027 onward (weekly classes resumed)
-    if (remaining > 0) {
-      daysToIntroduce += Math.ceil(remaining / netPace);
-    }
+    const daysToIntroduce =
+      effectiveTextbookLangFilter === "JP"
+        ? jpDoneDay === -1
+          ? MAX_SIM_DAYS
+          : jpDoneDay
+        : effectiveTextbookLangFilter === "FR"
+          ? frDoneDay === -1
+            ? MAX_SIM_DAYS
+            : frDoneDay
+          : Math.max(
+              jpDoneDay === -1 ? MAX_SIM_DAYS : jpDoneDay,
+              frDoneDay === -1 ? MAX_SIM_DAYS : frDoneDay
+            );
 
     const remainingInFlight = Math.max(0, target - masteredCount - unseenCount);
     // 95% FSRS mastery follows ~18 days after the final new card is introduced
