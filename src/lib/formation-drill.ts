@@ -52,8 +52,10 @@ function stripDiacritics(text: string): string {
 function normalizeJapanese(text: string): string {
   const folded = text
     .normalize("NFC")
-    // Japanese IMEs emit full-width digits and Latin letters (３本), so fold them to ASCII (3本)
+    // Japanese IMEs emit full-width digits, Latin letters, hyphens, and apostrophes
     .replace(/[０-９Ａ-Ｚａ-ｚ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0))
+    .replace(/\uFF0D/g, "-")
+    .replace(/[＇’‘]/g, "'")
     .trim();
   return finalizeJapaneseRomaji(folded).replace(/[。、！？!?.,・「」『』〜～\s]+/g, "");
 }
@@ -68,7 +70,7 @@ function joinFrenchCloze(before: string, blank: string, after: string): string {
       : `${left} ${mid}`
     : mid;
   return right
-    ? /^[.,;:!?]/.test(right)
+    ? /^[-.,;:!?]/.test(right) || /-$/.test(mid)
       ? `${leftMid}${right}`
       : `${leftMid} ${right}`
     : leftMid;
@@ -126,7 +128,9 @@ export function checkClozeAnswer(params: {
     const prepareForReading = (raw: string, stripBrackets: boolean): string => {
       const folded = raw
         .normalize("NFC")
-        .replace(/[０-９Ａ-Ｚａ-ｚ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0));
+        .replace(/[０-９Ａ-Ｚａ-ｚ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0))
+        .replace(/\uFF0D/g, "-")
+        .replace(/[＇’‘]/g, "'");
       const base = stripBrackets ? folded.replace(/[\[\]]/g, "") : folded;
       if (!ASCII_LATIN_RE.test(base)) return base;
       // Preserve inline kanji[furigana] brackets when stripBrackets is false so wanakana
@@ -149,22 +153,28 @@ export function checkClozeAnswer(params: {
       after: string,
       stripAnsBrackets = false
     ): string => {
+      const prepBefore = prepareForReading(before, false);
       const prepAns = prepareForReading(ans, stripAnsBrackets);
-      if (!stripAnsBrackets && prepAns.includes("[") && INLINE_RUBY_RE.test(prepAns)) {
-        INLINE_RUBY_RE.lastIndex = 0;
-        return toReadingKana(ans, false);
-      }
-      INLINE_RUBY_RE.lastIndex = 0;
-      const prepBefore = prepareForReading(before, false).replace(INLINE_RUBY_RE, "$1");
-      const prepAfter = prepareForReading(after, false).replace(INLINE_RUBY_RE, "$1");
-      const full = `${prepBefore}${prepAns}${prepAfter}`;
-      if (!KANJI_RE.test(full)) return prepAns;
-      const segs = annotateJapaneseText(full, new Set(), true);
-      if (segs.map((s) => s.text).join("") !== full) {
+      const prepAfter = prepareForReading(after, false);
+      const plainBefore = prepBefore.includes("[")
+        ? prepBefore.replace(INLINE_RUBY_RE, "$1")
+        : prepBefore;
+      const plainAns =
+        !stripAnsBrackets && prepAns.includes("[")
+          ? prepAns.replace(INLINE_RUBY_RE, "$1")
+          : prepAns;
+      const plainAfter = prepAfter.includes("[")
+        ? prepAfter.replace(INLINE_RUBY_RE, "$1")
+        : prepAfter;
+      const plainFull = `${plainBefore}${plainAns}${plainAfter}`;
+      if (!KANJI_RE.test(plainFull)) return plainAns;
+      const fullWithRuby = `${prepBefore}${prepAns}${prepAfter}`;
+      const segs = annotateJapaneseText(fullWithRuby, new Set(), true);
+      if (segs.map((s) => s.text).join("") !== plainFull) {
         return toReadingKana(ans, stripAnsBrackets);
       }
-      const ansStart = prepBefore.length;
-      const ansEnd = ansStart + prepAns.length;
+      const ansStart = plainBefore.length;
+      const ansEnd = ansStart + plainAns.length;
 
       const sliceSegment = (
         segText: string,
@@ -319,10 +329,6 @@ export function checkClozeAnswer(params: {
 
     const beforeStr = params.before ?? "";
     const afterStr = params.after ?? "";
-    const frameHasRuby =
-      (beforeStr.includes("[") && INLINE_RUBY_RE.test(beforeStr)) ||
-      (afterStr.includes("[") && INLINE_RUBY_RE.test(afterStr));
-    INLINE_RUBY_RE.lastIndex = 0;
 
     for (const ans of params.acceptedAnswers) {
       const blankReading =
@@ -331,10 +337,7 @@ export function checkClozeAnswer(params: {
           : undefined;
       pushCandidate(ans, false, blankReading);
       if (hasSentenceFrame) {
-        const fullReading = frameHasRuby
-          ? `${toReadingKana(beforeStr, false)}${blankReading ?? toReadingKana(ans, false)}${toReadingKana(afterStr, false)}`
-          : undefined;
-        pushCandidate(`${beforeStr}${ans}${afterStr}`, true, fullReading);
+        pushCandidate(`${beforeStr}${ans}${afterStr}`, true);
       }
     }
 

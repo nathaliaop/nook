@@ -1997,12 +1997,21 @@ export function annotateJapaneseText(
     return [{ text }];
   }
 
-  // If explicit inline kanji[furigana] tokens are present, parse them directly
-  // and run dictionary fallback on any plain gaps in between.
+  // If explicit inline kanji[furigana] tokens are present, annotate the full plain text
+  // first so cross-boundary contextual readings and compound-kanji guards stay intact,
+  // then overlay each explicit ruby span onto the annotated segments.
   if (text.includes("[") && INLINE_RUBY_TOKEN_RE.test(text)) {
     INLINE_RUBY_TOKEN_RE.lastIndex = 0;
-    const segments: RubySegment[] = [];
+    const plainParts: string[] = [];
+    const rawExplicitSpans: Array<{
+      start: number;
+      end: number;
+      kanji: string;
+      furigana: string;
+      tokenHasUnstudied: boolean;
+    }> = [];
     let lastIndex = 0;
+    let plainOffset = 0;
     let lastKanjiChar = "";
     let match: RegExpExecArray | null;
     while ((match = INLINE_RUBY_TOKEN_RE.exec(text)) !== null) {
@@ -2013,11 +2022,11 @@ export function annotateJapaneseText(
             lastKanjiChar = ch;
           }
         }
-        segments.push(...annotatePlainJapaneseText(gap, studiedKanji, showAll, masteredWords));
+        plainParts.push(gap);
+        plainOffset += gap.length;
       }
       const kanji = match[1];
       const furigana = match[2];
-      const afterMatch = text.slice(match.index + match[0].length);
       let tokenHasUnstudied = false;
       for (const ch of kanji) {
         if (ch === "々") {
@@ -2031,22 +2040,171 @@ export function annotateJapaneseText(
           }
         }
       }
-      const shouldShow =
-        showAll ||
-        (masteredWords
-          ? !isRubyTokenMastered(kanji, furigana, afterMatch, masteredWords)
-          : tokenHasUnstudied);
-      if (shouldShow) {
-        segments.push({ text: kanji, furigana });
-      } else {
-        segments.push({ text: kanji });
-      }
+      const spanStart = plainOffset;
+      const spanEnd = spanStart + kanji.length;
+      rawExplicitSpans.push({
+        start: spanStart,
+        end: spanEnd,
+        kanji,
+        furigana,
+        tokenHasUnstudied,
+      });
+      plainParts.push(kanji);
+      plainOffset = spanEnd;
       lastIndex = match.index + match[0].length;
     }
     if (lastIndex < text.length) {
-      segments.push(
-        ...annotatePlainJapaneseText(text.slice(lastIndex), studiedKanji, showAll, masteredWords)
-      );
+      plainParts.push(text.slice(lastIndex));
+    }
+
+    const plainText = plainParts.join("");
+    const explicitSpans = rawExplicitSpans.map((span) => {
+      const afterMatch = plainText.slice(span.end);
+      const show =
+        showAll ||
+        (masteredWords
+          ? !isRubyTokenMastered(span.kanji, span.furigana, afterMatch, masteredWords)
+          : span.tokenHasUnstudied);
+      return {
+        start: span.start,
+        end: span.end,
+        kanji: span.kanji,
+        furigana: span.furigana,
+        show,
+      };
+    });
+
+    const baseSegments = annotatePlainJapaneseText(plainText, studiedKanji, showAll, masteredWords);
+    const expandedBase: Array<{ seg: RubySegment; start: number; end: number; fromSplit: boolean }> = [];
+    let baseOffset = 0;
+    let checkSpanIdx = 0;
+    for (const seg of baseSegments) {
+      const segStart = baseOffset;
+      const segEnd = segStart + seg.text.length;
+      baseOffset = segEnd;
+      while (checkSpanIdx < explicitSpans.length && explicitSpans[checkSpanIdx].end <= segStart) {
+        checkSpanIdx += 1;
+      }
+      const overlapsExplicit =
+        checkSpanIdx < explicitSpans.length && explicitSpans[checkSpanIdx].start < segEnd;
+      if (overlapsExplicit && seg.furigana && seg.text.length > 1) {
+        const subSegs = segmentWordWithReading(seg.text, seg.furigana, new Set(), undefined, true);
+        if (subSegs.length > 1 && subSegs.map((s) => s.text).join("") === seg.text) {
+          let subOffset = segStart;
+          for (const sub of subSegs) {
+            const subStart = subOffset;
+            const subEnd = subStart + sub.text.length;
+            subOffset = subEnd;
+            expandedBase.push({ seg: sub, start: subStart, end: subEnd, fromSplit: true });
+          }
+          continue;
+        }
+      }
+      expandedBase.push({ seg, start: segStart, end: segEnd, fromSplit: false });
+    }
+
+    const segments: RubySegment[] = [];
+    const emitExplicit = (span: (typeof explicitSpans)[number]) => {
+      segments.push(span.show ? { text: span.kanji, furigana: span.furigana } : { text: span.kanji });
+    };
+    const shouldShowDerived = (kanjiText: string, furi: string, endPos: number): boolean =>
+      showAll ||
+      (masteredWords
+        ? !isRubyTokenMastered(kanjiText, furi, plainText.slice(endPos), masteredWords)
+        : hasUnstudiedKanji(kanjiText, studiedKanji));
+    const readSpanSide = (from: number, to: number): string | null => {
+      let reading = "";
+      let p = from;
+      while (p < to) {
+        const span = explicitSpans.find((s) => s.start === p && s.end <= to);
+        if (span) {
+          reading += span.furigana;
+          p = span.end;
+        } else if (!KANJI_CHAR_RE.test(plainText[p])) {
+          reading += plainText[p];
+          p += 1;
+        } else {
+          return null;
+        }
+      }
+      return reading;
+    };
+    const emitUncoveredSlice = (
+      seg: RubySegment,
+      segStart: number,
+      segEnd: number,
+      sliceStart: number,
+      sliceEnd: number
+    ) => {
+      const sliceText = seg.text.slice(sliceStart - segStart, sliceEnd - segStart);
+      if (!sliceText) return;
+      if (!seg.furigana || !KANJI_CHAR_RE.test(sliceText)) {
+        segments.push({ text: sliceText });
+        return;
+      }
+      const leftReading = readSpanSide(segStart, sliceStart);
+      const rightReading = readSpanSide(sliceEnd, segEnd);
+      if (
+        leftReading !== null &&
+        rightReading !== null &&
+        seg.furigana.startsWith(leftReading) &&
+        seg.furigana.endsWith(rightReading) &&
+        seg.furigana.length > leftReading.length + rightReading.length
+      ) {
+        const remFuri = seg.furigana.slice(
+          leftReading.length,
+          seg.furigana.length - rightReading.length
+        );
+        segments.push(
+          shouldShowDerived(sliceText, remFuri, sliceEnd)
+            ? { text: sliceText, furigana: remFuri }
+            : { text: sliceText }
+        );
+        return;
+      }
+      segments.push({ text: sliceText });
+    };
+
+    let cursor = 0;
+    let spanIdx = 0;
+    for (const entry of expandedBase) {
+      const { seg, start: segStart, end: segEnd, fromSplit } = entry;
+      if (segEnd <= cursor) continue;
+      while (spanIdx < explicitSpans.length && explicitSpans[spanIdx].end <= cursor) {
+        spanIdx += 1;
+      }
+      let pos = Math.max(segStart, cursor);
+      if (spanIdx >= explicitSpans.length || explicitSpans[spanIdx].start >= segEnd) {
+        if (pos === segStart) {
+          if (fromSplit && seg.furigana) {
+            segments.push(
+              shouldShowDerived(seg.text, seg.furigana, segEnd)
+                ? { text: seg.text, furigana: seg.furigana }
+                : { text: seg.text }
+            );
+          } else {
+            segments.push(seg);
+          }
+        } else {
+          emitUncoveredSlice(seg, segStart, segEnd, pos, segEnd);
+        }
+        cursor = segEnd;
+        continue;
+      }
+      while (spanIdx < explicitSpans.length && explicitSpans[spanIdx].start < segEnd) {
+        const span = explicitSpans[spanIdx];
+        if (span.start > pos) {
+          emitUncoveredSlice(seg, segStart, segEnd, pos, span.start);
+        }
+        emitExplicit(span);
+        pos = span.end;
+        cursor = span.end;
+        spanIdx += 1;
+      }
+      if (pos < segEnd) {
+        emitUncoveredSlice(seg, segStart, segEnd, pos, segEnd);
+        cursor = segEnd;
+      }
     }
     return segments;
   }

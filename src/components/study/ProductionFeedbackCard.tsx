@@ -4,7 +4,7 @@ import { Fragment, useMemo } from "react";
 import { RubyText } from "@/components/study/RubyText";
 import { useMessages } from "@/i18n/useMessages";
 import { toHiragana } from "wanakana";
-import { annotateJapaneseText } from "@/lib/furigana";
+import { annotateJapaneseText, segmentWordWithReading, type RubySegment } from "@/lib/furigana";
 import { expandHiraganaLongVowels, finalizeJapaneseRomaji } from "@/lib/romaji";
 import { matchesSampleAnswerExactly } from "@/lib/formation-drill";
 import {
@@ -219,6 +219,94 @@ export function SlippedAnswerPreview({
   );
 }
 
+function renderJpRubySegments(
+  segments: RubySegment[],
+  keyPrefix: string,
+  rtClass: string
+): React.ReactNode[] {
+  return segments.map((seg, idx) =>
+    seg.furigana ? (
+      <ruby key={`${keyPrefix}-${idx}`}>
+        {seg.text}
+        <rt className={rtClass}>{seg.furigana}</rt>
+      </ruby>
+    ) : (
+      <Fragment key={`${keyPrefix}-${idx}`}>{seg.text}</Fragment>
+    )
+  );
+}
+
+function renderJpAnnotatedSlice(
+  fullSegments: RubySegment[],
+  sliceStart: number,
+  sliceEnd: number,
+  keyPrefix: string,
+  rtClass: string
+): React.ReactNode[] {
+  const nodes: React.ReactNode[] = [];
+  let offset = 0;
+  let pieceIdx = 0;
+  for (const seg of fullSegments) {
+    const segStart = offset;
+    const segEnd = segStart + seg.text.length;
+    offset = segEnd;
+    if (segEnd <= sliceStart || segStart >= sliceEnd) continue;
+    if (segStart >= sliceStart && segEnd <= sliceEnd) {
+      nodes.push(...renderJpRubySegments([seg], `${keyPrefix}-${pieceIdx}`, rtClass));
+      pieceIdx += 1;
+      continue;
+    }
+    const overlapStart = Math.max(segStart, sliceStart);
+    const overlapEnd = Math.min(segEnd, sliceEnd);
+    const clippedText = seg.text.slice(overlapStart - segStart, overlapEnd - segStart);
+    if (!seg.furigana) {
+      nodes.push(<Fragment key={`${keyPrefix}-${pieceIdx}`}>{clippedText}</Fragment>);
+      pieceIdx += 1;
+      continue;
+    }
+    const subSegs = segmentWordWithReading(
+      seg.text,
+      seg.furigana,
+      EMPTY_MASTERED_KANJI,
+      undefined,
+      true
+    );
+    if (subSegs.length > 1 && subSegs.map((s) => s.text).join("") === seg.text) {
+      let subOffset = segStart;
+      let subCovered = true;
+      const subNodes: React.ReactNode[] = [];
+      for (const sub of subSegs) {
+        const subStart = subOffset;
+        const subEnd = subStart + sub.text.length;
+        subOffset = subEnd;
+        if (subEnd <= sliceStart || subStart >= sliceEnd) continue;
+        if (subStart >= sliceStart && subEnd <= sliceEnd) {
+          subNodes.push(...renderJpRubySegments([sub], `${keyPrefix}-${pieceIdx}`, rtClass));
+          pieceIdx += 1;
+        } else if (!sub.furigana) {
+          const sClip = sub.text.slice(
+            Math.max(subStart, sliceStart) - subStart,
+            Math.min(subEnd, sliceEnd) - subStart
+          );
+          subNodes.push(<Fragment key={`${keyPrefix}-${pieceIdx}`}>{sClip}</Fragment>);
+          pieceIdx += 1;
+        } else {
+          subCovered = false;
+          break;
+        }
+      }
+      if (subCovered) {
+        nodes.push(...subNodes);
+        continue;
+      }
+    }
+    const fallbackSegs = annotateJapaneseText(clippedText, EMPTY_MASTERED_KANJI, true);
+    nodes.push(...renderJpRubySegments(fallbackSegs, `${keyPrefix}-${pieceIdx}`, rtClass));
+    pieceIdx += 1;
+  }
+  return nodes;
+}
+
 /**
  * Displays localized inline corrections for a wrong Produce/Transform answer,
  * striking through the mistaken text in muted ink followed immediately by the
@@ -234,13 +322,50 @@ export function WrongAnswerInlineDiff({
   minHeightClass?: string;
 }) {
   const isJp = language === "JP";
+  const jpAnnotation = useMemo(() => {
+    if (!isJp) return null;
+    let correctedFull = "";
+    const ranges: Array<{ start: number; end: number }> = [];
+    for (const op of ops) {
+      const start = correctedFull.length;
+      if (op.type === "equal") {
+        correctedFull += op.corrected ?? op.typed ?? "";
+      } else if (op.type === "insert" || op.type === "replace") {
+        correctedFull += op.corrected ?? "";
+      }
+      ranges.push({ start, end: correctedFull.length });
+    }
+    const segments = correctedFull
+      ? annotateJapaneseText(correctedFull, EMPTY_MASTERED_KANJI, true)
+      : [];
+    return { segments, ranges };
+  }, [isJp, ops]);
+
+  const rtClass =
+    "text-[0.62em] font-normal tracking-normal text-[var(--nook-ink-muted)] select-none";
+
   return (
     <div
-      className={`${minHeightClass} w-full whitespace-pre-wrap rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-4 text-base leading-relaxed text-[var(--nook-ink)]`}
+      className={`${minHeightClass} w-full whitespace-pre-wrap rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-4 text-base ${
+        isJp ? "leading-[2]" : "leading-relaxed"
+      } text-[var(--nook-ink)]`}
     >
       {ops.map((op, i) => {
+        const range = jpAnnotation?.ranges[i];
         if (op.type === "equal") {
-          return <span key={i}>{op.typed}</span>;
+          return (
+            <span key={i}>
+              {jpAnnotation && range
+                ? renderJpAnnotatedSlice(
+                    jpAnnotation.segments,
+                    range.start,
+                    range.end,
+                    `eq-${i}`,
+                    rtClass
+                  )
+                : op.typed}
+            </span>
+          );
         }
         if (op.type === "delete") {
           return (
@@ -250,9 +375,18 @@ export function WrongAnswerInlineDiff({
           );
         }
         if (op.type === "insert") {
+          const text = op.corrected ?? "";
           return (
             <span key={i} className="font-semibold text-[var(--nook-accent)]">
-              {op.corrected}
+              {jpAnnotation && range
+                ? renderJpAnnotatedSlice(
+                    jpAnnotation.segments,
+                    range.start,
+                    range.end,
+                    `ins-${i}`,
+                    rtClass
+                  )
+                : text}
             </span>
           );
         }
@@ -264,20 +398,28 @@ export function WrongAnswerInlineDiff({
             <span className={SLIP_STRIKE_CLASS}>{typed}</span>
             {!isJp && " "}
             <span className="font-semibold text-[var(--nook-accent)]">
-              {isSingleWordPair
-                ? diffWordChars(typed, corrected).correctedSegments.map((part, idx) => (
-                    <span
-                      key={idx}
-                      className={
-                        part.changed
-                          ? "rounded bg-[var(--nook-accent)]/15 px-0.5 font-bold"
-                          : undefined
-                      }
-                    >
-                      {part.text}
-                    </span>
-                  ))
-                : corrected}
+              {jpAnnotation && range
+                ? renderJpAnnotatedSlice(
+                    jpAnnotation.segments,
+                    range.start,
+                    range.end,
+                    `rep-${i}`,
+                    rtClass
+                  )
+                : isSingleWordPair
+                  ? diffWordChars(typed, corrected).correctedSegments.map((part, idx) => (
+                      <span
+                        key={idx}
+                        className={
+                          part.changed
+                            ? "rounded bg-[var(--nook-accent)]/15 px-0.5 font-bold"
+                            : undefined
+                        }
+                      >
+                        {part.text}
+                      </span>
+                    ))
+                  : corrected}
             </span>
           </Fragment>
         );
