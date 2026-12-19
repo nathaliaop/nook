@@ -277,36 +277,15 @@ const NAMED_ENTITIES: Record<string, string> = {
 const CASE_INSENSITIVE_ENTITIES = new Set(["amp", "lt", "gt", "quot", "apos", "nbsp"]);
 const ENTITY_TOKEN_RE = /\u0026(?:#x([0-9a-f]+)|#(\d+)|([a-z][a-z0-9]*))\x3b/gi;
 const HTML_SPACE_CHAR_RE = /[\s\u00a0\u2002\u2003\u2009]/;
+const MDASH_NO_SEP_BEFORE_RE = /[(\[{「『（【“‘"、。！？]/;
+const MDASH_SPACE_ONLY_BEFORE_RE = /[,:.\x3b!?«]/;
+const MDASH_SUPPRESS_BEFORE_NEXT_RE = /[,、.!?:?\x3b)\]\}”’"」』）】。！？]/;
 
-export function decodeHtmlEntities(
-  input: string,
-  options?: { preserveMdash?: boolean }
-): string {
-  if (!input.includes("\u0026")) return input;
-  const preserveMdash = Boolean(options?.preserveMdash);
+function createProseMdashAccumulator() {
   const parts: string[] = [];
-  let lastIdx = 0;
   let skipLeadingSpaces = false;
-  let pendingMdashSeparator = "";
-
-  const pushText = (chunk: string) => {
-    if (!chunk) return;
-    let out = chunk;
-    if (skipLeadingSpaces) {
-      let start = 0;
-      while (start < out.length && HTML_SPACE_CHAR_RE.test(out[start])) {
-        start += 1;
-      }
-      if (start >= out.length) return;
-      out = start > 0 ? out.slice(start) : out;
-      skipLeadingSpaces = false;
-    }
-    if (pendingMdashSeparator) {
-      parts.push(pendingMdashSeparator);
-      pendingMdashSeparator = "";
-    }
-    parts.push(out);
-  };
+  let hasPendingMdash = false;
+  let pendingMdashPrevChar = "";
 
   const trimTrailingSpaces = (): string => {
     while (parts.length > 0) {
@@ -325,11 +304,91 @@ export function decodeHtmlEntities(
     return "";
   };
 
+  const pushText = (chunk: string) => {
+    if (!chunk) return;
+    let out = chunk;
+    if (skipLeadingSpaces) {
+      let start = 0;
+      while (start < out.length && HTML_SPACE_CHAR_RE.test(out[start])) {
+        start += 1;
+      }
+      if (start >= out.length) return;
+      out = start > 0 ? out.slice(start) : out;
+      skipLeadingSpaces = false;
+    }
+    if (hasPendingMdash) {
+      const prev = pendingMdashPrevChar;
+      const next = out[0];
+      hasPendingMdash = false;
+      pendingMdashPrevChar = "";
+      if (prev) {
+        if (next === "»") {
+          if (prev !== "«") parts.push(" ");
+        } else if (MDASH_SUPPRESS_BEFORE_NEXT_RE.test(next)) {
+          if (prev === next && (next === "," || next === "、")) {
+            out = out.slice(1);
+            if (!out) return;
+          }
+        } else if (MDASH_NO_SEP_BEFORE_RE.test(prev)) {
+          // Keep tight attachment after opening delimiters and CJK punctuation
+        } else if (MDASH_SPACE_ONLY_BEFORE_RE.test(prev)) {
+          parts.push(" ");
+        } else {
+          parts.push(", ");
+        }
+      }
+    }
+    parts.push(out);
+  };
+
+  const pushMdash = () => {
+    if (!hasPendingMdash) {
+      pendingMdashPrevChar = trimTrailingSpaces();
+      hasPendingMdash = true;
+    }
+    skipLeadingSpaces = true;
+  };
+
+  return {
+    pushText,
+    pushMdash,
+    result: () => parts.join(""),
+  };
+}
+
+function replaceProseEmDashes(input: string): string {
+  if (!input.includes("\u2014")) return input;
+  const acc = createProseMdashAccumulator();
+  let lastIdx = 0;
+  while (lastIdx < input.length) {
+    const idx = input.indexOf("\u2014", lastIdx);
+    if (idx < 0) {
+      acc.pushText(input.slice(lastIdx));
+      break;
+    }
+    if (idx > lastIdx) {
+      acc.pushText(input.slice(lastIdx, idx));
+    }
+    acc.pushMdash();
+    lastIdx = idx + 1;
+  }
+  return acc.result();
+}
+
+export function decodeHtmlEntities(
+  input: string,
+  options?: { preserveMdash?: boolean }
+): string {
+  if (!input.includes("\u0026")) return input;
+  const preserveMdash = Boolean(options?.preserveMdash);
+  const acc = createProseMdashAccumulator();
+  let lastIdx = 0;
+
   ENTITY_TOKEN_RE.lastIndex = 0;
   let match: RegExpExecArray | null;
   while ((match = ENTITY_TOKEN_RE.exec(input)) !== null) {
     if (match.index > lastIdx) {
-      pushText(input.slice(lastIdx, match.index));
+      acc.pushText(input.slice(lastIdx, match.index));
     }
     lastIdx = match.index + match[0].length;
 
@@ -338,30 +397,32 @@ export function decodeHtmlEntities(
     const name = match[3];
     if (name && name.toLowerCase() === "mdash") {
       if (preserveMdash) {
-        pushText("\u2014");
-        continue;
+        acc.pushText("\u2014");
+      } else {
+        acc.pushMdash();
       }
-      // Convert mdash entities to a comma (no em dashes in nook prose), absorbing
-      // surrounding literal/entity spaces and omitting stray leading/trailing/double commas.
-      const lastChar = trimTrailingSpaces();
-      if (lastChar) {
-        if (!pendingMdashSeparator) {
-          pendingMdashSeparator = lastChar === "," ? " " : ", ";
-        }
-      }
-      skipLeadingSpaces = true;
       continue;
     }
 
     let decoded: string;
     if (hex !== undefined) {
       const code = Number.parseInt(hex, 16);
+      if (code === 0x2014) {
+        if (preserveMdash) acc.pushText("\u2014");
+        else acc.pushMdash();
+        continue;
+      }
       decoded =
         Number.isFinite(code) && code >= 0 && code <= 0x10ffff
           ? String.fromCodePoint(code)
           : "";
     } else if (dec !== undefined) {
       const code = Number.parseInt(dec, 10);
+      if (code === 0x2014) {
+        if (preserveMdash) acc.pushText("\u2014");
+        else acc.pushMdash();
+        continue;
+      }
       decoded =
         Number.isFinite(code) && code >= 0 && code <= 0x10ffff
           ? String.fromCodePoint(code)
@@ -379,13 +440,13 @@ export function decodeHtmlEntities(
     } else {
       decoded = match[0];
     }
-    pushText(decoded);
+    acc.pushText(decoded);
   }
 
   if (lastIdx < input.length) {
-    pushText(input.slice(lastIdx));
+    acc.pushText(input.slice(lastIdx));
   }
-  return parts.join("");
+  return acc.result();
 }
 
 const HEAD_SCAN_LIMIT = 65_536;
@@ -1504,22 +1565,34 @@ export function extractArticleFromHtml(html: string, sourceUrl: string): Extract
   }
 
   const withoutHidden = stripNonContentTags(html, HIDDEN_NON_PROSE_TAGS, false);
-  const ogTitle =
-    extractMetaContent(withoutHidden, "og:title", true) ??
-    extractMetaContent(withoutHidden, "twitter:title", true);
   const h1Inner = extractFirstTagInnerHtml(withoutHidden, "h1");
   const titleInner = extractFirstTagInnerHtml(withoutHidden, "title");
 
-  const rawTitle =
-    ogTitle ||
-    (h1Inner !== null
+  const titleCandidates = [
+    extractMetaContent(withoutHidden, "og:title", true),
+    extractMetaContent(withoutHidden, "twitter:title", true),
+    h1Inner !== null
       ? stripTags(stripNonContentTags(h1Inner, NON_CONTENT_TAGS, true), true)
-      : "") ||
-    (titleInner !== null
+      : null,
+    titleInner !== null
       ? decodeHtmlEntities(titleInner, { preserveMdash: true }).replace(/\s+/g, " ").trim()
-      : "") ||
-    sourceHost;
-  const title = cleanArticleTitle(rawTitle, sourceHost);
+      : null,
+  ];
+
+  let title = "";
+  for (const candidate of titleCandidates) {
+    if (!candidate) continue;
+    const cleanedCandidate = replaceProseEmDashes(cleanArticleTitle(candidate, sourceHost))
+      .replace(/\s+/g, " ")
+      .trim();
+    if (cleanedCandidate) {
+      title = cleanedCandidate;
+      break;
+    }
+  }
+  if (!title) {
+    title = cleanArticleTitle(sourceHost, sourceHost);
+  }
 
   // Remove remaining non-content structural tags and ruby furigana in linear time
   const cleaned = stripNonContentTags(withoutHidden, NON_CONTENT_TAGS, true);

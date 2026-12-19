@@ -4,8 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNook } from "@/context/NookProvider";
 import { useMessages } from "@/i18n/useMessages";
-import { finalizeJapaneseRomaji, japaneseKanaToRomaji } from "@/lib/romaji";
-import { buildUnifiedSavedWords } from "@/lib/saved-words";
+import { buildUnifiedSavedWords, createSavedWordSearchMatcher } from "@/lib/saved-words";
 import { normalizeCardDefinition } from "@/lib/typography";
 
 type ExtraCardFilter = "all" | "external" | "notes";
@@ -163,25 +162,7 @@ export default function ExtraCardsPage() {
       : cardLangFilter;
 
   const filteredSavedWords = useMemo(() => {
-    const rawQ = wordSearch.trim();
-    const fold = (value: string) =>
-      value
-        .toLowerCase()
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "")
-        .normalize("NFC");
-    const toHiragana = (value: string) =>
-      value.replace(/[\u30a1-\u30f6]/g, (ch) =>
-        String.fromCharCode(ch.charCodeAt(0) - 0x60)
-      );
-    const q = fold(rawQ);
-    const hiraQ = toHiragana(q);
-    const hasDirectKanaQuery = Boolean(hiraQ && /[\u3040-\u309f]/.test(hiraQ));
-    const isLatinQuery = Boolean(rawQ && /^[a-zA-Z'\-\s]+$/.test(rawQ));
-    const kanaQuery = isLatinQuery
-      ? toHiragana(finalizeJapaneseRomaji(rawQ.toLowerCase()).trim())
-      : "";
-    const hasKanaQuery = Boolean(kanaQuery && /[\u3040-\u309f]/.test(kanaQuery));
+    const matchesQuery = createSavedWordSearchMatcher(wordSearch);
 
     return savedWords.filter((row) => {
       if (!matchesSourceFilter(row.source, effectiveWordSourceFilter)) {
@@ -190,40 +171,7 @@ export default function ExtraCardsPage() {
       if (effectiveCardLangFilter !== "ALL" && row.languageTag !== effectiveCardLangFilter) {
         return false;
       }
-      if (!q) return true;
-      if (
-        fold(row.front).includes(q) ||
-        (row.reading ? fold(row.reading).includes(q) : false) ||
-        fold(row.meaning).includes(q) ||
-        fold(row.subtitle).includes(q)
-      ) {
-        return true;
-      }
-      if (hasDirectKanaQuery) {
-        if (
-          toHiragana(fold(row.front)).includes(hiraQ) ||
-          (row.reading ? toHiragana(fold(row.reading)).includes(hiraQ) : false)
-        ) {
-          return true;
-        }
-      }
-      if (hasKanaQuery) {
-        if (
-          toHiragana(row.front).includes(kanaQuery) ||
-          (row.reading ? toHiragana(row.reading).includes(kanaQuery) : false)
-        ) {
-          return true;
-        }
-      }
-      if (isLatinQuery) {
-        if (
-          japaneseKanaToRomaji(row.front).includes(q) ||
-          (row.reading ? japaneseKanaToRomaji(row.reading).includes(q) : false)
-        ) {
-          return true;
-        }
-      }
-      return false;
+      return matchesQuery(row);
     });
   }, [effectiveCardLangFilter, effectiveWordSourceFilter, savedWords, wordSearch]);
 

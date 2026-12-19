@@ -198,3 +198,51 @@ export function japaneseKanaToRomaji(text: string): string {
   if (!text) return "";
   return safeToRomaji(text).toLowerCase();
 }
+
+const HIRAGANA_LONG_VOWEL_BASE_MAP: Record<string, "a" | "i" | "u" | "e" | "o"> = {
+  あ: "a", か: "a", が: "a", さ: "a", ざ: "a", た: "a", だ: "a", な: "a",
+  は: "a", ば: "a", ぱ: "a", ま: "a", や: "a", ら: "a", わ: "a", ぁ: "a", ゃ: "a", ゎ: "a",
+  い: "i", き: "i", ぎ: "i", し: "i", じ: "i", ち: "i", ぢ: "i", に: "i",
+  ひ: "i", び: "i", ぴ: "i", み: "i", り: "i", ぃ: "i", ゐ: "i",
+  う: "u", く: "u", ぐ: "u", す: "u", ず: "u", つ: "u", づ: "u", ぬ: "u",
+  ふ: "u", ぶ: "u", ぷ: "u", む: "u", ゆ: "u", る: "u", ぅ: "u", ゅ: "u", ゔ: "u",
+  え: "e", け: "e", げ: "e", せ: "e", ぜ: "e", て: "e", で: "e", ね: "e",
+  へ: "e", べ: "e", ぺ: "e", め: "e", れ: "e", ぇ: "e", ゑ: "e",
+  お: "o", こ: "o", ご: "o", そ: "o", ぞ: "o", と: "o", ど: "o", の: "o",
+  ほ: "o", ぼ: "o", ぽ: "o", も: "o", よ: "o", ろ: "o", を: "o", ぉ: "o", ょ: "o",
+};
+
+const HIRAGANA_VOWEL_BY_ROW: Record<"a" | "i" | "u" | "e", string> = {
+  a: "あ",
+  i: "い",
+  u: "う",
+  e: "え",
+};
+
+/**
+ * Expand choonpu (`ー`) following hiragana characters into their corresponding vowel kana.
+ * `oLongVowel` controls whether o-row + `ー` expands to `う` (standard wanakana) or `お`
+ * (phonetic spelling such as `こおひい` / `れぽおと`).
+ */
+export function expandHiraganaLongVowels(
+  text: string,
+  oLongVowel: "u" | "o" = "u"
+): string {
+  if (!text || !text.includes("ー")) return text;
+  const oKana = oLongVowel === "o" ? "お" : "う";
+  let out = "";
+  let prev = "";
+  for (const ch of text) {
+    if (ch === "ー" && prev && Object.hasOwn(HIRAGANA_LONG_VOWEL_BASE_MAP, prev)) {
+      const row = HIRAGANA_LONG_VOWEL_BASE_MAP[prev];
+      const vowel = row === "o" ? oKana : HIRAGANA_VOWEL_BY_ROW[row];
+      out += vowel;
+      prev = vowel;
+    } else {
+      out += ch;
+      prev = ch;
+    }
+  }
+  return out;
+}
+

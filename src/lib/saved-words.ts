@@ -8,6 +8,11 @@ import {
   canonicalizeBcp47Tag,
   sanitizeKoreaderSyncSettings,
 } from "@/lib/language-settings";
+import {
+  expandHiraganaLongVowels,
+  finalizeJapaneseRomaji,
+  japaneseKanaToRomaji,
+} from "@/lib/romaji";
 import type {
   ClozePayload,
   KanjiPayload,
@@ -309,3 +314,121 @@ export function localizeClassNotesSourceRef(
         .replace(/\bAppearance vs Hearsay\b/i, "Aparência vs. ouvir dizer");
   }
 }
+
+function foldSavedWordSearchText(value: string): string {
+  return value
+    .normalize("NFC")
+    .toLowerCase()
+    .replace(/œ/g, "oe")
+    .replace(/æ/g, "ae")
+    .replace(/[’‘`]/g, "'")
+    .replace(/[\u2013\u2014\u2212]/g, "-")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .normalize("NFC");
+}
+
+function toSimpleHiragana(value: string): string {
+  return value
+    .normalize("NFC")
+    .replace(/[\u30a1-\u30f6]/g, (ch) =>
+      String.fromCharCode(ch.charCodeAt(0) - 0x60)
+    );
+}
+
+/**
+ * Build a search predicate for unified Extra Cards rows (`front`, `reading`, `meaning`, `subtitle`).
+ * Folds curly apostrophes, French ligatures, dashes, and diacritics, normalizes NFD kana to NFC,
+ * and matches Japanese kana/romaji queries across `front`, `reading`, and `meaning` with choonpu tolerance.
+ */
+export function createSavedWordSearchMatcher(
+  rawQuery: string
+): (row: Pick<UnifiedWordRow, "front" | "reading" | "meaning" | "subtitle">) => boolean {
+  const rawQ = rawQuery.trim();
+  if (!rawQ) return () => true;
+
+  const q = foldSavedWordSearchText(rawQ);
+  if (!q) return () => true;
+
+  const hiraQ = toSimpleHiragana(q);
+  const hasDirectKanaQuery = /[\u3040-\u309f]/.test(hiraQ);
+  const hiraQU = hasDirectKanaQuery ? expandHiraganaLongVowels(hiraQ, "u") : "";
+  const hiraQO = hasDirectKanaQuery ? expandHiraganaLongVowels(hiraQ, "o") : "";
+
+  const isLatinQuery = /^[a-zA-Z'’‘`\-\u2013\u2014\u2212\s]+$/.test(rawQ);
+  const kanaQuery = isLatinQuery
+    ? toSimpleHiragana(finalizeJapaneseRomaji(q).trim())
+    : "";
+  const hasKanaQuery = Boolean(kanaQuery && /[\u3040-\u309f]/.test(kanaQuery));
+  const kanaQueryU = hasKanaQuery ? expandHiraganaLongVowels(kanaQuery, "u") : "";
+  const kanaQueryO = hasKanaQuery ? expandHiraganaLongVowels(kanaQuery, "o") : "";
+
+  const matchesKanaTarget = (
+    field: string,
+    target: string,
+    targetU: string,
+    targetO: string
+  ): boolean => {
+    const hira = toSimpleHiragana(field);
+    if (hira.includes(target)) return true;
+    if (hira.includes("ー") || target.includes("ー")) {
+      if (
+        expandHiraganaLongVowels(hira, "u").includes(targetU) ||
+        expandHiraganaLongVowels(hira, "o").includes(targetO)
+      ) {
+        return true;
+      }
+    }
+    return false;
+  };
+
+  return (row) => {
+    if (
+      foldSavedWordSearchText(row.front).includes(q) ||
+      (row.reading ? foldSavedWordSearchText(row.reading).includes(q) : false) ||
+      foldSavedWordSearchText(row.meaning).includes(q) ||
+      foldSavedWordSearchText(row.subtitle).includes(q)
+    ) {
+      return true;
+    }
+
+    const jpFields = row.reading
+      ? [row.front, row.reading, row.meaning]
+      : [row.front, row.meaning];
+
+    if (hasDirectKanaQuery) {
+      for (const field of jpFields) {
+        if (matchesKanaTarget(foldSavedWordSearchText(field), hiraQ, hiraQU, hiraQO)) {
+          return true;
+        }
+      }
+    }
+
+    if (hasKanaQuery) {
+      for (const field of jpFields) {
+        if (matchesKanaTarget(field, kanaQuery, kanaQueryU, kanaQueryO)) {
+          return true;
+        }
+      }
+    }
+
+    if (isLatinQuery) {
+      for (const field of jpFields) {
+        const nfc = field.normalize("NFC");
+        if (japaneseKanaToRomaji(nfc).includes(q)) return true;
+        if (nfc.includes("ー")) {
+          const hira = toSimpleHiragana(nfc);
+          if (
+            japaneseKanaToRomaji(expandHiraganaLongVowels(hira, "u")).includes(q) ||
+            japaneseKanaToRomaji(expandHiraganaLongVowels(hira, "o")).includes(q)
+          ) {
+            return true;
+          }
+        }
+      }
+    }
+
+    return false;
+  };
+}
+

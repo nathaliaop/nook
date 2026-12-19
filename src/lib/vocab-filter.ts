@@ -1,5 +1,5 @@
 import { toHiragana } from "wanakana";
-import { finalizeJapaneseRomaji } from "@/lib/romaji";
+import { expandHiraganaLongVowels, finalizeJapaneseRomaji } from "@/lib/romaji";
 import type { KanjiPayload, StudyItem, VocabPayload } from "@/types/nook";
 
 /**
@@ -325,6 +325,7 @@ const DEDUP_KANJI_REGEX = /[\u4E00-\u9FFF\u3400-\u4DBF]/u;
 function normalizeJpTerm(raw: unknown): string {
   if (typeof raw !== "string" || !raw) return "";
   return raw
+    .normalize("NFC")
     .replace(/[（(][^）)]*[）)]/g, "")
     .replace(/[\[\]]/g, "")
     .replace(/[\s~～〜・、。！？!?,.\-「」『』/／]/g, "")
@@ -334,7 +335,11 @@ function normalizeJpTerm(raw: unknown): string {
 function normalizeJpKana(raw: unknown): string {
   const cleaned = normalizeJpTerm(raw);
   if (!cleaned) return "";
-  return toHiragana(finalizeJapaneseRomaji(cleaned.toLowerCase()), { passRomaji: true });
+  const hira = toHiragana(finalizeJapaneseRomaji(cleaned.toLowerCase()), {
+    passRomaji: true,
+    convertLongVowelMark: false,
+  });
+  return expandHiraganaLongVowels(hira, "u");
 }
 
 function normalizeFrTerm(raw: unknown): string {

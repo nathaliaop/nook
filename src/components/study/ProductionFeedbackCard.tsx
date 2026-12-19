@@ -5,7 +5,7 @@ import { RubyText } from "@/components/study/RubyText";
 import { useMessages } from "@/i18n/useMessages";
 import { toHiragana } from "wanakana";
 import { annotateJapaneseText } from "@/lib/furigana";
-import { finalizeJapaneseRomaji } from "@/lib/romaji";
+import { expandHiraganaLongVowels, finalizeJapaneseRomaji } from "@/lib/romaji";
 import { matchesSampleAnswerExactly } from "@/lib/formation-drill";
 import {
   applyMinorSlipsToSentence,
@@ -102,47 +102,19 @@ function toJapaneseReading(text: string, allowInlineRuby = true): string {
     .join("");
 }
 
-const HIRAGANA_LONG_VOWEL_MAP: Record<string, string> = {
-  あ: "あ", か: "あ", が: "あ", さ: "あ", ざ: "あ", た: "あ", だ: "あ", な: "あ",
-  は: "あ", ば: "あ", ぱ: "あ", ま: "あ", や: "あ", ら: "あ", わ: "あ", ぁ: "あ", ゃ: "あ",
-  い: "い", き: "い", ぎ: "い", し: "い", じ: "い", ち: "い", ぢ: "い", に: "い",
-  ひ: "い", び: "い", ぴ: "い", み: "い", り: "い", ぃ: "い", ゐ: "い",
-  う: "う", く: "う", ぐ: "う", す: "う", ず: "う", つ: "う", づ: "う", ぬ: "う",
-  ふ: "う", ぶ: "う", ぷ: "う", む: "う", ゆ: "う", る: "う", ぅ: "う", ゅ: "う", ゔ: "う",
-  え: "え", け: "え", げ: "え", せ: "え", ぜ: "え", て: "え", で: "え", ね: "え",
-  へ: "え", べ: "え", ぺ: "え", め: "え", れ: "え", ぇ: "え", ゑ: "え",
-  お: "う", こ: "う", ご: "う", そ: "う", ぞ: "う", と: "う", ど: "う", の: "う",
-  ほ: "う", ぼ: "う", ぽ: "う", も: "う", よ: "う", ろ: "う", を: "う", ぉ: "う", ょ: "う",
-};
-
-function expandAllHiraganaLongVowels(text: string): string {
-  const hira = toHiragana(text, { passRomaji: true, convertLongVowelMark: false });
-  if (!hira.includes("ー")) return hira;
-  let out = "";
-  let prev = "";
-  for (const ch of hira) {
-    if (ch === "ー" && prev && Object.hasOwn(HIRAGANA_LONG_VOWEL_MAP, prev)) {
-      const vowel = HIRAGANA_LONG_VOWEL_MAP[prev];
-      out += vowel;
-      prev = vowel;
-    } else {
-      out += ch;
-      prev = ch;
-    }
-  }
-  return out;
-}
-
 function sameHiraganaIgnoringLongVowel(a: string, b: string): boolean {
+  const hiraA = toHiragana(a, { passRomaji: true, convertLongVowelMark: false });
+  const hiraB = toHiragana(b, { passRomaji: true, convertLongVowelMark: false });
   return (
+    isSameProductionAnswer(hiraA, hiraB, "JP") ||
     isSameProductionAnswer(
-      expandAllHiraganaLongVowels(a),
-      expandAllHiraganaLongVowels(b),
+      expandHiraganaLongVowels(hiraA, "u"),
+      expandHiraganaLongVowels(hiraB, "u"),
       "JP"
     ) ||
     isSameProductionAnswer(
-      toHiragana(a, { passRomaji: true, convertLongVowelMark: false }),
-      toHiragana(b, { passRomaji: true, convertLongVowelMark: false }),
+      expandHiraganaLongVowels(hiraA, "o"),
+      expandHiraganaLongVowels(hiraB, "o"),
       "JP"
     )
   );

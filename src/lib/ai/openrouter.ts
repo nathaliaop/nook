@@ -31,9 +31,11 @@ function feedbackLanguageRule(uiLocale: UiLocale | undefined, targetLanguage: La
   if (uiLocale === "pt") {
     return targetLanguage === "FR"
       ? `Write all feedback, notes, and explanations directly in natural, calm Brazilian Portuguese (PT-BR). NEVER write the feedback prose itself in French (only quote short French words or phrases inline). Bridge directly from French to Portuguese (subjuntivo, imperfeito vs. perfeito, gerúndio, mais-que-perfeito) rather than translating through English. ${CLEAN_TYPOGRAPHY_RULE}`
-      : `Write all feedback, notes, and explanations directly in natural, calm Brazilian Portuguese (PT-BR) straight from the Japanese (never translating through English). NEVER write the feedback prose itself in Japanese (only quote short Japanese words or phrases inline). ${CLEAN_TYPOGRAPHY_RULE}`;
+      : `Write all feedback, notes, and explanations directly in natural, calm Brazilian Portuguese (PT-BR) straight from the Japanese (never translating through English). NEVER write the feedback prose itself in Japanese (only quote short Japanese words or phrases inline, or use the exact clean-pass praise "よくできました！" when explicitly requested). ${CLEAN_TYPOGRAPHY_RULE}`;
   }
-  return `Write all feedback, notes, and explanations in clear, concise, non-academic English. NEVER write the feedback prose itself in ${targetName} (only quote short ${targetName} words or phrases inline inside English sentences). ${CLEAN_TYPOGRAPHY_RULE}`;
+  return targetLanguage === "JP"
+    ? `Write all feedback, notes, and explanations in clear, concise, non-academic English. NEVER write the feedback prose itself in Japanese (only quote short Japanese words or phrases inline inside English sentences, or use the exact clean-pass praise "よくできました！" when explicitly requested). ${CLEAN_TYPOGRAPHY_RULE}`
+    : `Write all feedback, notes, and explanations in clear, concise, non-academic English. NEVER write the feedback prose itself in ${targetName} (only quote short ${targetName} words or phrases inline inside English sentences). ${CLEAN_TYPOGRAPHY_RULE}`;
 }
 
 export const DEFAULT_FAST_MODEL = "google/gemini-3.5-flash-lite";
@@ -745,16 +747,33 @@ export async function evaluateProductionAnswer(params: {
           : "";
       let feedbackText = asTrimmedString(parsed.feedback);
 
+      const isCleanJpPraise =
+        params.language === "JP" &&
+        passed &&
+        minorSlips.length === 0 &&
+        /^よくできました[！!。]*$/.test(feedbackText);
+      if (isCleanJpPraise) {
+        feedbackText = "よくできました！";
+      }
+
+      const stripQuotedAndCurriculumCodes = (text: string): string =>
+        text
+          .replace(/[「『][^」』]*[」』]|"[^"]*"|`[^`]*`/g, " ")
+          .replace(/\b(?:MNN|BKB|JLPT)\b/g, " ");
+
       // Guard against the model drifting into Japanese prose for `feedback`
       if (
         params.language === "JP" &&
+        !isCleanJpPraise &&
         feedbackText &&
         /[\u3040-\u30ff\u4e00-\u9fff]/.test(feedbackText) &&
-        !/[A-Za-zÀ-ÿ]{3,}/.test(feedbackText)
+        !/\p{Script=Latin}{3,}/u.test(stripQuotedAndCurriculumCodes(feedbackText))
       ) {
         try {
           const translatedRaw = await callOpenRouter({
-            model: getFastModel(),
+            model: getFlashModel(),
+            timeoutMs: 10_000,
+            maxTokens: 300,
             jsonMode: true,
             surface: isProduce ? "produce" : "transform",
             uiLocale: params.uiLocale,
@@ -766,7 +785,10 @@ export async function evaluateProductionAnswer(params: {
             uiLocale: params.uiLocale,
           });
           const rewritten = asTrimmedString(translated.feedback);
-          if (rewritten && /[A-Za-zÀ-ÿ]{3,}/.test(rewritten)) {
+          if (
+            rewritten &&
+            /\p{Script=Latin}{3,}/u.test(stripQuotedAndCurriculumCodes(rewritten))
+          ) {
             feedbackText = rewritten;
           }
         } catch {
