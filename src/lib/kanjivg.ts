@@ -603,7 +603,25 @@ export function layoutKanjiGuidedLabels(
     const px = -uy;
     const py = ux;
 
-    const text = s.guideLabel;
+    const pLastRaw = s.points[s.points.length - 1];
+    const pLast = { x: pLastRaw.x * canvasSize, y: pLastRaw.y * canvasSize };
+    const chordDx = pLast.x - p0.x;
+    const chordDy = pLast.y - p0.y;
+    const chordLen = Math.hypot(chordDx, chordDy) || 1;
+    const dotInitChord = (ux * chordDx + uy * chordDy) / chordLen;
+
+    let text = s.guideLabel;
+    // For sharp-corner strokes (e.g. ┐ in 奥/口/日/国), the start->end chord points ↘
+    // even though the stroke begins going →. Use the initial segment direction instead.
+    if (dotInitChord < 0.85) {
+      const deg = (Math.atan2(uy, ux) * 180) / Math.PI;
+      const arrows = ["→", "↘", "↓", "↙", "←", "↖", "↑", "↗"];
+      const arrowIdx = ((Math.round(deg / 45) % 8) + 8) % 8;
+      const numMatch = /^\d+/.exec(s.guideLabel);
+      if (numMatch) {
+        text = `${numMatch[0]}${arrows[arrowIdx]}`;
+      }
+    }
     const w = text.length * charWidth + 4;
     const scale = h / 15;
 
@@ -614,15 +632,18 @@ export function layoutKanjiGuidedLabels(
 
     const rawCandidates = [
       { x: p0.x + ux * 10 * scale - w * 0.2, y: p0.y + uy * 10 * scale - 5 * scale },
-      { x: p0.x + (ux * 16 + px * 8) * scale - w * 0.3, y: p0.y + (uy * 16 + py * 8) * scale + 4 * scale },
+      // Slide along the stroke (staying on/above the bar) before pushing into a box interior
+      { x: p0.x + ux * 22 * scale - w * 0.2, y: p0.y + uy * 22 * scale - 5 * scale },
       { x: p0.x + (ux * 16 - px * 8) * scale - w * 0.3, y: p0.y + (uy * 16 - py * 8) * scale + 4 * scale },
+      { x: p0.x + ux * 32 * scale - w * 0.2, y: p0.y + uy * 32 * scale - 5 * scale },
+      { x: p0.x + (ux * 16 + px * 8) * scale - w * 0.3, y: p0.y + (uy * 16 + py * 8) * scale + 4 * scale },
       { x: p0.x + 6 * scale, y: p0.y - 6 * scale },
       { x: p0.x - w - 4 * scale, y: p0.y + 4 * scale },
       { x: p0.x + 6 * scale, y: p0.y + h + 4 * scale },
       { x: p0.x - w * 0.5, y: p0.y - 10 * scale },
       { x: p0.x - w - 4 * scale, y: p0.y - 6 * scale },
-      { x: p0.x + (ux * 28 + px * 10) * scale - w * 0.3, y: p0.y + (uy * 28 + py * 10) * scale + 4 * scale },
       { x: p0.x + (ux * 28 - px * 10) * scale - w * 0.3, y: p0.y + (uy * 28 - py * 10) * scale + 4 * scale },
+      { x: p0.x + (ux * 28 + px * 10) * scale - w * 0.3, y: p0.y + (uy * 28 + py * 10) * scale + 4 * scale },
       { x: p0.x + 18 * scale, y: p0.y - 14 * scale },
       { x: p0.x - w - 10 * scale, y: p0.y + h + 4 * scale },
       { x: p0.x + 18 * scale, y: p0.y + h + 10 * scale },
