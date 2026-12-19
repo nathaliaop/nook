@@ -4,8 +4,8 @@
  * - Strictly bypasses /api/*, /auth/*, Supabase, OpenRouter, and non-GET requests
  */
 
-const SHELL_CACHE = "nook-shell-v5";
-const STATIC_CACHE = "nook-static-v5";
+const SHELL_CACHE = "nook-shell-v6";
+const STATIC_CACHE = "nook-static-v6";
 const VALID_CACHES = new Set([SHELL_CACHE, STATIC_CACHE]);
 const MAX_STATIC_ENTRIES = 120;
 const OFFLINE_DB_NAME = "nook_offline_sync_v1";
@@ -16,6 +16,7 @@ const CORE_ASSETS = [
   "/",
   "/lessons",
   "/weak-spots",
+  "/extra-cards",
   "/desk",
   "/garden",
   "/garden/calendar",

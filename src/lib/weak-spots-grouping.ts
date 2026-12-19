@@ -135,9 +135,19 @@ export function groupWeakSpots(
           ? (rawPayload as Record<string, unknown>)
           : {};
       if (item.exerciseType === "vocab" || item.exerciseType === "kanji_read") {
-        const word = typeof pObj.word === "string" ? pObj.word : "";
-        const meaning = typeof pObj.meaning === "string" ? pObj.meaning : "";
-        const cleanReading = typeof pObj.reading === "string" ? pObj.reading.trim() : "";
+        const baseWord = typeof pObj.word === "string" ? pObj.word : "";
+        const baseMeaning = typeof pObj.meaning === "string" ? pObj.meaning : "";
+        const overrides = entry.review.customOverrides;
+        const overrideFront = overrides?.front?.trim();
+        const overrideMeaning = overrides?.meaning?.trim();
+        const frontChanged = Boolean(overrideFront && overrideFront !== baseWord.trim());
+        const word = overrideFront || baseWord;
+        const meaning = overrideMeaning || baseMeaning;
+        const cleanReading = frontChanged
+          ? ""
+          : typeof pObj.reading === "string"
+            ? pObj.reading.trim()
+            : "";
         wordItems.push({
           entry,
           word,

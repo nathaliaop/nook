@@ -116,7 +116,8 @@ export function StudyCalendarView() {
     selectedParsed &&
     selectedParsed.year >= minCalendarYear &&
     selectedParsed.year <= maxCalendarYear &&
-    selectedParsed.year === cursorYear
+    selectedParsed.year === cursorYear &&
+    selectedParsed.monthIndex === cursorMonth
       ? rawSelectedDateKey
       : cursorYear === todayParsed.year && cursorMonth === todayParsed.monthIndex
         ? todayKey

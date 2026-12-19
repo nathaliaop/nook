@@ -457,7 +457,12 @@ export function segmentJpPlainTappableWords(
         i += 1;
         continue;
       }
-      if (hasKanji && /[べけきげえてめせねれ]た$/.test(curText) && next.text === "い") {
+      if (
+        hasKanji &&
+        (/[べけきげえてめせねれ]た$/.test(curText) ||
+          (curText.endsWith("した") && isGodanSuStem(curText.slice(0, -2)))) &&
+        next.text === "い"
+      ) {
         curEnd = next.end;
         curText += next.text;
         i += 1;
@@ -581,7 +586,7 @@ export function segmentJpPlainTappableWords(
       if (next.text === "が" && afterNextContig) {
         if (
           JP_GA_TTE_STEM_RE.test(curText) &&
-          /^(?:って|った)$/.test(afterNext.text)
+          /^(?:って|った(?:ら|り)?|ろう)$/.test(afterNext.text)
         ) {
           curEnd = afterNext.end;
           curText += next.text + afterNext.text;
@@ -593,6 +598,17 @@ export function segmentJpPlainTappableWords(
           afterNext.text === "っ" &&
           after2Contig &&
           /^(?:た|たら|たり|て)$/.test(after2.text)
+        ) {
+          curEnd = after2.end;
+          curText += next.text + afterNext.text + after2.text;
+          i += 3;
+          continue;
+        }
+        if (
+          JP_GA_TTE_STEM_RE.test(curText) &&
+          afterNext.text === "ら" &&
+          after2Contig &&
+          /^(?:れ|せ)$/.test(after2.text)
         ) {
           curEnd = after2.end;
           curText += next.text + afterNext.text + after2.text;
@@ -672,6 +688,9 @@ export function segmentJpPlainTappableWords(
               /^(?:て|てい|てく|ます|ました|ません|ましょう|ま|た|たら|たり|ながら)/.test(
                 after2.text
               )) ||
+            (afterNext.text === "しま" &&
+              after2Contig &&
+              /^(?:した|せん|す|しょう|いま|い|っ)$/.test(after2.text)) ||
             (afterNext.text === "さ" &&
               after2Contig &&
               /^(?:ない|なか|なく|ず|れ)/.test(after2.text)) ||
@@ -694,7 +713,10 @@ export function segmentJpPlainTappableWords(
               after2Contig &&
               /^(?:した|せん|す|しょう|いま|い|っ)$/.test(after2.text)) ||
             (afterNext.text === "なか" && after2Contig && after2.text === "っ") ||
-            (afterNext.text === "か" && after2Contig && after2.text === "っ") ||
+            (afterNext.text === "か" &&
+              !(next.text === "か" && JP_GODAN_SU_KA_EXCLUDED_RE.test(`${curText}か`)) &&
+              after2Contig &&
+              after2.text === "っ") ||
             (afterNext.text === "っ" && after2Contig && /^(?:た|たら|たり|て)$/.test(after2.text)) ||
             (next.text === "か" &&
               afterNext.text === "り" &&
@@ -931,6 +953,7 @@ export function segmentJpPlainTappableWords(
       if (
         hasKanji &&
         curText !== "今" &&
+        !JP_GODAN_SU_KA_EXCLUDED_RE.test(curText) &&
         next.text === "した" &&
         afterNextContig &&
         ((afterNext.text === "く" &&
