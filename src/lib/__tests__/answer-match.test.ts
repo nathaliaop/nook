@@ -201,6 +201,35 @@ describe("Unified Cloze & Quick Drill answer matcher", () => {
         language: "FR",
       }).passed
     ).toBe(false);
+
+    // JP Cloze with kanji-only acceptedAnswers (e.g. synced Class Notes) accepts pure kana, romaji, and mixed full sentence
+    expect(
+      checkClozeAnswer({
+        userInput: "ひまな",
+        acceptedAnswers: ["暇な"],
+        before: "今日は",
+        after: "んです。",
+        language: "JP",
+      }).passed
+    ).toBe(true);
+    expect(
+      checkClozeAnswer({
+        userInput: "himana",
+        acceptedAnswers: ["暇な"],
+        before: "今日は",
+        after: "んです。",
+        language: "JP",
+      }).passed
+    ).toBe(true);
+    expect(
+      checkClozeAnswer({
+        userInput: "今日はひまなんです。",
+        acceptedAnswers: ["暇な"],
+        before: "今日は",
+        after: "んです。",
+        language: "JP",
+      }).passed
+    ).toBe(true);
   });
 
   it("strips markdown code fences and surrounding prose in parseAiJson", () => {

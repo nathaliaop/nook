@@ -1,4 +1,5 @@
 import { toHiragana } from "wanakana";
+import { annotateJapaneseText } from "@/lib/furigana";
 import { finalizeJapaneseRomaji } from "@/lib/romaji";
 import type { Language } from "@/types/nook";
 
@@ -137,10 +138,21 @@ export function checkClozeAnswer(params: {
   const hasSentenceFrame = Boolean(params.before?.trim() || params.after?.trim());
 
   if (params.language === "JP") {
+    const KANJI_RE = /[\u4e00-\u9faf]/;
+    const toReadingKana = (raw: string): string => {
+      if (!KANJI_RE.test(raw)) return raw;
+      return annotateJapaneseText(raw, new Set())
+        .map((seg) => seg.furigana || seg.text)
+        .join("");
+    };
+
     const normInput = normalizeJapanese(cleaned);
     if (!normInput) return { passed: false };
     const kanaInput = safeKatakanaToHiragana(normInput, true);
     const kanaInputKeepChoon = safeKatakanaToHiragana(normInput, false);
+    const readingInput = KANJI_RE.test(normInput)
+      ? safeKatakanaToHiragana(normalizeJapanese(toReadingKana(normInput)), true)
+      : kanaInput;
 
     const candidates: string[] = [...params.acceptedAnswers];
     if (hasSentenceFrame) {
@@ -152,11 +164,23 @@ export function checkClozeAnswer(params: {
     const passed = candidates.some((cand) => {
       const normCand = normalizeJapanese(cand);
       if (!normCand) return false;
-      return (
+      if (
         normCand === normInput ||
         safeKatakanaToHiragana(normCand, true) === kanaInput ||
         safeKatakanaToHiragana(normCand, false) === kanaInputKeepChoon
-      );
+      ) {
+        return true;
+      }
+      if (KANJI_RE.test(normCand)) {
+        const candReading = safeKatakanaToHiragana(
+          normalizeJapanese(toReadingKana(normCand)),
+          true
+        );
+        if (candReading && (candReading === kanaInput || candReading === readingInput)) {
+          return true;
+        }
+      }
+      return false;
     });
     if (passed) return { passed: true };
 
