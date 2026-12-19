@@ -2614,7 +2614,7 @@ export const MNN_EXERCISES_3: StudyItem[] = [
     sourceRef: "MNN II L45 - Cloze",
     payload: {
       cue: "Connect the な-adjective with 〜のに (“even though it's quiet”)",
-      before: "ここは駅前で便利な場所ですが、夜はとても",
+      before: "ここは駅前で便利だし、夜もとても",
       baseVerb: "静か",
       after: "、あまり人気がありません。",
       acceptedAnswers: ["静かなのに", "しずかなのに"],
@@ -3610,7 +3610,7 @@ export const MNN_EXERCISES_3: StudyItem[] = [
       baseVerb: "言う",
       after: "ましたか。",
       acceptedAnswers: ["おっしゃい", "仰い"],
-      answerDisplay: "おっしゃい (おっしゃいましたか)",
+      answerDisplay: "おっしゃい",
       explanation: "Special respectful verb for 言う is おっしゃる. Its polite stem drops り → おっしゃいます.",
       askHint: "Five irregular -る respectful verbs drop り before ます: いらっしゃいます, おっしゃいます, なさいます, くださいます, ござる→ございます.",
     },

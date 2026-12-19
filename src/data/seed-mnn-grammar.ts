@@ -617,7 +617,7 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
     payload: {
       cue: "I study Japanese every day in order to work in Japan.",
       patternHint: "Pattern: [V-辞書形 / N の] ために、[Action] ています。",
-      placeholder: "将来...",
+      placeholder: "日本で働くために...",
       sampleAnswer: "日本で働くために、毎日日本語を勉強しています。",
       requiredKeywords: ["ために"],
       explanation: "Use ために when both clauses share the same subject pursuing an intentional goal.",

@@ -1,0 +1,91 @@
+# Bug Audit Handoff (bugfix.md)
+
+This file is the single source of truth for the ongoing multi-track bug audit of nook. Any agent should be able to pick up the work from this file alone. It is updated every round and at least every 30 minutes while the audit is running.
+
+- **Last updated:** 2026-12-18 20:08 PST
+- **Current HEAD when written:** `f0d45d3` plus pending Round 62 fixes (see Round Log)
+- **Current status:** Round 62 wave A done (fixes verifying), wave B (Tracks 2, 4, 5, 6) next
+- **Audit model:** Claude Opus (high) since Round 59. Rounds 1-58 used Gemini Neon (high).
+
+## Goal
+
+Audit the app for bugs in 8 focused, disjoint tracks and fix every verified bug (all severities, down to Low). Keep auditing until **each track individually** comes back with zero verified bugs **3 audits in a row** (`3 / 3`).
+
+- A track's streak goes up by 1 on a `NO_BUGS_FOUND` audit.
+- A track's streak resets to `0 / 3` when the audit reports a verified bug, or when any file in that track's scope is modified (including by upstream commits on `origin/main`).
+- A track at `3 / 3` is **graduated** and skipped in later rounds unless a later change touches its files (then it resets to `0 / 3`).
+- The whole goal is done only when all 8 tracks are `3 / 3` on a clean tree pushed to `origin/main`.
+
+## Per-Track Streaks
+
+| Track | Name | Streak | Notes |
+| :--- | :--- | :---: | :--- |
+| 1 | Study UI | `1 / 3` | Clean in Round 62 |
+| 2 | Study Logic & FSRS | `0 / 3` | Reset in Round 61 (Opus re-check) |
+| 3 | Provider, Shell & PWA | `1 / 3` | Clean in Round 62 |
+| 4 | Sync, Storage, Backups & DB | `0 / 3` | Reset in Round 61 (Opus re-check) |
+| 5 | API Routes & Security | `0 / 3` | Reset in Round 61 (Opus re-check) |
+| 6 | AI Layer, Ask Nook & Audio | `0 / 3` | Reset in Round 61 (Opus re-check) |
+| 7 | Desk, Readers, Watch, Chat & Essays | `0 / 3` | Reset in Round 62 (JP segmentation) |
+| 8 | Garden, Orchard, Calendar, Lessons, Settings & Data | `0 / 3` | Reset in Round 62 (curriculum data) |
+
+## Track Scopes
+
+1. **Study UI:** `src/components/study/**`, `src/app/page.tsx`, `src/app/extra-cards/**`, `src/app/weak-spots/**`
+2. **Study Logic & FSRS:** `src/lib/{fsrs,defi-lessons,undo,saved-for-later,saved-words,koreader-study,furigana,exercise-variants,formation-drill,answer-match,minor-slips,nuance-diff,romaji,kanjivg,unit-limits,study-prefs,study-time-pause,typography,vocab-filter}.ts`
+3. **Provider, Shell & PWA:** `src/context/NookProvider.tsx`, `src/types/**`, `src/components/ActiveStudyTimeTracker.tsx`, root `src/components/*.tsx` (excluding `AskDrawer.tsx` and subdirectories), `src/app/layout.tsx`, `src/app/globals.css`, `public/sw.js`, `public/manifest*`, `src/app/manifest*`
+4. **Sync, Storage, Backups & DB:** `src/lib/supabase/**` (excluding `ai-auth.ts`), `src/lib/storage/**`, `src/lib/{backup,backup-email,vocab-sync,koreader-enrich}.ts`, `src/lib/doc-sync*`, `src/lib/kaiwa*`, `src/lib/audio/kaiwa-storage.ts`, `supabase/migrations/**`
+5. **API Routes & Security:** `src/app/api/**`, `src/app/auth/**`, `src/lib/supabase/ai-auth.ts`, `src/lib/article-extract.ts`, `src/lib/youtube-captions.ts`, `next.config.ts`, `vercel.json`
+6. **AI Layer, Ask Nook & Audio:** `src/lib/ai/**`, `src/context/AskProvider.tsx`, `src/components/AskDrawer.tsx`, `src/lib/ask-*`, `src/lib/audio/**` (excluding `kaiwa-storage.ts`), `src/lib/grammar-concept-links.ts`, `src/lib/curriculum-context.ts`, `src/hooks/useInputLimitWarning.ts`
+7. **Desk, Readers, Watch, Chat & Essays:** `src/components/{desk,essays}/**`, `src/app/{desk,chat,essays}/**`, `src/lib/{chat-word-segments,custom-readings,custom-videos,reading-progress,reading-source,reading-helpers,desk-drafts}.ts`, `src/lib/essay-*.ts`, `src/lib/comprehension-*.ts`
+8. **Garden, Orchard, Calendar, Lessons, Settings & Data:** `src/components/{garden,lessons,settings}/**`, `src/app/{garden,lessons,settings,about}/**`, `src/lib/{garden,orchard,study-calendar,birthday,language-settings,weak-spots-grouping,lesson-search}.ts`, `src/i18n/**`, `src/data/**`
+
+## How to Run a Round
+
+1. `git fetch origin && git log --stat HEAD..origin/main`. If upstream moved, rebase onto it and reset every track whose files the upstream commits touched.
+2. Launch one read-only auditor per non-graduated track (at most 4 at a time). Each auditor gets: the track scope, what to look for, the Intentional Behaviors list below, recent fixes to double-check, and must reply either exactly `NO_BUGS_FOUND` or a list of `Severity / file:line / concrete repro / minimal fix`.
+3. Verify every reported bug in the source yourself before fixing. Skip anything speculative or style-only.
+4. Fix minimally. Do not touch files of tracks that are currently clean unless forced (if forced, reset that track). Add a regression test in `src/lib/__tests__/roundNN-audit-fixes.test.ts` when practical.
+5. Verify: `pnpm typecheck && pnpm lint && pnpm test && pnpm build` (lint must have 0 errors, warnings are pre-existing).
+6. Commit directly to `main` with explicit `git add <paths>`, then `git push origin main`. Never force-push.
+7. Update the streak table and Round Log in this file, commit and push it.
+
+## Intentional Behaviors and Contracts (do NOT report as bugs)
+
+- `DayCompleteCard` has no Open Desk button.
+- Ask Nook drawer shows lesson links even to the currently open lesson. Mobile drawer height is 84dvh.
+- Storm card: `arrivés bien` / `arrivés bien avant` are marked incorrect, `bien arrivés` is accepted.
+- `defi36-transform-1` / `defi-3-6` put the reporting verb directly in `sourceSentence` (`la marque promet «…»`) without a nudge to use promettre. French guillemets « » are correct French.
+- The regular study stream locks intraday once finished, even if saved-for-later cards remain. Study/Saved streams pin the first two cards.
+- Skip has no Undo banner and buries the card for the full day.
+- Kanji Write and Speak lock the first evaluated attempt as the official SRS grade (retries are practice only).
+- Kanji Write (exerciseType `kanji`, which also covers Hiragana/Katakana writing cards) awards 3 garden effort points like Transform and Produce. Cloze and Speak award 2.
+- Praises `よくできました！` / `Bien joué !`. Unit codes `MNN L#`, `BKB L#`, `Hiragana L#`, `Katakana L#`, `Défi L#`, `D#-U#`.
+- Garden: 120 pts per stage (720 bloom), v4 to v5 migration, StageGrowthModal, ceremonies, Gift Box, 1/2/3 tiers, Desk +15/+25/+40, Potting Bench.
+- Settings: no Re-sync button, no Pause study time, KOReader pills, separate Docs and Backup cards, X close icon.
+- Default `uiLocale` is `"en"`. `e2e/smoke.spec.ts` expects pt-BR and is intentionally left untouched.
+- Zero English text may be visible in Portuguese mode (that IS a bug when found). Enriched exercise variants are EN-only (PT mode drops them).
+- Gemini Flash is tried before Flash-Lite. Claude is used for Watch quiz, Essays, Transform, Produce and Docs Sync. AI calls have `max_tokens` caps. Docs Sync uses 6 blocks.
+- 9 `/api/ai/*` routes and `/api/backup/email` read `req.json()` before auth (to localize errors). `/api/sync/docs` 502 responses include `lastError`.
+- `decodeExternalIdParam` + PUT/DELETE `cards/[external_id]` percent-decoding is a tested contract.
+- `shiftReviewsForTripResume` shifts New cards. `koreader:future` unreviewed cards stay excluded while due > now. `weakSpot` stays undefined during Sprint. `isBacklogTrickle:false` + `reps:0` counts as Maintenance.
+- `backup.ts` allows `read-vocab-*` with omitted `payload.word`. `futur antérieur` links to `/lessons/defi-3-9`. `localizeLessonRecap` keeps `grammarPoints[].pattern` untranslated.
+- `round14-reader-chat-fixes.test.ts` expects `["いく"]`. `saved-for-later.test.ts:361-366` asserts referential equality.
+- iOS `appleWebApp.statusBarStyle` is `"default"` (chosen by the user so status icons are readable in light theme).
+- No new Supabase DDL migrations are allowed. Fixes must be code-side.
+
+## Code Gotchas
+
+- `src/lib/__tests__/typography-style.test.ts` forbids em dashes, literal semicolons in UI/prompt strings, middle dots and ampersands (even in code comments in scanned files). Use `\x3b` in regexes instead of a literal semicolon.
+- React Compiler lint rules: no `Date.now()` during render (use `nowMs` from `useNook()`), no synchronous setState inside effects.
+- `usePathname()` must not be used in `NookProvider` (breaks prerender outside Suspense).
+- Postgres `timestamptz` strings use `+00:00`, JS uses `Z`. Compare timestamps with `Date.parse`, not string compare.
+- TypeScript target is below ES2020.
+
+## Round Log (newest first)
+
+- **Round 62** (wave A at `f0d45d3`): Track 1 and Track 3 `NO_BUGS_FOUND`. Track 7: `reading-helpers.ts` JP segmentation split renyou stems before に / ながら and ichidan volitional よう (fixed). Track 8: stray comma in `defi28-cloze-y-en`, 5 keigo cloze answerDisplays repeating the `after` ending, unnatural `mnn45-cloze-1` sentence, `mnn42-produce-purpose` placeholder (all fixed). Wave B (Tracks 2, 4, 5, 6) pending.
+- **Round 61** (`47b9c58` to `f0d45d3`): Opus re-check of the previously graduated Tracks 2, 4, 5, 6 found 7 bugs (minor-slip trimming, full-width digits in JP cloze, Google Docs tables and soft breaks, daily backup prune keeping 31 days, quadratic article extraction, raw markdown tables in Ask Nook). All fixed. Upstream user commit `a6fe39d` (Kanji Write 3 points) rebased, its `&` comment fixed.
+- **Round 60** (`52d9a3a` to `47b9c58`): 18 bugs in Tracks 1, 3, 7, 8 fixed (Speak locked-grade footer, iOS status bar, Portuguese titles detected as French, French hyphen words in chat, pasted citation brackets, 12 curriculum items, Garden pt label).
+- **Round 59** (`452b20e` to `52d9a3a`): switched to Claude Opus after Gemini quota ran out. 10 bugs in Tracks 1, 3, 7, 8 fixed.
+- **Rounds 1-58** (Gemini Neon): all tracks had reached `3 / 3` at some point except Tracks 3, 7, 8, but Opus re-checks reset every track.

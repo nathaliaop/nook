@@ -549,6 +549,19 @@ export function segmentJpPlainTappableWords(
         }
       }
 
+      // Ichidan / kuru volitional on a bare kanji stem (見よう, 寝よう), never ように / ような (like)
+      if (
+        isSingleKanji &&
+        JP_ICHIDAN_OR_KURU_KANJI_RE.test(curText) &&
+        next.text === "よう" &&
+        !(afterNextContig && /^(?:に|な|だ|です)/.test(afterNext.text))
+      ) {
+        curEnd = next.end;
+        curText += next.text;
+        i += 1;
+        continue;
+      }
+
       // Single-kana & short okurigana conjugation bridges on kanji stems
       // (食べました, 行かなかった, 話していました, 起こしました, 分かりました, 向かって, 澄ましている, 楽しかった, 暖かかった, 面白かった, 見つけました)
       if (hasKanji && afterNextContig) {
@@ -599,6 +612,30 @@ export function segmentJpPlainTappableWords(
           curEnd = next.end;
           curText += next.text;
           i += 1;
+          continue;
+        }
+        // Renyou stem before ながら (食べながら), purpose に + motion verb (食べに行く, 会いに来る),
+        // or ichidan volitional よう (食べよう). ながら and に stay separate, よう joins the verb.
+        if (
+          (isSingleKanji || JP_GA_TTE_STEM_RE.test(curText)) &&
+          curText !== "今" &&
+          /^[いきぎしちにひびみりえけげせねべめれ]$/.test(next.text) &&
+          (afterNext.text === "ながら" ||
+            (afterNext.text === "に" &&
+              (!after2Contig || /^[行来帰戻出参]/.test(after2.text))) ||
+            (afterNext.text === "よう" &&
+              /^[えけげせねべめれ]$/.test(next.text) &&
+              !(after2Contig && /^(?:に|な|だ|です)/.test(after2.text))))
+        ) {
+          if (afterNext.text === "よう") {
+            curEnd = afterNext.end;
+            curText += next.text + afterNext.text;
+            i += 2;
+          } else {
+            curEnd = next.end;
+            curText += next.text;
+            i += 1;
+          }
           continue;
         }
         if (
