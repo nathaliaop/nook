@@ -118,12 +118,14 @@ export function getYoutubeWatchUrl(
 const JP_SCRIPT_RE = /[\u3040-\u309f\u30a0-\u30ff\u4e00-\u9faf]/;
 const FR_DIACRITIC_RE = /[àâæçéèêëîïôœùûüÿ]/gi;
 const JP_STRONG_KEYWORD_RE =
-  /\b(japanese|nihongo|jlpt|kanji|hiragana|katakana|romaji|furigana)\b/gi;
-const JP_SOFT_KEYWORD_RE = /\b(japan|tokyo|osaka|kyoto|sendai)\b/gi;
+  /\b(japanese|japon[êe]s|japonesa|nihongo|jlpt|kanji|hiragana|katakana|romaji|furigana)\b/gi;
+const JP_SOFT_KEYWORD_RE = /\b(japan|jap[ãa]o|tokyo|t[óo]quio|osaka|kyoto|quioto|sendai)\b/gi;
 const FR_STRONG_KEYWORD_RE =
-  /\b(french|fran[çc]ais|fran[çc]aise|france|paris|parisien|parisiens|delf|dalf|qu[ée]bec|pourquoi|comment|aujourd'hui|bonjour|salut|merci|francophone|apprendre)\b/gi;
+  /\b(french|fran[çc]ais|fran[çc]aise|franc[êe]s|francesa|france|fran[çc]a|paris|parisien|parisiens|delf|dalf|qu[ée]bec|pourquoi|comment|aujourd'hui|bonjour|salut|merci|francophone|apprendre)\b/gi;
 const FR_SOFT_KEYWORD_RE =
   /\b(quoi|avec|dans|pour|mais|tr[èe]s|tout|tous|une|les|des|sont|nous|vous|elle|chez|jour|semaine|monde|vie|du|au|aux)\b/gi;
+// Portuguese-only letters (ã, õ, as in -ção / -ções) mean accented letters are not a French signal.
+const PT_ONLY_MARKER_RE = /[ãõ]/i;
 const FR_ELISION_RE = /(?:^|[\s(])(?:c|d|j|l|n|qu|s)['’][a-zàâæçéèêëîïôœùûüÿ]/gi;
 
 function scoreTextLanguage(text: string): { jp: number; fr: number } {
@@ -136,7 +138,9 @@ function scoreTextLanguage(text: string): { jp: number; fr: number } {
   const jpSoft = (text.match(JP_SOFT_KEYWORD_RE) ?? []).length;
   const frStrong = (text.match(FR_STRONG_KEYWORD_RE) ?? []).length;
   const frSoft = (text.match(FR_SOFT_KEYWORD_RE) ?? []).length;
-  const frDiacritics = Math.min(3, (text.match(FR_DIACRITIC_RE) ?? []).length);
+  const frDiacritics = PT_ONLY_MARKER_RE.test(text)
+    ? 0
+    : Math.min(3, (text.match(FR_DIACRITIC_RE) ?? []).length);
   const frElisions = (text.match(FR_ELISION_RE) ?? []).length;
 
   return {

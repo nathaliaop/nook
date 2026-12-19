@@ -285,7 +285,7 @@ const FRONTIER_STUDY_ITEMS: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "Défi 3 U6 Grammaire",
     payload: {
-      cue: "Put the spotlight on the article using the passive voice",
+      cue: "Put the spotlight on the information using the passive voice",
       sourceSentence: "Un journaliste indépendant a vérifié cette information.",
       placeholder: "Cette information...",
       sampleAnswer: "Cette information a été vérifiée par un journaliste indépendant.",

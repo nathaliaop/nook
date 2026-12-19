@@ -1014,7 +1014,7 @@ export const JP_VARIANTS_4: ExerciseVariantsRegistry = {
     exerciseType: "transform",
     variants: [
       {
-        cue: "Rewrite from your perspective using the passive form (“My dog bit my hand”)",
+        cue: "Rewrite from your perspective using the passive form (“The neighbor’s dog bit my hand”)",
         sourceSentence: "隣の犬がわたしの手を噛みました。",
         placeholder: "Type the rewritten Japanese sentence...",
         sampleAnswer: "わたしは隣の犬に手を噛まれました。",
@@ -1148,7 +1148,7 @@ export const JP_VARIANTS_4: ExerciseVariantsRegistry = {
     variants: [
       {
         cue: "Rewrite as a cleft sentence emphasizing 去年 (“When I met her was last year”)",
-        sourceSentence: "わたしは去年に彼女に会いました。",
+        sourceSentence: "わたしは去年彼女に会いました。",
         placeholder: "Type the rewritten Japanese sentence...",
         sampleAnswer: "わたしが彼女に会ったのは去年です。",
         requiredKeywords: ["会ったのは", "あったのは", "去年です", "きょねんです"],

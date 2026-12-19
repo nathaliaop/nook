@@ -974,7 +974,7 @@ export function GardenCardStats() {
                   {wWeakSpots > 0 && (
                     <div
                       style={{ width: `${wWeakSpots}%`, backgroundColor: ramp[3] }}
-                      title={`${isPt ? "Pontos fracos" : "Weak spots"}: ${stats.weakSpots}`}
+                      title={`${isPt ? "Pontos de atenção" : "Weak spots"}: ${stats.weakSpots}`}
                     />
                   )}
                   {wActiveMaint > 0 && (
@@ -998,7 +998,7 @@ export function GardenCardStats() {
                         className="h-2 w-2 shrink-0 rounded-full"
                         style={{ backgroundColor: ramp[3] }}
                       />
-                      <span className="truncate">{isPt ? "Pontos fracos" : "Weak spots"}</span>
+                      <span className="truncate">{isPt ? "Pontos de atenção" : "Weak spots"}</span>
                       <span className="shrink-0 font-mono tabular-nums text-[var(--nook-ink-muted)]">
                         ({formatPct(stats.weakSpots, maintTotal, locale)})
                       </span>

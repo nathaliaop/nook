@@ -769,7 +769,7 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "MNN II L44 Grammar",
     payload: {
-      cue: "Combine into “I ate too much cake” using 〜すぎました",
+      cue: "Combine into “I ate too much cake, so my stomach hurts” using 〜すぎて",
       sourceSentence: "ケーキをたくさん食べました。おなかが痛いです。",
       placeholder: "ケーキを...",
       sampleAnswer: "ケーキを食べすぎて、おなかが痛いです。",
@@ -848,7 +848,7 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
     payload: {
       cue: "Even though I set two alarm clocks, I couldn’t wake up in the morning.",
       patternHint: "Pattern: [Expected condition] のに、[Unexpected result]。",
-      placeholder: "一生懸命練習したのに...",
+      placeholder: "目覚まし時計を二つセットしたのに...",
       sampleAnswer: "目覚まし時計を二つセットしたのに、朝起きられませんでした。",
       requiredKeywords: ["のに"],
       explanation: "〜のに highlights surprise or mild frustration when the result contradicts what you expected.",
@@ -2019,7 +2019,7 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
     isQuickEligible: true,
     sourceRef: "MNN I L18 - Speaking",
     payload: {
-      cue: "Say aloud: Share that your hobby is reading books and taking photos.",
+      cue: "Say aloud: Share that your hobby is reading books.",
       targetText: "わたしの趣味は本を読むことです",
       readingHint: "わたしの しゅみは ほんを よむことです",
       englishGloss: "My hobby is reading books.",

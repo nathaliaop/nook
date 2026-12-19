@@ -258,7 +258,14 @@ export function buildPastedReadingItem(params: {
   rawText: string;
   nowMs?: number;
 }): GradedReadingItem {
-  const cleaned = params.rawText.replace(/\r\n/g, "\n").trim();
+  const normalized = params.rawText.replace(/\r\n/g, "\n");
+  // Pasted Japanese (e.g. from Wikipedia) carries citation markers like [1] or [注 1].
+  // Kanji followed by brackets parse as inline furigana, so drop brackets whose content is not kana.
+  const cleaned = (
+    params.language === "JP"
+      ? normalized.replace(/\[(?![\u3041-\u3096\u30a1-\u30faー]+\])[^\]\n]*\]/g, "")
+      : normalized
+  ).trim();
   const blocks = cleaned
     .split(/\n{2,}/)
     .map((b) => b.replace(/\n+/g, params.language === "JP" ? "" : " ").trim())
