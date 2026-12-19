@@ -139,44 +139,136 @@ export function checkClozeAnswer(params: {
 
   if (params.language === "JP") {
     const KANJI_RE = /[\u4e00-\u9faf]/;
-    const toReadingKana = (raw: string): string => {
-      if (!KANJI_RE.test(raw)) return raw;
-      return annotateJapaneseText(raw, new Set())
+    const prepareForReading = (raw: string, stripBrackets: boolean): string => {
+      const folded = raw
+        .normalize("NFC")
+        .replace(/[０-９Ａ-Ｚａ-ｚ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0));
+      return stripBrackets ? folded.replace(/[\[\]]/g, "") : folded;
+    };
+    const toReadingKana = (raw: string, stripBrackets = false): string => {
+      const prepared = prepareForReading(raw, stripBrackets);
+      if (!KANJI_RE.test(prepared)) return prepared;
+      return annotateJapaneseText(prepared, new Set(), true)
         .map((seg) => seg.furigana || seg.text)
         .join("");
+    };
+    const extractContextBlankReading = (before: string, ans: string, after: string): string => {
+      const prepBefore = prepareForReading(before, false);
+      const prepAns = prepareForReading(ans, false);
+      const prepAfter = prepareForReading(after, false);
+      const full = `${prepBefore}${prepAns}${prepAfter}`;
+      if (!KANJI_RE.test(full)) return prepAns;
+      const segs = annotateJapaneseText(full, new Set(), true);
+      if (segs.map((s) => s.text).join("") !== full) {
+        return toReadingKana(ans, false);
+      }
+      const ansStart = prepBefore.length;
+      const ansEnd = ansStart + prepAns.length;
+      let offset = 0;
+      let out = "";
+      for (const seg of segs) {
+        const segStart = offset;
+        const segEnd = offset + seg.text.length;
+        offset = segEnd;
+        if (segEnd <= ansStart || segStart >= ansEnd) continue;
+        if (segStart >= ansStart && segEnd <= ansEnd) {
+          out += seg.furigana || seg.text;
+        } else if (!seg.furigana) {
+          out += seg.text.slice(
+            Math.max(0, ansStart - segStart),
+            Math.min(seg.text.length, ansEnd - segStart)
+          );
+        } else {
+          const outsideLeft = segStart < ansStart ? seg.text.slice(0, ansStart - segStart) : "";
+          const outsideRight = segEnd > ansEnd ? seg.text.slice(ansEnd - segStart) : "";
+          if (
+            (!outsideLeft || seg.furigana.startsWith(outsideLeft)) &&
+            (!outsideRight || seg.furigana.endsWith(outsideRight)) &&
+            seg.furigana.length >= outsideLeft.length + outsideRight.length
+          ) {
+            out += seg.furigana.slice(
+              outsideLeft.length,
+              seg.furigana.length - outsideRight.length
+            );
+          } else {
+            return toReadingKana(ans, false);
+          }
+        }
+      }
+      return out || toReadingKana(ans, false);
     };
 
     const normInput = normalizeJapanese(cleaned);
     if (!normInput) return { passed: false };
     const kanaInput = safeKatakanaToHiragana(normInput, true);
     const kanaInputKeepChoon = safeKatakanaToHiragana(normInput, false);
-    const readingInput = KANJI_RE.test(normInput)
-      ? safeKatakanaToHiragana(normalizeJapanese(toReadingKana(normInput)), true)
-      : kanaInput;
+    const inputHasKanji = KANJI_RE.test(cleaned);
+    const readingNormInput = inputHasKanji
+      ? normalizeJapanese(toReadingKana(cleaned, true))
+      : normInput;
+    const readingInput = safeKatakanaToHiragana(readingNormInput, true);
+    const readingInputKeepChoon = safeKatakanaToHiragana(readingNormInput, false);
 
-    const candidates: string[] = [...params.acceptedAnswers];
-    if (hasSentenceFrame) {
-      for (const ans of params.acceptedAnswers) {
-        candidates.push(`${params.before ?? ""}${ans}${params.after ?? ""}`);
+    const candidates: Array<{
+      normCand: string;
+      candKana: string;
+      candKanaKeepChoon: string;
+      candReading: string;
+      candReadingKeepChoon: string;
+      hasKanji: boolean;
+    }> = [];
+
+    const pushCandidate = (raw: string, contextReading?: string) => {
+      const normCand = normalizeJapanese(raw);
+      if (!normCand) return;
+      const candKana = safeKatakanaToHiragana(normCand, true);
+      const candKanaKeepChoon = safeKatakanaToHiragana(normCand, false);
+      const hasKanji = KANJI_RE.test(raw);
+      const readingSource =
+        contextReading !== undefined
+          ? contextReading
+          : hasKanji
+            ? toReadingKana(raw, false)
+            : null;
+      const candReadingNorm =
+        readingSource !== null ? normalizeJapanese(readingSource) : normCand;
+      candidates.push({
+        normCand,
+        candKana,
+        candKanaKeepChoon,
+        candReading: safeKatakanaToHiragana(candReadingNorm, true),
+        candReadingKeepChoon: safeKatakanaToHiragana(candReadingNorm, false),
+        hasKanji,
+      });
+    };
+
+    for (const ans of params.acceptedAnswers) {
+      const blankReading =
+        hasSentenceFrame && KANJI_RE.test(ans)
+          ? extractContextBlankReading(params.before ?? "", ans, params.after ?? "")
+          : undefined;
+      pushCandidate(ans, blankReading);
+      if (hasSentenceFrame) {
+        pushCandidate(`${params.before ?? ""}${ans}${params.after ?? ""}`);
       }
     }
 
     const passed = candidates.some((cand) => {
-      const normCand = normalizeJapanese(cand);
-      if (!normCand) return false;
       if (
-        normCand === normInput ||
-        safeKatakanaToHiragana(normCand, true) === kanaInput ||
-        safeKatakanaToHiragana(normCand, false) === kanaInputKeepChoon
+        cand.normCand === normInput ||
+        cand.candKana === kanaInput ||
+        cand.candKanaKeepChoon === kanaInputKeepChoon
       ) {
         return true;
       }
-      if (KANJI_RE.test(normCand)) {
-        const candReading = safeKatakanaToHiragana(
-          normalizeJapanese(toReadingKana(normCand)),
-          true
-        );
-        if (candReading && (candReading === kanaInput || candReading === readingInput)) {
+      if (cand.hasKanji || inputHasKanji) {
+        if (
+          (cand.candReading &&
+            (cand.candReading === kanaInput || cand.candReading === readingInput)) ||
+          (cand.candReadingKeepChoon &&
+            (cand.candReadingKeepChoon === kanaInputKeepChoon ||
+              cand.candReadingKeepChoon === readingInputKeepChoon))
+        ) {
           return true;
         }
       }
@@ -204,21 +296,55 @@ export function checkClozeAnswer(params: {
     };
 
     for (const trap of JP_PARTICLE_TYPING_TRAPS) {
-      if (!kanaInput.includes(trap.typed) && !kanaInputKeepChoon.includes(trap.typed)) continue;
+      if (
+        !kanaInput.includes(trap.typed) &&
+        !kanaInputKeepChoon.includes(trap.typed) &&
+        !readingInput.includes(trap.typed) &&
+        !readingInputKeepChoon.includes(trap.typed)
+      ) {
+        continue;
+      }
       const matchesTrap = candidates.some((cand) => {
-        const normCand = normalizeJapanese(cand);
-        if (!normCand) return false;
-        const candKana = safeKatakanaToHiragana(normCand, true);
-        if (matchesSingleParticleSwap(kanaInput, candKana, trap.typed, trap.expectedParticle)) {
+        if (
+          matchesSingleParticleSwap(kanaInput, cand.candKana, trap.typed, trap.expectedParticle) ||
+          matchesSingleParticleSwap(
+            kanaInputKeepChoon,
+            cand.candKanaKeepChoon,
+            trap.typed,
+            trap.expectedParticle
+          )
+        ) {
           return true;
         }
-        const candKanaKeepChoon = safeKatakanaToHiragana(normCand, false);
-        return matchesSingleParticleSwap(
-          kanaInputKeepChoon,
-          candKanaKeepChoon,
-          trap.typed,
-          trap.expectedParticle
-        );
+        if (cand.hasKanji || inputHasKanji) {
+          return (
+            matchesSingleParticleSwap(
+              kanaInput,
+              cand.candReading,
+              trap.typed,
+              trap.expectedParticle
+            ) ||
+            matchesSingleParticleSwap(
+              readingInput,
+              cand.candReading,
+              trap.typed,
+              trap.expectedParticle
+            ) ||
+            matchesSingleParticleSwap(
+              kanaInputKeepChoon,
+              cand.candReadingKeepChoon,
+              trap.typed,
+              trap.expectedParticle
+            ) ||
+            matchesSingleParticleSwap(
+              readingInputKeepChoon,
+              cand.candReadingKeepChoon,
+              trap.typed,
+              trap.expectedParticle
+            )
+          );
+        }
+        return false;
       });
       if (matchesTrap) {
         return {

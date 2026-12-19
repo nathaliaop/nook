@@ -117,7 +117,35 @@ export function parseAiJson<T>(raw: string): T {
     if (parsed) return parsed;
   }
 
-  // 2. Scan string-aware balanced `{...}` object spans so stray `{` / `}` in prose never break parsing.
+  // 2. Scan string-aware balanced `{...}` object spans so stray `{` / `}` in prose never break parsing,
+  // without ever descending into nested child objects of a truncated or malformed root JSON object.
+  const looksLikeJsonObjectStart = (text: string, pos: number): boolean => {
+    if (text[pos] !== "{") return false;
+    let j = pos + 1;
+    while (j < text.length && /\s/.test(text[j])) j += 1;
+    if (text[j] === "}") return true;
+    if (text[j] !== '"') return false;
+    j += 1;
+    let esc = false;
+    const keyLimit = Math.min(text.length, j + 160);
+    while (j < keyLimit) {
+      const c = text[j];
+      if (esc) {
+        esc = false;
+      } else if (c === "\\") {
+        esc = true;
+      } else if (c === '"') {
+        j += 1;
+        while (j < text.length && /\s/.test(text[j])) j += 1;
+        return text[j] === ":";
+      } else if (c === "\n" || c === "\r") {
+        return false;
+      }
+      j += 1;
+    }
+    return false;
+  };
+
   let attempts = 0;
   for (let start = 0; start < stripped.length && attempts < 24; start += 1) {
     if (stripped[start] !== "{") continue;
@@ -125,6 +153,7 @@ export function parseAiJson<T>(raw: string): T {
     let depth = 0;
     let inString = false;
     let escaped = false;
+    let closedAt = -1;
     for (let i = start; i < stripped.length; i += 1) {
       const ch = stripped[i];
       if (inString) {
@@ -144,11 +173,19 @@ export function parseAiJson<T>(raw: string): T {
       } else if (ch === "}") {
         depth -= 1;
         if (depth === 0) {
+          closedAt = i;
           const parsed = tryParseObject(stripped.slice(start, i + 1));
           if (parsed) return parsed;
           break;
         }
       }
+    }
+    if (closedAt !== -1) {
+      // Skip past the entire failed `{...}` object so nested valid children are never promoted to root.
+      start = closedAt;
+    } else if (start === 0 || looksLikeJsonObjectStart(stripped, start)) {
+      // Unclosed root JSON object (e.g. max_tokens truncation): fail instead of returning a child object.
+      break;
     }
   }
 
@@ -1461,6 +1498,13 @@ export async function gradeWeeklyComposition(params: {
         surface: "essay",
         uiLocale: params.uiLocale,
       });
+      const hasValidEssayRoot =
+        parseFiniteScore(parsed.accuracyScore) !== null ||
+        (Boolean(parsed.aspectScores) && typeof parsed.aspectScores === "object") ||
+        (typeof parsed.naturalnessSummary === "string" && parsed.naturalnessSummary.trim().length > 0);
+      if (!hasValidEssayRoot) {
+        throw new Error("Invalid JSON response from AI model.");
+      }
 
       const rawKanaFlags = Array.isArray(parsed.kanaForLearnedKanji)
         ? (parsed.kanaForLearnedKanji as unknown[])
@@ -1685,8 +1729,17 @@ export async function extractDocItemsFromBlocks(params: {
     items?: Array<Record<string, unknown>>;
   }>(raw, { surface: "docs_sync", uiLocale: params.uiLocale });
 
+  if (!Array.isArray(parsed.items)) {
+    throw new AiUpstreamError(
+      formatOpenRouterErrorMessage({
+        surface: "docs_sync",
+        isCreditsError: false,
+        uiLocale: params.uiLocale,
+      })
+    );
+  }
   const items: StudyItem[] = [];
-  const rawItems = Array.isArray(parsed.items) ? parsed.items : [];
+  const rawItems = parsed.items;
   for (const [idx, entry] of rawItems.entries()) {
     if (!entry || typeof entry !== "object") continue;
     const hash =

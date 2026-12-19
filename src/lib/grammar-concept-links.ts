@@ -176,7 +176,19 @@ const JP_GRAMMAR_RULES: GrammarConceptRule[] = [
     label: "MNN L48",
   },
   {
-    aliases: ["passive form", "passive", "受け身形", "forma passiva", "voz passiva", "passiva"],
+    aliases: [
+      "passive form",
+      "passive",
+      "受け身形",
+      "forma passiva",
+      "voz passiva",
+      "passiva educada",
+      "passiva no passado",
+      "passiva direta",
+      "passiva indireta",
+      "na passiva",
+      "da passiva",
+    ],
     href: "/lessons/mnn-37",
     label: "MNN L37",
   },
@@ -201,7 +213,16 @@ const JP_GRAMMAR_RULES: GrammarConceptRule[] = [
     label: "MNN L33",
   },
   {
-    aliases: ["conditional form", "ba-form", "ば-form", "forma condicional", "condicional em ば"],
+    aliases: [
+      "ば-conditional form",
+      "ば-conditional",
+      "conditional form",
+      "ba-form",
+      "ば-form",
+      "forma condicional",
+      "condicional em ば",
+      "condicional ば",
+    ],
     href: "/lessons/mnn-35",
     label: "MNN L35",
   },
@@ -268,7 +289,8 @@ function isLatinWordChar(ch: string | undefined): boolean {
 function compileRules(rules: GrammarConceptRule[]): CompiledAlias[] {
   const flat: CompiledAlias[] = [];
   for (const rule of rules) {
-    for (const alias of rule.aliases) {
+    for (const rawAlias of rule.aliases) {
+      const alias = rawAlias.normalize("NFC");
       flat.push({
         alias,
         lower: alias.toLowerCase(),
@@ -296,32 +318,47 @@ export function parseGrammarConceptSegments(
   language: Language
 ): GrammarCueSegment[] {
   if (!text) return [];
+  const normalizedText = text.normalize("NFC");
   const aliases = language === "FR" ? COMPILED_FR : COMPILED_JP;
-  const lowerText = text.toLowerCase();
+  const lowerText = normalizedText.toLowerCase();
   const segments: GrammarCueSegment[] = [];
 
   let cursor = 0;
   let plainStart = 0;
 
-  while (cursor < text.length) {
+  while (cursor < normalizedText.length) {
     let matched: CompiledAlias | null = null;
     for (const candidate of aliases) {
       if (!lowerText.startsWith(candidate.lower, cursor)) continue;
-      if (candidate.startsWithWord && isLatinWordChar(text[cursor - 1])) continue;
+      const beforeCh = normalizedText[cursor - 1];
+      if (
+        candidate.startsWithWord &&
+        (isLatinWordChar(beforeCh) ||
+          (beforeCh === "-" && isLatinWordChar(normalizedText[cursor - 2])))
+      ) {
+        continue;
+      }
       const end = cursor + candidate.lower.length;
-      if (candidate.endsWithWord && isLatinWordChar(text[end])) continue;
+      const afterCh = normalizedText[end];
+      if (
+        candidate.endsWithWord &&
+        (isLatinWordChar(afterCh) ||
+          (afterCh === "-" && isLatinWordChar(normalizedText[end + 1])))
+      ) {
+        continue;
+      }
       matched = candidate;
       break;
     }
 
     if (matched) {
       if (cursor > plainStart) {
-        segments.push({ type: "text", text: text.slice(plainStart, cursor) });
+        segments.push({ type: "text", text: normalizedText.slice(plainStart, cursor) });
       }
       const end = cursor + matched.lower.length;
       segments.push({
         type: "link",
-        text: text.slice(cursor, end),
+        text: normalizedText.slice(cursor, end),
         href: matched.href,
         label: matched.label,
       });
@@ -332,8 +369,8 @@ export function parseGrammarConceptSegments(
     }
   }
 
-  if (plainStart < text.length) {
-    segments.push({ type: "text", text: text.slice(plainStart) });
+  if (plainStart < normalizedText.length) {
+    segments.push({ type: "text", text: normalizedText.slice(plainStart) });
   }
 
   return segments;
