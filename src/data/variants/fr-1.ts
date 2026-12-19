@@ -229,7 +229,7 @@ export const FR_VARIANTS_1: ExerciseVariantsRegistry = {
     exerciseType: "cloze",
     variants: [
       {
-        cue: "Conjugate prendre in the subjonctif présent after “réclamer que”",
+        cue: "Conjugate prendre in the subjonctif présent",
         before: "Les syndicats réclament que la direction",
         baseVerb: "prendre",
         after: "des mesures concrètes dès cette semaine.",
@@ -239,7 +239,7 @@ export const FR_VARIANTS_1: ExerciseVariantsRegistry = {
           "réclamer que expresses a demand and triggers the subjonctif: ils prennent → qu’elle prenne.",
       },
       {
-        cue: "Conjugate être in the subjonctif présent after “souhaiter que”",
+        cue: "Conjugate être in the subjonctif présent",
         before: "Nous souhaitons que tous les quartiers",
         baseVerb: "être",
         after: "mieux desservis par les transports.",

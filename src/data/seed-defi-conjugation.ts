@@ -234,7 +234,7 @@ export const DEFI_CONJUGATION_ITEMS: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "Défi 3 U5 - Conjugation",
     payload: {
-      cue: "Conjugate voir in the negative subjonctif passé (tu, anteriority after regretter que)",
+      cue: "Conjugate voir in the negative subjonctif passé (tu)",
       before: "Je regrette que tu",
       baseVerb: "ne pas voir",
       after: "ce documentaire avant la discussion.",

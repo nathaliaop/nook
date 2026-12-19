@@ -384,7 +384,7 @@ export const CLASS_NOTES_STUDY_ITEMS: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "FR Class Notes - Défi 3 U4",
     payload: {
-      cue: "Use the infinitif passé after “Après” (“After finishing my studies”)",
+      cue: "Use the infinitif passé (“After finishing my studies”)",
       before: "Après",
       baseVerb: "finir",
       after: "mes études, j’ai trouvé mon premier emploi.",

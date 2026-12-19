@@ -338,7 +338,7 @@ const FRONTIER_STUDY_ITEMS: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "Défi 3 U5 Grammaire",
     payload: {
-      cue: "Conjugate in the subjonctif présent after “pour que”",
+      cue: "Conjugate in the subjonctif présent",
       before: "Je lui explique calmement pour qu’il",
       baseVerb: "prendre",
       after: "une bonne décision.",

@@ -43,7 +43,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Exemplos: « Ça m’étonne qu’il soit venu » (Me espanta que ele tenha vindo), « C’est scandaleux qu’ils aient interdit ça ».",
   },
   "defi35-cloze-prendre": {
-    cue: "Conjugue no subjonctif présent depois de “pour que”",
+    cue: "Conjugue no subjonctif présent",
     explanation:
       "Pegue o radical da forma de ils no presente (ils prennent → prenn-) + terminação -e → qu’il prenne (“para que ele tome”).",
     askHint:
@@ -463,7 +463,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Teste a regência do verbo: sujeito → Ce qui, objeto direto → Ce que, regido por de → Ce dont.",
   },
   "defi38-cloze-volonte-subj": {
-    cue: "Conjugue atteindre no subjonctif présent depois de “exiger que”",
+    cue: "Conjugue atteindre no subjonctif présent",
     explanation:
       "exiger que exige o subjonctif (assim como “exigir que” em português): ils atteignent → qu’elles atteignent.",
     askHint:
@@ -542,7 +542,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Repare em passer du temps (nunca dépenser du temps) + bien que + subjonctif.",
   },
   "defi35-cloze-bienque-etre": {
-    cue: "Conjugue être no subjonctif présent depois de bien que",
+    cue: "Conjugue être no subjonctif présent",
     explanation:
       "bien que exige sempre o subjuntivo (être → qu’il/elle soit, como “embora esteja”).",
     askHint:
@@ -1089,7 +1089,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Dois sujeitos diferentes (je / tu) depois de um sentimento pedem que + subjonctif (pouvoir → que tu puisses), igual ao subjuntivo em português.",
   },
   "defi31-cloze-1": {
-    cue: "Conjugue être no subjonctif présent depois de um sentimento com dois sujeitos diferentes",
+    cue: "Conjugue être no subjonctif présent",
     explanation:
       "Depois de être heureux/heureuse que com outro sujeito (ses amis), usa-se o subjonctif présent: être → qu’ils soient (“que seus amigos estejam”).",
     askHint:
@@ -1343,7 +1343,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Armadilha clássica para falantes de português: em PT dizemos “espero que dê certo” (subjuntivo), mas em francês espérer que pede SEMPRE indicativo (diferente de souhaiter que + subjonctif).",
   },
   "defi38-cloze-1": {
-    cue: "Conjugue être no modo verbal correto depois da negativa “je ne crois pas que”",
+    cue: "Conjugue être no modo verbal correto",
     explanation:
       "croire que na negativa expressa dúvida e exige o subjonctif présent: être → qu’il soit (“não acredito que esse prazo seja suficiente”).",
     askHint:
@@ -1490,7 +1490,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Três caminhos seguros para concessão: malgré + substantivo, bien que / quoique + subjonctif, même si + indicatif.",
   },
   "notes-fr-cloze-apres-avoir": {
-    cue: "Use o infinitif passé depois de “Après” (“Depois de terminar meus estudos”)",
+    cue: "Use o infinitif passé (“Depois de terminar meus estudos”)",
     explanation:
       "Après + avoir/être + particípio passado expressa uma ação concluída antes do verbo principal (“depois de ter terminado / depois de terminar”).",
     askHint:
@@ -1621,7 +1621,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     askHint: "O plus-que-parfait equivale ao nosso mais-que-perfeito composto (“tinha partido”).",
   },
   "defi35-conj-voir-subjpasse": {
-    cue: "Conjugue voir no subjonctif passé (tu, anterioridade após regretter que)",
+    cue: "Conjugue voir no subjonctif passé (tu)",
     explanation: "Subjonctif passé = avoir/être no subjuntivo presente + particípio passado: que tu aies vu (“que você não tenha visto”).",
     askHint: "Atenção à grafia de tu aies (com s!) + particípio vu.",
   },
@@ -1956,7 +1956,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Concorde o pronome possessivo com o substantivo que ele substitui (la vie → la mienne, le rythme → le mien).",
   },
   "defi32-cloze-1": {
-    cue: "Conjugue faire no subjonctif présent (nous) depois de il faut que",
+    cue: "Conjugue faire no subjonctif présent (nous)",
     explanation:
       "faire tem o radical irregular fass- no subjuntivo para todas as pessoas: que je fasse, que nous fassions, qu’ils fassent.",
     askHint:
@@ -1997,7 +1997,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Regra: Si + imparfait (parlions) → conditionnel présent (perdrions).",
   },
   "defi33-cloze-2": {
-    cue: "Conjugue être no subjonctif présent depois de um verbo de opinião na negativa (je ne pense pas que)",
+    cue: "Conjugue être no subjonctif présent",
     explanation:
       "Opinião afirmativa (je crois que) usa o indicatif (aide), enquanto opinião negativa (je ne pense pas que) indica dúvida e pede o subjonctif (soit).",
     askHint:
@@ -2072,7 +2072,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Use o imparfait depois de pendant que para uma ação de fundo que acontece ao mesmo tempo.",
   },
   "defi35-cloze-1": {
-    cue: "Conjugue comprendre no subjonctif présent depois de pour que (finalidade com dois sujeitos diferentes)",
+    cue: "Conjugue comprendre no subjonctif présent",
     explanation:
       "Quando as duas orações têm sujeitos diferentes (ce professeur / ses élèves), expresse a finalidade com pour que + subjonctif présent (qu’ils comprennent).",
     askHint:
@@ -2120,7 +2120,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Conjugue être no passé composé (a été) e concorde partagée com cette fausse information.",
   },
   "defi36-cloze-2": {
-    cue: "Conjugue dire no subjonctif présent depois de douter que (dúvida)",
+    cue: "Conjugue dire no subjonctif présent",
     explanation:
       "douter que expressa incerteza e exige o subjonctif présent: ils disent → qu’elle dise.",
     askHint:
@@ -2245,7 +2245,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Lembre-se: na voz passiva, o particípio passado sempre concorda com o sujeito gramatical.",
   },
   "defi37-cloze-1": {
-    cue: "Conjugue détruire no subjonctif présent depois de craindre que (medo/receio)",
+    cue: "Conjugue détruire no subjonctif présent",
     explanation:
       "Depois de verbos de medo ou receio com outro sujeito (craindre que, avoir peur que), use o subjonctif présent: ils détruisent → qu’elle détruise (o « ne explétif » formal também é aceito).",
     askHint:
@@ -2279,7 +2279,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Atenção: o francês não tem futuro do subjuntivo, então use o subjonctif présent mesmo para receios sobre o futuro.",
   },
   "defi38-cloze-2": {
-    cue: "Conjugue prendre no subjonctif présent depois de um verbo de exigência (exiger que)",
+    cue: "Conjugue prendre no subjonctif présent",
     explanation:
       "Verbos de vontade ou exigência (exiger que, réclamer que, souhaiter que) com dois sujeitos diferentes pedem o subjonctif présent: ils prennent → qu’elle prenne.",
     askHint:

@@ -67,7 +67,7 @@ export const FR_VARIANTS_3: ExerciseVariantsRegistry = {
     exerciseType: "cloze",
     variants: [
       {
-        cue: "Conjugate être in the subjonctif présent after a feeling with two different subjects",
+        cue: "Conjugate être in the subjonctif présent",
         before: "Je suis ravi que tu",
         baseVerb: "être",
         after: "de retour parmi nous.",
@@ -77,7 +77,7 @@ export const FR_VARIANTS_3: ExerciseVariantsRegistry = {
           "After être ravi que with a new subject (tu), use the subjonctif présent: être → que tu sois.",
       },
       {
-        cue: "Conjugate être in the subjonctif présent after a feeling with two different subjects",
+        cue: "Conjugate être in the subjonctif présent",
         before: "Nos parents sont soulagés que nous",
         baseVerb: "être",
         after: "bien installés dans ce quartier.",
@@ -404,7 +404,7 @@ export const FR_VARIANTS_3: ExerciseVariantsRegistry = {
     exerciseType: "cloze",
     variants: [
       {
-        cue: "Conjugate faire in the subjonctif présent (tu) after il faut que",
+        cue: "Conjugate faire in the subjonctif présent (tu)",
         before: "Pour réussir cette recette ancienne, il faut que tu",
         baseVerb: "faire",
         after: "attention au temps de cuisson.",
@@ -414,7 +414,7 @@ export const FR_VARIANTS_3: ExerciseVariantsRegistry = {
           "faire uses the irregular subjunctive stem fass- for all persons: que tu fasses.",
       },
       {
-        cue: "Conjugate faire in the subjonctif présent (ils) after il faut que",
+        cue: "Conjugate faire in the subjonctif présent (ils)",
         before: "Il faut que les musées",
         baseVerb: "faire",
         after: "vivre ce patrimoine auprès des écoles.",
@@ -648,7 +648,7 @@ export const FR_VARIANTS_3: ExerciseVariantsRegistry = {
     exerciseType: "cloze",
     variants: [
       {
-        cue: "Conjugate avoir in the subjonctif présent after a negative opinion verb (je ne pense pas que)",
+        cue: "Conjugate avoir in the subjonctif présent",
         before: "Je trouve cette règle logique, mais je ne pense pas qu’elle",
         baseVerb: "avoir",
         after: "beaucoup d’exceptions.",
@@ -658,7 +658,7 @@ export const FR_VARIANTS_3: ExerciseVariantsRegistry = {
           "Negative opinion (je ne pense pas que) introduces doubt and triggers the subjonctif: avoir → qu’elle ait.",
       },
       {
-        cue: "Conjugate pouvoir in the subjonctif présent after a negative opinion verb (je ne crois pas que)",
+        cue: "Conjugate pouvoir in the subjonctif présent",
         before:
           "Il croit que ce mot vient de l’anglais, mais je ne crois pas qu’on",
         baseVerb: "pouvoir",
@@ -1156,7 +1156,7 @@ export const FR_VARIANTS_3: ExerciseVariantsRegistry = {
     exerciseType: "cloze",
     variants: [
       {
-        cue: "Conjugate menacer in the subjonctif présent after craindre que (fear)",
+        cue: "Conjugate menacer in the subjonctif présent",
         before: "Les biologistes craignent que la pollution",
         baseVerb: "menacer",
         after: "ces espèces marines.",
@@ -1166,7 +1166,7 @@ export const FR_VARIANTS_3: ExerciseVariantsRegistry = {
           "After craindre que with a different subject (la pollution), use the subjonctif présent: menace (optional formal ne explétif is also accepted).",
       },
       {
-        cue: "Conjugate devenir in the subjonctif présent after craindre que (fear)",
+        cue: "Conjugate devenir in the subjonctif présent",
         before: "Les habitants craignent que les rivières",
         baseVerb: "devenir",
         after: "trop basses en août.",
@@ -1345,7 +1345,7 @@ export const FR_VARIANTS_3: ExerciseVariantsRegistry = {
     exerciseType: "cloze",
     variants: [
       {
-        cue: "Conjugate être in the right mood after negative « je ne crois pas que »",
+        cue: "Conjugate être in the right mood",
         before: "L’idée est intéressante, mais je ne crois pas qu’elle",
         baseVerb: "être",
         after: "réalisable cette année.",
@@ -1355,7 +1355,7 @@ export const FR_VARIANTS_3: ExerciseVariantsRegistry = {
           "Negative croire que introduces doubt and requires the subjonctif présent: être → qu’elle soit.",
       },
       {
-        cue: "Conjugate avoir in the right mood after negative « je ne pense pas que »",
+        cue: "Conjugate avoir in the right mood",
         before: "Ce candidat a de l’expérience, mais je ne pense pas qu’il",
         baseVerb: "avoir",
         after: "le profil recherché.",
@@ -1425,7 +1425,7 @@ export const FR_VARIANTS_3: ExerciseVariantsRegistry = {
     exerciseType: "cloze",
     variants: [
       {
-        cue: "Conjugate respecter in the subjonctif présent after a verb of demand (exiger que)",
+        cue: "Conjugate respecter in the subjonctif présent",
         before: "Le syndicat exige que l’entreprise",
         baseVerb: "respecter",
         after: "le droit à la déconnexion.",
@@ -1435,7 +1435,7 @@ export const FR_VARIANTS_3: ExerciseVariantsRegistry = {
           "exiger que + different subject triggers the subjonctif présent: ils respectent → qu’elle respecte.",
       },
       {
-        cue: "Conjugate répondre in the subjonctif présent after a verb of demand (demander que)",
+        cue: "Conjugate répondre in the subjonctif présent",
         before: "Les clients demandent que le service",
         baseVerb: "répondre",
         after: "plus rapidement aux messages.",
@@ -1878,7 +1878,7 @@ export const FR_VARIANTS_3: ExerciseVariantsRegistry = {
     exerciseType: "cloze",
     variants: [
       {
-        cue: "Use the infinitif passé after « Après » (“After reading your message”)",
+        cue: "Use the infinitif passé (“After reading your message”)",
         before: "Après",
         baseVerb: "lire",
         after: "ton message, je t’ai immédiatement rappelé.",
@@ -1888,7 +1888,7 @@ export const FR_VARIANTS_3: ExerciseVariantsRegistry = {
           "Après always takes the infinitif passé: avoir + past participle of lire (lu) → avoir lu.",
       },
       {
-        cue: "Use the infinitif passé after « Après » (“After arriving in Marseille”)",
+        cue: "Use the infinitif passé (“After arriving in Marseille”)",
         before: "Après",
         baseVerb: "arriver",
         after: "à Marseille, elle a appelé sa famille.",

@@ -51,7 +51,7 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "Défi 3 U1 - Cloze",
     payload: {
-      cue: "Conjugate être in the subjonctif présent after a feeling with two different subjects",
+      cue: "Conjugate être in the subjonctif présent",
       before: "Elle est très heureuse que ses amis",
       baseVerb: "être",
       after: "présents pour son départ.",
@@ -305,7 +305,7 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "Défi 3 U2 - Cloze",
     payload: {
-      cue: "Conjugate faire in the subjonctif présent (nous) after il faut que",
+      cue: "Conjugate faire in the subjonctif présent (nous)",
       before: "Pour garder nos traditions vivantes, il faut que nous",
       baseVerb: "faire",
       after: "découvrir ces contes aux plus jeunes.",
@@ -504,7 +504,7 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "Défi 3 U3 - Cloze",
     payload: {
-      cue: "Conjugate être in the subjonctif présent after a negative opinion verb (je ne pense pas que)",
+      cue: "Conjugate être in the subjonctif présent",
       before: "Je crois que le latin aide, mais je ne pense pas qu’il",
       baseVerb: "être",
       after: "obligatoire pour aimer le français.",
@@ -820,7 +820,7 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "Défi 3 U5 - Cloze",
     payload: {
-      cue: "Conjugate comprendre in the subjonctif présent after pour que (goal with two different subjects)",
+      cue: "Conjugate comprendre in the subjonctif présent",
       before: "Ce professeur publie de courtes vidéos pour que ses élèves",
       baseVerb: "comprendre",
       after: "mieux la leçon.",
@@ -997,7 +997,7 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "Défi 3 U6 - Cloze",
     payload: {
-      cue: "Conjugate dire in the subjonctif présent after douter que (doubt)",
+      cue: "Conjugate dire in the subjonctif présent",
       before: "Je doute que cette publicité",
       baseVerb: "dire",
       after: "toute la vérité aux consommateurs.",
@@ -1411,7 +1411,7 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "Défi 3 U7 - Cloze",
     payload: {
-      cue: "Conjugate détruire in the subjonctif présent after craindre que (fear)",
+      cue: "Conjugate détruire in the subjonctif présent",
       before: "Les agriculteurs craignent que la sécheresse",
       baseVerb: "détruire",
       after: "leurs récoltes cet été.",
@@ -1637,7 +1637,7 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "Défi 3 U8 - Cloze",
     payload: {
-      cue: "Conjugate être in the right mood after negative “je ne crois pas que”",
+      cue: "Conjugate être in the right mood",
       before: "Le projet est ambitieux, mais je ne crois pas que ce délai",
       baseVerb: "être",
       after: "suffisant.",
@@ -1696,7 +1696,7 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "Défi 3 U8 - Cloze",
     payload: {
-      cue: "Conjugate prendre in the subjonctif présent after a verb of demand (exiger que)",
+      cue: "Conjugate prendre in the subjonctif présent",
       before: "Les salariés exigent que la direction",
       baseVerb: "prendre",
       after: "des mesures concrètes contre le bruit.",
