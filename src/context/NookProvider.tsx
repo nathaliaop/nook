@@ -296,6 +296,108 @@ export function reconcileDailyNewCardsAfterUndo(params: {
   return null;
 }
 
+export function normalizeGraceRolloverForRepUndo(
+  prev: NookStoreState,
+  next: NookStoreState,
+  now: Date
+): NookStoreState {
+  if (getBrasiliaHour(now) >= DAY_GRACE_CUTOFF_HOUR_BRT) return next;
+  const yesterday = previousIsoDate(now);
+  const calendarToday = todayIsoDate(now);
+  if (
+    prev.dailyEffort.studyDate === yesterday &&
+    prev.dailyEffort.dailyStageAwarded &&
+    next.dailyEffort.studyDate === calendarToday &&
+    next.dailyEffort.effortPoints === 0 &&
+    !next.dailyEffort.dailyStageAwarded
+  ) {
+    const syncedYesterday = next.settings.studyCalendar?.[yesterday];
+    if (
+      syncedYesterday?.dailyGoalReached &&
+      syncedYesterday.effortPoints === prev.dailyEffort.effortPoints
+    ) {
+      return { ...next, dailyEffort: prev.dailyEffort };
+    }
+  }
+  return next;
+}
+
+export function isHydratedGraceYesterdayUndo(params: {
+  undoDate: string | undefined;
+  dailyEffort: NookStoreState["dailyEffort"];
+  studyCalendar: UserSettings["studyCalendar"];
+  now: Date;
+}): boolean {
+  const { undoDate, dailyEffort, studyCalendar, now } = params;
+  if (getBrasiliaHour(now) >= DAY_GRACE_CUTOFF_HOUR_BRT) return false;
+  const yesterday = previousIsoDate(now);
+  if (undoDate !== yesterday) return false;
+  if (dailyEffort.studyDate === yesterday && Boolean(dailyEffort.dailyStageAwarded)) {
+    return true;
+  }
+  const calendarToday = todayIsoDate(now);
+  return (
+    dailyEffort.studyDate === calendarToday &&
+    dailyEffort.effortPoints === 0 &&
+    !dailyEffort.dailyStageAwarded &&
+    Boolean(studyCalendar?.[yesterday]?.dailyGoalReached)
+  );
+}
+
+export function resolveRevertDailyQueueCompleteTarget(
+  prev: Pick<NookStoreState, "dailyEffort" | "settings">,
+  now: Date
+): { targetDate: string; nextDailyEffort: NookStoreState["dailyEffort"] } | null {
+  const today = resolveEffectiveStudyDate(prev.dailyEffort, now);
+  const yesterday = previousIsoDate(now);
+  const calendarToday = todayIsoDate(now);
+  const inGraceWindow = getBrasiliaHour(now) < DAY_GRACE_CUTOFF_HOUR_BRT;
+  const inGraceYesterdayDirect =
+    inGraceWindow &&
+    prev.dailyEffort.studyDate === yesterday &&
+    Boolean(prev.dailyEffort.dailyStageAwarded);
+  const inGraceYesterdayRolledOver =
+    inGraceWindow &&
+    prev.dailyEffort.studyDate === calendarToday &&
+    prev.dailyEffort.effortPoints === 0 &&
+    !prev.dailyEffort.dailyStageAwarded &&
+    Boolean(prev.settings.studyCalendar?.[yesterday]?.dailyGoalReached);
+
+  if (inGraceYesterdayDirect) {
+    return {
+      targetDate: yesterday,
+      nextDailyEffort: {
+        ...prev.dailyEffort,
+        dailyStageAwarded: false,
+      },
+    };
+  }
+  if (inGraceYesterdayRolledOver) {
+    const yesterdayEffort = Math.max(
+      0,
+      Math.floor(prev.settings.studyCalendar?.[yesterday]?.effortPoints ?? 0)
+    );
+    return {
+      targetDate: yesterday,
+      nextDailyEffort: {
+        studyDate: yesterday,
+        effortPoints: yesterdayEffort,
+        dailyStageAwarded: false,
+      },
+    };
+  }
+  if (prev.dailyEffort.studyDate !== today || !prev.dailyEffort.dailyStageAwarded) {
+    return null;
+  }
+  return {
+    targetDate: today,
+    nextDailyEffort: {
+      ...prev.dailyEffort,
+      dailyStageAwarded: false,
+    },
+  };
+}
+
 function hasCalendarActivityInWeek(
   calendar: UserSettings["studyCalendar"],
   weekStart: string,
@@ -2033,7 +2135,10 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
                 Date.now()
               );
               const snap = repUndoRef.current;
-              if (snap && shouldClearRepUndoAfterSync(prev, next, snap.itemId, snap)) {
+              const nextForUndoCheck = snap
+                ? normalizeGraceRolloverForRepUndo(prev, next, new Date())
+                : next;
+              if (snap && shouldClearRepUndoAfterSync(prev, nextForUndoCheck, snap.itemId, snap)) {
                 clearRepUndo();
               }
               if (dailyPlantGrowthRef.current.date && !res.gardenScaleMigrated) {
@@ -2507,11 +2612,12 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
             incrementedNewCard?: { date: string; kind: "regular" | "koreader" } | null;
             prevPlantGrowth?: { date: string; growths: DailyPlantGrowths } | null;
           };
-          const inGraceYesterdayUndo =
-            parsedUndo?.date === yesterday &&
-            getBrasiliaHour(liveNow) < DAY_GRACE_CUTOFF_HOUR_BRT &&
-            stateRef.current.dailyEffort.studyDate === yesterday &&
-            Boolean(stateRef.current.dailyEffort.dailyStageAwarded);
+          const inGraceYesterdayUndo = isHydratedGraceYesterdayUndo({
+            undoDate: parsedUndo?.date,
+            dailyEffort: stateRef.current.dailyEffort,
+            studyCalendar: stateRef.current.settings.studyCalendar,
+            now: liveNow,
+          });
           const snapRaw = parsedUndo?.snapshot as unknown;
           const isPlainObj = (v: unknown): v is Record<string, unknown> =>
             typeof v === "object" && v !== null && !Array.isArray(v);
@@ -4774,6 +4880,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     }
     stateRef.current = revertedState;
     setState(revertedState);
+    setClientNow(now);
 
     const restoredActiveDate = resolveEffectiveStudyDate(revertedState.dailyEffort, now);
     const reconciledNewCards = reconcileDailyNewCardsAfterUndo({
@@ -5127,6 +5234,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     };
     stateRef.current = nextState;
     setState(nextState);
+    setClientNow(now);
 
     persistCloudMutations([
       { id: createUuid(), createdAt: nowIso, kind: "upsert_effort", effort: nextDailyEffort },
@@ -5143,22 +5251,13 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   const revertDailyQueueComplete = useCallback(() => {
     const prev = stateRef.current;
     const now = new Date();
-    const today = resolveEffectiveStudyDate(prev.dailyEffort, now);
-    const yesterday = previousIsoDate(now);
-    const inGraceYesterday =
-      getBrasiliaHour(now) < DAY_GRACE_CUTOFF_HOUR_BRT &&
-      prev.dailyEffort.studyDate === yesterday &&
-      Boolean(prev.dailyEffort.dailyStageAwarded);
-    const targetDate = inGraceYesterday ? yesterday : today;
-    if (prev.dailyEffort.studyDate !== targetDate || !prev.dailyEffort.dailyStageAwarded) {
+    const resolved = resolveRevertDailyQueueCompleteTarget(prev, now);
+    if (!resolved) {
       return;
     }
+    const { targetDate, nextDailyEffort } = resolved;
 
     const nowIso = now.toISOString();
-    const nextDailyEffort: NookStoreState["dailyEffort"] = {
-      ...prev.dailyEffort,
-      dailyStageAwarded: false,
-    };
     const prevCalDay = prev.settings.studyCalendar?.[targetDate];
     const nextSettings: UserSettings = prevCalDay
       ? {
@@ -5179,6 +5278,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     };
     stateRef.current = nextState;
     setState(nextState);
+    setClientNow(now);
 
     const reconciledNewCards = reconcileDailyNewCardsAfterUndo({
       current: dailyNewCardsRef.current,
@@ -5233,6 +5333,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     };
     stateRef.current = nextState;
     setState(nextState);
+    setClientNow(now);
     dailyPlantGrowthRef.current = { date: "", growths: {} };
     setDailyPlantGrowthRecord({ date: "", growths: {} });
     try {

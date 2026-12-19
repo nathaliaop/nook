@@ -18,7 +18,7 @@ const BLOCKED_HOST_PATTERNS = [
   /\.localhost$/i,
 ];
 
-const IPV4_OCTET_RE = /^\d{1,3}$/;
+const IPV4_OCTET_RE = /^(?:0|[1-9]\d{0,2})$/;
 const IPV6_GROUP_RE = /^[0-9a-f]{1,4}$/i;
 
 function isBlockedIpv4(ip: string): boolean {
@@ -147,7 +147,9 @@ export function isSafePublicHttpUrl(raw: string): URL | null {
   if (parsed.port !== "" && parsed.port !== "80" && parsed.port !== "443") {
     return null;
   }
-  const host = parsed.hostname.toLowerCase().replace(/\.+$/, "");
+  const rawHost = parsed.hostname.toLowerCase();
+  if (!rawHost || rawHost.startsWith(".") || rawHost.includes("..")) return null;
+  const host = rawHost.replace(/\.$/, "");
   if (!host) return null;
   if (/^[\d.]+$/.test(host) || (host.startsWith("[") && host.endsWith("]"))) {
     return isBlockedIpAddress(host) ? null : parsed;

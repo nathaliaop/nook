@@ -131,6 +131,65 @@ function sameHiraganaIgnoringLongVowel(a: string, b: string): boolean {
   );
 }
 
+const INLINE_RUBY_PAIR_RE = /([\u3400-\u9fff\uf900-\ufaff々〆]+)\[([^\]]+)\]/g;
+const INLINE_RUBY_STRIP_RE = /([\u3400-\u9fff\uf900-\ufaff々〆]+)\[[^\]]+\]/g;
+
+function collectModelInlineRubyMap(modelAnswer: string): Map<string, string> {
+  const rawMap = new Map<string, string | null>();
+  if (!modelAnswer.includes("[")) return new Map();
+  const folded = foldJapaneseWidth(modelAnswer);
+  INLINE_RUBY_PAIR_RE.lastIndex = 0;
+  let m: RegExpExecArray | null;
+  while ((m = INLINE_RUBY_PAIR_RE.exec(folded)) !== null) {
+    const kanji = m[1];
+    const ruby = m[2];
+    if (!rawMap.has(kanji)) {
+      rawMap.set(kanji, ruby);
+    } else if (rawMap.get(kanji) !== ruby) {
+      rawMap.set(kanji, null);
+    }
+  }
+  const clean = new Map<string, string>();
+  for (const [k, v] of rawMap.entries()) {
+    if (v !== null) clean.set(k, v);
+  }
+  return clean;
+}
+
+function projectModelInlineRubyOntoUser(
+  userKana: string,
+  rubyMap: Map<string, string>
+): string | null {
+  if (rubyMap.size === 0) return null;
+  const sanitized = foldJapaneseWidth(userKana).replace(/[\[\]]/g, "");
+  const keysByLen = [...rubyMap.keys()].sort((a, b) => b.length - a.length);
+  let changed = false;
+  const projected = sanitized.replace(/[\u3400-\u9fff\uf900-\ufaff々〆]+/g, (run) => {
+    const direct = rubyMap.get(run);
+    if (direct !== undefined) {
+      changed = true;
+      return `${run}[${direct}]`;
+    }
+    let pos = 0;
+    let out = "";
+    while (pos < run.length) {
+      let matchedKey: string | null = null;
+      for (const key of keysByLen) {
+        if (run.startsWith(key, pos)) {
+          matchedKey = key;
+          break;
+        }
+      }
+      if (!matchedKey) return run;
+      out += `${matchedKey}[${rubyMap.get(matchedKey)}]`;
+      pos += matchedKey.length;
+    }
+    changed = true;
+    return out;
+  });
+  return changed ? projected : null;
+}
+
 /**
  * JP comparison that ignores script: romaji, katakana, and kanji vs kana
  * differences alone never count as a different answer.
@@ -141,7 +200,10 @@ export function isSameJapaneseAnswerIgnoringScript(
   modelAnswerKana?: string
 ): boolean {
   if (!userAnswer || !modelAnswer) return false;
-  if (isSameProductionAnswer(userAnswer, modelAnswer, "JP")) return true;
+  const plainModelAnswer = modelAnswer.includes("[")
+    ? modelAnswer.replace(INLINE_RUBY_STRIP_RE, "$1")
+    : modelAnswer;
+  if (isSameProductionAnswer(userAnswer, plainModelAnswer, "JP")) return true;
   const userKana = finalizeJapaneseRomaji(foldJapaneseWidth(userAnswer));
   const modelKana = resolveJapaneseModelKana(modelAnswer, modelAnswerKana);
 
@@ -160,15 +222,33 @@ export function isSameJapaneseAnswerIgnoringScript(
   // Expand kanji to readings so mixed kanji+kana answers that differ only in script
   // (e.g. 私はさくら大学の学生です vs わたしはさくら大学の学生です) still match.
   const userReading = toJapaneseReading(userKana, false);
+  const modelKanaReading = modelKana ? toJapaneseReading(modelKana, true) : null;
   if (
-    modelKana &&
+    modelKanaReading &&
     !KANJI_RE.test(userReading) &&
-    sameHiraganaIgnoringLongVowel(userReading, toJapaneseReading(modelKana, true))
+    sameHiraganaIgnoringLongVowel(userReading, modelKanaReading)
   ) {
     return true;
   }
   const modelReading = toJapaneseReading(modelAnswer, true);
-  return sameHiraganaIgnoringLongVowel(userReading, modelReading);
+  if (sameHiraganaIgnoringLongVowel(userReading, modelReading)) {
+    return true;
+  }
+
+  // Project unambiguous inline ruby from modelAnswer onto matching kanji runs in userKana
+  // so unlisted kanji (薔薇[ばら]) and contextual overrides (開[ひら]いた) match cleanly.
+  const rubyMap = collectModelInlineRubyMap(modelAnswer);
+  const projectedUser = projectModelInlineRubyOntoUser(userKana, rubyMap);
+  if (!projectedUser) return false;
+  const projectedUserReading = toJapaneseReading(projectedUser, true);
+  if (
+    modelKanaReading &&
+    !KANJI_RE.test(projectedUserReading) &&
+    sameHiraganaIgnoringLongVowel(projectedUserReading, modelKanaReading)
+  ) {
+    return true;
+  }
+  return sameHiraganaIgnoringLongVowel(projectedUserReading, modelReading);
 }
 
 const SLIP_STRIKE_CLASS =

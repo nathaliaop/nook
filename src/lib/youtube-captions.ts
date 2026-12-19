@@ -50,7 +50,8 @@ function decodeXmlEntities(text: string): string {
     .replace(/\x26#x([0-9a-fA-F]+)\x3b/g, (_, hex) => {
       const n = parseInt(hex, 16);
       return Number.isInteger(n) && n >= 0 && n <= 0x10ffff ? String.fromCodePoint(n) : "";
-    });
+    })
+    .replace(/\x26amp\x3b/g, AMP_CHAR);
 }
 
 /**
