@@ -124,6 +124,7 @@ import {
   recordStudyCalendarEffort,
   recordStudyCalendarTripDays,
   removeStudyCalendarActivity,
+  sanitizeStudyCalendarLog,
 } from "@/lib/study-calendar";
 import {
   addSavedForLaterForDate,
@@ -822,6 +823,7 @@ interface NookContextValue {
   aiAllowed: boolean;
   isAdmin: boolean;
   koreaderCards: KoreaderClientCard[];
+  koreaderCardsLoaded: boolean;
   refreshKoreaderCards: () => void;
   isBirthdayBoostActive: boolean;
   docsSyncAvailable: boolean;
@@ -851,6 +853,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   const [aiAllowed, setAiAllowed] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
   const [koreaderCards, setKoreaderCards] = useState<KoreaderClientCard[]>([]);
+  const [koreaderCardsLoaded, setKoreaderCardsLoaded] = useState(false);
   const cloudDocSyncCursorsRef = useRef<DocSyncCursorBackup[]>([]);
   const cloudAllAskLogsRef = useRef<AskLogEntry[]>([]);
   const deletedAskLogIdsRef = useRef<Set<string>>(new Set());
@@ -1130,6 +1133,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       customVideosRef.current = [];
       setCustomVideos([]);
       setKoreaderCards([]);
+      setKoreaderCardsLoaded(false);
       setRemoteUnits([]);
       setRemoteItems([]);
       setPendingSpecialBlooms([]);
@@ -3369,7 +3373,10 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       if (!hydrated) return;
       let cancelled = false;
       queueMicrotask(() => {
-        if (!cancelled) setKoreaderCards([]);
+        if (!cancelled) {
+          setKoreaderCards([]);
+          setKoreaderCardsLoaded(true);
+        }
       });
       return () => {
         cancelled = true;
@@ -3384,13 +3391,27 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     if (
       !isAdmin ||
       restoringBackupRef.current ||
-      restoreFailedRef.current ||
-      isSyncOffline
+      restoreFailedRef.current
     ) {
       return;
     }
+    if (isSyncOffline) {
+      let cancelled = false;
+      queueMicrotask(() => {
+        if (!cancelled) setKoreaderCardsLoaded(true);
+      });
+      return () => {
+        cancelled = true;
+      };
+    }
     if (koreaderCardsLoadedForUserRef.current === expectedUserId) {
-      return;
+      let cancelled = false;
+      queueMicrotask(() => {
+        if (!cancelled) setKoreaderCardsLoaded(true);
+      });
+      return () => {
+        cancelled = true;
+      };
     }
     let cancelled = false;
     const startRestoreEpoch = restoreEpochRef.current;
@@ -3415,6 +3436,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         ) {
           koreaderCardsLoadedForUserRef.current = expectedUserId;
           setKoreaderCards(cards);
+          setKoreaderCardsLoaded(true);
           try {
             window.localStorage.setItem(KOREADER_CARDS_CACHE_KEY, JSON.stringify(cards));
           } catch {
@@ -3431,6 +3453,15 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       .finally(() => {
         if (koreaderCardsInFlightRef.current === fetchToken) {
           koreaderCardsInFlightRef.current = null;
+          if (
+            !cancelled &&
+            !signingOutRef.current &&
+            !restoringBackupRef.current &&
+            restoreEpochRef.current === startRestoreEpoch &&
+            cloudUserRef.current?.id === expectedUserId
+          ) {
+            setKoreaderCardsLoaded(true);
+          }
         }
       });
     return () => {
@@ -4389,6 +4420,10 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       orchardChanged = true;
     }
 
+    const prevDayGradIds = prev.settings.studyCalendar?.[today]?.graduatedUnitIds ?? [];
+    const addedGraduatedUnitId =
+      unitGraduated && !prevDayGradIds.includes(item.unitId) ? item.unitId : undefined;
+
     const undoSnapshot: RepUndoSnapshot = {
       itemId: item.id,
       unitId: item.unitId,
@@ -4411,6 +4446,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       prevCounterProgress: options?.prevCounterProgress,
       lockedSkippedIds: options?.lockedSkippedIds?.length ? options.lockedSkippedIds : undefined,
       prevStreamLock: options?.prevStreamLock,
+      ...(addedGraduatedUnitId ? { addedGraduatedUnitId } : {}),
     };
 
     const effortMatchesToday = effortRes.dailyEffort.studyDate === today;
@@ -4631,16 +4667,24 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           newCardsChanged = true;
         }
       }
+      const hasGraduatedUnitToRemove = Boolean(
+        snap.addedGraduatedUnitId &&
+          prevCalDay.graduatedUnitIds?.includes(snap.addedGraduatedUnitId)
+      );
       if (
         prevCalDay.dailyGoalReached !== prevGoal ||
         prevCalDay.cardsReviewed !== nextCardsReviewed ||
         prevCalDay.effortPoints !== prevEffort ||
-        newCardsChanged
+        newCardsChanged ||
+        hasGraduatedUnitToRemove
       ) {
         studyCalendarDelta = {
           date: snapDate,
           ...(Boolean(prevCalDay.dailyGoalReached) !== prevGoal
             ? { setDailyGoalReached: prevGoal }
+            : {}),
+          ...(hasGraduatedUnitToRemove && snap.addedGraduatedUnitId
+            ? { removeGraduatedUnitId: snap.addedGraduatedUnitId }
             : {}),
           revertRep: {
             effortDelta: Math.max(0, (prevCalDay.effortPoints ?? 0) - prevEffort),
@@ -4650,24 +4694,31 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
               : {}),
           },
         };
+        const nextGradIds = hasGraduatedUnitToRemove
+          ? prevCalDay.graduatedUnitIds?.filter((id) => id !== snap.addedGraduatedUnitId)
+          : prevCalDay.graduatedUnitIds;
         const nextDayRecord = {
           ...prevCalDay,
           effortPoints: prevEffort,
           cardsReviewed: nextCardsReviewed,
           dailyGoalReached: prevGoal,
           ...(nextCalNewCards ? { newCards: nextCalNewCards } : {}),
+          ...(nextGradIds && nextGradIds.length > 0 ? { graduatedUnitIds: nextGradIds } : {}),
         };
         if (!nextCalNewCards) {
           delete nextDayRecord.newCards;
+        }
+        if (!nextGradIds || nextGradIds.length === 0) {
+          delete nextDayRecord.graduatedUnitIds;
         }
         revertedState = {
           ...baseReverted,
           settings: {
             ...baseReverted.settings,
-            studyCalendar: {
+            studyCalendar: sanitizeStudyCalendarLog({
               ...baseReverted.settings.studyCalendar,
               [snapDate]: nextDayRecord,
-            },
+            }),
           },
         };
       }
@@ -6254,6 +6305,11 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   const setKoreaderSync = (next: KoreaderSyncSettings) => {
     const clean = sanitizeKoreaderSyncSettings(next);
     const prev = stateRef.current;
+    const wasEnabled = prev.settings.koreaderSync?.enabled ?? true;
+    if (!wasEnabled && clean.enabled) {
+      koreaderCardsLoadedForUserRef.current = null;
+      setKoreaderCardsLoaded(false);
+    }
     const nextSettings = { ...prev.settings, koreaderSync: clean };
     const nextState: NookStoreState = { ...prev, settings: nextSettings };
     stateRef.current = nextState;
@@ -7648,51 +7704,54 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       const nextReviews = { ...prev.reviewStates };
       delete nextReviews[itemId];
 
-      let nextSettings = prev.settings;
-      let savedChanged = false;
+      const activeDate = resolveEffectiveStudyDate(prev.dailyEffort);
+      const nextSaved = removeSavedForLaterForDate(
+        prev.settings.savedForLater,
+        itemId,
+        activeDate
+      );
+      const savedChanged =
+        (prev.settings.savedForLater?.ids.length ?? 0) !== (nextSaved?.ids.length ?? 0) ||
+        prev.settings.savedForLater?.date !== nextSaved?.date;
+      let nextPinned: Record<string, string> | undefined = prev.settings.pinnedStudyCards;
       let pinnedChanged = false;
-      if (isBundled) {
-        const activeDate = resolveEffectiveStudyDate(prev.dailyEffort);
-        const existingDeleted = prev.settings.deletedItemIds ?? [];
-        const nextDeleted = existingDeleted.includes(itemId)
-          ? existingDeleted
-          : [...existingDeleted, itemId];
-        const nextSaved = removeSavedForLaterForDate(
-          prev.settings.savedForLater,
-          itemId,
-          activeDate
-        );
-        savedChanged =
-          (prev.settings.savedForLater?.ids.length ?? 0) !== (nextSaved?.ids.length ?? 0) ||
-          prev.settings.savedForLater?.date !== nextSaved?.date;
-        let nextPinned: Record<string, string> | undefined = prev.settings.pinnedStudyCards;
-        if (prev.settings.pinnedStudyCards) {
-          const cleaned: Record<string, string> = {};
-          for (const [slot, pinnedId] of Object.entries(prev.settings.pinnedStudyCards)) {
-            if (pinnedId === itemId) {
-              pinnedChanged = true;
-            } else {
-              cleaned[slot] = pinnedId;
-            }
-          }
-          if (pinnedChanged) {
-            nextPinned = Object.keys(cleaned).length > 0 ? cleaned : undefined;
-            writeLocalPinnedStudyCards(nextPinned ?? {});
+      if (prev.settings.pinnedStudyCards) {
+        const cleaned: Record<string, string> = {};
+        for (const [slot, pinnedId] of Object.entries(prev.settings.pinnedStudyCards)) {
+          if (pinnedId === itemId) {
+            pinnedChanged = true;
+          } else {
+            cleaned[slot] = pinnedId;
           }
         }
-        nextSettings = {
-          ...prev.settings,
-          deletedItemIds: nextDeleted,
-        };
-        if (nextSaved) {
-          nextSettings.savedForLater = nextSaved;
-        } else {
-          delete nextSettings.savedForLater;
+        if (pinnedChanged) {
+          nextPinned = Object.keys(cleaned).length > 0 ? cleaned : undefined;
+          writeLocalPinnedStudyCards(nextPinned ?? {});
         }
-        if (nextPinned) {
-          nextSettings.pinnedStudyCards = nextPinned;
-        } else {
-          delete nextSettings.pinnedStudyCards;
+      }
+
+      let nextSettings = prev.settings;
+      if (isBundled || savedChanged || pinnedChanged) {
+        nextSettings = { ...prev.settings };
+        if (isBundled) {
+          const existingDeleted = prev.settings.deletedItemIds ?? [];
+          nextSettings.deletedItemIds = existingDeleted.includes(itemId)
+            ? existingDeleted
+            : [...existingDeleted, itemId];
+        }
+        if (savedChanged) {
+          if (nextSaved) {
+            nextSettings.savedForLater = nextSaved;
+          } else {
+            delete nextSettings.savedForLater;
+          }
+        }
+        if (pinnedChanged) {
+          if (nextPinned) {
+            nextSettings.pinnedStudyCards = nextPinned;
+          } else {
+            delete nextSettings.pinnedStudyCards;
+          }
         }
       }
 
@@ -7706,13 +7765,13 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       setState(nextState);
 
       const packedFields: SavedForLaterPackedField[] = [
-        "deletedItemIds",
+        ...(isBundled ? (["deletedItemIds"] as const) : []),
         ...(savedChanged ? (["savedForLater"] as const) : []),
         ...(pinnedChanged ? (["pinnedStudyCards"] as const) : []),
       ];
       const nowIso = new Date().toISOString();
       persistCloudMutations([
-        ...(isBundled
+        ...(packedFields.length > 0
           ? [
               {
                 id: createUuid(),
@@ -7725,22 +7784,25 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
                 ...(savedChanged
                   ? {
                       savedForLaterDelta: {
-                        date: resolveEffectiveStudyDate(prev.dailyEffort, new Date()),
+                        date: activeDate,
                         remove: itemId,
                       },
                     }
                   : {}),
-                deletedItemDelta: { add: itemId },
+                ...(isBundled ? { deletedItemDelta: { add: itemId } } : {}),
               },
             ]
-          : [
+          : []),
+        ...(!isBundled
+          ? [
               {
                 id: createUuid(),
                 createdAt: nowIso,
                 kind: "delete_reader_vocab" as const,
                 itemId,
               },
-            ]),
+            ]
+          : []),
         {
           id: createUuid(),
           createdAt: nowIso,
@@ -8189,6 +8251,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         aiAllowed,
         isAdmin,
         koreaderCards: activeKoreaderCards,
+        koreaderCardsLoaded,
         refreshKoreaderCards,
         isBirthdayBoostActive,
         docsSyncAvailable,

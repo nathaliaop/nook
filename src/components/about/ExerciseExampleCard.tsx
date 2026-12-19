@@ -179,10 +179,24 @@ export function ExerciseExampleCard({ type }: { type: ExerciseType }) {
   const [kanjiResetKey, setKanjiResetKey] = useState(0);
   const [kanjiNotice, setKanjiNotice] = useState<string | null>(null);
   const [speakDemoMsg, setSpeakDemoMsg] = useState<string | null>(null);
+  const romajiCaretRafRef = useRef<number | null>(null);
+  const cancelRomajiCaretRaf = () => {
+    if (romajiCaretRafRef.current !== null) {
+      cancelAnimationFrame(romajiCaretRafRef.current);
+      romajiCaretRafRef.current = null;
+    }
+  };
 
-  useEffect(() => () => stopSpeaking(), []);
+  useEffect(
+    () => () => {
+      cancelRomajiCaretRaf();
+      stopSpeaking();
+    },
+    []
+  );
 
   const resetPreview = () => {
+    cancelRomajiCaretRaf();
     setRevealed(false);
     setContextPeeked(false);
     setPickedChoice(null);
@@ -192,6 +206,27 @@ export function ExerciseExampleCard({ type }: { type: ExerciseType }) {
     setTextInput("");
     setKanjiNotice(null);
     setSpeakDemoMsg(null);
+  };
+
+  const handleCheckCloze = () => {
+    const finalized = finalizeJapaneseRomaji(clozeInput);
+    if (finalized !== clozeInput) setClozeInput(finalized);
+    const res = checkClozeAnswer({
+      userInput: finalized,
+      acceptedAnswers: ["行こう", "いこう"],
+      language: "JP",
+      answerDisplay: "行こう（いこう）",
+    });
+    setClozeChecked({
+      passed: res.passed,
+      feedback: res.passed
+        ? isPt
+          ? "行く → 行こう（いこう）antes de と思っています."
+          : "行く → 行こう（いこう）before と思っています."
+        : isPt
+          ? "O verbo do grupo I 行く muda く → こう na forma volitiva."
+          : "Group I verb 行く changes く → こう for the volitional form.",
+    });
   };
 
   const unitMetaByType: Record<ExerciseType, string> = {
@@ -728,131 +763,113 @@ export function ExerciseExampleCard({ type }: { type: ExerciseType }) {
         );
       })()}
 
-      {type === "cloze" && (() => {
-        const handleCheckCloze = () => {
-          const finalized = finalizeJapaneseRomaji(clozeInput);
-          if (finalized !== clozeInput) setClozeInput(finalized);
-          const res = checkClozeAnswer({
-            userInput: finalized,
-            acceptedAnswers: ["行こう", "いこう"],
-            language: "JP",
-            answerDisplay: "行こう（いこう）",
-          });
-          setClozeChecked({
-            passed: res.passed,
-            feedback: res.passed
-              ? isPt
-                ? "行く → 行こう（いこう）antes de と思っています."
-                : "行く → 行こう（いこう）before と思っています."
-              : isPt
-                ? "O verbo do grupo I 行く muda く → こう na forma volitiva."
-                : "Group I verb 行く changes く → こう for the volitional form.",
-          });
-        };
-
-        return (
-          <div className="space-y-4">
-            <div className="text-xs text-[var(--nook-ink-muted)]">
-              {isPt
-                ? "Forma volitiva (〜ようと思っています: planejo)"
-                : "Volitional form (〜ようと思っています: planning to)"}
-            </div>
-            <div className="flex flex-wrap items-center gap-2 text-lg leading-loose text-[var(--nook-ink)] sm:text-xl">
-              <span>
-                <RubyText text="来年、日本へ" studiedKanji={EMPTY_STUDIED_KANJI} />
+      {type === "cloze" && (
+        <div className="space-y-4">
+          <div className="text-xs text-[var(--nook-ink-muted)]">
+            {isPt
+              ? "Forma volitiva (〜ようと思っています: planejo)"
+              : "Volitional form (〜ようと思っています: planning to)"}
+          </div>
+          <div className="flex flex-wrap items-center gap-2 text-lg leading-loose text-[var(--nook-ink)] sm:text-xl">
+            <span>
+              <RubyText text="来年、日本へ" studiedKanji={EMPTY_STUDIED_KANJI} />
+            </span>
+            <span className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--nook-border)] bg-[var(--nook-surface)] px-3 py-1.5 text-sm">
+              <span className="text-xs text-[var(--nook-ink-muted)]">
+                <RubyText text="行く" reading="いく" studiedKanji={EMPTY_STUDIED_KANJI} /> →
               </span>
-              <span className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--nook-border)] bg-[var(--nook-surface)] px-3 py-1.5 text-sm">
-                <span className="text-xs text-[var(--nook-ink-muted)]">
-                  <RubyText text="行く" reading="いく" studiedKanji={EMPTY_STUDIED_KANJI} /> →
-                </span>
-                <input
-                  type="text"
-                  value={clozeInput}
-                  onChange={(e) => {
-                    const raw = e.target.value;
-                    setClozeChecked(null);
-                    const isComposing = Boolean(
-                      (e.nativeEvent as InputEvent | undefined)?.isComposing
-                    );
-                    if (isComposing) {
-                      setClozeInput(raw);
-                      return;
-                    }
-                    const target = e.currentTarget;
-                    const caret = target.selectionStart ?? raw.length;
-                    const { value, nextCaret } = convertJapaneseRomajiAtCaret(raw, caret);
-                    setClozeInput(value);
-                    if (value !== raw) {
-                      requestAnimationFrame(() => {
-                        try {
-                          target.setSelectionRange(nextCaret, nextCaret);
-                        } catch {
-                          // Ignore selection errors
+              <input
+                type="text"
+                value={clozeInput}
+                onChange={(e) => {
+                  cancelRomajiCaretRaf();
+                  const raw = e.target.value;
+                  setClozeChecked(null);
+                  const isComposing = Boolean(
+                    (e.nativeEvent as InputEvent | undefined)?.isComposing
+                  );
+                  if (isComposing) {
+                    setClozeInput(raw);
+                    return;
+                  }
+                  const target = e.currentTarget;
+                  const caret = target.selectionStart ?? raw.length;
+                  const { value, nextCaret } = convertJapaneseRomajiAtCaret(raw, caret);
+                  setClozeInput(value);
+                  if (value !== raw) {
+                    romajiCaretRafRef.current = requestAnimationFrame(() => {
+                      romajiCaretRafRef.current = null;
+                      try {
+                        if (document.activeElement === target && target.value === value) {
+                          const pos = Math.min(nextCaret, value.length);
+                          target.setSelectionRange(pos, pos);
                         }
-                      });
-                    }
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.nativeEvent.isComposing || e.keyCode === 229) return;
-                    if (e.key === "Enter" && !clozeChecked) {
-                      e.preventDefault();
-                      handleCheckCloze();
-                    }
-                  }}
-                  placeholder={t.study.typePlaceholder}
-                  className="w-28 bg-transparent text-base font-medium text-[var(--nook-ink)] focus:outline-none sm:w-36"
-                />
-              </span>
-              <span>
-                <RubyText text="と思っています。" studiedKanji={EMPTY_STUDIED_KANJI} />
-              </span>
-            </div>
+                      } catch {
+                        // Ignore selection errors
+                      }
+                    });
+                  }
+                }}
+                onKeyDown={(e) => {
+                  if (e.nativeEvent.isComposing || e.keyCode === 229) return;
+                  if (e.key === "Enter" && !clozeChecked) {
+                    e.preventDefault();
+                    handleCheckCloze();
+                  }
+                }}
+                placeholder={t.study.typePlaceholder}
+                className="w-28 bg-transparent text-base font-medium text-[var(--nook-ink)] focus:outline-none sm:w-36"
+              />
+            </span>
+            <span>
+              <RubyText text="と思っています。" studiedKanji={EMPTY_STUDIED_KANJI} />
+            </span>
+          </div>
 
-            {clozeChecked && (
+          {clozeChecked && (
+            <div
+              className={`space-y-1 rounded-xl border p-3.5 text-xs ${
+                clozeChecked.passed
+                  ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)]"
+                  : "border-[var(--nook-warn)]/40 bg-[var(--nook-warn-soft)]"
+              }`}
+            >
               <div
-                className={`space-y-1 rounded-xl border p-3.5 text-xs ${
+                className={`font-semibold ${
                   clozeChecked.passed
-                    ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)]"
-                    : "border-[var(--nook-warn)]/40 bg-[var(--nook-warn-soft)]"
+                    ? "text-[var(--nook-accent)]"
+                    : "text-[var(--nook-warn)]"
                 }`}
               >
-                <div
-                  className={`font-semibold ${
-                    clozeChecked.passed
-                      ? "text-[var(--nook-accent)]"
-                      : "text-[var(--nook-warn)]"
-                  }`}
-                >
-                  {clozeChecked.passed
-                    ? t.study.correct
-                    : `${t.study.expected}: 行こう（いこう）`}
-                </div>
-                <div className="leading-relaxed text-[var(--nook-ink)]">
-                  {clozeChecked.feedback}
-                </div>
+                {clozeChecked.passed
+                  ? t.study.correct
+                  : `${t.study.expected}: 行こう（いこう）`}
               </div>
-            )}
+              <div className="leading-relaxed text-[var(--nook-ink)]">
+                {clozeChecked.feedback}
+              </div>
+            </div>
+          )}
 
-            {!clozeChecked ? (
-              <button
-                type="button"
-                onClick={handleCheckCloze}
-                className="w-full rounded-xl bg-[var(--nook-accent)] py-3 text-sm font-semibold text-[var(--nook-accent-ink)] transition-opacity hover:opacity-90"
-              >
-                {t.common.check}
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={resetPreview}
-                className="w-full rounded-xl bg-[var(--nook-accent)] py-2.5 text-sm font-semibold text-[var(--nook-accent-ink)] transition-opacity hover:opacity-90"
-              >
-                {t.common.continue}
-              </button>
-            )}
-          </div>
-        );
-      })()}
+          {!clozeChecked ? (
+            <button
+              type="button"
+              onClick={handleCheckCloze}
+              className="w-full rounded-xl bg-[var(--nook-accent)] py-3 text-sm font-semibold text-[var(--nook-accent-ink)] transition-opacity hover:opacity-90"
+            >
+              {t.common.check}
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={resetPreview}
+              className="w-full rounded-xl bg-[var(--nook-accent)] py-2.5 text-sm font-semibold text-[var(--nook-accent-ink)] transition-opacity hover:opacity-90"
+            >
+              {t.common.continue}
+            </button>
+          )}
+        </div>
+      )}
 
       {type === "transform" && (
         <div className="space-y-3.5">
@@ -869,6 +886,7 @@ export function ExerciseExampleCard({ type }: { type: ExerciseType }) {
             rows={3}
             value={textInput}
             onChange={(e) => {
+              cancelRomajiCaretRaf();
               const raw = e.target.value;
               const isComposing = Boolean((e.nativeEvent as InputEvent | undefined)?.isComposing);
               if (isComposing) {
@@ -880,9 +898,13 @@ export function ExerciseExampleCard({ type }: { type: ExerciseType }) {
               const { value, nextCaret } = convertJapaneseRomajiAtCaret(raw, caret);
               setTextInput(value);
               if (value !== raw) {
-                requestAnimationFrame(() => {
+                romajiCaretRafRef.current = requestAnimationFrame(() => {
+                  romajiCaretRafRef.current = null;
                   try {
-                    target.setSelectionRange(nextCaret, nextCaret);
+                    if (document.activeElement === target && target.value === value) {
+                      const pos = Math.min(nextCaret, value.length);
+                      target.setSelectionRange(pos, pos);
+                    }
                   } catch {
                     // Ignore selection errors
                   }
@@ -946,6 +968,7 @@ export function ExerciseExampleCard({ type }: { type: ExerciseType }) {
             rows={3}
             value={textInput}
             onChange={(e) => {
+              cancelRomajiCaretRaf();
               const raw = e.target.value;
               const isComposing = Boolean((e.nativeEvent as InputEvent | undefined)?.isComposing);
               if (isComposing) {
@@ -957,9 +980,13 @@ export function ExerciseExampleCard({ type }: { type: ExerciseType }) {
               const { value, nextCaret } = convertJapaneseRomajiAtCaret(raw, caret);
               setTextInput(value);
               if (value !== raw) {
-                requestAnimationFrame(() => {
+                romajiCaretRafRef.current = requestAnimationFrame(() => {
+                  romajiCaretRafRef.current = null;
                   try {
-                    target.setSelectionRange(nextCaret, nextCaret);
+                    if (document.activeElement === target && target.value === value) {
+                      const pos = Math.min(nextCaret, value.length);
+                      target.setSelectionRange(pos, pos);
+                    }
                   } catch {
                     // Ignore selection errors
                   }

@@ -23,7 +23,7 @@ export function KoreaderSettingsCard({
   uiLocale,
   onChange,
 }: KoreaderSettingsCardProps) {
-  const { koreaderCards, refreshKoreaderCards, cloudUser } = useNook();
+  const { koreaderCards, koreaderCardsLoaded, refreshKoreaderCards, cloudUser } = useNook();
   const isPt = uiLocale === "pt";
   const settings = useMemo(
     () => sanitizeKoreaderSyncSettings(value ?? DEFAULT_KOREADER_SYNC_SETTINGS),
@@ -64,6 +64,28 @@ export function KoreaderSettingsCard({
             );
   const [loading, setLoading] = useState(true);
 
+  const backfillAbortRef = useRef<AbortController | null>(null);
+  const prevCloudUserIdRef = useRef<string | null>(cloudUser?.id ?? null);
+  useEffect(() => {
+    const nextUserId = cloudUser?.id ?? null;
+    if (prevCloudUserIdRef.current === nextUserId) return;
+    prevCloudUserIdRef.current = nextUserId;
+    backfillAbortRef.current?.abort();
+    backfillAbortRef.current = null;
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (cancelled) return;
+      setBackfilling(false);
+      setBackfillProgress(null);
+      setBackfillErrorState(null);
+      setMissingExamples(0);
+      setLoading(true);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [cloudUser?.id]);
+
   useEffect(() => {
     if (!settings.enabled) return;
     let cancelled = false;
@@ -99,7 +121,6 @@ export function KoreaderSettingsCard({
     };
   }, [cloudUser?.id, settings.enabled, koreaderCards]);
 
-  const backfillAbortRef = useRef<AbortController | null>(null);
   useEffect(() => {
     return () => {
       backfillAbortRef.current?.abort();
@@ -183,6 +204,8 @@ export function KoreaderSettingsCard({
       backfillAbortRef.current?.abort();
       backfillAbortRef.current = null;
       setBackfilling(false);
+      setBackfillProgress(null);
+      setBackfillErrorState(null);
     }
     onChange({
       ...settings,
@@ -204,7 +227,7 @@ export function KoreaderSettingsCard({
     (sum, item) => sum + (selectedSet.has(item.code) ? item.count : 0),
     0
   );
-  const showLoading = loading && availableLangs.length === 0;
+  const showLoading = (loading || !koreaderCardsLoaded) && availableLangs.length === 0;
 
   return (
     <section className="overflow-hidden rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)]">

@@ -31,6 +31,7 @@ export interface RepUndoSnapshot {
   prevCounterProgress?: CounterClozeProgress;
   lockedSkippedIds?: string[];
   prevStreamLock?: { prev: StudyStreamLockState | undefined };
+  addedGraduatedUnitId?: string;
 }
 
 /**
