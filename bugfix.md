@@ -2,9 +2,9 @@
 
 This file is the single source of truth for the ongoing multi-track bug audit of nook. Any agent should be able to pick up the work from this file alone. It is updated every round and at least every 30 minutes while the audit is running.
 
-- **Last updated:** 2026-12-18 20:08 PST
-- **Current HEAD when written:** `f0d45d3` plus pending Round 62 fixes (see Round Log)
-- **Current status:** Round 62 wave A done (fixes verifying), wave B (Tracks 2, 4, 5, 6) next
+- **Last updated:** 2026-12-18 20:26 PST
+- **Current HEAD when written:** `bf507a6` plus pending Round 62 wave B fixes (see Round Log)
+- **Current status:** Round 62 complete (wave B fixes verifying). Round 63 next: all 8 tracks (wave A Tracks 1, 3, 7, 8, wave B Tracks 2, 4, 5, 6)
 - **Audit model:** Claude Opus (high) since Round 59. Rounds 1-58 used Gemini Neon (high).
 
 ## Goal
@@ -21,11 +21,11 @@ Audit the app for bugs in 8 focused, disjoint tracks and fix every verified bug 
 | Track | Name | Streak | Notes |
 | :--- | :--- | :---: | :--- |
 | 1 | Study UI | `1 / 3` | Clean in Round 62 |
-| 2 | Study Logic & FSRS | `0 / 3` | Reset in Round 61 (Opus re-check) |
+| 2 | Study Logic & FSRS | `0 / 3` | Reset in Round 62 (minor-slips whitespace regression) |
 | 3 | Provider, Shell & PWA | `1 / 3` | Clean in Round 62 |
-| 4 | Sync, Storage, Backups & DB | `0 / 3` | Reset in Round 61 (Opus re-check) |
-| 5 | API Routes & Security | `0 / 3` | Reset in Round 61 (Opus re-check) |
-| 6 | AI Layer, Ask Nook & Audio | `0 / 3` | Reset in Round 61 (Opus re-check) |
+| 4 | Sync, Storage, Backups & DB | `0 / 3` | Reset in Round 62 (pt.wiktionary heading levels) |
+| 5 | API Routes & Security | `1 / 3` | Clean in Round 62 |
+| 6 | AI Layer, Ask Nook & Audio | `1 / 3` | Clean in Round 62 |
 | 7 | Desk, Readers, Watch, Chat & Essays | `0 / 3` | Reset in Round 62 (JP segmentation) |
 | 8 | Garden, Orchard, Calendar, Lessons, Settings & Data | `0 / 3` | Reset in Round 62 (curriculum data) |
 
@@ -84,7 +84,8 @@ Audit the app for bugs in 8 focused, disjoint tracks and fix every verified bug 
 
 ## Round Log (newest first)
 
-- **Round 62** (wave A at `f0d45d3`): Track 1 and Track 3 `NO_BUGS_FOUND`. Track 7: `reading-helpers.ts` JP segmentation split renyou stems before に / ながら and ichidan volitional よう (fixed). Track 8: stray comma in `defi28-cloze-y-en`, 5 keigo cloze answerDisplays repeating the `after` ending, unnatural `mnn45-cloze-1` sentence, `mnn42-produce-purpose` placeholder (all fixed). Wave B (Tracks 2, 4, 5, 6) pending.
+- **Round 62 wave B** (at `bf507a6`): Track 5 and Track 6 `NO_BUGS_FOUND`. Track 2: `minor-slips.ts` reverted context slip dropped when the answer had a double space (key now whitespace-collapsed). Track 4: `koreader-enrich.ts` `parsePtWiktionaryExtract` expected `== Português ==` but the live API returns `= Português =` / `== Substantivo ==`, so the PT fallback never returned definitions (heading levels now relative). Both fixed with tests in `round62b-audit-fixes.test.ts`.
+- **Round 62 wave A** (at `f0d45d3`): Track 1 and Track 3 `NO_BUGS_FOUND`. Track 7: `reading-helpers.ts` JP segmentation split renyou stems before に / ながら and ichidan volitional よう (fixed). Track 8: stray comma in `defi28-cloze-y-en`, 5 keigo cloze answerDisplays repeating the `after` ending, unnatural `mnn45-cloze-1` sentence, `mnn42-produce-purpose` placeholder (all fixed).
 - **Round 61** (`47b9c58` to `f0d45d3`): Opus re-check of the previously graduated Tracks 2, 4, 5, 6 found 7 bugs (minor-slip trimming, full-width digits in JP cloze, Google Docs tables and soft breaks, daily backup prune keeping 31 days, quadratic article extraction, raw markdown tables in Ask Nook). All fixed. Upstream user commit `a6fe39d` (Kanji Write 3 points) rebased, its `&` comment fixed.
 - **Round 60** (`52d9a3a` to `47b9c58`): 18 bugs in Tracks 1, 3, 7, 8 fixed (Speak locked-grade footer, iOS status bar, Portuguese titles detected as French, French hyphen words in chat, pasted citation brackets, 12 curriculum items, Garden pt label).
 - **Round 59** (`452b20e` to `52d9a3a`): switched to Claude Opus after Gemini quota ran out. 10 bugs in Tracks 1, 3, 7, 8 fixed.
