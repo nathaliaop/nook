@@ -2,9 +2,9 @@
 
 This file is the single source of truth for the ongoing multi-track bug audit of nook. Any agent should be able to pick up the work from this file alone. It is updated every round and at least every 30 minutes while the audit is running.
 
-- **Last updated:** 2026-12-18 21:27 PST
-- **Current HEAD when written:** `35c98e3` plus pending Round 64 wave B fixes (see Round Log)
-- **Current status:** Round 64 complete (wave B fixes verifying). Track 6 GRADUATED (skip it unless its files change). Round 65 next: wave A Tracks 1, 3, 7, 8, wave B Tracks 2, 4, 5
+- **Last updated:** 2026-12-18 21:32 PST
+- **Current HEAD when written:** `89eb9f6`
+- **Current status:** Round 65 wave A running at `89eb9f6` (Tracks 1, 3, 8). The Track 7 auditor failed with "Individual quota reached" (Claude Opus quota), so Track 7 must be re-audited for Round 65. Wave B (Tracks 2, 4, 5) after. Track 6 graduated.
 - **Audit model:** Claude Opus (high) since Round 59. Rounds 1-58 used Gemini Neon (high).
 
 ## Goal
