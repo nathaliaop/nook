@@ -8,6 +8,7 @@ import { finalizeJapaneseRomaji } from "@/lib/romaji";
 import { matchesSampleAnswerExactly } from "@/lib/formation-drill";
 import {
   applyMinorSlipsToSentence,
+  listSlipPlacementVariants,
   computeInlineSentenceDiff,
   diffWordChars,
   resolveClozeAccentTypedWord,
@@ -421,9 +422,18 @@ export function ProductionFeedbackCard({
       ? resolveJapaneseModelKana(rawModelAnswer, modelAnswerKana)
       : null;
   const modelAnswer = modelKana ?? rawModelAnswer;
-  const sameAnswer = isJp
-    ? isSameJapaneseAnswerIgnoringScript(comparableUserAnswer, rawModelAnswer, modelAnswerKana)
-    : isSameProductionAnswer(comparableUserAnswer, rawModelAnswer, language);
+  const isSameAsModel = (candidate: string | undefined) =>
+    isJp
+      ? isSameJapaneseAnswerIgnoringScript(candidate, rawModelAnswer, modelAnswerKana)
+      : isSameProductionAnswer(candidate, rawModelAnswer, language);
+  // Ambiguous slips (the typed word occurs more than once) stay unplaced, so also try each
+  // placement before deciding the model answer is genuinely another phrasing.
+  const sameAnswer =
+    isSameAsModel(comparableUserAnswer) ||
+    (passed &&
+      unmatchedSlips.length > 0 &&
+      Boolean(comparableUserAnswer) &&
+      listSlipPlacementVariants(comparableUserAnswer ?? "", unmatchedSlips).some(isSameAsModel));
   const showModelBox =
     Boolean(modelAnswer) && !(!passed && inlineDiffShown) && !(passed && sameAnswer);
 

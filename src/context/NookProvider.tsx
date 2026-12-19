@@ -51,7 +51,6 @@ import {
   applyStudyEffort,
   BOTANICAL_SPECIES,
   clampPlantStage,
-  countWeeklyCalendarActivities,
   countWeeklyCompletedChats,
   GARDEN_SCALE_VERSION,
   getActiveGardenPlants,
@@ -1060,6 +1059,33 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     }
     return weeklyAwardedRef.current.ids.has(entryId);
   }, []);
+
+  // Weekly read/watch cap: count both entries still logged this week and entries already
+  // awarded this week, so un-marking on the same day cannot reopen the cap.
+  const countWeeklyAwardSlotsUsed = useCallback(
+    (
+      calendar: UserSettings["studyCalendar"],
+      weekStart: string,
+      today: string,
+      kind: "read" | "watch" | "chat"
+    ): number => {
+      if (!weeklyAwardedRef.current || weeklyAwardedRef.current.weekStart !== weekStart) {
+        weeklyAwardedRef.current = { weekStart, ids: readWeeklyAwardedSet(weekStart) };
+      }
+      const ids = new Set<string>();
+      for (const id of weeklyAwardedRef.current.ids) {
+        if (id.startsWith(`${kind}:`)) ids.add(id);
+      }
+      for (const [dateKey, day] of Object.entries(calendar ?? {})) {
+        if (dateKey < weekStart || dateKey > today) continue;
+        for (const act of day?.activities ?? []) {
+          if (act.kind === kind && act.id) ids.add(act.id);
+        }
+      }
+      return ids.size;
+    },
+    []
+  );
 
   const recordWeeklyActivityAwarded = useCallback((weekStart: string, entryId: string): void => {
     if (!weeklyAwardedRef.current || weeklyAwardedRef.current.weekStart !== weekStart) {
@@ -6403,7 +6429,15 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       : null;
 
     const today = resolveEffectiveStudyDate(prev.dailyEffort, now);
-    const weeklyChatsBefore = isChat ? countWeeklyCompletedChats(prev.compositions, today) : 0;
+    // Chats are bucketed by createdAt, but awards go to the effective study date (Start
+    // tomorrow early, grace window), so also count chats already awarded this effective week.
+    const chatWeekStart = startOfIsoWeekIsoDate(today);
+    const weeklyChatsBefore = isChat
+      ? Math.max(
+          countWeeklyCompletedChats(prev.compositions, today),
+          countWeeklyAwardSlotsUsed(undefined, chatWeekStart, today, "chat")
+        )
+      : 0;
     const canAwardChatGrowth = isChat && weeklyChatsBefore < WEEKLY_CHAT_GOAL;
 
     const compEffortRes = canAwardChatGrowth
@@ -6461,6 +6495,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       recordDailyPlantGrowths(prev.gardenActive, compEffortRes.gardenActive, today);
       setClientNow(now);
       if (isChat) {
+        recordWeeklyActivityAwarded(chatWeekStart, `chat:${comp.id}`);
         maybeEnqueueWeeklyBoost("chat", entry.language, compEffortRes.gardenActive);
       }
     }
@@ -6629,7 +6664,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
             entryId
           );
 
-      const weeklyBefore = countWeeklyCalendarActivities(prevState.settings.studyCalendar, today);
       const alreadyInTodayCalendar = Boolean(
         prevState.settings.studyCalendar?.[today]?.activities?.some((a) => a.id === entryId)
       );
@@ -6644,7 +6678,8 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         Boolean(language) &&
         !alreadyInWeekCalendar &&
         !hasWeeklyActivityAwarded(weekStart, entryId) &&
-        weeklyBefore.watches < WEEKLY_WATCH_GOAL;
+        countWeeklyAwardSlotsUsed(prevState.settings.studyCalendar, weekStart, today, "watch") <
+          WEEKLY_WATCH_GOAL;
 
       if (!canAwardDailyWatch || !language) {
         const calendarChanged = nextCalendar !== prevState.settings.studyCalendar;
@@ -6739,6 +6774,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       clearRepUndo,
       getActiveEffortMultiplier,
       hasWeeklyActivityAwarded,
+      countWeeklyAwardSlotsUsed,
       maybeEnqueueWeeklyBoost,
       persistCloudMutations,
       recordDailyPlantGrowths,
@@ -6803,7 +6839,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       const weekStart = startOfIsoWeekIsoDate(today);
       const entryId = `read:${readingId}`;
       const rewardLanguage = meta?.language;
-      const weeklyBefore = countWeeklyCalendarActivities(prevState.settings.studyCalendar, today);
       const alreadyInWeekCalendar = hasCalendarActivityInWeek(
         prevState.settings.studyCalendar,
         weekStart,
@@ -6820,7 +6855,8 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         Boolean(rewardLanguage) &&
         !alreadyInWeekCalendar &&
         !hasWeeklyActivityAwarded(weekStart, entryId) &&
-        weeklyBefore.reads < WEEKLY_READ_GOAL;
+        countWeeklyAwardSlotsUsed(prevState.settings.studyCalendar, weekStart, today, "read") <
+          WEEKLY_READ_GOAL;
 
       let nextCalendar = completed
         ? recordStudyCalendarActivity(prevState.settings.studyCalendar, today, {
@@ -6928,6 +6964,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       clearRepUndo,
       getActiveEffortMultiplier,
       hasWeeklyActivityAwarded,
+      countWeeklyAwardSlotsUsed,
       maybeEnqueueWeeklyBoost,
       persistCloudMutations,
       recordDailyPlantGrowths,
@@ -6967,7 +7004,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       }
 
       const entryId = `read:${readingId}:ch:${chapterIndex}`;
-      const weeklyBefore = countWeeklyCalendarActivities(prevState.settings.studyCalendar, today);
       const alreadyInTodayCalendar = Boolean(
         prevState.settings.studyCalendar?.[today]?.activities?.some((a) => a.id === entryId)
       );
@@ -6982,7 +7018,8 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         Boolean(language) &&
         !alreadyInWeekCalendar &&
         !hasWeeklyActivityAwarded(weekStart, entryId) &&
-        weeklyBefore.reads < WEEKLY_READ_GOAL;
+        countWeeklyAwardSlotsUsed(prevState.settings.studyCalendar, weekStart, today, "read") <
+          WEEKLY_READ_GOAL;
 
       const next: ReadingProgressState = {
         ...prev,
@@ -7098,6 +7135,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       clearRepUndo,
       getActiveEffortMultiplier,
       hasWeeklyActivityAwarded,
+      countWeeklyAwardSlotsUsed,
       maybeEnqueueWeeklyBoost,
       persistCloudMutations,
       recordDailyPlantGrowths,
@@ -7131,7 +7169,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           ? `read:${reading.id}:ch:${reading.chapterIndex}`
           : `read:${reading.id}`;
       // Both Short Reads and Mini-Book chapters share the up-to-2x/week +150 pts reading bonus
-      const weeklyBefore = countWeeklyCalendarActivities(prevState.settings.studyCalendar, today);
       const alreadyInWeekCalendar = hasCalendarActivityInWeek(
         prevState.settings.studyCalendar,
         weekStart,
@@ -7141,7 +7178,8 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       const canAwardDailyPip =
         !alreadyInWeekCalendar &&
         !hasWeeklyActivityAwarded(weekStart, readEntryId) &&
-        weeklyBefore.reads < WEEKLY_READ_GOAL;
+        countWeeklyAwardSlotsUsed(prevState.settings.studyCalendar, weekStart, today, "read") <
+          WEEKLY_READ_GOAL;
       const nextProgress: ReadingProgressState = {
         ...prevProgress,
         completedIds: Array.from(completedSet),
@@ -7249,6 +7287,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       clearRepUndo,
       getActiveEffortMultiplier,
       hasWeeklyActivityAwarded,
+      countWeeklyAwardSlotsUsed,
       maybeEnqueueWeeklyBoost,
       persistCloudMutations,
       recordDailyPlantGrowths,

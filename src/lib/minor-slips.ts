@@ -386,6 +386,55 @@ export function applyMinorSlipsToSentence(sentence: string, slips: MinorSlip[]):
     .join("");
 }
 
+/**
+ * Candidate corrections for slips that segmentSentenceWithSlips left unplaced because
+ * the typed word occurs more than once (e.g. "a" -> "à" in "Il a donné le livre a Marie").
+ * Returns sentences with each single occurrence corrected, plus all occurrences corrected,
+ * so callers can tell whether a model answer is just the learner's sentence with the slip
+ * fixed. Capped to keep the search tiny (at most 4 slips with a few occurrences each).
+ */
+export function listSlipPlacementVariants(sentence: string, slips: MinorSlip[]): string[] {
+  const MAX_VARIANTS = 64;
+  let variants = [sentence.normalize("NFC")];
+  for (const slip of slips) {
+    const needle = slip.typed.normalize("NFC");
+    if (!needle) continue;
+    const isCjk = CJK_CHAR_RE.test(needle);
+    const next: string[] = [];
+    for (const base of variants) {
+      const re = new RegExp(escapeRegex(needle).replace(/\s+/g, "\\s+"), "giu");
+      const spans: Array<{ start: number; end: number }> = [];
+      let match: RegExpExecArray | null;
+      while ((match = re.exec(base)) !== null) {
+        const start = match.index;
+        const end = start + match[0].length;
+        if (!isCjk) {
+          const before = start > 0 ? base[start - 1] : "";
+          const after = end < base.length ? base[end] : "";
+          if ((before && WORD_CHAR_RE.test(before)) || (after && WORD_CHAR_RE.test(after))) {
+            continue;
+          }
+        }
+        spans.push({ start, end });
+      }
+      next.push(base);
+      if (spans.length === 0) continue;
+      for (const span of spans) {
+        next.push(base.slice(0, span.start) + slip.corrected + base.slice(span.end));
+      }
+      if (spans.length > 1) {
+        let all = base;
+        for (let i = spans.length - 1; i >= 0; i -= 1) {
+          all = all.slice(0, spans[i].start) + slip.corrected + all.slice(spans[i].end);
+        }
+        next.push(all);
+      }
+    }
+    variants = Array.from(new Set(next)).slice(0, MAX_VARIANTS);
+  }
+  return variants;
+}
+
 export interface InlineDiffOp {
   type: "equal" | "replace" | "insert" | "delete";
   typed?: string;
