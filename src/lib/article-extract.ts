@@ -277,17 +277,20 @@ const NAMED_ENTITIES: Record<string, string> = {
 const CASE_INSENSITIVE_ENTITIES = new Set(["amp", "lt", "gt", "quot", "apos", "nbsp"]);
 const ENTITY_TOKEN_RE = /\u0026(?:#x([0-9a-f]+)|#(\d+)|([a-z][a-z0-9]*))\x3b/gi;
 const HTML_SPACE_CHAR_RE = /[\s\u00a0\u2002\u2003\u2009]/;
-const MDASH_NO_SEP_BEFORE_RE = /[(\[{「『（【“‘"、。！？]/;
+const MDASH_NO_SEP_BEFORE_RE = /[(\[{「『（【“‘、。！？]/;
 const MDASH_SPACE_ONLY_BEFORE_RE = /[,:.\x3b!?«]/;
-const MDASH_SUPPRESS_BEFORE_NEXT_RE = /[,、.!?:?\x3b)\]\}”’"」』）】。！？]/;
+const MDASH_SUPPRESS_BEFORE_NEXT_RE = /[,、.!?:?\x3b)\]\}”’」』）】。！？]/;
+const MDASH_OPEN_DELIM_BEFORE_QUOTE_RE = /[(\[{「『（【«]/;
 
 function createProseMdashAccumulator() {
   const parts: string[] = [];
   let skipLeadingSpaces = false;
   let hasPendingMdash = false;
   let pendingMdashPrevChar = "";
+  let pendingMdashPrevBeforeChar = "";
+  let straightDoubleQuoteOpen = false;
 
-  const trimTrailingSpaces = (): string => {
+  const trimTrailingSpaces = (): { lastChar: string; prevChar: string } => {
     while (parts.length > 0) {
       const idx = parts.length - 1;
       const chunk = parts[idx];
@@ -297,11 +300,19 @@ function createProseMdashAccumulator() {
       }
       if (end > 0) {
         if (end < chunk.length) parts[idx] = chunk.slice(0, end);
-        return parts[idx][parts[idx].length - 1];
+        const cur = parts[idx];
+        const lastChar = cur[cur.length - 1];
+        const prevChar =
+          cur.length >= 2
+            ? cur[cur.length - 2]
+            : idx > 0
+              ? parts[idx - 1][parts[idx - 1].length - 1]
+              : "";
+        return { lastChar, prevChar };
       }
       parts.pop();
     }
-    return "";
+    return { lastChar: "", prevChar: "" };
   };
 
   const pushText = (chunk: string) => {
@@ -318,18 +329,27 @@ function createProseMdashAccumulator() {
     }
     if (hasPendingMdash) {
       const prev = pendingMdashPrevChar;
+      const prevBefore = pendingMdashPrevBeforeChar;
       const next = out[0];
       hasPendingMdash = false;
       pendingMdashPrevChar = "";
+      pendingMdashPrevBeforeChar = "";
       if (prev) {
+        const nextIsClosingDoubleQuote = next === '"' && straightDoubleQuoteOpen;
+        const prevIsOpeningDoubleQuote =
+          prev === '"' &&
+          straightDoubleQuoteOpen &&
+          (!prevBefore ||
+            HTML_SPACE_CHAR_RE.test(prevBefore) ||
+            MDASH_OPEN_DELIM_BEFORE_QUOTE_RE.test(prevBefore));
         if (next === "»") {
           if (prev !== "«") parts.push(" ");
-        } else if (MDASH_SUPPRESS_BEFORE_NEXT_RE.test(next)) {
+        } else if (nextIsClosingDoubleQuote || MDASH_SUPPRESS_BEFORE_NEXT_RE.test(next)) {
           if (prev === next && (next === "," || next === "、")) {
             out = out.slice(1);
             if (!out) return;
           }
-        } else if (MDASH_NO_SEP_BEFORE_RE.test(prev)) {
+        } else if (prevIsOpeningDoubleQuote || MDASH_NO_SEP_BEFORE_RE.test(prev)) {
           // Keep tight attachment after opening delimiters and CJK punctuation
         } else if (MDASH_SPACE_ONLY_BEFORE_RE.test(prev)) {
           parts.push(" ");
@@ -338,12 +358,19 @@ function createProseMdashAccumulator() {
         }
       }
     }
+    for (let i = 0; i < out.length; i += 1) {
+      if (out[i] === '"') {
+        straightDoubleQuoteOpen = !straightDoubleQuoteOpen;
+      }
+    }
     parts.push(out);
   };
 
   const pushMdash = () => {
     if (!hasPendingMdash) {
-      pendingMdashPrevChar = trimTrailingSpaces();
+      const trimmed = trimTrailingSpaces();
+      pendingMdashPrevChar = trimmed.lastChar;
+      pendingMdashPrevBeforeChar = trimmed.prevChar;
       hasPendingMdash = true;
     }
     skipLeadingSpaces = true;

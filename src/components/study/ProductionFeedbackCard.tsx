@@ -90,10 +90,14 @@ export function resolveJapaneseModelKana(
 
 const EMPTY_MASTERED_KANJI = new Set<string>();
 
-function toJapaneseReading(text: string, allowInlineRuby = true): string {
-  const folded = text
+function foldJapaneseWidth(text: string): string {
+  return text
     .normalize("NFC")
     .replace(/[０-９Ａ-Ｚａ-ｚ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0));
+}
+
+function toJapaneseReading(text: string, allowInlineRuby = true): string {
+  const folded = foldJapaneseWidth(text);
   const cleaned = allowInlineRuby
     ? folded.replace(INLINE_RUBY_RE, "$1")
     : folded.replace(/[\[\]]/g, "");
@@ -131,7 +135,7 @@ export function isSameJapaneseAnswerIgnoringScript(
 ): boolean {
   if (!userAnswer || !modelAnswer) return false;
   if (isSameProductionAnswer(userAnswer, modelAnswer, "JP")) return true;
-  const userKana = finalizeJapaneseRomaji(userAnswer);
+  const userKana = finalizeJapaneseRomaji(foldJapaneseWidth(userAnswer));
   const modelKana = resolveJapaneseModelKana(modelAnswer, modelAnswerKana);
 
   if (!KANJI_RE.test(userKana)) {

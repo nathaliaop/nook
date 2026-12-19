@@ -1928,8 +1928,11 @@ export function StudyStream() {
     const p = currentItem.payload as Partial<VocabPayload> | undefined;
     const rawWord = typeof p?.word === "string" ? p.word : "";
     const rawReading = typeof p?.reading === "string" ? p.reading : undefined;
+    const frontChanged = Boolean(
+      currentOverrideFront && currentOverrideFront !== rawWord.trim()
+    );
     const spokenWord = currentOverrideFront || rawWord;
-    const spokenReading = currentOverrideFront ? undefined : rawReading;
+    const spokenReading = frontChanged ? undefined : rawReading;
     if (!spokenWord) return;
     const koreaderBcp47 = isKoreaderStudyItem(currentItem)
       ? currentItem.koreaderMeta?.bcp47
@@ -3743,7 +3746,13 @@ export function StudyStream() {
                   typeof p?.exampleSentence === "string" ? p.exampleSentence : "";
                 const rawExampleEnglish =
                   typeof p?.exampleEnglish === "string" ? p.exampleEnglish : "";
-                const displayWord = overrides?.front || rawWord;
+                const overrideFront = overrides?.front?.trim();
+                const overrideMeaning = overrides?.meaning?.trim();
+                const frontChanged = Boolean(
+                  overrideFront && overrideFront !== rawWord.trim()
+                );
+                const displayWord = overrideFront || rawWord;
+                const effectiveReading = frontChanged ? undefined : rawReading || undefined;
                 const koreaderMeta = currentItem.koreaderMeta;
                 const koreaderBcp47 = koreaderMeta?.bcp47;
                 const hasContext = Boolean(rawContextSentence.trim());
@@ -3754,9 +3763,9 @@ export function StudyStream() {
                       {currentItem.language === "JP" ? (
                         <RubyText
                           text={displayWord}
-                          reading={overrides?.front ? undefined : rawReading || undefined}
+                          reading={effectiveReading}
                           kanjiRuby={
-                            overrides?.front
+                            frontChanged
                               ? undefined
                               : typeof p?.kanjiRuby === "string"
                                 ? p.kanjiRuby
@@ -3791,7 +3800,7 @@ export function StudyStream() {
                         <ListenButton
                           text={resolveVocabSpeechText(
                             displayWord,
-                            overrides?.front ? undefined : rawReading || undefined,
+                            effectiveReading,
                             currentItem.language
                           )}
                           language={currentItem.language}
@@ -3830,7 +3839,7 @@ export function StudyStream() {
                       )
                     ) : (
                       <div className="mx-auto max-w-md space-y-2 border-t border-[var(--nook-border)] pt-3">
-                        {!overrides?.front?.trim() &&
+                        {!frontChanged &&
                           rawReading &&
                           rawReading.trim() !== displayWord.trim() && (
                             <div className="text-base font-medium text-[var(--nook-accent)]">
@@ -3839,7 +3848,7 @@ export function StudyStream() {
                           )}
                         <div className="text-base font-medium text-[var(--nook-ink)]">
                           {normalizeCardDefinition(
-                            overrides?.meaning ||
+                            overrideMeaning ||
                               koreaderMeta?.nativeDefinition?.trim() ||
                               rawMeaning
                           )}
@@ -3862,7 +3871,7 @@ export function StudyStream() {
                                       resolveVocabExampleSpeechText(
                                         rawExampleSentence,
                                         displayWord,
-                                        overrides?.front ? undefined : rawReading || undefined,
+                                        effectiveReading,
                                         currentItem.language
                                       ),
                                       currentItem.language,

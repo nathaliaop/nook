@@ -229,10 +229,11 @@ export function expandHiraganaLongVowels(
   oLongVowel: "u" | "o" = "u"
 ): string {
   if (!text || !text.includes("ー")) return text;
+  const normalized = text.normalize("NFC");
   const oKana = oLongVowel === "o" ? "お" : "う";
   let out = "";
   let prev = "";
-  for (const ch of text) {
+  for (const ch of normalized) {
     if (ch === "ー" && prev && Object.hasOwn(HIRAGANA_LONG_VOWEL_BASE_MAP, prev)) {
       const row = HIRAGANA_LONG_VOWEL_BASE_MAP[prev];
       const vowel = row === "o" ? oKana : HIRAGANA_VOWEL_BY_ROW[row];

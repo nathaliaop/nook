@@ -171,7 +171,10 @@ export default function ExtraCardsPage() {
       if (effectiveCardLangFilter !== "ALL" && row.languageTag !== effectiveCardLangFilter) {
         return false;
       }
-      return matchesQuery(row);
+      return matchesQuery({
+        ...row,
+        reading: row.front.trim() === row.baseFront.trim() ? row.reading : undefined,
+      });
     });
   }, [effectiveCardLangFilter, effectiveWordSourceFilter, savedWords, wordSearch]);
 
