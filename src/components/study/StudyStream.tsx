@@ -4556,6 +4556,7 @@ export function StudyStream() {
                 </span>
                 <input
                   type="text"
+                  autoFocus
                   value={editFront}
                   onChange={(e) => setEditFront(e.target.value)}
                   className="w-full rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3 py-2 text-sm text-[var(--nook-ink)] focus:border-[var(--nook-accent-border)] focus:outline-none"

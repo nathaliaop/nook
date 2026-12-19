@@ -1,3 +1,4 @@
+import { segmentJpPlainTappableWords } from "@/lib/reading-helpers";
 import type { Language } from "@/types/nook";
 
 const INLINE_RUBY_RE = /([\u4e00-\u9fff々]+)(\[[^\]\s]{1,24}\])/g;
@@ -67,6 +68,43 @@ function segmentPlainText(
 }
 
 /**
+ * Japanese chat segmentation that reuses the reader's tappable-word merging (so ICU
+ * fragments like 食|べ|て or くだ|さい become 食べて / non-tappable boilerplate), while
+ * keeping the raw segmenter boundaries for the non-word gaps between tappable words.
+ */
+function segmentJpPlainChatText(
+  plain: string
+): Array<{ start: number; end: number; isWord: boolean }> {
+  const rawSegs = segmentPlainText(plain, "JP");
+  const rawBounds = rawSegs.map((seg) => seg.end);
+  const spans = segmentJpPlainTappableWords(plain);
+  const out: Array<{ start: number; end: number; isWord: boolean }> = [];
+  const pushGap = (from: number, to: number) => {
+    let start = from;
+    for (const bound of rawBounds) {
+      if (bound <= start) continue;
+      if (bound >= to) break;
+      out.push({ start, end: bound, isWord: false });
+      start = bound;
+    }
+    if (start < to) out.push({ start, end: to, isWord: false });
+  };
+  let pos = 0;
+  for (const span of spans) {
+    if (span.start < pos || span.end <= span.start || span.end > plain.length) continue;
+    if (span.start > pos) pushGap(pos, span.start);
+    out.push({
+      start: span.start,
+      end: span.end,
+      isWord: !/^[0-9０-９]+$/.test(plain.slice(span.start, span.end)),
+    });
+    pos = span.end;
+  }
+  if (pos < plain.length) pushGap(pos, plain.length);
+  return out;
+}
+
+/**
  * Segment assistant chat messages into individual tappable words while keeping
  * Japanese inline furigana tokens (`漢字[かんじ]`) intact and aligned to word
  * boundaries (never swallowing unrelated following hiragana/particles).
@@ -97,7 +135,7 @@ export function segmentChatWords(text: string, language: Language): ChatWordSegm
       plain += text[i];
     }
 
-    const rawSegs = segmentPlainText(plain, "JP");
+    const rawSegs = segmentJpPlainChatText(plain);
     const out: ChatWordSegment[] = [];
     let uIdx = 0;
     let sIdx = 0;
@@ -124,7 +162,9 @@ export function segmentChatWords(text: string, language: Language): ChatWordSegm
   }
 
   const clean = language === "JP" ? stripInlineFurigana(text) : text;
-  return segmentPlainText(clean, language).map((seg) => ({
+  const plainSegs =
+    language === "JP" ? segmentJpPlainChatText(clean) : segmentPlainText(clean, language);
+  return plainSegs.map((seg) => ({
     text: clean.slice(seg.start, seg.end),
     isWord: seg.isWord,
   }));

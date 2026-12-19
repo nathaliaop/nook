@@ -63,6 +63,9 @@ export function SpeakCard({
   const [checking, setChecking] = useState(false);
   const [transcript, setTranscript] = useState("");
   const [result, setResult] = useState<SpokenCheckResult | null>(null);
+  // Once graded (right or wrong), gradedPassed stays locked as the official SRS grade,
+  // while result and feedback can update on later practice retries (matches KanjiCanvas).
+  const [gradedPassed, setGradedPassed] = useState<boolean | null>(null);
   const [micUnsupported, setMicUnsupported] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [lastAudioBase64, setLastAudioBase64] = useState<string | null>(null);
@@ -128,6 +131,7 @@ export function SpeakCard({
       setSpeakingTts(false);
       setTranscript("");
       setResult(null);
+      setGradedPassed(null);
       setErrorMsg(null);
       setLastAudioBase64(null);
       setMicUnsupported(false);
@@ -261,6 +265,7 @@ export function SpeakCard({
       setErrorMsg(null);
       setLastAudioBase64(null);
       setTranscript(heard);
+      setGradedPassed((prev) => (prev === null ? Boolean(data.passed) : prev));
       setResult({
         passed: data.passed,
         matchedKeywords: [],
@@ -538,6 +543,7 @@ export function SpeakCard({
           locale,
         });
         setTranscript(best.transcript);
+        setGradedPassed((prev) => (prev === null ? best.result.passed : prev));
         setResult(best.result);
       }
     };
@@ -766,7 +772,7 @@ export function SpeakCard({
         <div className="flex items-center justify-end gap-3 border-t border-[var(--nook-border)] pt-3">
           <button
             type="button"
-            onClick={() => onGrade(result.passed)}
+            onClick={() => onGrade(gradedPassed ?? result.passed)}
             className="rounded-xl bg-[var(--nook-accent)] px-5 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] hover:opacity-90"
           >
             {t.common.continue}

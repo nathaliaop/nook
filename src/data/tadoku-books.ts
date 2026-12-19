@@ -5,7 +5,7 @@ export interface TadokuBookItem {
   language: "JP";
   levelNumber: 1 | 2 | 3;
   levelLabel: "Easy (N5)" | "Steady (N4)" | "Stretch (N3)";
-  levelLabelPt: "Leve (N5)" | "Fluente (N4)" | "Desafio (N3)";
+  levelLabelPt: "Leve (N5)" | "Intermediário (N4)" | "Desafio (N3)";
   tadokuUrl: string;
   title: string;
   englishTitle: string;
@@ -180,7 +180,7 @@ export const TADOKU_BOOKS: TadokuBookItem[] = [
     language: "JP",
     levelNumber: 2,
     levelLabel: "Steady (N4)",
-    levelLabelPt: "Fluente (N4)",
+    levelLabelPt: "Intermediário (N4)",
     tadokuUrl: "https://tadoku.org/japanese/book/44313/",
     title: "夜の図書館",
     englishTitle: "The Library at Night",
@@ -232,7 +232,7 @@ export const TADOKU_BOOKS: TadokuBookItem[] = [
     language: "JP",
     levelNumber: 2,
     levelLabel: "Steady (N4)",
-    levelLabelPt: "Fluente (N4)",
+    levelLabelPt: "Intermediário (N4)",
     tadokuUrl: "https://tadoku.org/japanese/book/6987/",
     title: "北海道",
     englishTitle: "Hokkaido",
@@ -284,7 +284,7 @@ export const TADOKU_BOOKS: TadokuBookItem[] = [
     language: "JP",
     levelNumber: 2,
     levelLabel: "Steady (N4)",
-    levelLabelPt: "Fluente (N4)",
+    levelLabelPt: "Intermediário (N4)",
     tadokuUrl: "https://tadoku.org/japanese/book/5494/",
     title: "ヴィトリアレジア ブラジル先住民のお話から",
     englishTitle: "Victoria Regia (An Indigenous Brazilian Legend)",

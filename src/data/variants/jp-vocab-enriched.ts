@@ -221,7 +221,7 @@ export const JP_VOCAB_ENRICHED_VARIANTS: ExerciseVariantsRegistry = {
       {
         cue: "I make an effort to save money every month so I can travel next year.",
         patternHint: "Pattern: [V-dict] ようにしています",
-        placeholder: "来年旅行するために、毎月…",
+        placeholder: "来年旅行できるように、毎月…",
         sampleAnswer: "来年旅行できるように、毎月貯金するようにしています。",
         requiredKeywords: ["毎月", "貯金", "ようにしています"],
         explanation: "Ongoing habit 〜ようにしています with L36 毎月 and 貯金する.",
@@ -364,7 +364,7 @@ export const JP_VOCAB_ENRICHED_VARIANTS: ExerciseVariantsRegistry = {
       {
         cue: "This app is convenient for calculating expenses and learning about Japanese culture.",
         patternHint: "Pattern: [Tool] は [V-dict] のに便利です",
-        placeholder: "このアプリは費用を計算するのに…",
+        placeholder: "このアプリは費用を計算したり、…",
         sampleAnswer: "このアプリは費用を計算したり、日本の文化を学んだりするのに便利です。",
         requiredKeywords: ["計算", "文化", "のに便利"],
         explanation: "Purpose evaluation 〜のに便利です with L42 計算する and 文化.",
@@ -430,7 +430,7 @@ export const JP_VOCAB_ENRICHED_VARIANTS: ExerciseVariantsRegistry = {
         cue: "This shirt dries easily, and the wet stairs are easy to slip on.",
         patternHint: "Pattern: [V-ます stem] + やすいです",
         placeholder: "このシャツは乾きやすいし、…",
-        sampleAnswer: "このシャツは乾きやすいですが、ぬれた階段は滑りやすいです。",
+        sampleAnswer: "このシャツは乾きやすいし、ぬれた階段は滑りやすいです。",
         requiredKeywords: ["乾きやすい", "滑りやすい"],
         explanation: "V-ます stem + やすいです with L44 乾く and 滑る.",
       },
