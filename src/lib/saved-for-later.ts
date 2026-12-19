@@ -126,9 +126,16 @@ export function sanitizeSkippedStudyCards(
   const keys = Object.keys(out);
   if (keys.length === 0) return undefined;
   if (keys.length > MAX_SKIPPED_STUDY_CARDS) {
+    // Keep the newest skips by study date (then expiry). Key order is not reliable:
+    // re-skips keep their old position and Postgres jsonb re-sorts object keys.
+    const newestFirst = [...keys].sort((a, b) => {
+      const byDate = out[b].studyDate.localeCompare(out[a].studyDate);
+      return byDate !== 0 ? byDate : out[b].until - out[a].until;
+    });
+    const keep = new Set(newestFirst.slice(0, MAX_SKIPPED_STUDY_CARDS));
     const trimmed: Record<string, SkippedStudyCardEntry> = {};
-    for (const key of keys.slice(keys.length - MAX_SKIPPED_STUDY_CARDS)) {
-      trimmed[key] = out[key];
+    for (const key of keys) {
+      if (keep.has(key)) trimmed[key] = out[key];
     }
     return trimmed;
   }

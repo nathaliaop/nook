@@ -189,6 +189,7 @@ const INLINE_JOIN_TAGS = new Set([
   "time",
   "u",
   "var",
+  "wbr",
 ]);
 
 const NAMED_ENTITIES: Record<string, string> = {
@@ -277,6 +278,9 @@ const CASE_INSENSITIVE_ENTITIES = new Set(["amp", "lt", "gt", "quot", "apos", "n
 
 export function decodeHtmlEntities(input: string): string {
   return input
+    // The mdash entity becomes a comma (no em dashes in nook text), so absorb the spaces around it
+    // to avoid "Il est , dit-on , très" when the source used spaced incises.
+    .replace(/\s*\u0026mdash\x3b\s*/gi, ", ")
     .replace(/\u0026#x([0-9a-f]+);/gi, (_, hex: string) => {
       const code = Number.parseInt(hex, 16);
       return Number.isFinite(code) && code >= 0 && code <= 0x10ffff
@@ -998,6 +1002,8 @@ function extractFirstTagInnerHtml(html: string, tagName: string): string | null 
   return null;
 }
 
+const SECOND_LEVEL_HOST_PARTS = new Set(["www", "com", "org", "net", "gov", "edu", "amp"]);
+
 function normalizeSiteToken(value: string): string {
   return value
     .toLowerCase()
@@ -1010,16 +1016,20 @@ function cleanArticleTitle(raw: string, sourceHost = ""): string {
   const cleaned = raw.replace(/\s+/g, " ").trim();
   // Only strip a trailing site-name segment (" | Le Monde", " - lemonde.fr"), never real
   // headline text after a dash ("Réforme des retraites – ce qui change au 1er septembre").
-  const match = /^(.{12,}?)\s+([|\-\u2013\u2014])\s+([^|\u2013\u2014]{1,40})$/.exec(cleaned);
+  // Greedy prefix so only the last segment is treated as the site-name tail.
+  const match = /^(.{12,})\s+([|\-\u2013\u2014])\s+([^|\u2013\u2014]{1,40})$/.exec(cleaned);
   if (!match) return cleaned;
   const [, prefix, separator, tail] = match;
   const tailToken = normalizeSiteToken(tail);
-  const hostLabel = normalizeSiteToken(sourceHost.split(".").slice(0, -1).join("") || sourceHost);
+  // Compare against each host label (bbc.co.uk -> bbc), skipping TLD-like parts.
+  const hostLabels = sourceHost
+    .split(".")
+    .map(normalizeSiteToken)
+    .filter((label) => label.length >= 3 && !SECOND_LEVEL_HOST_PARTS.has(label));
   const looksLikeSite =
     separator === "|" ||
     (tailToken.length > 0 &&
-      hostLabel.length > 0 &&
-      (hostLabel.includes(tailToken) || tailToken.includes(hostLabel)));
+      hostLabels.some((label) => label.includes(tailToken) || tailToken.includes(label)));
   return looksLikeSite ? prefix.trim() : cleaned;
 }
 
