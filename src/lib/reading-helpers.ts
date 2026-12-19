@@ -499,7 +499,12 @@ export function segmentJpPlainTappableWords(
         JP_RENYOU_KANJI_PREFIX_RE.test(curText) &&
         ((JP_SINGLE_KANJI_RE.test(next.text) &&
           afterNextContig &&
-          (afterNext.text === "が" ||
+          // i-adjectives (白い) and 少し also match the renyou prefix, so only treat a
+          // following が as part of a godan -garu verb (立ち上がって), never the subject
+          // particle (白い猫がいます, 少し頭が痛い).
+          ((afterNext.text === "が" &&
+            ((!curText.endsWith("い") && curText !== "少し") ||
+              (after2Contig && /^(?:って|った|っ|る|り|れ|ら|ろ)/.test(after2.text)))) ||
             JP_KANJI_OR_KANA_INFLECTION_RE.test(afterNext.text) ||
             JP_DIRECT_INFLECTION_RE.test(afterNext.text))) ||
           /^[\u4e00-\u9faf\u3005]が(?:って|った|ったら|ったり|る|り|れ|ら)/.test(next.text))

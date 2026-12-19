@@ -342,7 +342,7 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "MNN II L39 Grammar",
     payload: {
-      cue: "Connect a noun reason politely using 〜ので (“Since this procedure is complicated”)",
+      cue: "Connect a な-adjective reason politely using 〜ので (“Since this procedure is complicated”)",
       before: "この手続きは",
       baseVerb: "複雑 (な-adj) + ので",
       after: "、少し時間がかかります。",

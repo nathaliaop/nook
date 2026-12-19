@@ -45,7 +45,7 @@ const FRONTIER_STUDY_ITEMS: StudyItem[] = [
       meaning: "to convey, to pass on a message",
       contextSentence: "部長に会議の時間を伝えていただけませんか。",
       exampleSentence: "ミラーさんに明日十時に来ると伝えていただけませんか。",
-      exampleEnglish: "Could you please tell Mr. Miller to come at 10 tomorrow?",
+      exampleEnglish: "Could you please tell Mr. Miller that I will come at 10 tomorrow?",
       askHint: "Group II verb (伝えます). Frequently paired with 「〜と伝えていただけませんか」 for polite message relaying.",
     },
   },

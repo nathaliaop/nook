@@ -1059,7 +1059,7 @@ export const JP_VARIANTS_1: ExerciseVariantsRegistry = {
           "V-ているところです marks an action currently in progress right at this moment.",
       },
       {
-        cue: "Express “about to leave right now” using これから + ところです",
+        cue: "Express “about to leave right now” using 今から + ところです",
         before: "今からちょうど家を",
         baseVerb: "出る",
         after: "ところです。",

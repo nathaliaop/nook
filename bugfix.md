@@ -2,9 +2,9 @@
 
 This file is the single source of truth for the ongoing multi-track bug audit of nook. Any agent should be able to pick up the work from this file alone. It is updated every round and at least every 30 minutes while the audit is running.
 
-- **Last updated:** 2026-12-18 21:10 PST
-- **Current HEAD when written:** `11b41bf`
-- **Current status:** Round 64 wave A in progress at `11b41bf`. Reported so far (not fixed yet): Track 1 Another-way box shown for ambiguous unmarked slips; Track 7 adjective + 1-kanji noun + が merged (白い猫); Track 3 weekly read/watch cap bypass via same-day un-mark, chat weekly cap date mismatch. Track 8 still auditing. Wave B (Tracks 2, 4, 5, 6) next.
+- **Last updated:** 2026-12-18 21:12 PST
+- **Current HEAD when written:** `0a936aa` plus pending Round 64 wave A fixes (see Round Log)
+- **Current status:** Round 64 wave A done (fixes verifying), wave B (Tracks 2, 4, 5, 6) next
 - **Audit model:** Claude Opus (high) since Round 59. Rounds 1-58 used Gemini Neon (high).
 
 ## Goal
@@ -20,14 +20,14 @@ Audit the app for bugs in 8 focused, disjoint tracks and fix every verified bug 
 
 | Track | Name | Streak | Notes |
 | :--- | :--- | :---: | :--- |
-| 1 | Study UI | `0 / 3` | Reset in Round 63 (ambiguous minor-slip marking) |
+| 1 | Study UI | `0 / 3` | Reset in Round 64 (Another way box for unplaced slips) |
 | 2 | Study Logic & FSRS | `0 / 3` | Reset in Round 63 (JP single-kana slips, double-space slips) |
-| 3 | Provider, Shell & PWA | `0 / 3` | Reset in Round 63 (re-marked read/watch counted twice) |
+| 3 | Provider, Shell & PWA | `0 / 3` | Reset in Round 64 (weekly read/watch/chat cap bypasses) |
 | 4 | Sync, Storage, Backups & DB | `0 / 3` | Reset in Round 63 (Jisho UA, pt.wiktionary junk lines, Kaiwa L1-9 path) |
 | 5 | API Routes & Security | `0 / 3` | Reset in Round 63 (article-extract inline spaces, entities, titles) |
 | 6 | AI Layer, Ask Nook & Audio | `2 / 3` | Clean in Rounds 62 and 63 |
-| 7 | Desk, Readers, Watch, Chat & Essays | `0 / 3` | Reset in Round 63 (JP segmentation) |
-| 8 | Garden, Orchard, Calendar, Lessons, Settings & Data | `0 / 3` | Reset in Round 63 (curriculum data, garden weekly count) |
+| 7 | Desk, Readers, Watch, Chat & Essays | `0 / 3` | Reset in Round 64 (adjective + noun + が merge) |
+| 8 | Garden, Orchard, Calendar, Lessons, Settings & Data | `0 / 3` | Reset in Round 64 (4 curriculum data items) |
 
 ## Track Scopes
 
@@ -84,6 +84,7 @@ Audit the app for bugs in 8 focused, disjoint tracks and fix every verified bug 
 
 ## Round Log (newest first)
 
+- **Round 64 wave A** (at `11b41bf`): every track had findings. Track 1: `ProductionFeedbackCard.tsx` showed an "Another way" box (and hid feedback) when an ambiguous unplaced slip was the only difference (new `listSlipPlacementVariants` in `minor-slips.ts`). Track 3: `NookProvider.tsx` weekly read/watch cap bypassed by same-day un-mark (cap now counts logged plus awarded ids via `countWeeklyAwardSlotsUsed`), chat weekly cap used createdAt dates while awards use the effective study date (now also counts awarded `chat:` ids). Track 7: `reading-helpers.ts` i-adjective / 少し + 1-kanji noun + が merged (白い猫, 少し頭). Track 8: `mnn-44-v-times-fold-18` この去年, `mnn39-cloze-node` cue said noun, `mnn46-cloze-tokoro` variant cue said これから, `mnn33-vocab-tsutaeru` EN gloss. Tests in `round64-audit-fixes.test.ts`.
 - **Round 63 wave B** (at `b31abaa`): Track 6 `NO_BUGS_FOUND` (`2 / 3`). Track 2: `minor-slips.ts` single-kana JP slips marked at every occurrence, and double-space answers made slips unplaceable (regexes now match `\s+`). Track 4: `koreader-enrich.ts` Jisho 403 without a User-Agent, pt.wiktionary syllabified headword and example sentences returned as definitions, stray spaces before punctuation in en.wiktionary output; `kaiwa-storage.ts` MNN L1-9 Kaiwa path not zero-padded like the upload script. Track 5: `article-extract.ts` inline tags turned into spaces (broke JP sentences and FR punctuation, `round47` test expectation corrected), missing named entities, titles cut at the first dash (now only a site-name tail is stripped). Tests in `round63b-audit-fixes.test.ts`.
 - **Round 63 wave A** (at `12f704f`): every track had findings. Track 1: `minor-slips.ts` `segmentSentenceWithSlips` marked every occurrence of an ambiguous slip word (a/à, ou/où, la/là), crossing out correct words (now left unmarked so the UI chip fallback shows it). Track 3: re-marking a read/watch on a later day of the week counted twice toward weekly goals (fixed by deduping ids in `garden.ts` `countWeeklyCalendarActivities`). Track 7: `reading-helpers.ts` noun + に + next word merged (に removed from renyou classes), ICU が|い fusion split, i-row ichidan volitional (起きよう) joined. Track 8: 3 PT cue spoilers already removed from EN, PT negative subjonctif passé cue, 2 partir cues mentioning absent context, `defi39-produce-2` sample. Tests in `round63-audit-fixes.test.ts`.
 - **Round 62 wave B** (at `bf507a6`): Track 5 and Track 6 `NO_BUGS_FOUND`. Track 2: `minor-slips.ts` reverted context slip dropped when the answer had a double space (key now whitespace-collapsed). Track 4: `koreader-enrich.ts` `parsePtWiktionaryExtract` expected `== Português ==` but the live API returns `= Português =` / `== Substantivo ==`, so the PT fallback never returned definitions (heading levels now relative). Both fixed with tests in `round62b-audit-fixes.test.ts`.
