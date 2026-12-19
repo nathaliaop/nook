@@ -5160,6 +5160,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         return;
       }
       const prev = stateRef.current;
+      if (prev.settings.devTimerStartedAt) return;
       const now = new Date();
       const nowIso = now.toISOString();
       const targetDate =

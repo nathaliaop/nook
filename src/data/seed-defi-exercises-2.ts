@@ -317,6 +317,134 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
     },
   },
   {
+    id: "defi32-nuance-subj-imp-1",
+    unitId: "defi-3-2",
+    language: "FR",
+    exerciseType: "nuance",
+    isQuickEligible: true,
+    sourceRef: "Défi 3 U2 - Nuance",
+    payload: {
+      prompt:
+        "Which sentence correctly expresses “We had to make a choice quickly” after « il fallait que »?",
+      options: [
+        {
+          text: "Il fallait que nous fassions vite un choix.",
+          correct: true,
+          explanation:
+            "Correct! Even when the trigger is in the imparfait (il fallait que), the subordinate verb stays in the subjonctif présent: faire → fassions, not imparfait faisions.",
+        },
+        {
+          text: "Il fallait que nous faisions vite un choix.",
+          correct: false,
+          explanation:
+            "faisions is the imparfait. Regular nous/vous forms match the imparfait (parlions), so it is easy to slip, but faire uses its irregular subjunctive stem fass-.",
+        },
+        {
+          text: "Il fallait que nous faisons vite un choix.",
+          correct: false,
+          explanation:
+            "faisons is the présent de l’indicatif. After il fallait que, French requires the subjonctif présent (fassions).",
+        },
+      ],
+      askHint:
+        "Compare subjonctif présent vs imparfait for nous/vous: regular verbs match (parlions), but irregulars split (fassions vs faisions).",
+    },
+  },
+  {
+    id: "defi32-nuance-subj-imp-2",
+    unitId: "defi-3-2",
+    language: "FR",
+    exerciseType: "nuance",
+    isQuickEligible: true,
+    sourceRef: "Défi 3 U2 - Nuance",
+    payload: {
+      prompt:
+        "Which sentence correctly pairs the imparfait (past habit) in the first clause with the subjonctif présent in the second?",
+      options: [
+        {
+          text: "Avant, nous pouvions venir tard, mais maintenant il faut que nous soyons là à 8 h.",
+          correct: true,
+          explanation:
+            "Correct! pouvions is the imparfait for a past habit, and soyons is the subjonctif présent of être after il faut que.",
+        },
+        {
+          text: "Avant, nous puissions venir tard, mais maintenant il faut que nous étions là à 8 h.",
+          correct: false,
+          explanation:
+            "Swapped! puissions is subjonctif présent (cannot describe a simple past habit), and étions is imparfait (cannot follow il faut que).",
+        },
+        {
+          text: "Avant, nous pouvions venir tard, mais maintenant il faut que nous étions là à 8 h.",
+          correct: false,
+          explanation:
+            "pouvions is right for a past habit, but il faut que requires the subjonctif présent soyons, never imparfait étions.",
+        },
+      ],
+      askHint:
+        "Watch the irregular nous pairs: pouvions vs puissions, étions vs soyons, avions vs ayons, savions vs sachions.",
+    },
+  },
+  {
+    id: "defi32-cloze-subj-imp-1",
+    unitId: "defi-3-2",
+    language: "FR",
+    exerciseType: "cloze",
+    isQuickEligible: false,
+    sourceRef: "Défi 3 U2 - Cloze",
+    payload: {
+      cue: "Complete with the appropriate form of pouvoir (nous)",
+      before: "Il fallait que nous",
+      baseVerb: "pouvoir",
+      after: "finir le dossier avant midi.",
+      acceptedAnswers: ["puissions"],
+      answerDisplay: "puissions",
+      explanation:
+        "After il fallait que, French keeps the subjonctif présent even in a past context: pouvoir → que nous puissions (not imparfait pouvions).",
+      askHint:
+        "Irregular subjonctif présent of pouvoir: puiss- + -ions → puissions (vs imparfait pouvions).",
+    },
+  },
+  {
+    id: "defi32-cloze-subj-imp-2",
+    unitId: "defi-3-2",
+    language: "FR",
+    exerciseType: "cloze",
+    isQuickEligible: false,
+    sourceRef: "Défi 3 U2 - Cloze",
+    payload: {
+      cue: "Complete with the appropriate form of savoir (nous)",
+      before: "La professeure voulait que nous",
+      baseVerb: "savoir",
+      after: "expliquer la règle sans notes.",
+      acceptedAnswers: ["sachions"],
+      answerDisplay: "sachions",
+      explanation:
+        "vouloir que triggers the subjonctif présent even when vouloir is in the imparfait (voulait que): savoir → que nous sachions (not imparfait savions).",
+      askHint:
+        "Irregular subjonctif présent of savoir: sach- + -ions → sachions (vs imparfait savions).",
+    },
+  },
+  {
+    id: "defi32-cloze-subj-imp-3",
+    unitId: "defi-3-2",
+    language: "FR",
+    exerciseType: "cloze",
+    isQuickEligible: false,
+    sourceRef: "Défi 3 U2 - Cloze",
+    payload: {
+      cue: "Complete with the appropriate form of avoir (nous)",
+      before: "À l’époque, nous avions peu de temps, mais il était essentiel que nous",
+      baseVerb: "avoir",
+      after: "un plan clair.",
+      acceptedAnswers: ["ayons"],
+      answerDisplay: "ayons",
+      explanation:
+        "Notice the contrast in the same sentence: nous avions (imparfait, background fact) vs il était essentiel que nous ayons (subjonctif présent of avoir, never avions).",
+      askHint:
+        "Subjonctif présent of avoir for nous is ayons (no extra i), whereas imparfait is avions.",
+    },
+  },
+  {
     id: "defi32-nuance-2",
     unitId: "defi-3-2",
     language: "FR",
