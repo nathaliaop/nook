@@ -13,6 +13,7 @@ import {
   ESSAY_BLOOM_GOAL,
   ESSAY_BLOOM_MIN_SCORE,
   ESSAY_EFFORT_POINTS,
+  filterUnseenStageGrowths,
   GARDEN_SCALE_VERSION,
   getActiveGardenPlants,
   getCondenseTier,
@@ -24,8 +25,10 @@ import {
   getStudiedLanguages,
   isCompletedChatEntry,
   MAX_PLANT_STAGE,
+  mergeSeenStageGrowths,
   migrateGardenScaleToV2,
   MILESTONE_ONLY_SPECIES,
+  parseSeenStageGrowths,
   pickLanguageMatchedSeeds,
   PLANT_STAGE_EFFORT,
   SHORT_READ_EFFORT_POINTS,
@@ -998,5 +1001,43 @@ describe("Living Garden effort, 7-stage growth, 18-species catalog & 4-tier cond
     expect(v3Both.migrated).toBe(true);
     expect(v3Both.gardenBlooms?.map((b) => b.id)).toContain("fr-bloom-2");
     expect(v3Both.removedBloomIds).not.toContain("fr-bloom-2");
+  });
+
+  it("tracks StageGrowthModal seen stages per plant so earlier growths never re-appear with a later plant or after undo", () => {
+    const today = "2026-12-19";
+    const sunflower4to5 = {
+      language: "FR" as const,
+      speciesId: "sunflower" as const,
+      fromStage: 4 as const,
+      toStage: 5 as const,
+    };
+    const maple1to2 = {
+      language: "JP" as const,
+      speciesId: "maple" as const,
+      fromStage: 1 as const,
+      toStage: 2 as const,
+    };
+
+    // 1. Sunflower grows first -> shown and dismissed
+    const seenAfterFr = mergeSeenStageGrowths(null, today, [sunflower4to5]);
+    const persisted = parseSeenStageGrowths(JSON.stringify(seenAfterFr), today);
+
+    // 2. Undo + re-answer reaches Sunflower stage 5 again -> filtered out (not re-shown)
+    expect(filterUnseenStageGrowths([sunflower4to5], persisted)).toEqual([]);
+
+    // 3. Later, Japanese Maple grows 1 -> 2 while todayPlantGrowths still holds Sunflower 4 -> 5:
+    // ONLY Maple should be shown!
+    expect(filterUnseenStageGrowths([maple1to2, sunflower4to5], persisted)).toEqual([maple1to2]);
+
+    // 4. Legacy pipe-delimited storage string is also parsed per-plant
+    const legacyParsed = parseSeenStageGrowths("2026-12-19|FR:sunflower:4->5", today);
+    expect(filterUnseenStageGrowths([maple1to2, sunflower4to5], legacyParsed)).toEqual([maple1to2]);
+
+    // 5. If Maple later grows another stage (2 -> 3), fromStage advances to 2 (not 1 -> 3)
+    const seenAfterBoth = mergeSeenStageGrowths(persisted, today, [maple1to2]);
+    const maple1to3 = { ...maple1to2, toStage: 3 as const };
+    expect(filterUnseenStageGrowths([maple1to3, sunflower4to5], seenAfterBoth)).toEqual([
+      { ...maple1to3, fromStage: 2 },
+    ]);
   });
 });
