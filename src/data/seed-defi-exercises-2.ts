@@ -891,7 +891,7 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "Défi 3 U5 - Transform",
     payload: {
-      cue: "Rewrite this concession using bien que + subjonctif instead of malgré + noun",
+      cue: "Rewrite this concession using bien que instead of malgré + noun",
       sourceSentence: "Malgré la lenteur du réseau, ils ont réussi à envoyer le fichier.",
       placeholder: "Type the rewritten French sentence...",
       sampleAnswer: "Bien que le réseau soit lent, ils ont réussi à envoyer le fichier.",
