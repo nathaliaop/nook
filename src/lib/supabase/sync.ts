@@ -3956,7 +3956,8 @@ export async function upsertCloudDailyBackup(
   );
   if (error) throw error;
 
-  // Prune rolling snapshots older than DAILY_CLOUD_BACKUP_RETENTION_DAYS
+  // Prune rolling snapshots so exactly DAILY_CLOUD_BACKUP_RETENTION_DAYS dates remain
+  // (D-29 through D), matching the newest-30 list shown in Settings.
   const cutoff = new Date(
     now.getTime() - DAILY_CLOUD_BACKUP_RETENTION_DAYS * 24 * 60 * 60 * 1000
   );
@@ -3965,7 +3966,7 @@ export async function upsertCloudDailyBackup(
     .from("daily_backups")
     .delete()
     .eq("user_id", userId)
-    .lt("backup_date", cutoffDate);
+    .lte("backup_date", cutoffDate);
   if (pruneError && !isMissingRelationError(pruneError)) {
     throw pruneError;
   }

@@ -510,6 +510,54 @@ function AskFormattedText({ text }: { text: string }) {
     const trimmed = raw.trim();
     if (!trimmed) continue;
 
+    // Markdown table separator rows (|---|:---:|) and horizontal rules (---, ***, ___) carry no text
+    if (
+      /^\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?$/.test(trimmed) ||
+      /^(?:-{3,}|\*{3,}|_{3,})$/.test(trimmed)
+    ) {
+      continue;
+    }
+
+    // Markdown table row (| a | b |): render cells side by side instead of raw pipes
+    if (trimmed.length > 1 && trimmed.startsWith("|") && trimmed.endsWith("|")) {
+      const cells = trimmed
+        .slice(1, -1)
+        .split("|")
+        .map((cell) => cell.trim())
+        .filter(Boolean);
+      if (cells.length > 0) {
+        blocks.push(
+          <div key={`tr-${i}`} className="flex flex-wrap gap-x-3 gap-y-0.5 leading-relaxed">
+            {cells.map((cell, cellIdx) => (
+              <span
+                key={cellIdx}
+                className={cellIdx === 0 ? "font-medium text-[var(--nook-ink)]" : ""}
+              >
+                <AskInlineFormatted text={cell} />
+              </span>
+            ))}
+          </div>
+        );
+      }
+      continue;
+    }
+
+    // Markdown blockquote (> text)
+    const quoteMatch = /^>\s?(.*)$/.exec(trimmed);
+    if (quoteMatch) {
+      if (quoteMatch[1].trim()) {
+        blocks.push(
+          <p
+            key={`q-${i}`}
+            className="border-l-2 border-[var(--nook-border)] pl-2.5 leading-relaxed"
+          >
+            <AskInlineFormatted text={quoteMatch[1].trim()} />
+          </p>
+        );
+      }
+      continue;
+    }
+
     // Markdown heading (#, ##, ###, ####)
     const headingMatch = /^#{1,4}\s+(.+)$/.exec(trimmed);
     if (headingMatch) {

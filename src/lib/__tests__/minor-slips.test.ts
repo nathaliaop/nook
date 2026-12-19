@@ -42,11 +42,16 @@ describe("Minor spelling and accent slip helpers", () => {
       )
     ).toEqual([{ typed: "mairie", corrected: "maire" }]);
 
+    // "la" also appears correctly in "la nouvelle", so the shared context word is kept
+    // instead of trimming to a bare "la" that would cross out both occurrences.
     expect(
       sanitizeMinorSlips(
         [{ typed: "la maire", corrected: "le maire" }],
         "la maire a annoncé la nouvelle."
       )
+    ).toEqual([{ typed: "la maire", corrected: "le maire" }]);
+    expect(
+      sanitizeMinorSlips([{ typed: "la maire", corrected: "le maire" }], "la maire a annoncé.")
     ).toEqual([{ typed: "la", corrected: "le" }]);
 
     // Hallucinated multi-word slip whose full typed phrase never appeared in userAnswer

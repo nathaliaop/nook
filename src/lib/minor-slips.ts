@@ -31,8 +31,10 @@ export function sanitizeMinorSlips(raw: unknown, userAnswer: string): MinorSlip[
     if (!entry || typeof entry !== "object") continue;
     const obj = entry as { typed?: unknown; corrected?: unknown };
     if (typeof obj.typed !== "string" || typeof obj.corrected !== "string") continue;
-    let typed = obj.typed.normalize("NFC").trim();
-    let corrected = obj.corrected.normalize("NFC").trim();
+    const originalTyped = obj.typed.normalize("NFC").trim();
+    const originalCorrected = obj.corrected.normalize("NFC").trim();
+    let typed = originalTyped;
+    let corrected = originalCorrected;
     if (!typed || !corrected || typed === corrected) continue;
     if (typed.length > 80 || corrected.length > 80) continue;
     if (!answerLower.includes(typed.replace(/\s+/g, " ").toLowerCase())) continue;
@@ -61,6 +63,15 @@ export function sanitizeMinorSlips(raw: unknown, userAnswer: string): MinorSlip[
     typed = typedWords.join(" ");
     corrected = correctedWords.join(" ");
     if (!typed || !corrected || typed === corrected) continue;
+    // Keep the shared context when the trimmed word also appears elsewhere as a correct
+    // word (e.g. "vais a la" -> "a" would also cross out the verb in "Il a dit").
+    if (
+      typed !== originalTyped &&
+      countWholeWordMatches(userAnswer.normalize("NFC"), typed) > 1
+    ) {
+      typed = originalTyped;
+      corrected = originalCorrected;
+    }
 
     const key = typed.toLowerCase();
     if (seen.has(key)) continue;
@@ -156,6 +167,27 @@ export function diffWordChars(
 
 const WORD_CHAR_RE = /[\p{L}\p{N}]/u;
 const CJK_CHAR_RE = /[\u3040-\u30ff\u3400-\u9fff]/;
+
+function countWholeWordMatches(haystack: string, needle: string): number {
+  if (!needle) return 0;
+  const isCjk = CJK_CHAR_RE.test(needle);
+  const re = new RegExp(escapeRegex(needle), "giu");
+  let count = 0;
+  let match: RegExpExecArray | null;
+  while ((match = re.exec(haystack)) !== null) {
+    const start = match.index;
+    const end = start + match[0].length;
+    if (!isCjk) {
+      const before = start > 0 ? haystack[start - 1] : "";
+      const after = end < haystack.length ? haystack[end] : "";
+      if ((before && WORD_CHAR_RE.test(before)) || (after && WORD_CHAR_RE.test(after))) {
+        continue;
+      }
+    }
+    count += 1;
+  }
+  return count;
+}
 
 function escapeRegex(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, (ch) => `\\${ch}`);
