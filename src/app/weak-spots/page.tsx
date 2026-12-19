@@ -315,41 +315,53 @@ export default function WeakSpotsPage() {
                     {isPt ? "Palavras e kanji" : "Words and Kanji"}
                   </h2>
                   <div className="divide-y divide-[var(--nook-border)] overflow-hidden rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)]">
-                    {groupedWeakSpots.wordItems.map((wordItem) => (
-                      <Link
-                        key={wordItem.entry.item.id}
-                        href={wordItem.href}
-                        className={`flex items-baseline justify-between gap-3 px-4 py-3.5 transition-colors hover:bg-[var(--nook-surface-2)] sm:px-5 ${
-                          wordItem.entry.isRecurring ? "bg-[var(--nook-accent-row)]" : ""
-                        }`}
-                      >
-                        <div className="min-w-0 space-y-0.5">
-                          <div
-                            className={`text-sm font-medium text-[var(--nook-ink)] ${
-                              wordItem.entry.item.language === "JP" && wordItem.reading
-                                ? "leading-[1.9]"
-                                : "truncate"
-                            }`}
-                          >
-                            {wordItem.entry.item.language === "JP" && wordItem.reading ? (
-                              <RubyText
-                                text={wordItem.word}
-                                reading={wordItem.reading}
-                                showAll
-                              />
-                            ) : (
-                              wordItem.word
-                            )}
+                    {groupedWeakSpots.wordItems.map((wordItem) => {
+                      const overrides = wordItem.entry.review.customOverrides;
+                      const overrideFront = overrides?.front?.trim();
+                      const overrideMeaning = overrides?.meaning?.trim();
+                      const frontChanged = Boolean(
+                        overrideFront && overrideFront !== wordItem.word.trim()
+                      );
+                      const displayWord = overrideFront || wordItem.word;
+                      const displayReading = frontChanged ? undefined : wordItem.reading;
+                      const displayMeaning = overrideMeaning || wordItem.meaning;
+
+                      return (
+                        <Link
+                          key={wordItem.entry.item.id}
+                          href={wordItem.href}
+                          className={`flex items-baseline justify-between gap-3 px-4 py-3.5 transition-colors hover:bg-[var(--nook-surface-2)] sm:px-5 ${
+                            wordItem.entry.isRecurring ? "bg-[var(--nook-accent-row)]" : ""
+                          }`}
+                        >
+                          <div className="min-w-0 space-y-0.5">
+                            <div
+                              className={`text-sm font-medium text-[var(--nook-ink)] ${
+                                wordItem.entry.item.language === "JP" && displayReading
+                                  ? "leading-[1.9]"
+                                  : "truncate"
+                              }`}
+                            >
+                              {wordItem.entry.item.language === "JP" && displayReading ? (
+                                <RubyText
+                                  text={displayWord}
+                                  reading={displayReading}
+                                  showAll
+                                />
+                              ) : (
+                                displayWord
+                              )}
+                            </div>
+                            <div className="truncate text-xs text-[var(--nook-ink-muted)]">
+                              {normalizeCardDefinition(displayMeaning)}
+                            </div>
                           </div>
-                          <div className="truncate text-xs text-[var(--nook-ink-muted)]">
-                            {normalizeCardDefinition(wordItem.meaning)}
-                          </div>
-                        </div>
-                        <span className="shrink-0 font-mono text-xs text-[var(--nook-ink-muted)]">
-                          {wordItem.lessonCode}
-                        </span>
-                      </Link>
-                    ))}
+                          <span className="shrink-0 font-mono text-xs text-[var(--nook-ink-muted)]">
+                            {wordItem.lessonCode}
+                          </span>
+                        </Link>
+                      );
+                    })}
                   </div>
                 </section>
               )}

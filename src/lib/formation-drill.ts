@@ -1,6 +1,6 @@
 import { toHiragana } from "wanakana";
-import { annotateJapaneseText } from "@/lib/furigana";
-import { finalizeJapaneseRomaji } from "@/lib/romaji";
+import { annotateJapaneseText, segmentWordWithReading } from "@/lib/furigana";
+import { expandHiraganaLongVowels, finalizeJapaneseRomaji } from "@/lib/romaji";
 import type { Language } from "@/types/nook";
 
 export interface JpParticleTypingHint {
@@ -76,45 +76,28 @@ function joinFrenchCloze(before: string, blank: string, after: string): string {
 }
 
 const KATAKANA_LETTER_RE = /[\u30A1-\u30FA]/;
-const KATAKANA_CARRY_RE = /[ー・ヵヶ]/;
 const HIRAGANA_CHUNK_SIZE = 512;
 
-function safeKatakanaToHiragana(text: string, convertLongVowelMark = true): string {
-  if (!KATAKANA_LETTER_RE.test(text)) return text;
-  if (text.length <= HIRAGANA_CHUNK_SIZE) {
-    return toHiragana(text, { passRomaji: true, convertLongVowelMark });
-  }
-  let out = "";
-  let start = 0;
-  let lastKatakana = "";
-  while (start < text.length) {
-    let end = Math.min(text.length, start + HIRAGANA_CHUNK_SIZE);
-    if (end < text.length) {
-      let cut = end;
-      while (cut > start + 1 && KATAKANA_CARRY_RE.test(text[cut])) {
-        cut -= 1;
-      }
-      if (cut > start + 1 || !KATAKANA_CARRY_RE.test(text[cut])) {
-        end = cut;
-      }
-    }
-    const chunk = text.slice(start, end);
-    if (convertLongVowelMark && lastKatakana && KATAKANA_CARRY_RE.test(chunk[0])) {
-      const prefix = toHiragana(lastKatakana, { passRomaji: true, convertLongVowelMark });
-      out += toHiragana(lastKatakana + chunk, { passRomaji: true, convertLongVowelMark }).slice(
-        prefix.length
-      );
+function safeKatakanaToHiragana(
+  text: string,
+  oLongVowel: "u" | "o" | false = "u"
+): string {
+  let hira = text;
+  if (KATAKANA_LETTER_RE.test(text)) {
+    if (text.length <= HIRAGANA_CHUNK_SIZE) {
+      hira = toHiragana(text, { passRomaji: true, convertLongVowelMark: false });
     } else {
-      out += toHiragana(chunk, { passRomaji: true, convertLongVowelMark });
+      let out = "";
+      for (let start = 0; start < text.length; start += HIRAGANA_CHUNK_SIZE) {
+        out += toHiragana(text.slice(start, start + HIRAGANA_CHUNK_SIZE), {
+          passRomaji: true,
+          convertLongVowelMark: false,
+        });
+      }
+      hira = out;
     }
-    for (let i = start; i < end; i += 1) {
-      const ch = text[i];
-      if (KATAKANA_CARRY_RE.test(ch)) continue;
-      lastKatakana = KATAKANA_LETTER_RE.test(ch) ? ch : "";
-    }
-    start = end;
   }
-  return out;
+  return oLongVowel === false ? hira : expandHiraganaLongVowels(hira, oLongVowel);
 }
 
 /**
@@ -139,11 +122,19 @@ export function checkClozeAnswer(params: {
 
   if (params.language === "JP") {
     const KANJI_RE = /[\u4e00-\u9faf]/;
+    const ASCII_LATIN_RE = /[A-Za-z]/;
     const prepareForReading = (raw: string, stripBrackets: boolean): string => {
       const folded = raw
         .normalize("NFC")
         .replace(/[０-９Ａ-Ｚａ-ｚ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0));
-      return stripBrackets ? folded.replace(/[\[\]]/g, "") : folded;
+      const base = stripBrackets ? folded.replace(/[\[\]]/g, "") : folded;
+      if (!ASCII_LATIN_RE.test(base)) return base;
+      // Preserve inline kanji[furigana] brackets when stripBrackets is false so wanakana
+      // never converts ASCII brackets into full-width ［］.
+      if (!stripBrackets && base.includes("[")) {
+        return base.replace(/[A-Za-z'-]+/g, (token) => finalizeJapaneseRomaji(token));
+      }
+      return finalizeJapaneseRomaji(base);
     };
     const toReadingKana = (raw: string, stripBrackets = false): string => {
       const prepared = prepareForReading(raw, stripBrackets);
@@ -152,18 +143,55 @@ export function checkClozeAnswer(params: {
         .map((seg) => seg.furigana || seg.text)
         .join("");
     };
-    const extractContextBlankReading = (before: string, ans: string, after: string): string => {
+    const extractContextBlankReading = (
+      before: string,
+      ans: string,
+      after: string,
+      stripAnsBrackets = false
+    ): string => {
       const prepBefore = prepareForReading(before, false);
-      const prepAns = prepareForReading(ans, false);
+      const prepAns = prepareForReading(ans, stripAnsBrackets);
       const prepAfter = prepareForReading(after, false);
       const full = `${prepBefore}${prepAns}${prepAfter}`;
       if (!KANJI_RE.test(full)) return prepAns;
       const segs = annotateJapaneseText(full, new Set(), true);
       if (segs.map((s) => s.text).join("") !== full) {
-        return toReadingKana(ans, false);
+        return toReadingKana(ans, stripAnsBrackets);
       }
       const ansStart = prepBefore.length;
       const ansEnd = ansStart + prepAns.length;
+
+      const sliceSegment = (
+        segText: string,
+        segFurigana: string | undefined,
+        segStart: number,
+        segEnd: number
+      ): string | null => {
+        if (segEnd <= ansStart || segStart >= ansEnd) return "";
+        if (segStart >= ansStart && segEnd <= ansEnd) {
+          return segFurigana || segText;
+        }
+        if (!segFurigana) {
+          return segText.slice(
+            Math.max(0, ansStart - segStart),
+            Math.min(segText.length, ansEnd - segStart)
+          );
+        }
+        const outsideLeft = segStart < ansStart ? segText.slice(0, ansStart - segStart) : "";
+        const outsideRight = segEnd > ansEnd ? segText.slice(ansEnd - segStart) : "";
+        if (
+          (!outsideLeft || segFurigana.startsWith(outsideLeft)) &&
+          (!outsideRight || segFurigana.endsWith(outsideRight)) &&
+          segFurigana.length >= outsideLeft.length + outsideRight.length
+        ) {
+          return segFurigana.slice(
+            outsideLeft.length,
+            segFurigana.length - outsideRight.length
+          );
+        }
+        return null;
+      };
+
       let offset = 0;
       let out = "";
       for (const seg of segs) {
@@ -171,57 +199,95 @@ export function checkClozeAnswer(params: {
         const segEnd = offset + seg.text.length;
         offset = segEnd;
         if (segEnd <= ansStart || segStart >= ansEnd) continue;
-        if (segStart >= ansStart && segEnd <= ansEnd) {
-          out += seg.furigana || seg.text;
-        } else if (!seg.furigana) {
-          out += seg.text.slice(
-            Math.max(0, ansStart - segStart),
-            Math.min(seg.text.length, ansEnd - segStart)
+        const direct = sliceSegment(seg.text, seg.furigana, segStart, segEnd);
+        if (direct !== null) {
+          out += direct;
+          continue;
+        }
+        if (seg.furigana) {
+          const subSegs = segmentWordWithReading(
+            seg.text,
+            seg.furigana,
+            new Set(),
+            undefined,
+            true
           );
-        } else {
-          const outsideLeft = segStart < ansStart ? seg.text.slice(0, ansStart - segStart) : "";
-          const outsideRight = segEnd > ansEnd ? seg.text.slice(ansEnd - segStart) : "";
           if (
-            (!outsideLeft || seg.furigana.startsWith(outsideLeft)) &&
-            (!outsideRight || seg.furigana.endsWith(outsideRight)) &&
-            seg.furigana.length >= outsideLeft.length + outsideRight.length
+            subSegs.length > 1 &&
+            subSegs.map((s) => s.text).join("") === seg.text
           ) {
-            out += seg.furigana.slice(
-              outsideLeft.length,
-              seg.furigana.length - outsideRight.length
-            );
-          } else {
-            return toReadingKana(ans, false);
+            let subOffset = segStart;
+            let subOut = "";
+            let subOk = true;
+            for (const sub of subSegs) {
+              const subStart = subOffset;
+              const subEnd = subOffset + sub.text.length;
+              subOffset = subEnd;
+              const piece = sliceSegment(sub.text, sub.furigana, subStart, subEnd);
+              if (piece === null) {
+                subOk = false;
+                break;
+              }
+              subOut += piece;
+            }
+            if (subOk) {
+              out += subOut;
+              continue;
+            }
           }
         }
+        return toReadingKana(ans, stripAnsBrackets);
       }
-      return out || toReadingKana(ans, false);
+      if (!out) return toReadingKana(ans, stripAnsBrackets);
+      return KANJI_RE.test(out) ? toReadingKana(out, false) : out;
     };
 
     const normInput = normalizeJapanese(cleaned);
     if (!normInput) return { passed: false };
-    const kanaInput = safeKatakanaToHiragana(normInput, true);
+    const kanaInputU = safeKatakanaToHiragana(normInput, "u");
+    const kanaInputO = safeKatakanaToHiragana(normInput, "o");
     const kanaInputKeepChoon = safeKatakanaToHiragana(normInput, false);
     const inputHasKanji = KANJI_RE.test(cleaned);
     const readingNormInput = inputHasKanji
       ? normalizeJapanese(toReadingKana(cleaned, true))
       : normInput;
-    const readingInput = safeKatakanaToHiragana(readingNormInput, true);
+    const readingInputU = safeKatakanaToHiragana(readingNormInput, "u");
+    const readingInputO = safeKatakanaToHiragana(readingNormInput, "o");
     const readingInputKeepChoon = safeKatakanaToHiragana(readingNormInput, false);
+    const contextReadingNormInput =
+      inputHasKanji && hasSentenceFrame
+        ? normalizeJapanese(
+            extractContextBlankReading(params.before ?? "", cleaned, params.after ?? "", true)
+          )
+        : readingNormInput;
+    const contextReadingInputU = safeKatakanaToHiragana(contextReadingNormInput, "u");
+    const contextReadingInputO = safeKatakanaToHiragana(contextReadingNormInput, "o");
+    const contextReadingInputKeepChoon = safeKatakanaToHiragana(
+      contextReadingNormInput,
+      false
+    );
 
     const candidates: Array<{
       normCand: string;
-      candKana: string;
+      candKanaU: string;
+      candKanaO: string;
       candKanaKeepChoon: string;
-      candReading: string;
+      candReadingU: string;
+      candReadingO: string;
       candReadingKeepChoon: string;
       hasKanji: boolean;
+      isFullSentence: boolean;
     }> = [];
 
-    const pushCandidate = (raw: string, contextReading?: string) => {
+    const pushCandidate = (
+      raw: string,
+      isFullSentence: boolean,
+      contextReading?: string
+    ) => {
       const normCand = normalizeJapanese(raw);
       if (!normCand) return;
-      const candKana = safeKatakanaToHiragana(normCand, true);
+      const candKanaU = safeKatakanaToHiragana(normCand, "u");
+      const candKanaO = safeKatakanaToHiragana(normCand, "o");
       const candKanaKeepChoon = safeKatakanaToHiragana(normCand, false);
       const hasKanji = KANJI_RE.test(raw);
       const readingSource =
@@ -234,40 +300,51 @@ export function checkClozeAnswer(params: {
         readingSource !== null ? normalizeJapanese(readingSource) : normCand;
       candidates.push({
         normCand,
-        candKana,
+        candKanaU,
+        candKanaO,
         candKanaKeepChoon,
-        candReading: safeKatakanaToHiragana(candReadingNorm, true),
+        candReadingU: safeKatakanaToHiragana(candReadingNorm, "u"),
+        candReadingO: safeKatakanaToHiragana(candReadingNorm, "o"),
         candReadingKeepChoon: safeKatakanaToHiragana(candReadingNorm, false),
         hasKanji,
+        isFullSentence,
       });
     };
 
     for (const ans of params.acceptedAnswers) {
       const blankReading =
         hasSentenceFrame && KANJI_RE.test(ans)
-          ? extractContextBlankReading(params.before ?? "", ans, params.after ?? "")
+          ? extractContextBlankReading(params.before ?? "", ans, params.after ?? "", false)
           : undefined;
-      pushCandidate(ans, blankReading);
+      pushCandidate(ans, false, blankReading);
       if (hasSentenceFrame) {
-        pushCandidate(`${params.before ?? ""}${ans}${params.after ?? ""}`);
+        pushCandidate(`${params.before ?? ""}${ans}${params.after ?? ""}`, true);
       }
     }
 
     const passed = candidates.some((cand) => {
       if (
         cand.normCand === normInput ||
-        cand.candKana === kanaInput ||
+        cand.candKanaU === kanaInputU ||
+        cand.candKanaO === kanaInputO ||
         cand.candKanaKeepChoon === kanaInputKeepChoon
       ) {
         return true;
       }
       if (cand.hasKanji || inputHasKanji) {
+        const effReadU = !cand.isFullSentence ? contextReadingInputU : readingInputU;
+        const effReadO = !cand.isFullSentence ? contextReadingInputO : readingInputO;
+        const effReadKeepChoon = !cand.isFullSentence
+          ? contextReadingInputKeepChoon
+          : readingInputKeepChoon;
         if (
-          (cand.candReading &&
-            (cand.candReading === kanaInput || cand.candReading === readingInput)) ||
+          (cand.candReadingU &&
+            (cand.candReadingU === kanaInputU || cand.candReadingU === effReadU)) ||
+          (cand.candReadingO &&
+            (cand.candReadingO === kanaInputO || cand.candReadingO === effReadO)) ||
           (cand.candReadingKeepChoon &&
             (cand.candReadingKeepChoon === kanaInputKeepChoon ||
-              cand.candReadingKeepChoon === readingInputKeepChoon))
+              cand.candReadingKeepChoon === effReadKeepChoon))
         ) {
           return true;
         }
@@ -297,16 +374,22 @@ export function checkClozeAnswer(params: {
 
     for (const trap of JP_PARTICLE_TYPING_TRAPS) {
       if (
-        !kanaInput.includes(trap.typed) &&
+        !kanaInputU.includes(trap.typed) &&
+        !kanaInputO.includes(trap.typed) &&
         !kanaInputKeepChoon.includes(trap.typed) &&
-        !readingInput.includes(trap.typed) &&
-        !readingInputKeepChoon.includes(trap.typed)
+        !readingInputU.includes(trap.typed) &&
+        !readingInputO.includes(trap.typed) &&
+        !readingInputKeepChoon.includes(trap.typed) &&
+        !contextReadingInputU.includes(trap.typed) &&
+        !contextReadingInputO.includes(trap.typed) &&
+        !contextReadingInputKeepChoon.includes(trap.typed)
       ) {
         continue;
       }
       const matchesTrap = candidates.some((cand) => {
         if (
-          matchesSingleParticleSwap(kanaInput, cand.candKana, trap.typed, trap.expectedParticle) ||
+          matchesSingleParticleSwap(kanaInputU, cand.candKanaU, trap.typed, trap.expectedParticle) ||
+          matchesSingleParticleSwap(kanaInputO, cand.candKanaO, trap.typed, trap.expectedParticle) ||
           matchesSingleParticleSwap(
             kanaInputKeepChoon,
             cand.candKanaKeepChoon,
@@ -317,16 +400,33 @@ export function checkClozeAnswer(params: {
           return true;
         }
         if (cand.hasKanji || inputHasKanji) {
+          const effReadU = !cand.isFullSentence ? contextReadingInputU : readingInputU;
+          const effReadO = !cand.isFullSentence ? contextReadingInputO : readingInputO;
+          const effReadKeepChoon = !cand.isFullSentence
+            ? contextReadingInputKeepChoon
+            : readingInputKeepChoon;
           return (
             matchesSingleParticleSwap(
-              kanaInput,
-              cand.candReading,
+              kanaInputU,
+              cand.candReadingU,
               trap.typed,
               trap.expectedParticle
             ) ||
             matchesSingleParticleSwap(
-              readingInput,
-              cand.candReading,
+              effReadU,
+              cand.candReadingU,
+              trap.typed,
+              trap.expectedParticle
+            ) ||
+            matchesSingleParticleSwap(
+              kanaInputO,
+              cand.candReadingO,
+              trap.typed,
+              trap.expectedParticle
+            ) ||
+            matchesSingleParticleSwap(
+              effReadO,
+              cand.candReadingO,
               trap.typed,
               trap.expectedParticle
             ) ||
@@ -337,7 +437,7 @@ export function checkClozeAnswer(params: {
               trap.expectedParticle
             ) ||
             matchesSingleParticleSwap(
-              readingInputKeepChoon,
+              effReadKeepChoon,
               cand.candReadingKeepChoon,
               trap.typed,
               trap.expectedParticle
