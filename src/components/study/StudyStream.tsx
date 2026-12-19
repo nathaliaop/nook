@@ -862,6 +862,15 @@ export function StudyStream() {
     };
   }, [cloudUser?.id, focusUnitId, getLessonKaiwaAudioUrl]);
 
+  const currentOverrideFront =
+    currentItem && Object.hasOwn(state.reviewStates, currentItem.id)
+      ? state.reviewStates[currentItem.id]?.customOverrides?.front?.trim()
+      : undefined;
+  const currentOverrideMeaning =
+    currentItem && Object.hasOwn(state.reviewStates, currentItem.id)
+      ? state.reviewStates[currentItem.id]?.customOverrides?.meaning?.trim()
+      : undefined;
+
   // Keep global Ask drawer aware of the current Study card (without spoiling unrevealed answers unless asked)
   const revealedUserAnswer = revealed ? textInput.trim() : "";
   useEffect(() => {
@@ -883,17 +892,52 @@ export function StudyStream() {
       : isReaderVocab
         ? readerVocabLabel
         : (unit?.code ?? currentItem.unitId);
-    const payload = currentItem.payload as unknown as Record<string, unknown>;
+    const rawPayload = currentItem.payload as unknown as Record<string, unknown>;
+    let effectiveExerciseType = currentItem.exerciseType;
+    let effectiveCardPayload: Record<string, unknown> = rawPayload;
+
+    if (isCounterCloze && counterClozeStep) {
+      effectiveExerciseType = "cloze";
+      effectiveCardPayload = {
+        ...rawPayload,
+        before: counterClozeStep.before,
+        after: counterClozeStep.after,
+        num: counterClozeStep.num,
+        cue: isPt ? counterClozeStep.hintPt : counterClozeStep.hintEn,
+        answerDisplay: `${counterClozeStep.displayKanji} (${counterClozeStep.reading})`,
+        acceptedAnswers: counterClozeStep.acceptedAnswers,
+      };
+    } else if (
+      (currentItem.exerciseType === "vocab" || currentItem.exerciseType === "kanji_read") &&
+      rawPayload &&
+      typeof rawPayload === "object"
+    ) {
+      const baseWord = typeof rawPayload.word === "string" ? rawPayload.word : "";
+      const baseMeaning =
+        koreaderMeta?.nativeDefinition?.trim() ||
+        (typeof rawPayload.meaning === "string" ? rawPayload.meaning : "");
+      const frontChanged = Boolean(
+        currentOverrideFront && currentOverrideFront !== baseWord.trim()
+      );
+      effectiveCardPayload = {
+        ...rawPayload,
+        word: currentOverrideFront || baseWord,
+        meaning: currentOverrideMeaning || baseMeaning,
+        ...(frontChanged ? { reading: "", kanjiRuby: undefined } : {}),
+      };
+    }
+
     const defaultHint =
-      typeof payload?.askHint === "string" && payload.askHint.trim()
-        ? payload.askHint
+      typeof effectiveCardPayload?.askHint === "string" && effectiveCardPayload.askHint.trim()
+        ? effectiveCardPayload.askHint
         : undefined;
     const shortHead =
-      typeof payload?.word === "string" && payload.word.trim()
-        ? payload.word
-        : typeof payload?.targetKanji === "string" && payload.targetKanji.trim()
-          ? payload.targetKanji
-          : t.exerciseTypes[currentItem.exerciseType];
+      typeof effectiveCardPayload?.word === "string" && effectiveCardPayload.word.trim()
+        ? effectiveCardPayload.word
+        : typeof effectiveCardPayload?.targetKanji === "string" &&
+            effectiveCardPayload.targetKanji.trim()
+          ? effectiveCardPayload.targetKanji
+          : t.exerciseTypes[effectiveExerciseType];
     const baseRevealNote = revealed
       ? "Card is already revealed. Explain freely. If learnerEvaluation is present, align with the exact correctedSentence and graderFeedback shown on screen (noting when the card's stored sampleAnswer uses a different valid phrasing)."
       : "Card is NOT revealed yet. Give helpful hints without directly spoiling the answer unless the learner explicitly asks for it.";
@@ -925,10 +969,10 @@ export function StudyStream() {
               ? `${unit.code}: ${unit.title}`
               : currentItem.unitId,
         ...(koreaderMeta ? { cardLanguage: koreaderMeta.bcp47 } : {}),
-        exerciseType: currentItem.exerciseType,
+        exerciseType: effectiveExerciseType,
         revealed,
         instructionNote,
-        card: payload,
+        card: effectiveCardPayload,
         ...(learnerEvaluation ? { learnerEvaluation } : {}),
       }),
       language: isNonCoreKoreader ? "ALL" : currentItem.language,
@@ -943,8 +987,12 @@ export function StudyStream() {
     });
     return () => setPageContext(null);
   }, [
+    counterClozeStep,
     currentItem,
+    currentOverrideFront,
+    currentOverrideMeaning,
     evalResult,
+    isCounterCloze,
     liveVariantSlot,
     locale,
     revealed,
@@ -1900,9 +1948,23 @@ export function StudyStream() {
 
   useEffect(() => () => stopAllAudio(), []);
 
-  const currentOverrideFront =
-    currentItem && Object.hasOwn(state.reviewStates, currentItem.id)
-      ? state.reviewStates[currentItem.id]?.customOverrides?.front?.trim()
+  const autoPlayItemId = currentItem?.id ?? null;
+  const autoPlayExerciseType = currentItem?.exerciseType ?? null;
+  const autoPlayLanguage = currentItem?.language ?? null;
+  const autoPlayVocabPayload =
+    currentItem &&
+    (currentItem.exerciseType === "vocab" || currentItem.exerciseType === "kanji_read")
+      ? (currentItem.payload as Partial<VocabPayload> | undefined)
+      : undefined;
+  const autoPlayRawWord =
+    typeof autoPlayVocabPayload?.word === "string" ? autoPlayVocabPayload.word : "";
+  const autoPlayRawReading =
+    typeof autoPlayVocabPayload?.reading === "string"
+      ? autoPlayVocabPayload.reading
+      : undefined;
+  const autoPlayKoreaderBcp47 =
+    currentItem && isKoreaderStudyItem(currentItem)
+      ? currentItem.koreaderMeta?.bcp47
       : undefined;
 
   // Auto-play Vocab audio on Reveal (back of card) only when "Play audio by default"
@@ -1913,38 +1975,37 @@ export function StudyStream() {
       !hydrated ||
       !audioAutoPlayActive ||
       !revealed ||
-      !currentItem
+      !autoPlayItemId ||
+      !autoPlayLanguage
     ) {
       return;
     }
     if (
       isCounterCloze ||
-      (currentItem.exerciseType !== "vocab" && currentItem.exerciseType !== "kanji_read")
+      (autoPlayExerciseType !== "vocab" && autoPlayExerciseType !== "kanji_read")
     ) {
       return;
     }
-    const cardKey = `${currentItem.id}:${cardStep}`;
+    const cardKey = `${autoPlayItemId}:${cardStep}`;
     if (lastVocabAutoPlayedRef.current === cardKey) return;
-    const p = currentItem.payload as Partial<VocabPayload> | undefined;
-    const rawWord = typeof p?.word === "string" ? p.word : "";
-    const rawReading = typeof p?.reading === "string" ? p.reading : undefined;
     const frontChanged = Boolean(
-      currentOverrideFront && currentOverrideFront !== rawWord.trim()
+      currentOverrideFront && currentOverrideFront !== autoPlayRawWord.trim()
     );
-    const spokenWord = currentOverrideFront || rawWord;
-    const spokenReading = frontChanged ? undefined : rawReading;
+    const spokenWord = currentOverrideFront || autoPlayRawWord;
+    const spokenReading = frontChanged ? undefined : autoPlayRawReading;
     if (!spokenWord) return;
-    const koreaderBcp47 = isKoreaderStudyItem(currentItem)
-      ? currentItem.koreaderMeta?.bcp47
-      : undefined;
     const spoken = resolveVocabSpeechText(
       spokenWord,
       spokenReading,
-      currentItem.language
+      autoPlayLanguage
     );
     const timer = window.setTimeout(() => {
       lastVocabAutoPlayedRef.current = cardKey;
-      speakText(spoken, currentItem.language, koreaderBcp47 ? { bcp47: koreaderBcp47 } : undefined);
+      speakText(
+        spoken,
+        autoPlayLanguage,
+        autoPlayKoreaderBcp47 ? { bcp47: autoPlayKoreaderBcp47 } : undefined
+      );
     }, 120);
     return () => {
       window.clearTimeout(timer);
@@ -1952,8 +2013,13 @@ export function StudyStream() {
     };
   }, [
     audioAutoPlayActive,
+    autoPlayExerciseType,
+    autoPlayItemId,
+    autoPlayKoreaderBcp47,
+    autoPlayLanguage,
+    autoPlayRawReading,
+    autoPlayRawWord,
     cardStep,
-    currentItem,
     currentOverrideFront,
     hydrated,
     isCounterCloze,
