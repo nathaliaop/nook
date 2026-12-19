@@ -421,12 +421,22 @@ export async function fetchSupadataYoutubeTranscript(
   }
 }
 
-export async function checkYoutubeCaptionsAvailability(
-  youtubeId: string,
-  language?: Language,
-  fetchImpl: typeof fetch = fetch
-): Promise<YoutubeCaptionCheckResult> {
-  const tracks = await fetchWatchPageCaptionTracks(youtubeId, fetchImpl);
+export function resolveYoutubeCaptionAvailability(
+  tracks: YoutubeCaptionTrackInfo[],
+  language?: Language
+): YoutubeCaptionCheckResult {
+  if (tracks.length === 0) {
+    return { available: false, languageCode: null };
+  }
+  if (!language) {
+    const hasJa = tracks.some((t) => t.languageCode === "ja" || t.languageCode.startsWith("ja-"));
+    const hasFr = tracks.some((t) => t.languageCode === "fr" || t.languageCode.startsWith("fr-"));
+    // Multi-subtitle videos with both ja and fr tracks cannot identify the video's primary
+    // language from track order alone (e.g. JP video with fan-translated FR manual subs).
+    if (hasJa && hasFr) {
+      return { available: true, languageCode: null };
+    }
+  }
   const picked = pickBestCaptionTrack(tracks, language);
   if (!picked) {
     return { available: false, languageCode: null };
@@ -434,7 +444,16 @@ export async function checkYoutubeCaptionsAvailability(
   return { available: true, languageCode: picked.languageCode };
 }
 
-async function fetchWatchPageCaptionTracks(
+export async function checkYoutubeCaptionsAvailability(
+  youtubeId: string,
+  language?: Language,
+  fetchImpl: typeof fetch = fetch
+): Promise<YoutubeCaptionCheckResult> {
+  const tracks = await fetchWatchPageCaptionTracks(youtubeId, fetchImpl);
+  return resolveYoutubeCaptionAvailability(tracks, language);
+}
+
+export async function fetchWatchPageCaptionTracks(
   youtubeId: string,
   fetchImpl: typeof fetch = fetch
 ): Promise<YoutubeCaptionTrackInfo[]> {

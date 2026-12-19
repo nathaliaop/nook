@@ -16,6 +16,20 @@ export interface SentenceSegment {
 }
 
 const MAX_MINOR_SLIPS = 4;
+const APOSTROPHE_CHARS = new Set(["'", "’", "‘", "`"]);
+
+function normalizeApostrophes(value: string): string {
+  return value.replace(/[’‘`]/g, "'");
+}
+
+function buildSlipRegex(needle: string): RegExp {
+  return new RegExp(
+    escapeRegex(needle)
+      .replace(/['’‘`]/g, "['’‘`]")
+      .replace(/\s+/g, "\\s+"),
+    "giu"
+  );
+}
 
 /**
  * Sanitize AI-reported minor spelling or accent slips so we only highlight
@@ -23,7 +37,9 @@ const MAX_MINOR_SLIPS = 4;
  */
 export function sanitizeMinorSlips(raw: unknown, userAnswer: string): MinorSlip[] {
   if (!Array.isArray(raw) || !userAnswer.trim()) return [];
-  const answerLower = userAnswer.normalize("NFC").replace(/\s+/g, " ").toLowerCase();
+  const answerLower = normalizeApostrophes(userAnswer.normalize("NFC"))
+    .replace(/\s+/g, " ")
+    .toLowerCase();
   const seen = new Set<string>();
   const out: MinorSlip[] = [];
 
@@ -35,9 +51,13 @@ export function sanitizeMinorSlips(raw: unknown, userAnswer: string): MinorSlip[
     const originalCorrected = obj.corrected.normalize("NFC").trim();
     let typed = originalTyped;
     let corrected = originalCorrected;
-    if (!typed || !corrected || typed === corrected) continue;
+    if (!typed || !corrected || normalizeApostrophes(typed) === normalizeApostrophes(corrected)) {
+      continue;
+    }
     if (typed.length > 80 || corrected.length > 80) continue;
-    if (!answerLower.includes(typed.replace(/\s+/g, " ").toLowerCase())) continue;
+    if (!answerLower.includes(normalizeApostrophes(typed).replace(/\s+/g, " ").toLowerCase())) {
+      continue;
+    }
 
     // Trim unchanged shared leading/trailing words so the inline diff never
     // crosses out a word the learner typed correctly (e.g. "Le mairie" -> "Le maire"
@@ -47,7 +67,7 @@ export function sanitizeMinorSlips(raw: unknown, userAnswer: string): MinorSlip[
     while (
       typedWords.length > 1 &&
       correctedWords.length > 1 &&
-      typedWords[0] === correctedWords[0]
+      normalizeApostrophes(typedWords[0]) === normalizeApostrophes(correctedWords[0])
     ) {
       typedWords.shift();
       correctedWords.shift();
@@ -55,14 +75,17 @@ export function sanitizeMinorSlips(raw: unknown, userAnswer: string): MinorSlip[
     while (
       typedWords.length > 1 &&
       correctedWords.length > 1 &&
-      typedWords[typedWords.length - 1] === correctedWords[correctedWords.length - 1]
+      normalizeApostrophes(typedWords[typedWords.length - 1]) ===
+        normalizeApostrophes(correctedWords[correctedWords.length - 1])
     ) {
       typedWords.pop();
       correctedWords.pop();
     }
     typed = typedWords.join(" ");
     corrected = correctedWords.join(" ");
-    if (!typed || !corrected || typed === corrected) continue;
+    if (!typed || !corrected || normalizeApostrophes(typed) === normalizeApostrophes(corrected)) {
+      continue;
+    }
     // Keep the shared context when the trimmed word also appears elsewhere as a correct
     // word (e.g. "vais a la" -> "a" would also cross out the verb in "Il a dit").
     if (
@@ -73,9 +96,9 @@ export function sanitizeMinorSlips(raw: unknown, userAnswer: string): MinorSlip[
       corrected = originalCorrected;
     }
 
-    // Compare with collapsed whitespace (answerLower is collapsed) but keep the raw typed
-    // text, since segmentSentenceWithSlips matches the raw sentence.
-    const key = typed.replace(/\s+/g, " ").toLowerCase();
+    // Compare with collapsed whitespace and folded apostrophes (answerLower is normalized)
+    // while keeping the raw typed text for display.
+    const key = normalizeApostrophes(typed).replace(/\s+/g, " ").toLowerCase();
     if (seen.has(key)) continue;
     if (!answerLower.includes(key)) continue;
 
@@ -98,6 +121,10 @@ function mergeSegments(chars: Array<{ ch: string; changed: boolean }>): DiffSegm
     }
   }
   return out;
+}
+
+function sameDiffChar(a: string, b: string): boolean {
+  return a === b || (APOSTROPHE_CHARS.has(a) && APOSTROPHE_CHARS.has(b));
 }
 
 /**
@@ -125,7 +152,7 @@ export function diffWordChars(
   const dp: number[][] = Array.from({ length: m + 1 }, () => new Array<number>(n + 1).fill(0));
   for (let i = m - 1; i >= 0; i -= 1) {
     for (let j = n - 1; j >= 0; j -= 1) {
-      if (a[i] === b[j]) {
+      if (sameDiffChar(a[i], b[j])) {
         dp[i][j] = dp[i + 1][j + 1] + 1;
       } else {
         dp[i][j] = Math.max(dp[i + 1][j], dp[i][j + 1]);
@@ -139,7 +166,7 @@ export function diffWordChars(
   let i = 0;
   let j = 0;
   while (i < m && j < n) {
-    if (a[i] === b[j]) {
+    if (sameDiffChar(a[i], b[j])) {
       typedFlags.push({ ch: a[i], changed: false });
       correctedFlags.push({ ch: b[j], changed: false });
       i += 1;
@@ -173,7 +200,7 @@ const CJK_CHAR_RE = /[\u3040-\u30ff\u3400-\u9fff]/;
 function countWholeWordMatches(haystack: string, needle: string): number {
   if (!needle) return 0;
   const isCjk = CJK_CHAR_RE.test(needle);
-  const re = new RegExp(escapeRegex(needle).replace(/\s+/g, "\\s+"), "giu");
+  const re = buildSlipRegex(needle);
   let count = 0;
   let match: RegExpExecArray | null;
   while ((match = re.exec(haystack)) !== null) {
@@ -204,8 +231,6 @@ function stripDiacriticsLower(value: string): string {
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase();
 }
-
-const APOSTROPHE_CHARS = new Set(["'", "’", "‘", "`"]);
 
 function normalizeAccentComparison(value: string): string {
   return value
@@ -326,7 +351,7 @@ export function segmentSentenceWithSlips(
     const needle = (mode === "typed" ? slip.typed : slip.corrected).normalize("NFC");
     if (!needle) continue;
     const isCjk = CJK_CHAR_RE.test(needle);
-    const re = new RegExp(escapeRegex(needle).replace(/\s+/g, "\\s+"), "giu");
+    const re = buildSlipRegex(needle);
     const slipMatches: MatchSpan[] = [];
     let match: RegExpExecArray | null;
     while ((match = re.exec(normalizedSentence)) !== null) {
@@ -388,10 +413,9 @@ export function applyMinorSlipsToSentence(sentence: string, slips: MinorSlip[]):
 
 /**
  * Candidate corrections for slips that segmentSentenceWithSlips left unplaced because
- * the typed word occurs more than once (e.g. "a" -> "à" in "Il a donné le livre a Marie").
- * Returns sentences with each single occurrence corrected, plus all occurrences corrected,
- * so callers can tell whether a model answer is just the learner's sentence with the slip
- * fixed. Capped to keep the search tiny (at most 4 slips with a few occurrences each).
+ * the typed word occurs more than once (e.g. "a" -> "à" in "Il a dit a Marie d'aller a Paris").
+ * Enumerates all non-empty subsets when occurrences <= 6 (or single/all otherwise) and places
+ * applied candidates ahead of unapplied ones so capped searches keep multi-slip combinations.
  */
 export function listSlipPlacementVariants(sentence: string, slips: MinorSlip[]): string[] {
   const MAX_VARIANTS = 64;
@@ -400,9 +424,10 @@ export function listSlipPlacementVariants(sentence: string, slips: MinorSlip[]):
     const needle = slip.typed.normalize("NFC");
     if (!needle) continue;
     const isCjk = CJK_CHAR_RE.test(needle);
-    const next: string[] = [];
+    const applied: string[] = [];
+    const fallbackUnapplied: string[] = [];
     for (const base of variants) {
-      const re = new RegExp(escapeRegex(needle).replace(/\s+/g, "\\s+"), "giu");
+      const re = buildSlipRegex(needle);
       const spans: Array<{ start: number; end: number }> = [];
       let match: RegExpExecArray | null;
       while ((match = re.exec(base)) !== null) {
@@ -417,20 +442,34 @@ export function listSlipPlacementVariants(sentence: string, slips: MinorSlip[]):
         }
         spans.push({ start, end });
       }
-      next.push(base);
+      fallbackUnapplied.push(base);
       if (spans.length === 0) continue;
-      for (const span of spans) {
-        next.push(base.slice(0, span.start) + slip.corrected + base.slice(span.end));
-      }
-      if (spans.length > 1) {
+      if (spans.length <= 6) {
+        const totalMasks = 1 << spans.length;
+        for (let mask = 1; mask < totalMasks; mask += 1) {
+          let candidate = base;
+          for (let i = spans.length - 1; i >= 0; i -= 1) {
+            if (((mask >> i) % 2) === 1) {
+              candidate =
+                candidate.slice(0, spans[i].start) +
+                slip.corrected +
+                candidate.slice(spans[i].end);
+            }
+          }
+          applied.push(candidate);
+        }
+      } else {
+        for (const span of spans) {
+          applied.push(base.slice(0, span.start) + slip.corrected + base.slice(span.end));
+        }
         let all = base;
         for (let i = spans.length - 1; i >= 0; i -= 1) {
           all = all.slice(0, spans[i].start) + slip.corrected + all.slice(spans[i].end);
         }
-        next.push(all);
+        applied.push(all);
       }
     }
-    variants = Array.from(new Set(next)).slice(0, MAX_VARIANTS);
+    variants = Array.from(new Set([...applied, ...fallbackUnapplied])).slice(0, MAX_VARIANTS);
   }
   return variants;
 }

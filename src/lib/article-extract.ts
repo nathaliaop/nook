@@ -275,32 +275,95 @@ const NAMED_ENTITIES: Record<string, string> = {
 };
 
 const CASE_INSENSITIVE_ENTITIES = new Set(["amp", "lt", "gt", "quot", "apos", "nbsp"]);
+const ENTITY_TOKEN_RE = /\u0026(?:#x([0-9a-f]+)|#(\d+)|([a-z][a-z0-9]*))\x3b/gi;
+const LEADING_HTML_SPACE_RE = /^[\s\u00a0\u2002\u2003\u2009]+/;
+const TRAILING_HTML_SPACE_RE = /[\s\u00a0\u2002\u2003\u2009]+$/;
 
 export function decodeHtmlEntities(input: string): string {
-  return input
-    // The mdash entity becomes a comma (no em dashes in nook text), so absorb the spaces around it
-    // to avoid "Il est , dit-on , très" when the source used spaced incises.
-    .replace(/\s*\u0026mdash\x3b\s*/gi, ", ")
-    .replace(/\u0026#x([0-9a-f]+);/gi, (_, hex: string) => {
-      const code = Number.parseInt(hex, 16);
-      return Number.isFinite(code) && code >= 0 && code <= 0x10ffff
-        ? String.fromCodePoint(code)
-        : "";
-    })
-    .replace(/\u0026#(\d+);/g, (_, dec: string) => {
-      const code = Number.parseInt(dec, 10);
-      return Number.isFinite(code) && code >= 0 && code <= 0x10ffff
-        ? String.fromCodePoint(code)
-        : "";
-    })
-    .replace(/\u0026([a-z][a-z0-9]*);/gi, (full, name: string) => {
-      if (Object.hasOwn(NAMED_ENTITIES, name)) return NAMED_ENTITIES[name];
-      const lower = name.toLowerCase();
-      if (CASE_INSENSITIVE_ENTITIES.has(lower) && Object.hasOwn(NAMED_ENTITIES, lower)) {
-        return NAMED_ENTITIES[lower];
+  if (!input.includes("\u0026")) return input;
+  const parts: string[] = [];
+  let lastIdx = 0;
+  let skipLeadingSpaces = false;
+
+  const pushText = (chunk: string) => {
+    if (!chunk) return;
+    if (skipLeadingSpaces) {
+      const trimmed = chunk.replace(LEADING_HTML_SPACE_RE, "");
+      if (!trimmed) return;
+      skipLeadingSpaces = false;
+      parts.push(trimmed);
+      return;
+    }
+    parts.push(chunk);
+  };
+
+  const trimTrailingSpaces = (): boolean => {
+    while (parts.length > 0) {
+      const idx = parts.length - 1;
+      const trimmed = parts[idx].replace(TRAILING_HTML_SPACE_RE, "");
+      if (trimmed) {
+        parts[idx] = trimmed;
+        return true;
       }
-      return full;
-    });
+      parts.pop();
+    }
+    return false;
+  };
+
+  ENTITY_TOKEN_RE.lastIndex = 0;
+  let match: RegExpExecArray | null;
+  while ((match = ENTITY_TOKEN_RE.exec(input)) !== null) {
+    if (match.index > lastIdx) {
+      pushText(input.slice(lastIdx, match.index));
+    }
+    lastIdx = match.index + match[0].length;
+
+    const hex = match[1];
+    const dec = match[2];
+    const name = match[3];
+    if (name && name.toLowerCase() === "mdash") {
+      // Convert mdash entities to a comma (no em dashes in nook text), absorbing
+      // surrounding literal/entity spaces and omitting a stray comma at text start.
+      if (trimTrailingSpaces()) {
+        parts.push(", ");
+      }
+      skipLeadingSpaces = true;
+      continue;
+    }
+
+    let decoded: string;
+    if (hex !== undefined) {
+      const code = Number.parseInt(hex, 16);
+      decoded =
+        Number.isFinite(code) && code >= 0 && code <= 0x10ffff
+          ? String.fromCodePoint(code)
+          : "";
+    } else if (dec !== undefined) {
+      const code = Number.parseInt(dec, 10);
+      decoded =
+        Number.isFinite(code) && code >= 0 && code <= 0x10ffff
+          ? String.fromCodePoint(code)
+          : "";
+    } else if (name !== undefined) {
+      if (Object.hasOwn(NAMED_ENTITIES, name)) {
+        decoded = NAMED_ENTITIES[name];
+      } else {
+        const lower = name.toLowerCase();
+        decoded =
+          CASE_INSENSITIVE_ENTITIES.has(lower) && Object.hasOwn(NAMED_ENTITIES, lower)
+            ? NAMED_ENTITIES[lower]
+            : match[0];
+      }
+    } else {
+      decoded = match[0];
+    }
+    pushText(decoded);
+  }
+
+  if (lastIdx < input.length) {
+    pushText(input.slice(lastIdx));
+  }
+  return parts.join("");
 }
 
 const HEAD_SCAN_LIMIT = 65_536;
@@ -1002,7 +1065,20 @@ function extractFirstTagInnerHtml(html: string, tagName: string): string | null 
   return null;
 }
 
-const SECOND_LEVEL_HOST_PARTS = new Set(["www", "com", "org", "net", "gov", "edu", "amp"]);
+const SECOND_LEVEL_CCTLD_PARTS = new Set([
+  "co",
+  "or",
+  "ne",
+  "ac",
+  "go",
+  "com",
+  "org",
+  "net",
+  "gov",
+  "edu",
+]);
+const GENERIC_SUBDOMAIN_RE = /^(?:www\d*|m|mobile|amp|news|blog|blogs|en|fr|ja|jp|pt|de|es)$/;
+const TITLE_CJK_OR_KANA_RE = /[\u3040-\u30ff\u3400-\u9fff]/;
 
 function normalizeSiteToken(value: string): string {
   return value
@@ -1020,17 +1096,47 @@ function cleanArticleTitle(raw: string, sourceHost = ""): string {
   const match = /^(.{12,})\s+([|\-\u2013\u2014])\s+([^|\u2013\u2014]{1,40})$/.exec(cleaned);
   if (!match) return cleaned;
   const [, prefix, separator, tail] = match;
+  if (separator === "|") return prefix.trim();
+
   const tailToken = normalizeSiteToken(tail);
-  // Compare against each host label (bbc.co.uk -> bbc), skipping TLD-like parts.
-  const hostLabels = sourceHost
+  if (!tailToken) return cleaned;
+
+  // Strip the rightmost TLD (and common second-level part before a 2-letter ccTLD) so
+  // TLDs like .info/.news and generic subdomains like www3/news never truncate headlines.
+  const rawParts = sourceHost
+    .toLowerCase()
     .split(".")
+    .map((part) => part.trim())
+    .filter(Boolean);
+  const tld = rawParts.length >= 2 ? rawParts.pop()! : "";
+  if (
+    tld.length === 2 &&
+    rawParts.length >= 2 &&
+    SECOND_LEVEL_CCTLD_PARTS.has(rawParts[rawParts.length - 1])
+  ) {
+    rawParts.pop();
+  }
+  const registrableLabel = normalizeSiteToken(rawParts[rawParts.length - 1] ?? "");
+  const tldToken = normalizeSiteToken(tld);
+  const significantLabels = rawParts
+    .filter((part, idx) => idx === rawParts.length - 1 || !GENERIC_SUBDOMAIN_RE.test(part))
     .map(normalizeSiteToken)
-    .filter((label) => label.length >= 3 && !SECOND_LEVEL_HOST_PARTS.has(label));
-  const looksLikeSite =
-    separator === "|" ||
-    (tailToken.length > 0 &&
-      hostLabels.some((label) => label.includes(tailToken) || tailToken.includes(label)));
-  return looksLikeSite ? prefix.trim() : cleaned;
+    .filter((label) => label.length >= 3);
+
+  const hasCjk = TITLE_CJK_OR_KANA_RE.test(tail);
+  const matchesSignificant =
+    tailToken.length >= 3 &&
+    significantLabels.some((label) =>
+      hasCjk ? tailToken.includes(label) : label.includes(tailToken) || tailToken.includes(label)
+    );
+  const matchesShortDomain =
+    !hasCjk &&
+    registrableLabel.length >= 1 &&
+    registrableLabel.length <= 2 &&
+    (tailToken === registrableLabel ||
+      (tldToken.length > 0 && tailToken === `${registrableLabel}${tldToken}`));
+
+  return matchesSignificant || matchesShortDomain ? prefix.trim() : cleaned;
 }
 
 export function detectArticleLanguage(text: string): ExtractedArticleLanguage {
