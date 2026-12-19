@@ -240,8 +240,8 @@ export function cleanPastedTranscript(
       const parsed = parseTimestampLineToSeconds(inlineMatch[1]);
       if (parsed !== null) {
         currentSec = parsed;
+        content = inlineMatch[2].trim();
       }
-      content = inlineMatch[2].trim();
     }
 
     if (typeof maxSeconds === "number" && currentSec > maxSeconds) {

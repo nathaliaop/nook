@@ -4,6 +4,11 @@
  */
 export function normalizeCardDefinition(text: string): string {
   if (!text) return text;
-  // Replace ASCII and fullwidth semicolons separating glosses with ", "
-  return text.replace(/\s*[;；]\s*/g, ", ").trim();
+  // Replace ASCII and fullwidth semicolons separating glosses with ", " without leaving dangling commas
+  if (!/[;；]/.test(text)) return text.trim();
+  return text
+    .split(/[;；]+/)
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .join(", ");
 }

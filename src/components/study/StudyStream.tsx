@@ -1004,17 +1004,26 @@ export function StudyStream() {
   ]);
 
   const evalAbortRef = useRef<AbortController | null>(null);
+  const romajiCaretRafRef = useRef<number | null>(null);
+  const cancelRomajiCaretRaf = useCallback(() => {
+    if (romajiCaretRafRef.current !== null) {
+      cancelAnimationFrame(romajiCaretRafRef.current);
+      romajiCaretRafRef.current = null;
+    }
+  }, []);
   useLayoutEffect(() => {
     return () => {
       evalAbortRef.current?.abort();
       evalAbortRef.current = null;
+      cancelRomajiCaretRaf();
     };
-  }, [currentItem?.id, cardStep]);
+  }, [cancelRomajiCaretRaf, currentItem?.id, cardStep]);
 
   const clearAnswerLimitWarning = answerLimitWarning.clear;
   const resetLocalCard = useCallback(() => {
     evalAbortRef.current?.abort();
     evalAbortRef.current = null;
+    cancelRomajiCaretRaf();
     setEvaluating(false);
     setRevealed(false);
     setContextPeeked(false);
@@ -1027,7 +1036,7 @@ export function StudyStream() {
     setCardMenuOpen(false);
     setEditModalOpen(false);
     clearAnswerLimitWarning();
-  }, [clearAnswerLimitWarning]);
+  }, [cancelRomajiCaretRaf, clearAnswerLimitWarning]);
 
   const prevCloudUserIdRef = useRef<string | null>(cloudUser?.id ?? null);
   useEffect(() => {
@@ -1036,6 +1045,7 @@ export function StudyStream() {
     prevCloudUserIdRef.current = nextUserId;
     evalAbortRef.current?.abort();
     evalAbortRef.current = null;
+    cancelRomajiCaretRaf();
     stopAllAudio();
     let cancelled = false;
     queueMicrotask(() => {
@@ -1061,7 +1071,7 @@ export function StudyStream() {
     return () => {
       cancelled = true;
     };
-  }, [cloudUser?.id, resetLocalCard]);
+  }, [cancelRomajiCaretRaf, cloudUser?.id, resetLocalCard]);
 
   const advance = useCallback(
     (incrementCursor: boolean) => {
@@ -1132,6 +1142,8 @@ export function StudyStream() {
     if (itemChanged) {
       evalAbortRef.current?.abort();
       evalAbortRef.current = null;
+      cancelRomajiCaretRaf();
+      lastVocabAutoPlayedRef.current = null;
       stopAllAudio();
     }
     let cancelled = false;
@@ -1149,7 +1161,7 @@ export function StudyStream() {
     return () => {
       cancelled = true;
     };
-  }, [clearAnswerLimitWarning, currentItem, currentItemId]);
+  }, [cancelRomajiCaretRaf, clearAnswerLimitWarning, currentItem, currentItemId]);
 
   const handleGrade = useCallback(
     (isRight: boolean, customMsg?: string) => {
@@ -2147,6 +2159,7 @@ export function StudyStream() {
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
   ) => {
     if (revealed || evaluating) return;
+    cancelRomajiCaretRaf();
     const raw = e.target.value.slice(0, AI_INPUT_LIMITS.exerciseAnswerChars);
     if (evalError) setEvalError(null);
     if (particleHint) setParticleHint(null);
@@ -2169,9 +2182,12 @@ export function StudyStream() {
     }
     answerLimitWarning.notifyValueLength(clamped.length);
     if (clamped !== raw) {
-      requestAnimationFrame(() => {
+      romajiCaretRafRef.current = requestAnimationFrame(() => {
+        romajiCaretRafRef.current = null;
         try {
-          target.setSelectionRange(nextCaret, nextCaret);
+          if (document.activeElement === target && target.value === clamped) {
+            target.setSelectionRange(nextCaret, nextCaret);
+          }
         } catch {
           // Ignore selection errors on unmounted elements
         }

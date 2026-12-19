@@ -326,31 +326,42 @@ function normalizeJpTerm(raw: unknown): string {
   if (typeof raw !== "string" || !raw) return "";
   return raw
     .normalize("NFC")
+    .replace(/[０-９Ａ-Ｚａ-ｚ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0))
     .replace(/[（(][^）)]*[）)]/g, "")
     .replace(/[\[\]]/g, "")
-    .replace(/[\s~～〜・、。！？!?,.\-「」『』/／]/g, "")
+    .replace(/[\s~～〜・、。！？!?,.\-－\u2013\u2014\u2212'’‘＇「」『』/／]/g, "")
     .trim();
 }
 
-function normalizeJpKana(raw: unknown): string {
-  if (typeof raw !== "string" || !raw) return "";
+function normalizeJpKanaVariants(raw: unknown): string[] {
+  if (typeof raw !== "string" || !raw) return [];
   const prepped = raw
     .normalize("NFC")
     .replace(/[（(][^）)]*[）)]/g, "")
     .replace(/[\[\]]/g, "")
-    .replace(/[０-９Ａ-Ｚａ-ｚ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0));
+    .replace(/[０-９Ａ-Ｚａ-ｚ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0))
+    .replace(/[’‘＇]/g, "'")
+    .replace(/[－\u2013\u2014\u2212]/g, "-");
   const withRomajiFinalized = /[A-Za-z]/.test(prepped)
     ? prepped.replace(/[A-Za-z][A-Za-z'-]*/g, (token) =>
         finalizeJapaneseRomaji(token.toLowerCase())
       )
     : prepped;
   const cleaned = normalizeJpTerm(withRomajiFinalized);
-  if (!cleaned) return "";
+  if (!cleaned) return [];
   const hira = toHiragana(cleaned, {
     passRomaji: true,
     convertLongVowelMark: false,
   });
-  return expandHiraganaLongVowels(hira, "u");
+  const variantU = expandHiraganaLongVowels(hira, "u");
+  if (!hira.includes("ー")) {
+    return variantU ? [variantU] : [];
+  }
+  const variantO = expandHiraganaLongVowels(hira, "o");
+  if (variantO && variantO !== variantU) {
+    return variantU ? [variantU, variantO] : [variantO];
+  }
+  return variantU ? [variantU] : [];
 }
 
 function normalizeFrTerm(raw: unknown): string {
@@ -406,19 +417,22 @@ function addTermToCurriculumIndex(
 ): void {
   if (language === "JP") {
     const normWord = normalizeJpTerm(word);
-    const normReading = normalizeJpKana(
+    const readingVariants = normalizeJpKanaVariants(
       reading || (DEDUP_KANJI_REGEX.test(normWord) ? "" : word)
     );
     if (normWord) {
       if (DEDUP_KANJI_REGEX.test(normWord)) {
         index.jpKanjiWords.add(normWord);
       } else {
-        const kanaWord = normalizeJpKana(word);
-        if (kanaWord) index.jpKanaWords.add(kanaWord);
+        for (const kanaWord of normalizeJpKanaVariants(word)) {
+          index.jpKanaWords.add(kanaWord);
+        }
       }
     }
-    if (normReading && !DEDUP_KANJI_REGEX.test(normReading)) {
-      index.jpAllReadings.add(normReading);
+    for (const normReading of readingVariants) {
+      if (!DEDUP_KANJI_REGEX.test(normReading)) {
+        index.jpAllReadings.add(normReading);
+      }
     }
   } else if (language === "FR") {
     const normFr = normalizeFrTerm(word);
@@ -451,23 +465,25 @@ export function isWordInCurriculumIndex(
 ): boolean {
   if (language === "JP") {
     const normWord = normalizeJpTerm(word);
-    const normReading = normalizeJpKana(
+    const readingVariants = normalizeJpKanaVariants(
       reading || (DEDUP_KANJI_REGEX.test(normWord) ? "" : word)
     );
     if (!normWord) return false;
     if (DEDUP_KANJI_REGEX.test(normWord)) {
       if (index.jpKanjiWords.has(normWord)) return true;
       if (
-        normReading &&
-        !DEDUP_KANJI_REGEX.test(normReading) &&
-        index.jpKanaWords.has(normReading)
+        readingVariants.some(
+          (normReading) => !DEDUP_KANJI_REGEX.test(normReading) && index.jpKanaWords.has(normReading)
+        )
       ) {
         return true;
       }
       return false;
     }
-    const kanaWord = normalizeJpKana(word);
-    return Boolean(kanaWord && (index.jpKanaWords.has(kanaWord) || index.jpAllReadings.has(kanaWord)));
+    const kanaVariants = normalizeJpKanaVariants(word);
+    return kanaVariants.some(
+      (kanaWord) => index.jpKanaWords.has(kanaWord) || index.jpAllReadings.has(kanaWord)
+    );
   }
 
   const normFr = normalizeFrTerm(word);

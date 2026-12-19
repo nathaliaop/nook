@@ -280,7 +280,7 @@ const HTML_SPACE_CHAR_RE = /[\s\u00a0\u2002\u2003\u2009]/;
 const MDASH_NO_SEP_BEFORE_RE = /[(\[{「『（【“‘、。！？]/;
 const MDASH_SPACE_ONLY_BEFORE_RE = /[,:.\x3b!?«]/;
 const MDASH_SUPPRESS_BEFORE_NEXT_RE = /[,、.!?:?\x3b)\]\}”’」』）】。！？]/;
-const MDASH_OPEN_DELIM_BEFORE_QUOTE_RE = /[(\[{「『（【«“‘、。！？,:]/;
+const MDASH_OPEN_DELIM_BEFORE_QUOTE_RE = /[(\[{「『（【«“‘'’\-/\u2013、。！？,:\x3b]/;
 
 function isOpeningDoubleQuotePrefix(ch: string): boolean {
   return !ch || HTML_SPACE_CHAR_RE.test(ch) || MDASH_OPEN_DELIM_BEFORE_QUOTE_RE.test(ch);
@@ -349,7 +349,24 @@ function createProseMdashAccumulator() {
         } else if (nextIsClosingDoubleQuote || MDASH_SUPPRESS_BEFORE_NEXT_RE.test(next)) {
           if (prev === next && (next === "," || next === "、")) {
             out = out.slice(1);
-            if (!out) return;
+            if (!out) {
+              if (prev === ",") {
+                hasPendingMdash = true;
+                pendingMdashPrevChar = ",";
+                pendingMdashPrevBeforeChar = prevBefore;
+                skipLeadingSpaces = true;
+              }
+              return;
+            }
+            if (
+              prev === "," &&
+              !HTML_SPACE_CHAR_RE.test(out[0]) &&
+              !MDASH_SUPPRESS_BEFORE_NEXT_RE.test(out[0]) &&
+              !(out[0] === '"' && straightDoubleQuoteOpen) &&
+              out[0] !== "»"
+            ) {
+              parts.push(" ");
+            }
           }
         } else if (prevIsOpeningDoubleQuote || MDASH_NO_SEP_BEFORE_RE.test(prev)) {
           // Keep tight attachment after opening delimiters and CJK punctuation
@@ -512,7 +529,7 @@ const NON_CONTENT_TAGS = new Set([
 ]);
 const INLINE_STRIP_CONTENT_TAGS = new Set(["rt", "rp"]);
 const RAW_TEXT_STRIP_TAGS = new Set(["script", "style", "noscript", "iframe", "textarea"]);
-const RUBY_INLINE_STOP_RE = /<(?:\/(?:ruby|rt|rp)|rt|rp|rb|rtc)(?=[\s/>])/g;
+const RUBY_INLINE_STOP_RE = /<!--|<(?:\/(?:ruby|rt|rp)|rt|rp|rb|rtc)(?=[\s/>])/g;
 
 function asciiLower(input: string): string {
   return input.replace(/[A-Z]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) + 32));
@@ -641,6 +658,12 @@ function stripTags(html: string, preserveMdash = false): string {
   while (pos < lower.length) {
     const lt = lower.indexOf("<", pos);
     if (lt < 0) break;
+    if (lower.startsWith("<!--", lt)) {
+      parts.push(html.slice(lastCopied, lt));
+      pos = skipHtmlCommentEnd(lower, lt);
+      lastCopied = pos;
+      continue;
+    }
     const nextCh = lower[lt + 1];
     const isClosing = nextCh === "/";
     const nameStart = isClosing ? lt + 2 : lt + 1;
@@ -813,9 +836,7 @@ function stripNonContentTags(
     const lt = lower.indexOf("<", pos);
     if (lt < 0) break;
     if (lower.startsWith("<!--", lt)) {
-      parts.push(html.slice(lastCopied, lt), " ");
       pos = skipHtmlCommentEnd(lower, lt);
-      lastCopied = pos;
       continue;
     }
     let nameEnd = lt + 1;
@@ -851,7 +872,11 @@ function stripNonContentTags(
           continue;
         }
         RUBY_INLINE_STOP_RE.lastIndex = openEnd + 1;
-        const stopMatch = RUBY_INLINE_STOP_RE.exec(lower);
+        let stopMatch = RUBY_INLINE_STOP_RE.exec(lower);
+        while (stopMatch && stopMatch[0] === "<!--") {
+          RUBY_INLINE_STOP_RE.lastIndex = skipHtmlCommentEnd(lower, stopMatch.index);
+          stopMatch = RUBY_INLINE_STOP_RE.exec(lower);
+        }
         if (!stopMatch) {
           noMoreRubyInlineStop = true;
           pos = openEnd + 1;
