@@ -280,7 +280,11 @@ const HTML_SPACE_CHAR_RE = /[\s\u00a0\u2002\u2003\u2009]/;
 const MDASH_NO_SEP_BEFORE_RE = /[(\[{「『（【“‘、。！？]/;
 const MDASH_SPACE_ONLY_BEFORE_RE = /[,:.\x3b!?«]/;
 const MDASH_SUPPRESS_BEFORE_NEXT_RE = /[,、.!?:?\x3b)\]\}”’」』）】。！？]/;
-const MDASH_OPEN_DELIM_BEFORE_QUOTE_RE = /[(\[{「『（【«]/;
+const MDASH_OPEN_DELIM_BEFORE_QUOTE_RE = /[(\[{「『（【«“‘、。！？,:]/;
+
+function isOpeningDoubleQuotePrefix(ch: string): boolean {
+  return !ch || HTML_SPACE_CHAR_RE.test(ch) || MDASH_OPEN_DELIM_BEFORE_QUOTE_RE.test(ch);
+}
 
 function createProseMdashAccumulator() {
   const parts: string[] = [];
@@ -339,9 +343,7 @@ function createProseMdashAccumulator() {
         const prevIsOpeningDoubleQuote =
           prev === '"' &&
           straightDoubleQuoteOpen &&
-          (!prevBefore ||
-            HTML_SPACE_CHAR_RE.test(prevBefore) ||
-            MDASH_OPEN_DELIM_BEFORE_QUOTE_RE.test(prevBefore));
+          isOpeningDoubleQuotePrefix(prevBefore);
         if (next === "»") {
           if (prev !== "«") parts.push(" ");
         } else if (nextIsClosingDoubleQuote || MDASH_SUPPRESS_BEFORE_NEXT_RE.test(next)) {
@@ -358,10 +360,18 @@ function createProseMdashAccumulator() {
         }
       }
     }
+    const lastPart = parts.length > 0 ? parts[parts.length - 1] : "";
+    let prevChar = lastPart ? lastPart[lastPart.length - 1] : "";
     for (let i = 0; i < out.length; i += 1) {
-      if (out[i] === '"') {
-        straightDoubleQuoteOpen = !straightDoubleQuoteOpen;
+      const ch = out[i];
+      if (ch === '"') {
+        if (straightDoubleQuoteOpen) {
+          straightDoubleQuoteOpen = false;
+        } else if (isOpeningDoubleQuotePrefix(prevChar)) {
+          straightDoubleQuoteOpen = true;
+        }
       }
+      prevChar = ch;
     }
     parts.push(out);
   };

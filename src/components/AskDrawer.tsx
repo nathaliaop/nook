@@ -121,9 +121,21 @@ function resolveHistoryOriginContext(params: {
           case "vocab":
           case "kanji_read": {
             const p = item.payload as Partial<VocabPayload>;
-            const word = typeof p.word === "string" ? p.word : "";
-            const reading = typeof p.reading === "string" ? p.reading : "";
-            const meaning = typeof p.meaning === "string" ? p.meaning : "";
+            const overrides =
+              !isCounterClozeItem(item.id) && Object.hasOwn(reviewStates, baseItem.id)
+                ? reviewStates[baseItem.id]?.customOverrides
+                : undefined;
+            const baseWord = typeof p.word === "string" ? p.word : "";
+            const baseReading = typeof p.reading === "string" ? p.reading : "";
+            const baseMeaning =
+              item.koreaderMeta?.nativeDefinition?.trim() ||
+              (typeof p.meaning === "string" ? p.meaning : "");
+            const overrideFront = overrides?.front?.trim();
+            const overrideMeaning = overrides?.meaning?.trim();
+            const frontChanged = Boolean(overrideFront && overrideFront !== baseWord.trim());
+            const word = overrideFront || baseWord;
+            const reading = frontChanged ? "" : baseReading;
+            const meaning = overrideMeaning || baseMeaning;
             const exampleSentence =
               typeof p.exampleSentence === "string" && p.exampleSentence
                 ? p.exampleSentence

@@ -333,9 +333,20 @@ function normalizeJpTerm(raw: unknown): string {
 }
 
 function normalizeJpKana(raw: unknown): string {
-  const cleaned = normalizeJpTerm(raw);
+  if (typeof raw !== "string" || !raw) return "";
+  const prepped = raw
+    .normalize("NFC")
+    .replace(/[（(][^）)]*[）)]/g, "")
+    .replace(/[\[\]]/g, "")
+    .replace(/[０-９Ａ-Ｚａ-ｚ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0));
+  const withRomajiFinalized = /[A-Za-z]/.test(prepped)
+    ? prepped.replace(/[A-Za-z][A-Za-z'-]*/g, (token) =>
+        finalizeJapaneseRomaji(token.toLowerCase())
+      )
+    : prepped;
+  const cleaned = normalizeJpTerm(withRomajiFinalized);
   if (!cleaned) return "";
-  const hira = toHiragana(finalizeJapaneseRomaji(cleaned.toLowerCase()), {
+  const hira = toHiragana(cleaned, {
     passRomaji: true,
     convertLongVowelMark: false,
   });
@@ -396,13 +407,13 @@ function addTermToCurriculumIndex(
   if (language === "JP") {
     const normWord = normalizeJpTerm(word);
     const normReading = normalizeJpKana(
-      reading || (DEDUP_KANJI_REGEX.test(normWord) ? "" : normWord)
+      reading || (DEDUP_KANJI_REGEX.test(normWord) ? "" : word)
     );
     if (normWord) {
       if (DEDUP_KANJI_REGEX.test(normWord)) {
         index.jpKanjiWords.add(normWord);
       } else {
-        const kanaWord = normalizeJpKana(normWord);
+        const kanaWord = normalizeJpKana(word);
         if (kanaWord) index.jpKanaWords.add(kanaWord);
       }
     }
@@ -441,7 +452,7 @@ export function isWordInCurriculumIndex(
   if (language === "JP") {
     const normWord = normalizeJpTerm(word);
     const normReading = normalizeJpKana(
-      reading || (DEDUP_KANJI_REGEX.test(normWord) ? "" : normWord)
+      reading || (DEDUP_KANJI_REGEX.test(normWord) ? "" : word)
     );
     if (!normWord) return false;
     if (DEDUP_KANJI_REGEX.test(normWord)) {
@@ -455,7 +466,7 @@ export function isWordInCurriculumIndex(
       }
       return false;
     }
-    const kanaWord = normalizeJpKana(normWord);
+    const kanaWord = normalizeJpKana(word);
     return Boolean(kanaWord && (index.jpKanaWords.has(kanaWord) || index.jpAllReadings.has(kanaWord)));
   }
 

@@ -289,12 +289,13 @@ export function checkClozeAnswer(params: {
       isFullSentence: boolean,
       contextReading?: string
     ) => {
-      const normCand = normalizeJapanese(raw);
+      const plainRaw = raw.includes("[") ? raw.replace(INLINE_RUBY_RE, "$1") : raw;
+      const normCand = normalizeJapanese(plainRaw);
       if (!normCand) return;
       const candKanaU = safeKatakanaToHiragana(normCand, "u");
       const candKanaO = safeKatakanaToHiragana(normCand, "o");
       const candKanaKeepChoon = safeKatakanaToHiragana(normCand, false);
-      const hasKanji = KANJI_RE.test(raw);
+      const hasKanji = KANJI_RE.test(plainRaw);
       const readingSource =
         contextReading !== undefined
           ? contextReading
@@ -316,14 +317,24 @@ export function checkClozeAnswer(params: {
       });
     };
 
+    const beforeStr = params.before ?? "";
+    const afterStr = params.after ?? "";
+    const frameHasRuby =
+      (beforeStr.includes("[") && INLINE_RUBY_RE.test(beforeStr)) ||
+      (afterStr.includes("[") && INLINE_RUBY_RE.test(afterStr));
+    INLINE_RUBY_RE.lastIndex = 0;
+
     for (const ans of params.acceptedAnswers) {
       const blankReading =
         hasSentenceFrame && KANJI_RE.test(ans)
-          ? extractContextBlankReading(params.before ?? "", ans, params.after ?? "", false)
+          ? extractContextBlankReading(beforeStr, ans, afterStr, false)
           : undefined;
       pushCandidate(ans, false, blankReading);
       if (hasSentenceFrame) {
-        pushCandidate(`${params.before ?? ""}${ans}${params.after ?? ""}`, true);
+        const fullReading = frameHasRuby
+          ? `${toReadingKana(beforeStr, false)}${blankReading ?? toReadingKana(ans, false)}${toReadingKana(afterStr, false)}`
+          : undefined;
+        pushCandidate(`${beforeStr}${ans}${afterStr}`, true, fullReading);
       }
     }
 
