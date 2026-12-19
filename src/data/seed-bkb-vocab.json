@@ -1044,7 +1044,7 @@
     "to-delay-11",
     "遅れる",
     "おくれる",
-    "to delay",
+    "to be late, to be delayed",
     "大雪で飛行機が一時間遅れました。",
     "The flight was delayed by an hour due to heavy snow.",
     "intro"
@@ -3281,16 +3281,6 @@
   ],
   [
     "bkb-10",
-    "every-month-45",
-    "毎月",
-    "まいつき / まいげつ",
-    "every month",
-    "毎月両親に手紙を書きます。",
-    "I write a letter to my parents every month.",
-    "box_exercise"
-  ],
-  [
-    "bkb-10",
     "every-year-46",
     "毎年",
     "まいとし / まいねん",
@@ -4644,7 +4634,7 @@
     "a-baggage-22",
     "荷物",
     "にもつ",
-    "a baggage",
+    "baggage, luggage",
     "その重い荷物を持ちましょうか。",
     "Shall I carry that heavy baggage?",
     "intro"

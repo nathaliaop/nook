@@ -74,7 +74,7 @@ export const CURATED_WATCH_VIDEOS: WatchVideoItem[] = [
         ],
         correctIndex: 0,
         explanation:
-          "Pendant le sommeil lent, la peau renouvelle ses cellules, le corps évacue ses déchets, consolide la mémoire et produit des hormones de croissance.",
+          "During slow-wave sleep, the skin renews its cells, the body clears out waste, consolidates memory, and produces growth hormones.",
         explanationPt:
           "Durante o sono lento, o corpo renova células, elimina resíduos, consolida a memória e produz hormônios de crescimento.",
       },
@@ -87,7 +87,7 @@ export const CURATED_WATCH_VIDEOS: WatchVideoItem[] = [
         ],
         correctIndex: 1,
         explanation:
-          "Durant le sommeil paradoxal, les yeux bougent vite sous les paupières, on rêve beaucoup et le cerveau reste très actif, ce qui favorise la créativité.",
+          "During REM sleep, the eyes move rapidly under the eyelids, we dream vividly, and the brain stays very active, which supports creativity.",
         explanationPt:
           "No sono paradoxal, os olhos se mexem rápido sob as pálpebras, sonhamos muito e o cérebro fica quase tão ativo quanto acordado, favorecendo a criatividade.",
       },
@@ -100,7 +100,7 @@ export const CURATED_WATCH_VIDEOS: WatchVideoItem[] = [
         ],
         correctIndex: 2,
         explanation:
-          "Un bon sommeil réduit le risque de développer des maladies et permet de mieux apprendre, d'être de bonne humeur et plus performant.",
+          "Good sleep lowers the risk of illness and helps you learn better, stay in a good mood, and perform better.",
         explanationPt:
           "Um bom sono diminui o risco de doenças e ajuda a aprender melhor, ficar de bom humor e ter melhor desempenho.",
       },
@@ -144,7 +144,7 @@ export const CURATED_WATCH_VIDEOS: WatchVideoItem[] = [
         ],
         correctIndex: 0,
         explanation:
-          "Les signaux électriques circulent dans les nerfs comme dans des câbles, passent par la moelle épinière et arrivent au cerveau.",
+          "Electrical signals travel through the nerves like cables, pass through the spinal cord, and reach the brain.",
         explanationPt:
           "Os sinais elétricos circulam pelos nervos como cabos, passam pela medula espinhal e chegam ao cérebro.",
       },
@@ -157,7 +157,7 @@ export const CURATED_WATCH_VIDEOS: WatchVideoItem[] = [
         ],
         correctIndex: 1,
         explanation:
-          "Du cortex gustatif à la prise de décision puis au cortex moteur, tout le trajet se fait en moins d'un quart de seconde.",
+          "From the gustatory cortex to decision-making and then to the motor cortex, the entire journey takes less than a quarter of a second.",
         explanationPt:
           "Do córtex gustativo até a tomada de decisão e o córtex motor, todo o trajeto acontece em menos de um quarto de segundo.",
       },
@@ -170,7 +170,7 @@ export const CURATED_WATCH_VIDEOS: WatchVideoItem[] = [
         ],
         correctIndex: 2,
         explanation:
-          "Le cerveau gère la circulation sanguine, la respiration, la digestion et nos interactions avec le monde. Bref, il sert à vivre.",
+          "The brain manages blood circulation, breathing, digestion, and our interactions with the world. In short, it keeps us alive.",
         explanationPt:
           "O cérebro coordena a circulação sanguínea, a respiração, a digestão e nossa interação com o mundo. Em resumo, serve para viver.",
       },
@@ -209,7 +209,7 @@ export const CURATED_WATCH_VIDEOS: WatchVideoItem[] = [
         ],
         correctIndex: 0,
         explanation:
-          "Comme la Terre est inclinée au cours de sa révolution d'un an autour du Soleil, chaque hémisphère reçoit plus ou moins de lumière selon la période.",
+          "Because the Earth is tilted during its year-long orbit around the Sun, each hemisphere receives more or less sunlight depending on the time of year.",
         explanationPt:
           "Como a Terra é inclinada durante sua volta anual ao redor do Sol, cada hemisfério recebe mais ou menos luz ao longo do ano.",
       },
@@ -222,7 +222,7 @@ export const CURATED_WATCH_VIDEOS: WatchVideoItem[] = [
         ],
         correctIndex: 1,
         explanation:
-          "Les saisons sont inversées entre les deux hémisphères. Quand le nord fait face au Soleil, le sud est moins exposé et connaît l'hiver.",
+          "The seasons are reversed between the two hemispheres. When the north faces the Sun, the south receives less sunlight and experiences winter.",
         explanationPt:
           "As estações são invertidas entre os dois hemisférios. Quando o norte recebe mais sol, o sul fica menos exposto e está no inverno.",
       },
@@ -235,7 +235,7 @@ export const CURATED_WATCH_VIDEOS: WatchVideoItem[] = [
         ],
         correctIndex: 2,
         explanation:
-          "Comme les saisons s'inversent tous les six mois, il faudrait changer d'hémisphère à la fin de chaque été.",
+          "Because the seasons flip every six months, you would have to switch hemispheres at the end of each summer.",
         explanationPt:
           "Como as estações se invertem a cada seis meses, seria preciso trocar de hemisfério no fim de cada verão.",
       },
@@ -289,7 +289,7 @@ export const CURATED_WATCH_VIDEOS: WatchVideoItem[] = [
         ],
         correctIndex: 0,
         explanation:
-          "En apesanteur, tout flotte et les muscles travaillent moins. Il faut donc deux heures de sport quotidiennes pour éviter qu'ils ne se ramollissent.",
+          "In weightlessness, everything floats and muscles work less, so astronauts need two hours of daily exercise to keep them from weakening.",
         explanationPt:
           "Em gravidade zero tudo flutua e os músculos trabalham menos, então são necessárias duas horas de exercício por dia para fortalecê-los.",
       },
@@ -302,7 +302,7 @@ export const CURATED_WATCH_VIDEOS: WatchVideoItem[] = [
         ],
         correctIndex: 1,
         explanation:
-          "La sauce épaisse colle à la fourchette et la paille empêche les liquides de flotter partout dans la cabine.",
+          "Thick sauce sticks to the fork, and a straw stops liquids from floating everywhere in the cabin.",
         explanationPt:
           "O molho espesso gruda no garfo e o canudinho evita que os líquidos flutuem pela estação.",
       },
@@ -315,7 +315,7 @@ export const CURATED_WATCH_VIDEOS: WatchVideoItem[] = [
         ],
         correctIndex: 2,
         explanation:
-          "Impossible de prendre une douche en apesanteur. Ils appliquent l'eau d'un sachet sur la peau et s'essuient avec une serviette.",
+          "Taking a shower is impossible in weightlessness. They apply water from a pouch onto their skin and wipe off with a towel.",
         explanationPt:
           "Não é possível tomar banho de chuveiro. Eles aplicam água de saquinhos na pele e depois se secam com uma toalha.",
       },
@@ -354,7 +354,7 @@ export const CURATED_WATCH_VIDEOS: WatchVideoItem[] = [
         ],
         correctIndex: 0,
         explanation:
-          "Les machines actuelles ne peuvent pas décider seules de s'intéresser à autre chose. Elles restent spécialisées dans ce pour quoi on les a programmées.",
+          "Today's machines cannot decide on their own to take an interest in something else. They stay specialized in what they were programmed to do.",
         explanationPt:
           "As máquinas são especialistas apenas na tarefa para a qual foram programadas e não decidem sozinhas se interessar por outro assunto.",
       },
@@ -367,7 +367,7 @@ export const CURATED_WATCH_VIDEOS: WatchVideoItem[] = [
         ],
         correctIndex: 1,
         explanation:
-          "La vidéo précise que ces machines ne peuvent pas décider seules car elles n'ont pas conscience d'elles-mêmes.",
+          "The video notes that these machines cannot make independent decisions because they lack self-awareness.",
         explanationPt:
           "O vídeo explica que as máquinas não tomam decisões por conta própria porque não têm consciência de si mesmas.",
       },
@@ -380,7 +380,7 @@ export const CURATED_WATCH_VIDEOS: WatchVideoItem[] = [
         ],
         correctIndex: 2,
         explanation:
-          "Comme certains experts pensent qu'une véritable IA pourrait apparaître au cours de ce siècle, des scientifiques demandent qu'elle soit strictement contrôlée.",
+          "Because some experts believe true AI could emerge this century, scientists are calling for strict oversight.",
         explanationPt:
           "Diante da possibilidade de surgir uma IA verdadeira neste século, cientistas pedem que essa tecnologia seja rigorosamente controlada.",
       },
@@ -434,7 +434,7 @@ export const CURATED_WATCH_VIDEOS: WatchVideoItem[] = [
         ],
         correctIndex: 0,
         explanation:
-          "Les marques et influenceurs montrent les produits sous leur meilleur jour pour inciter à l'achat, comme une vitrine.",
+          "Brands and influencers showcase products in their best light to encourage purchases, just like a shop window.",
         explanationPt:
           "Marcas e influenciadores funcionam como uma vitrine, mostrando produtos da melhor maneira para despertar vontade de comprar.",
       },
@@ -447,7 +447,7 @@ export const CURATED_WATCH_VIDEOS: WatchVideoItem[] = [
         ],
         correctIndex: 1,
         explanation:
-          "La vidéo insiste sur ce piège : ce n'est pas parce qu'une information est répétée partout qu'elle est vraie.",
+          "The video warns against this trap: just because a claim is repeated everywhere does not make it true.",
         explanationPt:
           "O vídeo alerta claramente que o fato de uma informação se repetir por toda parte não significa que ela seja verdadeira.",
       },
@@ -460,7 +460,7 @@ export const CURATED_WATCH_VIDEOS: WatchVideoItem[] = [
         ],
         correctIndex: 2,
         explanation:
-          "Le bon réflexe est d'utiliser son esprit critique, de vérifier d'où vient l'information et d'en parler à un adulte en cas de doute.",
+          "The right habit is to think critically, check where the information comes from, and talk to an adult when in doubt.",
         explanationPt:
           "O hábito certo é usar o senso crítico, verificar quem está falando e pedir a opinião de um adulto em caso de dúvida.",
       },
@@ -488,7 +488,7 @@ export const CURATED_WATCH_VIDEOS: WatchVideoItem[] = [
         ],
         correctIndex: 0,
         explanation:
-          "Les ressources renouvelables comme les poissons et les forêts se régénèrent si on leur laisse le temps et qu'on replante des arbres.",
+          "Renewable resources like fish and forests regenerate if given enough time and if trees are replanted.",
         explanationPt:
           "Recursos renováveis como peixes e florestas se regeneram se respeitarmos o ritmo deles e replantarmos árvores.",
       },
@@ -501,7 +501,7 @@ export const CURATED_WATCH_VIDEOS: WatchVideoItem[] = [
         ],
         correctIndex: 1,
         explanation:
-          "D'après ce calcul, nous consommons en 8 mois l'équivalent d'une année entière de ressources renouvelables.",
+          "According to this calculation, we consume an entire year's worth of renewable resources in 8 months.",
         explanationPt:
           "Segundo o cálculo citado, consumimos em 8 meses o que deveríamos consumir em um ano inteiro.",
       },
@@ -514,7 +514,7 @@ export const CURATED_WATCH_VIDEOS: WatchVideoItem[] = [
         ],
         correctIndex: 2,
         explanation:
-          "Puisque les réserves de la Terre ne sont pas illimitées, nous devons consommer moins afin qu'elle puisse renouveler ses stocks.",
+          "Since Earth's reserves are not unlimited, we need to consume less so the planet can replenish its stocks.",
         explanationPt:
           "Como as reservas do planeta não são ilimitadas, precisamos consumir menos para dar tempo de a Terra se renovar.",
       },
@@ -563,7 +563,7 @@ export const CURATED_WATCH_VIDEOS: WatchVideoItem[] = [
         ],
         correctIndex: 0,
         explanation:
-          "Pierre habite en ville et en avait assez des embouteillages matin et soir. Il utilise maintenant le vélo en libre-service.",
+          "Pierre lives in the city and was tired of morning and evening traffic jams, so he now uses the bike-share system.",
         explanationPt:
           "Pierre mora na cidade e estava cansado dos congestionamentos de manhã e à noite, então passou a usar bicicleta compartilhada.",
       },
@@ -576,7 +576,7 @@ export const CURATED_WATCH_VIDEOS: WatchVideoItem[] = [
         ],
         correctIndex: 1,
         explanation:
-          "En passant au vélo en libre-service, Pierre a perdu un peu de poids, se sent plus en forme et met le même temps qu'avant.",
+          "By switching to bike-sharing, Pierre lost a little weight, feels fitter, and takes the same travel time as before.",
         explanationPt:
           "Ao ir de bicicleta, Pierre se sente mais disposto, emagreceu um pouco e não leva mais tempo para chegar ao escritório.",
       },
@@ -589,7 +589,7 @@ export const CURATED_WATCH_VIDEOS: WatchVideoItem[] = [
         ],
         correctIndex: 2,
         explanation:
-          "Avec le Pédibus, Louise se rend à l'école à pied avec trois copains, accompagnée par des adultes.",
+          "With the walking school bus, Louise walks to school with three friends, accompanied by adults.",
         explanationPt:
           "Com o Pédibus, Louise vai a pé para a escola com amigos, acompanhada por adultos.",
       },
@@ -617,7 +617,7 @@ export const CURATED_WATCH_VIDEOS: WatchVideoItem[] = [
         ],
         correctIndex: 0,
         explanation:
-          "La vidéo explique qu'en France la démocratie débute avec la Révolution de 1789, mettant fin au pouvoir concentré entre les mains d'un roi.",
+          "The video explains that democracy in France began with the 1789 Revolution, ending power concentrated in the hands of a king.",
         explanationPt:
           "O vídeo explica que na França a democracia começa com a Revolução de 1789, encerrando o poder concentrado em um único rei.",
       },
@@ -630,7 +630,7 @@ export const CURATED_WATCH_VIDEOS: WatchVideoItem[] = [
         ],
         correctIndex: 1,
         explanation:
-          "Le pouvoir exécutif donne la direction, le pouvoir législatif vote les lois et le pouvoir judiciaire vérifie qu'elles sont bien appliquées.",
+          "The executive branch sets policy direction, the legislative branch passes laws, and the judicial branch ensures they are properly enforced.",
         explanationPt:
           "O executivo dá a direção, o legislativo vota as leis e o judiciário verifica se elas estão sendo cumpridas.",
       },
@@ -643,7 +643,7 @@ export const CURATED_WATCH_VIDEOS: WatchVideoItem[] = [
         ],
         correctIndex: 2,
         explanation:
-          "Vivre en démocratie garantit des droits fondamentaux comme la liberté de circuler, de pratiquer sa religion et d'exprimer son opinion.",
+          "Living in a democracy guarantees fundamental rights such as freedom of movement, freedom of religion, and freedom of expression.",
         explanationPt:
           "Viver em democracia garante direitos como ir e vir livremente, praticar sua religião e expressar sua opinião.",
       },
@@ -697,7 +697,7 @@ export const CURATED_WATCH_VIDEOS: WatchVideoItem[] = [
         ],
         correctIndex: 0,
         explanation:
-          "Les parents fixent ces règles pour garder l'enfant en bonne santé et le protéger.",
+          "Parents set these rules to keep the child healthy and safe.",
         explanationPt:
           "Os pais definem esses limites com um objetivo principal: proteger a criança e cuidar da sua saúde.",
       },
@@ -710,7 +710,7 @@ export const CURATED_WATCH_VIDEOS: WatchVideoItem[] = [
         ],
         correctIndex: 1,
         explanation:
-          "Une loi prévoit que les parents doivent associer leur enfant aux décisions qui le concernent, en fonction de son âge et de sa maturité.",
+          "A law states that parents must involve their child in decisions that affect them, according to their age and maturity.",
         explanationPt:
           "A lei prevê que os pais devem envolver a criança nas decisões que a dizem respeito, de acordo com sua idade e maturidade.",
       },
@@ -723,7 +723,7 @@ export const CURATED_WATCH_VIDEOS: WatchVideoItem[] = [
         ],
         correctIndex: 2,
         explanation:
-          "Plus l'enfant grandit, plus ses parents lui demandent son avis et lui laissent de liberté pour l'aider à devenir un adulte indépendant et épanoui.",
+          "As the child grows older, parents ask for their opinion more and grant more freedom to help them become an independent, fulfilled adult.",
         explanationPt:
           "Quanto mais a criança cresce, mais os pais pedem sua opinião e dão liberdade de escolha para ajudá-la a se tornar um adulto independente.",
       },
@@ -768,7 +768,7 @@ export const CURATED_WATCH_VIDEOS: WatchVideoItem[] = [
         ],
         correctIndex: 1,
         explanation:
-          "La vidéo explique que Kanzi a utilisé un clavier de symboles abstraits dans l'ordre pour formuler des demandes, répondre à des questions et désigner des objets absents.",
+          "The video explains that Kanzi used a keyboard of abstract symbols in sequence to make requests, answer questions, and refer to absent objects.",
         explanationPt:
           "O vídeo explica que Kanzi usou um teclado com símbolos abstratos em sequência para fazer pedidos, responder a perguntas e se referir a objetos ausentes.",
       },
@@ -781,7 +781,7 @@ export const CURATED_WATCH_VIDEOS: WatchVideoItem[] = [
         ],
         correctIndex: 0,
         explanation:
-          "Alors que les cris et gestes animaux correspondent en général à un nombre limité de messages précis, le langage humain offre une infinité de façons de partager des histoires, des idées ou le futur.",
+          "While animal calls and gestures generally cover a limited set of specific messages, human language offers endless ways to share stories, ideas, or future plans.",
         explanationPt:
           "Enquanto os sons e gestos animais correspondem em geral a um número limitado de mensagens fixas, a linguagem humana é infinita e permite expressar ideias ilimitadas.",
       },
@@ -794,7 +794,7 @@ export const CURATED_WATCH_VIDEOS: WatchVideoItem[] = [
         ],
         correctIndex: 2,
         explanation:
-          "Grâce à un tractus vocal optimal, la parole a libéré les mains pour fabriquer et utiliser des outils ou transporter des choses, ce qui a pu favoriser la domination de notre espèce.",
+          "With an optimal vocal tract, speech freed up our hands to make and use tools or carry objects, which may have helped our species thrive.",
         explanationPt:
           "Com um trato vocal ideal, a fala liberou as mãos para usar ferramentas e carregar objetos enquanto nos comunicamos, o que pode ter impulsionado o domínio da nossa espécie.",
       },
@@ -828,7 +828,7 @@ export const CURATED_WATCH_VIDEOS: WatchVideoItem[] = [
         ],
         correctIndex: 0,
         explanation:
-          "Le tapetum lucidum est une couche réfléchissante située derrière les photorécepteurs qui renvoie la lumière vers eux, créant l'effet brillant des yeux du chat dans le noir.",
+          "The tapetum lucidum is a reflective layer behind the photoreceptors that bounces light back through them, creating the glowing effect of a cat's eyes in the dark.",
         explanationPt:
           "O tapetum lucidum é uma camada refletora atrás dos fotorreceptores que devolve a luz para eles, dando uma segunda chance de captar fótons e causando o brilho nos olhos do gato.",
       },
@@ -841,7 +841,7 @@ export const CURATED_WATCH_VIDEOS: WatchVideoItem[] = [
         ],
         correctIndex: 1,
         explanation:
-          "Les photorécepteurs des crapauds sont 25 fois plus lents que ceux des humains et accumulent la lumière jusqu'à quatre secondes, ce qui ralentit leur réaction visuelle mais convient à leurs proies lentes.",
+          "Toad photoreceptors are 25 times slower than human ones and gather light for up to four seconds, slowing visual reaction time while suiting their slow-moving prey.",
         explanationPt:
           "Os fotorreceptores dos sapos são 25 vezes mais lentos que os humanos e acumulam fótons por até quatro segundos, o que atrasa a atualização da imagem, mas funciona para caçar presas lentas.",
       },
@@ -854,7 +854,7 @@ export const CURATED_WATCH_VIDEOS: WatchVideoItem[] = [
         ],
         correctIndex: 2,
         explanation:
-          "En combinant les signaux des photorécepteurs adjacents, le sphinx recueille davantage de photons au prix d'une baisse de détails fins, un équilibre suffisant pour repérer les fleurs.",
+          "By combining signals from neighboring photoreceptors, the hawkmoth collects more photons at the cost of fine detail, a trade-off that works well for spotting flowers.",
         explanationPt:
           "Ao agrupar sinais de fotorreceptores vizinhos no cérebro, a mariposa capta mais fótons ao custo de perder detalhes finos, equilibrando sensibilidade à luz e nitidez para achar flores.",
       },
@@ -898,7 +898,7 @@ export const CURATED_WATCH_VIDEOS: WatchVideoItem[] = [
         ],
         correctIndex: 0,
         explanation:
-          "Dans les sociétés sédentaires agricoles, le mariage servait aussi à protéger la propriété des terres et des biens en définissant les enfants reconnus comme héritiers légitimes.",
+          "In settled agricultural societies, marriage also protected land and property ownership by defining which children were recognized as legitimate heirs.",
         explanationPt:
           "Nas sociedades agrícolas sedentárias, o casamento passou a garantir direitos sobre terras e bens, definindo quais filhos seriam herdeiros legítimos.",
       },
@@ -911,7 +911,7 @@ export const CURATED_WATCH_VIDEOS: WatchVideoItem[] = [
         ],
         correctIndex: 1,
         explanation:
-          "La vidéo explique que cette pratique de polyandrie fraternelle empêchait la terre arable limitée d'être morcelée à chaque génération entre plusieurs ménages.",
+          "The video explains that this practice of fraternal polyandry kept scarce farmland from being split among multiple households each generation.",
         explanationPt:
           "O vídeo explica que essa prática evitava que o pequeno pedaço de terra fértil fosse dividido repetidamente entre novos lares a cada geração.",
       },
@@ -924,7 +924,7 @@ export const CURATED_WATCH_VIDEOS: WatchVideoItem[] = [
         ],
         correctIndex: 2,
         explanation:
-          "C'est seulement au cours des deux derniers siècles que l'indépendance économique liée à l'industrialisation et les valeurs des Lumières ont placé l'amour et le bonheur personnel au centre du mariage.",
+          "Only in the past two centuries did economic independence from industrialization and Enlightenment values place love and personal happiness at the center of marriage.",
         explanationPt:
           "Foi apenas nos últimos dois séculos que a industrialização, o crescimento da classe média e as ideias do Iluminismo colocaram o amor e a felicidade individual no centro do casamento.",
       },
@@ -968,7 +968,7 @@ export const CURATED_WATCH_VIDEOS: WatchVideoItem[] = [
         ],
         correctIndex: 1,
         explanation:
-          "Les femmes ont préféré l'odeur des hommes aux molécules CMH différentes des leurs, car une plus grande diversité immunitaire offre un avantage de survie à la descendance.",
+          "Women preferred the scent of men with MHC molecules different from their own, since greater immune diversity offers a survival advantage to offspring.",
         explanationPt:
           "As mulheres preferiram o cheiro dos homens cujas moléculas CMH eram diferentes das delas, pois maior variedade imunológica representa vantagem evolutiva para os filhos.",
       },
@@ -981,7 +981,7 @@ export const CURATED_WATCH_VIDEOS: WatchVideoItem[] = [
         ],
         correctIndex: 0,
         explanation:
-          "Les participants ayant tenu un café chaud ont décrit le personnage comme plus heureux, sociable, généreux et aimable que ceux qui avaient tenu un café glacé.",
+          "Participants who held a warm cup of coffee described the person as happier, more sociable, more generous, and kinder than those who held an iced coffee.",
         explanationPt:
           "Quem segurou a xícara de café quente percebeu a pessoa fictícia como mais feliz, sociável, generosa e amável do que quem segurou o café gelado.",
       },
@@ -994,7 +994,7 @@ export const CURATED_WATCH_VIDEOS: WatchVideoItem[] = [
         ],
         correctIndex: 2,
         explanation:
-          "La noradrénaline active le système combat-fuite, accélère le cœur, dilate les pupilles et améliore la mémoire, ce qui expliquerait pourquoi on n'oublie pas son premier baiser.",
+          "Norepinephrine activates the fight-or-flight response, speeds up the heart, dilates the pupils, and boosts memory, which may explain why people rarely forget their first kiss.",
         explanationPt:
           "A noradrenalina acelera o coração, libera energia, cria foco intenso e melhora a memória, ajudando a explicar por que as pessoas não esquecem o primeiro beijo.",
       },

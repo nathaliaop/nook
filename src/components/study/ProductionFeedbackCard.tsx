@@ -4,6 +4,7 @@ import { Fragment, useMemo } from "react";
 import { RubyText } from "@/components/study/RubyText";
 import { useMessages } from "@/i18n/useMessages";
 import { toHiragana } from "wanakana";
+import { annotateJapaneseText } from "@/lib/furigana";
 import { finalizeJapaneseRomaji } from "@/lib/romaji";
 import { matchesSampleAnswerExactly } from "@/lib/formation-drill";
 import {
@@ -87,6 +88,30 @@ export function resolveJapaneseModelKana(
   return KANJI_RE.test(derived) ? null : derived;
 }
 
+const EMPTY_MASTERED_KANJI = new Set<string>();
+
+function toJapaneseReading(text: string): string {
+  const withoutRuby = text.replace(INLINE_RUBY_RE, "$1");
+  return annotateJapaneseText(withoutRuby, EMPTY_MASTERED_KANJI, true)
+    .map((seg) => seg.furigana ?? seg.text)
+    .join("");
+}
+
+function sameHiraganaIgnoringLongVowel(a: string, b: string): boolean {
+  return (
+    isSameProductionAnswer(
+      toHiragana(a, { passRomaji: true, convertLongVowelMark: true }),
+      toHiragana(b, { passRomaji: true, convertLongVowelMark: true }),
+      "JP"
+    ) ||
+    isSameProductionAnswer(
+      toHiragana(a, { passRomaji: true, convertLongVowelMark: false }),
+      toHiragana(b, { passRomaji: true, convertLongVowelMark: false }),
+      "JP"
+    )
+  );
+}
+
 /**
  * JP comparison that ignores script: romaji, katakana, and kanji vs kana
  * differences alone never count as a different answer.
@@ -98,11 +123,30 @@ export function isSameJapaneseAnswerIgnoringScript(
 ): boolean {
   if (!userAnswer || !modelAnswer) return false;
   if (isSameProductionAnswer(userAnswer, modelAnswer, "JP")) return true;
-  const modelKana = resolveJapaneseModelKana(modelAnswer, modelAnswerKana);
-  if (!modelKana) return false;
   const userKana = finalizeJapaneseRomaji(userAnswer);
-  if (KANJI_RE.test(userKana)) return false;
-  return isSameProductionAnswer(toHiragana(userKana), toHiragana(modelKana), "JP");
+  const modelKana = resolveJapaneseModelKana(modelAnswer, modelAnswerKana);
+
+  if (!KANJI_RE.test(userKana)) {
+    if (modelKana && sameHiraganaIgnoringLongVowel(userKana, modelKana)) return true;
+    const derivedModelReading = toJapaneseReading(modelAnswer);
+    return (
+      !KANJI_RE.test(derivedModelReading) &&
+      sameHiraganaIgnoringLongVowel(userKana, derivedModelReading)
+    );
+  }
+
+  // Expand kanji to readings so mixed kanji+kana answers that differ only in script
+  // (e.g. 私はさくら大学の学生です vs わたしはさくら大学の学生です) still match.
+  const userReading = toJapaneseReading(userKana);
+  if (
+    modelKana &&
+    !KANJI_RE.test(userReading) &&
+    sameHiraganaIgnoringLongVowel(userReading, modelKana)
+  ) {
+    return true;
+  }
+  const modelReading = toJapaneseReading(modelAnswer);
+  return sameHiraganaIgnoringLongVowel(userReading, modelReading);
 }
 
 const SLIP_STRIKE_CLASS =
@@ -416,7 +460,7 @@ export function ProductionFeedbackCard({
   // Kana-only JP answers are compared and shown against the kana reading of the
   // model answer, so kanji alone never shows up as an Alternative.
   const userWroteKanaOnly =
-    isJp && Boolean(comparableUserAnswer) && !KANJI_RE.test(comparableUserAnswer ?? "");
+    isJp && Boolean(userAnswer) && !KANJI_RE.test(userAnswer ?? "");
   const modelKana =
     isJp && passed && userWroteKanaOnly
       ? resolveJapaneseModelKana(rawModelAnswer, modelAnswerKana)

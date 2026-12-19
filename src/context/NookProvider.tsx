@@ -43,6 +43,7 @@ import {
   resolveActiveStudyQueue,
   resolveEffectiveStudyDate,
   shiftReviewsForTripResume,
+  studyDateForTimestamp,
   todayIsoDate,
   tomorrowIsoDate,
   type WeakSpotEntry,
@@ -51,15 +52,16 @@ import {
   applyStudyEffort,
   BOTANICAL_SPECIES,
   clampPlantStage,
-  countWeeklyCompletedChats,
   GARDEN_SCALE_VERSION,
   getActiveGardenPlants,
   getLanguageWateringMultiplier,
   getMilestoneSpecies,
   getStudiedLanguages,
+  isBotanicalSpeciesId,
   isCompletedChatEntry,
   MAX_PLANT_STAGE,
   migrateGardenScaleToV2,
+  sanitizeGardenWaitingQueue,
   shouldAwardCompositionMilestoneBloom,
   startOfIsoWeekIsoDate,
   WEEKLY_CHAT_GOAL,
@@ -135,6 +137,7 @@ import {
   readLegacySavedForLaterIds,
   readLocalPinnedStudyCards,
   removeSavedForLaterForDate,
+  sanitizeDeletedItemIds,
   sanitizePinnedStudyCards,
   sanitizeStudyStreamLock,
   writeLocalPinnedStudyCards,
@@ -281,29 +284,137 @@ function hasCalendarActivityInWeek(
   return false;
 }
 
-function readWeeklyAwardedSet(weekStart: string): Set<string> {
+export function readWeeklyAwardedSet(weekStart: string, userId: string | null = null): Set<string> {
   if (typeof window === "undefined") return new Set();
   try {
     const raw = window.localStorage.getItem(WEEKLY_AWARDED_ACTIVITIES_KEY);
     if (!raw) return new Set();
-    const parsed = JSON.parse(raw) as { weekStart?: unknown; ids?: unknown };
+    const parsed = JSON.parse(raw) as { userId?: unknown; weekStart?: unknown; ids?: unknown };
     if (parsed?.weekStart !== weekStart || !Array.isArray(parsed.ids)) return new Set();
+    const storedUserId = typeof parsed.userId === "string" ? parsed.userId : null;
+    if (storedUserId !== userId) return new Set();
     return new Set(parsed.ids.filter((id): id is string => typeof id === "string"));
   } catch {
     return new Set();
   }
 }
 
-function writeWeeklyAwardedSet(weekStart: string, ids: Set<string>): void {
+export function writeWeeklyAwardedSet(
+  weekStart: string,
+  ids: Set<string>,
+  userId: string | null = null
+): void {
   if (typeof window === "undefined") return;
   try {
     window.localStorage.setItem(
       WEEKLY_AWARDED_ACTIVITIES_KEY,
-      JSON.stringify({ weekStart, ids: Array.from(ids) })
+      JSON.stringify({ userId, weekStart, ids: Array.from(ids) })
     );
   } catch {
     // Ignore storage write errors
   }
+}
+
+export function clearMismatchedWeeklyAwardedSet(expectedUserId: string): void {
+  if (typeof window === "undefined") return;
+  try {
+    const raw = window.localStorage.getItem(WEEKLY_AWARDED_ACTIVITIES_KEY);
+    if (!raw) return;
+    const parsed = JSON.parse(raw) as { userId?: unknown };
+    const storedUserId = typeof parsed?.userId === "string" ? parsed.userId : null;
+    if (storedUserId !== expectedUserId) {
+      window.localStorage.removeItem(WEEKLY_AWARDED_ACTIVITIES_KEY);
+    }
+  } catch {
+    try {
+      window.localStorage.removeItem(WEEKLY_AWARDED_ACTIVITIES_KEY);
+    } catch {
+      // Ignore storage removal errors
+    }
+  }
+}
+
+export function countWeeklyChatAwardSlotsUnion(
+  compositions: CompositionEntry[],
+  awardedIds: ReadonlySet<string>,
+  weekStart: string,
+  today: string
+): number {
+  const ids = new Set<string>();
+  for (const id of awardedIds) {
+    if (id.startsWith("chat:")) ids.add(id);
+  }
+  for (const comp of compositions) {
+    if (!isCompletedChatEntry(comp)) continue;
+    const ts = new Date(comp.createdAt);
+    if (Number.isNaN(ts.getTime())) continue;
+    const compDate = studyDateForTimestamp(ts);
+    if (compDate >= weekStart && compDate <= today) {
+      ids.add(`chat:${comp.id}`);
+    }
+  }
+  return ids.size;
+}
+
+export function sanitizeHydratedGardenActive(
+  raw: unknown,
+  fallback: GardenActiveState
+): GardenActiveState {
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
+    return { ...fallback };
+  }
+  const obj = raw as Record<string, unknown>;
+  const speciesId =
+    typeof obj.speciesId === "string" && isBotanicalSpeciesId(obj.speciesId)
+      ? obj.speciesId
+      : null;
+  if (!speciesId) {
+    return { ...fallback };
+  }
+  const primaryLang = BOTANICAL_SPECIES[speciesId].language;
+  const secondarySpeciesId =
+    typeof obj.secondarySpeciesId === "string" &&
+    isBotanicalSpeciesId(obj.secondarySpeciesId) &&
+    BOTANICAL_SPECIES[obj.secondarySpeciesId].language !== primaryLang
+      ? obj.secondarySpeciesId
+      : undefined;
+  const stage =
+    typeof obj.stage === "number" && Number.isFinite(obj.stage) ? clampPlantStage(obj.stage) : 0;
+  const effortInStage =
+    typeof obj.effortInStage === "number" && Number.isFinite(obj.effortInStage)
+      ? Math.max(0, Math.floor(obj.effortInStage))
+      : undefined;
+  const plantedAt =
+    typeof obj.plantedAt === "string" && obj.plantedAt.trim() ? obj.plantedAt : undefined;
+  const secondaryStage =
+    secondarySpeciesId &&
+    typeof obj.secondaryStage === "number" &&
+    Number.isFinite(obj.secondaryStage)
+      ? clampPlantStage(obj.secondaryStage)
+      : undefined;
+  const secondaryEffortInStage =
+    secondarySpeciesId &&
+    typeof obj.secondaryEffortInStage === "number" &&
+    Number.isFinite(obj.secondaryEffortInStage)
+      ? Math.max(0, Math.floor(obj.secondaryEffortInStage))
+      : undefined;
+  const secondaryPlantedAt =
+    secondarySpeciesId &&
+    typeof obj.secondaryPlantedAt === "string" &&
+    obj.secondaryPlantedAt.trim()
+      ? obj.secondaryPlantedAt
+      : undefined;
+  return {
+    speciesId,
+    language: primaryLang,
+    stage,
+    ...(effortInStage !== undefined ? { effortInStage } : {}),
+    ...(plantedAt ? { plantedAt } : {}),
+    ...(secondarySpeciesId ? { secondarySpeciesId } : {}),
+    ...(secondaryStage !== undefined ? { secondaryStage } : {}),
+    ...(secondaryEffortInStage !== undefined ? { secondaryEffortInStage } : {}),
+    ...(secondaryPlantedAt ? { secondaryPlantedAt } : {}),
+  };
 }
 
 function persistStateToLocalStorage(snapshot: NookStoreState): void {
@@ -970,7 +1081,11 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   const signingOutRef = useRef(false);
   const signingOutUserIdRef = useRef<string | null>(null);
   const signOutSeqRef = useRef(0);
-  const weeklyAwardedRef = useRef<{ weekStart: string; ids: Set<string> } | null>(null);
+  const weeklyAwardedRef = useRef<{
+    userId: string | null;
+    weekStart: string;
+    ids: Set<string>;
+  } | null>(null);
   const cloudGardenScaleSyncedRef = useRef<string | null>(null);
   const pendingLocalGardenMigRef = useRef<{ migrated: boolean; removedBloomIds: string[] }>({
     migrated: false,
@@ -1053,12 +1168,28 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     [clearRepUndo]
   );
 
-  const hasWeeklyActivityAwarded = useCallback((weekStart: string, entryId: string): boolean => {
-    if (!weeklyAwardedRef.current || weeklyAwardedRef.current.weekStart !== weekStart) {
-      weeklyAwardedRef.current = { weekStart, ids: readWeeklyAwardedSet(weekStart) };
+  const getWeeklyAwardedIds = useCallback((weekStart: string): Set<string> => {
+    const userId = cloudUserRef.current?.id ?? null;
+    if (
+      !weeklyAwardedRef.current ||
+      weeklyAwardedRef.current.weekStart !== weekStart ||
+      weeklyAwardedRef.current.userId !== userId
+    ) {
+      weeklyAwardedRef.current = {
+        userId,
+        weekStart,
+        ids: readWeeklyAwardedSet(weekStart, userId),
+      };
     }
-    return weeklyAwardedRef.current.ids.has(entryId);
+    return weeklyAwardedRef.current.ids;
   }, []);
+
+  const hasWeeklyActivityAwarded = useCallback(
+    (weekStart: string, entryId: string): boolean => {
+      return getWeeklyAwardedIds(weekStart).has(entryId);
+    },
+    [getWeeklyAwardedIds]
+  );
 
   // Weekly read/watch cap: count both entries still logged this week and entries already
   // awarded this week, so un-marking on the same day cannot reopen the cap.
@@ -1069,11 +1200,8 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       today: string,
       kind: "read" | "watch" | "chat"
     ): number => {
-      if (!weeklyAwardedRef.current || weeklyAwardedRef.current.weekStart !== weekStart) {
-        weeklyAwardedRef.current = { weekStart, ids: readWeeklyAwardedSet(weekStart) };
-      }
       const ids = new Set<string>();
-      for (const id of weeklyAwardedRef.current.ids) {
+      for (const id of getWeeklyAwardedIds(weekStart)) {
         if (id.startsWith(`${kind}:`)) ids.add(id);
       }
       for (const [dateKey, day] of Object.entries(calendar ?? {})) {
@@ -1084,17 +1212,19 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       }
       return ids.size;
     },
-    []
+    [getWeeklyAwardedIds]
   );
 
-  const recordWeeklyActivityAwarded = useCallback((weekStart: string, entryId: string): void => {
-    if (!weeklyAwardedRef.current || weeklyAwardedRef.current.weekStart !== weekStart) {
-      weeklyAwardedRef.current = { weekStart, ids: readWeeklyAwardedSet(weekStart) };
-    }
-    if (weeklyAwardedRef.current.ids.has(entryId)) return;
-    weeklyAwardedRef.current.ids.add(entryId);
-    writeWeeklyAwardedSet(weekStart, weeklyAwardedRef.current.ids);
-  }, []);
+  const recordWeeklyActivityAwarded = useCallback(
+    (weekStart: string, entryId: string): void => {
+      const userId = cloudUserRef.current?.id ?? null;
+      const ids = getWeeklyAwardedIds(weekStart);
+      if (ids.has(entryId)) return;
+      ids.add(entryId);
+      writeWeeklyAwardedSet(weekStart, ids, userId);
+    },
+    [getWeeklyAwardedIds]
+  );
 
   useEffect(() => {
     cloudUserRef.current = cloudUser;
@@ -1943,6 +2073,36 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
                 }
               }
             }
+            const weeklySyncActiveDate = resolveEffectiveStudyDate(
+              res.statePatch.dailyEffort ?? stateRef.current.dailyEffort,
+              new Date()
+            );
+            const weeklySyncWeekStart = startOfIsoWeekIsoDate(weeklySyncActiveDate);
+            if (res.bootstrappedNewAccount) {
+              const guestIds =
+                weeklyAwardedRef.current &&
+                weeklyAwardedRef.current.userId === null &&
+                weeklyAwardedRef.current.weekStart === weeklySyncWeekStart
+                  ? new Set(weeklyAwardedRef.current.ids)
+                  : readWeeklyAwardedSet(weeklySyncWeekStart, null);
+              if (guestIds.size > 0) {
+                const mergedIds = new Set([
+                  ...readWeeklyAwardedSet(weeklySyncWeekStart, user.id),
+                  ...guestIds,
+                ]);
+                weeklyAwardedRef.current = {
+                  userId: user.id,
+                  weekStart: weeklySyncWeekStart,
+                  ids: mergedIds,
+                };
+                writeWeeklyAwardedSet(weeklySyncWeekStart, mergedIds, user.id);
+              }
+            } else {
+              if (weeklyAwardedRef.current && weeklyAwardedRef.current.userId !== user.id) {
+                weeklyAwardedRef.current = null;
+              }
+              clearMismatchedWeeklyAwardedSet(user.id);
+            }
             if (res.readingProgress) {
               readingProgressRef.current = res.readingProgress;
               setReadingProgress(res.readingProgress);
@@ -2071,29 +2231,36 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
             typeof parsed.dailyEffort.dailyStageAwarded === "boolean"
               ? { ...defaults.dailyEffort, ...parsed.dailyEffort }
               : defaults.dailyEffort;
-          const validGardenActive =
-            isPlain(parsed.gardenActive) &&
-            typeof parsed.gardenActive.speciesId === "string" &&
-            typeof parsed.gardenActive.stage === "number" &&
-            Number.isFinite(parsed.gardenActive.stage)
-              ? { ...defaults.gardenActive, ...parsed.gardenActive }
-              : defaults.gardenActive;
+          const validGardenActive = sanitizeHydratedGardenActive(
+            parsed.gardenActive,
+            defaults.gardenActive
+          );
           const parsedSettings: Partial<UserSettings> = isPlain(parsed.settings)
             ? (parsed.settings as Partial<UserSettings>)
             : {};
+          const cleanWaitingQueue = sanitizeGardenWaitingQueue(parsedSettings.gardenWaitingQueue);
           const rawGardenScaleVersion =
             typeof parsedSettings.gardenScaleVersion === "number" &&
             Number.isFinite(parsedSettings.gardenScaleVersion)
               ? parsedSettings.gardenScaleVersion
               : undefined;
-          const rawGardenBlooms = Array.isArray(parsed.gardenBlooms)
-            ? parsed.gardenBlooms
+          const rawGardenBlooms: GardenBloomEvent[] = Array.isArray(parsed.gardenBlooms)
+            ? parsed.gardenBlooms.filter(
+                (b): b is GardenBloomEvent =>
+                  isPlain(b) &&
+                  typeof b.id === "string" &&
+                  typeof b.speciesId === "string" &&
+                  isBotanicalSpeciesId(b.speciesId) &&
+                  (b.language === "JP" || b.language === "FR") &&
+                  typeof b.reason === "string" &&
+                  typeof b.bloomedAt === "string"
+              )
             : defaults.gardenBlooms;
           const gardenScaleMig = migrateGardenScaleToV2({
             gardenActive: validGardenActive,
             dailyEffort: validDailyEffort,
             gardenBlooms: rawGardenBlooms,
-            gardenWaitingQueue: parsedSettings.gardenWaitingQueue,
+            gardenWaitingQueue: cleanWaitingQueue,
             gardenScaleVersion: rawGardenScaleVersion,
           });
           if (gardenScaleMig.migrated) {
@@ -2139,6 +2306,38 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
               // Ignore storage errors
             }
           }
+          const validCompositions: CompositionEntry[] = Array.isArray(parsed.compositions)
+            ? parsed.compositions.filter(
+                (c): c is CompositionEntry =>
+                  isPlain(c) &&
+                  typeof c.id === "string" &&
+                  (c.language === "JP" || c.language === "FR") &&
+                  typeof c.prompt === "string" &&
+                  typeof c.essayText === "string" &&
+                  typeof c.createdAt === "string" &&
+                  isPlain(c.grading)
+              )
+            : defaults.compositions;
+          const validExtraItems: StudyItem[] = Array.isArray(parsed.extraItems)
+            ? parsed.extraItems.filter(
+                (item): item is StudyItem =>
+                  isPlain(item) &&
+                  typeof item.id === "string" &&
+                  item.id.trim().length > 0 &&
+                  typeof item.unitId === "string" &&
+                  item.unitId.trim().length > 0 &&
+                  (item.language === "JP" || item.language === "FR") &&
+                  typeof item.exerciseType === "string" &&
+                  item.exerciseType.trim().length > 0 &&
+                  isPlain(item.payload) &&
+                  !isGrammarPatternVocabCard(item)
+              )
+            : defaults.extraItems;
+          const cleanDeletedItemIds = sanitizeDeletedItemIds(parsedSettings.deletedItemIds);
+          const cleanStudyLanguages =
+            parsedSettings.studyLanguages !== undefined
+              ? sanitizeStudyLanguages(parsedSettings.studyLanguages)
+              : defaults.settings.studyLanguages;
           const merged = applyWeeklyCreditAccrual(
             {
               ...defaults,
@@ -2150,19 +2349,20 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
                 ? parsed.reviewStates
                 : defaults.reviewStates,
               dailyEffort: gardenScaleMig.dailyEffort,
-              gardenActive: gardenScaleMig.gardenActive,
+              gardenActive: sanitizeHydratedGardenActive(
+                gardenScaleMig.gardenActive,
+                defaults.gardenActive
+              ),
               gardenBlooms: gardenScaleMig.gardenBlooms ?? rawGardenBlooms,
-              compositions: Array.isArray(parsed.compositions)
-                ? parsed.compositions
-                : defaults.compositions,
-              extraItems: Array.isArray(parsed.extraItems)
-                ? parsed.extraItems.filter((item) => !isGrammarPatternVocabCard(item))
-                : defaults.extraItems,
+              compositions: validCompositions,
+              extraItems: validExtraItems,
               settings: {
                 ...defaults.settings,
                 ...parsedSettings,
+                deletedItemIds: cleanDeletedItemIds,
+                studyLanguages: cleanStudyLanguages,
                 gardenScaleVersion: gardenScaleMig.gardenScaleVersion,
-                gardenWaitingQueue: gardenScaleMig.gardenWaitingQueue,
+                gardenWaitingQueue: sanitizeGardenWaitingQueue(gardenScaleMig.gardenWaitingQueue),
               },
             },
             liveNow.getTime()
@@ -2263,17 +2463,37 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
             getBrasiliaHour(liveNow) < DAY_GRACE_CUTOFF_HOUR_BRT &&
             stateRef.current.dailyEffort.studyDate === yesterday &&
             Boolean(stateRef.current.dailyEffort.dailyStageAwarded);
-          if (
-            (parsedUndo?.date === activeStudyDate || inGraceYesterdayUndo) &&
-            parsedUndo.snapshot &&
-            typeof parsedUndo.snapshot.itemId === "string"
-          ) {
+          const snapRaw = parsedUndo?.snapshot as unknown;
+          const isPlainObj = (v: unknown): v is Record<string, unknown> =>
+            typeof v === "object" && v !== null && !Array.isArray(v);
+          const validUndoSnap =
+            isPlainObj(snapRaw) &&
+            typeof snapRaw.itemId === "string" &&
+            snapRaw.itemId.length > 0 &&
+            typeof snapRaw.createdAtMs === "number" &&
+            Number.isFinite(snapRaw.createdAtMs) &&
+            isPlainObj(snapRaw.prevDailyEffort) &&
+            typeof snapRaw.prevDailyEffort.studyDate === "string" &&
+            typeof snapRaw.prevDailyEffort.effortPoints === "number" &&
+            Number.isFinite(snapRaw.prevDailyEffort.effortPoints) &&
+            typeof snapRaw.prevDailyEffort.dailyStageAwarded === "boolean" &&
+            isPlainObj(snapRaw.prevGardenActive) &&
+            typeof snapRaw.prevGardenActive.speciesId === "string" &&
+            isBotanicalSpeciesId(snapRaw.prevGardenActive.speciesId) &&
+            Array.isArray(snapRaw.prevGardenBlooms) &&
+            (snapRaw.prevReviewState === undefined || isPlainObj(snapRaw.prevReviewState));
+          if ((parsedUndo?.date === activeStudyDate || inGraceYesterdayUndo) && validUndoSnap) {
+            const snap = parsedUndo.snapshot!;
             const hydratedSnap: RepUndoSnapshot = {
-              ...parsedUndo.snapshot,
-              prevReviewState: parsedUndo.snapshot.prevReviewState
+              ...snap,
+              prevGardenActive: sanitizeHydratedGardenActive(
+                snap.prevGardenActive,
+                stateRef.current.gardenActive
+              ),
+              prevReviewState: snap.prevReviewState
                 ? {
-                    ...parsedUndo.snapshot.prevReviewState,
-                    fsrsCard: hydrateCard(parsedUndo.snapshot.prevReviewState.fsrsCard),
+                    ...snap.prevReviewState,
+                    fsrsCard: hydrateCard(snap.prevReviewState.fsrsCard),
                   }
                 : undefined,
             };
@@ -6433,9 +6653,11 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     // tomorrow early, grace window), so also count chats already awarded this effective week.
     const chatWeekStart = startOfIsoWeekIsoDate(today);
     const weeklyChatsBefore = isChat
-      ? Math.max(
-          countWeeklyCompletedChats(prev.compositions, today),
-          countWeeklyAwardSlotsUsed(undefined, chatWeekStart, today, "chat")
+      ? countWeeklyChatAwardSlotsUnion(
+          prev.compositions,
+          getWeeklyAwardedIds(chatWeekStart),
+          chatWeekStart,
+          today
         )
       : 0;
     const canAwardChatGrowth = isChat && weeklyChatsBefore < WEEKLY_CHAT_GOAL;

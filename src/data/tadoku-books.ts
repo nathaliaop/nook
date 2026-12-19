@@ -463,7 +463,7 @@ export const TADOKU_BOOKS: TadokuBookItem[] = [
         explanation:
           "Nessy's favorite food is fish, but she is picky and only eats salmon trout.",
         explanationPt:
-          "A comida favorita da Nessy é peixe, mas ela é exigente e só come truta-salmão (salmon trout).",
+          "A comida favorita da Nessy é peixe, mas ela é exigente e só come truta-salmão.",
       },
       {
         question:
