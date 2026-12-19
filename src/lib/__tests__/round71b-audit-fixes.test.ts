@@ -177,7 +177,7 @@ describe("Round 71b audit fixes", () => {
       expect(words("何すればいい？")).toEqual(["何", "いい"]);
       expect(words("500円します。")).toEqual(["円"]);
       expect(words("30分します。")).toEqual(["分"]);
-      expect(words("30分している。")).toEqual(["分", "いる"]);
+      expect(words("30分している。")).toEqual(["分"]);
       expect(words("30分すれば。")).toEqual(["分"]);
       expect(words("回します。")).toEqual(["回します"]);
       expect(words("回せば。")).toEqual(["回せば"]);

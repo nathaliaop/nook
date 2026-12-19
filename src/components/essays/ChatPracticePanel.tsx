@@ -618,13 +618,19 @@ export function ChatPracticePanel({
               .toLowerCase()
           : isLeadingAffix
             ? ""
-            : p.word.replace(/[～〜・]/g, "").trim();
+            : p.word
+                .replace(/[～〜・]/g, "")
+                .replace(/[（(][^）)]*[）)]/g, "")
+                .trim();
       if (normWord) addEntry(normWord, entry);
       if (language === "JP" && !isLeadingAffix && p.reading) {
         const rawReadingTrim = p.reading.trim();
         const isPureKanaHeadword = /^[\u3040-\u309F\u30A0-\u30FFー・]+$/.test(normWord);
         if (isPureKanaHeadword && !/^[～〜]/.test(rawReadingTrim)) {
-          const normReading = rawReadingTrim.replace(/[～〜・]/g, "").trim();
+          const normReading = rawReadingTrim
+            .replace(/[～〜・]/g, "")
+            .replace(/[（(][^）)]*[）)]/g, "")
+            .trim();
           if (normReading) addEntry(normReading, entry);
         }
       }
