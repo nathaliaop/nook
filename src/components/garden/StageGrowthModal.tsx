@@ -10,19 +10,17 @@ import {
 import { useMessages } from "@/i18n/useMessages";
 import {
   clampPlantStage,
+  filterUnseenStageGrowths,
   getActiveGardenPlants,
   MAX_PLANT_STAGE,
+  mergeSeenStageGrowths,
+  parseSeenStageGrowths,
+  type SeenStageGrowthRecord,
+  type StageGrowthEntry,
 } from "@/lib/garden";
-import type { BotanicalSpeciesId, Language, PlantStage } from "@/types/nook";
+import type { BotanicalSpeciesId } from "@/types/nook";
 
 const STAGE_GROWTH_SEEN_KEY = "nook_stage_growth_seen_v1";
-
-interface GrewPlantEntry {
-  language: Language;
-  speciesId: BotanicalSpeciesId;
-  fromStage: PlantStage;
-  toStage: PlantStage;
-}
 
 export function StageGrowthModal({ suppressed = false }: { suppressed?: boolean } = {}) {
   const {
@@ -35,6 +33,7 @@ export function StageGrowthModal({ suppressed = false }: { suppressed?: boolean 
   } = useNook();
   const { t, locale } = useMessages();
   const isPt = locale === "pt";
+  const studyDate = state.dailyEffort.studyDate || "";
 
   const activePlants = useMemo(
     () => getActiveGardenPlants(state.gardenActive, studiedLanguages),
@@ -46,8 +45,43 @@ export function StageGrowthModal({ suppressed = false }: { suppressed?: boolean 
     [activePlants]
   );
 
-  const grewPlants = useMemo<GrewPlantEntry[]>(() => {
-    const list: GrewPlantEntry[] = [];
+  const [dismissedRecord, setDismissedRecord] = useState<SeenStageGrowthRecord | null>(null);
+  const [unfolded, setUnfolded] = useState(false);
+
+  const effectiveSeenRecord = useMemo<SeenStageGrowthRecord>(() => {
+    let stored: SeenStageGrowthRecord = { date: studyDate, stages: {} };
+    if (studyDate && typeof window !== "undefined") {
+      try {
+        stored = parseSeenStageGrowths(
+          window.localStorage.getItem(STAGE_GROWTH_SEEN_KEY),
+          studyDate
+        );
+      } catch {
+        // Ignore storage read errors
+      }
+    }
+    if (!dismissedRecord || dismissedRecord.date !== studyDate) {
+      return stored;
+    }
+    const mergedStages = { ...stored.stages };
+    for (const lang of ["JP", "FR"] as const) {
+      const mem = dismissedRecord.stages[lang];
+      const disk = mergedStages[lang];
+      if (!mem) continue;
+      if (disk && disk.speciesId === mem.speciesId) {
+        mergedStages[lang] = {
+          speciesId: mem.speciesId,
+          toStage: clampPlantStage(Math.max(disk.toStage, mem.toStage)),
+        };
+      } else {
+        mergedStages[lang] = mem;
+      }
+    }
+    return { date: studyDate, stages: mergedStages };
+  }, [dismissedRecord, studyDate]);
+
+  const grewPlants = useMemo<StageGrowthEntry[]>(() => {
+    const allToday: StageGrowthEntry[] = [];
     for (const p of activePlants) {
       if (p.stage >= MAX_PLANT_STAGE) continue;
       const g = todayPlantGrowths?.[p.language];
@@ -56,7 +90,7 @@ export function StageGrowthModal({ suppressed = false }: { suppressed?: boolean 
         Number.isFinite(g.fromStage) &&
         clampPlantStage(g.fromStage) < p.stage
       ) {
-        list.push({
+        allToday.push({
           language: p.language,
           speciesId: p.speciesId,
           fromStage: clampPlantStage(g.fromStage),
@@ -64,29 +98,16 @@ export function StageGrowthModal({ suppressed = false }: { suppressed?: boolean 
         });
       }
     }
-    return list;
-  }, [activePlants, todayPlantGrowths]);
+    return filterUnseenStageGrowths(allToday, effectiveSeenRecord);
+  }, [activePlants, todayPlantGrowths, effectiveSeenRecord]);
 
   const growthSignature = useMemo(() => {
     if (grewPlants.length === 0) return "";
-    const date = state.dailyEffort.studyDate || "";
     const parts = grewPlants.map(
       (p) => `${p.language}:${p.speciesId}:${p.fromStage}->${p.toStage}`
     );
-    return `${date}|${parts.join(",")}`;
-  }, [grewPlants, state.dailyEffort.studyDate]);
-
-  const [dismissedSignature, setDismissedSignature] = useState<string | null>(null);
-  const [grownSignature, setGrownSignature] = useState<string | null>(null);
-
-  const alreadySeenInStorage = useMemo(() => {
-    if (!growthSignature || typeof window === "undefined") return false;
-    try {
-      return window.localStorage.getItem(STAGE_GROWTH_SEEN_KEY) === growthSignature;
-    } catch {
-      return false;
-    }
-  }, [growthSignature]);
+    return `${studyDate}|${parts.join(",")}`;
+  }, [grewPlants, studyDate]);
 
   const isVisible =
     hydrated &&
@@ -95,17 +116,16 @@ export function StageGrowthModal({ suppressed = false }: { suppressed?: boolean 
     pendingSpecialBlooms.length === 0 &&
     !pendingWeeklyBoost &&
     grewPlants.length > 0 &&
-    growthSignature !== "" &&
-    dismissedSignature !== growthSignature &&
-    !alreadySeenInStorage;
+    growthSignature !== "";
 
-  const grown = isVisible && grownSignature === growthSignature;
+  const grown = isVisible && unfolded;
 
   const handleClose = () => {
-    if (!growthSignature) return;
-    setDismissedSignature(growthSignature);
+    if (!studyDate || grewPlants.length === 0) return;
+    const nextSeen = mergeSeenStageGrowths(effectiveSeenRecord, studyDate, grewPlants);
+    setDismissedRecord(nextSeen);
     try {
-      window.localStorage.setItem(STAGE_GROWTH_SEEN_KEY, growthSignature);
+      window.localStorage.setItem(STAGE_GROWTH_SEEN_KEY, JSON.stringify(nextSeen));
     } catch {
       // Ignore storage write errors
     }
@@ -113,8 +133,32 @@ export function StageGrowthModal({ suppressed = false }: { suppressed?: boolean 
 
   useEffect(() => {
     if (!isVisible) return;
-    const timer = window.setTimeout(() => setGrownSignature(growthSignature), 420);
-    return () => window.clearTimeout(timer);
+    const prefersReducedMotion =
+      typeof window !== "undefined" &&
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (prefersReducedMotion) {
+      const immediate = window.setTimeout(() => setUnfolded(true), 0);
+      return () => window.clearTimeout(immediate);
+    }
+
+    let holdTimer: number | null = null;
+    let resetTimer: number | null = null;
+    const startCycle = (initialDelayMs: number) => {
+      setUnfolded(false);
+      holdTimer = window.setTimeout(() => {
+        setUnfolded(true);
+        resetTimer = window.setTimeout(() => {
+          startCycle(900);
+        }, 2500);
+      }, initialDelayMs);
+    };
+    startCycle(420);
+
+    return () => {
+      if (holdTimer !== null) window.clearTimeout(holdTimer);
+      if (resetTimer !== null) window.clearTimeout(resetTimer);
+    };
   }, [isVisible, growthSignature]);
 
   useEffect(() => {
@@ -231,7 +275,7 @@ export function StageGrowthModal({ suppressed = false }: { suppressed?: boolean 
                     <StageBotanicalSvg stage={plant.fromStage} className="h-20 w-20" />
                   </div>
 
-                  {/* After stage -> unfolds once, then sways gently in the breeze */}
+                  {/* After stage -> loops unfold cleanly */}
                   <div
                     className={`absolute inset-0 flex items-center justify-center transition-all duration-700 ease-out delay-100 ${
                       grown
@@ -239,9 +283,7 @@ export function StageGrowthModal({ suppressed = false }: { suppressed?: boolean 
                         : "scale-75 translate-y-2 opacity-0"
                     }`}
                   >
-                    <div className={grown ? "nook-breeze-sway" : undefined}>
-                      <StageBotanicalSvg stage={plant.toStage} className="h-20 w-20" />
-                    </div>
+                    <StageBotanicalSvg stage={plant.toStage} className="h-20 w-20" />
                   </div>
                 </div>
 

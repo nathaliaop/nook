@@ -1498,3 +1498,123 @@ export function resolveGardenModalVisibility(params: {
   };
 }
 
+export interface StageGrowthEntry {
+  language: Language;
+  speciesId: BotanicalSpeciesId;
+  fromStage: PlantStage;
+  toStage: PlantStage;
+}
+
+export interface SeenStageGrowthRecord {
+  date: string;
+  stages: Partial<Record<Language, { speciesId: BotanicalSpeciesId; toStage: PlantStage }>>;
+}
+
+/**
+ * Parses persisted per-plant seen stage growths for `studyDate`.
+ * Also handles the legacy `"YYYY-MM-DD|LANG:species:from->to,..."` signature format.
+ */
+export function parseSeenStageGrowths(
+  raw: string | null | undefined,
+  studyDate: string
+): SeenStageGrowthRecord {
+  const empty: SeenStageGrowthRecord = { date: studyDate, stages: {} };
+  if (!raw || !studyDate) return empty;
+  try {
+    const parsed = JSON.parse(raw) as unknown;
+    if (
+      parsed &&
+      typeof parsed === "object" &&
+      !Array.isArray(parsed) &&
+      (parsed as { date?: unknown }).date === studyDate &&
+      (parsed as { stages?: unknown }).stages &&
+      typeof (parsed as { stages?: unknown }).stages === "object"
+    ) {
+      const stages: SeenStageGrowthRecord["stages"] = {};
+      const rawStages = (parsed as { stages: Record<string, unknown> }).stages;
+      for (const lang of ["JP", "FR"] as const) {
+        const entry = rawStages[lang];
+        if (
+          entry &&
+          typeof entry === "object" &&
+          typeof (entry as { speciesId?: unknown }).speciesId === "string" &&
+          typeof (entry as { toStage?: unknown }).toStage === "number"
+        ) {
+          stages[lang] = {
+            speciesId: (entry as { speciesId: BotanicalSpeciesId }).speciesId,
+            toStage: clampPlantStage((entry as { toStage: number }).toStage),
+          };
+        }
+      }
+      return { date: studyDate, stages };
+    }
+  } catch {
+    // Legacy pipe-delimited signature: "YYYY-MM-DD|JP:maple:1->2,FR:sunflower:4->5"
+    const [legacyDate, rest] = raw.split("|");
+    if (legacyDate === studyDate && rest) {
+      const stages: SeenStageGrowthRecord["stages"] = {};
+      for (const part of rest.split(",")) {
+        const match = /^(JP|FR):([^:]+):(\d+)->(\d+)$/.exec(part.trim());
+        if (!match) continue;
+        const lang = match[1] as Language;
+        const speciesId = match[2] as BotanicalSpeciesId;
+        const toStage = clampPlantStage(Number(match[4]));
+        stages[lang] = { speciesId, toStage };
+      }
+      return { date: studyDate, stages };
+    }
+  }
+  return empty;
+}
+
+/**
+ * Filters today's cumulative plant growths down to ONLY plants whose latest stage
+ * has not yet been celebrated today (and adjusts `fromStage` if the same plant grew again).
+ */
+export function filterUnseenStageGrowths(
+  grewPlants: readonly StageGrowthEntry[],
+  seen: SeenStageGrowthRecord | null | undefined
+): StageGrowthEntry[] {
+  if (grewPlants.length === 0) return [];
+  const out: StageGrowthEntry[] = [];
+  for (const p of grewPlants) {
+    const prevSeen = seen?.stages?.[p.language];
+    if (prevSeen && prevSeen.speciesId === p.speciesId) {
+      if (p.toStage <= prevSeen.toStage) {
+        continue;
+      }
+      out.push({
+        ...p,
+        fromStage: clampPlantStage(Math.max(p.fromStage, prevSeen.toStage)),
+      });
+    } else {
+      out.push(p);
+    }
+  }
+  return out;
+}
+
+export function mergeSeenStageGrowths(
+  prev: SeenStageGrowthRecord | null | undefined,
+  studyDate: string,
+  dismissed: readonly StageGrowthEntry[]
+): SeenStageGrowthRecord {
+  const baseStages =
+    prev && prev.date === studyDate ? { ...prev.stages } : {};
+  for (const p of dismissed) {
+    const existing = baseStages[p.language];
+    if (existing && existing.speciesId === p.speciesId) {
+      baseStages[p.language] = {
+        speciesId: p.speciesId,
+        toStage: clampPlantStage(Math.max(existing.toStage, p.toStage)),
+      };
+    } else {
+      baseStages[p.language] = {
+        speciesId: p.speciesId,
+        toStage: p.toStage,
+      };
+    }
+  }
+  return { date: studyDate, stages: baseStages };
+}
+
