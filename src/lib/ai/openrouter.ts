@@ -27,12 +27,13 @@ const CLEAN_TYPOGRAPHY_RULE =
   'Never use em dashes, semicolons, ampersands, or middle dots in your prose, card definitions, or explanations (the only exception is a genuine dialogue dash marking spoken turns or interrupted speech in a story). Use commas, periods, colons, or plain words (and in English, e in Portuguese) instead. Always separate multiple meanings in card definitions or glosses with commas, never semicolons. For grammar formulas, write "+" or "followed by" (for example "de + infinitive" or "de followed by the infinitive"), never the word "plus" (which can be misread as a French word).';
 
 function feedbackLanguageRule(uiLocale: UiLocale | undefined, targetLanguage: Language): string {
+  const targetName = targetLanguage === "FR" ? "French" : "Japanese";
   if (uiLocale === "pt") {
     return targetLanguage === "FR"
-      ? `Write all feedback, notes, and explanations directly in natural, calm Brazilian Portuguese (PT-BR). Bridge directly from French to Portuguese (subjuntivo, imperfeito vs. perfeito, gerúndio, mais-que-perfeito) rather than translating through English. ${CLEAN_TYPOGRAPHY_RULE}`
-      : `Write all feedback, notes, and explanations directly in natural, calm Brazilian Portuguese (PT-BR) straight from the Japanese (never translating through English). ${CLEAN_TYPOGRAPHY_RULE}`;
+      ? `Write all feedback, notes, and explanations directly in natural, calm Brazilian Portuguese (PT-BR). NEVER write the feedback prose itself in French (only quote short French words or phrases inline). Bridge directly from French to Portuguese (subjuntivo, imperfeito vs. perfeito, gerúndio, mais-que-perfeito) rather than translating through English. ${CLEAN_TYPOGRAPHY_RULE}`
+      : `Write all feedback, notes, and explanations directly in natural, calm Brazilian Portuguese (PT-BR) straight from the Japanese (never translating through English). NEVER write the feedback prose itself in Japanese (only quote short Japanese words or phrases inline). ${CLEAN_TYPOGRAPHY_RULE}`;
   }
-  return `Write all feedback, notes, and explanations in clear, concise, non-academic English. ${CLEAN_TYPOGRAPHY_RULE}`;
+  return `Write all feedback, notes, and explanations in clear, concise, non-academic English. NEVER write the feedback prose itself in ${targetName} (only quote short ${targetName} words or phrases inline inside English sentences). ${CLEAN_TYPOGRAPHY_RULE}`;
 }
 
 export const DEFAULT_FAST_MODEL = "google/gemini-3.5-flash-lite";
@@ -691,9 +692,11 @@ export async function evaluateProductionAnswer(params: {
         ? `You are nook, a calm Japanese and French language tutor. The learner is expressing a given idea naturally in ${params.language === "JP" ? "Japanese" : "French"} with no grammar hint. Accept ANY natural, grammatically accurate phrasing that faithfully expresses the meaning of \`prompt\`, even if it uses different valid vocabulary or grammar than \`referenceAnswer\`. Only mark \`passed\` as false if the meaning is inaccurate, incomplete, or clearly ungrammatical. Keep \`feedback\` to 1-2 crisp sentences without repeating the full modelAnswer. ${cleanPraiseRule} ${genderAndRegisterRule} ${minorSlipRule}${frenchAdverbOrderRule} ${minimalWrongFixRule} ${feedbackLanguageRule(params.uiLocale, params.language)} For Japanese, accept answers written in romaji, hiragana, katakana, or kanji, judging grammar and naturalness rather than script choice (treat romaji particle 'wa' or 'ha' as は and 'o' or 'wo' as を when natural in context). Return strict JSON: {"passed": boolean, "feedback": string, "modelAnswer": string, ${params.language === "JP" ? '"modelAnswerKana": string, ' : ""}"minorSlips": [{"typed": string, "corrected": string}]} where \`modelAnswer\` is \`referenceAnswer\` when \`passed\` is true.${kanaReadingRule}`
         : `You are nook, a calm Japanese and French language tutor. Check that the learner accurately uses the requested target grammar pattern (do not pass paraphrases that avoid the target pattern). Keep \`feedback\` to 1-2 crisp sentences without repeating the full modelAnswer. ${cleanPraiseRule} ${genderAndRegisterRule} ${minorSlipRule}${frenchAdverbOrderRule} ${minimalWrongFixRule} ${feedbackLanguageRule(params.uiLocale, params.language)} For Japanese, accept answers written in romaji, hiragana, katakana, or kanji, judging grammar and naturalness rather than script choice (treat romaji particle 'wa' or 'ha' as は and 'o' or 'wo' as を when natural in context). Return strict JSON: {"passed": boolean, "feedback": string, "modelAnswer": string, ${params.language === "JP" ? '"modelAnswerKana": string, ' : ""}"minorSlips": [{"typed": string, "corrected": string}]}.${kanaReadingRule}`;
 
+      const requiredFeedbackLanguage = isPt ? "Brazilian Portuguese (PT-BR)" : "English";
       const userPayload = isProduce
         ? {
             language: params.language,
+            feedbackLanguage: requiredFeedbackLanguage,
             prompt: params.cue,
             learnerAnswer: cleaned,
             ...(params.language === "JP" && normalizedJp !== cleaned
@@ -703,6 +706,7 @@ export async function evaluateProductionAnswer(params: {
           }
         : {
             language: params.language,
+            feedbackLanguage: requiredFeedbackLanguage,
             cue: params.cue,
             ...(params.explanation ? { targetGrammarRule: params.explanation } : {}),
             ...(params.requiredKeywords.length > 0
@@ -739,9 +743,40 @@ export async function evaluateProductionAnswer(params: {
         params.language === "JP"
           ? asTrimmedString(parsed.modelAnswerKana).slice(0, 600)
           : "";
+      let feedbackText = asTrimmedString(parsed.feedback);
+
+      // Guard against the model drifting into Japanese prose for `feedback`
+      if (
+        params.language === "JP" &&
+        feedbackText &&
+        /[\u3040-\u30ff\u4e00-\u9fff]/.test(feedbackText) &&
+        !/[A-Za-zÀ-ÿ]{3,}/.test(feedbackText)
+      ) {
+        try {
+          const translatedRaw = await callOpenRouter({
+            model: getFastModel(),
+            jsonMode: true,
+            surface: isProduce ? "produce" : "transform",
+            uiLocale: params.uiLocale,
+            system: `Rewrite the given Japanese tutor feedback into 1-2 crisp sentences in ${requiredFeedbackLanguage}. Keep quoted Japanese words/phrases in Japanese script, and write all surrounding explanation strictly in ${requiredFeedbackLanguage}. ${CLEAN_TYPOGRAPHY_RULE} Return strict JSON: {"feedback": string}.`,
+            user: JSON.stringify({ feedback: feedbackText }),
+          });
+          const translated = parseAiJsonOrThrow<{ feedback?: unknown }>(translatedRaw, {
+            surface: isProduce ? "produce" : "transform",
+            uiLocale: params.uiLocale,
+          });
+          const rewritten = asTrimmedString(translated.feedback);
+          if (rewritten && /[A-Za-zÀ-ÿ]{3,}/.test(rewritten)) {
+            feedbackText = rewritten;
+          }
+        } catch {
+          // Fall back cleanly if rewrite fails
+        }
+      }
+
       return {
         passed,
-        feedback: asTrimmedString(parsed.feedback) || params.explanation,
+        feedback: feedbackText || params.explanation,
         modelAnswer: asTrimmedString(parsed.modelAnswer) || params.sampleAnswer,
         ...(modelAnswerKana && !/[\u4e00-\u9fff]/.test(modelAnswerKana) ? { modelAnswerKana } : {}),
         ...(minorSlips.length > 0 ? { minorSlips } : {}),

@@ -541,7 +541,11 @@ export default function ExtraCardsPage() {
                                 </span>
                               )}
                             {row.status === "perennial" ? (
-                              <span className="inline-flex items-center gap-1 rounded-md border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-1.5 py-0.5 text-[10.5px] font-medium text-[var(--nook-accent)]">
+                              <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[var(--nook-perennial)]">
+                                <span
+                                  aria-hidden="true"
+                                  className="h-1.5 w-1.5 rounded-full bg-[var(--nook-perennial)]"
+                                />
                                 {isPt ? "Perene" : "Perennial"}
                               </span>
                             ) : row.status === "active" ? (
@@ -553,10 +557,10 @@ export default function ExtraCardsPage() {
                                 {isPt ? "Ativo" : "Active"}
                               </span>
                             ) : (
-                              <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[var(--nook-warn)]">
+                              <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[var(--nook-ink-muted)]">
                                 <span
                                   aria-hidden="true"
-                                  className="h-1.5 w-1.5 rounded-full bg-[var(--nook-warn)]"
+                                  className="h-1.5 w-1.5 rounded-full border border-[var(--nook-border-strong)] bg-transparent"
                                 />
                                 {isPt ? "Novo" : "Unreviewed"}
                               </span>
