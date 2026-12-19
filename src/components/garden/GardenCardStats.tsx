@@ -922,55 +922,48 @@ export function GardenCardStats() {
       </h2>
 
       <div className="space-y-3 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-4 sm:p-5">
-        {/* Quiet tabs */}
-        <div className="flex flex-wrap items-center gap-1" role="tablist">
-          {tabOptions.map((opt, idx) => {
-            const active = effectiveTab === opt.key;
-            return (
-              <Fragment key={opt.key}>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  onClick={() => {
-                    setTab(opt.key);
-                    setLangMenuOpen(false);
-                  }}
-                  className="rounded-md border px-2 py-0.5 text-[11px] font-medium transition-colors"
-                  style={
-                    active
-                      ? {
-                          backgroundColor: "var(--nook-accent-soft)",
-                          borderColor: "var(--nook-accent-border)",
-                          color: accentHex,
-                        }
-                      : {
-                          backgroundColor: "transparent",
-                          borderColor: "transparent",
-                          color: "var(--nook-ink-muted)",
-                        }
-                  }
-                >
-                  {opt.label}
-                </button>
-                {idx === 0 && (
-                  <span
-                    aria-hidden="true"
-                    className="mx-1 h-3.5 w-px bg-[var(--nook-border)]"
-                  />
-                )}
-              </Fragment>
-            );
-          })}
-        </div>
-
-        {/* Active tab total on left, native Nook language dropdown flush right */}
-        <div className="flex items-center justify-between gap-2">
-          <span className="font-mono text-xs tabular-nums text-[var(--nook-ink-muted)]">
-            {formatNum(activeReviewed, locale)}/{formatNum(activeTotal, locale)} (
-            {formatPct(activeReviewed, activeTotal, locale)}){" "}
-            {isPt ? "revisados" : "reviewed"}
-          </span>
+        {/* Quiet tabs on left, compact native Nook language dropdown on right */}
+        <div className="flex items-center justify-between gap-1.5">
+          <div className="flex min-w-0 items-center gap-0.5 sm:gap-1" role="tablist">
+            {tabOptions.map((opt, idx) => {
+              const active = effectiveTab === opt.key;
+              return (
+                <Fragment key={opt.key}>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => {
+                      setTab(opt.key);
+                      setLangMenuOpen(false);
+                    }}
+                    className="whitespace-nowrap rounded-md border px-1.5 py-0.5 text-[11px] font-medium transition-colors sm:px-2"
+                    style={
+                      active
+                        ? {
+                            backgroundColor: "var(--nook-accent-soft)",
+                            borderColor: "var(--nook-accent-border)",
+                            color: accentHex,
+                          }
+                        : {
+                            backgroundColor: "transparent",
+                            borderColor: "transparent",
+                            color: "var(--nook-ink-muted)",
+                          }
+                    }
+                  >
+                    {opt.label}
+                  </button>
+                  {idx === 0 && (
+                    <span
+                      aria-hidden="true"
+                      className="mx-0.5 h-3.5 w-px shrink-0 bg-[var(--nook-border)] sm:mx-1"
+                    />
+                  )}
+                </Fragment>
+              );
+            })}
+          </div>
 
           {availableTabLanguages.length > 1 && (
             <div ref={langMenuRef} className="relative shrink-0">
@@ -980,9 +973,9 @@ export function GardenCardStats() {
                 aria-expanded={langMenuOpen}
                 aria-label={isPt ? "Filtrar por idioma" : "Filter by language"}
                 onClick={() => setLangMenuOpen((prev) => !prev)}
-                className="inline-flex min-w-[60px] cursor-pointer items-center justify-between gap-1.5 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2.5 py-1 text-[11.5px] font-medium text-[var(--nook-ink)] transition-colors hover:border-[var(--nook-border-strong)] focus:border-[var(--nook-accent-border)] focus:outline-none"
+                className="inline-flex cursor-pointer items-center justify-between gap-1 rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2 py-0.5 text-[11px] font-medium text-[var(--nook-ink)] transition-colors hover:border-[var(--nook-border-strong)] focus:border-[var(--nook-accent-border)] focus:outline-none sm:rounded-xl sm:px-2.5 sm:py-1 sm:text-[11.5px]"
               >
-                <span>
+                <span className="whitespace-nowrap">
                   {effectiveRootsLang === "ALL"
                     ? isPt
                       ? "Todos"
@@ -990,11 +983,11 @@ export function GardenCardStats() {
                     : effectiveRootsLang}
                 </span>
                 <svg
-                  className={`text-[var(--nook-ink-muted)] transition-transform duration-150 ${
+                  className={`shrink-0 text-[var(--nook-ink-muted)] transition-transform duration-150 ${
                     langMenuOpen ? "rotate-180" : ""
                   }`}
-                  width="12"
-                  height="12"
+                  width="11"
+                  height="11"
                   viewBox="0 0 24 24"
                   fill="none"
                   stroke="currentColor"
@@ -1055,6 +1048,14 @@ export function GardenCardStats() {
               )}
             </div>
           )}
+        </div>
+
+        <div className="flex items-center justify-between">
+          <span className="font-mono text-xs tabular-nums text-[var(--nook-ink-muted)]">
+            {formatNum(activeReviewed, locale)}/{formatNum(activeTotal, locale)} (
+            {formatPct(activeReviewed, activeTotal, locale)}){" "}
+            {isPt ? "revisados" : "reviewed"}
+          </span>
         </div>
 
         {effectiveTab === "all" && (
