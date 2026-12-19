@@ -128,7 +128,7 @@ export const FR_VOCAB_ENRICHED_VARIANTS: ExerciseVariantsRegistry = {
     exerciseType: "transform",
     variants: [
       {
-        cue: "Rewrite starting with “Voici la séance que…” (watch past participle agreement, Défi 2 U4 séance)",
+        cue: "Rewrite starting with “Voici la séance de sport que…” (watch past participle agreement, Défi 2 U4 séance)",
         sourceSentence: "J’ai suivi cette séance de sport hier matin.",
         placeholder: "Voici la séance de sport que j’ai…",
         sampleAnswer: "Voici la séance de sport que j’ai suivie hier matin.",

@@ -21,7 +21,7 @@ import {
 import { formatDailyCloudBackupLocalTime } from "@/lib/backup-email";
 import { getActiveUnitIdForLanguage } from "@/lib/curriculum-context";
 import { DEFAULT_WEEKLY_DOC_SYNC_SCHEDULE } from "@/lib/doc-sync-schedule";
-import { getActiveTimezone } from "@/lib/fsrs";
+import { getActiveTimezone, isoDateStartMs, todayIsoDate } from "@/lib/fsrs";
 import {
   listDailyBackupSnapshots,
   type DailyBackupRecord,
@@ -1253,13 +1253,18 @@ export default function SettingsPage() {
             </span>
             {tripActive && state.settings.tripModeStartedAt && (() => {
               const startedDate = new Date(state.settings.tripModeStartedAt);
+              if (Number.isNaN(startedDate.getTime())) return null;
               const dateLabel = startedDate.toLocaleDateString(
                 isPt ? "pt-BR" : "en-US",
                 { month: "short", day: "numeric" }
               );
+              const startIso = todayIsoDate(startedDate);
+              const nowIso = todayIsoDate(new Date(nowMs));
               const days = Math.max(
                 0,
-                Math.floor((nowMs - startedDate.getTime()) / (24 * 60 * 60 * 1000))
+                Math.round(
+                  (isoDateStartMs(nowIso) - isoDateStartMs(startIso)) / (24 * 60 * 60 * 1000)
+                )
               );
               const durationLabel =
                 days === 0 ? (isPt ? "hoje" : "today") : `${days}d`;
