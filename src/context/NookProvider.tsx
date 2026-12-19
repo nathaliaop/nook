@@ -3027,17 +3027,35 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     const isLight = state.settings.theme === "light";
     document.documentElement.classList.toggle("nook-light", isLight);
     document.documentElement.lang = uiLocale === "pt" ? "pt-BR" : "en";
-    document.title =
+    const desiredTitle =
       uiLocale === "pt"
         ? "nook - Central de Estudos de Idiomas"
         : "nook - Language Study Hub";
-    const themeMeta = document.querySelector('meta[name="theme-color"]');
-    if (themeMeta) {
-      themeMeta.setAttribute("content", isLight ? "#F9F9F8" : "#0D0E11");
-    }
+    const desiredThemeColor = isLight ? "#F9F9F8" : "#0D0E11";
+    const applyHead = () => {
+      if (document.title !== desiredTitle) document.title = desiredTitle;
+      document.querySelectorAll('meta[name="theme-color"]').forEach((themeMeta) => {
+        if (themeMeta.getAttribute("content") !== desiredThemeColor) {
+          themeMeta.setAttribute("content", desiredThemeColor);
+        }
+      });
+    };
+    applyHead();
     if (uiLocale !== "pt" || ptItemsReady) {
       document.documentElement.removeAttribute("data-nook-hydrating");
     }
+    // Next remounts its metadata head on every client navigation (restoring the static
+    // English title and dark theme-color), so re-apply whenever the head mutates.
+    if (typeof MutationObserver === "undefined") return;
+    const observer = new MutationObserver(applyHead);
+    observer.observe(document.head, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+      attributes: true,
+      attributeFilter: ["content"],
+    });
+    return () => observer.disconnect();
   }, [hydrated, state.settings.theme, uiLocale, ptItemsReady]);
 
   const units = useMemo(
