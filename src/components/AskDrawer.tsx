@@ -431,9 +431,12 @@ function formatTimer(seconds: number): string {
 const ASK_TRAILING_KANA_PAREN_RE = /^\s*[（(][\u3041-\u3096ー]+(?:\s*[,、/・]\s*|\s*[）)])/;
 const ASK_PURE_JP_TOKEN_RE = /^[\u3040-\u30FF\u4E00-\u9FFF々ー]+$/;
 
+export function createAskInlineMdRe(): RegExp {
+  return /\*\*\*([^*\n]+?)\*\*\*|\*\*((?:(?!\*\*(?!\*))[^\n])+?)\*\*(?!\*)|`([^`\n]+?)`|\*([^*\s\n](?:[^*\n]*?[^*\s\n])?)\*/g;
+}
+
 function AskInlineFormatted({ text, depth = 0 }: { text: string; depth?: number }) {
-  const inlineMdRe =
-    /\*\*\*([^*\n]+?)\*\*\*|\*\*((?:(?!\*\*(?!\*))[^\n])+?)\*\*|`([^`\n]+?)`|\*([^*\s\n](?:[^*\n]*?[^*\s\n])?)\*/g;
+  const inlineMdRe = createAskInlineMdRe();
   const nodes: React.ReactNode[] = [];
   let lastIdx = 0;
   let match: RegExpExecArray | null;

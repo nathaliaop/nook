@@ -87,31 +87,72 @@ export function isOpenRouterConfigured(): boolean {
  * before parsing so occasional model formatting quirks never break AI grading.
  */
 export function parseAiJson<T>(raw: string): T {
-  const stripped = raw
-    .trim()
+  const trimmedRaw = raw.trim();
+  const stripped = trimmedRaw
     .replace(/^```(?:json)?\s*/i, "")
     .replace(/\s*```$/i, "")
     .trim();
-  const ensureObject = (value: unknown): T => {
-    if (!value || typeof value !== "object" || Array.isArray(value)) {
-      throw new Error("Invalid JSON response from AI model.");
+  const tryParseObject = (candidate: string): T | null => {
+    try {
+      const value: unknown = JSON.parse(candidate);
+      if (value && typeof value === "object" && !Array.isArray(value)) {
+        return value as T;
+      }
+      return null;
+    } catch {
+      return null;
     }
-    return value as T;
   };
-  try {
-    return ensureObject(JSON.parse(stripped));
-  } catch {
-    const firstBrace = stripped.indexOf("{");
-    const lastBrace = stripped.lastIndexOf("}");
-    if (firstBrace !== -1 && lastBrace > firstBrace) {
-      try {
-        return ensureObject(JSON.parse(stripped.slice(firstBrace, lastBrace + 1)));
-      } catch {
-        // Fall through to unified error below
+
+  const direct = tryParseObject(stripped);
+  if (direct) return direct;
+
+  // 1. Try any markdown fenced code blocks embedded inside surrounding prose.
+  const fenceRe = /```(?:json)?\s*([\s\S]*?)```/gi;
+  let fenceMatch: RegExpExecArray | null;
+  while ((fenceMatch = fenceRe.exec(trimmedRaw)) !== null) {
+    const inner = fenceMatch[1]?.trim();
+    if (!inner) continue;
+    const parsed = tryParseObject(inner);
+    if (parsed) return parsed;
+  }
+
+  // 2. Scan string-aware balanced `{...}` object spans so stray `{` / `}` in prose never break parsing.
+  let attempts = 0;
+  for (let start = 0; start < stripped.length && attempts < 24; start += 1) {
+    if (stripped[start] !== "{") continue;
+    attempts += 1;
+    let depth = 0;
+    let inString = false;
+    let escaped = false;
+    for (let i = start; i < stripped.length; i += 1) {
+      const ch = stripped[i];
+      if (inString) {
+        if (escaped) {
+          escaped = false;
+        } else if (ch === "\\") {
+          escaped = true;
+        } else if (ch === '"') {
+          inString = false;
+        }
+        continue;
+      }
+      if (ch === '"') {
+        inString = true;
+      } else if (ch === "{") {
+        depth += 1;
+      } else if (ch === "}") {
+        depth -= 1;
+        if (depth === 0) {
+          const parsed = tryParseObject(stripped.slice(start, i + 1));
+          if (parsed) return parsed;
+          break;
+        }
       }
     }
-    throw new Error("Invalid JSON response from AI model.");
   }
+
+  throw new Error("Invalid JSON response from AI model.");
 }
 
 export type AiFeatureSurface =
@@ -1465,9 +1506,6 @@ export async function gradeWeeklyComposition(params: {
       const safePatternsUsed = Array.isArray(parsed.patternsUsed)
         ? parsed.patternsUsed.filter((p): p is string => typeof p === "string" && p.trim().length > 0)
         : [];
-      const safeKanjiUsed = Array.isArray(parsed.kanjiUsed)
-        ? parsed.kanjiUsed.filter((k): k is string => typeof k === "string" && k.trim().length > 0)
-        : [];
 
       return {
         accuracyScore: computeWeightedEssayScore(aspectScores, params.language),
@@ -1480,10 +1518,7 @@ export async function gradeWeeklyComposition(params: {
               : "Clear, natural writing.",
         corrections: sanitizeEssayCorrections(parsed.corrections),
         patternsUsed: safePatternsUsed,
-        kanjiUsed:
-          params.language === "JP"
-            ? Array.from(new Set([...safeKanjiUsed, ...deterministicKanji]))
-            : [],
+        kanjiUsed: params.language === "JP" ? deterministicKanji : [],
         kanaForLearnedKanji: filteredKanaFlags,
       };
     } catch (err) {

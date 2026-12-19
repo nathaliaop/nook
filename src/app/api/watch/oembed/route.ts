@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
-import { extractYoutubeVideoId } from "@/lib/custom-videos";
+import { extractYoutubeVideoId, inferWatchVideoLanguage } from "@/lib/custom-videos";
 import {
-  checkYoutubeCaptionsAvailability,
+  fetchWatchPageCaptionTracks,
   isSupadataConfigured,
+  resolveYoutubeCaptionAvailability,
 } from "@/lib/youtube-captions";
 import type { Language } from "@/types/nook";
 
@@ -54,12 +55,21 @@ export async function GET(req: NextRequest) {
     }
   };
 
-  const [oembed, captionCheck] = await Promise.all([
+  const [oembed, tracks] = await Promise.all([
     fetchOembed(),
     checkCaptions && !supadataReady
-      ? checkYoutubeCaptionsAvailability(videoId, language)
+      ? fetchWatchPageCaptionTracks(videoId)
       : Promise.resolve(null),
   ]);
+
+  const effectiveLang: Language | undefined =
+    language ??
+    inferWatchVideoLanguage({
+      title: oembed.title,
+      authorName: oembed.authorName,
+    }) ??
+    undefined;
+  const captionCheck = tracks ? resolveYoutubeCaptionAvailability(tracks, effectiveLang) : null;
 
   return NextResponse.json({
     title: oembed.title,

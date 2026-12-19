@@ -129,10 +129,18 @@ const FR_GRAMMAR_RULES: GrammarConceptRule[] = [
     aliases: [
       "pronoms relatifs composés",
       "pronom relatif composé",
+      "compound relative pronouns",
       "compound relative pronoun",
+      "pronomes relativos compostos",
+      "pronome relativo composto",
     ],
     href: "/lessons/defi-3-3?lesson=0",
     label: "Défi 3 U3 L72",
+  },
+  {
+    aliases: ["infinitif passé", "infinitivo passado", "past infinitive"],
+    href: "/lessons/defi-3-4?lesson=3",
+    label: "Défi 3 U4 L79",
   },
   {
     aliases: ["adverbes en -ment", "advérbios em -ment"],
@@ -163,12 +171,12 @@ const FR_GRAMMAR_RULES: GrammarConceptRule[] = [
 
 const JP_GRAMMAR_RULES: GrammarConceptRule[] = [
   {
-    aliases: ["causative form", "causative", "使役形", "forma causativa"],
+    aliases: ["causative form", "causative", "使役形", "forma causativa", "causativo"],
     href: "/lessons/mnn-48",
     label: "MNN L48",
   },
   {
-    aliases: ["passive form", "passive", "受け身形", "forma passiva"],
+    aliases: ["passive form", "passive", "受け身形", "forma passiva", "voz passiva", "passiva"],
     href: "/lessons/mnn-37",
     label: "MNN L37",
   },
@@ -193,7 +201,7 @@ const JP_GRAMMAR_RULES: GrammarConceptRule[] = [
     label: "MNN L33",
   },
   {
-    aliases: ["conditional form", "ba-form", "ば-form", "forma condicional"],
+    aliases: ["conditional form", "ba-form", "ば-form", "forma condicional", "condicional em ば"],
     href: "/lessons/mnn-35",
     label: "MNN L35",
   },
