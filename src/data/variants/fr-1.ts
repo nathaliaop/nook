@@ -873,7 +873,7 @@ export const FR_VARIANTS_1: ExerciseVariantsRegistry = {
           "Partir takes être: imparfait étaient + masculine plural agreement partis.",
       },
       {
-        cue: "Conjugate partir in the plus-que-parfait (nous, before the snow fell)",
+        cue: "Conjugate partir in the plus-que-parfait (nous, before the roads closed)",
         before: "Heureusement, nous",
         baseVerb: "partir",
         after: "avant la fermeture des routes.",

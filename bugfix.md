@@ -2,9 +2,9 @@
 
 This file is the single source of truth for the ongoing multi-track bug audit of nook. Any agent should be able to pick up the work from this file alone. It is updated every round and at least every 30 minutes while the audit is running.
 
-- **Last updated:** 2026-12-18 20:26 PST
-- **Current HEAD when written:** `bf507a6` plus pending Round 62 wave B fixes (see Round Log)
-- **Current status:** Round 62 complete (wave B fixes verifying). Round 63 next: all 8 tracks (wave A Tracks 1, 3, 7, 8, wave B Tracks 2, 4, 5, 6)
+- **Last updated:** 2026-12-18 20:40 PST
+- **Current HEAD when written:** `12f704f` plus pending Round 63 wave A fixes (see Round Log)
+- **Current status:** Round 63 wave A done (fixes verifying), wave B (Tracks 2, 4, 5, 6) next
 - **Audit model:** Claude Opus (high) since Round 59. Rounds 1-58 used Gemini Neon (high).
 
 ## Goal
@@ -20,14 +20,14 @@ Audit the app for bugs in 8 focused, disjoint tracks and fix every verified bug 
 
 | Track | Name | Streak | Notes |
 | :--- | :--- | :---: | :--- |
-| 1 | Study UI | `1 / 3` | Clean in Round 62 |
-| 2 | Study Logic & FSRS | `0 / 3` | Reset in Round 62 (minor-slips whitespace regression) |
-| 3 | Provider, Shell & PWA | `1 / 3` | Clean in Round 62 |
+| 1 | Study UI | `0 / 3` | Reset in Round 63 (ambiguous minor-slip marking) |
+| 2 | Study Logic & FSRS | `0 / 3` | Reset in Round 62, `minor-slips.ts` edited again in Round 63 |
+| 3 | Provider, Shell & PWA | `0 / 3` | Reset in Round 63 (re-marked read/watch counted twice) |
 | 4 | Sync, Storage, Backups & DB | `0 / 3` | Reset in Round 62 (pt.wiktionary heading levels) |
 | 5 | API Routes & Security | `1 / 3` | Clean in Round 62 |
 | 6 | AI Layer, Ask Nook & Audio | `1 / 3` | Clean in Round 62 |
-| 7 | Desk, Readers, Watch, Chat & Essays | `0 / 3` | Reset in Round 62 (JP segmentation) |
-| 8 | Garden, Orchard, Calendar, Lessons, Settings & Data | `0 / 3` | Reset in Round 62 (curriculum data) |
+| 7 | Desk, Readers, Watch, Chat & Essays | `0 / 3` | Reset in Round 63 (JP segmentation) |
+| 8 | Garden, Orchard, Calendar, Lessons, Settings & Data | `0 / 3` | Reset in Round 63 (curriculum data, garden weekly count) |
 
 ## Track Scopes
 
@@ -84,6 +84,7 @@ Audit the app for bugs in 8 focused, disjoint tracks and fix every verified bug 
 
 ## Round Log (newest first)
 
+- **Round 63 wave A** (at `12f704f`): every track had findings. Track 1: `minor-slips.ts` `segmentSentenceWithSlips` marked every occurrence of an ambiguous slip word (a/à, ou/où, la/là), crossing out correct words (now left unmarked so the UI chip fallback shows it). Track 3: re-marking a read/watch on a later day of the week counted twice toward weekly goals (fixed by deduping ids in `garden.ts` `countWeeklyCalendarActivities`). Track 7: `reading-helpers.ts` noun + に + next word merged (に removed from renyou classes), ICU が|い fusion split, i-row ichidan volitional (起きよう) joined. Track 8: 3 PT cue spoilers already removed from EN, PT negative subjonctif passé cue, 2 partir cues mentioning absent context, `defi39-produce-2` sample. Tests in `round63-audit-fixes.test.ts`.
 - **Round 62 wave B** (at `bf507a6`): Track 5 and Track 6 `NO_BUGS_FOUND`. Track 2: `minor-slips.ts` reverted context slip dropped when the answer had a double space (key now whitespace-collapsed). Track 4: `koreader-enrich.ts` `parsePtWiktionaryExtract` expected `== Português ==` but the live API returns `= Português =` / `== Substantivo ==`, so the PT fallback never returned definitions (heading levels now relative). Both fixed with tests in `round62b-audit-fixes.test.ts`.
 - **Round 62 wave A** (at `f0d45d3`): Track 1 and Track 3 `NO_BUGS_FOUND`. Track 7: `reading-helpers.ts` JP segmentation split renyou stems before に / ながら and ichidan volitional よう (fixed). Track 8: stray comma in `defi28-cloze-y-en`, 5 keigo cloze answerDisplays repeating the `after` ending, unnatural `mnn45-cloze-1` sentence, `mnn42-produce-purpose` placeholder (all fixed).
 - **Round 61** (`47b9c58` to `f0d45d3`): Opus re-check of the previously graduated Tracks 2, 4, 5, 6 found 7 bugs (minor-slip trimming, full-width digits in JP cloze, Google Docs tables and soft breaks, daily backup prune keeping 31 days, quadratic article extraction, raw markdown tables in Ask Nook). All fixed. Upstream user commit `a6fe39d` (Kanji Write 3 points) rebased, its `&` comment fixed.

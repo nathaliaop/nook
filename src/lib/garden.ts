@@ -1196,16 +1196,25 @@ export function startOfIsoWeekIsoDate(todayIso: string): string {
 }
 
 export function countWeeklyCalendarActivities(
-  studyCalendar: Record<string, { activities?: Array<{ kind: "read" | "watch" }> }> | undefined,
+  studyCalendar:
+    | Record<string, { activities?: Array<{ kind: "read" | "watch"; id?: string }> }>
+    | undefined,
   todayIso: string
 ): { reads: number; watches: number } {
   if (!studyCalendar) return { reads: 0, watches: 0 };
   const weekStartIso = startOfIsoWeekIsoDate(todayIso);
   let reads = 0;
   let watches = 0;
+  // The same story or video re-marked on a later day of the week counts once.
+  const seenIds = new Set<string>();
   for (const [dateKey, day] of Object.entries(studyCalendar)) {
     if (dateKey < weekStartIso || dateKey > todayIso) continue;
     for (const act of day.activities ?? []) {
+      if (act.id) {
+        const key = `${act.kind}:${act.id}`;
+        if (seenIds.has(key)) continue;
+        seenIds.add(key);
+      }
       if (act.kind === "read") reads += 1;
       else if (act.kind === "watch") watches += 1;
     }

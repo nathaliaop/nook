@@ -2059,7 +2059,7 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
       cue: "It is essential that citizens stay informed and take part in local decisions.",
       patternHint: "Pattern: Il est essentiel / indispensable / primordial que + [sujet] + [subjonctif présent]",
       placeholder: "Write your own French sentence...",
-      sampleAnswer: "Il est indispensable que les citoyens restent informés et participent aux décisions locales.",
+      sampleAnswer: "Il est essentiel que les citoyens restent informés et participent aux décisions locales.",
       requiredKeywords: ["essentiel qu", "indispensable qu", "primordial qu", "important qu", "nécessaire qu"],
       explanation:
         "Impersonal necessity expressions with que (il est indispensable que, il est primordial que) always trigger the subjonctif présent.",

@@ -216,7 +216,7 @@ export const DEFI_CONJUGATION_ITEMS: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "Défi 3 U4 - Conjugation",
     payload: {
-      cue: "Conjugate partir in the plus-que-parfait (elle, before the curtain rose)",
+      cue: "Conjugate partir in the plus-que-parfait (elle, before I arrived)",
       before: "Quand je suis arrivé au théâtre, la troupe",
       baseVerb: "partir",
       after: "en coulisses.",

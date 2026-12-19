@@ -456,7 +456,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Conditionnel passé de adorer: j’aurais adoré + infinitif.",
   },
   "defi38-cloze-mise-en-relief": {
-    cue: "Destaque um verbo regido por “de” (se plaindre de) usando ce qui / ce que / ce dont",
+    cue: "Escolha a abertura da mise en relief (ce qui / ce que / ce dont)",
     explanation:
       "Como se plaindre exige a preposição DE (se plaindre de quelque chose = “reclamar de algo”), o início da estrutura de ênfase deve ser Ce dont (“Aquilo de que...”).",
     askHint:
@@ -528,7 +528,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Atenção à negação (ne ... jamais) e à preposição à la télé.",
   },
   "defi36-cloze-passif": {
-    cue: "Complete a voz passiva com concordância do particípio passado (fem. pl.)",
+    cue: "Complete a voz passiva",
     explanation:
       "Com être na voz passiva, o particípio passado concorda com o sujeito em gênero e número (ces sources → fem. pl. → vérifiées).",
     askHint:
@@ -1504,7 +1504,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Concordância: auquel (m.s.), à laquelle (f.s.), auxquels (m.p.), auxquelles (f.p.).",
   },
   "notes-fr-transform-si-passe": {
-    cue: "Reescreva como hipótese irreal no passado (si + plus-que-parfait → conditionnel passé)",
+    cue: "Reescreva como hipótese irreal no passado.",
     placeholder: "Digite a frase reescrita em francês...",
     explanation:
       "Condições irreais no passado seguem sempre: Si + plus-que-parfait, conditionnel passé (“Se eu tivesse conhecido..., teria participado”).",
@@ -1621,9 +1621,9 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     askHint: "O plus-que-parfait equivale ao nosso mais-que-perfeito composto (“tinha partido”).",
   },
   "defi35-conj-voir-subjpasse": {
-    cue: "Conjugue voir no subjonctif passé (tu)",
-    explanation: "Subjonctif passé = avoir/être no subjuntivo presente + particípio passado: que tu aies vu (“que você não tenha visto”).",
-    askHint: "Atenção à grafia de tu aies (com s!) + particípio vu.",
+    cue: "Conjugue voir no subjonctif passé negativo (tu)",
+    explanation: "Subjonctif passé = avoir/être no subjuntivo presente + particípio passado: que tu n’aies pas vu (“que você não tenha visto”). Na negativa, ne...pas envolve o auxiliar.",
+    askHint: "Atenção à grafia de tu aies (com s!) e coloque pas entre aies e vu.",
   },
   "defi36-conj-pouvoir-discours": {
     cue: "Passe para o discurso indireto no passado.",

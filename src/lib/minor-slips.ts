@@ -327,6 +327,7 @@ export function segmentSentenceWithSlips(
     if (!needle) continue;
     const isCjk = CJK_CHAR_RE.test(needle);
     const re = new RegExp(escapeRegex(needle), "giu");
+    const slipMatches: MatchSpan[] = [];
     let match: RegExpExecArray | null;
     while ((match = re.exec(normalizedSentence)) !== null) {
       const start = match.index;
@@ -338,8 +339,13 @@ export function segmentSentenceWithSlips(
           continue;
         }
       }
-      matches.push({ start, end, slip });
+      slipMatches.push({ start, end, slip });
     }
+    // An ambiguous slip (e.g. "a" -> "à" in "Il a donné le livre a Marie") cannot be
+    // placed safely when the word occurs more than once, so leave it unmarked and let
+    // the UI show it as a fallback chip instead of crossing out correct words.
+    if (!isCjk && slipMatches.length > 1) continue;
+    matches.push(...slipMatches);
   }
 
   if (matches.length === 0) {
