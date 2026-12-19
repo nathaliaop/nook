@@ -232,9 +232,7 @@ export default function SettingsPage() {
       setAuthError(null);
       setAuthNotice(null);
       setMagicLinkSending(false);
-      if (!currentCloudUserId) {
-        setSnapshotTab("local");
-      }
+      setSnapshotTab(currentCloudUserId ? "cloud" : "local");
     });
     return () => {
       cancelled = true;

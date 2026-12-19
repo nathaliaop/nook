@@ -158,7 +158,7 @@ function FormationQuickDrill({
   const isPt = locale === "pt";
   const roundSize = Math.min(FORMATION_DRILL_ROUND_SIZE, drills.length);
   const [open, setOpen] = useState(false);
-  const [round, setRound] = useState<FormationDrillItem[]>([]);
+  const [roundIndices, setRoundIndices] = useState<number[]>([]);
   const [seenIndices, setSeenIndices] = useState<number[]>([]);
   const [idx, setIdx] = useState(0);
   const [input, setInput] = useState("");
@@ -167,17 +167,23 @@ function FormationQuickDrill({
   const [score, setScore] = useState(0);
   const [done, setDone] = useState(false);
 
-  const current = round[idx];
+  const currentIndex = roundIndices[idx];
+  const current = currentIndex !== undefined ? drills[currentIndex] : undefined;
 
   const startNewRound = () => {
+    const indexedPool = drills.map((drill, index) => ({
+      index,
+      prompt: drill.prompt,
+      hint: drill.hint,
+    }));
     const { round: nextRound, nextSeenIndices } = drawDrillRound(
-      drills,
+      indexedPool,
       roundSize,
       seenIndices,
       Math.random,
       { language }
     );
-    setRound(nextRound);
+    setRoundIndices(nextRound.map((entry) => entry.index));
     setSeenIndices(nextSeenIndices);
     setIdx(0);
     setInput("");
@@ -210,7 +216,7 @@ function FormationQuickDrill({
     setInput("");
     setChecked(null);
     setParticleHint(null);
-    if (idx + 1 >= round.length) {
+    if (idx + 1 >= roundIndices.length) {
       setDone(true);
     } else {
       setIdx((i) => i + 1);
@@ -243,7 +249,7 @@ function FormationQuickDrill({
         <div className="flex items-center gap-2.5">
           {!done && (
             <span className="font-mono text-[var(--nook-ink-subtle)]">
-              {idx + 1} / {round.length}
+              {idx + 1} / {roundIndices.length}
             </span>
           )}
           <button
@@ -261,7 +267,7 @@ function FormationQuickDrill({
           <span className="text-[var(--nook-ink)]">
             {isPt ? "Concluído: " : "Done: "}
             <span className="font-semibold text-[var(--nook-accent)]">
-              {score}/{round.length}
+              {score}/{roundIndices.length}
             </span>{" "}
             {isPt ? "acertos" : "right"}
           </span>
@@ -383,7 +389,7 @@ function FormationQuickDrill({
                   onClick={handleNext}
                   className="shrink-0 rounded-lg bg-[var(--nook-accent)] px-3.5 py-1.5 font-semibold text-[var(--nook-accent-ink)]"
                 >
-                  {idx + 1 >= round.length
+                  {idx + 1 >= roundIndices.length
                     ? isPt
                       ? "Finalizar"
                       : "Finish"

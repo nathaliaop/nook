@@ -822,6 +822,7 @@ interface NookContextValue {
   aiAllowed: boolean;
   isAdmin: boolean;
   koreaderCards: KoreaderClientCard[];
+  refreshKoreaderCards: () => void;
   isBirthdayBoostActive: boolean;
   docsSyncAvailable: boolean;
   weeklyDocSyncEligible: boolean;
@@ -1135,6 +1136,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       setPendingWeeklyBoost(null);
       setDayCompleteVisible(false);
       setFocusUnitId(null);
+      setRawLangFilter("ALL");
       setPendingOfflineCount(0);
       setSyncError(null);
       dailyNewCardsRef.current = { date: "", regular: 0, koreader: 0 };
@@ -3447,6 +3449,11 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     koreaderRefreshVersion,
     isSyncOffline,
   ]);
+
+  const refreshKoreaderCards = useCallback(() => {
+    koreaderCardsLoadedForUserRef.current = null;
+    setKoreaderRefreshVersion((v) => v + 1);
+  }, []);
 
   const todayKey = resolveEffectiveStudyDate(state.dailyEffort, clientNow);
 
@@ -7787,6 +7794,14 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       setPendingWeeklyBoost(null);
       setDayCompleteVisible(false);
       setFocusUnitId(null);
+      const restoredStudyLangs = sanitizeStudyLanguages(restored.settings.studyLanguages);
+      setRawLangFilter(
+        restoredStudyLangs !== "BOTH"
+          ? restoredStudyLangs
+          : restored.settings.showAllLang
+            ? "ALL"
+            : "JP"
+      );
       stateRef.current = restored;
       setState(restored);
       setClientNow(restoreNow);
@@ -8174,6 +8189,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         aiAllowed,
         isAdmin,
         koreaderCards: activeKoreaderCards,
+        refreshKoreaderCards,
         isBirthdayBoostActive,
         docsSyncAvailable,
         weeklyDocSyncEligible,

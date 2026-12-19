@@ -400,27 +400,52 @@ export function LessonPracticeDeck({
   // Auto-play Vocab audio on Reveal (back of card) only when "Play audio by default"
   // is checked in Settings and "Can listen" is enabled.
   // Listen and Speak cards never autoplay. They always wait for you to tap Listen.
+  const autoPlayExerciseType = currentItem?.exerciseType ?? null;
+  const autoPlayLanguage = currentItem?.language ?? null;
+  const autoPlayPayload =
+    currentItem && (currentItem.exerciseType === "vocab" || currentItem.exerciseType === "kanji_read")
+      ? (currentItem.payload as Partial<VocabPayload> | undefined)
+      : undefined;
+  const autoPlayWord = typeof autoPlayPayload?.word === "string" ? autoPlayPayload.word : "";
+  const autoPlayReading =
+    typeof autoPlayPayload?.reading === "string" ? autoPlayPayload.reading : undefined;
+
   useEffect(() => {
-    if (!audioAutoPlayActive || !revealed || !currentItem || currentEntryKey === null || effectiveCompleted) {
+    if (
+      !audioAutoPlayActive ||
+      !revealed ||
+      currentEntryKey === null ||
+      effectiveCompleted ||
+      !autoPlayLanguage ||
+      (autoPlayExerciseType !== "vocab" && autoPlayExerciseType !== "kanji_read") ||
+      !autoPlayWord
+    ) {
       return;
     }
-    if (currentItem.exerciseType !== "vocab" && currentItem.exerciseType !== "kanji_read") return;
     const cardKey = `${currentEntryKey}:${deckRevision}`;
     if (lastVocabAutoPlayedRef.current === cardKey) return;
-    const p = currentItem.payload as Partial<VocabPayload> | undefined;
-    const word = typeof p?.word === "string" ? p.word : "";
-    const reading = typeof p?.reading === "string" ? p.reading : undefined;
-    if (!word) return;
-    const spoken = resolveVocabSpeechText(word, reading, currentItem.language);
+    const spoken = resolveVocabSpeechText(autoPlayWord, autoPlayReading, autoPlayLanguage);
     const timer = window.setTimeout(() => {
       lastVocabAutoPlayedRef.current = cardKey;
-      speakText(spoken, currentItem.language);
+      speakText(spoken, autoPlayLanguage);
     }, 120);
     return () => {
       window.clearTimeout(timer);
       stopAllAudio();
     };
-  }, [audioAutoPlayActive, currentEntryKey, currentItem, deckRevision, effectiveCompleted, revealed]);
+  }, [
+    audioAutoPlayActive,
+    autoPlayExerciseType,
+    autoPlayLanguage,
+    autoPlayReading,
+    autoPlayWord,
+    currentEntryKey,
+    deckRevision,
+    effectiveCompleted,
+    revealed,
+  ]);
+
+  const revealedUserAnswer = revealed ? textInput.trim() : "";
 
   useEffect(() => {
     if (!currentItem || effectiveCompleted) {
@@ -440,6 +465,22 @@ export function LessonPracticeDeck({
         : payloadObj && typeof payloadObj.targetKanji === "string" && payloadObj.targetKanji
           ? payloadObj.targetKanji
           : t.exerciseTypes[currentItem.exerciseType];
+    const instructionNote = revealed
+      ? "Card is already revealed. Explain freely. If learnerEvaluation is present, align with the exact correctedSentence and graderFeedback shown on screen (noting when the card's stored sampleAnswer uses a different valid phrasing)."
+      : "Card is NOT revealed yet. Give helpful hints without directly spoiling the answer unless the learner explicitly asks for it.";
+    const learnerEvaluation =
+      revealed && (revealedUserAnswer || evalResult)
+        ? {
+            ...(revealedUserAnswer ? { userAnswer: revealedUserAnswer } : {}),
+            ...(evalResult
+              ? {
+                  passed: evalResult.passed,
+                  ...(evalResult.modelAnswer ? { correctedSentence: evalResult.modelAnswer } : {}),
+                  ...(evalResult.feedback ? { graderFeedback: evalResult.feedback } : {}),
+                }
+              : {}),
+          }
+        : undefined;
     const practiceThreadKey = getLessonPracticeThreadKey(currentUnitId, currentItem.id);
     setPageContext({
       label: currentUnitCode ? `${currentUnitCode}: ${shortHead}` : shortHead,
@@ -449,13 +490,19 @@ export function LessonPracticeDeck({
         mode: modeLabel ?? "Lesson practice deck",
         exerciseType: currentItem.exerciseType,
         revealed,
+        instructionNote,
         card: payloadObj ?? {},
+        ...(learnerEvaluation ? { learnerEvaluation } : {}),
       }),
       language: currentItem.language,
       defaultHint,
       quickPrompts: isPt
-        ? ["Explique este cartão", "Dê outro exemplo natural", "Qual erro comum evitar?"]
-        : ["Explain this card", "Give another natural example", "Common mistake to avoid?"],
+        ? revealed
+          ? ["Explique este cartão", "Dê outro exemplo natural", "Qual erro comum evitar?"]
+          : ["Me dê uma dica sem revelar a resposta", "Explique o padrão gramatical", "Como usar em outra frase?"]
+        : revealed
+          ? ["Explain this card", "Give another natural example", "Common mistake to avoid?"]
+          : ["Give me a hint without spoiling it", "Explain the grammar pattern", "How is this used in context?"],
     });
     return () => setPageContext(null);
   }, [
@@ -464,9 +511,11 @@ export function LessonPracticeDeck({
     currentUnitId,
     currentUnitTitle,
     effectiveCompleted,
+    evalResult,
     isPt,
     modeLabel,
     revealed,
+    revealedUserAnswer,
     setPageContext,
     t.exerciseTypes,
   ]);

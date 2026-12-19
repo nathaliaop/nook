@@ -2,13 +2,13 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { SettingsToggle } from "@/components/settings/SettingsToggle";
+import { useNook } from "@/context/NookProvider";
 import { localizeClientError } from "@/lib/audio/recorder";
 import {
   DEFAULT_KOREADER_SYNC_SETTINGS,
   formatBcp47LanguageLabel,
   sanitizeKoreaderSyncSettings,
   summarizeKoreaderLanguageCounts,
-  type KoreaderLanguageCount,
 } from "@/lib/language-settings";
 import type { KoreaderSyncSettings, UiLocale } from "@/types/nook";
 
@@ -23,13 +23,17 @@ export function KoreaderSettingsCard({
   uiLocale,
   onChange,
 }: KoreaderSettingsCardProps) {
+  const { koreaderCards, refreshKoreaderCards, cloudUser } = useNook();
   const isPt = uiLocale === "pt";
   const settings = useMemo(
     () => sanitizeKoreaderSyncSettings(value ?? DEFAULT_KOREADER_SYNC_SETTINGS),
     [value]
   );
 
-  const [availableLangs, setAvailableLangs] = useState<KoreaderLanguageCount[]>([]);
+  const availableLangs = useMemo(
+    () => summarizeKoreaderLanguageCounts(koreaderCards),
+    [koreaderCards]
+  );
   const [missingExamples, setMissingExamples] = useState(0);
   const [backfilling, setBackfilling] = useState(false);
   const [backfillProgress, setBackfillProgress] = useState<{ done: number; total: number } | null>(null);
@@ -61,10 +65,11 @@ export function KoreaderSettingsCard({
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    if (!settings.enabled) return;
     let cancelled = false;
-    void fetch("/api/cards")
+    void fetch("/api/cards", { cache: "no-store" })
       .then(async (res) => {
-        if (!res.ok) return { counts: [], missing: 0 };
+        if (!res.ok) return 0;
         const data = (await res.json()) as {
           cards?: Array<{
             language?: string | null;
@@ -72,21 +77,16 @@ export function KoreaderSettingsCard({
           }>;
         };
         const cards = data.cards ?? [];
-        const missing = cards.filter((c) => {
+        return cards.filter((c) => {
           const needsExample = !c.context?.example?.trim();
           const lang = (c.language ?? "").trim().toLowerCase();
           const isFrench = lang === "fr" || lang.startsWith("fr-");
           const needsNativeDef = isFrench && !c.context?.native_definition?.trim();
           return needsExample || needsNativeDef;
         }).length;
-        return {
-          counts: summarizeKoreaderLanguageCounts(cards),
-          missing,
-        };
       })
-      .then(({ counts, missing }) => {
+      .then((missing) => {
         if (!cancelled) {
-          setAvailableLangs(counts);
           setMissingExamples(missing);
           setLoading(false);
         }
@@ -97,7 +97,7 @@ export function KoreaderSettingsCard({
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [cloudUser?.id, settings.enabled, koreaderCards]);
 
   const backfillAbortRef = useRef<AbortController | null>(null);
   useEffect(() => {
@@ -164,19 +164,14 @@ export function KoreaderSettingsCard({
       if (controller.signal.aborted) return;
       setBackfillErrorState({ kind: "error", err });
     } finally {
+      if (done > 0) {
+        refreshKoreaderCards();
+      }
       if (!controller.signal.aborted) {
         setBackfilling(false);
       }
     }
   };
-
-  const countsByCode = useMemo(() => {
-    const map = new Map<string, number>();
-    for (const item of availableLangs) {
-      map.set(item.code, item.count);
-    }
-    return map;
-  }, [availableLangs]);
 
   const selectedSet = useMemo(
     () => new Set(settings.languages),
@@ -209,6 +204,7 @@ export function KoreaderSettingsCard({
     (sum, item) => sum + (selectedSet.has(item.code) ? item.count : 0),
     0
   );
+  const showLoading = loading && availableLangs.length === 0;
 
   return (
     <section className="overflow-hidden rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)]">
@@ -226,7 +222,7 @@ export function KoreaderSettingsCard({
         <div className="space-y-2.5 border-t border-[var(--nook-border)] px-5 py-4">
           <div className="flex items-center justify-between gap-2 text-xs text-[var(--nook-ink-muted)]">
             <span>{isPt ? "Idiomas incluídos" : "Included languages"}</span>
-            {!loading && availableLangs.length > 0 && (
+            {!showLoading && availableLangs.length > 0 && (
               <span className="font-mono tabular-nums">
                 {totalSelectedCards}{" "}
                 {isPt
@@ -240,7 +236,7 @@ export function KoreaderSettingsCard({
             )}
           </div>
 
-          {loading ? (
+          {showLoading ? (
             <p className="text-xs text-[var(--nook-ink-subtle)]">
               {isPt ? "Carregando idiomas sincronizados..." : "Loading synced languages..."}
             </p>
