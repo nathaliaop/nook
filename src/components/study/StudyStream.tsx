@@ -111,6 +111,7 @@ import type {
   KanjiPayload,
   LanguageFilter,
   ListenPayload,
+  NookStoreState,
   NuancePayload,
   ProducePayload,
   ReadingPayload,
@@ -118,6 +119,7 @@ import type {
   StudyItem,
   StudyStreamLockState,
   TransformPayload,
+  UserSettings,
   VocabPayload,
 } from "@/types/nook";
 
@@ -275,6 +277,40 @@ function resolveItemSlotLang(item: StudyItem): LanguageFilter {
   return item.language;
 }
 
+export function isYesterdayCompletedInGraceWindow(params: {
+  dailyEffort: NookStoreState["dailyEffort"];
+  studyCalendar: UserSettings["studyCalendar"];
+  todayKey: string;
+  now: Date;
+  lastDeletedUndoStudyDate?: string | null;
+  lastSkippedUndoStudyDate?: string | null;
+  lastRepUndoStudyDate?: string | null;
+}): boolean {
+  const {
+    dailyEffort,
+    studyCalendar,
+    todayKey,
+    now,
+    lastDeletedUndoStudyDate,
+    lastSkippedUndoStudyDate,
+    lastRepUndoStudyDate,
+  } = params;
+  if (getLocalHour(now) >= DAY_GRACE_CUTOFF_HOUR_BRT) return false;
+  const yesterdayIso = previousIsoDate(now);
+  if (dailyEffort.studyDate === yesterdayIso && dailyEffort.dailyStageAwarded) {
+    return true;
+  }
+  const activeUndoStudyDate =
+    lastDeletedUndoStudyDate ?? lastSkippedUndoStudyDate ?? lastRepUndoStudyDate ?? null;
+  return (
+    dailyEffort.studyDate === todayKey &&
+    dailyEffort.effortPoints === 0 &&
+    !dailyEffort.dailyStageAwarded &&
+    Boolean(studyCalendar?.[yesterdayIso]?.dailyGoalReached) &&
+    activeUndoStudyDate === yesterdayIso
+  );
+}
+
 export function StudyStream() {
   const { t, locale } = useMessages();
   const { askOpen, setPageContext, clearThread } = useAsk();
@@ -365,7 +401,7 @@ export function StudyStream() {
   const [lastSkippedUndo, setLastSkippedUndo] = useState<{
     itemId: string;
     wasSavedMode: boolean;
-    triggeredDayComplete?: boolean;
+    studyDate: string;
     lockedSkippedIds?: string[];
     prevStreamLockUndo?: { prev: StudyStreamLockState | undefined };
   } | null>(null);
@@ -374,7 +410,7 @@ export function StudyStream() {
     itemLang: LanguageFilter;
     wasSavedMode: boolean;
     wasInSavedForLater: boolean;
-    triggeredDayComplete?: boolean;
+    studyDate: string;
     lockedSkippedIds?: string[];
     prevStreamLockUndo?: { prev: StudyStreamLockState | undefined };
   } | null>(null);
@@ -1432,30 +1468,12 @@ export function StudyStream() {
       lockedForDay: true,
     };
     mutateSkippedStudyCards({ upsert });
-    const emptiesAllQueues =
-      (finishingRegularToday &&
-        visibleSavedItems.length === 0 &&
-        snoozedSavedSpeakCount === 0 &&
-        snoozedSavedListenCount === 0) ||
-      finishingSavedToday;
-    const yesterdayCompletedInGrace =
-      getLocalHour(liveNow) < DAY_GRACE_CUTOFF_HOUR_BRT &&
-      state.dailyEffort.studyDate === previousIsoDate(liveNow) &&
-      state.dailyEffort.dailyStageAwarded;
-    const willTriggerDayComplete =
-      readyToFinishStream &&
-      emptiesAllQueues &&
-      allLanguagesClear &&
-      !hasSnoozedPending &&
-      hasUnlockedUnits &&
-      !yesterdayCompletedInGrace &&
-      !(state.dailyEffort.studyDate === liveToday && state.dailyEffort.dailyStageAwarded);
     setLastDeletedUndo(null);
     setLastSavedActionUndo(null);
     setLastSkippedUndo({
       itemId: skippedId,
       wasSavedMode: effectiveSavedMode,
-      triggeredDayComplete: willTriggerDayComplete,
+      studyDate: liveToday,
       ...(lockedSkippedIds.length > 0 ? { lockedSkippedIds } : {}),
       ...(prevStreamLockUndo ? { prevStreamLockUndo } : {}),
     });
@@ -1475,8 +1493,6 @@ export function StudyStream() {
     effectiveSavedMode,
     focusUnitId,
     hasRegularSnoozedCurrent,
-    hasSnoozedPending,
-    hasUnlockedUnits,
     langFilter,
     liveVariantSlot,
     lockStreamOnFinish,
@@ -1484,8 +1500,6 @@ export function StudyStream() {
     regularQueue.length,
     snoozedCurrentListenTotal,
     snoozedCurrentSpeakTotal,
-    snoozedSavedListenCount,
-    snoozedSavedSpeakCount,
     state.dailyEffort,
     visibleSavedItems.length,
     waitingLearnAheadQueue.length,
@@ -1588,27 +1602,8 @@ export function StudyStream() {
       }
       prevStreamLockUndo = lockStreamOnFinish(lockScope);
     }
-    const emptiesAllQueues =
-      (finishingRegularToday &&
-        visibleSavedItems.length === 0 &&
-        snoozedSavedSpeakCount === 0 &&
-        snoozedSavedListenCount === 0) ||
-      finishingSavedToday;
     const liveNow = new Date();
     const liveToday = resolveEffectiveStudyDate(state.dailyEffort, liveNow);
-    const yesterdayCompletedInGrace =
-      getLocalHour(liveNow) < DAY_GRACE_CUTOFF_HOUR_BRT &&
-      state.dailyEffort.studyDate === previousIsoDate(liveNow) &&
-      state.dailyEffort.dailyStageAwarded;
-    const willTriggerDayComplete =
-      readyToFinishStream &&
-      emptiesAllQueues &&
-      allLanguagesClear &&
-      !hasSnoozedPending &&
-      !otherBackfillsOnDelete &&
-      hasUnlockedUnits &&
-      !yesterdayCompletedInGrace &&
-      !(state.dailyEffort.studyDate === liveToday && state.dailyEffort.dailyStageAwarded);
 
     clearStudyInputDraft(deletedId);
     clearThread(getStudyThreadKey(deletedId, liveVariantSlot));
@@ -1621,7 +1616,7 @@ export function StudyStream() {
       itemLang: resolveItemSlotLang(currentItem),
       wasSavedMode: effectiveSavedMode,
       wasInSavedForLater,
-      triggeredDayComplete: willTriggerDayComplete,
+      studyDate: liveToday,
       ...(lockedSkippedIds.length > 0 ? { lockedSkippedIds } : {}),
       ...(prevStreamLockUndo ? { prevStreamLockUndo } : {}),
     });
@@ -1646,8 +1641,6 @@ export function StudyStream() {
     effectiveSavedMode,
     focusUnitId,
     hasRegularSnoozedCurrent,
-    hasSnoozedPending,
-    hasUnlockedUnits,
     isAdmin,
     langFilter,
     liveVariantSlot,
@@ -1657,8 +1650,6 @@ export function StudyStream() {
     savedForLaterIds,
     snoozedCurrentListenTotal,
     snoozedCurrentSpeakTotal,
-    snoozedSavedListenCount,
-    snoozedSavedSpeakCount,
     state.dailyEffort,
     visibleSavedItems.length,
     waitingLearnAheadQueue.length,
@@ -1669,10 +1660,7 @@ export function StudyStream() {
     const restoreId = lastDeletedUndo.itemId;
     const matchesCurrentLang =
       langFilter === "ALL" || lastDeletedUndo.itemLang === langFilter;
-    if (
-      lastDeletedUndo.triggeredDayComplete ||
-      dayCompleteUndoTokenRef.current === lastDeletedUndo
-    ) {
+    if (dayCompleteUndoTokenRef.current === lastDeletedUndo) {
       dayCompleteUndoTokenRef.current = null;
       revertDailyQueueComplete();
     }
@@ -1726,10 +1714,7 @@ export function StudyStream() {
     const restoredItem = savedLookupItemById.get(restoreId);
     const matchesCurrentLang =
       !restoredItem || studyItemMatchesLangFilter(restoredItem, langFilter);
-    if (
-      lastSkippedUndo.triggeredDayComplete ||
-      dayCompleteUndoTokenRef.current === lastSkippedUndo
-    ) {
+    if (dayCompleteUndoTokenRef.current === lastSkippedUndo) {
       dayCompleteUndoTokenRef.current = null;
       revertDailyQueueComplete();
     }
@@ -2394,15 +2379,15 @@ export function StudyStream() {
   const isDailyStageAwardedToday =
     state.dailyEffort.studyDate === todayKey && state.dailyEffort.dailyStageAwarded;
 
-  const yesterdayIso = previousIsoDate(new Date(nowMs));
-  const justCompletedYesterdayInGrace =
-    getLocalHour(new Date(nowMs)) < DAY_GRACE_CUTOFF_HOUR_BRT &&
-    ((state.dailyEffort.studyDate === yesterdayIso && state.dailyEffort.dailyStageAwarded) ||
-      (state.dailyEffort.studyDate === todayKey &&
-        state.dailyEffort.effortPoints === 0 &&
-        !state.dailyEffort.dailyStageAwarded &&
-        Boolean(state.settings.studyCalendar?.[yesterdayIso]?.dailyGoalReached) &&
-        Boolean(lastDeletedUndo || lastSkippedUndo || lastRepUndo)));
+  const justCompletedYesterdayInGrace = isYesterdayCompletedInGraceWindow({
+    dailyEffort: state.dailyEffort,
+    studyCalendar: state.settings.studyCalendar,
+    todayKey,
+    now: new Date(nowMs),
+    lastDeletedUndoStudyDate: lastDeletedUndo?.studyDate,
+    lastSkippedUndoStudyDate: lastSkippedUndo?.studyDate,
+    lastRepUndoStudyDate: lastRepUndo?.studyDate,
+  });
 
   const isDayCompleteScreen = queueGenuinelyEmpty;
 

@@ -344,20 +344,42 @@ export function isHydratedGraceYesterdayUndo(params: {
   );
 }
 
+export function isRepUndoSnapshotValidForNow(params: {
+  snap: Pick<RepUndoSnapshot, "prevDailyEffort" | "createdAtMs">;
+  dailyEffort: NookStoreState["dailyEffort"];
+  studyCalendar: UserSettings["studyCalendar"];
+  now: Date;
+}): boolean {
+  const { snap, dailyEffort, studyCalendar, now } = params;
+  const snapDate = resolveEffectiveStudyDate(snap.prevDailyEffort, new Date(snap.createdAtMs));
+  const activeStudyDate = resolveEffectiveStudyDate(dailyEffort, now);
+  if (snapDate === activeStudyDate) return true;
+  return isHydratedGraceYesterdayUndo({
+    undoDate: snapDate,
+    dailyEffort,
+    studyCalendar,
+    now,
+  });
+}
+
 export function resolveRevertDailyQueueCompleteTarget(
   prev: Pick<NookStoreState, "dailyEffort" | "settings">,
-  now: Date
+  now: Date,
+  lastQueueCompletedDate?: string | null
 ): { targetDate: string; nextDailyEffort: NookStoreState["dailyEffort"] } | null {
   const today = resolveEffectiveStudyDate(prev.dailyEffort, now);
   const yesterday = previousIsoDate(now);
   const calendarToday = todayIsoDate(now);
   const inGraceWindow = getBrasiliaHour(now) < DAY_GRACE_CUTOFF_HOUR_BRT;
+  const completedYesterdayHere = lastQueueCompletedDate === yesterday;
   const inGraceYesterdayDirect =
     inGraceWindow &&
+    completedYesterdayHere &&
     prev.dailyEffort.studyDate === yesterday &&
     Boolean(prev.dailyEffort.dailyStageAwarded);
   const inGraceYesterdayRolledOver =
     inGraceWindow &&
+    completedYesterdayHere &&
     prev.dailyEffort.studyDate === calendarToday &&
     prev.dailyEffort.effortPoints === 0 &&
     !prev.dailyEffort.dailyStageAwarded &&
@@ -386,7 +408,11 @@ export function resolveRevertDailyQueueCompleteTarget(
       },
     };
   }
-  if (prev.dailyEffort.studyDate !== today || !prev.dailyEffort.dailyStageAwarded) {
+  if (
+    prev.dailyEffort.studyDate !== today ||
+    !prev.dailyEffort.dailyStageAwarded ||
+    (lastQueueCompletedDate !== undefined && lastQueueCompletedDate !== today)
+  ) {
     return null;
   }
   return {
@@ -826,7 +852,12 @@ interface NookContextValue {
       prevStreamLock?: { prev: StudyStreamLockState | undefined };
     }
   ) => { unitGraduated?: string };
-  lastRepUndo: { itemId: string; isRight: boolean; wasSavedForLater?: boolean } | null;
+  lastRepUndo: {
+    itemId: string;
+    isRight: boolean;
+    studyDate: string;
+    wasSavedForLater?: boolean;
+  } | null;
   undoLastRep: () => string | null;
   savedForLaterIds: string[];
   saveForLater: (itemId: string) => void;
@@ -1088,6 +1119,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   const lastVisibilitySyncRef = useRef<number>(0);
   const syncDownInFlightTokensRef = useRef<Map<symbol, string>>(new Map());
   const repUndoRef = useRef<RepUndoSnapshot | null>(null);
+  const lastQueueCompletedDateRef = useRef<string | null>(null);
   const [dailyNewCards, setDailyNewCards] = useState<{
     date: string;
     regular: number;
@@ -1225,6 +1257,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   const resetAccountScopedState = useCallback(
     (options?: { keepAiStatusLoaded?: boolean }) => {
       clearRepUndo();
+      lastQueueCompletedDateRef.current = null;
       lastVisibilitySyncRef.current = 0;
       syncDownInFlightTokensRef.current.clear();
       weeklyAwardedRef.current = null;
@@ -2135,10 +2168,20 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
                 Date.now()
               );
               const snap = repUndoRef.current;
+              const syncNow = new Date();
               const nextForUndoCheck = snap
-                ? normalizeGraceRolloverForRepUndo(prev, next, new Date())
+                ? normalizeGraceRolloverForRepUndo(prev, next, syncNow)
                 : next;
-              if (snap && shouldClearRepUndoAfterSync(prev, nextForUndoCheck, snap.itemId, snap)) {
+              if (
+                snap &&
+                (!isRepUndoSnapshotValidForNow({
+                  snap,
+                  dailyEffort: nextForUndoCheck.dailyEffort,
+                  studyCalendar: nextForUndoCheck.settings.studyCalendar,
+                  now: syncNow,
+                }) ||
+                  shouldClearRepUndoAfterSync(prev, nextForUndoCheck, snap.itemId, snap))
+              ) {
                 clearRepUndo();
               }
               if (dailyPlantGrowthRef.current.date && !res.gardenScaleMigrated) {
@@ -2761,6 +2804,27 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         stateRef.current = accrued;
         setState(accrued);
       }
+      const snap = repUndoRef.current;
+      if (
+        snap &&
+        !isRepUndoSnapshotValidForNow({
+          snap,
+          dailyEffort: stateRef.current.dailyEffort,
+          studyCalendar: stateRef.current.settings.studyCalendar,
+          now,
+        })
+      ) {
+        clearRepUndo();
+      }
+      if (lastQueueCompletedDateRef.current) {
+        const activeDate = resolveEffectiveStudyDate(stateRef.current.dailyEffort, now);
+        const inGraceYesterday =
+          getBrasiliaHour(now) < DAY_GRACE_CUTOFF_HOUR_BRT &&
+          lastQueueCompletedDateRef.current === previousIsoDate(now);
+        if (lastQueueCompletedDateRef.current !== activeDate && !inGraceYesterday) {
+          lastQueueCompletedDateRef.current = null;
+        }
+      }
     };
     const onVisibility = () => {
       if (document.visibilityState === "visible") refreshClock();
@@ -2775,7 +2839,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       document.removeEventListener("visibilitychange", onVisibility);
       window.clearInterval(intervalId);
     };
-  }, [hydrated]);
+  }, [clearRepUndo, hydrated]);
 
   // Connect Supabase Auth, multi-device Postgres sync, and offline->online auto-replay
   useEffect(() => {
@@ -4267,6 +4331,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     const prev = stateRef.current;
     const now = new Date();
     setClientNow(now);
+    lastQueueCompletedDateRef.current = null;
     const nowIso = now.toISOString();
     const isKoreader = isKoreaderStudyItem(item);
     const isReadingPool = isKoreader || isReaderVocabStudyItem(item);
@@ -4752,6 +4817,21 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     const snap = repUndoRef.current;
     if (!snap) return null;
 
+    const now = new Date();
+    const beforeUndo = stateRef.current;
+    if (
+      !isRepUndoSnapshotValidForNow({
+        snap,
+        dailyEffort: beforeUndo.dailyEffort,
+        studyCalendar: beforeUndo.settings.studyCalendar,
+        now,
+      })
+    ) {
+      clearRepUndo();
+      return null;
+    }
+
+    lastQueueCompletedDateRef.current = null;
     const incrementedNewCard = lastIncrementedNewCardRef.current;
     const prevPlantGrowth = prevDailyPlantGrowthRef.current;
     clearRepUndo();
@@ -4777,9 +4857,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       }
     }
 
-    const now = new Date();
     const nowIso = now.toISOString();
-    const beforeUndo = stateRef.current;
     const effortChanged =
       beforeUndo.dailyEffort.studyDate !== snap.prevDailyEffort.studyDate ||
       beforeUndo.dailyEffort.effortPoints !== snap.prevDailyEffort.effortPoints ||
@@ -5042,6 +5120,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     secondaryChoice?: BotanicalSpeciesId
   ) => {
     clearRepUndo();
+    lastQueueCompletedDateRef.current = null;
     const prev = stateRef.current;
     const now = new Date();
     const nowIso = now.toISOString();
@@ -5232,6 +5311,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       dailyEffort: nextDailyEffort,
       settings: nextSettings,
     };
+    lastQueueCompletedDateRef.current = today;
     stateRef.current = nextState;
     setState(nextState);
     setClientNow(now);
@@ -5251,7 +5331,9 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   const revertDailyQueueComplete = useCallback(() => {
     const prev = stateRef.current;
     const now = new Date();
-    const resolved = resolveRevertDailyQueueCompleteTarget(prev, now);
+    const completedDate = lastQueueCompletedDateRef.current;
+    const resolved = resolveRevertDailyQueueCompleteTarget(prev, now, completedDate);
+    lastQueueCompletedDateRef.current = null;
     if (!resolved) {
       return;
     }
@@ -5321,6 +5403,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     const tomorrow = tomorrowIsoDate(now);
     const nowIso = now.toISOString();
     clearRepUndo();
+    lastQueueCompletedDateRef.current = null;
 
     const nextDailyEffort: NookStoreState["dailyEffort"] = {
       studyDate: tomorrow,
@@ -8036,6 +8119,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       setIsRestoreBlocked(true);
       localMutationEpochRef.current += 1;
       clearRepUndo();
+      lastQueueCompletedDateRef.current = null;
       setPendingSpecialBlooms([]);
       setPendingWeeklyBoost(null);
       setDayCompleteVisible(false);
@@ -8397,6 +8481,10 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           ? {
               itemId: repUndoSnapshot.itemId,
               isRight: repUndoSnapshot.isRight,
+              studyDate: resolveEffectiveStudyDate(
+                repUndoSnapshot.prevDailyEffort,
+                new Date(repUndoSnapshot.createdAtMs)
+              ),
               ...(repUndoSnapshot.wasSavedForLater ? { wasSavedForLater: true } : {}),
             }
           : null,

@@ -86,6 +86,7 @@ function requestWithPinnedIp(
     const isHttps = url.protocol === "https:";
     const transport = isHttps ? https : http;
     const rawHost = url.hostname.replace(/^\[|\]$/g, "");
+    const sniHost = rawHost.replace(/\.$/, "");
     const pinnedLookup: http.ClientRequestArgs["lookup"] = (_hostname, options, cb) => {
       if (typeof options === "object" && options?.all) {
         cb(null, pinned);
@@ -101,7 +102,7 @@ function requestWithPinnedIp(
         path: `${url.pathname}${url.search}`,
         method: "GET",
         lookup: pinnedLookup,
-        ...(isHttps && isIP(rawHost) === 0 ? { servername: rawHost } : {}),
+        ...(isHttps && sniHost && isIP(sniHost) === 0 ? { servername: sniHost } : {}),
         signal,
         headers: {
           Host: url.host,

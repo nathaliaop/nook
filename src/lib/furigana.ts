@@ -309,13 +309,15 @@ function registerSingleMasteredWord(
       addExactWordReading(target, word, r);
     }
     const runs = [...word.matchAll(KANJI_RUN_RE)];
-    if (runs.length !== 1) continue;
+    if (runs.length === 0) continue;
 
-    const m = runs[0];
-    const idx = m.index ?? 0;
+    const firstRun = runs[0];
+    const lastRun = runs[runs.length - 1];
+    const idx = firstRun.index ?? 0;
+    const lastEnd = (lastRun.index ?? 0) + lastRun[0].length;
     const prefix = word.slice(0, idx);
-    const kanjiPart = m[0];
-    const suffix = word.slice(idx + kanjiPart.length);
+    const kanjiPart = word.slice(idx, lastEnd);
+    const suffix = word.slice(lastEnd);
 
     if (!prefix && !suffix) continue;
 
@@ -325,26 +327,29 @@ function registerSingleMasteredWord(
       // Single-kanji 〜します (e.g. 話します, 出します) are mostly godan -su verbs and
       // register as verb stems below instead of bogus standalone noun readings.
       if (
-        suffix === "する" ||
-        (suffix === "します" && kanjiPart.length >= 2) ||
-        suffix === "な" ||
-        suffix === "の"
+        runs.length === 1 &&
+        (suffix === "する" ||
+          (suffix === "します" && kanjiPart.length >= 2) ||
+          suffix === "な" ||
+          suffix === "の")
       ) {
         target.exactWords.add(kanjiPart);
         for (const cleanReading of readings) {
-          if (cleanReading.endsWith(suffix)) {
+          const hiraReading = katakanaToHiragana(cleanReading);
+          if (hiraReading.endsWith(suffix)) {
             addExactWordReading(
               target,
               kanjiPart,
-              cleanReading.slice(0, cleanReading.length - suffix.length)
+              hiraReading.slice(0, hiraReading.length - suffix.length)
             );
           }
         }
         continue;
       }
       for (const cleanReading of readings) {
-        if (cleanReading.endsWith(suffix)) {
-          const stemReading = cleanReading.slice(0, cleanReading.length - suffix.length);
+        const hiraReading = katakanaToHiragana(cleanReading);
+        if (hiraReading.endsWith(suffix)) {
+          const stemReading = hiraReading.slice(0, hiraReading.length - suffix.length);
           if (stemReading) {
             target.stemReadings.add(`${kanjiPart}|${stemReading}`);
             // Irregular 来る (くる) shifts kanji reading to き (来ます/来て/来た) and こ (来ない/来よう)
@@ -481,7 +486,7 @@ export function isRubyTokenMastered(
   if (!kanji) return false;
   if (isExactWordReadingCompatible(kanji, furigana, mastered)) return true;
   if (furigana && HIRAGANA_START_RE.test(followingText)) {
-    if (mastered.stemReadings.has(`${kanji}|${furigana}`)) {
+    if (mastered.stemReadings.has(`${kanji}|${katakanaToHiragana(furigana)}`)) {
       return true;
     }
   }
@@ -520,7 +525,10 @@ function isPlainWordMastered(
   }
   const afterKanji =
     kIdx >= 0 ? surfaceAfterKanji + followingText : followingText;
-  if (HIRAGANA_START_RE.test(afterKanji) && mastered.stemReadings.has(`${kanjiPart}|${furigana}`)) {
+  if (
+    HIRAGANA_START_RE.test(afterKanji) &&
+    mastered.stemReadings.has(`${kanjiPart}|${katakanaToHiragana(furigana)}`)
+  ) {
     return true;
   }
   return false;
@@ -538,18 +546,22 @@ function isWordMasteredForDisplay(
     return true;
   }
   const runs = [...normalized.matchAll(KANJI_RUN_RE)];
-  if (runs.length === 1 && cleanReading) {
-    const m = runs[0];
-    const idx = m.index ?? 0;
+  if (runs.length >= 1 && cleanReading) {
+    const firstRun = runs[0];
+    const lastRun = runs[runs.length - 1];
+    const idx = firstRun.index ?? 0;
+    const lastEnd = (lastRun.index ?? 0) + lastRun[0].length;
     const prefix = normalized.slice(0, idx);
-    const kanjiPart = m[0];
-    const suffix = normalized.slice(idx + kanjiPart.length);
-    if (!prefix && suffix && HIRAGANA_START_RE.test(suffix) && cleanReading.endsWith(suffix)) {
-      const stemReading = cleanReading.slice(0, cleanReading.length - suffix.length);
+    const kanjiPart = normalized.slice(idx, lastEnd);
+    const suffix = normalized.slice(lastEnd);
+    const hiraReading = katakanaToHiragana(cleanReading);
+    if (!prefix && suffix && HIRAGANA_START_RE.test(suffix) && hiraReading.endsWith(suffix)) {
+      const stemReading = hiraReading.slice(0, hiraReading.length - suffix.length);
       if (
         masteredWords.stemReadings.has(`${kanjiPart}|${stemReading}`) ||
-        ((PARTICLE_ANCHOR_RE.test(suffix) ||
-          (suffix === "します" && kanjiPart.length >= 2)) &&
+        (runs.length === 1 &&
+          (PARTICLE_ANCHOR_RE.test(suffix) ||
+            (suffix === "します" && kanjiPart.length >= 2)) &&
           isExactWordReadingCompatible(kanjiPart, stemReading, masteredWords))
       ) {
         return true;
@@ -770,16 +782,21 @@ export function segmentWordWithReading(
   if (primaryAligned) return primaryAligned;
 
   // Paired vocab cards with slash-separated readings (e.g. "隅 と 角" + "すみ / かど",
-  // "涼しい・暖かい" + "すずしい / あたたかい"): align each sub-word against its reading.
+  // "涼しい・暖かい" + "すずしい / あたたかい", "夫 / 主人" + "おっと／しゅじん") or
+  // shared-reading homophone pairs (e.g. "暑い、熱い" + "あつい", "治る／直る" + "なおる"):
+  // align each sub-word against its reading while preserving numeric/irregular pairs ("1日／2日", "2、3日").
   const readingParts = fullReading
     .split(/\s*[/／]\s*/)
     .map((s) => s.trim())
     .filter(Boolean);
   if (readingParts.length >= 2) {
-    for (const sepRe of [/(\s+と\s+)/, /(・)/]) {
+    for (const sepRe of [/(\s+と\s+)/, /(・)/, /(\s*[/／]\s*)/]) {
       const tokens = word.split(sepRe);
       const wordParts = tokens.filter((_, idx) => idx % 2 === 0);
-      if (wordParts.length === readingParts.length) {
+      if (
+        wordParts.length === readingParts.length &&
+        wordParts.every((p) => !/^[0-9０-９]/.test(p))
+      ) {
         const merged: RubySegment[] = [];
         for (let idx = 0; idx < tokens.length; idx++) {
           if (idx % 2 === 1) {
@@ -790,6 +807,35 @@ export function segmentWordWithReading(
               ...segmentWordWithReading(
                 wordParts[subIdx],
                 readingParts[subIdx],
+                studiedKanji,
+                masteredWords,
+                showAll
+              )
+            );
+          }
+        }
+        return merged;
+      }
+    }
+  } else if (readingParts.length === 1 && !/[・、]/.test(cleanReading)) {
+    const sharedReading = cleanReading || readingParts[0];
+    for (const sepRe of [/(\s*[/／]\s*)/, /(・)/, /(、)/]) {
+      const tokens = word.split(sepRe);
+      const wordParts = tokens.filter((_, idx) => idx % 2 === 0);
+      if (
+        wordParts.length >= 2 &&
+        wordParts.every((p) => KANJI_CHAR_RE.test(p) && !/^[0-9０-９]/.test(p))
+      ) {
+        const merged: RubySegment[] = [];
+        for (let idx = 0; idx < tokens.length; idx++) {
+          if (idx % 2 === 1) {
+            merged.push({ text: tokens[idx] });
+          } else {
+            const subIdx = idx / 2;
+            merged.push(
+              ...segmentWordWithReading(
+                wordParts[subIdx],
+                sharedReading,
                 studiedKanji,
                 masteredWords,
                 showAll
@@ -2168,6 +2214,119 @@ export function annotateJapaneseParts(
     }
     return reading;
   };
+  const resolveAnchoredGapFurigana = (
+    seg: RubySegment,
+    segStart: number,
+    segEnd: number
+  ): Map<string, string> | null => {
+    if (!seg.furigana) return null;
+    const overlapping = explicitSpans.filter((s) => s.end > segStart && s.start < segEnd);
+    if (overlapping.length === 0) return null;
+    if (overlapping.some((s) => s.start < segStart || s.end > segEnd)) return null;
+
+    type Piece =
+      | { kind: "anchor"; reading: string }
+      | { kind: "gap"; start: number; end: number };
+    const pieces: Piece[] = [];
+    let p = segStart;
+    while (p < segEnd) {
+      const span = overlapping.find((s) => s.start === p);
+      if (span) {
+        pieces.push({ kind: "anchor", reading: katakanaToHiragana(span.furigana) });
+        p = span.end;
+      } else if (!KANJI_CHAR_RE.test(plainText[p]) && plainText[p] !== "々") {
+        let nonKanjiEnd = p + 1;
+        while (
+          nonKanjiEnd < segEnd &&
+          !overlapping.some((s) => s.start === nonKanjiEnd) &&
+          !KANJI_CHAR_RE.test(plainText[nonKanjiEnd]) &&
+          plainText[nonKanjiEnd] !== "々"
+        ) {
+          nonKanjiEnd += 1;
+        }
+        pieces.push({
+          kind: "anchor",
+          reading: katakanaToHiragana(plainText.slice(p, nonKanjiEnd)),
+        });
+        p = nonKanjiEnd;
+      } else {
+        let gapEnd = p + 1;
+        while (
+          gapEnd < segEnd &&
+          !overlapping.some((s) => s.start === gapEnd) &&
+          (KANJI_CHAR_RE.test(plainText[gapEnd]) || plainText[gapEnd] === "々")
+        ) {
+          gapEnd += 1;
+        }
+        pieces.push({ kind: "gap", start: p, end: gapEnd });
+        p = gapEnd;
+      }
+    }
+
+    const hiraSegFuri = katakanaToHiragana(seg.furigana);
+    const totalLen = hiraSegFuri.length;
+    const minSuffixLen: number[] = new Array(pieces.length + 1).fill(0);
+    for (let idx = pieces.length - 1; idx >= 0; idx -= 1) {
+      const piece = pieces[idx];
+      minSuffixLen[idx] =
+        minSuffixLen[idx + 1] + (piece.kind === "anchor" ? piece.reading.length : 1);
+    }
+
+    let solution: Array<[string, string]> | null = null;
+    let ambiguous = false;
+    const current: Array<[string, string]> = [];
+
+    const search = (pieceIdx: number, fPos: number): void => {
+      if (ambiguous) return;
+      if (pieceIdx === pieces.length) {
+        if (fPos !== totalLen) return;
+        if (solution === null) {
+          solution = [...current];
+        } else {
+          ambiguous = true;
+        }
+        return;
+      }
+      if (totalLen - fPos < minSuffixLen[pieceIdx]) return;
+      const piece = pieces[pieceIdx];
+      if (piece.kind === "anchor") {
+        if (hiraSegFuri.startsWith(piece.reading, fPos)) {
+          search(pieceIdx + 1, fPos + piece.reading.length);
+        }
+        return;
+      }
+      const nextPiece = pieces[pieceIdx + 1];
+      const maxEnd = totalLen - minSuffixLen[pieceIdx + 1];
+      if (nextPiece && nextPiece.kind === "anchor") {
+        let anchorIdx = hiraSegFuri.indexOf(nextPiece.reading, fPos + 1);
+        while (anchorIdx !== -1 && anchorIdx <= maxEnd) {
+          current.push([
+            `${piece.start}:${piece.end}`,
+            seg.furigana!.slice(fPos, anchorIdx),
+          ]);
+          search(pieceIdx + 1, anchorIdx);
+          current.pop();
+          if (ambiguous) return;
+          anchorIdx = hiraSegFuri.indexOf(nextPiece.reading, anchorIdx + 1);
+        }
+      } else {
+        for (let endPos = fPos + 1; endPos <= maxEnd; endPos += 1) {
+          current.push([
+            `${piece.start}:${piece.end}`,
+            seg.furigana!.slice(fPos, endPos),
+          ]);
+          search(pieceIdx + 1, endPos);
+          current.pop();
+          if (ambiguous) return;
+        }
+      }
+    };
+
+    search(0, 0);
+    if (!solution || ambiguous) return null;
+    return new Map(solution);
+  };
+
   const emitUncoveredSlice = (
     seg: RubySegment,
     segStart: number,
@@ -2203,6 +2362,16 @@ export function annotateJapaneseParts(
         );
         return;
       }
+    }
+    const anchoredMap = resolveAnchoredGapFurigana(seg, segStart, segEnd);
+    const anchoredFuri = anchoredMap?.get(`${sliceStart}:${sliceEnd}`);
+    if (anchoredFuri) {
+      segments.push(
+        shouldShowDerived(sliceText, anchoredFuri, sliceStart, sliceEnd)
+          ? { text: sliceText, furigana: anchoredFuri }
+          : { text: sliceText }
+      );
+      return;
     }
     segments.push({ text: sliceText });
   };

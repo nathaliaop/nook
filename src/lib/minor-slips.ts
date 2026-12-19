@@ -235,8 +235,11 @@ function stripDiacriticsLower(value: string): string {
 function normalizeAccentComparison(value: string): string {
   return value
     .replace(/[’‘`]/g, "'")
+    .replace(/œ/gi, "oe")
+    .replace(/æ/gi, "ae")
     .replace(/\s*'\s*/g, "'")
-    .replace(/\s+/g, " ")
+    .replace(/[^\p{L}\p{N}'-]+/gu, " ")
+    .trim()
     .toLowerCase();
 }
 
@@ -258,86 +261,84 @@ export function resolveClozeAccentTypedWord(typed: string, accentHint: string): 
   const plainTyped = normalizePlainSearch(cleanTyped);
   const plainHint = normalizePlainSearch(cleanHint);
   if (plainTyped === plainHint) return cleanTyped;
-  if (plainTyped.indexOf(plainHint) >= 0) {
-    const tokenRe = /['’‘`]?[\p{L}\p{N}-]+(?:(?:\s*['’‘`]\s*)[\p{L}\p{N}-]+)*['’‘`]?/gu;
-    const hintTokens = (plainHint.match(tokenRe) ?? []).map((t) => normalizePlainSearch(t));
-    const typedMatches = [...cleanTyped.matchAll(tokenRe)];
-    if (hintTokens.length > 0 && typedMatches.length >= hintTokens.length) {
-      const normalizedHint = normalizeAccentComparison(cleanHint);
-      let firstMatch: string | null = null;
-      for (let i = 0; i <= typedMatches.length - hintTokens.length; i++) {
-        let allMatch = true;
-        let firstTokenOffset = 0;
-        let lastTokenEndOffset: number | null = null;
-        for (let j = 0; j < hintTokens.length; j++) {
-          const rawToken = typedMatches[i + j][0];
-          const normToken = normalizePlainSearch(rawToken);
-          if (normToken === hintTokens[j]) continue;
+  const tokenRe = /['’‘`]?[\p{L}\p{N}-]+(?:(?:\s*['’‘`]\s*)[\p{L}\p{N}-]+)*['’‘`]?/gu;
+  const hintTokens = (plainHint.match(tokenRe) ?? []).map((t) => normalizePlainSearch(t));
+  const typedMatches = [...cleanTyped.matchAll(tokenRe)];
+  if (hintTokens.length > 0 && typedMatches.length >= hintTokens.length) {
+    const normalizedHint = normalizeAccentComparison(cleanHint);
+    let firstMatch: string | null = null;
+    for (let i = 0; i <= typedMatches.length - hintTokens.length; i++) {
+      let allMatch = true;
+      let firstTokenOffset = 0;
+      let lastTokenEndOffset: number | null = null;
+      for (let j = 0; j < hintTokens.length; j++) {
+        const rawToken = typedMatches[i + j][0];
+        const normToken = normalizePlainSearch(rawToken);
+        if (normToken === hintTokens[j]) continue;
 
-          const startOffsets: number[] = [0];
-          if (j === 0) {
-            for (let k = 0; k < rawToken.length; k++) {
-              const ch = rawToken[k];
-              if (!APOSTROPHE_CHARS.has(ch) && ch !== "-") continue;
-              if (
-                (ch === "-" && hintTokens[j].startsWith("-")) ||
-                (APOSTROPHE_CHARS.has(ch) && hintTokens[j].startsWith("'"))
-              ) {
-                startOffsets.push(k);
-              }
-              let nextIdx = k + 1;
-              while (nextIdx < rawToken.length && /\s/.test(rawToken[nextIdx])) {
-                nextIdx += 1;
-              }
-              if (nextIdx < rawToken.length) startOffsets.push(nextIdx);
+        const startOffsets: number[] = [0];
+        if (j === 0) {
+          for (let k = 0; k < rawToken.length; k++) {
+            const ch = rawToken[k];
+            if (!APOSTROPHE_CHARS.has(ch) && ch !== "-") continue;
+            if (
+              (ch === "-" && hintTokens[j].startsWith("-")) ||
+              (APOSTROPHE_CHARS.has(ch) && hintTokens[j].startsWith("'"))
+            ) {
+              startOffsets.push(k);
             }
-          }
-          const endOffsets: number[] = [rawToken.length];
-          if (j === hintTokens.length - 1) {
-            for (let k = 0; k < rawToken.length; k++) {
-              const ch = rawToken[k];
-              if (ch === "-") {
-                if (k > 0) endOffsets.push(k);
-                if (hintTokens[j].endsWith("-")) endOffsets.push(k + 1);
-              } else if (APOSTROPHE_CHARS.has(ch)) {
-                if (k > 0) endOffsets.push(k);
-                if (hintTokens[j].endsWith("'")) endOffsets.push(k + 1);
-              }
+            let nextIdx = k + 1;
+            while (nextIdx < rawToken.length && /\s/.test(rawToken[nextIdx])) {
+              nextIdx += 1;
             }
+            if (nextIdx < rawToken.length) startOffsets.push(nextIdx);
           }
-
-          let matchedElided = false;
-          for (const sOff of startOffsets) {
-            for (const eOff of endOffsets) {
-              if (sOff >= eOff) continue;
-              if (normalizePlainSearch(rawToken.slice(sOff, eOff)) === hintTokens[j]) {
-                if (j === 0) firstTokenOffset = sOff;
-                if (j === hintTokens.length - 1) lastTokenEndOffset = eOff;
-                matchedElided = true;
-                break;
-              }
-            }
-            if (matchedElided) break;
-          }
-          if (matchedElided) continue;
-
-          allMatch = false;
-          break;
         }
-        if (allMatch) {
-          const first = typedMatches[i];
-          const last = typedMatches[i + hintTokens.length - 1];
-          const start = (first.index ?? 0) + firstTokenOffset;
-          const end = (last.index ?? 0) + (lastTokenEndOffset ?? last[0].length);
-          const slice = cleanTyped.slice(start, end);
-          if (firstMatch === null) firstMatch = slice;
-          if (normalizeAccentComparison(slice) !== normalizedHint) {
-            return slice;
+        const endOffsets: number[] = [rawToken.length];
+        if (j === hintTokens.length - 1) {
+          for (let k = 0; k < rawToken.length; k++) {
+            const ch = rawToken[k];
+            if (ch === "-") {
+              if (k > 0) endOffsets.push(k);
+              if (hintTokens[j].endsWith("-")) endOffsets.push(k + 1);
+            } else if (APOSTROPHE_CHARS.has(ch)) {
+              if (k > 0) endOffsets.push(k);
+              if (hintTokens[j].endsWith("'")) endOffsets.push(k + 1);
+            }
           }
+        }
+
+        let matchedElided = false;
+        for (const sOff of startOffsets) {
+          for (const eOff of endOffsets) {
+            if (sOff >= eOff) continue;
+            if (normalizePlainSearch(rawToken.slice(sOff, eOff)) === hintTokens[j]) {
+              if (j === 0) firstTokenOffset = sOff;
+              if (j === hintTokens.length - 1) lastTokenEndOffset = eOff;
+              matchedElided = true;
+              break;
+            }
+          }
+          if (matchedElided) break;
+        }
+        if (matchedElided) continue;
+
+        allMatch = false;
+        break;
+      }
+      if (allMatch) {
+        const first = typedMatches[i];
+        const last = typedMatches[i + hintTokens.length - 1];
+        const start = (first.index ?? 0) + firstTokenOffset;
+        const end = (last.index ?? 0) + (lastTokenEndOffset ?? last[0].length);
+        const slice = cleanTyped.slice(start, end);
+        if (firstMatch === null) firstMatch = slice;
+        if (normalizeAccentComparison(slice) !== normalizedHint) {
+          return slice;
         }
       }
-      if (firstMatch !== null) return firstMatch;
     }
+    if (firstMatch !== null) return firstMatch;
   }
   return cleanTyped;
 }
