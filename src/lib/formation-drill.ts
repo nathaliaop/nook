@@ -1,5 +1,5 @@
 import { toHiragana } from "wanakana";
-import { annotateJapaneseText, segmentWordWithReading } from "@/lib/furigana";
+import { annotateJapaneseParts, annotateJapaneseText, segmentWordWithReading } from "@/lib/furigana";
 import { expandHiraganaLongVowels, finalizeJapaneseRomaji } from "@/lib/romaji";
 import type { Language } from "@/types/nook";
 
@@ -65,7 +65,7 @@ function joinFrenchCloze(before: string, blank: string, after: string): string {
   const mid = blank.trim();
   const right = after.trim();
   const leftMid = left
-    ? /[’'`-]$/.test(left)
+    ? /[’'`-]$/.test(left) || /^-/.test(mid)
       ? `${left}${mid}`
       : `${left} ${mid}`
     : mid;
@@ -168,8 +168,7 @@ export function checkClozeAnswer(params: {
         : prepAfter;
       const plainFull = `${plainBefore}${plainAns}${plainAfter}`;
       if (!KANJI_RE.test(plainFull)) return plainAns;
-      const fullWithRuby = `${prepBefore}${prepAns}${prepAfter}`;
-      const segs = annotateJapaneseText(fullWithRuby, new Set(), true);
+      const segs = annotateJapaneseParts([prepBefore, prepAns, prepAfter], new Set(), true);
       if (segs.map((s) => s.text).join("") !== plainFull) {
         return toReadingKana(ans, stripAnsBrackets);
       }
@@ -332,12 +331,33 @@ export function checkClozeAnswer(params: {
 
     for (const ans of params.acceptedAnswers) {
       const blankReading =
-        hasSentenceFrame && KANJI_RE.test(ans)
+        hasSentenceFrame && (KANJI_RE.test(ans) || ans.includes("々"))
           ? extractContextBlankReading(beforeStr, ans, afterStr, false)
           : undefined;
       pushCandidate(ans, false, blankReading);
       if (hasSentenceFrame) {
-        pushCandidate(`${beforeStr}${ans}${afterStr}`, true);
+        const plainBefore = beforeStr.includes("[")
+          ? beforeStr.replace(INLINE_RUBY_RE, "$1")
+          : beforeStr;
+        const plainAns = ans.includes("[") ? ans.replace(INLINE_RUBY_RE, "$1") : ans;
+        const plainAfter = afterStr.includes("[")
+          ? afterStr.replace(INLINE_RUBY_RE, "$1")
+          : afterStr;
+        const plainFull = `${plainBefore}${plainAns}${plainAfter}`;
+        const fullReading = KANJI_RE.test(plainFull)
+          ? annotateJapaneseParts(
+              [
+                prepareForReading(beforeStr, false),
+                prepareForReading(ans, false),
+                prepareForReading(afterStr, false),
+              ],
+              new Set(),
+              true
+            )
+              .map((seg) => seg.furigana || seg.text)
+              .join("")
+          : undefined;
+        pushCandidate(plainFull, true, fullReading);
       }
     }
 
@@ -522,18 +542,26 @@ export function checkClozeAnswer(params: {
       const trimmedAccepted = cand.acceptedAnswer.trim();
       const startsApos = /^[’'`]/.test(trimmedAccepted);
       const endsApos = /[’'`]$/.test(trimmedAccepted);
-      const sentinel = `${startsApos ? "'" : ""}${BLANK_SENTINEL}${endsApos ? "'" : ""}`;
+      const startsHyphen = !startsApos && /^-/.test(trimmedAccepted);
+      const endsHyphen = !endsApos && /-$/.test(trimmedAccepted);
+      const leadingBoundary = startsApos ? "'" : startsHyphen ? "-" : "";
+      const trailingBoundary = endsApos ? "'" : endsHyphen ? "-" : "";
+      const sentinel = `${leadingBoundary}${BLANK_SENTINEL}${trailingBoundary}`;
       const normSentinel = normalizeFrench(
         joinFrenchCloze(params.before ?? "", sentinel, params.after ?? "")
       );
       const sentinelIdx = normSentinel.indexOf(BLANK_SENTINEL);
       if (sentinelIdx !== -1) {
         const spanStart =
-          sentinelIdx - (startsApos && normSentinel[sentinelIdx - 1] === "'" ? 1 : 0);
+          sentinelIdx -
+          (leadingBoundary && normSentinel[sentinelIdx - 1] === leadingBoundary ? 1 : 0);
         const spanEnd =
           sentinelIdx +
           BLANK_SENTINEL.length +
-          (endsApos && normSentinel[sentinelIdx + BLANK_SENTINEL.length] === "'" ? 1 : 0);
+          (trailingBoundary &&
+          normSentinel[sentinelIdx + BLANK_SENTINEL.length] === trailingBoundary
+            ? 1
+            : 0);
         const prefixPlain = stripDiacritics(normSentinel.slice(0, spanStart));
         const suffixPlain = stripDiacritics(normSentinel.slice(spanEnd));
         if (
