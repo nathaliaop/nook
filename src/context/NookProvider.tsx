@@ -1850,11 +1850,20 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
                   if (!existingGrowth) continue;
                   const prevPlant = prevPlants.find((p) => p.language === lang);
                   const nextPlant = nextPlants.find((p) => p.language === lang);
+                  const samePlantedAt = (() => {
+                    const a = prevPlant?.plantedAt;
+                    const b = nextPlant?.plantedAt;
+                    if (a == null && b == null) return true;
+                    if (a == null || b == null) return false;
+                    const aMs = Date.parse(a);
+                    const bMs = Date.parse(b);
+                    return Number.isFinite(aMs) && Number.isFinite(bMs) ? aMs === bMs : a === b;
+                  })();
                   const plantReplaced =
                     !prevPlant ||
                     !nextPlant ||
                     nextPlant.speciesId !== prevPlant.speciesId ||
-                    nextPlant.plantedAt !== prevPlant.plantedAt ||
+                    !samePlantedAt ||
                     nextPlant.stage < prevPlant.stage;
                   if (plantReplaced) {
                     growthChanged = true;

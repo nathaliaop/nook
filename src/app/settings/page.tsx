@@ -394,7 +394,9 @@ export default function SettingsPage() {
         part === "cursors" ? "Google Docs sync cursors" : "full cloud Ask history"
       );
       const omittedPartsPt = omittedParts.map((part) =>
-        part === "cursors" ? "cursores do Google Docs" : "histórico completo do Ask na nuvem"
+        part === "cursors"
+          ? "cursores do Google Docs"
+          : "histórico completo do Perguntar ao nook na nuvem"
       );
       const omittedSuffixEn =
         omittedPartsEn.length > 0

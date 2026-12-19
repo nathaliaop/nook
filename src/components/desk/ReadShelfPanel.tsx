@@ -564,9 +564,9 @@ export function ReadShelfPanel() {
               : "Could not translate that article right now.")
         );
       }
-      const nextTitle = (
-        typeof data?.title === "string" && data.title.trim() ? data.title : sourceTitle
-      ).trim();
+      const nextTitle =
+        (typeof data?.title === "string" && data.title.trim() ? data.title : sourceTitle).trim() ||
+        (targetLanguage === "JP" ? "翻訳記事" : "Article traduit");
       const titleRuby =
         typeof data?.titleRuby === "string" && data.titleRuby.trim()
           ? data.titleRuby
@@ -607,15 +607,18 @@ export function ReadShelfPanel() {
     if (translatedPreview && translatedPreview.paragraphs.length > 0) {
       const lang = translatedPreview.targetLanguage;
       const now = Date.now();
-      const created: GradedReadingItem = {
+      const safeTitle =
+        translatedPreview.title.trim() ||
+        (lang === "JP" ? "翻訳記事" : "Article traduit");
+      const sanitized = sanitizeCustomReadingItem({
         id: `custom-${lang.toLowerCase()}-${now}-${Math.random().toString(36).slice(2, 6)}`,
         language: lang,
         format: "short",
         origin: "custom",
         sourceKind: "ai",
-        title: translatedPreview.title,
-        titleRuby: translatedPreview.titleRuby,
-        englishTitle: extractedSource?.title || translatedPreview.title,
+        title: safeTitle,
+        ...(translatedPreview.titleRuby ? { titleRuby: translatedPreview.titleRuby } : {}),
+        englishTitle: extractedSource?.title || safeTitle,
         levelBadge: lang === "JP" ? "Steady (N4)" : "Steady (B1)",
         readTimeLabel: `${Math.max(2, Math.min(8, Math.ceil(translatedPreview.paragraphs.length / 2)))} min`,
         blurb:
@@ -629,13 +632,14 @@ export function ReadShelfPanel() {
               : "Translated article for reading."),
         chapters: [
           {
-            title: translatedPreview.title,
+            title: safeTitle,
             paragraphs: translatedPreview.paragraphs,
             glossary: [],
           },
         ],
-      };
-      addCustomReading(created);
+      });
+      if (!sanitized) return;
+      addCustomReading(sanitized);
       setPasteTitle("");
       setPasteBody("");
       setManualPasteLang(null);
@@ -643,7 +647,7 @@ export function ReadShelfPanel() {
       setComposerError(null);
       setAddOpen(false);
       handleSelectShelfTab("unread");
-      openStory(created.id, created);
+      openStory(sanitized.id, sanitized);
       return;
     }
 
