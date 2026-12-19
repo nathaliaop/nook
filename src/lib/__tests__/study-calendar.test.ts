@@ -765,9 +765,9 @@ describe("Study Calendar log, aggregation, and layout helpers", () => {
     expect(getCalendarDayLevel(dec18)).toBe(0);
   });
 
-  it("clamps calendar year bounds to [firstLoggedYear, currentYear + 1]", () => {
+  it("clamps calendar year bounds to [firstLoggedYear, currentYear]", () => {
     const emptyBounds = getCalendarYearBounds(new Map(), 2028);
-    expect(emptyBounds).toEqual({ minYear: 2028, maxYear: 2029 });
+    expect(emptyBounds).toEqual({ minYear: 2028, maxYear: 2028 });
 
     const base = makeBaseState();
     const state = makeBaseState({
@@ -786,7 +786,7 @@ describe("Study Calendar log, aggregation, and layout helpers", () => {
     });
     expect(getCalendarYearBounds(map, 2028)).toEqual({
       minYear: 2026,
-      maxYear: 2029,
+      maxYear: 2028,
     });
   });
 });
