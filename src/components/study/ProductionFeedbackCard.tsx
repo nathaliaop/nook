@@ -403,20 +403,97 @@ export function ClozeFeedbackCard({
  * learner's answer in muted ink and only the differing words in bold full ink,
  * so the change is easy to spot at a glance.
  */
-function AlternativeHighlightedText({ ops }: { ops: InlineDiffOp[] }) {
-  return (
-    <span className="text-[var(--nook-ink-muted)]">
-      {ops.map((op, i) => {
-        if (op.type === "delete") return null;
-        if (op.type === "equal") return <span key={i}>{op.corrected}</span>;
-        return (
-          <span key={i} className="font-bold text-[var(--nook-ink)]">
-            {op.corrected}
+function AlternativeHighlightedText({
+  ops,
+  isJp = false,
+}: {
+  ops: InlineDiffOp[];
+  isJp?: boolean;
+}) {
+  if (!isJp) {
+    return (
+      <span className="text-[var(--nook-ink-muted)]">
+        {ops.map((op, i) => {
+          if (op.type === "delete") return null;
+          if (op.type === "equal") return <span key={i}>{op.corrected}</span>;
+          return (
+            <span key={i} className="font-bold text-[var(--nook-ink)]">
+              {op.corrected}
+            </span>
+          );
+        })}
+      </span>
+    );
+  }
+
+  let fullText = "";
+  const highlighted: boolean[] = [];
+  for (const op of ops) {
+    if (op.type === "delete" || !op.corrected) continue;
+    const isDiff = op.type !== "equal";
+    fullText += op.corrected;
+    for (let k = 0; k < op.corrected.length; k += 1) {
+      highlighted.push(isDiff);
+    }
+  }
+
+  const segments = annotateJapaneseText(fullText, EMPTY_MASTERED_KANJI, true);
+  const rtClass =
+    "text-[0.62em] font-normal tracking-normal text-[var(--nook-ink-muted)] select-none";
+  const nodes: React.ReactNode[] = [];
+  let offset = 0;
+
+  segments.forEach((seg, idx) => {
+    const segStart = offset;
+    const segEnd = segStart + seg.text.length;
+    offset = segEnd;
+
+    if (seg.furigana) {
+      let anyHighlighted = false;
+      for (let i = segStart; i < segEnd; i += 1) {
+        if (highlighted[i]) {
+          anyHighlighted = true;
+          break;
+        }
+      }
+      nodes.push(
+        <ruby
+          key={`r-${idx}`}
+          className={anyHighlighted ? "font-bold text-[var(--nook-ink)]" : undefined}
+        >
+          {seg.text}
+          <rt className={rtClass}>{seg.furigana}</rt>
+        </ruby>
+      );
+      return;
+    }
+
+    // Split plain kana/punctuation segment into contiguous equal vs highlighted runs
+    let runStart = 0;
+    while (runStart < seg.text.length) {
+      const isHi = Boolean(highlighted[segStart + runStart]);
+      let runEnd = runStart + 1;
+      while (
+        runEnd < seg.text.length &&
+        Boolean(highlighted[segStart + runEnd]) === isHi
+      ) {
+        runEnd += 1;
+      }
+      const chunk = seg.text.slice(runStart, runEnd);
+      nodes.push(
+        isHi ? (
+          <span key={`t-${idx}-${runStart}`} className="font-bold text-[var(--nook-ink)]">
+            {chunk}
           </span>
-        );
-      })}
-    </span>
-  );
+        ) : (
+          <span key={`t-${idx}-${runStart}`}>{chunk}</span>
+        )
+      );
+      runStart = runEnd;
+    }
+  });
+
+  return <span className="text-[var(--nook-ink-muted)]">{nodes}</span>;
 }
 
 /**
@@ -520,7 +597,7 @@ export function ProductionFeedbackCard({
             </>
           )}
           {passed && alternativeOps ? (
-            <AlternativeHighlightedText ops={alternativeOps} />
+            <AlternativeHighlightedText ops={alternativeOps} isJp={isJp} />
           ) : isJp ? (
             <RubyText text={modelAnswer} showAll />
           ) : (
