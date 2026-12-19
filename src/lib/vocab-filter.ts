@@ -409,6 +409,144 @@ export interface CurriculumVocabIndex {
   frTerms: Set<string>;
 }
 
+const JP_CHAR_RE = /[\u3040-\u30FF\u3400-\u4DBF\u4E00-\u9FFF]/u;
+
+function expandOptionalJpBracketForms(
+  rawWord: string,
+  rawReading: string
+): Array<[string, string]> {
+  if (!/\[[^\]]+\]/.test(rawWord)) {
+    return [[rawWord, rawReading]];
+  }
+  const withPrefixWord = rawWord.replace(/\[([^\]]+)\]/g, "$1").trim();
+  const withPrefixReading = rawReading.replace(/\[([^\]]+)\]/g, "$1").trim();
+  const withoutPrefixWord = rawWord.replace(/\[[^\]]+\]/g, "").trim();
+  let withoutPrefixReading = "";
+  if (/\[[^\]]+\]/.test(rawReading)) {
+    withoutPrefixReading = rawReading.replace(/\[[^\]]+\]/g, "").trim();
+  } else if (rawReading) {
+    const leadingBracket = /^\[([^\]]+)\]/.exec(rawWord.trim());
+    if (leadingBracket && !DEDUP_KANJI_REGEX.test(leadingBracket[1])) {
+      const bracketKana = toHiragana(leadingBracket[1].trim(), {
+        passRomaji: true,
+        convertLongVowelMark: false,
+      });
+      const trimmedReading = rawReading.trim();
+      const hiraReading = toHiragana(trimmedReading, {
+        passRomaji: true,
+        convertLongVowelMark: false,
+      });
+      if (bracketKana && hiraReading.startsWith(bracketKana)) {
+        const stripped = trimmedReading.slice(bracketKana.length).trim();
+        if (stripped) withoutPrefixReading = stripped;
+      }
+    }
+  }
+  const forms: Array<[string, string]> = [[withPrefixWord, withPrefixReading]];
+  if (withoutPrefixWord && withoutPrefixWord !== withPrefixWord) {
+    forms.push([withoutPrefixWord, withoutPrefixReading]);
+  }
+  return forms;
+}
+
+function addSingleJpTermToIndex(
+  index: CurriculumVocabIndex,
+  word: string | undefined,
+  reading?: string
+): void {
+  const normWord = normalizeJpTerm(word);
+  const readingVariants = normalizeJpKanaVariants(
+    reading || (DEDUP_KANJI_REGEX.test(normWord) ? "" : word)
+  );
+  if (normWord) {
+    if (DEDUP_KANJI_REGEX.test(normWord)) {
+      index.jpKanjiWords.add(normWord);
+    } else {
+      for (const kanaWord of normalizeJpKanaVariants(word)) {
+        index.jpKanaWords.add(kanaWord);
+      }
+    }
+  }
+  for (const normReading of readingVariants) {
+    if (!DEDUP_KANJI_REGEX.test(normReading)) {
+      index.jpAllReadings.add(normReading);
+    }
+  }
+}
+
+function addExpandedJpTermToIndex(
+  index: CurriculumVocabIndex,
+  rawWord: string,
+  rawReading: string
+): void {
+  // Index parenthetical Japanese alternatives (e.g. "トイレ（お手洗い）" / "トイレ（おてあらい）").
+  const wordParens = [...rawWord.matchAll(/[（(]([^）)]+)[）)]/g)].map((m) => m[1].trim());
+  const readingParens = [...rawReading.matchAll(/[（(]([^）)]+)[）)]/g)].map((m) => m[1].trim());
+  for (let i = 0; i < wordParens.length; i += 1) {
+    const innerWord = wordParens[i];
+    if (!JP_CHAR_RE.test(innerWord) || /[A-Za-z]/.test(innerWord)) continue;
+    const innerReading = readingParens[i] ?? "";
+    addExpandedJpTermToIndex(index, innerWord, innerReading);
+  }
+
+  const withoutParensWord = rawWord.replace(/[（(][^）)]*[）)]/g, "").trim();
+  const withoutParensReading = rawReading.replace(/[（(][^）)]*[）)]/g, "").trim();
+  if (!withoutParensWord) return;
+
+  const readingParts = withoutParensReading
+    .split(/[\/／・、]/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  // Paired vocab cards joined by " と " with slash-separated readings (e.g. "隅 と 角" + "すみ / かど").
+  if (!/[\/／・、]/.test(withoutParensWord) && /\s+と\s+/.test(withoutParensWord)) {
+    const pairedWords = withoutParensWord
+      .split(/\s+と\s+/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (pairedWords.length >= 2 && readingParts.length === pairedWords.length) {
+      for (let i = 0; i < pairedWords.length; i += 1) {
+        addExpandedJpTermToIndex(index, pairedWords[i], readingParts[i]);
+      }
+      return;
+    }
+  }
+
+  if (/[\/／・、]/.test(withoutParensWord)) {
+    const wordParts = withoutParensWord
+      .split(/[\/／・、]/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const hasSlashSep = /[\/／]/.test(withoutParensWord);
+    const noLeadingDigit = wordParts.every((p) => !/^[0-9０-９]/.test(p));
+    const allKanjiParts = wordParts.every((p) => DEDUP_KANJI_REGEX.test(p));
+    const canSplitPair =
+      wordParts.length >= 2 &&
+      noLeadingDigit &&
+      (allKanjiParts
+        ? readingParts.length === wordParts.length || readingParts.length <= 1
+        : hasSlashSep && readingParts.length === wordParts.length);
+    if (canSplitPair) {
+      for (let i = 0; i < wordParts.length; i += 1) {
+        const pairedReading =
+          readingParts.length === wordParts.length
+            ? readingParts[i]
+            : readingParts.length === 1
+              ? readingParts[0]
+              : "";
+        for (const [vw, vr] of expandOptionalJpBracketForms(wordParts[i], pairedReading)) {
+          addSingleJpTermToIndex(index, vw, vr);
+        }
+      }
+      return;
+    }
+  }
+
+  for (const [vw, vr] of expandOptionalJpBracketForms(withoutParensWord, withoutParensReading)) {
+    addSingleJpTermToIndex(index, vw, vr);
+  }
+}
+
 function addTermToCurriculumIndex(
   index: CurriculumVocabIndex,
   language: "JP" | "FR",
@@ -416,23 +554,10 @@ function addTermToCurriculumIndex(
   reading?: string
 ): void {
   if (language === "JP") {
-    const normWord = normalizeJpTerm(word);
-    const readingVariants = normalizeJpKanaVariants(
-      reading || (DEDUP_KANJI_REGEX.test(normWord) ? "" : word)
-    );
-    if (normWord) {
-      if (DEDUP_KANJI_REGEX.test(normWord)) {
-        index.jpKanjiWords.add(normWord);
-      } else {
-        for (const kanaWord of normalizeJpKanaVariants(word)) {
-          index.jpKanaWords.add(kanaWord);
-        }
-      }
-    }
-    for (const normReading of readingVariants) {
-      if (!DEDUP_KANJI_REGEX.test(normReading)) {
-        index.jpAllReadings.add(normReading);
-      }
+    if (typeof word === "string" && word.trim()) {
+      addExpandedJpTermToIndex(index, word, typeof reading === "string" ? reading : "");
+    } else if (typeof reading === "string" && reading.trim()) {
+      addSingleJpTermToIndex(index, word, reading);
     }
   } else if (language === "FR") {
     const normFr = normalizeFrTerm(word);

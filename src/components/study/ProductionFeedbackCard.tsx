@@ -133,61 +133,192 @@ function sameHiraganaIgnoringLongVowel(a: string, b: string): boolean {
 
 const INLINE_RUBY_PAIR_RE = /([\u3400-\u9fff\uf900-\ufaff々〆]+)\[([^\]]+)\]/g;
 const INLINE_RUBY_STRIP_RE = /([\u3400-\u9fff\uf900-\ufaff々〆]+)\[[^\]]+\]/g;
+const INLINE_RUBY_RUN_RE = /(?:[\u3400-\u9fff\uf900-\ufaff々〆]+(?:\[[^\]]+\])?)+/g;
+const JP_CONTEXT_PUNCT_RE = /[\s、。！？!?,.\u3000「」『』（）()・]/g;
 
-function collectModelInlineRubyMap(modelAnswer: string): Map<string, string> {
-  const rawMap = new Map<string, string | null>();
-  if (!modelAnswer.includes("[")) return new Map();
+function normalizeJpContext(text: string): string {
+  return text
+    .replace(INLINE_RUBY_STRIP_RE, "$1")
+    .replace(JP_CONTEXT_PUNCT_RE, "")
+    .replace(/[\u30a1-\u30f6]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0x60));
+}
+
+function scoreContextSide(a: string, b: string, fromEnd: boolean): number {
+  if (!a && !b) return 2;
+  if (!a || !b) return 0;
+  const a1 = fromEnd ? a[a.length - 1] : a[0];
+  const b1 = fromEnd ? b[b.length - 1] : b[0];
+  if (a1 !== b1) return 0;
+  const a2 = fromEnd ? a[a.length - 2] : a[1];
+  const b2 = fromEnd ? b[b.length - 2] : b[1];
+  return a2 !== undefined && a2 === b2 ? 3 : 2;
+}
+
+interface InlineRubyOccurrence {
+  annotated: string | null;
+  left: string;
+  right: string;
+}
+
+interface ModelInlineRubyIndex {
+  runsByPlain: Map<string, InlineRubyOccurrence[]>;
+  unambiguousTokens: Map<string, string>;
+}
+
+function collectModelInlineRubyIndex(modelAnswer: string): ModelInlineRubyIndex {
+  const runsByPlain = new Map<string, InlineRubyOccurrence[]>();
+  const unambiguousTokens = new Map<string, string>();
+  if (!modelAnswer.includes("[")) return { runsByPlain, unambiguousTokens };
   const folded = foldJapaneseWidth(modelAnswer);
-  INLINE_RUBY_PAIR_RE.lastIndex = 0;
+  const rawTokenMap = new Map<string, string | null>();
+  const bareRuns = new Set<string>();
+
+  INLINE_RUBY_RUN_RE.lastIndex = 0;
   let m: RegExpExecArray | null;
-  while ((m = INLINE_RUBY_PAIR_RE.exec(folded)) !== null) {
-    const kanji = m[1];
-    const ruby = m[2];
-    if (!rawMap.has(kanji)) {
-      rawMap.set(kanji, ruby);
-    } else if (rawMap.get(kanji) !== ruby) {
-      rawMap.set(kanji, null);
+  while ((m = INLINE_RUBY_RUN_RE.exec(folded)) !== null) {
+    const rawRun = m[0];
+    const plainRun = rawRun.replace(INLINE_RUBY_STRIP_RE, "$1");
+    const annotated = rawRun.includes("[") ? rawRun : null;
+    const left = normalizeJpContext(folded.slice(0, m.index)).slice(-2);
+    const right = normalizeJpContext(folded.slice(m.index + rawRun.length)).slice(0, 2);
+    const list = runsByPlain.get(plainRun);
+    if (list) {
+      list.push({ annotated, left, right });
+    } else {
+      runsByPlain.set(plainRun, [{ annotated, left, right }]);
+    }
+    if (!annotated) {
+      bareRuns.add(plainRun);
+    } else {
+      INLINE_RUBY_PAIR_RE.lastIndex = 0;
+      let pm: RegExpExecArray | null;
+      while ((pm = INLINE_RUBY_PAIR_RE.exec(rawRun)) !== null) {
+        const kanji = pm[1];
+        const token = `${kanji}[${pm[2]}]`;
+        if (!rawTokenMap.has(kanji)) {
+          rawTokenMap.set(kanji, token);
+        } else if (rawTokenMap.get(kanji) !== token) {
+          rawTokenMap.set(kanji, null);
+        }
+      }
+      const leftoverBare = rawRun.replace(INLINE_RUBY_PAIR_RE, "");
+      if (leftoverBare) {
+        for (const bareMatch of leftoverBare.matchAll(/[\u3400-\u9fff\uf900-\ufaff々〆]+/g)) {
+          bareRuns.add(bareMatch[0]);
+        }
+      }
     }
   }
-  const clean = new Map<string, string>();
-  for (const [k, v] of rawMap.entries()) {
-    if (v !== null) clean.set(k, v);
+
+  for (const [k, v] of rawTokenMap.entries()) {
+    if (v !== null && !bareRuns.has(k)) {
+      unambiguousTokens.set(k, v);
+    }
   }
-  return clean;
+  return { runsByPlain, unambiguousTokens };
 }
 
 function projectModelInlineRubyOntoUser(
   userKana: string,
-  rubyMap: Map<string, string>
+  rubyIndex: ModelInlineRubyIndex
 ): string | null {
-  if (rubyMap.size === 0) return null;
+  const { runsByPlain, unambiguousTokens } = rubyIndex;
+  if (runsByPlain.size === 0 && unambiguousTokens.size === 0) return null;
   const sanitized = foldJapaneseWidth(userKana).replace(/[\[\]]/g, "");
-  const keysByLen = [...rubyMap.keys()].sort((a, b) => b.length - a.length);
+  const userRunRe = /[\u3400-\u9fff\uf900-\ufaff々〆]+/g;
+  const userMatches = [...sanitized.matchAll(userRunRe)];
+  if (userMatches.length === 0) return null;
+
+  const userRunTotals = new Map<string, number>();
+  for (const um of userMatches) {
+    userRunTotals.set(um[0], (userRunTotals.get(um[0]) ?? 0) + 1);
+  }
+  const userRunSeen = new Map<string, number>();
+  const tokenKeysByLen = [...unambiguousTokens.keys()].sort((a, b) => b.length - a.length);
+
   let changed = false;
-  const projected = sanitized.replace(/[\u3400-\u9fff\uf900-\ufaff々〆]+/g, (run) => {
-    const direct = rubyMap.get(run);
-    if (direct !== undefined) {
-      changed = true;
-      return `${run}[${direct}]`;
-    }
-    let pos = 0;
-    let out = "";
-    while (pos < run.length) {
-      let matchedKey: string | null = null;
-      for (const key of keysByLen) {
-        if (run.startsWith(key, pos)) {
-          matchedKey = key;
-          break;
+  let lastIdx = 0;
+  let out = "";
+  for (const um of userMatches) {
+    const run = um[0];
+    const start = um.index ?? 0;
+    out += sanitized.slice(lastIdx, start);
+    lastIdx = start + run.length;
+
+    const occIdx = userRunSeen.get(run) ?? 0;
+    userRunSeen.set(run, occIdx + 1);
+
+    const srcOccs = runsByPlain.get(run);
+    if (srcOccs && srcOccs.length > 0) {
+      const firstAnn = srcOccs[0].annotated;
+      const allSame = srcOccs.every((o) => o.annotated === firstAnn);
+      let chosen: string | null = null;
+      if (allSame) {
+        chosen = firstAnn;
+      } else {
+        const userLeft = normalizeJpContext(sanitized.slice(0, start)).slice(-2);
+        const userRight = normalizeJpContext(sanitized.slice(lastIdx)).slice(0, 2);
+        let bestScore = -1;
+        let bestWinners: InlineRubyOccurrence[] = [];
+        for (const occ of srcOccs) {
+          const score =
+            scoreContextSide(userLeft, occ.left, true) +
+            scoreContextSide(userRight, occ.right, false);
+          if (score > bestScore) {
+            bestScore = score;
+            bestWinners = [occ];
+          } else if (score === bestScore) {
+            bestWinners.push(occ);
+          }
+        }
+        if (
+          bestScore > 0 &&
+          bestWinners.every((w) => w.annotated === bestWinners[0].annotated)
+        ) {
+          chosen = bestWinners[0].annotated;
+        } else if (userRunTotals.get(run) === srcOccs.length) {
+          chosen = srcOccs[occIdx].annotated;
         }
       }
-      if (!matchedKey) return run;
-      out += `${matchedKey}[${rubyMap.get(matchedKey)}]`;
-      pos += matchedKey.length;
+      if (chosen) {
+        changed = true;
+        out += chosen;
+      } else {
+        out += run;
+      }
+      continue;
     }
-    changed = true;
-    return out;
-  });
-  return changed ? projected : null;
+
+    if (tokenKeysByLen.length > 0) {
+      let pos = 0;
+      let built = "";
+      let covered = true;
+      while (pos < run.length) {
+        let matchedKey: string | null = null;
+        for (const key of tokenKeysByLen) {
+          if (run.startsWith(key, pos)) {
+            matchedKey = key;
+            break;
+          }
+        }
+        if (!matchedKey) {
+          covered = false;
+          break;
+        }
+        built += unambiguousTokens.get(matchedKey);
+        pos += matchedKey.length;
+      }
+      if (covered) {
+        changed = true;
+        out += built;
+        continue;
+      }
+    }
+
+    out += run;
+  }
+  out += sanitized.slice(lastIdx);
+  return changed ? out : null;
 }
 
 /**
@@ -235,10 +366,11 @@ export function isSameJapaneseAnswerIgnoringScript(
     return true;
   }
 
-  // Project unambiguous inline ruby from modelAnswer onto matching kanji runs in userKana
-  // so unlisted kanji (薔薇[ばら]) and contextual overrides (開[ひら]いた) match cleanly.
-  const rubyMap = collectModelInlineRubyMap(modelAnswer);
-  const projectedUser = projectModelInlineRubyOntoUser(userKana, rubyMap);
+  // Project context- and compound-aware inline ruby from modelAnswer onto matching kanji
+  // runs in userKana so unlisted kanji (薔薇[ばら]), per-kanji compounds (一[いっ]冊[さつ]),
+  // and contextual overrides (開[ひら]いた) match cleanly.
+  const rubyIndex = collectModelInlineRubyIndex(modelAnswer);
+  const projectedUser = projectModelInlineRubyOntoUser(userKana, rubyIndex);
   if (!projectedUser) return false;
   const projectedUserReading = toJapaneseReading(projectedUser, true);
   if (

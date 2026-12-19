@@ -257,62 +257,191 @@ export function checkClozeAnswer(params: {
     };
 
     const INLINE_RUBY_PAIR_RE = /([\u4E00-\u9FFF々]+)\[([^\]]+)\]/g;
-    const collectInlineRubyMap = (sources: string[]): Map<string, string> => {
-      const rawMap = new Map<string, string | null>();
-      for (const src of sources) {
-        if (!src || !src.includes("[")) continue;
-        const prepared = prepareForReading(src, false);
-        INLINE_RUBY_PAIR_RE.lastIndex = 0;
-        let m: RegExpExecArray | null;
-        while ((m = INLINE_RUBY_PAIR_RE.exec(prepared)) !== null) {
-          const kanji = m[1];
-          const ruby = m[2];
-          if (!rawMap.has(kanji)) {
-            rawMap.set(kanji, ruby);
-          } else if (rawMap.get(kanji) !== ruby) {
-            rawMap.set(kanji, null);
+    const INLINE_RUBY_RUN_RE = /(?:[\u4E00-\u9FFF々]+(?:\[[^\]]+\])?)+/g;
+    const JP_CONTEXT_PUNCT_RE = /[\s、。！？!?,.\u3000「」『』（）()・]/g;
+    const normalizeJpContext = (text: string): string =>
+      text
+        .replace(INLINE_RUBY_RE, "$1")
+        .replace(JP_CONTEXT_PUNCT_RE, "")
+        .replace(/[\u30A1-\u30F6]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0x60));
+    const scoreContextSide = (a: string, b: string, fromEnd: boolean): number => {
+      if (!a && !b) return 2;
+      if (!a || !b) return 0;
+      const a1 = fromEnd ? a[a.length - 1] : a[0];
+      const b1 = fromEnd ? b[b.length - 1] : b[0];
+      if (a1 !== b1) return 0;
+      const a2 = fromEnd ? a[a.length - 2] : a[1];
+      const b2 = fromEnd ? b[b.length - 2] : b[1];
+      return a2 !== undefined && a2 === b2 ? 3 : 2;
+    };
+    type InlineRubyOccurrence = {
+      annotated: string | null;
+      left: string;
+      right: string;
+    };
+    const collectInlineRubyIndex = (
+      sources: string[]
+    ): {
+      runsByPlain: Map<string, InlineRubyOccurrence[]>;
+      unambiguousTokens: Map<string, string>;
+    } => {
+      const runsByPlain = new Map<string, InlineRubyOccurrence[]>();
+      const unambiguousTokens = new Map<string, string>();
+      const prepared = sources
+        .filter((s) => Boolean(s))
+        .map((s) => prepareForReading(s, false))
+        .join("");
+      if (!prepared.includes("[")) return { runsByPlain, unambiguousTokens };
+      const rawTokenMap = new Map<string, string | null>();
+      const bareRuns = new Set<string>();
+
+      INLINE_RUBY_RUN_RE.lastIndex = 0;
+      let m: RegExpExecArray | null;
+      while ((m = INLINE_RUBY_RUN_RE.exec(prepared)) !== null) {
+        const rawRun = m[0];
+        const plainRun = rawRun.replace(INLINE_RUBY_RE, "$1");
+        const annotated = rawRun.includes("[") ? rawRun : null;
+        const left = normalizeJpContext(prepared.slice(0, m.index)).slice(-2);
+        const right = normalizeJpContext(prepared.slice(m.index + rawRun.length)).slice(0, 2);
+        const list = runsByPlain.get(plainRun);
+        if (list) {
+          list.push({ annotated, left, right });
+        } else {
+          runsByPlain.set(plainRun, [{ annotated, left, right }]);
+        }
+        if (!annotated) {
+          bareRuns.add(plainRun);
+        } else {
+          INLINE_RUBY_PAIR_RE.lastIndex = 0;
+          let pm: RegExpExecArray | null;
+          while ((pm = INLINE_RUBY_PAIR_RE.exec(rawRun)) !== null) {
+            const kanji = pm[1];
+            const token = `${kanji}[${pm[2]}]`;
+            if (!rawTokenMap.has(kanji)) {
+              rawTokenMap.set(kanji, token);
+            } else if (rawTokenMap.get(kanji) !== token) {
+              rawTokenMap.set(kanji, null);
+            }
+          }
+          const leftoverBare = rawRun.replace(INLINE_RUBY_PAIR_RE, "");
+          if (leftoverBare) {
+            for (const bareMatch of leftoverBare.matchAll(/[\u4E00-\u9FFF々]+/g)) {
+              bareRuns.add(bareMatch[0]);
+            }
           }
         }
       }
-      const clean = new Map<string, string>();
-      for (const [k, v] of rawMap.entries()) {
-        if (v !== null) clean.set(k, v);
+      for (const [k, v] of rawTokenMap.entries()) {
+        if (v !== null && !bareRuns.has(k)) {
+          unambiguousTokens.set(k, v);
+        }
       }
-      return clean;
+      return { runsByPlain, unambiguousTokens };
     };
     const projectInlineRubyOntoInput = (
       preparedInput: string,
-      rubyMap: Map<string, string>
+      rubyIndex: {
+        runsByPlain: Map<string, InlineRubyOccurrence[]>;
+        unambiguousTokens: Map<string, string>;
+      }
     ): string | null => {
-      if (rubyMap.size === 0) return null;
-      const keysByLen = [...rubyMap.keys()].sort((a, b) => b.length - a.length);
+      const { runsByPlain, unambiguousTokens } = rubyIndex;
+      if (runsByPlain.size === 0 && unambiguousTokens.size === 0) return null;
+      const userMatches = [...preparedInput.matchAll(/[\u4E00-\u9FFF々]+/g)];
+      if (userMatches.length === 0) return null;
+
+      const userRunTotals = new Map<string, number>();
+      for (const um of userMatches) {
+        userRunTotals.set(um[0], (userRunTotals.get(um[0]) ?? 0) + 1);
+      }
+      const userRunSeen = new Map<string, number>();
+      const tokenKeysByLen = [...unambiguousTokens.keys()].sort((a, b) => b.length - a.length);
+
       let changed = false;
-      const projected = preparedInput.replace(/[\u4E00-\u9FFF々]+/g, (run) => {
-        const direct = rubyMap.get(run);
-        if (direct !== undefined) {
-          changed = true;
-          return `${run}[${direct}]`;
-        }
-        // Only split a multi-kanji run when it is completely covered by inline ruby entries
-        // (e.g. 一[いっ]冊[さつ] -> 一冊), never corrupting an unrelated compound like 開始.
-        let pos = 0;
-        let out = "";
-        while (pos < run.length) {
-          let matchedKey: string | null = null;
-          for (const key of keysByLen) {
-            if (run.startsWith(key, pos)) {
-              matchedKey = key;
-              break;
+      let lastIdx = 0;
+      let out = "";
+      for (const um of userMatches) {
+        const run = um[0];
+        const start = um.index ?? 0;
+        out += preparedInput.slice(lastIdx, start);
+        lastIdx = start + run.length;
+
+        const occIdx = userRunSeen.get(run) ?? 0;
+        userRunSeen.set(run, occIdx + 1);
+
+        const srcOccs = runsByPlain.get(run);
+        if (srcOccs && srcOccs.length > 0) {
+          const firstAnn = srcOccs[0].annotated;
+          const allSame = srcOccs.every((o) => o.annotated === firstAnn);
+          let chosen: string | null = null;
+          if (allSame) {
+            chosen = firstAnn;
+          } else {
+            const userLeft = normalizeJpContext(preparedInput.slice(0, start)).slice(-2);
+            const userRight = normalizeJpContext(preparedInput.slice(lastIdx)).slice(0, 2);
+            let bestScore = -1;
+            let bestWinners: InlineRubyOccurrence[] = [];
+            for (const occ of srcOccs) {
+              const score =
+                scoreContextSide(userLeft, occ.left, true) +
+                scoreContextSide(userRight, occ.right, false);
+              if (score > bestScore) {
+                bestScore = score;
+                bestWinners = [occ];
+              } else if (score === bestScore) {
+                bestWinners.push(occ);
+              }
+            }
+            if (
+              bestScore > 0 &&
+              bestWinners.every((w) => w.annotated === bestWinners[0].annotated)
+            ) {
+              chosen = bestWinners[0].annotated;
+            } else if (userRunTotals.get(run) === srcOccs.length) {
+              chosen = srcOccs[occIdx].annotated;
             }
           }
-          if (!matchedKey) return run;
-          out += `${matchedKey}[${rubyMap.get(matchedKey)}]`;
-          pos += matchedKey.length;
+          if (chosen) {
+            changed = true;
+            out += chosen;
+          } else {
+            out += run;
+          }
+          continue;
         }
-        changed = true;
-        return out;
-      });
-      return changed ? projected : null;
+
+        // Only split a multi-kanji run when it is completely covered by unambiguous inline ruby
+        // entries, never corrupting an unrelated compound like 開始.
+        if (tokenKeysByLen.length > 0) {
+          let pos = 0;
+          let built = "";
+          let covered = true;
+          while (pos < run.length) {
+            let matchedKey: string | null = null;
+            for (const key of tokenKeysByLen) {
+              if (run.startsWith(key, pos)) {
+                matchedKey = key;
+                break;
+              }
+            }
+            if (!matchedKey) {
+              covered = false;
+              break;
+            }
+            built += unambiguousTokens.get(matchedKey);
+            pos += matchedKey.length;
+          }
+          if (covered) {
+            changed = true;
+            out += built;
+            continue;
+          }
+        }
+
+        out += run;
+      }
+      out += preparedInput.slice(lastIdx);
+      return changed ? out : null;
     };
 
     const normInput = normalizeJapanese(cleaned);
@@ -385,8 +514,8 @@ export function checkClozeAnswer(params: {
       let projectedInputO: string | undefined;
       let projectedInputKeepChoon: string | undefined;
       if (inputHasKanji && inlineRubySources && inlineRubySources.length > 0) {
-        const rubyMap = collectInlineRubyMap(inlineRubySources);
-        const projected = projectInlineRubyOntoInput(preparedInputForReading, rubyMap);
+        const rubyIndex = collectInlineRubyIndex(inlineRubySources);
+        const projected = projectInlineRubyOntoInput(preparedInputForReading, rubyIndex);
         if (projected) {
           const projectedRaw =
             !isFullSentence && hasSentenceFrame

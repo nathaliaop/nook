@@ -177,7 +177,8 @@ describe("Round 74b audit fixes", () => {
               },
             },
           } as unknown as NookStoreState,
-          graceNow
+          graceNow,
+          "2026-12-18"
         )
       ).toEqual({
         targetDate: "2026-12-18",
