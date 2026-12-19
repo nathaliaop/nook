@@ -99,4 +99,32 @@ describe("parseGrammarConceptSegments", () => {
     const segs = parseGrammarConceptSegments("Fill in the missing connector", "FR");
     expect(segs).toEqual([{ type: "text", text: "Fill in the missing connector" }]);
   });
+
+  it("links English tense aliases in Class Notes FR cues", () => {
+    const subj = parseGrammarConceptSegments("subjunctive of aller, with elles", "FR");
+    expect(subj.filter((s) => s.type === "link")).toEqual([
+      {
+        type: "link",
+        text: "subjunctive",
+        href: "/lessons/defi-3-2?lesson=0",
+        label: "Défi 3 U2 L69",
+      },
+    ]);
+
+    const pastSubj = parseGrammarConceptSegments("Use the past subjunctive here", "FR");
+    expect(pastSubj.filter((s) => s.type === "link")).toEqual([
+      {
+        type: "link",
+        text: "past subjunctive",
+        href: "/lessons/defi-3-5?lesson=3",
+        label: "Défi 3 U5 L83",
+      },
+    ]);
+
+    const hyp = parseGrammarConceptSegments("Combine pluperfect with past conditional", "FR");
+    expect(hyp.filter((s) => s.type === "link").map((s) => s.href)).toEqual([
+      "/lessons/defi-3-4?lesson=2",
+      "/lessons/defi-3-9?lesson=0",
+    ]);
+  });
 });
