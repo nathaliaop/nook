@@ -93,7 +93,9 @@ const EMPTY_MASTERED_KANJI = new Set<string>();
 function foldJapaneseWidth(text: string): string {
   return text
     .normalize("NFC")
-    .replace(/[０-９Ａ-Ｚａ-ｚ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0));
+    .replace(/[０-９Ａ-Ｚａ-ｚ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0))
+    .replace(/\uFF0D/g, "-")
+    .replace(/[＇’‘]/g, "'");
 }
 
 function toJapaneseReading(text: string, allowInlineRuby = true): string {
@@ -300,11 +302,206 @@ function renderJpAnnotatedSlice(
         continue;
       }
     }
-    const fallbackSegs = annotateJapaneseText(clippedText, EMPTY_MASTERED_KANJI, true);
-    nodes.push(...renderJpRubySegments(fallbackSegs, `${keyPrefix}-${pieceIdx}`, rtClass));
+    nodes.push(<Fragment key={`${keyPrefix}-${pieceIdx}`}>{clippedText}</Fragment>);
     pieceIdx += 1;
   }
   return nodes;
+}
+
+function computeOpCorrectedRanges(ops: InlineDiffOp[]): {
+  correctedFull: string;
+  ranges: Array<{ start: number; end: number }>;
+} {
+  let correctedFull = "";
+  const ranges: Array<{ start: number; end: number }> = [];
+  for (const op of ops) {
+    const start = correctedFull.length;
+    if (op.type === "equal") {
+      correctedFull += op.corrected ?? op.typed ?? "";
+    } else if (op.type === "insert" || op.type === "replace") {
+      correctedFull += op.corrected ?? "";
+    }
+    ranges.push({ start, end: correctedFull.length });
+  }
+  return { correctedFull, ranges };
+}
+
+/**
+ * Annotates the corrected JP sentence once and snaps any diff op boundary
+ * (or interior delete) that splits an indivisible kanji ruby span so multi-kanji
+ * compounds keep their full compound reading instead of splitting across ops.
+ */
+export function prepareJpInlineDiff(ops: InlineDiffOp[]): {
+  ops: InlineDiffOp[];
+  segments: RubySegment[];
+  ranges: Array<{ start: number; end: number }>;
+} {
+  const { correctedFull, ranges: initialRanges } = computeOpCorrectedRanges(ops);
+  const segments = correctedFull
+    ? annotateJapaneseText(correctedFull, EMPTY_MASTERED_KANJI, true)
+    : [];
+  if (segments.length === 0 || ops.length === 0) {
+    return { ops, segments, ranges: initialRanges };
+  }
+
+  const indivisibleSpans: Array<{ start: number; end: number }> = [];
+  let segOffset = 0;
+  for (const seg of segments) {
+    const segStart = segOffset;
+    const segEnd = segStart + seg.text.length;
+    segOffset = segEnd;
+    if (!seg.furigana) continue;
+    const subSegs = segmentWordWithReading(
+      seg.text,
+      seg.furigana,
+      EMPTY_MASTERED_KANJI,
+      undefined,
+      true
+    );
+    if (subSegs.length > 1 && subSegs.map((s) => s.text).join("") === seg.text) {
+      let subOffset = segStart;
+      for (const sub of subSegs) {
+        const subStart = subOffset;
+        const subEnd = subStart + sub.text.length;
+        subOffset = subEnd;
+        if (sub.furigana && subEnd > subStart) {
+          indivisibleSpans.push({ start: subStart, end: subEnd });
+        }
+      }
+    } else if (segEnd > segStart) {
+      indivisibleSpans.push({ start: segStart, end: segEnd });
+    }
+  }
+
+  let currentOps = ops;
+  let snapped = false;
+
+  for (const span of indivisibleSpans) {
+    const { ranges } = computeOpCorrectedRanges(currentOps);
+    const contained = ranges.some((r) => r.start <= span.start && span.end <= r.end);
+    if (contained) continue;
+
+    let firstIdx = -1;
+    let lastIdx = -1;
+    for (let i = 0; i < currentOps.length; i += 1) {
+      const r = ranges[i];
+      const overlapsText = r.end > r.start && r.start < span.end && r.end > span.start;
+      const deleteInside = r.end === r.start && span.start < r.start && r.start < span.end;
+      if (overlapsText || deleteInside) {
+        if (firstIdx === -1) firstIdx = i;
+        lastIdx = i;
+      }
+    }
+    if (firstIdx === -1 || firstIdx === lastIdx) continue;
+
+    const nextOps: InlineDiffOp[] = currentOps.slice(0, firstIdx);
+    let mergedTyped = "";
+    let mergedCorrected = "";
+    let suffixOp: InlineDiffOp | null = null;
+
+    for (let i = firstIdx; i <= lastIdx; i += 1) {
+      const op = currentOps[i];
+      const r = ranges[i];
+      const opTyped = op.type === "equal" ? (op.typed ?? op.corrected ?? "") : (op.typed ?? "");
+      const opCorrected =
+        op.type === "equal" ? (op.corrected ?? op.typed ?? "") : (op.corrected ?? "");
+      const canSplitEqual = op.type === "equal" && opTyped === opCorrected;
+
+      if (i === firstIdx && canSplitEqual && r.start < span.start) {
+        const cut = span.start - r.start;
+        const prefix = opCorrected.slice(0, cut);
+        if (prefix) nextOps.push({ type: "equal", typed: prefix, corrected: prefix });
+        const inside = opCorrected.slice(cut);
+        mergedTyped += inside;
+        mergedCorrected += inside;
+        continue;
+      }
+      if (i === lastIdx && canSplitEqual && r.end > span.end) {
+        const cut = span.end - r.start;
+        const inside = opCorrected.slice(0, cut);
+        mergedTyped += inside;
+        mergedCorrected += inside;
+        const suffix = opCorrected.slice(cut);
+        if (suffix) suffixOp = { type: "equal", typed: suffix, corrected: suffix };
+        continue;
+      }
+      mergedTyped += opTyped;
+      mergedCorrected += opCorrected;
+    }
+
+    if (mergedTyped === mergedCorrected) {
+      nextOps.push({ type: "equal", typed: mergedTyped, corrected: mergedCorrected });
+    } else if (!mergedTyped) {
+      nextOps.push({ type: "insert", corrected: mergedCorrected });
+    } else {
+      nextOps.push({ type: "replace", typed: mergedTyped, corrected: mergedCorrected });
+    }
+    if (suffixOp) nextOps.push(suffixOp);
+
+    for (let i = lastIdx + 1; i < currentOps.length; i += 1) {
+      nextOps.push(currentOps[i]);
+    }
+    currentOps = nextOps;
+    snapped = true;
+  }
+
+  if (snapped) {
+    const merged: InlineDiffOp[] = [];
+    for (const op of currentOps) {
+      const prev = merged[merged.length - 1];
+      if (!prev) {
+        merged.push({ ...op });
+        continue;
+      }
+      if (op.type === "equal" && prev.type === "equal") {
+        prev.typed = (prev.typed ?? prev.corrected ?? "") + (op.typed ?? op.corrected ?? "");
+        prev.corrected =
+          (prev.corrected ?? prev.typed ?? "") + (op.corrected ?? op.typed ?? "");
+        continue;
+      }
+      if (op.type !== "equal" && prev.type !== "equal") {
+        const combinedTyped = (prev.typed ?? "") + (op.typed ?? "");
+        const combinedCorrected = (prev.corrected ?? "") + (op.corrected ?? "");
+        if (combinedTyped.trim() && combinedCorrected.trim()) {
+          if (combinedTyped === combinedCorrected) {
+            const beforePrev = merged[merged.length - 2];
+            if (beforePrev?.type === "equal") {
+              beforePrev.typed = (beforePrev.typed ?? beforePrev.corrected ?? "") + combinedTyped;
+              beforePrev.corrected =
+                (beforePrev.corrected ?? beforePrev.typed ?? "") + combinedCorrected;
+              merged.pop();
+            } else {
+              merged[merged.length - 1] = {
+                type: "equal",
+                typed: combinedTyped,
+                corrected: combinedCorrected,
+              };
+            }
+          } else {
+            merged[merged.length - 1] = {
+              type: "replace",
+              typed: combinedTyped,
+              corrected: combinedCorrected,
+            };
+          }
+          continue;
+        }
+        if (!combinedTyped && combinedCorrected) {
+          merged[merged.length - 1] = { type: "insert", corrected: combinedCorrected };
+          continue;
+        }
+        if (combinedTyped && !combinedCorrected) {
+          merged[merged.length - 1] = { type: "delete", typed: combinedTyped };
+          continue;
+        }
+      }
+      merged.push({ ...op });
+    }
+    currentOps = merged;
+  }
+
+  const finalRanges = snapped ? computeOpCorrectedRanges(currentOps).ranges : initialRanges;
+  return { ops: currentOps, segments, ranges: finalRanges };
 }
 
 /**
@@ -322,24 +519,8 @@ export function WrongAnswerInlineDiff({
   minHeightClass?: string;
 }) {
   const isJp = language === "JP";
-  const jpAnnotation = useMemo(() => {
-    if (!isJp) return null;
-    let correctedFull = "";
-    const ranges: Array<{ start: number; end: number }> = [];
-    for (const op of ops) {
-      const start = correctedFull.length;
-      if (op.type === "equal") {
-        correctedFull += op.corrected ?? op.typed ?? "";
-      } else if (op.type === "insert" || op.type === "replace") {
-        correctedFull += op.corrected ?? "";
-      }
-      ranges.push({ start, end: correctedFull.length });
-    }
-    const segments = correctedFull
-      ? annotateJapaneseText(correctedFull, EMPTY_MASTERED_KANJI, true)
-      : [];
-    return { segments, ranges };
-  }, [isJp, ops]);
+  const jpAnnotation = useMemo(() => (isJp ? prepareJpInlineDiff(ops) : null), [isJp, ops]);
+  const displayOps = jpAnnotation ? jpAnnotation.ops : ops;
 
   const rtClass =
     "text-[0.62em] font-normal tracking-normal text-[var(--nook-ink-muted)] select-none";
@@ -350,7 +531,7 @@ export function WrongAnswerInlineDiff({
         isJp ? "leading-[2]" : "leading-relaxed"
       } text-[var(--nook-ink)]`}
     >
-      {ops.map((op, i) => {
+      {displayOps.map((op, i) => {
         const range = jpAnnotation?.ranges[i];
         if (op.type === "equal") {
           return (
