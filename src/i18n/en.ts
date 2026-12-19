@@ -246,9 +246,9 @@ export const EN_MESSAGES: Messages = {
         `You hit today’s goal and your ${speciesName} reached a new stage.`,
       newStage: "New stage",
       stageGrowthSingleSub:
-        "Steady practice is paying off — one step closer to Full Bloom.",
+        "Steady practice is paying off, one step closer to Full Bloom.",
       stageGrowthBothSub:
-        "Steady practice is paying off — both are one step closer to Full Bloom.",
+        "Steady practice is paying off, both are one step closer to Full Bloom.",
       nextJpSeed: "Next Japanese seed",
       nextFrSeed: "Next French seed",
       plant: "Plant",

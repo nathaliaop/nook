@@ -28,7 +28,7 @@ const BUNDLED_READER_VOCAB_PT_OVERLAYS: Record<string, StudyItemPtOverlay> = {
   },
   "read-vocab-fr-1797681840000-recul": {
     meaning:
-      "distanciamento, perspectiva; passo atrás (prendre du recul = dar um passo atrás)",
+      "distanciamento, perspectiva, passo atrás (prendre du recul = dar um passo atrás)",
     exampleTranslation: "É preciso dar um passo atrás para analisar bem a situação.",
     askHint:
       "Vem de reculer (recuar). Muito comum em prendre du recul (dar um passo atrás / ganhar perspectiva) e avec le recul (olhando em retrospectiva).",
