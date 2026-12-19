@@ -658,7 +658,16 @@ export function ReadShelfPanel() {
       title: pasteTitle,
       rawText: body,
     });
-    addCustomReading(created);
+    const sanitized = sanitizeCustomReadingItem(created);
+    if (!sanitized) {
+      setComposerError(
+        isPt
+          ? "Cole um texto legível antes de salvar."
+          : "Please paste some readable text before saving."
+      );
+      return;
+    }
+    addCustomReading(sanitized);
     setPasteTitle("");
     setPasteBody("");
     setManualPasteLang(null);
@@ -666,7 +675,7 @@ export function ReadShelfPanel() {
     setComposerError(null);
     setAddOpen(false);
     handleSelectShelfTab("unread");
-    openStory(created.id, created);
+    openStory(sanitized.id, sanitized);
   };
 
   const handleGenerateStory = async () => {

@@ -123,7 +123,6 @@ export default function SettingsPage() {
     cloudUser,
     cloudSyncReady,
     isAdmin,
-    koreaderCards,
     docsSyncAvailable,
     weeklyDocSyncEligible,
     syncStatus,
@@ -303,33 +302,59 @@ export default function SettingsPage() {
 
   const buildFullManualBackupPayload = async (now: Date) => {
     let docSyncCursors: DocSyncCursorBackup[] | undefined;
+    let backupKoreaderCards: KoreaderClientCard[] | undefined;
     let askLogsComplete = !cloudUser?.id;
     let mergedState: NookStoreState = state;
-    const omittedParts: Array<"cursors" | "askLogs"> = [];
+    const omittedParts: Array<"cursors" | "askLogs" | "koreaderCards"> = [];
 
     if (cloudUser?.id) {
       const supabase = createSupabaseBrowserClient();
+      let cursorsFailed = false;
+      let askLogsFailed = false;
+      let koreaderFailed = false;
+
+      const [cursorsRes, cloudAskLogsRes, koreaderRes] = await Promise.all([
+        supabase
+          ? fetchDocSyncCursors(supabase, cloudUser.id).catch(() => {
+              cursorsFailed = true;
+              return [];
+            })
+          : Promise.resolve([]),
+        supabase
+          ? fetchAllAskLogsForBackup(supabase, cloudUser.id).catch(() => {
+              askLogsFailed = true;
+              return [];
+            })
+          : Promise.resolve([]),
+        isAdmin
+          ? fetch("/api/cards", { cache: "no-store" })
+              .then(async (res) => {
+                if (!res.ok) {
+                  koreaderFailed = true;
+                  return null;
+                }
+                const data = (await res.json()) as { cards?: KoreaderClientCard[] };
+                if (!Array.isArray(data.cards)) {
+                  koreaderFailed = true;
+                  return null;
+                }
+                return data.cards;
+              })
+              .catch(() => {
+                koreaderFailed = true;
+                return null;
+              })
+          : Promise.resolve(null),
+      ]);
+
       if (supabase) {
-        let cursorsFailed = false;
-        let askLogsFailed = false;
-        const [cursorsRes, cloudAskLogsRes] = await Promise.all([
-          fetchDocSyncCursors(supabase, cloudUser.id).catch(() => {
-            cursorsFailed = true;
-            return [];
-          }),
-          fetchAllAskLogsForBackup(supabase, cloudUser.id).catch(() => {
-            askLogsFailed = true;
-            return [];
-          }),
-        ]);
         if (cursorsFailed) {
           omittedParts.push("cursors");
+        } else {
+          docSyncCursors = cursorsRes;
         }
         if (askLogsFailed) {
           omittedParts.push("askLogs");
-        }
-        if (!cursorsFailed) {
-          docSyncCursors = cursorsRes;
         }
         askLogsComplete = !askLogsFailed;
         if (cloudAskLogsRes.length > 0) {
@@ -352,13 +377,21 @@ export default function SettingsPage() {
           };
         }
       }
+
+      if (isAdmin) {
+        if (koreaderFailed || koreaderRes === null) {
+          omittedParts.push("koreaderCards");
+        } else {
+          backupKoreaderCards = koreaderRes;
+        }
+      }
     }
 
     const payload = createBackupPayload(mergedState, now, {
       readingProgress,
       customReadings,
       customVideos,
-      ...(isAdmin && koreaderCards.length > 0 ? { koreaderCards } : {}),
+      ...(backupKoreaderCards !== undefined ? { koreaderCards: backupKoreaderCards } : {}),
       docSyncCursors,
       askLogsComplete,
     });
@@ -390,21 +423,32 @@ export default function SettingsPage() {
       link.click();
       link.remove();
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      const joinOmitted = (items: string[], conj: string): string => {
+        if (items.length <= 1) return items[0] ?? "";
+        if (items.length === 2) return `${items[0]} ${conj} ${items[1]}`;
+        return `${items.slice(0, -1).join(", ")}, ${conj} ${items[items.length - 1]}`;
+      };
       const omittedPartsEn = omittedParts.map((part) =>
-        part === "cursors" ? "Google Docs sync cursors" : "full cloud Ask history"
+        part === "cursors"
+          ? "Google Docs sync cursors"
+          : part === "koreaderCards"
+            ? "synced KOReader cards"
+            : "full cloud Ask history"
       );
       const omittedPartsPt = omittedParts.map((part) =>
         part === "cursors"
           ? "cursores do Google Docs"
-          : "histórico completo do Perguntar ao nook na nuvem"
+          : part === "koreaderCards"
+            ? "cartões sincronizados do KOReader"
+            : "histórico completo do Perguntar ao nook na nuvem"
       );
       const omittedSuffixEn =
         omittedPartsEn.length > 0
-          ? ` (Note: could not include ${omittedPartsEn.join(" and ")}.)`
+          ? ` (Note: could not include ${joinOmitted(omittedPartsEn, "and")}.)`
           : "";
       const omittedSuffixPt =
         omittedPartsPt.length > 0
-          ? ` (Aviso: não foi possível incluir ${omittedPartsPt.join(" e ")}.)`
+          ? ` (Aviso: não foi possível incluir ${joinOmitted(omittedPartsPt, "e")}.)`
           : "";
       setBackupNotice({
         en: `Saved ${filename} to your device.${omittedSuffixEn}`,

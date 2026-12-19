@@ -661,7 +661,8 @@ interface NookContextValue {
     category: StudyTimeCategory,
     secondsDelta: number,
     dateKey?: string,
-    expectedUserId?: string | null
+    expectedUserId?: string | null,
+    options?: { allowPreDevFlush?: boolean }
   ) => void;
   studyQueue: StudyItem[];
   waitingLearnAheadQueue: StudyItem[];
@@ -5148,14 +5149,15 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       category: StudyTimeCategory,
       secondsDelta: number,
       dateKey?: string,
-      expectedUserId?: string | null
+      expectedUserId?: string | null,
+      options?: { allowPreDevFlush?: boolean }
     ) => {
       if (!Number.isFinite(secondsDelta) || secondsDelta < 1) return;
       if (expectedUserId !== undefined && (cloudUserRef.current?.id ?? null) !== expectedUserId) {
         return;
       }
       const prev = stateRef.current;
-      if (prev.settings.devTimerStartedAt) return;
+      if (prev.settings.devTimerStartedAt && !options?.allowPreDevFlush) return;
       const now = new Date();
       const nowIso = now.toISOString();
       const targetDate =

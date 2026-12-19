@@ -109,8 +109,18 @@ export function StudyCalendarView() {
   const cursorYear = Math.min(maxCalendarYear, Math.max(minCalendarYear, rawCursorYear));
   const cursorMonth =
     manualCursor?.monthIndex ?? urlDateParsed?.monthIndex ?? todayParsed.monthIndex;
-  const selectedDateKey =
+  const rawSelectedDateKey =
     manualSelectedDateKey ?? (urlDateParsed && urlDateParam ? urlDateParam : todayKey);
+  const selectedParsed = parseDateKey(rawSelectedDateKey);
+  const selectedDateKey =
+    selectedParsed &&
+    selectedParsed.year >= minCalendarYear &&
+    selectedParsed.year <= maxCalendarYear &&
+    selectedParsed.year === cursorYear
+      ? rawSelectedDateKey
+      : cursorYear === todayParsed.year && cursorMonth === todayParsed.monthIndex
+        ? todayKey
+        : formatDateKey(cursorYear, cursorMonth, 1);
 
   const monthKeys = useMemo(
     () => getMonthDateKeys(cursorYear, cursorMonth),
