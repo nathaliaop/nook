@@ -1587,7 +1587,7 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
     isQuickEligible: true,
     sourceRef: "Défi 3 U8 - Speaking",
     payload: {
-      cue: "Say aloud: Express polite doubt about finishing a file before Friday using je ne pense pas que + subjonctif.",
+      cue: "Say aloud: Express polite doubt about finishing a file before Friday using je ne pense pas que.",
       targetText: "Je ne pense pas que nous puissions finir ce dossier avant vendredi",
       englishGloss: "I don’t think we can finish this file before Friday.",
       acceptedKeywords: ["pense", "puissions", "finir", "vendredi"],

@@ -260,7 +260,7 @@ export const DEFI_EXTRA_AND_SPEAK_ITEMS: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "Défi 3 U7 Grammaire",
     payload: {
-      cue: "Use à condition que + subjonctif (“provided that we act”)",
+      cue: "Use à condition que (“provided that we act”)",
       before: "Nous réduirons la pollution à condition que tout le monde",
       baseVerb: "agir",
       after: "ensemble.",
@@ -344,7 +344,7 @@ export const DEFI_EXTRA_AND_SPEAK_ITEMS: StudyItem[] = [
     isQuickEligible: true,
     sourceRef: "Défi 3 U5 - Speaking",
     payload: {
-      cue: "Say aloud: Express a concession using bien que + subjonctif.",
+      cue: "Say aloud: Express a concession using bien que.",
       targetText: "Bien que je passe du temps en ligne, j’aime aussi me déconnecter",
       englishGloss: "Although I spend time online, I also like to disconnect.",
       acceptedKeywords: ["bien que", "passe", "déconnecter"],

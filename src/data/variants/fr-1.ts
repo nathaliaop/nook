@@ -365,7 +365,7 @@ export const FR_VARIANTS_1: ExerciseVariantsRegistry = {
     exerciseType: "cloze",
     variants: [
       {
-        cue: "Use à moins que + subjonctif (“unless it rains”)",
+        cue: "Use à moins que (“unless it rains”)",
         before: "Nous irons planter des arbres demain, à moins qu’il ne",
         baseVerb: "pleuvoir",
         after: "toute la journée.",
@@ -375,7 +375,7 @@ export const FR_VARIANTS_1: ExerciseVariantsRegistry = {
           "à moins que always triggers the subjonctif (pleuvoir → qu’il pleuve), often accompanied by the formal expletive ne.",
       },
       {
-        cue: "Use pourvu que + subjonctif (“provided that we have enough time”)",
+        cue: "Use pourvu que (“provided that we have the town’s support”)",
         before: "Ce projet écologique réussira, pourvu que nous",
         baseVerb: "avoir",
         after: "le soutien de la commune.",
