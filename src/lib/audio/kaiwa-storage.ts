@@ -4,11 +4,13 @@ export const MNN_AUDIO_BUCKET = "mnn-audio";
 
 /**
  * Canonical storage object path for an MNN lesson Kaiwa audio track in private Supabase Storage.
- * Example: `mnn-33` -> `kaiwa/mnn-33.mp3`
+ * Lesson numbers are zero-padded to match scripts/seed/upload-mnn-audio.ts.
+ * Example: `mnn-33` -> `kaiwa/mnn-33.mp3`, `mnn-1` -> `kaiwa/mnn-01.mp3`
  */
 export function getMnnKaiwaObjectPath(unitId: string): string | null {
-  if (!/^mnn-\d+$/.test(unitId)) return null;
-  return `kaiwa/${unitId}.mp3`;
+  const match = /^mnn-(\d+)$/.exec(unitId);
+  if (!match) return null;
+  return `kaiwa/mnn-${String(Number(match[1])).padStart(2, "0")}.mp3`;
 }
 
 /**
