@@ -2085,4 +2085,76 @@ describe("FSRS binary scheduler & queue", () => {
       "jp-relearn-12m",
     ]);
   });
+
+  it("pulls earliest-due cards first inside Maintenance and active due buckets (keeping lapsed first in Sprint)", () => {
+    const now = new Date("2026-12-19T12:00:00Z");
+    const jpUnit: CurriculumUnit = {
+      id: "mnn-33",
+      track: "mnn",
+      language: "JP",
+      sortOrder: 33,
+      code: "MNN L33",
+      title: "Imperative",
+    };
+    const makeVocab = (id: string): StudyItem => ({
+      id,
+      unitId: "mnn-33",
+      language: "JP",
+      exerciseType: "vocab",
+      isQuickEligible: true,
+      payload: items[0].payload,
+    });
+    const mToday = makeVocab("m-today");
+    const m3DaysAgo = makeVocab("m-3d-ago");
+    const m1DayAgo = makeVocab("m-1d-ago");
+
+    const makeDueReview = (id: string, dueIso: string, lapseCount = 0): ReviewState => ({
+      itemId: id,
+      fsrsCard: {
+        ...createEmptyCard(new Date("2026-12-01T12:00:00Z")),
+        state: State.Review,
+        reps: 2,
+        due: new Date(dueIso),
+      },
+      sprintRightCount: 4,
+      isBacklogTrickle: false,
+      deferredUntil: null,
+      lapseCount,
+      lastMissedAt: lapseCount > 0 ? "2026-12-18T12:00:00Z" : null,
+    });
+
+    const maintQueue = buildStudyQueue({
+      units: [jpUnit],
+      unitStates: { "mnn-33": "maintenance" },
+      items: [mToday, m3DaysAgo, m1DayAgo],
+      reviewStates: {
+        "m-today": makeDueReview("m-today", "2026-12-19T08:00:00Z"),
+        "m-3d-ago": makeDueReview("m-3d-ago", "2026-12-16T08:00:00Z"),
+        "m-1d-ago": makeDueReview("m-1d-ago", "2026-12-18T08:00:00Z"),
+      },
+      langFilter: "JP",
+      maxNewCards: 0,
+      now,
+    });
+    expect(maintQueue.map((i) => i.id)).toEqual(["m-3d-ago", "m-1d-ago", "m-today"]);
+
+    // In Sprint: lapsed cards still go first, then earliest-due-first within each group
+    const sLate = makeVocab("s-late");
+    const sEarly = makeVocab("s-early");
+    const sLapsed = makeVocab("s-lapsed");
+    const sprintQueue = buildStudyQueue({
+      units: [jpUnit],
+      unitStates: { "mnn-33": "sprint" },
+      items: [sLate, sEarly, sLapsed],
+      reviewStates: {
+        "s-late": { ...makeDueReview("s-late", "2026-12-19T10:00:00Z", 0), sprintRightCount: 1 },
+        "s-early": { ...makeDueReview("s-early", "2026-12-17T10:00:00Z", 0), sprintRightCount: 1 },
+        "s-lapsed": { ...makeDueReview("s-lapsed", "2026-12-19T11:00:00Z", 1), sprintRightCount: 0 },
+      },
+      langFilter: "JP",
+      maxNewCards: 0,
+      now,
+    });
+    expect(sprintQueue.map((i) => i.id)).toEqual(["s-lapsed", "s-early", "s-late"]);
+  });
 });

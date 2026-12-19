@@ -62,6 +62,9 @@ export interface Messages {
       dayCompleteSingleSub: string;
       bothGrewSub: string;
       oneGrewSub: (speciesName: string) => string;
+      newStage: string;
+      stageGrowthSingleSub: string;
+      stageGrowthBothSub: string;
       nextJpSeed: string;
       nextFrSeed: string;
       plant: string;
@@ -241,6 +244,11 @@ export const EN_MESSAGES: Messages = {
       bothGrewSub: "You hit today’s goal and both reached a new stage.",
       oneGrewSub: (speciesName) =>
         `You hit today’s goal and your ${speciesName} reached a new stage.`,
+      newStage: "New stage",
+      stageGrowthSingleSub:
+        "Steady practice is paying off — one step closer to Full Bloom.",
+      stageGrowthBothSub:
+        "Steady practice is paying off — both are one step closer to Full Bloom.",
       nextJpSeed: "Next Japanese seed",
       nextFrSeed: "Next French seed",
       plant: "Plant",

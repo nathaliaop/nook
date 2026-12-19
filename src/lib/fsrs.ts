@@ -1296,15 +1296,25 @@ export function buildStudyQueueDetailed(params: BuildStudyQueueParams): StudyQue
     }
   }
 
-  // Recently missed active-tier items stay at the front of their due review bucket
-  const sortLapsedFirst = (a: StudyItem, b: StudyItem) => {
+  const getDueMs = (item: StudyItem): number => {
+    const raw = getReview(item.id)?.fsrsCard?.due;
+    if (!raw) return Number.POSITIVE_INFINITY;
+    const ms = new Date(raw).getTime();
+    return Number.isFinite(ms) ? ms : Number.POSITIVE_INFINITY;
+  };
+  const sortDueEarliestFirst = (a: StudyItem, b: StudyItem) => getDueMs(a) - getDueMs(b);
+
+  // Recently missed active-tier items stay at the front of their due review bucket,
+  // with earliest-due-first ordering inside each group.
+  const sortLapsedThenDue = (a: StudyItem, b: StudyItem) => {
     const lapseA = getReview(a.id)?.lapseCount ?? 0;
     const lapseB = getReview(b.id)?.lapseCount ?? 0;
     if ((lapseA > 0) !== (lapseB > 0)) return lapseA > 0 ? -1 : 1;
-    return 0;
+    return getDueMs(a) - getDueMs(b);
   };
-  vocabPrepReview.sort(sortLapsedFirst);
-  sprintReview.sort(sortLapsedFirst);
+  vocabPrepReview.sort(sortLapsedThenDue);
+  sprintReview.sort(sortLapsedThenDue);
+  dueMaint.sort(sortDueEarliestFirst);
 
   // Reverse-chronological backlog trickle: newest completed lessons first, with a gentle
   // weave-in of up to 2 unseen unlocked Japanese counter cards ahead of regular Maintenance

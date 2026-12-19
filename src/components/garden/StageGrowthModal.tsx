@@ -144,8 +144,8 @@ export function StageGrowthModal({ suppressed = false }: { suppressed?: boolean 
 
   const subtitle =
     grewPlants.length === 2
-      ? t.study.celebration.bothGrewSub
-      : t.study.celebration.oneGrewSub(getName(grewPlants[0].speciesId));
+      ? t.study.celebration.stageGrowthBothSub
+      : t.study.celebration.stageGrowthSingleSub;
 
   return (
     <div
@@ -172,7 +172,7 @@ export function StageGrowthModal({ suppressed = false }: { suppressed?: boolean 
 
         <div className="space-y-1 pt-0.5">
           <div className="text-xs font-medium text-[var(--nook-accent)]">
-            {t.study.celebration.dayComplete}
+            {t.study.celebration.newStage}
           </div>
           <h2
             id="stage-growth-title"
