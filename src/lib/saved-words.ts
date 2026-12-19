@@ -318,11 +318,12 @@ export function localizeClassNotesSourceRef(
 function foldSavedWordSearchText(value: string): string {
   return value
     .normalize("NFC")
+    .replace(/[０-９Ａ-Ｚａ-ｚ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0))
     .toLowerCase()
     .replace(/œ/g, "oe")
     .replace(/æ/g, "ae")
-    .replace(/[’‘`]/g, "'")
-    .replace(/[\u2013\u2014\u2212]/g, "-")
+    .replace(/[’‘＇`]/g, "'")
+    .replace(/[\uFF0D\u2013\u2014\u2212]/g, "-")
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .normalize("NFC");
@@ -355,7 +356,7 @@ export function createSavedWordSearchMatcher(
   const hiraQU = hasDirectKanaQuery ? expandHiraganaLongVowels(hiraQ, "u") : "";
   const hiraQO = hasDirectKanaQuery ? expandHiraganaLongVowels(hiraQ, "o") : "";
 
-  const isLatinQuery = /^[a-zA-Z'’‘`\-\u2013\u2014\u2212\s]+$/.test(rawQ);
+  const isLatinQuery = /^[a-zA-ZＡ-Ｚａ-ｚ'’‘＇`\-\uFF0D\u2013\u2014\u2212\s]+$/.test(rawQ);
   const kanaQuery = isLatinQuery
     ? toSimpleHiragana(finalizeJapaneseRomaji(q).trim())
     : "";

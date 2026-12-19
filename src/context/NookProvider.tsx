@@ -2050,6 +2050,14 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
                   }
                 }
               }
+              if (
+                isAdminRef.current &&
+                !(prev.settings.koreaderSync?.enabled ?? true) &&
+                (next.settings.koreaderSync?.enabled ?? true)
+              ) {
+                koreaderCardsLoadedForUserRef.current = null;
+                setKoreaderCardsLoaded(false);
+              }
               stateRef.current = next;
               setState(next);
 
@@ -2696,6 +2704,8 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           if (isNewSessionUser) {
             setCloudSyncReady(false);
             setAiStatusLoaded(false);
+            koreaderCardsLoadedForUserRef.current = null;
+            setKoreaderCardsLoaded(false);
           }
           writeCachedCloudUser(info);
           setCloudUser(info);
@@ -2757,6 +2767,8 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
             }
             if (isNewSessionUser) {
               setAiStatusLoaded(false);
+              koreaderCardsLoadedForUserRef.current = null;
+              setKoreaderCardsLoaded(false);
             }
             if (cachedSessionUser) {
               writeCachedCloudUser(fallbackUser);
@@ -2834,6 +2846,8 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         if (isNewSessionUser) {
           setCloudSyncReady(false);
           setAiStatusLoaded(false);
+          koreaderCardsLoadedForUserRef.current = null;
+          setKoreaderCardsLoaded(false);
         }
         writeCachedCloudUser(info);
         setCloudUser(info);
@@ -3388,14 +3402,10 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       }
       return;
     }
-    if (
-      !isAdmin ||
-      restoringBackupRef.current ||
-      restoreFailedRef.current
-    ) {
+    if (!isAdmin || restoringBackupRef.current) {
       return;
     }
-    if (isSyncOffline) {
+    if (isSyncOffline || restoreFailedRef.current) {
       let cancelled = false;
       queueMicrotask(() => {
         if (!cancelled) setKoreaderCardsLoaded(true);
@@ -7864,6 +7874,15 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
             ? "ALL"
             : "JP"
       );
+      if (
+        reading?.koreaderCards === undefined &&
+        isAdminRef.current &&
+        !(stateRef.current.settings.koreaderSync?.enabled ?? true) &&
+        (restored.settings.koreaderSync?.enabled ?? true)
+      ) {
+        koreaderCardsLoadedForUserRef.current = null;
+        setKoreaderCardsLoaded(false);
+      }
       stateRef.current = restored;
       setState(restored);
       setClientNow(restoreNow);
@@ -7960,6 +7979,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           setKoreaderCards(reading.koreaderCards);
           if (expectedUserId && isAdminRef.current) {
             koreaderCardsLoadedForUserRef.current = expectedUserId;
+            setKoreaderCardsLoaded(true);
           }
           try {
             window.localStorage.setItem(
