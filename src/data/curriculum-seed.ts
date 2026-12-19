@@ -380,7 +380,13 @@ function deduplicateSeedItems(raw: StudyItem[]): StudyItem[] {
     let resolvedItem = item;
     if (item.exerciseType === "vocab" || item.exerciseType === "kanji_read") {
       const p = item.payload as VocabPayload;
-      const vocabKey = `${item.unitId}::${p.word.trim()}::${p.reading.trim()}`;
+      const canonicalReading = p.reading
+        .split("/")
+        .map((part) => part.trim())
+        .filter(Boolean)
+        .sort()
+        .join("/");
+      const vocabKey = `${item.unitId}::${p.word.trim()}::${canonicalReading}`;
       if (seenVocab.has(vocabKey)) continue;
       seenVocab.add(vocabKey);
       if (!p.contextCue && Object.hasOwn(VOCAB_CONTEXT_CUES, item.id)) {

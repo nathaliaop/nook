@@ -248,8 +248,23 @@ const JP_GA_TTE_STEM_RE =
 const JP_GA_VERB_FOLLOW_RE = /^(?:ない|なか|ず|れる|れた|れ|ます|まし)/;
 const JP_RENYOU_KANJI_PREFIX_RE =
   /^[\u4e00-\u9faf\u3005]+[いきぎしじちぢひびぴみりえけげせぜねへべぺめれっ]$/;
+// Kanji + い ren'youkei verb stems that legitimately begin compound verbs (思い出す, 買い戻す, 追い払う)
+const JP_NON_ADJ_I_STEM_PREFIXES = new Set([
+  "思い",
+  "買い",
+  "追い",
+  "笑い",
+  "使い",
+  "祝い",
+  "違い",
+  "向かい",
+  "払い",
+  "飼い",
+  "拾い",
+  "手伝い",
+]);
 const JP_OKURIGANA_BRIDGE_RE =
-  /^[かきくけさしせちりべめえれわぎびぐぶげぜづぷぺこすつぬふむゆるらたなばまみ]$/;
+  /^[かきくけさしせちりべめえれわぎじびぐぶげぜごづぷぺこすつぬふむゆるらたなばまみ]$/;
 const JP_MASU_SUFFIX_RE = /^(?:した|せん|す(?:ね|よ|か)?|しょう)$/;
 
 /**
@@ -436,7 +451,10 @@ export function segmentJpPlainTappableWords(
         continue;
       }
       if (
-        (curText === "聞" && next.text === "こ" && afterNextContig && afterNext.text === "えて")
+        curText === "聞" &&
+        next.text === "こ" &&
+        afterNextContig &&
+        (afterNext.text === "えて" || afterNext.text === "え")
       ) {
         curEnd = afterNext.end;
         curText += next.text + afterNext.text;
@@ -497,16 +515,20 @@ export function segmentJpPlainTappableWords(
       // Compound verb prefix like 立ち + 上 (+ がって) or 立ち + 上がったり
       if (
         JP_RENYOU_KANJI_PREFIX_RE.test(curText) &&
+        curText !== "少し" &&
+        curText !== "同じ" &&
         ((JP_SINGLE_KANJI_RE.test(next.text) &&
           afterNextContig &&
-          // i-adjectives (白い) and 少し also match the renyou prefix, so only treat a
+          // i-adjectives (白い, 高い) also match the renyou prefix, so only treat a
           // following が as part of a godan -garu verb (立ち上がって), never the subject
-          // particle (白い猫がいます, 少し頭が痛い).
+          // particle (白い猫がいます), and only merge i-ending stems before inflections
+          // when they are known ren'youkei verb prefixes (思い出す, 思い込んでいます).
           ((afterNext.text === "が" &&
-            ((!curText.endsWith("い") && curText !== "少し") ||
+            (!curText.endsWith("い") ||
               (after2Contig && /^(?:って|った|っ|る|り|れ|ら|ろ)/.test(after2.text)))) ||
-            JP_KANJI_OR_KANA_INFLECTION_RE.test(afterNext.text) ||
-            JP_DIRECT_INFLECTION_RE.test(afterNext.text))) ||
+            ((!curText.endsWith("い") || JP_NON_ADJ_I_STEM_PREFIXES.has(curText)) &&
+              (JP_KANJI_OR_KANA_INFLECTION_RE.test(afterNext.text) ||
+                JP_DIRECT_INFLECTION_RE.test(afterNext.text))))) ||
           /^[\u4e00-\u9faf\u3005]が(?:って|った|ったら|ったり|る|り|れ|ら)/.test(next.text))
       ) {
         curEnd = next.end;
@@ -666,7 +688,12 @@ export function segmentJpPlainTappableWords(
           /^[いきぎしじちぢひびぴみりえけげせぜねへべぺめれっ]$/.test(next.text) &&
           JP_SINGLE_KANJI_RE.test(afterNext.text) &&
           after2Contig &&
-          after2.text === "が"
+          after2.text === "が" &&
+          (next.text !== "い" ||
+            (i + 4 < parts.length &&
+              parts[i + 4].isWordLike &&
+              parts[i + 4].start === after2.end &&
+              /^(?:って|った|っ|る|り|れ|ら|ろ)/.test(parts[i + 4].text)))
         ) {
           curEnd = afterNext.end;
           curText += next.text + afterNext.text;
@@ -730,7 +757,10 @@ export function segmentJpPlainTappableWords(
         if (
           curText !== "今" &&
           next.text === "く" &&
-          (/^(?:ない|なかった|なく|て)$/.test(afterNext.text) ||
+          (/^(?:ない|なかった|なく|て|なる|なり|なっ|なら)/.test(afterNext.text) ||
+            (afterNext.text === "な" &&
+              after2Contig &&
+              /^(?:っ|って|った|る|り|ら)/.test(after2.text)) ||
             (afterNext.text === "なか" && after2Contig && after2.text === "っ") ||
             (afterNext.text === "し" &&
               after2Contig &&
@@ -3274,22 +3304,6 @@ const JP_COMMON_STANDALONE_I_ADJ = new Set([
   "憎い",
   "尊い",
   "貴い",
-]);
-
-// Kanji + い ren'youkei verb stems that legitimately begin compound verbs (思い出す, 買い戻す, 追い払う)
-const JP_NON_ADJ_I_STEM_PREFIXES = new Set([
-  "思い",
-  "買い",
-  "追い",
-  "笑い",
-  "使い",
-  "祝い",
-  "違い",
-  "向かい",
-  "払い",
-  "飼い",
-  "拾い",
-  "手伝い",
 ]);
 
 function isStandaloneJpIAdjective(cand: string, lookup?: ReadingWordLookup): boolean {
