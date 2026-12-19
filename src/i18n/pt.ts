@@ -79,9 +79,9 @@ export const PT_MESSAGES: Messages = {
         `Você atingiu a meta de hoje e ${speciesName} alcançou um novo estágio.`,
       newStage: "Novo estágio",
       stageGrowthSingleSub:
-        "Seu ritmo constante está dando frutos — mais um passo até florescer.",
+        "Seu ritmo constante está dando frutos, mais um passo até florescer.",
       stageGrowthBothSub:
-        "Seu ritmo constante está dando frutos — as duas estão mais perto de florescer.",
+        "Seu ritmo constante está dando frutos, as duas estão mais perto de florescer.",
       nextJpSeed: "Próxima semente japonesa",
       nextFrSeed: "Próxima semente francesa",
       plant: "Plantar",
