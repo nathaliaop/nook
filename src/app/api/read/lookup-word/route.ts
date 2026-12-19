@@ -43,7 +43,8 @@ async function lookupJisho(
     const res = await fetch(url, {
       method: "GET",
       signal: AbortSignal.timeout(6_000),
-      headers: { Accept: "application/json" },
+      // jisho.org answers 403 to Node's default "node" User-Agent
+      headers: { Accept: "application/json", "User-Agent": "nook-vocab-app/1.0" },
     });
     if (!res.ok) return null;
     const data = (await res.json()) as JishoResponse;

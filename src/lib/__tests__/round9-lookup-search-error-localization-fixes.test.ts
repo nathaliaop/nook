@@ -18,7 +18,7 @@ describe("Round 9 Batch C: lookupMyMemory hardening, definition normalization, N
   });
 
   it("rejects MyMemory HTTP 200 error/quota banners and falls back cleanly instead of poisoning cache", async () => {
-    const fetchMock = vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
       const url = typeof input === "string" ? input : input.toString();
       if (url.includes("api.mymemory.translated.net")) {
         return new Response(
@@ -34,6 +34,8 @@ describe("Round 9 Batch C: lookupMyMemory hardening, definition normalization, N
         );
       }
       if (url.includes("jisho.org")) {
+        const headers = new Headers(init?.headers);
+        expect(headers.get("User-Agent")).toBe("nook-vocab-app/1.0");
         return new Response(
           JSON.stringify({
             data: [
