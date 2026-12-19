@@ -12,7 +12,13 @@ interface GrammarConceptRule {
 
 const FR_GRAMMAR_RULES: GrammarConceptRule[] = [
   {
-    aliases: ["subjonctif passé", "subjuntivo passado", "passado do subjuntivo"],
+    aliases: [
+      "subjonctif passé",
+      "subjuntivo passado",
+      "passado do subjuntivo",
+      "past subjunctive",
+      "subjunctive past",
+    ],
     href: "/lessons/defi-3-5?lesson=3",
     label: "Défi 3 U5 L83",
   },
@@ -20,24 +26,39 @@ const FR_GRAMMAR_RULES: GrammarConceptRule[] = [
     aliases: [
       "subjonctif présent",
       "presente do subjuntivo",
+      "present subjunctive",
+      "subjunctive present",
       "subjonctif",
       "subjuntivo",
+      "subjunctive",
     ],
     href: "/lessons/defi-3-2?lesson=0",
     label: "Défi 3 U2 L69",
   },
   {
-    aliases: ["conditionnel passé", "condicional passado"],
+    aliases: [
+      "conditionnel passé",
+      "condicional passado",
+      "past conditional",
+      "conditional past",
+    ],
     href: "/lessons/defi-3-9?lesson=0",
     label: "Défi 3 U9 L94",
   },
   {
-    aliases: ["conditionnel présent", "condicional presente", "conditionnel"],
+    aliases: [
+      "conditionnel présent",
+      "condicional presente",
+      "present conditional",
+      "conditional present",
+      "conditionnel",
+      "conditional",
+    ],
     href: "/lessons/defi-2-4?lesson=2",
     label: "Défi 2 U4 L47",
   },
   {
-    aliases: ["plus-que-parfait", "mais-que-perfeito"],
+    aliases: ["plus-que-parfait", "mais-que-perfeito", "pluperfect", "past perfect"],
     href: "/lessons/defi-3-4?lesson=2",
     label: "Défi 3 U4 L78",
   },
@@ -47,17 +68,17 @@ const FR_GRAMMAR_RULES: GrammarConceptRule[] = [
     label: "Défi 2 U1 L36",
   },
   {
-    aliases: ["imparfait"],
+    aliases: ["imparfait", "imperfect"],
     href: "/lessons/defi-2-7?lesson=0",
     label: "Défi 2 U7 L57",
   },
   {
-    aliases: ["futur antérieur", "futuro anterior"],
+    aliases: ["futur antérieur", "futuro anterior", "future perfect"],
     href: "/lessons/defi-3-9",
     label: "Défi 3 U9",
   },
   {
-    aliases: ["futur simple", "futuro simples"],
+    aliases: ["futur simple", "futuro simples", "simple future"],
     href: "/lessons/defi-2-4?lesson=0",
     label: "Défi 2 U4 L45",
   },
@@ -67,7 +88,7 @@ const FR_GRAMMAR_RULES: GrammarConceptRule[] = [
     label: "Défi 2 U3 L43",
   },
   {
-    aliases: ["gérondif", "gerúndio"],
+    aliases: ["gérondif", "gerúndio", "gerund"],
     href: "/lessons/defi-2-8?lesson=3",
     label: "Défi 2 U8 L64",
   },
@@ -86,9 +107,18 @@ const FR_GRAMMAR_RULES: GrammarConceptRule[] = [
     label: "Défi 3 U6 L86",
   },
   {
-    aliases: ["participe présent composé", "particípio presente composto"],
+    aliases: [
+      "participe présent composé",
+      "particípio presente composto",
+      "compound present participle",
+    ],
     href: "/lessons/defi-3-8?lesson=2",
     label: "Défi 3 U8 L92",
+  },
+  {
+    aliases: ["participe présent", "particípio presente", "present participle"],
+    href: "/lessons/defi-3-4?lesson=1",
+    label: "Défi 3 U4 L77",
   },
   {
     aliases: ["mise en relief"],
@@ -96,7 +126,11 @@ const FR_GRAMMAR_RULES: GrammarConceptRule[] = [
     label: "Défi 3 U8 L90",
   },
   {
-    aliases: ["pronoms relatifs composés", "pronom relatif composé"],
+    aliases: [
+      "pronoms relatifs composés",
+      "pronom relatif composé",
+      "compound relative pronoun",
+    ],
     href: "/lessons/defi-3-3?lesson=0",
     label: "Défi 3 U3 L72",
   },
