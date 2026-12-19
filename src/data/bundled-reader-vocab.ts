@@ -24,4 +24,23 @@ export const BUNDLED_READER_VOCAB_ITEMS: StudyItem[] = [
       exampleEnglish: "I caught a cold and have had a runny nose since morning.",
     },
   },
+  {
+    id: "read-vocab-fr-1797681840000-recul",
+    unitId: READER_VOCAB_UNIT_ID,
+    language: "FR",
+    exerciseType: "vocab",
+    isQuickEligible: true,
+    sourceRef: "Stories",
+    payload: {
+      word: "le recul",
+      reading: "",
+      meaning: "perspective, hindsight; a step back (prendre du recul = to step back)",
+      contextCue: "prendre du recul",
+      contextSentence: "Il faut prendre du recul pour bien analyser la situation.",
+      exampleSentence: "Il faut prendre du recul pour bien analyser la situation.",
+      exampleEnglish: "You need to step back to analyze the situation properly.",
+      askHint:
+        "From reculer (to move back). Common in prendre du recul (to step back / gain perspective) and avec le recul (in hindsight).",
+    },
+  },
 ];
