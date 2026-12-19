@@ -122,7 +122,7 @@ export function checkClozeAnswer(params: {
   const hasSentenceFrame = Boolean(params.before?.trim() || params.after?.trim());
 
   if (params.language === "JP") {
-    const KANJI_RE = /[\u4e00-\u9faf]/;
+    const KANJI_RE = /[\u4E00-\u9FFF々]/;
     const ASCII_LATIN_RE = /[A-Za-z]/;
     const INLINE_RUBY_RE = /([\u4E00-\u9FFF々]+)\[[^\]]+\]/g;
     const prepareForReading = (raw: string, stripBrackets: boolean): string => {
@@ -331,7 +331,7 @@ export function checkClozeAnswer(params: {
 
     for (const ans of params.acceptedAnswers) {
       const blankReading =
-        hasSentenceFrame && (KANJI_RE.test(ans) || ans.includes("々"))
+        hasSentenceFrame && KANJI_RE.test(ans)
           ? extractContextBlankReading(beforeStr, ans, afterStr, false)
           : undefined;
       pushCandidate(ans, false, blankReading);

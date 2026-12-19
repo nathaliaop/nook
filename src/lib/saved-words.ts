@@ -384,29 +384,33 @@ export function createSavedWordSearchMatcher(
   };
 
   return (row) => {
+    const foldedFront = foldSavedWordSearchText(row.front);
+    const foldedReading = row.reading ? foldSavedWordSearchText(row.reading) : "";
+    const foldedMeaning = foldSavedWordSearchText(row.meaning);
+    const foldedSubtitle = foldSavedWordSearchText(row.subtitle);
     if (
-      foldSavedWordSearchText(row.front).includes(q) ||
-      (row.reading ? foldSavedWordSearchText(row.reading).includes(q) : false) ||
-      foldSavedWordSearchText(row.meaning).includes(q) ||
-      foldSavedWordSearchText(row.subtitle).includes(q)
+      foldedFront.includes(q) ||
+      (foldedReading ? foldedReading.includes(q) : false) ||
+      foldedMeaning.includes(q) ||
+      foldedSubtitle.includes(q)
     ) {
       return true;
     }
 
-    const jpFields = row.reading
-      ? [row.front, row.reading, row.meaning]
-      : [row.front, row.meaning];
+    const foldedJpFields = foldedReading
+      ? [foldedFront, foldedReading, foldedMeaning]
+      : [foldedFront, foldedMeaning];
 
     if (hasDirectKanaQuery) {
-      for (const field of jpFields) {
-        if (matchesKanaTarget(foldSavedWordSearchText(field), hiraQ, hiraQU, hiraQO)) {
+      for (const field of foldedJpFields) {
+        if (matchesKanaTarget(field, hiraQ, hiraQU, hiraQO)) {
           return true;
         }
       }
     }
 
     if (hasKanaQuery) {
-      for (const field of jpFields) {
+      for (const field of foldedJpFields) {
         if (matchesKanaTarget(field, kanaQuery, kanaQueryU, kanaQueryO)) {
           return true;
         }
@@ -414,11 +418,10 @@ export function createSavedWordSearchMatcher(
     }
 
     if (isLatinQuery) {
-      for (const field of jpFields) {
-        const nfc = field.normalize("NFC");
-        if (japaneseKanaToRomaji(nfc).includes(q)) return true;
-        if (nfc.includes("ー")) {
-          const hira = toSimpleHiragana(nfc);
+      for (const field of foldedJpFields) {
+        if (japaneseKanaToRomaji(field).includes(q)) return true;
+        if (field.includes("ー")) {
+          const hira = toSimpleHiragana(field);
           if (
             japaneseKanaToRomaji(hira).includes(q) ||
             japaneseKanaToRomaji(expandHiraganaLongVowels(hira, "u")).includes(q) ||

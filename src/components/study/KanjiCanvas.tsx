@@ -415,7 +415,7 @@ export function KanjiCanvas({
                         key: `t-lbl-${idx}`,
                         x: s.points[0].x * CANVAS_SIZE,
                         y: s.points[0].y * CANVAS_SIZE,
-                        text: s.guideLabel,
+                        text: layoutKanjiGuidedLabels([s], CANVAS_SIZE)[0]?.text ?? s.guideLabel,
                       }))
                   )
                 : layoutKanjiGuidedLabels(targetGeom.strokes, CANVAS_SIZE, {
