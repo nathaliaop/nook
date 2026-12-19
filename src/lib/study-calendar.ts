@@ -1074,7 +1074,7 @@ export function isCalendarDayActive(day: ResolvedCalendarDay | undefined): boole
 /**
  * Resolve navigable calendar year bounds:
  * - minYear: earliest year with any logged calendar entry (or currentYear if none)
- * - maxYear: currentYear + 1 (allows peeking one year ahead)
+ * - maxYear: currentYear
  */
 export function getCalendarYearBounds(
   daysMap: Map<string, ResolvedCalendarDay>,
@@ -1095,7 +1095,7 @@ export function getCalendarYearBounds(
   }
   return {
     minYear,
-    maxYear: currentYear + 1,
+    maxYear: currentYear,
   };
 }
 
