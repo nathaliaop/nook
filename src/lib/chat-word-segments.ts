@@ -177,6 +177,13 @@ export function segmentChatWords(text: string, language: Language): ChatWordSegm
         if (units[uIdx].plainEnd > segEnd) {
           segEnd = units[uIdx].plainEnd;
           isWord = true;
+          for (let k = sIdx + 1; k < rawSegs.length; k += 1) {
+            const candidate = rawSegs[k];
+            if (candidate.start >= segEnd) break;
+            if (candidate.isWord && candidate.end > segEnd) {
+              segEnd = candidate.end;
+            }
+          }
         }
         uIdx += 1;
       }

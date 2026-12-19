@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { FORMATION_DRILLS } from "@/data/formation-drills";
+import { getLessonRecap } from "@/data/lesson-recaps";
 import { parseAiJson } from "@/lib/ai/openrouter";
 import {
   checkClozeAnswer,
@@ -281,9 +282,15 @@ describe("Unified Cloze & Quick Drill answer matcher", () => {
   });
 
   it("guarantees FR Quick Drill verb rounds mix regular and irregular verbs", () => {
-    const frVerbPools = ["defi-1-8:2", "defi-2-4:0", "defi-2-4:2", "defi-2-7:0", "defi-3-2:0"];
-    for (const key of frVerbPools) {
-      const pool = FORMATION_DRILLS[key];
+    const frVerbPools: Array<[string, number]> = [
+      ["defi-1-8", 2],
+      ["defi-2-4", 0],
+      ["defi-2-4", 2],
+      ["defi-2-7", 0],
+      ["defi-3-2", 0],
+    ];
+    for (const [unitId, ptIdx] of frVerbPools) {
+      const pool = getLessonRecap(unitId)!.grammarPoints[ptIdx].formation!.drills!;
       let seen: number[] = [];
       for (let r = 0; r < 3; r++) {
         const res = drawDrillRound(pool, 5, seen, Math.random, { language: "FR" });

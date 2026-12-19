@@ -90,18 +90,54 @@ export function resolveJapaneseModelKana(
 
 const EMPTY_MASTERED_KANJI = new Set<string>();
 
-function toJapaneseReading(text: string): string {
-  const withoutRuby = text.replace(INLINE_RUBY_RE, "$1");
-  return annotateJapaneseText(withoutRuby, EMPTY_MASTERED_KANJI, true)
+function toJapaneseReading(text: string, allowInlineRuby = true): string {
+  const folded = text
+    .normalize("NFC")
+    .replace(/[０-９Ａ-Ｚａ-ｚ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0));
+  const cleaned = allowInlineRuby
+    ? folded.replace(INLINE_RUBY_RE, "$1")
+    : folded.replace(/[\[\]]/g, "");
+  return annotateJapaneseText(cleaned, EMPTY_MASTERED_KANJI, true)
     .map((seg) => seg.furigana ?? seg.text)
     .join("");
+}
+
+const HIRAGANA_LONG_VOWEL_MAP: Record<string, string> = {
+  あ: "あ", か: "あ", が: "あ", さ: "あ", ざ: "あ", た: "あ", だ: "あ", な: "あ",
+  は: "あ", ば: "あ", ぱ: "あ", ま: "あ", や: "あ", ら: "あ", わ: "あ", ぁ: "あ", ゃ: "あ",
+  い: "い", き: "い", ぎ: "い", し: "い", じ: "い", ち: "い", ぢ: "い", に: "い",
+  ひ: "い", び: "い", ぴ: "い", み: "い", り: "い", ぃ: "い", ゐ: "い",
+  う: "う", く: "う", ぐ: "う", す: "う", ず: "う", つ: "う", づ: "う", ぬ: "う",
+  ふ: "う", ぶ: "う", ぷ: "う", む: "う", ゆ: "う", る: "う", ぅ: "う", ゅ: "う", ゔ: "う",
+  え: "え", け: "え", げ: "え", せ: "え", ぜ: "え", て: "え", で: "え", ね: "え",
+  へ: "え", べ: "え", ぺ: "え", め: "え", れ: "え", ぇ: "え", ゑ: "え",
+  お: "う", こ: "う", ご: "う", そ: "う", ぞ: "う", と: "う", ど: "う", の: "う",
+  ほ: "う", ぼ: "う", ぽ: "う", も: "う", よ: "う", ろ: "う", を: "う", ぉ: "う", ょ: "う",
+};
+
+function expandAllHiraganaLongVowels(text: string): string {
+  const hira = toHiragana(text, { passRomaji: true, convertLongVowelMark: false });
+  if (!hira.includes("ー")) return hira;
+  let out = "";
+  let prev = "";
+  for (const ch of hira) {
+    if (ch === "ー" && prev && Object.hasOwn(HIRAGANA_LONG_VOWEL_MAP, prev)) {
+      const vowel = HIRAGANA_LONG_VOWEL_MAP[prev];
+      out += vowel;
+      prev = vowel;
+    } else {
+      out += ch;
+      prev = ch;
+    }
+  }
+  return out;
 }
 
 function sameHiraganaIgnoringLongVowel(a: string, b: string): boolean {
   return (
     isSameProductionAnswer(
-      toHiragana(a, { passRomaji: true, convertLongVowelMark: true }),
-      toHiragana(b, { passRomaji: true, convertLongVowelMark: true }),
+      expandAllHiraganaLongVowels(a),
+      expandAllHiraganaLongVowels(b),
       "JP"
     ) ||
     isSameProductionAnswer(
@@ -127,25 +163,28 @@ export function isSameJapaneseAnswerIgnoringScript(
   const modelKana = resolveJapaneseModelKana(modelAnswer, modelAnswerKana);
 
   if (!KANJI_RE.test(userKana)) {
-    if (modelKana && sameHiraganaIgnoringLongVowel(userKana, modelKana)) return true;
-    const derivedModelReading = toJapaneseReading(modelAnswer);
+    const normUserKana = toJapaneseReading(userKana, false);
+    if (modelKana && sameHiraganaIgnoringLongVowel(normUserKana, toJapaneseReading(modelKana, true))) {
+      return true;
+    }
+    const derivedModelReading = toJapaneseReading(modelAnswer, true);
     return (
       !KANJI_RE.test(derivedModelReading) &&
-      sameHiraganaIgnoringLongVowel(userKana, derivedModelReading)
+      sameHiraganaIgnoringLongVowel(normUserKana, derivedModelReading)
     );
   }
 
   // Expand kanji to readings so mixed kanji+kana answers that differ only in script
   // (e.g. 私はさくら大学の学生です vs わたしはさくら大学の学生です) still match.
-  const userReading = toJapaneseReading(userKana);
+  const userReading = toJapaneseReading(userKana, false);
   if (
     modelKana &&
     !KANJI_RE.test(userReading) &&
-    sameHiraganaIgnoringLongVowel(userReading, modelKana)
+    sameHiraganaIgnoringLongVowel(userReading, toJapaneseReading(modelKana, true))
   ) {
     return true;
   }
-  const modelReading = toJapaneseReading(modelAnswer);
+  const modelReading = toJapaneseReading(modelAnswer, true);
   return sameHiraganaIgnoringLongVowel(userReading, modelReading);
 }
 
@@ -558,17 +597,22 @@ export function ProductionFeedbackCard({
   const showModelBox =
     Boolean(modelAnswer) && !(!passed && inlineDiffShown) && !(passed && sameAnswer);
 
+  const diffUserAnswer =
+    userWroteKanaOnly && modelKana && comparableUserAnswer && KANJI_RE.test(comparableUserAnswer)
+      ? toJapaneseReading(comparableUserAnswer, false)
+      : comparableUserAnswer;
+
   const alternativeOps = useMemo(() => {
-    if (!passed || !showModelBox || !comparableUserAnswer) return null;
+    if (!passed || !showModelBox || !diffUserAnswer) return null;
     // Inline ruby brackets (漢[かん]) would be flagged as differences, so keep the plain view.
     if (isJp && /\[[^\]]*\]/.test(modelAnswer)) return null;
-    const ops = computeInlineSentenceDiff(comparableUserAnswer, modelAnswer, language);
+    const ops = computeInlineSentenceDiff(diffUserAnswer, modelAnswer, language);
     if (!ops) return null;
     const hasVisibleChange = ops.some(
       (op) => (op.type === "insert" || op.type === "replace") && op.corrected?.trim()
     );
     return hasVisibleChange ? ops : null;
-  }, [passed, showModelBox, comparableUserAnswer, isJp, modelAnswer, language]);
+  }, [passed, showModelBox, diffUserAnswer, isJp, modelAnswer, language]);
 
   const outerTone = passed
     ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)]"

@@ -387,21 +387,16 @@ export function sanitizeHydratedGardenActive(
   const plantedAt =
     typeof obj.plantedAt === "string" && obj.plantedAt.trim() ? obj.plantedAt : undefined;
   const secondaryStage =
-    secondarySpeciesId &&
-    typeof obj.secondaryStage === "number" &&
-    Number.isFinite(obj.secondaryStage)
+    typeof obj.secondaryStage === "number" && Number.isFinite(obj.secondaryStage)
       ? clampPlantStage(obj.secondaryStage)
       : undefined;
   const secondaryEffortInStage =
-    secondarySpeciesId &&
     typeof obj.secondaryEffortInStage === "number" &&
     Number.isFinite(obj.secondaryEffortInStage)
       ? Math.max(0, Math.floor(obj.secondaryEffortInStage))
       : undefined;
   const secondaryPlantedAt =
-    secondarySpeciesId &&
-    typeof obj.secondaryPlantedAt === "string" &&
-    obj.secondaryPlantedAt.trim()
+    typeof obj.secondaryPlantedAt === "string" && obj.secondaryPlantedAt.trim()
       ? obj.secondaryPlantedAt
       : undefined;
   return {

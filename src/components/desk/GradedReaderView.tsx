@@ -705,6 +705,11 @@ export function GradedReaderView({
   const [mp3Time, setMp3Time] = useState(0);
   const [mp3Duration, setMp3Duration] = useState(0);
   const [chunkIdx, setChunkIdx] = useState(0);
+  const chunkIdxRef = useRef(0);
+  const updateChunkIdx = useCallback((next: number) => {
+    chunkIdxRef.current = next;
+    setChunkIdx(next);
+  }, []);
   const mp3AudioRef = useRef<HTMLAudioElement | null>(null);
   const mp3UrlRef = useRef<string | null>(null);
   const pendingMp3SeekRef = useRef<{ seconds?: number; ratio?: number } | null>(null);
@@ -861,7 +866,7 @@ export function GradedReaderView({
       const gen = ++playbackGenRef.current;
       speedRef.current = mode;
       setAudioEngine("tts");
-      setChunkIdx(clamped);
+      updateChunkIdx(clamped);
       setIsPlaying(true);
 
       const playStep = (idx: number) => {
@@ -869,10 +874,10 @@ export function GradedReaderView({
         const chunk = audioChunks[idx];
         if (!chunk) {
           setIsPlaying(false);
-          setChunkIdx(0);
+          updateChunkIdx(0);
           return;
         }
-        setChunkIdx(idx);
+        updateChunkIdx(idx);
         const rate =
           speedRef.current === "slow"
             ? 0.8
@@ -887,7 +892,7 @@ export function GradedReaderView({
               playStep(idx + 1);
             } else {
               setIsPlaying(false);
-              setChunkIdx(0);
+              updateChunkIdx(0);
             }
           },
         });
@@ -898,7 +903,7 @@ export function GradedReaderView({
 
       playStep(clamped);
     },
-    [audioChunks, reading.language]
+    [audioChunks, reading.language, updateChunkIdx]
   );
 
   const playCachedMp3OrFallback = useCallback(
@@ -914,7 +919,7 @@ export function GradedReaderView({
         (typeof navigator === "undefined" || navigator.onLine);
 
       if (!canTryMp3 || !chapterMp3Url) {
-        speakFromChunk(chunkIdx, mode);
+        speakFromChunk(chunkIdxRef.current, mode);
         return;
       }
 
@@ -962,6 +967,7 @@ export function GradedReaderView({
         }
       };
 
+      const activeChunkIdx = chunkIdxRef.current;
       if (typeof startSeconds === "number" && Number.isFinite(startSeconds)) {
         const clampedStart = Math.max(0, startSeconds);
         try {
@@ -971,9 +977,9 @@ export function GradedReaderView({
         } catch {
           pendingMp3SeekRef.current = { seconds: clampedStart };
         }
-      } else if (isFreshAudio && chunkIdx > 0 && audioChunks.length > 0) {
+      } else if (isFreshAudio && activeChunkIdx > 0 && audioChunks.length > 0) {
         // Carry over a pre-play sentence-slider scrub into the freshly loaded MP3.
-        const ratio = computeChunkSeekRatio(audioChunks, chunkIdx);
+        const ratio = computeChunkSeekRatio(audioChunks, activeChunkIdx);
         if (ratio > 0) {
           if (Number.isFinite(audio.duration) && audio.duration > 0) {
             const target = audio.duration * ratio;
@@ -990,6 +996,13 @@ export function GradedReaderView({
         }
       }
 
+      // If metadata arrived while paused on a reused audio element, sync duration and
+      // apply any pending pre-metadata scrub synchronously before starting playback.
+      if (Number.isFinite(audio.duration) && audio.duration > 0) {
+        setMp3Duration(audio.duration);
+        applyPendingSeek(audio);
+      }
+
       let startedPlaying = false;
       let fellBack = false;
       const fallbackToTts = (shouldBlacklist: boolean) => {
@@ -1001,7 +1014,7 @@ export function GradedReaderView({
         teardownMp3();
         setMp3Time(0);
         setMp3Duration(0);
-        speakFromChunk(chunkIdx, speedRef.current);
+        speakFromChunk(chunkIdxRef.current, speedRef.current);
       };
 
       audio.onplaying = () => {
@@ -1033,6 +1046,7 @@ export function GradedReaderView({
         if (playbackGenRef.current !== gen) return;
         setIsPlaying(false);
         setMp3Time(0);
+        updateChunkIdx(0);
       };
 
       const isMissingSource = () =>
@@ -1066,7 +1080,7 @@ export function GradedReaderView({
         });
       }
     },
-    [audioChunks, chapterMp3Url, chunkIdx, speakFromChunk, teardownMp3]
+    [audioChunks, chapterMp3Url, speakFromChunk, teardownMp3, updateChunkIdx]
   );
 
   const lookupReqIdRef = useRef(0);
@@ -1128,7 +1142,7 @@ export function GradedReaderView({
       return;
     }
     if (isPlaying) {
-      speakFromChunk(chunkIdx, nextSpeed);
+      speakFromChunk(chunkIdxRef.current, nextSpeed);
     }
   };
 
@@ -1140,7 +1154,7 @@ export function GradedReaderView({
           Math.max(0, nextValue),
           Math.max(0, audioChunks.length - 1)
         );
-        setChunkIdx(clampedChunk);
+        updateChunkIdx(clampedChunk);
         const ratio = computeChunkSeekRatio(audioChunks, clampedChunk);
         pendingMp3SeekRef.current = ratio > 0 ? { ratio } : { seconds: 0 };
         return;
@@ -1158,7 +1172,7 @@ export function GradedReaderView({
       return;
     }
     const clamped = Math.min(Math.max(0, nextValue), Math.max(0, audioChunks.length - 1));
-    setChunkIdx(clamped);
+    updateChunkIdx(clamped);
     if (isPlaying) {
       speakFromChunk(clamped, speedMode);
     }
@@ -1167,7 +1181,7 @@ export function GradedReaderView({
   const handleRestartAudio = () => {
     if (audioEngine === "mp3" && mp3AudioRef.current) {
       pendingMp3SeekRef.current = null;
-      setChunkIdx(0);
+      updateChunkIdx(0);
       try {
         mp3AudioRef.current.currentTime = 0;
       } catch {
@@ -1181,7 +1195,7 @@ export function GradedReaderView({
     if (isPlaying) {
       speakFromChunk(0, speedMode);
     } else {
-      setChunkIdx(0);
+      updateChunkIdx(0);
     }
   };
 
@@ -1664,7 +1678,7 @@ export function GradedReaderView({
     setMp3Time(0);
     setMp3Duration(0);
     setAudioEngine("tts");
-    setChunkIdx(0);
+    updateChunkIdx(0);
     cancelPendingLookup();
     setActivePopover(null);
     setSelectionAction(null);
@@ -1721,7 +1735,7 @@ export function GradedReaderView({
     setAudioEngine("tts");
     setMp3Time(0);
     setMp3Duration(0);
-    setChunkIdx(0);
+    updateChunkIdx(0);
     setActiveEvidence(null);
     completeGradedReading({
       id: reading.id,
@@ -1781,17 +1795,16 @@ export function GradedReaderView({
     toggleReadingChapterCompleted,
   ]);
 
-  const hasAudioProgress =
-    audioEngine === "mp3" ? mp3Time > 0.5 : chunkIdx > 0;
+  const useMp3Timeline = audioEngine === "mp3" && mp3Duration > 0;
+  const hasAudioProgress = useMp3Timeline ? mp3Time > 0.5 : chunkIdx > 0;
 
-  const activeAudioParagraphIdx =
-    audioEngine === "mp3"
-      ? isPlaying || mp3Time > 0
-        ? estimateParagraphIndexForProgress(paragraphCharLengths, mp3Time, mp3Duration)
-        : -1
-      : isPlaying || chunkIdx > 0
-        ? (audioChunks[chunkIdx]?.paragraphIndex ?? -1)
-        : -1;
+  const activeAudioParagraphIdx = useMp3Timeline
+    ? isPlaying || mp3Time > 0
+      ? estimateParagraphIndexForProgress(paragraphCharLengths, mp3Time, mp3Duration)
+      : -1
+    : isPlaying || chunkIdx > 0
+      ? (audioChunks[chunkIdx]?.paragraphIndex ?? -1)
+      : -1;
 
   return (
     <div className={`space-y-4${audioChunks.length > 0 ? " pb-24 sm:pb-20" : ""}`}>
