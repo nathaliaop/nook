@@ -98,7 +98,7 @@ export function GardenModals() {
       />
       <SpecialBloomModal />
       <WeeklyBoostModal suppressed={activeBloomOpen} />
-      <StageGrowthModal suppressed={activeBloomOpen} />
+      <StageGrowthModal suppressed={activeBloomOpen || dayCompleteVisible} />
     </>
   );
 }

@@ -27,6 +27,7 @@ export function StageGrowthModal({ suppressed = false }: { suppressed?: boolean 
     state,
     studiedLanguages,
     hydrated,
+    dayCompleteVisible,
     todayPlantGrowths,
     pendingSpecialBlooms,
     pendingWeeklyBoost,
@@ -46,7 +47,7 @@ export function StageGrowthModal({ suppressed = false }: { suppressed?: boolean 
   );
 
   const [dismissedRecord, setDismissedRecord] = useState<SeenStageGrowthRecord | null>(null);
-  const [unfolded, setUnfolded] = useState(false);
+  const [unfoldedSignature, setUnfoldedSignature] = useState<string | null>(null);
 
   const effectiveSeenRecord = useMemo<SeenStageGrowthRecord>(() => {
     let stored: SeenStageGrowthRecord = { date: studyDate, stages: {} };
@@ -112,16 +113,18 @@ export function StageGrowthModal({ suppressed = false }: { suppressed?: boolean 
   const isVisible =
     hydrated &&
     !suppressed &&
+    !dayCompleteVisible &&
     !hasBloomingPlant &&
     pendingSpecialBlooms.length === 0 &&
     !pendingWeeklyBoost &&
     grewPlants.length > 0 &&
     growthSignature !== "";
 
-  const grown = isVisible && unfolded;
+  const grown = isVisible && unfoldedSignature === growthSignature;
 
   const handleClose = () => {
     if (!studyDate || grewPlants.length === 0) return;
+    setUnfoldedSignature(null);
     const nextSeen = mergeSeenStageGrowths(effectiveSeenRecord, studyDate, grewPlants);
     setDismissedRecord(nextSeen);
     try {
@@ -138,22 +141,22 @@ export function StageGrowthModal({ suppressed = false }: { suppressed?: boolean 
       typeof window.matchMedia === "function" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (prefersReducedMotion) {
-      const immediate = window.setTimeout(() => setUnfolded(true), 0);
+      const immediate = window.setTimeout(() => setUnfoldedSignature(growthSignature), 0);
       return () => window.clearTimeout(immediate);
     }
 
     let holdTimer: number | null = null;
     let resetTimer: number | null = null;
-    const startCycle = (initialDelayMs: number) => {
-      setUnfolded(false);
+    const scheduleUnfold = (delayMs: number) => {
       holdTimer = window.setTimeout(() => {
-        setUnfolded(true);
+        setUnfoldedSignature(growthSignature);
         resetTimer = window.setTimeout(() => {
-          startCycle(900);
+          setUnfoldedSignature(null);
+          scheduleUnfold(900);
         }, 2500);
-      }, initialDelayMs);
+      }, delayMs);
     };
-    startCycle(420);
+    scheduleUnfold(420);
 
     return () => {
       if (holdTimer !== null) window.clearTimeout(holdTimer);

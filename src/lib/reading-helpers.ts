@@ -461,6 +461,25 @@ export function segmentJpPlainTappableWords(
         i += 2;
         continue;
       }
+      if (curText === "聞こえて" && next.text === "きた") {
+        curEnd = next.end;
+        curText += next.text;
+        i += 1;
+        continue;
+      }
+      if (
+        curText === "聞こえて" &&
+        next.text === "き" &&
+        afterNextContig &&
+        afterNext.text === "ま" &&
+        after2Contig &&
+        JP_MASU_SUFFIX_RE.test(after2.text)
+      ) {
+        curEnd = after2.end;
+        curText += next.text + afterNext.text + after2.text;
+        i += 3;
+        continue;
+      }
       if (
         curText === "聞こえて" &&
         next.text === "き" &&
@@ -517,14 +536,14 @@ export function segmentJpPlainTappableWords(
         JP_RENYOU_KANJI_PREFIX_RE.test(curText) &&
         curText !== "少し" &&
         curText !== "同じ" &&
+        curText !== "再び" &&
+        curText !== "余り" &&
         ((JP_SINGLE_KANJI_RE.test(next.text) &&
           afterNextContig &&
-          // i-adjectives (白い, 高い) also match the renyou prefix, so only treat a
-          // following が as part of a godan -garu verb (立ち上がって), never the subject
-          // particle (白い猫がいます), and only merge i-ending stems before inflections
-          // when they are known ren'youkei verb prefixes (思い出す, 思い込んでいます).
+          // Only treat a following が as part of a godan -garu verb (立ち上がって) or
+          // nominalized -方 (歩き方/食べ方), never the subject particle (白い猫が/休み日が).
           ((afterNext.text === "が" &&
-            (!curText.endsWith("い") ||
+            ((next.text === "方" && !curText.endsWith("い")) ||
               (after2Contig && /^(?:って|った|っ|る|り|れ|ら|ろ)/.test(after2.text)))) ||
             ((!curText.endsWith("い") || JP_NON_ADJ_I_STEM_PREFIXES.has(curText)) &&
               (JP_KANJI_OR_KANA_INFLECTION_RE.test(afterNext.text) ||
@@ -630,6 +649,15 @@ export function segmentJpPlainTappableWords(
           (JP_OKURIGANA_BRIDGE_RE.test(next.text) || (curText === "死" && next.text === "に")) &&
           ((next.text !== "か" && /^(?:ます|ました|ません|ましょう|ない|なかった|なく|ず|てい|てく|して|って|った|て|た|られ|れ|させ)/.test(afterNext.text)) ||
             (next.text === "か" && /^(?:ない|なかった|なく|ず|られ|れ|させ|って|った)/.test(afterNext.text)) ||
+            (/^[ごこか]$/.test(next.text) &&
+              curText !== "何" &&
+              curText !== "誰" &&
+              (afterNext.text === "した" ||
+                (afterNext.text === "し" && after2Contig && /^(?:て|てい|てく)/.test(after2.text)) ||
+                (afterNext.text === "さ" &&
+                  after2Contig &&
+                  /^(?:ない|なか|なく|ず|れ)/.test(after2.text)) ||
+                (afterNext.text === "さなか" && after2Contig && after2.text === "っ"))) ||
             (afterNext.text === "ま" && after2Contig && JP_MASU_SUFFIX_RE.test(after2.text)) ||
             (afterNext.text === "しま" &&
               after2Contig &&
@@ -689,7 +717,7 @@ export function segmentJpPlainTappableWords(
           JP_SINGLE_KANJI_RE.test(afterNext.text) &&
           after2Contig &&
           after2.text === "が" &&
-          (next.text !== "い" ||
+          ((afterNext.text === "方" && next.text !== "い") ||
             (i + 4 < parts.length &&
               parts[i + 4].isWordLike &&
               parts[i + 4].start === after2.end &&
@@ -698,6 +726,16 @@ export function segmentJpPlainTappableWords(
           curEnd = afterNext.end;
           curText += next.text + afterNext.text;
           i += 2;
+          continue;
+        }
+        if (
+          isSingleKanji &&
+          next.text === "い" &&
+          JP_COMMON_STANDALONE_I_ADJ.has(`${curText}い`)
+        ) {
+          curEnd = next.end;
+          curText += next.text;
+          i += 1;
           continue;
         }
         if (
@@ -754,14 +792,16 @@ export function segmentJpPlainTappableWords(
           i += 1;
           continue;
         }
+        const isKuAdjFollow =
+          /^(?:ない|なかった|なく|て|なる|なり|なっ|なら)/.test(afterNext.text) ||
+          (afterNext.text === "な" &&
+            after2Contig &&
+            /^(?:っ|って|った|る|り|ら)/.test(after2.text)) ||
+          (afterNext.text === "なか" && after2Contig && after2.text === "っ");
         if (
           curText !== "今" &&
           next.text === "く" &&
-          (/^(?:ない|なかった|なく|て|なる|なり|なっ|なら)/.test(afterNext.text) ||
-            (afterNext.text === "な" &&
-              after2Contig &&
-              /^(?:っ|って|った|る|り|ら)/.test(after2.text)) ||
-            (afterNext.text === "なか" && after2Contig && after2.text === "っ") ||
+          (isKuAdjFollow ||
             (afterNext.text === "し" &&
               after2Contig &&
               /^(?:て|た|たら|たり|ます|ました|ません|ましょう|ま)/.test(after2.text)) ||
@@ -774,13 +814,13 @@ export function segmentJpPlainTappableWords(
         }
         if (
           (next.text === "しか" && afterNext.text === "っ") ||
-          (next.text === "しく" && /^(?:ない|なか|て)$/.test(afterNext.text)) ||
+          (next.text === "しく" && isKuAdjFollow) ||
           (next.text === "しそう" && /^(?:な|に|だ|で|です)/.test(afterNext.text)) ||
           (next.text === "か" && afterNext.text === "しそう") ||
           (next.text === "たか" && afterNext.text === "っ") ||
           (isSingleKanji &&
-            ((next.text === "たく" && /^(?:ない|なか|なく|て)$/.test(afterNext.text)) ||
-              (next.text === "さく" && curText === "小" && /^(?:ない|なか|て)$/.test(afterNext.text)) ||
+            ((next.text === "たく" && isKuAdjFollow) ||
+              (next.text === "さく" && curText === "小" && isKuAdjFollow) ||
               (curText === "少" &&
                 ((next.text === "なか" && afterNext.text === "っ") ||
                   (next.text === "なく" && /^(?:ない|なか|て|なり|なっ|なる|な)/.test(afterNext.text)))) ||
@@ -789,8 +829,16 @@ export function segmentJpPlainTappableWords(
                   afterNext.text
                 )) ||
               (/^[べけせめてねげぜでぺ]ら$/.test(next.text) && /^れ/.test(afterNext.text)) ||
-              (next.text === "かさ" && /^れ/.test(afterNext.text)) ||
-              (next.text === "かし" && afterNext.text === "ながら") ||
+              (next.text === "かさ" &&
+                curText !== "何" &&
+                curText !== "誰" &&
+                /^(?:れ|ない|なか|なく|ず)/.test(afterNext.text)) ||
+              (next.text === "かし" &&
+                curText !== "何" &&
+                curText !== "誰" &&
+                /^(?:ながら|て|てい|てく|た|たら|たり|ま|ます|ました|ません|ましょう)/.test(
+                  afterNext.text
+                )) ||
               (next.text === "してき" &&
                 /^(?:た|たら|たり|て|ます|ました|ません|ましょう|ま)/.test(afterNext.text)) ||
               (next.text === "まり" &&
@@ -1155,6 +1203,22 @@ export function segmentJpPlainTappableWords(
           continue;
         }
         if (next.text === "して") {
+          curEnd = next.end;
+          curText += next.text;
+          i += 1;
+          continue;
+        }
+        if (
+          /[ごこか]$/.test(curText) &&
+          (next.text === "した" ||
+            (next.text === "し" &&
+              afterNextContig &&
+              /^(?:て|てい|てく)/.test(afterNext.text)) ||
+            (next.text === "さ" &&
+              afterNextContig &&
+              /^(?:ない|なか|なく|ず|れ)/.test(afterNext.text)) ||
+            (next.text === "さなか" && afterNextContig && afterNext.text === "っ"))
+        ) {
           curEnd = next.end;
           curText += next.text;
           i += 1;
@@ -3359,6 +3423,8 @@ function resolveSpanningCompoundChunk(
     if (
       prefix.endsWith("少し") ||
       prefix.endsWith("同じ") ||
+      prefix.endsWith("再び") ||
+      prefix.endsWith("余り") ||
       (prefix.endsWith("通り") && !/^[\u4e00-\u9faf\u3005]*通り(?:過|抜)/.test(rawCompound.text))
     ) {
       return null;

@@ -48,7 +48,7 @@ function TabIcon({ href }: { href: string }) {
 
 export function TopNav() {
   const pathname = usePathname();
-  const { state, langFilter, setLangFilter, toggleTheme, toggleDevTimer, aiAllowed, isAdmin, cloudUser } = useNook();
+  const { state, units, langFilter, setLangFilter, toggleTheme, toggleDevTimer, aiAllowed, isAdmin, cloudUser } = useNook();
   const { askOpen, toggleAsk } = useAsk();
   const { t, locale } = useMessages();
   const [lastLessonPath, setLastLessonPath] = useState<string | null>(null);
@@ -181,6 +181,37 @@ export function TopNav() {
   }, [pathname, cloudUser?.id]);
 
   const studyLanguages = state.settings.studyLanguages ?? "BOTH";
+
+  const isLastLessonAllowed = (lessonPath: string | null): boolean => {
+    if (!lessonPath || !lessonPath.startsWith("/lessons/")) return false;
+    if (studyLanguages === "BOTH") return true;
+    const match = /^\/lessons\/([^/?#]+)/.exec(lessonPath);
+    if (!match) return false;
+    let unitId = match[1];
+    try {
+      unitId = decodeURIComponent(unitId);
+    } catch {
+      // Keep raw segment if malformed
+    }
+    const unit = units.find((u) => u.id === unitId);
+    if (unit) return unit.language === studyLanguages;
+    if (/^(?:mnn|bkb|hiragana|katakana|kana)-/.test(unitId)) return studyLanguages === "JP";
+    if (/^defi-/.test(unitId)) return studyLanguages === "FR";
+    return true;
+  };
+
+  const effectiveLastLessonPath = isLastLessonAllowed(lastLessonPath) ? lastLessonPath : null;
+
+  useEffect(() => {
+    if (lastLessonPath && !effectiveLastLessonPath) {
+      try {
+        window.sessionStorage.removeItem(LAST_LESSON_STORAGE_KEY);
+      } catch {
+        // Ignore storage errors
+      }
+    }
+  }, [lastLessonPath, effectiveLastLessonPath]);
+
   const langOptions: LanguageFilter[] =
     studyLanguages !== "BOTH"
       ? []
@@ -198,8 +229,8 @@ export function TopNav() {
   const isInsideLessonDetail = pathname.startsWith("/lessons/");
 
   const getTabHref = (baseHref: string) => {
-    if (baseHref === "/lessons" && !isInsideLessonDetail && lastLessonPath) {
-      return lastLessonPath;
+    if (baseHref === "/lessons" && !isInsideLessonDetail && effectiveLastLessonPath) {
+      return effectiveLastLessonPath;
     }
     return baseHref;
   };

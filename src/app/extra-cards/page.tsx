@@ -175,6 +175,8 @@ export default function ExtraCardsPage() {
         String.fromCharCode(ch.charCodeAt(0) - 0x60)
       );
     const q = fold(rawQ);
+    const hiraQ = toHiragana(q);
+    const hasDirectKanaQuery = Boolean(hiraQ && /[\u3040-\u309f]/.test(hiraQ));
     const isLatinQuery = Boolean(rawQ && /^[a-zA-Z'\-\s]+$/.test(rawQ));
     const kanaQuery = isLatinQuery
       ? toHiragana(finalizeJapaneseRomaji(rawQ.toLowerCase()).trim())
@@ -196,6 +198,14 @@ export default function ExtraCardsPage() {
         fold(row.subtitle).includes(q)
       ) {
         return true;
+      }
+      if (hasDirectKanaQuery) {
+        if (
+          toHiragana(fold(row.front)).includes(hiraQ) ||
+          (row.reading ? toHiragana(fold(row.reading)).includes(hiraQ) : false)
+        ) {
+          return true;
+        }
       }
       if (hasKanaQuery) {
         if (
