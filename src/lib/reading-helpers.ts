@@ -247,7 +247,7 @@ const JP_GA_TTE_STEM_RE =
   /^(?:[\u4e00-\u9faf\u3005]|[\u4e00-\u9faf\u3005]+[いきぎしじちぢにひびぴみりえけげせぜねへべぺめれっ][\u4e00-\u9faf\u3005])$/;
 const JP_GA_VERB_FOLLOW_RE = /^(?:ない|なか|ず|れる|れた|れ|ます|まし)/;
 const JP_RENYOU_KANJI_PREFIX_RE =
-  /^[\u4e00-\u9faf\u3005]+[いきぎしじちぢにひびぴみりえけげせぜねへべぺめれっ]$/;
+  /^[\u4e00-\u9faf\u3005]+[いきぎしじちぢひびぴみりえけげせぜねへべぺめれっ]$/;
 const JP_OKURIGANA_BRIDGE_RE =
   /^[かきくけさしせちりべめえれわぎびぐぶげぜづぷぺこすつぬふむゆるらたなばまみ]$/;
 const JP_MASU_SUFFIX_RE = /^(?:した|せん|す(?:ね|よ|か)?|しょう)$/;
@@ -329,6 +329,12 @@ export function segmentJpPlainTappableWords(
         (prevContig && prev.text.endsWith("べた") && part.text === "いと") ||
         (prevContig && prev.text.endsWith("そう") && part.text === "なお") ||
         (prevContig && prev.text === "っ" && part.text === "ちの") ||
+        // ICU fuses particle が with い from いる/います (猫|がい|ます): split it back.
+        (prevContig &&
+          !JP_ENDS_WITH_KANA_RE.test(prev.text) &&
+          part.text === "がい" &&
+          nextContig &&
+          /^(?:ます|ません|まし|ない|なか|なく|る|た|て)/.test(next.text)) ||
         (prevContig &&
           prev.text.endsWith("し") &&
           part.text === "ため" &&
@@ -619,12 +625,12 @@ export function segmentJpPlainTappableWords(
         if (
           (isSingleKanji || JP_GA_TTE_STEM_RE.test(curText)) &&
           curText !== "今" &&
-          /^[いきぎしちにひびみりえけげせねべめれ]$/.test(next.text) &&
+          /^[いきぎしじちにひびみりえけげせねべめれ]$/.test(next.text) &&
           (afterNext.text === "ながら" ||
             (afterNext.text === "に" &&
               (!after2Contig || /^[行来帰戻出参]/.test(after2.text))) ||
             (afterNext.text === "よう" &&
-              /^[えけげせねべめれ]$/.test(next.text) &&
+              /^[いきぎじちびみりえけげせねべめれ]$/.test(next.text) &&
               !(after2Contig && /^(?:に|な|だ|です)/.test(after2.text))))
         ) {
           if (afterNext.text === "よう") {
@@ -641,7 +647,7 @@ export function segmentJpPlainTappableWords(
         if (
           isSingleKanji &&
           curText !== "今" &&
-          /^[いきぎしじちぢにひびぴみりえけげせぜねへべぺめれっ]$/.test(next.text) &&
+          /^[いきぎしじちぢひびぴみりえけげせぜねへべぺめれっ]$/.test(next.text) &&
           /^[\u4e00-\u9faf\u3005]が(?:って|った|ったら|ったり|る|り|れ|ら)/.test(afterNext.text)
         ) {
           curEnd = afterNext.end;
@@ -652,7 +658,7 @@ export function segmentJpPlainTappableWords(
         if (
           isSingleKanji &&
           curText !== "今" &&
-          /^[いきぎしじちぢにひびぴみりえけげせぜねへべぺめれっ]$/.test(next.text) &&
+          /^[いきぎしじちぢひびぴみりえけげせぜねへべぺめれっ]$/.test(next.text) &&
           JP_SINGLE_KANJI_RE.test(afterNext.text) &&
           after2Contig &&
           after2.text === "が"
