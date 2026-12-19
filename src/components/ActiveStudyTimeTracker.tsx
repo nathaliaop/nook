@@ -192,7 +192,7 @@ export function ActiveStudyTimeTracker() {
     }
   }, [pathname]);
 
-  const flushPending = () => {
+  const flushPending = (options?: { allowPreDevFlush?: boolean }) => {
     const pending = pendingRef.current;
     const nextDate = resolveEffectiveStudyDate(dailyEffortRef.current, new Date());
     const ownerUserId = pending.userId;
@@ -208,7 +208,7 @@ export function ActiveStudyTimeTracker() {
         userId: activeUserId,
       };
       if (ownerUserId === activeUserId) {
-        recordRef.current(cat, secs, dateKey, ownerUserId);
+        recordRef.current(cat, secs, dateKey, ownerUserId, options);
       }
     } else {
       pendingRef.current = {
@@ -383,7 +383,9 @@ export function ActiveStudyTimeTracker() {
       }
       document.removeEventListener("visibilitychange", handleVisibility);
       window.removeEventListener("pagehide", handlePageHide, { capture: true });
-      flushPendingRef.current();
+      // Every second buffered by this effect was accumulated while category !== null
+      // (devTimerActive === false), so preserve it if teardown was triggered by Dev mode.
+      flushPendingRef.current({ allowPreDevFlush: true });
     };
   }, [hydrated, category]);
 

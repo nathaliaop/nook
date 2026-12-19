@@ -271,12 +271,13 @@ export function GardenCardStats() {
     for (const item of textbookItems) {
       if (isStudyStreamExcludedType(item.exerciseType)) continue;
       if (!aiAllowed && isAiOnlyExerciseType(item.exerciseType)) continue;
+      if (!studiedLanguages.includes(item.language)) continue;
       const rev = Object.hasOwn(state.reviewStates, item.id)
         ? state.reviewStates[item.id]
         : undefined;
       const isUnseen = isNewStudyItem(rev);
 
-      if (isUnseen && studiedLanguages.includes(item.language)) {
+      if (isUnseen) {
         if (item.language === "JP") jpUnseen += 1;
         else if (item.language === "FR") frUnseen += 1;
       }
