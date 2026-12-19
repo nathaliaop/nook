@@ -1072,6 +1072,34 @@ export function isCalendarDayActive(day: ResolvedCalendarDay | undefined): boole
 }
 
 /**
+ * Resolve navigable calendar year bounds:
+ * - minYear: earliest year with any logged calendar entry (or currentYear if none)
+ * - maxYear: currentYear + 1 (allows peeking one year ahead)
+ */
+export function getCalendarYearBounds(
+  daysMap: Map<string, ResolvedCalendarDay>,
+  currentYear: number
+): { minYear: number; maxYear: number } {
+  let minYear = currentYear;
+  for (const [dateKey, day] of daysMap.entries()) {
+    const hasLoggedEntry =
+      isCalendarDayActive(day) ||
+      day.totalStudySeconds > 0 ||
+      Boolean(day.tripDay) ||
+      (day.devSeconds ?? 0) > 0;
+    if (!hasLoggedEntry) continue;
+    const parsed = parseDateKey(dateKey);
+    if (parsed && parsed.year < minYear) {
+      minYear = parsed.year;
+    }
+  }
+  return {
+    minYear,
+    maxYear: currentYear + 1,
+  };
+}
+
+/**
  * Sage heatmap intensity level (0 = none, 1 = light, 2 = medium, 3 = full daily goal or bloom).
  */
 export function getCalendarDayLevel(

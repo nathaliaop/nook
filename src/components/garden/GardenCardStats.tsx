@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { useNook } from "@/context/NookProvider";
 import { useMessages } from "@/i18n/useMessages";
 import { buildDefiItemStatusMap } from "@/lib/defi-lessons";
@@ -13,6 +13,7 @@ import {
   isStudyStreamExcludedType,
   LESSON_ROOTED_THRESHOLD,
   MASTERED_INTERVAL_DAYS,
+  resolveWeakSpotFlags,
   SPRINT_MASTERY_THRESHOLD,
   todayIsoDate,
 } from "@/lib/fsrs";
@@ -22,11 +23,24 @@ import {
 } from "@/lib/koreader-study";
 import {
   canonicalizeBcp47Tag,
-  formatBcp47LanguageLabel,
   sanitizeKoreaderSyncSettings,
 } from "@/lib/language-settings";
+import type { LanguageFilter, ReviewState } from "@/types/nook";
 
-type RootsTab = "all" | "maint" | "sprint" | "vocab" | "stories" | "external";
+type RootsTab = "all" | "maint" | "sprint" | "vocab" | "external";
+
+const ROOTS_LANG_ORDER = ["JP", "FR", "EN", "PT-BR", "PT"];
+
+function sortRootsLanguages(langs: Iterable<string>): string[] {
+  return Array.from(new Set(langs)).sort((a, b) => {
+    const ia = ROOTS_LANG_ORDER.indexOf(a);
+    const ib = ROOTS_LANG_ORDER.indexOf(b);
+    if (ia !== -1 && ib !== -1) return ia - ib;
+    if (ia !== -1) return -1;
+    if (ib !== -1) return 1;
+    return a.localeCompare(b);
+  });
+}
 
 // Solid sage-green shade ramps matching AiCreditsCard (calibrated for dark and light surfaces)
 const DARK_GREEN_RAMP = [
@@ -77,80 +91,168 @@ export function GardenCardStats() {
     () => sanitizeKoreaderSyncSettings(state.settings.koreaderSync),
     [state.settings.koreaderSync]
   );
-  const showExternal = isAdmin && koreaderSync.enabled;
+  const showKoreaderExternal = isAdmin && koreaderSync.enabled;
 
   const textbookItems = useMemo(
     () => allItems.filter((item) => !isReaderVocabStudyItem(item)),
     [allItems]
   );
 
-  const storiesStats = useMemo(() => {
-    const countsByLang = new Map<"FR" | "JP", { count: number; reviewed: number }>();
-    let total = 0;
-    let reviewed = 0;
+  // Unified External bucket = Desk Stories saved words + KOReader synced words (respects global langFilter)
+  const externalEntries = useMemo(() => {
+    const entries: Array<{ languageTag: string; review: ReviewState | undefined }> = [];
 
     for (const item of allItems) {
       if (!isReaderVocabStudyItem(item)) continue;
       if (langFilter !== "ALL" && item.language !== langFilter) continue;
-      total += 1;
-      const isReviewed = !isNewStudyItem(state.reviewStates[item.id]);
-      if (isReviewed) reviewed += 1;
-      const prev = countsByLang.get(item.language) ?? { count: 0, reviewed: 0 };
-      countsByLang.set(item.language, {
-        count: prev.count + 1,
-        reviewed: prev.reviewed + (isReviewed ? 1 : 0),
-      });
+      const rev = Object.hasOwn(state.reviewStates, item.id)
+        ? state.reviewStates[item.id]
+        : undefined;
+      entries.push({ languageTag: item.language, review: rev });
     }
 
-    const byLanguage = Array.from(countsByLang.entries())
-      .map(([code, counts]) => ({
-        tag: code,
-        label:
-          code === "FR"
-            ? isPt
-              ? "Francês"
-              : "French"
-            : isPt
-              ? "Japonês"
-              : "Japanese",
-        count: counts.count,
-        reviewed: counts.reviewed,
-      }))
-      .sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag));
+    if (showKoreaderExternal && koreaderSync.languages.length > 0) {
+      const allowedLanguages = new Set(koreaderSync.languages);
+      for (const card of koreaderCards) {
+        const canonical = canonicalizeBcp47Tag(card.language) ?? card.language;
+        if (!allowedLanguages.has(canonical)) continue;
+        const coreLang = koreaderCardMatchesCoreLanguage(canonical);
+        if (langFilter === "JP" && coreLang !== "JP") continue;
+        if (langFilter === "FR" && coreLang !== "FR") continue;
+        const rev = Object.hasOwn(state.reviewStates, card.external_id)
+          ? state.reviewStates[card.external_id]
+          : undefined;
+        entries.push({
+          languageTag: coreLang ?? canonical.toUpperCase(),
+          review: rev,
+        });
+      }
+    }
 
-    return {
-      total,
-      reviewed,
-      unreviewed: Math.max(0, total - reviewed),
-      byLanguage,
-    };
-  }, [allItems, isPt, langFilter, state.reviewStates]);
+    return entries;
+  }, [
+    allItems,
+    koreaderCards,
+    koreaderSync.languages,
+    langFilter,
+    showKoreaderExternal,
+    state.reviewStates,
+  ]);
 
-  const showStories = storiesStats.total > 0;
+  const showExternal = externalEntries.length > 0;
 
   const [tab, setTab] = useState<RootsTab>("all");
-  const effectiveTab: RootsTab =
-    (!showExternal && tab === "external") || (!showStories && tab === "stories")
-      ? "all"
-      : tab;
+  const effectiveTab: RootsTab = !showExternal && tab === "external" ? "all" : tab;
 
-  const stats = useMemo(
-    () =>
+  const [rootsLangFilter, setRootsLangFilter] = useState<string>("ALL");
+  const [langMenuOpen, setLangMenuOpen] = useState(false);
+  const langMenuRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!langMenuOpen) return;
+    const handlePointerDown = (event: PointerEvent) => {
+      if (!langMenuRef.current || !langMenuRef.current.contains(event.target as Node)) {
+        setLangMenuOpen(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setLangMenuOpen(false);
+    };
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [langMenuOpen]);
+
+  // Per-core-language textbook stats (only needed to know which languages exist in each tab)
+  const textbookStatsByCoreLang = useMemo(() => {
+    const buildFor = (filter: LanguageFilter) =>
       computeCardLifecycleStats({
         items: textbookItems,
         unitStates: state.unitStates,
         reviewStates: state.reviewStates,
-        langFilter,
+        langFilter: filter,
+        aiEnabled: aiAllowed,
+        defiUnlockedLessons: state.settings.defiUnlockedLessons,
+        defiSprintLessons: state.settings.defiSprintLessons,
+        defiVocabPrepLessons: state.settings.defiVocabPrepLessons,
+      });
+    return {
+      JP: langFilter === "FR" ? null : buildFor("JP"),
+      FR: langFilter === "JP" ? null : buildFor("FR"),
+    };
+  }, [
+    textbookItems,
+    state.unitStates,
+    state.reviewStates,
+    langFilter,
+    aiAllowed,
+    state.settings.defiUnlockedLessons,
+    state.settings.defiSprintLessons,
+    state.settings.defiVocabPrepLessons,
+  ]);
+
+  const availableTabLanguages = useMemo(() => {
+    const langs: string[] = [];
+    const addCoreIfPresent = (
+      selector: (s: NonNullable<typeof textbookStatsByCoreLang.JP>) => number
+    ) => {
+      if (textbookStatsByCoreLang.JP && selector(textbookStatsByCoreLang.JP) > 0) {
+        langs.push("JP");
+      }
+      if (textbookStatsByCoreLang.FR && selector(textbookStatsByCoreLang.FR) > 0) {
+        langs.push("FR");
+      }
+    };
+
+    if (effectiveTab === "external") {
+      for (const entry of externalEntries) langs.push(entry.languageTag);
+    } else if (effectiveTab === "vocab") {
+      addCoreIfPresent((s) => s.vocabPrep);
+    } else if (effectiveTab === "sprint") {
+      addCoreIfPresent((s) => s.sprint);
+    } else if (effectiveTab === "maint") {
+      addCoreIfPresent((s) => s.known + s.maintenance + s.weakSpots + s.unreviewed);
+    } else {
+      addCoreIfPresent((s) => s.totalUnlocked);
+      for (const entry of externalEntries) langs.push(entry.languageTag);
+    }
+
+    return sortRootsLanguages(langs);
+  }, [effectiveTab, externalEntries, textbookStatsByCoreLang]);
+
+  const effectiveRootsLang =
+    rootsLangFilter !== "ALL" && availableTabLanguages.includes(rootsLangFilter)
+      ? rootsLangFilter
+      : "ALL";
+
+  const effectiveTextbookLangFilter: LanguageFilter | "NONE" =
+    effectiveRootsLang === "ALL"
+      ? langFilter
+      : effectiveRootsLang === "JP" || effectiveRootsLang === "FR"
+        ? effectiveRootsLang
+        : "NONE";
+
+  const stats = useMemo(
+    () =>
+      computeCardLifecycleStats({
+        items: effectiveTextbookLangFilter === "NONE" ? [] : textbookItems,
+        unitStates: state.unitStates,
+        reviewStates: state.reviewStates,
+        langFilter:
+          effectiveTextbookLangFilter === "NONE" ? "ALL" : effectiveTextbookLangFilter,
         aiEnabled: aiAllowed,
         defiUnlockedLessons: state.settings.defiUnlockedLessons,
         defiSprintLessons: state.settings.defiSprintLessons,
         defiVocabPrepLessons: state.settings.defiVocabPrepLessons,
       }),
     [
+      effectiveTextbookLangFilter,
       textbookItems,
       state.unitStates,
       state.reviewStates,
-      langFilter,
       aiAllowed,
       state.settings.defiUnlockedLessons,
       state.settings.defiSprintLessons,
@@ -159,7 +261,7 @@ export function GardenCardStats() {
   );
 
   const masteryHorizon = useMemo(() => {
-    if (!isAdmin) return null;
+    if (!isAdmin || effectiveTextbookLangFilter === "NONE") return null;
     let totalCurriculum = 0;
     let masteredCount = 0;
     let unseenCount = 0;
@@ -172,7 +274,7 @@ export function GardenCardStats() {
         ? state.reviewStates[item.id]
         : undefined;
       const isUnseen = isNewStudyItem(rev);
-      if (langFilter !== "ALL" && item.language !== langFilter) {
+      if (effectiveTextbookLangFilter !== "ALL" && item.language !== effectiveTextbookLangFilter) {
         if (isUnseen && studiedLanguages.includes(item.language)) {
           otherLangUnseen += 1;
         }
@@ -194,7 +296,7 @@ export function GardenCardStats() {
     }
 
     const dailyPace =
-      langFilter !== "ALL" && studiedLanguages.length > 1 && otherLangUnseen > 0
+      effectiveTextbookLangFilter !== "ALL" && studiedLanguages.length > 1 && otherLangUnseen > 0
         ? DAILY_NEW_CARDS_CAP / 2
         : DAILY_NEW_CARDS_CAP;
 
@@ -204,7 +306,7 @@ export function GardenCardStats() {
     const CLASS_BREAK_START_MS = Date.UTC(2026, 11, 20);
     const CLASS_BREAK_END_MS = Date.UTC(2027, 0, 6);
     const activeHorizonLangs =
-      langFilter === "ALL" ? studiedLanguages : [langFilter];
+      effectiveTextbookLangFilter === "ALL" ? studiedLanguages : [effectiveTextbookLangFilter];
     const weeklyInflowPerDay =
       ((activeHorizonLangs.includes("JP") ? 35 : 0) +
         (activeHorizonLangs.includes("FR") ? 28.5 : 0)) /
@@ -275,9 +377,12 @@ export function GardenCardStats() {
           : `~${months.toFixed(1)} mo`;
 
     return { done: false as const, monthLabel, durationLabel };
-  }, [isAdmin, textbookItems, aiAllowed, state.reviewStates, langFilter, studiedLanguages, nowMs, isPt]);
+  }, [isAdmin, textbookItems, aiAllowed, state.reviewStates, effectiveTextbookLangFilter, studiedLanguages, nowMs, isPt]);
 
   const stageHorizons = useMemo(() => {
+    if (effectiveTextbookLangFilter === "NONE") {
+      return { sprint: null, vocab: null };
+    }
     const defiItemStatus = buildDefiItemStatusMap(
       textbookItems,
       state.unitStates,
@@ -313,7 +418,7 @@ export function GardenCardStats() {
         (Object.hasOwn(state.unitStates, item.unitId) ? state.unitStates[item.unitId] : "locked");
       if (status === "vocab_prep" && item.exerciseType !== "vocab") continue;
 
-      if (langFilter !== "ALL" && item.language !== langFilter) {
+      if (effectiveTextbookLangFilter !== "ALL" && item.language !== effectiveTextbookLangFilter) {
         if (isUnseen && status !== "locked" && studiedLanguages.includes(item.language)) {
           otherLangHasUnseen = true;
         }
@@ -401,7 +506,7 @@ export function GardenCardStats() {
         : 7;
 
     const dailyPace =
-      langFilter !== "ALL" && studiedLanguages.length > 1 && otherLangHasUnseen
+      effectiveTextbookLangFilter !== "ALL" && studiedLanguages.length > 1 && otherLangHasUnseen
         ? DAILY_NEW_CARDS_CAP / 2
         : DAILY_NEW_CARDS_CAP;
 
@@ -472,7 +577,7 @@ export function GardenCardStats() {
       vocab: buildStageHorizon("vocab"),
     };
   }, [
-    langFilter,
+    effectiveTextbookLangFilter,
     studiedLanguages,
     textbookItems,
     aiAllowed,
@@ -488,65 +593,49 @@ export function GardenCardStats() {
   ]);
 
   const externalStats = useMemo(() => {
-    if (!showExternal || koreaderSync.languages.length === 0) {
-      return {
-        total: 0,
-        reviewed: 0,
-        unreviewed: 0,
-        byLanguage: [] as Array<{ tag: string; label: string; count: number; reviewed: number }>,
-      };
-    }
-    const allowedLanguages = new Set(koreaderSync.languages);
-    const countsByLang = new Map<string, { count: number; reviewed: number }>();
-    let total = 0;
-    let reviewed = 0;
+    let weakSpots = 0;
+    let active = 0;
+    let perennials = 0;
+    let unreviewed = 0;
 
-    for (const card of koreaderCards) {
-      const canonical = canonicalizeBcp47Tag(card.language) ?? card.language;
-      if (!allowedLanguages.has(canonical)) continue;
-      if (langFilter === "JP" && koreaderCardMatchesCoreLanguage(canonical) !== "JP") {
+    for (const entry of externalEntries) {
+      if (effectiveRootsLang !== "ALL" && entry.languageTag !== effectiveRootsLang) {
         continue;
       }
-      if (langFilter === "FR" && koreaderCardMatchesCoreLanguage(canonical) !== "FR") {
+      const rev = entry.review;
+      if (isNewStudyItem(rev)) {
+        unreviewed += 1;
         continue;
       }
-      total += 1;
-      const cardRev = Object.hasOwn(state.reviewStates, card.external_id)
-        ? state.reviewStates[card.external_id]
-        : undefined;
-      const isReviewed = !isNewStudyItem(cardRev);
-      if (isReviewed) {
-        reviewed += 1;
+      const { isRecent, isRecurring } = resolveWeakSpotFlags(rev, "maintenance");
+      if (isRecent || isRecurring) {
+        weakSpots += 1;
+      } else if ((rev?.fsrsCard?.scheduled_days ?? 0) >= MASTERED_INTERVAL_DAYS) {
+        perennials += 1;
+      } else {
+        active += 1;
       }
-      const prev = countsByLang.get(canonical) ?? { count: 0, reviewed: 0 };
-      countsByLang.set(canonical, {
-        count: prev.count + 1,
-        reviewed: prev.reviewed + (isReviewed ? 1 : 0),
-      });
     }
 
-    const byLanguage = Array.from(countsByLang.entries())
-      .map(([tag, counts]) => ({
-        tag,
-        label: formatBcp47LanguageLabel(tag, locale),
-        count: counts.count,
-        reviewed: counts.reviewed,
-      }))
-      .sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag));
-
+    const reviewed = weakSpots + active + perennials;
+    const total = reviewed + unreviewed;
     return {
-      total,
+      weakSpots,
+      active,
+      perennials,
+      unreviewed,
       reviewed,
-      unreviewed: Math.max(0, total - reviewed),
-      byLanguage,
+      total,
     };
-  }, [koreaderCards, koreaderSync.languages, langFilter, locale, showExternal, state.reviewStates]);
+  }, [effectiveRootsLang, externalEntries]);
 
-  const allTotal =
-    stats.totalUnlocked +
-    (showStories ? storiesStats.total : 0) +
-    (showExternal ? externalStats.total : 0);
-  if (allTotal === 0) return null;
+  const totalUnfiltered =
+    (textbookStatsByCoreLang.JP?.totalUnlocked ?? 0) +
+    (textbookStatsByCoreLang.FR?.totalUnlocked ?? 0) +
+    externalEntries.length;
+  if (totalUnfiltered === 0) return null;
+
+  const allTotal = stats.totalUnlocked + (showExternal ? externalStats.total : 0);
 
   const reviewedMaintTotal = stats.known + stats.maintenance + stats.weakSpots;
   const maintTotal = reviewedMaintTotal + stats.unreviewed;
@@ -556,30 +645,22 @@ export function GardenCardStats() {
     vocabReviewed +
     sprintReviewed +
     reviewedMaintTotal +
-    (showStories ? storiesStats.reviewed : 0) +
     (showExternal ? externalStats.reviewed : 0);
   const allUnreviewed =
     stats.unreviewed +
     stats.sprintUnreviewed +
     stats.vocabPrepUnreviewed +
-    (showStories ? storiesStats.unreviewed : 0) +
     (showExternal ? externalStats.unreviewed : 0);
 
-  const [wVocabAll, wSprintAll, wMaintAll, wStoriesAll, wExternalAll] = computeBarWidths(
+  const [wVocabAll, wSprintAll, wMaintAll, wExternalAll] = computeBarWidths(
     [
       vocabReviewed,
       sprintReviewed,
       reviewedMaintTotal,
-      showStories ? storiesStats.reviewed : 0,
       showExternal ? externalStats.reviewed : 0,
       allUnreviewed,
     ],
     allTotal
-  );
-
-  const [wPerennials, wActiveMaint, wWeakSpots] = computeBarWidths(
-    [stats.known, stats.maintenance, stats.weakSpots, stats.unreviewed],
-    maintTotal
   );
 
   const tabOptions: Array<{ key: RootsTab; label: string }> = [
@@ -587,7 +668,6 @@ export function GardenCardStats() {
     { key: "vocab", label: "Vocab" },
     { key: "sprint", label: "Sprint" },
     { key: "maint", label: isPt ? "Manut." : "Maint" },
-    ...(showStories ? [{ key: "stories" as const, label: isPt ? "Histórias" : "Stories" }] : []),
     ...(showExternal ? [{ key: "external" as const, label: isPt ? "Externo" : "External" }] : []),
   ];
 
@@ -600,9 +680,7 @@ export function GardenCardStats() {
           ? stats.sprint
           : effectiveTab === "vocab"
             ? stats.vocabPrep
-            : effectiveTab === "stories"
-              ? storiesStats.total
-              : externalStats.total;
+            : externalStats.total;
 
   const activeReviewed =
     effectiveTab === "all"
@@ -613,9 +691,121 @@ export function GardenCardStats() {
           ? sprintReviewed
           : effectiveTab === "vocab"
             ? vocabReviewed
-            : effectiveTab === "stories"
-              ? storiesStats.reviewed
-              : externalStats.reviewed;
+            : externalStats.reviewed;
+
+  const renderLifecycleBreakdown = (params: {
+    weakSpots: number;
+    active: number;
+    perennials: number;
+    unreviewed: number;
+    emptyLabel: string;
+  }) => {
+    const total =
+      params.weakSpots + params.active + params.perennials + params.unreviewed;
+    if (total === 0) {
+      return (
+        <p className="py-1 text-xs text-[var(--nook-ink-muted)]">
+          {params.emptyLabel}
+        </p>
+      );
+    }
+    const [wPerennials, wActive, wWeakSpots] = computeBarWidths(
+      [params.perennials, params.active, params.weakSpots, params.unreviewed],
+      total
+    );
+
+    return (
+      <>
+        <div
+          className="flex h-2 w-full overflow-hidden rounded-full border border-[var(--nook-border)] bg-[var(--nook-bg)]"
+          role="img"
+          aria-label={isPt ? `${total} cartões` : `${total} cards`}
+        >
+          {wWeakSpots > 0 && (
+            <div
+              style={{ width: `${wWeakSpots}%`, backgroundColor: ramp[3] }}
+              title={`${isPt ? "Pontos de atenção" : "Weak spots"}: ${params.weakSpots}`}
+            />
+          )}
+          {wActive > 0 && (
+            <div
+              style={{ width: `${wActive}%`, backgroundColor: ramp[2] }}
+              title={`${isPt ? "Ativos" : "Active"}: ${params.active}`}
+            />
+          )}
+          {wPerennials > 0 && (
+            <div
+              style={{ width: `${wPerennials}%`, backgroundColor: ramp[0] }}
+              title={`${isPt ? "Perenes" : "Perennials"}: ${params.perennials}`}
+            />
+          )}
+        </div>
+
+        <div className="space-y-1.5 text-xs">
+          <div className="flex items-center justify-between gap-2 py-0.5">
+            <span className="flex min-w-0 items-center gap-2 text-[var(--nook-ink)]">
+              <span
+                className="h-2 w-2 shrink-0 rounded-full"
+                style={{ backgroundColor: ramp[3] }}
+              />
+              <span className="truncate">{isPt ? "Pontos de atenção" : "Weak spots"}</span>
+              <span className="shrink-0 font-mono tabular-nums text-[var(--nook-ink-muted)]">
+                ({formatPct(params.weakSpots, total, locale)})
+              </span>
+            </span>
+            <span className="shrink-0 font-mono tabular-nums text-[var(--nook-ink)]">
+              {formatNum(params.weakSpots, locale)}
+            </span>
+          </div>
+
+          <div className="flex items-center justify-between gap-2 py-0.5">
+            <span className="flex min-w-0 items-center gap-2 text-[var(--nook-ink)]">
+              <span
+                className="h-2 w-2 shrink-0 rounded-full"
+                style={{ backgroundColor: ramp[2] }}
+              />
+              <span className="truncate">{isPt ? "Ativos" : "Active"}</span>
+              <span className="shrink-0 font-mono tabular-nums text-[var(--nook-ink-muted)]">
+                ({formatPct(params.active, total, locale)})
+              </span>
+            </span>
+            <span className="shrink-0 font-mono tabular-nums text-[var(--nook-ink)]">
+              {formatNum(params.active, locale)}
+            </span>
+          </div>
+
+          <div className="flex items-center justify-between gap-2 py-0.5">
+            <span className="flex min-w-0 items-center gap-2 text-[var(--nook-ink)]">
+              <span
+                className="h-2 w-2 shrink-0 rounded-full"
+                style={{ backgroundColor: ramp[0] }}
+              />
+              <span className="truncate">{isPt ? "Perenes" : "Perennials"}</span>
+              <span className="shrink-0 font-mono tabular-nums text-[var(--nook-ink-muted)]">
+                ({formatPct(params.perennials, total, locale)})
+              </span>
+            </span>
+            <span className="shrink-0 font-mono tabular-nums text-[var(--nook-ink)]">
+              {formatNum(params.perennials, locale)}
+            </span>
+          </div>
+
+          <div className="flex items-center justify-between gap-2 py-0.5">
+            <span className="flex min-w-0 items-center gap-2 text-[var(--nook-ink-muted)]">
+              <span className="h-2 w-2 shrink-0 rounded-full border border-[var(--nook-border-strong)] bg-transparent" />
+              <span className="truncate">{isPt ? "Não revisados" : "Unreviewed"}</span>
+              <span className="shrink-0 font-mono tabular-nums text-[var(--nook-ink-muted)]">
+                ({formatPct(params.unreviewed, total, locale)})
+              </span>
+            </span>
+            <span className="shrink-0 font-mono tabular-nums text-[var(--nook-ink)]">
+              {formatNum(params.unreviewed, locale)}
+            </span>
+          </div>
+        </div>
+      </>
+    );
+  };
 
   const renderStepBreakdown = (
     unreviewedCount: number,
@@ -732,7 +922,7 @@ export function GardenCardStats() {
       </h2>
 
       <div className="space-y-3.5 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-4 sm:p-5">
-        {/* Quiet tabs on left, active tab total aligned with numbers column on right */}
+        {/* Quiet tabs on left, inside native Nook language dropdown on right */}
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-1" role="tablist">
             {tabOptions.map((opt, idx) => {
@@ -743,7 +933,10 @@ export function GardenCardStats() {
                     type="button"
                     role="tab"
                     aria-selected={active}
-                    onClick={() => setTab(opt.key)}
+                    onClick={() => {
+                      setTab(opt.key);
+                      setLangMenuOpen(false);
+                    }}
                     className="rounded-md border px-2 py-0.5 text-[11px] font-medium transition-colors"
                     style={
                       active
@@ -771,6 +964,93 @@ export function GardenCardStats() {
               );
             })}
           </div>
+
+          {availableTabLanguages.length > 1 && (
+            <div ref={langMenuRef} className="relative shrink-0">
+              <button
+                type="button"
+                aria-haspopup="listbox"
+                aria-expanded={langMenuOpen}
+                aria-label={isPt ? "Filtrar por idioma" : "Filter by language"}
+                onClick={() => setLangMenuOpen((prev) => !prev)}
+                className="inline-flex min-w-[60px] cursor-pointer items-center justify-between gap-1.5 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2.5 py-1 text-[11.5px] font-medium text-[var(--nook-ink)] transition-colors hover:border-[var(--nook-border-strong)] focus:border-[var(--nook-accent-border)] focus:outline-none"
+              >
+                <span>
+                  {effectiveRootsLang === "ALL"
+                    ? isPt
+                      ? "Todos"
+                      : "All"
+                    : effectiveRootsLang}
+                </span>
+                <svg
+                  className={`text-[var(--nook-ink-muted)] transition-transform duration-150 ${
+                    langMenuOpen ? "rotate-180" : ""
+                  }`}
+                  width="12"
+                  height="12"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="m6 9 6 6 6-6" />
+                </svg>
+              </button>
+
+              {langMenuOpen && (
+                <div
+                  role="listbox"
+                  aria-label={isPt ? "Idiomas" : "Languages"}
+                  className="absolute right-0 top-full z-20 mt-1.5 w-28 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-1 shadow-lg"
+                >
+                  {["ALL", ...availableTabLanguages].map((lang) => {
+                    const active = effectiveRootsLang === lang;
+                    const label = lang === "ALL" ? (isPt ? "Todos" : "All") : lang;
+                    return (
+                      <button
+                        key={lang}
+                        type="button"
+                        role="option"
+                        aria-selected={active}
+                        onClick={() => {
+                          setRootsLangFilter(lang);
+                          setLangMenuOpen(false);
+                        }}
+                        className={`flex w-full cursor-pointer items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs transition-colors ${
+                          active
+                            ? "bg-[var(--nook-accent-soft)] font-semibold text-[var(--nook-accent)]"
+                            : "text-[var(--nook-ink)] hover:bg-[var(--nook-surface-2)]"
+                        }`}
+                      >
+                        <span>{label}</span>
+                        {active && (
+                          <svg
+                            width="13"
+                            height="13"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2.5"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            aria-hidden="true"
+                          >
+                            <polyline points="20 6 9 17 4 12" />
+                          </svg>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+
+        <div className="flex items-center justify-between">
           <span className="font-mono text-xs tabular-nums text-[var(--nook-ink-muted)]">
             {formatNum(activeReviewed, locale)}/{formatNum(activeTotal, locale)} (
             {formatPct(activeReviewed, activeTotal, locale)}){" "}
@@ -808,15 +1088,9 @@ export function GardenCardStats() {
                   title={`${isPt ? "Manutenção" : "Maintenance"}: ${reviewedMaintTotal}/${maintTotal}`}
                 />
               )}
-              {showStories && wStoriesAll > 0 && (
-                <div
-                  style={{ width: `${wStoriesAll}%`, backgroundColor: ramp[1] }}
-                  title={`${isPt ? "Histórias" : "Stories"}: ${storiesStats.reviewed}/${storiesStats.total}`}
-                />
-              )}
               {showExternal && wExternalAll > 0 && (
                 <div
-                  style={{ width: `${wExternalAll}%`, backgroundColor: ramp[4] }}
+                  style={{ width: `${wExternalAll}%`, backgroundColor: ramp[1] }}
                   title={`${isPt ? "Externo" : "External"}: ${externalStats.reviewed}/${externalStats.total}`}
                 />
               )}
@@ -884,34 +1158,12 @@ export function GardenCardStats() {
                 </span>
               </div>
 
-              {showStories && (
-                <div className="flex items-center justify-between gap-2 py-0.5">
-                  <span className="flex min-w-0 items-center gap-2 text-[var(--nook-ink)]">
-                    <span
-                      className="h-2 w-2 shrink-0 rounded-full"
-                      style={{ backgroundColor: ramp[1] }}
-                    />
-                    <span className="truncate">{isPt ? "Histórias" : "Stories"}</span>
-                    <span className="shrink-0 font-mono tabular-nums text-[var(--nook-ink-muted)]">
-                      ({formatPct(storiesStats.total, allTotal, locale)})
-                    </span>
-                  </span>
-                  <span className="shrink-0 font-mono tabular-nums text-[var(--nook-ink)]">
-                    {formatNum(storiesStats.reviewed, locale)}
-                    <span className="text-[var(--nook-ink-muted)]">
-                      /{formatNum(storiesStats.total, locale)} (
-                      {formatPct(storiesStats.reviewed, storiesStats.total, locale)})
-                    </span>
-                  </span>
-                </div>
-              )}
-
               {showExternal && (
                 <div className="flex items-center justify-between gap-2 py-0.5">
                   <span className="flex min-w-0 items-center gap-2 text-[var(--nook-ink)]">
                     <span
                       className="h-2 w-2 shrink-0 rounded-full"
-                      style={{ backgroundColor: ramp[4] }}
+                      style={{ backgroundColor: ramp[1] }}
                     />
                     <span className="truncate">{isPt ? "Externo" : "External"}</span>
                     <span className="shrink-0 font-mono tabular-nums text-[var(--nook-ink-muted)]">
@@ -958,103 +1210,15 @@ export function GardenCardStats() {
 
         {effectiveTab === "maint" && (
           <div className="space-y-3">
-            {maintTotal === 0 ? (
-              <p className="py-1 text-xs text-[var(--nook-ink-muted)]">
-                {isPt
-                  ? "Nenhum cartão em Manutenção ainda."
-                  : "No Maintenance cards yet."}
-              </p>
-            ) : (
-              <>
-                <div
-                  className="flex h-2 w-full overflow-hidden rounded-full border border-[var(--nook-border)] bg-[var(--nook-bg)]"
-                  role="img"
-                  aria-label={isPt ? `${maintTotal} cartões` : `${maintTotal} cards`}
-                >
-                  {wWeakSpots > 0 && (
-                    <div
-                      style={{ width: `${wWeakSpots}%`, backgroundColor: ramp[3] }}
-                      title={`${isPt ? "Pontos de atenção" : "Weak spots"}: ${stats.weakSpots}`}
-                    />
-                  )}
-                  {wActiveMaint > 0 && (
-                    <div
-                      style={{ width: `${wActiveMaint}%`, backgroundColor: ramp[2] }}
-                      title={`${isPt ? "Ativos" : "Active"}: ${stats.maintenance}`}
-                    />
-                  )}
-                  {wPerennials > 0 && (
-                    <div
-                      style={{ width: `${wPerennials}%`, backgroundColor: ramp[0] }}
-                      title={`${isPt ? "Perenes" : "Perennials"}: ${stats.known}`}
-                    />
-                  )}
-                </div>
-
-                <div className="space-y-1.5 text-xs">
-                  <div className="flex items-center justify-between gap-2 py-0.5">
-                    <span className="flex min-w-0 items-center gap-2 text-[var(--nook-ink)]">
-                      <span
-                        className="h-2 w-2 shrink-0 rounded-full"
-                        style={{ backgroundColor: ramp[3] }}
-                      />
-                      <span className="truncate">{isPt ? "Pontos de atenção" : "Weak spots"}</span>
-                      <span className="shrink-0 font-mono tabular-nums text-[var(--nook-ink-muted)]">
-                        ({formatPct(stats.weakSpots, maintTotal, locale)})
-                      </span>
-                    </span>
-                    <span className="shrink-0 font-mono tabular-nums text-[var(--nook-ink)]">
-                      {formatNum(stats.weakSpots, locale)}
-                    </span>
-                  </div>
-
-                  <div className="flex items-center justify-between gap-2 py-0.5">
-                    <span className="flex min-w-0 items-center gap-2 text-[var(--nook-ink)]">
-                      <span
-                        className="h-2 w-2 shrink-0 rounded-full"
-                        style={{ backgroundColor: ramp[2] }}
-                      />
-                      <span className="truncate">{isPt ? "Ativos" : "Active"}</span>
-                      <span className="shrink-0 font-mono tabular-nums text-[var(--nook-ink-muted)]">
-                        ({formatPct(stats.maintenance, maintTotal, locale)})
-                      </span>
-                    </span>
-                    <span className="shrink-0 font-mono tabular-nums text-[var(--nook-ink)]">
-                      {formatNum(stats.maintenance, locale)}
-                    </span>
-                  </div>
-
-                  <div className="flex items-center justify-between gap-2 py-0.5">
-                    <span className="flex min-w-0 items-center gap-2 text-[var(--nook-ink)]">
-                      <span
-                        className="h-2 w-2 shrink-0 rounded-full"
-                        style={{ backgroundColor: ramp[0] }}
-                      />
-                      <span className="truncate">{isPt ? "Perenes" : "Perennials"}</span>
-                      <span className="shrink-0 font-mono tabular-nums text-[var(--nook-ink-muted)]">
-                        ({formatPct(stats.known, maintTotal, locale)})
-                      </span>
-                    </span>
-                    <span className="shrink-0 font-mono tabular-nums text-[var(--nook-ink)]">
-                      {formatNum(stats.known, locale)}
-                    </span>
-                  </div>
-
-                  <div className="flex items-center justify-between gap-2 py-0.5">
-                    <span className="flex min-w-0 items-center gap-2 text-[var(--nook-ink-muted)]">
-                      <span className="h-2 w-2 shrink-0 rounded-full border border-[var(--nook-border-strong)] bg-transparent" />
-                      <span className="truncate">{isPt ? "Não revisados" : "Unreviewed"}</span>
-                      <span className="shrink-0 font-mono tabular-nums text-[var(--nook-ink-muted)]">
-                        ({formatPct(stats.unreviewed, maintTotal, locale)})
-                      </span>
-                    </span>
-                    <span className="shrink-0 font-mono tabular-nums text-[var(--nook-ink)]">
-                      {formatNum(stats.unreviewed, locale)}
-                    </span>
-                  </div>
-                </div>
-              </>
-            )}
+            {renderLifecycleBreakdown({
+              weakSpots: stats.weakSpots,
+              active: stats.maintenance,
+              perennials: stats.known,
+              unreviewed: stats.unreviewed,
+              emptyLabel: isPt
+                ? "Nenhum cartão em Manutenção ainda."
+                : "No Maintenance cards yet.",
+            })}
           </div>
         )}
 
@@ -1106,143 +1270,17 @@ export function GardenCardStats() {
               : null
           )}
 
-        {showStories && effectiveTab === "stories" && (
-          <div className="space-y-3">
-            {(() => {
-              const langWidths = computeBarWidths(
-                [
-                  ...storiesStats.byLanguage.map((entry) => entry.reviewed),
-                  storiesStats.unreviewed,
-                ],
-                storiesStats.total
-              );
-              return (
-                <>
-                  <div
-                    className="flex h-2 w-full overflow-hidden rounded-full border border-[var(--nook-border)] bg-[var(--nook-bg)]"
-                    role="img"
-                    aria-label={
-                      isPt
-                        ? `${storiesStats.total} palavras salvas das histórias, ${storiesStats.unreviewed} não revisadas`
-                        : `${storiesStats.total} saved story words, ${storiesStats.unreviewed} unreviewed`
-                    }
-                  >
-                    {storiesStats.byLanguage.map((entry, idx) =>
-                      langWidths[idx] > 0 ? (
-                        <div
-                          key={entry.tag}
-                          style={{
-                            width: `${langWidths[idx]}%`,
-                            backgroundColor: ramp[idx % ramp.length],
-                          }}
-                          title={`${entry.label}: ${entry.reviewed}/${entry.count}`}
-                        />
-                      ) : null
-                    )}
-                  </div>
-
-                  <div className="space-y-1.5 text-xs">
-                    {storiesStats.byLanguage.map((entry, idx) => (
-                      <div key={entry.tag} className="flex items-center justify-between gap-2 py-0.5">
-                        <span className="flex min-w-0 items-center gap-2 text-[var(--nook-ink)]">
-                          <span
-                            className="h-2 w-2 shrink-0 rounded-full"
-                            style={{ backgroundColor: ramp[idx % ramp.length] }}
-                          />
-                          <span className="truncate">{entry.label}</span>
-                          <span className="shrink-0 font-mono text-[10px] uppercase text-[var(--nook-ink-muted)]">
-                            {entry.tag}
-                          </span>
-                          <span className="shrink-0 font-mono tabular-nums text-[var(--nook-ink-muted)]">
-                            ({formatPct(entry.count, storiesStats.total, locale)})
-                          </span>
-                        </span>
-                        <span className="shrink-0 font-mono tabular-nums text-[var(--nook-ink)]">
-                          {formatNum(entry.reviewed, locale)}
-                          <span className="text-[var(--nook-ink-muted)]">
-                            /{formatNum(entry.count, locale)} (
-                            {formatPct(entry.reviewed, entry.count, locale)})
-                          </span>
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </>
-              );
-            })()}
-          </div>
-        )}
-
         {showExternal && effectiveTab === "external" && (
           <div className="space-y-3">
-            {externalStats.total === 0 ? (
-              <p className="py-1 text-xs text-[var(--nook-ink-muted)]">
-                {isPt
-                  ? "Nenhum cartão externo sincronizado ainda."
-                  : "No external cards synced yet."}
-              </p>
-            ) : (() => {
-              const langWidths = computeBarWidths(
-                [
-                  ...externalStats.byLanguage.map((entry) => entry.reviewed),
-                  externalStats.unreviewed,
-                ],
-                externalStats.total
-              );
-              return (
-                <>
-                  <div
-                    className="flex h-2 w-full overflow-hidden rounded-full border border-[var(--nook-border)] bg-[var(--nook-bg)]"
-                    role="img"
-                    aria-label={
-                      isPt
-                        ? `${externalStats.total} cartões externos, ${externalStats.unreviewed} não revisados`
-                        : `${externalStats.total} external cards, ${externalStats.unreviewed} unreviewed`
-                    }
-                  >
-                    {externalStats.byLanguage.map((entry, idx) =>
-                      langWidths[idx] > 0 ? (
-                        <div
-                          key={entry.tag}
-                          style={{
-                            width: `${langWidths[idx]}%`,
-                            backgroundColor: ramp[idx % ramp.length],
-                          }}
-                          title={`${entry.label}: ${entry.reviewed}/${entry.count}`}
-                        />
-                      ) : null
-                    )}
-                  </div>
-
-                  <div className="space-y-1.5 text-xs">
-                    {externalStats.byLanguage.map((entry, idx) => (
-                      <div key={entry.tag} className="flex items-center justify-between gap-2 py-0.5">
-                        <span className="flex min-w-0 items-center gap-2 text-[var(--nook-ink)]">
-                          <span
-                            className="h-2 w-2 shrink-0 rounded-full"
-                            style={{ backgroundColor: ramp[idx % ramp.length] }}
-                          />
-                          <span className="truncate">{entry.label}</span>
-                          <span className="shrink-0 font-mono text-[10px] uppercase text-[var(--nook-ink-muted)]">
-                            {entry.tag}
-                          </span>
-                          <span className="shrink-0 font-mono tabular-nums text-[var(--nook-ink-muted)]">
-                            ({formatPct(entry.count, externalStats.total, locale)})
-                          </span>
-                        </span>
-                        <span className="shrink-0 font-mono tabular-nums text-[var(--nook-ink)]">
-                          {formatNum(entry.reviewed, locale)}
-                          <span className="text-[var(--nook-ink-muted)]">
-                            /{formatNum(entry.count, locale)} (
-                            {formatPct(entry.reviewed, entry.count, locale)})
-                          </span>
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </>
-              );
-            })()}
+            {renderLifecycleBreakdown({
+              weakSpots: externalStats.weakSpots,
+              active: externalStats.active,
+              perennials: externalStats.perennials,
+              unreviewed: externalStats.unreviewed,
+              emptyLabel: isPt
+                ? "Nenhum cartão externo ainda."
+                : "No external cards yet.",
+            })}
           </div>
         )}
       </div>

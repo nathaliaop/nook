@@ -16,6 +16,7 @@ import {
   formatShortMonthName,
   formatStudyDuration,
   getCalendarDayLevel,
+  getCalendarYearBounds,
   getDaysInMonth,
   getFirstWeekdayOfMonth,
   getMonthDateKeys,
@@ -36,8 +37,6 @@ import {
 
 type CalendarViewMode = "month" | "year";
 
-const MIN_CALENDAR_YEAR = 2000;
-const MAX_CALENDAR_YEAR = 9999;
 const DOW_EN = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const DOW_PT = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 
@@ -63,16 +62,32 @@ export function StudyCalendarView() {
     [todayKey, now]
   );
 
+  const daysMap = useMemo(
+    () =>
+      buildStudyCalendarMap({
+        state,
+        langFilter,
+        locale,
+        now,
+      }),
+    [state, langFilter, locale, now]
+  );
+
+  const { minYear: minCalendarYear, maxYear: maxCalendarYear } = useMemo(
+    () => getCalendarYearBounds(daysMap, todayParsed.year),
+    [daysMap, todayParsed.year]
+  );
+
   const urlViewParam = searchParams.get("view");
   const urlDateParam = searchParams.get("date");
   const urlDateParsed = useMemo(() => {
     if (!urlDateParam) return null;
     const parsed = parseDateKey(urlDateParam);
-    if (!parsed || parsed.year < MIN_CALENDAR_YEAR || parsed.year > MAX_CALENDAR_YEAR) {
+    if (!parsed || parsed.year < minCalendarYear || parsed.year > maxCalendarYear) {
       return null;
     }
     return parsed;
-  }, [urlDateParam]);
+  }, [urlDateParam, minCalendarYear, maxCalendarYear]);
 
   const [manualViewMode, setManualViewMode] = useState<CalendarViewMode | null>(null);
   const [manualCursor, setManualCursor] = useState<{
@@ -90,22 +105,12 @@ export function StudyCalendarView() {
   const viewMode: CalendarViewMode =
     manualViewMode ??
     (urlViewParam === "year" || urlViewParam === "month" ? urlViewParam : "month");
-  const cursorYear = manualCursor?.year ?? urlDateParsed?.year ?? todayParsed.year;
+  const rawCursorYear = manualCursor?.year ?? urlDateParsed?.year ?? todayParsed.year;
+  const cursorYear = Math.min(maxCalendarYear, Math.max(minCalendarYear, rawCursorYear));
   const cursorMonth =
     manualCursor?.monthIndex ?? urlDateParsed?.monthIndex ?? todayParsed.monthIndex;
   const selectedDateKey =
     manualSelectedDateKey ?? (urlDateParsed && urlDateParam ? urlDateParam : todayKey);
-
-  const daysMap = useMemo(
-    () =>
-      buildStudyCalendarMap({
-        state,
-        langFilter,
-        locale,
-        now,
-      }),
-    [state, langFilter, locale, now]
-  );
 
   const monthKeys = useMemo(
     () => getMonthDateKeys(cursorYear, cursorMonth),
@@ -159,12 +164,12 @@ export function StudyCalendarView() {
 
   const atMinPeriod =
     viewMode === "year"
-      ? cursorYear <= MIN_CALENDAR_YEAR
-      : cursorYear < MIN_CALENDAR_YEAR || (cursorYear === MIN_CALENDAR_YEAR && cursorMonth <= 0);
+      ? cursorYear <= minCalendarYear
+      : cursorYear < minCalendarYear || (cursorYear === minCalendarYear && cursorMonth <= 0);
   const atMaxPeriod =
     viewMode === "year"
-      ? cursorYear >= MAX_CALENDAR_YEAR
-      : cursorYear > MAX_CALENDAR_YEAR || (cursorYear === MAX_CALENDAR_YEAR && cursorMonth >= 11);
+      ? cursorYear >= maxCalendarYear
+      : cursorYear > maxCalendarYear || (cursorYear === maxCalendarYear && cursorMonth >= 11);
 
   const stepPrev = () => {
     if (atMinPeriod) return;

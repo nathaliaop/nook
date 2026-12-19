@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildStudyCalendarMap,
   getCalendarDayLevel,
+  getCalendarYearBounds,
   getLastNDaysKeys,
   getOrderedDayIcons,
   getTripModeDateKeys,
@@ -762,5 +763,30 @@ describe("Study Calendar log, aggregation, and layout helpers", () => {
     expect(dec18?.totalStudySeconds).toBe(0);
     expect(isCalendarDayActive(dec18)).toBe(false);
     expect(getCalendarDayLevel(dec18)).toBe(0);
+  });
+
+  it("clamps calendar year bounds to [firstLoggedYear, currentYear + 1]", () => {
+    const emptyBounds = getCalendarYearBounds(new Map(), 2028);
+    expect(emptyBounds).toEqual({ minYear: 2028, maxYear: 2029 });
+
+    const base = makeBaseState();
+    const state = makeBaseState({
+      settings: {
+        ...base.settings,
+        studyCalendar: {
+          "2026-03-10": { effortPoints: 5, cardsReviewed: 2 },
+        },
+      },
+    });
+    const map = buildStudyCalendarMap({
+      state,
+      langFilter: "ALL",
+      locale: "en",
+      now: new Date("2028-06-15T12:00:00-03:00"),
+    });
+    expect(getCalendarYearBounds(map, 2028)).toEqual({
+      minYear: 2026,
+      maxYear: 2029,
+    });
   });
 });
