@@ -259,7 +259,7 @@ export function resolveClozeAccentTypedWord(typed: string, accentHint: string): 
   const plainHint = normalizePlainSearch(cleanHint);
   if (plainTyped === plainHint) return cleanTyped;
   if (plainTyped.indexOf(plainHint) >= 0) {
-    const tokenRe = /[\p{L}\p{N}-]+(?:(?:\s*['’‘`]\s*)[\p{L}\p{N}-]+)*['’‘`]?/gu;
+    const tokenRe = /['’‘`]?[\p{L}\p{N}-]+(?:(?:\s*['’‘`]\s*)[\p{L}\p{N}-]+)*['’‘`]?/gu;
     const hintTokens = (plainHint.match(tokenRe) ?? []).map((t) => normalizePlainSearch(t));
     const typedMatches = [...cleanTyped.matchAll(tokenRe)];
     if (hintTokens.length > 0 && typedMatches.length >= hintTokens.length) {
@@ -279,7 +279,10 @@ export function resolveClozeAccentTypedWord(typed: string, accentHint: string): 
             for (let k = 0; k < rawToken.length; k++) {
               const ch = rawToken[k];
               if (!APOSTROPHE_CHARS.has(ch) && ch !== "-") continue;
-              if (ch === "-" && hintTokens[j].startsWith("-")) {
+              if (
+                (ch === "-" && hintTokens[j].startsWith("-")) ||
+                (APOSTROPHE_CHARS.has(ch) && hintTokens[j].startsWith("'"))
+              ) {
                 startOffsets.push(k);
               }
               let nextIdx = k + 1;
@@ -296,8 +299,9 @@ export function resolveClozeAccentTypedWord(typed: string, accentHint: string): 
               if (ch === "-") {
                 if (k > 0) endOffsets.push(k);
                 if (hintTokens[j].endsWith("-")) endOffsets.push(k + 1);
-              } else if (hintTokens[j].endsWith("'") && APOSTROPHE_CHARS.has(ch)) {
-                endOffsets.push(k + 1);
+              } else if (APOSTROPHE_CHARS.has(ch)) {
+                if (k > 0) endOffsets.push(k);
+                if (hintTokens[j].endsWith("'")) endOffsets.push(k + 1);
               }
             }
           }

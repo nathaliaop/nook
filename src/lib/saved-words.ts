@@ -356,7 +356,9 @@ export function createSavedWordSearchMatcher(
   const hiraQU = hasDirectKanaQuery ? expandHiraganaLongVowels(hiraQ, "u") : "";
   const hiraQO = hasDirectKanaQuery ? expandHiraganaLongVowels(hiraQ, "o") : "";
 
-  const isLatinQuery = /^[a-zA-ZＡ-Ｚａ-ｚ'’‘＇`\-\uFF0D\u2013\u2014\u2212\s]+$/.test(rawQ);
+  const isLatinQuery =
+    /[a-zA-ZＡ-Ｚａ-ｚ]/.test(rawQ) &&
+    /^[a-zA-Z0-9Ａ-Ｚａ-ｚ０-９'’‘＇`\-\uFF0D\u2013\u2014\u2212\s]+$/.test(rawQ);
   const kanaQuery = isLatinQuery
     ? toSimpleHiragana(finalizeJapaneseRomaji(q).trim())
     : "";

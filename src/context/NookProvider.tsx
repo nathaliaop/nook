@@ -269,6 +269,33 @@ const PER_USER_LOCAL_STORAGE_KEYS = [
   "nook_ask_logs_cloud_synced_v1",
 ] as const;
 
+export function reconcileDailyNewCardsAfterUndo(params: {
+  current: { date: string; regular: number; koreader: number };
+  restoredActiveDate: string;
+  revertedCalendar?: UserSettings["studyCalendar"];
+  incrementedNewCard?: { date: string; kind: "regular" | "koreader" } | null;
+}): { date: string; regular: number; koreader: number } | null {
+  const { current, restoredActiveDate, revertedCalendar, incrementedNewCard } = params;
+  if (current.date !== restoredActiveDate) {
+    const dayNew =
+      revertedCalendar && Object.hasOwn(revertedCalendar, restoredActiveDate)
+        ? revertedCalendar[restoredActiveDate]?.newCards
+        : undefined;
+    return {
+      date: restoredActiveDate,
+      regular: Math.max(0, Math.floor(dayNew?.regular ?? 0)),
+      koreader: Math.max(0, Math.floor(dayNew?.koreader ?? 0)),
+    };
+  }
+  if (incrementedNewCard && current.date === incrementedNewCard.date) {
+    return {
+      ...current,
+      [incrementedNewCard.kind]: Math.max(0, current[incrementedNewCard.kind] - 1),
+    };
+  }
+  return null;
+}
+
 function hasCalendarActivityInWeek(
   calendar: UserSettings["studyCalendar"],
   weekStart: string,
@@ -4644,23 +4671,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       }
     }
 
-    if (incrementedNewCard && dailyNewCardsRef.current.date === incrementedNewCard.date) {
-      const nextNewCards = {
-        ...dailyNewCardsRef.current,
-        [incrementedNewCard.kind]: Math.max(
-          0,
-          dailyNewCardsRef.current[incrementedNewCard.kind] - 1
-        ),
-      };
-      dailyNewCardsRef.current = nextNewCards;
-      setDailyNewCards(nextNewCards);
-      try {
-        window.localStorage.setItem(DAILY_NEW_CARDS_KEY, JSON.stringify(nextNewCards));
-      } catch {
-        // Ignore storage write errors
-      }
-    }
-
     const now = new Date();
     const nowIso = now.toISOString();
     const beforeUndo = stateRef.current;
@@ -4764,6 +4774,23 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     }
     stateRef.current = revertedState;
     setState(revertedState);
+
+    const restoredActiveDate = resolveEffectiveStudyDate(revertedState.dailyEffort, now);
+    const reconciledNewCards = reconcileDailyNewCardsAfterUndo({
+      current: dailyNewCardsRef.current,
+      restoredActiveDate,
+      revertedCalendar: revertedState.settings.studyCalendar,
+      incrementedNewCard,
+    });
+    if (reconciledNewCards) {
+      dailyNewCardsRef.current = reconciledNewCards;
+      setDailyNewCards(reconciledNewCards);
+      try {
+        window.localStorage.setItem(DAILY_NEW_CARDS_KEY, JSON.stringify(reconciledNewCards));
+      } catch {
+        // Ignore storage write errors
+      }
+    }
 
     const mutations: OfflineMutation[] = [
       ...(effortChanged
@@ -5152,6 +5179,22 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     };
     stateRef.current = nextState;
     setState(nextState);
+
+    const reconciledNewCards = reconcileDailyNewCardsAfterUndo({
+      current: dailyNewCardsRef.current,
+      restoredActiveDate: targetDate,
+      revertedCalendar: nextState.settings.studyCalendar,
+      incrementedNewCard: null,
+    });
+    if (reconciledNewCards) {
+      dailyNewCardsRef.current = reconciledNewCards;
+      setDailyNewCards(reconciledNewCards);
+      try {
+        window.localStorage.setItem(DAILY_NEW_CARDS_KEY, JSON.stringify(reconciledNewCards));
+      } catch {
+        // Ignore storage write errors
+      }
+    }
 
     const mutations: OfflineMutation[] = [
       { id: createUuid(), createdAt: nowIso, kind: "upsert_effort", effort: nextDailyEffort },
