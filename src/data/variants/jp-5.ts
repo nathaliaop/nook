@@ -845,7 +845,7 @@ export const JP_VARIANTS_5: ExerciseVariantsRegistry = {
         baseVerb: "見る",
         after: "ましたか。",
         acceptedAnswers: ["ご覧になり", "ごらんになり"],
-        answerDisplay: "ご覧になり (ごらんになりましたか)",
+        answerDisplay: "ご覧になり (ごらんになり)",
         explanation:
           "The dedicated respectful verb for 見る is ご覧になる (polite past: ご覧になりました).",
       },
@@ -855,7 +855,7 @@ export const JP_VARIANTS_5: ExerciseVariantsRegistry = {
         baseVerb: "飲む",
         after: "ますか。",
         acceptedAnswers: ["召し上がり", "めしあがり"],
-        answerDisplay: "召し上がり (めしあがりますか)",
+        answerDisplay: "召し上がり (めしあがり)",
         explanation:
           "The dedicated respectful verb for both 食べる and 飲む is 召し上がる (polite: 召し上がります).",
       },
@@ -996,7 +996,7 @@ export const JP_VARIANTS_5: ExerciseVariantsRegistry = {
         baseVerb: "見る",
         after: "しました。",
         acceptedAnswers: ["拝見", "はいけん"],
-        answerDisplay: "拝見 (はいけんしました)",
+        answerDisplay: "拝見 (はいけん)",
         explanation:
           "The dedicated humble equivalent of 見る is 拝見する (polite past: 拝見しました).",
       },
@@ -1006,7 +1006,7 @@ export const JP_VARIANTS_5: ExerciseVariantsRegistry = {
         baseVerb: "行く",
         after: "ます。",
         acceptedAnswers: ["伺い", "うかがい", "参り", "まいり"],
-        answerDisplay: "伺い (うかがいます)",
+        answerDisplay: "伺い (うかがい)",
         explanation:
           "伺う humbly expresses visiting someone's place (参る is also a general humble form for going).",
       },

@@ -330,7 +330,7 @@ export const EARLIER_LESSONS_STUDY_ITEMS: StudyItem[] = [
     sourceRef: "Défi 2 U8",
     payload: {
       cue: "Replace “de la piscine” with the right pronoun (y / en)",
-      before: ", Tu viens de la piscine ?, Oui, j’",
+      before: "Tu viens de la piscine ? Oui, j’",
       baseVerb: "",
       after: "viens tout juste.",
       acceptedAnswers: ["en"],
