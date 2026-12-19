@@ -348,8 +348,9 @@ function normalizeFrTerm(raw: unknown): string {
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .trim();
-  // Strip leading French articles (keep reflexive se/s' since it changes verb meaning)
-  text = text.replace(/^(?:(?:le|la|les|un|une|des|du|de\s+la)\s+|(?:de\s+l'|l'|d')\s*)+/i, "");
+  // Strip leading French articles (keep reflexive se/s' since it changes verb meaning, and
+  // keep d' since it usually belongs to a fixed expression: d'ailleurs vs ailleurs, d'accord vs accord)
+  text = text.replace(/^(?:(?:le|la|les|un|une|des|du|de\s+la)\s+|(?:de\s+l'|l')\s*)+/i, "");
   return text.replace(/[^a-z0-9]+/g, "").trim();
 }
 
