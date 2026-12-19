@@ -2,9 +2,9 @@
 
 This file is the single source of truth for the ongoing multi-track bug audit of nook. Any agent should be able to pick up the work from this file alone. It is updated every round and at least every 30 minutes while the audit is running.
 
-- **Last updated:** 2026-12-18 20:53 PST
-- **Current HEAD when written:** `b31abaa` plus pending Round 63 wave B fixes (see Round Log)
-- **Current status:** Round 63 complete (wave B fixes verifying). Round 64 next: wave A Tracks 1, 3, 7, 8, wave B Tracks 2, 4, 5, 6
+- **Last updated:** 2026-12-18 21:10 PST
+- **Current HEAD when written:** `11b41bf`
+- **Current status:** Round 64 wave A in progress at `11b41bf`. Reported so far (not fixed yet): Track 1 Another-way box shown for ambiguous unmarked slips; Track 7 adjective + 1-kanji noun + が merged (白い猫); Track 3 weekly read/watch cap bypass via same-day un-mark, chat weekly cap date mismatch. Track 8 still auditing. Wave B (Tracks 2, 4, 5, 6) next.
 - **Audit model:** Claude Opus (high) since Round 59. Rounds 1-58 used Gemini Neon (high).
 
 ## Goal
