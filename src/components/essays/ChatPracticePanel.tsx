@@ -43,7 +43,10 @@ import {
   stripInlineFurigana,
 } from "@/lib/chat-word-segments";
 import { parseEssayGradingApiPayload } from "@/lib/backup";
-import { jpReadingMatchesFurigana } from "@/lib/reading-helpers";
+import {
+  expandJpKanjiVariantHeadwords,
+  jpReadingMatchesFurigana,
+} from "@/lib/reading-helpers";
 import { normalizeCardDefinition } from "@/lib/typography";
 import { localizeStudyItem } from "@/i18n/localize";
 import type {
@@ -557,6 +560,10 @@ export function ChatPracticePanel({
         list.push(entry);
       }
     };
+    const deferredVariants: Array<{
+      key: string;
+      entry: { baseWord: string; reading?: string; meaning: string };
+    }> = [];
     for (const rawItem of allItems) {
       if (
         rawItem.language !== language ||
@@ -574,6 +581,34 @@ export function ChatPracticePanel({
         reading: p.reading && p.reading !== p.word ? p.reading : undefined,
         meaning: normalizeCardDefinition(p.meaning),
       };
+      if (language === "JP" && !isLeadingAffix) {
+        const cleanWord = rawWordTrim
+          .replace(/[～〜]/g, "")
+          .replace(/[（(][^）)]*[）)]/g, "")
+          .trim();
+        const cleanReading = p.reading
+          ?.trim()
+          .replace(/[～〜]/g, "")
+          .replace(/[（(][^）)]*[）)]/g, "")
+          .trim();
+        const variants = expandJpKanjiVariantHeadwords(cleanWord, cleanReading);
+        if (variants.length > 0) {
+          for (const variant of variants) {
+            deferredVariants.push({
+              key: variant.word,
+              entry: {
+                baseWord: variant.word,
+                reading:
+                  variant.reading && variant.reading !== variant.word
+                    ? variant.reading
+                    : undefined,
+                meaning: entry.meaning,
+              },
+            });
+          }
+          continue;
+        }
+      }
       const normWord =
         language === "FR"
           ? p.word
@@ -593,6 +628,9 @@ export function ChatPracticePanel({
           if (normReading) addEntry(normReading, entry);
         }
       }
+    }
+    for (const v of deferredVariants) {
+      addEntry(v.key, v.entry);
     }
     return map;
   }, [allItems, language, locale]);

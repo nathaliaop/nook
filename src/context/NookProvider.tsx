@@ -866,6 +866,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   const docCursorsBackupLoadedForUserRef = useRef<string | null>(null);
   const docCursorsEpochRef = useRef(0);
   const koreaderCardsLoadedForUserRef = useRef<string | null>(null);
+  const koreaderCardsEverLoadedForUserRef = useRef<string | null>(null);
   const koreaderCardsInFlightRef = useRef<symbol | null>(null);
   const restoringBackupRef = useRef(false);
   const restoreEpochRef = useRef(0);
@@ -1110,6 +1111,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       docCursorsBackupLoadedForUserRef.current = null;
       docCursorsEpochRef.current += 1;
       koreaderCardsLoadedForUserRef.current = null;
+      koreaderCardsEverLoadedForUserRef.current = null;
       koreaderCardsInFlightRef.current = null;
       restoringBackupRef.current = false;
       restoreFailedRef.current = false;
@@ -1361,6 +1363,15 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
               weeklyDocSyncEligible: Boolean(data.weeklyDocSyncEligible),
               birthday: nextBirthday,
             };
+            if (
+              !isAdminRef.current &&
+              next.isAdmin &&
+              (stateRef.current.settings.koreaderSync?.enabled ?? true) &&
+              koreaderCardsEverLoadedForUserRef.current !== expectedUserId
+            ) {
+              koreaderCardsLoadedForUserRef.current = null;
+              setKoreaderCardsLoaded(false);
+            }
             setAiAllowed(next.allowed);
             setIsAdmin(next.isAdmin);
             setAdminBirthday(next.birthday);
@@ -2056,6 +2067,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
                 (next.settings.koreaderSync?.enabled ?? true)
               ) {
                 koreaderCardsLoadedForUserRef.current = null;
+                koreaderCardsEverLoadedForUserRef.current = null;
                 setKoreaderCardsLoaded(false);
               }
               stateRef.current = next;
@@ -2705,6 +2717,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
             setCloudSyncReady(false);
             setAiStatusLoaded(false);
             koreaderCardsLoadedForUserRef.current = null;
+            koreaderCardsEverLoadedForUserRef.current = null;
             setKoreaderCardsLoaded(false);
           }
           writeCachedCloudUser(info);
@@ -2768,6 +2781,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
             if (isNewSessionUser) {
               setAiStatusLoaded(false);
               koreaderCardsLoadedForUserRef.current = null;
+              koreaderCardsEverLoadedForUserRef.current = null;
               setKoreaderCardsLoaded(false);
             }
             if (cachedSessionUser) {
@@ -2847,6 +2861,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           setCloudSyncReady(false);
           setAiStatusLoaded(false);
           koreaderCardsLoadedForUserRef.current = null;
+          koreaderCardsEverLoadedForUserRef.current = null;
           setKoreaderCardsLoaded(false);
         }
         writeCachedCloudUser(info);
@@ -3384,6 +3399,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     const expectedUserId = cloudUser?.id ?? null;
     if (!hydrated || !expectedUserId || (aiStatusLoaded && !isAdmin)) {
       koreaderCardsLoadedForUserRef.current = null;
+      koreaderCardsEverLoadedForUserRef.current = null;
       if (!hydrated) return;
       let cancelled = false;
       queueMicrotask(() => {
@@ -3399,6 +3415,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     if (!koreaderEnabled) {
       if (wasKoreaderEnabled && !restoringBackupRef.current) {
         koreaderCardsLoadedForUserRef.current = null;
+        koreaderCardsEverLoadedForUserRef.current = null;
       }
       return;
     }
@@ -3427,6 +3444,17 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     const startRestoreEpoch = restoreEpochRef.current;
     const fetchToken = Symbol("koreaderFetch");
     koreaderCardsInFlightRef.current = fetchToken;
+    if (koreaderCardsEverLoadedForUserRef.current !== expectedUserId) {
+      queueMicrotask(() => {
+        if (
+          !cancelled &&
+          koreaderCardsInFlightRef.current === fetchToken &&
+          koreaderCardsEverLoadedForUserRef.current !== expectedUserId
+        ) {
+          setKoreaderCardsLoaded(false);
+        }
+      });
+    }
     void fetch("/api/cards", { cache: "no-store" })
       .then(async (res) => {
         if (!res.ok) return null;
@@ -3445,6 +3473,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           isAdminRef.current
         ) {
           koreaderCardsLoadedForUserRef.current = expectedUserId;
+          koreaderCardsEverLoadedForUserRef.current = expectedUserId;
           setKoreaderCards(cards);
           setKoreaderCardsLoaded(true);
           try {
@@ -6318,6 +6347,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     const wasEnabled = prev.settings.koreaderSync?.enabled ?? true;
     if (!wasEnabled && clean.enabled) {
       koreaderCardsLoadedForUserRef.current = null;
+      koreaderCardsEverLoadedForUserRef.current = null;
       setKoreaderCardsLoaded(false);
     }
     const nextSettings = { ...prev.settings, koreaderSync: clean };
@@ -7877,10 +7907,12 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       if (
         reading?.koreaderCards === undefined &&
         isAdminRef.current &&
-        !(stateRef.current.settings.koreaderSync?.enabled ?? true) &&
-        (restored.settings.koreaderSync?.enabled ?? true)
+        (restored.settings.koreaderSync?.enabled ?? true) &&
+        (!(stateRef.current.settings.koreaderSync?.enabled ?? true) ||
+          koreaderCardsEverLoadedForUserRef.current !== expectedUserId)
       ) {
         koreaderCardsLoadedForUserRef.current = null;
+        koreaderCardsEverLoadedForUserRef.current = null;
         setKoreaderCardsLoaded(false);
       }
       stateRef.current = restored;
@@ -7979,6 +8011,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           setKoreaderCards(reading.koreaderCards);
           if (expectedUserId && isAdminRef.current) {
             koreaderCardsLoadedForUserRef.current = expectedUserId;
+            koreaderCardsEverLoadedForUserRef.current = expectedUserId;
             setKoreaderCardsLoaded(true);
           }
           try {
@@ -8114,6 +8147,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
                 setIsRestoreBlocked(true);
                 backupExtrasFetchedForUserRef.current = null;
                 koreaderCardsLoadedForUserRef.current = null;
+                koreaderCardsEverLoadedForUserRef.current = null;
                 docCursorsBackupLoadedForUserRef.current = null;
                 askLogsBackupCompleteForUserRef.current = null;
                 const isRestoreStale = () =>

@@ -100,17 +100,22 @@ function foldJapaneseWidth(text: string): string {
 
 function toJapaneseReading(text: string, allowInlineRuby = true): string {
   const folded = foldJapaneseWidth(text);
-  const cleaned = allowInlineRuby
-    ? folded.replace(INLINE_RUBY_RE, "$1")
-    : folded.replace(/[\[\]]/g, "");
-  return annotateJapaneseText(cleaned, EMPTY_MASTERED_KANJI, true)
+  const prepared = allowInlineRuby ? folded : folded.replace(/[\[\]]/g, "");
+  const reading = annotateJapaneseText(prepared, EMPTY_MASTERED_KANJI, true)
     .map((seg) => seg.furigana ?? seg.text)
     .join("");
+  return allowInlineRuby ? reading.replace(INLINE_RUBY_RE, "$1") : reading;
 }
 
 function sameHiraganaIgnoringLongVowel(a: string, b: string): boolean {
-  const hiraA = toHiragana(a, { passRomaji: true, convertLongVowelMark: false });
-  const hiraB = toHiragana(b, { passRomaji: true, convertLongVowelMark: false });
+  const hiraA = toHiragana(finalizeJapaneseRomaji(a), {
+    passRomaji: true,
+    convertLongVowelMark: false,
+  });
+  const hiraB = toHiragana(finalizeJapaneseRomaji(b), {
+    passRomaji: true,
+    convertLongVowelMark: false,
+  });
   return (
     isSameProductionAnswer(hiraA, hiraB, "JP") ||
     isSameProductionAnswer(
