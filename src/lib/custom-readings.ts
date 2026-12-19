@@ -5,6 +5,7 @@ import type {
   ReadingLevelBadge,
   ReadingParagraph,
 } from "@/data/graded-reading-types";
+import { stripInlineRuby } from "@/lib/reading-progress";
 import { isValidReadingSourceKind } from "@/lib/reading-source";
 import { normalizeCardDefinition } from "@/lib/typography";
 import type { Language, UiLocale } from "@/types/nook";
@@ -276,13 +277,18 @@ export function buildPastedReadingItem(params: {
     english: "",
   }));
 
-  const firstLine = paragraphs[0]?.text ?? "";
+  const plainParagraphs =
+    params.language === "JP"
+      ? paragraphs.map((p) => stripInlineRuby(p.text))
+      : paragraphs.map((p) => p.text);
+
+  const firstLine = plainParagraphs[0] ?? "";
   const derivedTitle =
     params.title?.trim() ||
     (firstLine.length > 28 ? `${firstLine.slice(0, 28).trim()}…` : firstLine) ||
     (params.language === "JP" ? "マイテキスト" : "Texte personnel");
 
-  const charCount = paragraphs.reduce((acc, p) => acc + p.text.length, 0);
+  const charCount = plainParagraphs.reduce((acc, text) => acc + text.length, 0);
   const estMins = Math.max(
     1,
     Math.round(charCount / (params.language === "JP" ? 240 : 750))
