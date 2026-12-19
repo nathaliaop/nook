@@ -51,6 +51,8 @@ function stripDiacritics(text: string): string {
 function normalizeJapanese(text: string): string {
   const stripped = text
     .normalize("NFC")
+    // Japanese IMEs emit full-width digits and Latin letters (３本), so fold them to ASCII (3本)
+    .replace(/[０-９Ａ-Ｚａ-ｚ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0))
     .trim()
     .replace(/[。、！？!?.,・「」『』〜～\s]+/g, "");
   return finalizeJapaneseRomaji(stripped);

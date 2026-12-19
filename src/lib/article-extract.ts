@@ -550,6 +550,10 @@ function stripNonContentTags(
 ): string {
   const lower = asciiLower(html);
   const missingCloseTags = new Set<string>();
+  // Once a closing tag is known to be absent after some position, it is absent for every
+  // later position too, so remember misses to keep scanning linear on hostile markup.
+  const missingRawCloseTags = new Set<string>();
+  let titleCloseMissing = false;
   const unclosedNestedTags = new Set<string>();
   const parts: string[] = [];
   let pos = 0;
@@ -710,12 +714,17 @@ function stripNonContentTags(
               (innerOpenEnd - 1 === innerNameEnd || /[\s"']/.test(lower[innerOpenEnd - 2]));
             if (innerTag === tagName && !innerSelfClosing) {
               depth += 1;
-            } else if (RAW_TEXT_STRIP_TAGS.has(innerTag) && !innerSelfClosing) {
+            } else if (
+              RAW_TEXT_STRIP_TAGS.has(innerTag) &&
+              !innerSelfClosing &&
+              !missingRawCloseTags.has(innerTag)
+            ) {
               const rawClose = findClosingTag(lower, innerTag, innerOpenEnd + 1);
               if (rawClose) {
                 innerPos = rawClose.end;
                 continue;
               }
+              missingRawCloseTags.add(innerTag);
             }
             innerPos = innerOpenEnd + 1;
             continue;
@@ -750,8 +759,9 @@ function stripNonContentTags(
             const isSelfClosing =
               lower[openEnd - 1] === "/" &&
               (openEnd - 1 === fullNameEnd || /[\s"']/.test(lower[openEnd - 2]));
-            if (foundTag === "title" && !isSelfClosing) {
+            if (foundTag === "title" && !isSelfClosing && !titleCloseMissing) {
               const closeTitle = findClosingTag(lower, "title", openEnd + 1);
+              if (!closeTitle) titleCloseMissing = true;
               pos = closeTitle ? closeTitle.end : openEnd + 1;
             } else {
               pos = openEnd + 1;

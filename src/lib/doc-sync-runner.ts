@@ -196,30 +196,67 @@ export function getConfiguredDocIdsForUser(
   return getDefaultConfiguredDocIds(env);
 }
 
-function flattenGoogleDocText(docJson: unknown): string {
-  if (!docJson || typeof docJson !== "object" || Array.isArray(docJson)) return "";
-  const body = (docJson as { body?: unknown }).body;
-  if (!body || typeof body !== "object" || Array.isArray(body)) return "";
-  const content = (body as { content?: unknown }).content;
+function asPlainObject(value: unknown): Record<string, unknown> | null {
+  return value && typeof value === "object" && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null;
+}
+
+function paragraphText(paragraph: Record<string, unknown>): string {
+  const elements = paragraph.elements;
+  if (!Array.isArray(elements)) return "";
+  return elements
+    .map((el) => {
+      const textRun = asPlainObject(asPlainObject(el)?.textRun);
+      const contentStr = textRun?.content;
+      return typeof contentStr === "string" ? contentStr : "";
+    })
+    .join("")
+    .replace(/\u000b/g, "\n");
+}
+
+/**
+ * Collect text from Google Docs StructuralElements: paragraphs (soft line breaks,
+ * returned as \u000b, become newlines) and tables (each row becomes one
+ * "cell - cell" line so vocab tables reach the block diff). Tables of contents are
+ * skipped because they only repeat heading text, which would duplicate date markers.
+ */
+function collectStructuralText(content: unknown[], lines: string[], depth: number): void {
+  if (depth > 8) return;
+  for (const block of content) {
+    const obj = asPlainObject(block);
+    if (!obj) continue;
+    const paragraph = asPlainObject(obj.paragraph);
+    if (paragraph) {
+      const text = paragraphText(paragraph);
+      if (text) lines.push(text);
+      continue;
+    }
+    const table = asPlainObject(obj.table);
+    if (!table || !Array.isArray(table.tableRows)) continue;
+    for (const row of table.tableRows) {
+      const cellsRaw = asPlainObject(row)?.tableCells;
+      if (!Array.isArray(cellsRaw)) continue;
+      const cells = cellsRaw
+        .map((cell) => {
+          const cellContent = asPlainObject(cell)?.content;
+          if (!Array.isArray(cellContent)) return "";
+          const cellLines: string[] = [];
+          collectStructuralText(cellContent, cellLines, depth + 1);
+          return cellLines.join("").replace(/\s*\n\s*/g, " ").trim();
+        })
+        .filter(Boolean);
+      if (cells.length > 0) lines.push(`${cells.join(" - ")}\n`);
+    }
+  }
+}
+
+export function flattenGoogleDocText(docJson: unknown): string {
+  const body = asPlainObject(asPlainObject(docJson)?.body);
+  const content = body?.content;
   if (!Array.isArray(content)) return "";
   const lines: string[] = [];
-  for (const block of content) {
-    if (!block || typeof block !== "object" || Array.isArray(block)) continue;
-    const paragraph = (block as { paragraph?: unknown }).paragraph;
-    if (!paragraph || typeof paragraph !== "object" || Array.isArray(paragraph)) continue;
-    const elements = (paragraph as { elements?: unknown }).elements;
-    if (!Array.isArray(elements)) continue;
-    const text = elements
-      .map((el) => {
-        if (!el || typeof el !== "object" || Array.isArray(el)) return "";
-        const textRun = (el as { textRun?: unknown }).textRun;
-        if (!textRun || typeof textRun !== "object" || Array.isArray(textRun)) return "";
-        const contentStr = (textRun as { content?: unknown }).content;
-        return typeof contentStr === "string" ? contentStr : "";
-      })
-      .join("");
-    if (text) lines.push(text);
-  }
+  collectStructuralText(content, lines, 0);
   return lines.join("");
 }
 
