@@ -218,6 +218,7 @@ export default function SettingsPage() {
       if (cancelled) return;
       setDailySnapshots([]);
       setCloudSnapshots([]);
+      setSnapshotsOpen(false);
       setPendingRestore(null);
       setDownloadingCloudSnapshotDate(null);
       setSelectingCloudSnapshotDate(null);

@@ -1477,7 +1477,7 @@ export function ReadShelfPanel() {
               <div className="flex justify-end text-xs">
                 <button
                   type="button"
-                  disabled={generating}
+                  disabled={!aiAllowed || generating}
                   onClick={() => void handleGenerateStory()}
                   className="shrink-0 rounded-xl bg-[var(--nook-accent)] px-4 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] disabled:opacity-50"
                 >

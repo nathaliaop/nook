@@ -319,9 +319,17 @@ export function LessonPracticeDeck({
   const { askOpen, setPageContext, clearThread } = useAsk();
 
   const evalAbortRef = useRef<AbortController | null>(null);
+  const romajiCaretRafRef = useRef<number | null>(null);
+  const cancelRomajiCaretRaf = () => {
+    if (romajiCaretRafRef.current !== null) {
+      cancelAnimationFrame(romajiCaretRafRef.current);
+      romajiCaretRafRef.current = null;
+    }
+  };
   useEffect(() => {
     return () => {
       evalAbortRef.current?.abort();
+      cancelRomajiCaretRaf();
       stopAllAudio();
     };
   }, []);
@@ -329,6 +337,7 @@ export function LessonPracticeDeck({
   const resetCardUi = () => {
     evalAbortRef.current?.abort();
     evalAbortRef.current = null;
+    cancelRomajiCaretRaf();
     setEvaluating(false);
     stopAllAudio();
     setRevealed(false);
@@ -370,6 +379,7 @@ export function LessonPracticeDeck({
       prevCurrentEntryKeyRef.current = currentEntryKey;
       evalAbortRef.current?.abort();
       evalAbortRef.current = null;
+      cancelRomajiCaretRaf();
       stopAllAudio();
       clearAnswerLimitWarningRef.current();
     }
@@ -550,6 +560,7 @@ export function LessonPracticeDeck({
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
   ) => {
     if (revealed || evaluating) return;
+    cancelRomajiCaretRaf();
     const raw = e.target.value.slice(0, AI_INPUT_LIMITS.exerciseAnswerChars);
     if (evalError) setEvalError(null);
     if (particleHint) setParticleHint(null);
@@ -566,9 +577,13 @@ export function LessonPracticeDeck({
     setTextInput(clamped);
     answerLimitWarning.notifyValueLength(clamped.length);
     if (clamped !== raw) {
-      requestAnimationFrame(() => {
+      romajiCaretRafRef.current = requestAnimationFrame(() => {
+        romajiCaretRafRef.current = null;
         try {
-          target.setSelectionRange(nextCaret, nextCaret);
+          if (document.activeElement === target && target.value === clamped) {
+            const pos = Math.min(nextCaret, clamped.length);
+            target.setSelectionRange(pos, pos);
+          }
         } catch {
           // Ignore selection errors
         }

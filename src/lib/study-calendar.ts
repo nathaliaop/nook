@@ -774,6 +774,7 @@ export function applyStudyCalendarDelta(
   delta: {
     date: string;
     removeActivityId?: string;
+    removeGraduatedUnitId?: string;
     setDailyGoalReached?: boolean;
     revertRep?: {
       effortDelta: number;
@@ -788,7 +789,12 @@ export function applyStudyCalendarDelta(
     next = removeStudyCalendarActivity(next, delta.date, delta.removeActivityId);
   }
   const existing = next[delta.date];
-  if (existing && (delta.revertRep || delta.setDailyGoalReached !== undefined)) {
+  if (
+    existing &&
+    (delta.revertRep ||
+      delta.setDailyGoalReached !== undefined ||
+      delta.removeGraduatedUnitId)
+  ) {
     const updated: StudyCalendarDayRecord = { ...existing };
     if (delta.revertRep) {
       const effortSub =
@@ -810,6 +816,16 @@ export function applyStudyCalendarDelta(
           nextNc[delta.revertRep.newCardKind] = prevCount - 1;
         }
         updated.newCards = Object.keys(nextNc).length > 0 ? nextNc : undefined;
+      }
+    }
+    if (delta.removeGraduatedUnitId && updated.graduatedUnitIds?.length) {
+      const remainingGrad = updated.graduatedUnitIds.filter(
+        (id) => id !== delta.removeGraduatedUnitId
+      );
+      if (remainingGrad.length > 0) {
+        updated.graduatedUnitIds = remainingGrad;
+      } else {
+        delete updated.graduatedUnitIds;
       }
     }
     if (delta.setDailyGoalReached === false) {

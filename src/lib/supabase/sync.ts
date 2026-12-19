@@ -2197,11 +2197,16 @@ export async function upsertUserSettings(
           if (
             !skipAlreadyRevertedDelta &&
             delta &&
-            (delta.removeActivityId || delta.setDailyGoalReached !== undefined)
+            (delta.removeActivityId ||
+              delta.removeGraduatedUnitId ||
+              delta.setDailyGoalReached !== undefined)
           ) {
             mergedCal = applyStudyCalendarDelta(mergedCal, {
               date: delta.date,
               ...(delta.removeActivityId ? { removeActivityId: delta.removeActivityId } : {}),
+              ...(delta.removeGraduatedUnitId
+                ? { removeGraduatedUnitId: delta.removeGraduatedUnitId }
+                : {}),
               ...(delta.setDailyGoalReached !== undefined
                 ? { setDailyGoalReached: delta.setDailyGoalReached }
                 : {}),

@@ -166,11 +166,20 @@ function FormationQuickDrill({
   const [particleHint, setParticleHint] = useState<JpParticleTypingHint | null>(null);
   const [score, setScore] = useState(0);
   const [done, setDone] = useState(false);
+  const romajiCaretRafRef = useRef<number | null>(null);
+  const cancelRomajiCaretRaf = () => {
+    if (romajiCaretRafRef.current !== null) {
+      cancelAnimationFrame(romajiCaretRafRef.current);
+      romajiCaretRafRef.current = null;
+    }
+  };
+  useEffect(() => () => cancelRomajiCaretRaf(), []);
 
   const currentIndex = roundIndices[idx];
   const current = currentIndex !== undefined ? drills[currentIndex] : undefined;
 
   const startNewRound = () => {
+    cancelRomajiCaretRaf();
     const indexedPool = drills.map((drill, index) => ({
       index,
       prompt: drill.prompt,
@@ -195,6 +204,7 @@ function FormationQuickDrill({
 
   const handleCheck = () => {
     if (!current || !input.trim()) return;
+    cancelRomajiCaretRaf();
     const finalInput = language === "JP" ? finalizeJapaneseRomaji(input) : input;
     if (finalInput !== input) setInput(finalInput);
     const res = checkFormationAnswerWithDetail(
@@ -213,6 +223,7 @@ function FormationQuickDrill({
   };
 
   const handleNext = () => {
+    cancelRomajiCaretRaf();
     setInput("");
     setChecked(null);
     setParticleHint(null);
@@ -254,7 +265,10 @@ function FormationQuickDrill({
           )}
           <button
             type="button"
-            onClick={() => setOpen(false)}
+            onClick={() => {
+              cancelRomajiCaretRaf();
+              setOpen(false);
+            }}
             className="text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
           >
             {isPt ? "Ocultar" : "Hide"}
@@ -332,6 +346,7 @@ function FormationQuickDrill({
                 readOnly={checked !== null}
                 onChange={(e) => {
                   if (checked !== null) return;
+                  cancelRomajiCaretRaf();
                   if (particleHint) setParticleHint(null);
                   const raw = e.target.value;
                   const isComposing = Boolean(
@@ -346,9 +361,13 @@ function FormationQuickDrill({
                   const { value, nextCaret } = convertJapaneseRomajiAtCaret(raw, caret);
                   setInput(value);
                   if (value !== raw) {
-                    requestAnimationFrame(() => {
+                    romajiCaretRafRef.current = requestAnimationFrame(() => {
+                      romajiCaretRafRef.current = null;
                       try {
-                        target.setSelectionRange(nextCaret, nextCaret);
+                        if (document.activeElement === target && target.value === value) {
+                          const pos = Math.min(nextCaret, value.length);
+                          target.setSelectionRange(pos, pos);
+                        }
                       } catch {
                         // Ignore selection errors
                       }
@@ -356,7 +375,7 @@ function FormationQuickDrill({
                   }
                 }}
                 onKeyDown={(e) => {
-                  if (e.nativeEvent.isComposing || e.keyCode === 229) return;
+                  if (e.nativeEvent.isComposing || e.keyCode === 229 || e.repeat) return;
                   if (e.key === "Enter") {
                     e.preventDefault();
                     if (checked === null) handleCheck();

@@ -262,6 +262,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
   const {
     state,
     units,
+    allItems,
     langFilter,
     weakSpots,
     aiAllowed,
@@ -1163,7 +1164,8 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
       const weakList = summarizeWeakSpotLabels(
         weakSpots.filter((w) => effectiveLang === "ALL" || w.item.language === effectiveLang),
         unitById,
-        6
+        6,
+        allItems
       );
       const unlockedBoundary =
         effectiveLang === "ALL"
@@ -1185,7 +1187,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
         contextLabel,
       };
     },
-    [langFilter, pageContext, state.unitStates, units, weakSpots]
+    [allItems, langFilter, pageContext, state.unitStates, units, weakSpots]
   );
 
   const sendQuestion = useCallback(

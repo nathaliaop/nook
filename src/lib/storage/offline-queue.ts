@@ -26,6 +26,7 @@ export const OFFLINE_SYNC_LOCK_NAME = "nook-offline-sync-flush";
 export interface StudyCalendarSyncDelta {
   date: string;
   removeActivityId?: string;
+  removeGraduatedUnitId?: string;
   setDailyGoalReached?: boolean;
   revertRep?: {
     effortDelta: number;

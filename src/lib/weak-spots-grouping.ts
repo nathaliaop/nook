@@ -205,9 +205,10 @@ export function groupWeakSpots(
 export function summarizeWeakSpotLabels(
   entries: WeakSpotEntry[],
   unitById: Map<string, CurriculumUnit>,
-  maxCount = 5
+  maxCount = 5,
+  allItems?: StudyItem[]
 ): string[] {
-  const { grammarGroups, wordItems } = groupWeakSpots(entries, unitById);
+  const { grammarGroups, wordItems } = groupWeakSpots(entries, unitById, allItems);
   const seen = new Set<string>();
   const labels: string[] = [];
 
