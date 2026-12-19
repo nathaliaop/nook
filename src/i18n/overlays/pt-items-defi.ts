@@ -2097,7 +2097,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Regra prática: bien que / quoique + subjonctif (oração), malgré + substantivo (sem verbo).",
   },
   "defi35-transform-1": {
-    cue: "Reescreva esta concessão usando bien que + subjonctif no lugar de malgré + substantivo",
+    cue: "Reescreva esta concessão usando bien que no lugar de malgré + substantivo",
     placeholder: TRANSFORM_PLACEHOLDER_PT,
     explanation:
       "Transforme o grupo nominal (la lenteur du réseau) em uma oração completa depois de bien que usando être no subjonctif présent (soit lent).",

@@ -491,7 +491,7 @@ export const ACTIVE_UNIT_EXERCISE_VARIANTS: ExerciseVariantsRegistry = {
     exerciseType: "transform",
     variants: [
       {
-        cue: "Rewrite this concession using bien que + subjonctif instead of malgré + noun",
+        cue: "Rewrite this concession using bien que instead of malgré + noun",
         sourceSentence: "Malgré le bruit dans le café, j’ai pu me concentrer.",
         placeholder: "Type the rewritten French sentence...",
         sampleAnswer: "Bien qu’il y ait du bruit dans le café, j’ai pu me concentrer.",
@@ -500,7 +500,7 @@ export const ACTIVE_UNIT_EXERCISE_VARIANTS: ExerciseVariantsRegistry = {
           "Convert Malgré le bruit into a full clause with bien que + subjonctif (qu’il y ait du bruit).",
       },
       {
-        cue: "Rewrite this concession using bien que + subjonctif instead of malgré + noun",
+        cue: "Rewrite this concession using bien que instead of malgré + noun",
         sourceSentence: "Malgré le froid, beaucoup de gens font du vélo le matin.",
         placeholder: "Type the rewritten French sentence...",
         sampleAnswer: "Bien qu’il fasse froid, beaucoup de gens font du vélo le matin.",
