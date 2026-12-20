@@ -117,15 +117,26 @@ export function retireCompetingActiveUnits(params: {
   const trackUnits = units.filter((u) => u.track === targetUnit.track);
   for (const unit of trackUnits) {
     if (unit.id === targetUnitId) continue;
-    if ((nextUnitStates[unit.id] ?? "locked") === targetMode) {
+    const currentUnitStatus = Object.hasOwn(nextUnitStates, unit.id)
+      ? nextUnitStates[unit.id]
+      : "locked";
+    if (currentUnitStatus === targetMode) {
       const hasRemainingDefiVocabPrep =
         targetUnit.track === "defi" &&
         targetMode === "sprint" &&
-        (cleanVocabPrepInit.map?.[unit.id]?.length ?? 0) > 0;
+        Boolean(
+          cleanVocabPrepInit.map &&
+            Object.hasOwn(cleanVocabPrepInit.map, unit.id) &&
+            cleanVocabPrepInit.map[unit.id].length > 0
+        );
       const hasRemainingDefiSprint =
         targetUnit.track === "defi" &&
         targetMode === "vocab_prep" &&
-        (cleanSprintInit.map?.[unit.id]?.length ?? 0) > 0;
+        Boolean(
+          cleanSprintInit.map &&
+            Object.hasOwn(cleanSprintInit.map, unit.id) &&
+            cleanSprintInit.map[unit.id].length > 0
+        );
       nextUnitStates[unit.id] = hasRemainingDefiVocabPrep
         ? "vocab_prep"
         : hasRemainingDefiSprint
@@ -156,7 +167,10 @@ export function retireCompetingActiveUnits(params: {
     }
 
     if (hasValidTargetDefiLessonIndex) {
-      const prevIndices = nextDefiSprintLessons?.[targetUnitId];
+      const prevIndices =
+        nextDefiSprintLessons && Object.hasOwn(nextDefiSprintLessons, targetUnitId)
+          ? nextDefiSprintLessons[targetUnitId]
+          : undefined;
       const needsTargetUpdate =
         !Array.isArray(prevIndices) ||
         prevIndices.length !== 1 ||
@@ -184,7 +198,10 @@ export function retireCompetingActiveUnits(params: {
     }
 
     if (hasValidTargetDefiLessonIndex) {
-      const prevIndices = nextDefiVocabPrepLessons?.[targetUnitId];
+      const prevIndices =
+        nextDefiVocabPrepLessons && Object.hasOwn(nextDefiVocabPrepLessons, targetUnitId)
+          ? nextDefiVocabPrepLessons[targetUnitId]
+          : undefined;
       const needsTargetUpdate =
         !Array.isArray(prevIndices) ||
         prevIndices.length !== 1 ||

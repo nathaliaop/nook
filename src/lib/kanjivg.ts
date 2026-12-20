@@ -222,19 +222,28 @@ export function validateKanjiFreestyle(
   canvasSize: number
 ): FreestyleValidationResult {
   if (!Number.isFinite(canvasSize) || canvasSize <= 0) {
-    return { passed: false, reason: "Invalid canvas size." };
+    return {
+      passed: false,
+      reason: "Invalid canvas size.",
+      reasonPt: "Tamanho da tela inválido.",
+    };
   }
   const hasInvalidPoint = rawStrokes.some((stroke) =>
     stroke.some((p) => !Number.isFinite(p.x) || !Number.isFinite(p.y))
   );
   if (hasInvalidPoint) {
-    return { passed: false, reason: "Invalid stroke coordinates." };
+    return {
+      passed: false,
+      reason: "Invalid stroke coordinates.",
+      reasonPt: "Coordenadas de traço inválidas.",
+    };
   }
   const geom = Object.hasOwn(KANJI_GEOMETRIES, kanji) ? KANJI_GEOMETRIES[kanji] : undefined;
   if (!geom) {
     return {
       passed: rawStrokes.length > 0,
       reason: rawStrokes.length > 0 ? undefined : "Draw the kanji first.",
+      reasonPt: rawStrokes.length > 0 ? undefined : "Desenhe o kanji primeiro.",
     };
   }
 

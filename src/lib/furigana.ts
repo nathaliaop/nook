@@ -167,7 +167,9 @@ export function summarizeUnlockedCurriculum(
     /^(?:hiragana|katakana)\b/i.test(code);
 
   const formatCode = (u: { track: string; code: string }) => {
-    const label = TRACK_LABELS[u.track] ?? u.track.toUpperCase();
+    const label = Object.hasOwn(TRACK_LABELS, u.track)
+      ? TRACK_LABELS[u.track]
+      : u.track.toUpperCase();
     return isAlreadyPrefixed(u.code, label) ? u.code : `${label} ${u.code}`;
   };
 
@@ -175,7 +177,7 @@ export function summarizeUnlockedCurriculum(
   for (const [track, list] of byTrack.entries()) {
     const first = list[0];
     const last = list[list.length - 1];
-    const label = TRACK_LABELS[track] ?? track.toUpperCase();
+    const label = Object.hasOwn(TRACK_LABELS, track) ? TRACK_LABELS[track] : track.toUpperCase();
     const range = list.length === 1 ? first.code : `${first.code}–${last.code}`;
     parts.push(isAlreadyPrefixed(first.code, label) ? range : `${label} ${range}`);
   }
@@ -413,6 +415,25 @@ function registerMasteredWord(
     .split(/[\/／・、]/)
     .map((s) => s.trim())
     .filter(Boolean);
+  if (wordParts.some((p) => /^[0-9０-９]/.test(p))) {
+    const intactWord = normalizeJapaneseWord(withoutParens);
+    if (intactWord && KANJI_CHAR_RE.test(intactWord)) {
+      target.exactWords.add(intactWord);
+      const cleanRawReading = rawReading
+        .replace(/[（(][^）)]*[）)]/g, "")
+        .replace(/^[〜～・\s]+/, "")
+        .replace(/[〜～。！？!?\s]+$/g, "")
+        .trim();
+      if (cleanRawReading) {
+        addExactWordReading(target, intactWord, cleanRawReading);
+        const compactReading = cleanRawReading.replace(/[、・\s]+/g, "");
+        if (compactReading && compactReading !== cleanRawReading) {
+          addExactWordReading(target, intactWord, compactReading);
+        }
+      }
+    }
+    return;
+  }
   for (let i = 0; i < wordParts.length; i += 1) {
     const pairedReading =
       readingParts.length === wordParts.length
@@ -541,6 +562,26 @@ function isWordMasteredForDisplay(
 ): boolean {
   const normalized = normalizeJapaneseWord(word);
   if (!normalized || !KANJI_CHAR_RE.test(normalized)) return true;
+  const cleanFullReading = reading
+    .trim()
+    .replace(/[\[\]]/g, "")
+    .replace(/[（(][^）)]*[）)]/g, "")
+    .replace(/^[〜～・\s]+/, "")
+    .replace(/[〜～。！？!?\s]+$/g, "")
+    .trim();
+  if (cleanFullReading) {
+    if (isExactWordReadingCompatible(normalized, cleanFullReading, masteredWords)) {
+      return true;
+    }
+    const compactReading = cleanFullReading.replace(/[、・\s]+/g, "");
+    if (
+      compactReading &&
+      compactReading !== cleanFullReading &&
+      isExactWordReadingCompatible(normalized, compactReading, masteredWords)
+    ) {
+      return true;
+    }
+  }
   const cleanReading = primaryReading(reading);
   if (isExactWordReadingCompatible(normalized, cleanReading || undefined, masteredWords)) {
     return true;
@@ -629,6 +670,7 @@ export function segmentWordWithReading(
           .filter(Boolean);
         if (
           subWords.length >= 2 &&
+          subWords.every((p) => p.length > 0 && !/^[0-9０-９]/.test(p)) &&
           (subReadings.length === subWords.length || subReadings.length === 1)
         ) {
           const getSubReading = (i: number) =>
@@ -665,7 +707,8 @@ export function segmentWordWithReading(
             return merged;
           }
         }
-      } else if (
+      }
+      if (
         allKanjiParensMastered &&
         isWordMasteredForDisplay(word, fullReading, masteredWords)
       ) {
@@ -2012,18 +2055,27 @@ function getSentenceDict(): DictEntry[] {
   }
 
   // Longest match first
+  cachedDictByMatch = map;
   cachedDict = [...map.values()].sort((a, b) => b.match.length - a.match.length);
   cachedDictStartChars = new Set(cachedDict.map((entry) => entry.match[0]));
   return cachedDict;
 }
 
 let cachedDictStartChars: Set<string> | null = null;
+let cachedDictByMatch: Map<string, DictEntry> | null = null;
 
 function getSentenceDictStartChars(): Set<string> {
   if (!cachedDictStartChars) {
     getSentenceDict();
   }
   return cachedDictStartChars!;
+}
+
+function getSentenceDictByMatch(): Map<string, DictEntry> {
+  if (!cachedDictByMatch) {
+    getSentenceDict();
+  }
+  return cachedDictByMatch!;
 }
 
 const INLINE_RUBY_TOKEN_RE = /([\u4E00-\u9FFF々]+)\[([^\]]+)\]/g;
@@ -2238,6 +2290,31 @@ export function annotateJapaneseParts(
     return { exactReading: hasBare ? null : exactReading, pieces };
   };
 
+  const dictByMatch = masteredWords ? getSentenceDictByMatch() : null;
+  const dictStartChars = masteredWords ? getSentenceDictStartChars() : null;
+
+  const isInsideLargerDictCompound = (spanStart: number, spanEnd: number): boolean => {
+    if (!dictByMatch || !dictStartChars) return false;
+    const minW = Math.max(0, spanEnd - MAX_ENCLOSING_WORD_LEN);
+    for (let wStart = minW; wStart <= spanStart; wStart += 1) {
+      if (!dictStartChars.has(plainText[wStart])) continue;
+      const maxW = Math.min(plainText.length, wStart + MAX_ENCLOSING_WORD_LEN);
+      for (let wEnd = spanEnd; wEnd <= maxW; wEnd += 1) {
+        if (wStart === spanStart && wEnd === spanEnd) continue;
+        const entry = dictByMatch.get(plainText.slice(wStart, wEnd));
+        if (!entry || entry.isDerivedStem) continue;
+        const kIdx = entry.match.indexOf(entry.kanjiPart);
+        if (kIdx < 0) continue;
+        const kStart = wStart + kIdx;
+        const kEnd = kStart + entry.kanjiPart.length;
+        if (kStart <= spanStart && kEnd >= spanEnd && (kStart < spanStart || kEnd > spanEnd)) {
+          return true;
+        }
+      }
+    }
+    return false;
+  };
+
   const isSpanMasteredInContext = (
     start: number,
     end: number,
@@ -2246,7 +2323,10 @@ export function annotateJapaneseParts(
     includeAsExtraSpan: boolean
   ): boolean => {
     if (!masteredWords) return false;
-    if (isRubyTokenMastered(kanji, furigana, plainText.slice(end), masteredWords)) {
+    if (
+      !isInsideLargerDictCompound(start, end) &&
+      isRubyTokenMastered(kanji, furigana, plainText.slice(end), masteredWords)
+    ) {
       return true;
     }
     const minStart = Math.max(0, end - MAX_ENCLOSING_WORD_LEN);

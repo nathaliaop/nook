@@ -90,7 +90,7 @@ function resolveCategory(
  */
 export function ActiveStudyTimeTracker() {
   const pathname = usePathname();
-  const { hydrated, state, recordStudyTime, cloudUser } = useNook();
+  const { hydrated, state, recordStudyTime, cloudUser, nowMs } = useNook();
   const { askOpen } = useAsk();
   const [studyCardActive, setStudyCardActive] = useState(false);
   const [lessonPracticeActive, setLessonPracticeActive] = useState(false);
@@ -123,7 +123,7 @@ export function ActiveStudyTimeTracker() {
     };
   }, []);
 
-  const todayKey = resolveEffectiveStudyDate(state.dailyEffort);
+  const todayKey = resolveEffectiveStudyDate(state.dailyEffort, new Date(nowMs));
   const dailyGoalDone =
     state.dailyEffort.studyDate === todayKey && state.dailyEffort.dailyStageAwarded;
 
@@ -355,15 +355,23 @@ export function ActiveStudyTimeTracker() {
       if (!isPlayingVideo && !isActivelyEngaged) return;
 
       const currentDate = resolveEffectiveStudyDate(dailyEffortRef.current, new Date(t));
+      const effectiveCat: StudyTimeCategory =
+        activeCat === "extra_study" &&
+        !(
+          dailyEffortRef.current.studyDate === currentDate &&
+          dailyEffortRef.current.dailyStageAwarded
+        )
+          ? "study"
+          : activeCat;
       const activeUserId = prevCloudUserIdRef.current;
       if (
-        pendingRef.current.category !== activeCat ||
+        pendingRef.current.category !== effectiveCat ||
         pendingRef.current.studyDate !== currentDate ||
         pendingRef.current.userId !== activeUserId
       ) {
         flushPendingRef.current();
         pendingRef.current = {
-          category: activeCat,
+          category: effectiveCat,
           seconds: 0,
           studyDate: currentDate,
           userId: activeUserId,

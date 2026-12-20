@@ -416,6 +416,7 @@ export function TopNav() {
 
             <Link
               href={pathname === "/about" ? "/" : "/about"}
+              aria-current={pathname === "/about" ? "page" : undefined}
               aria-label={t.nav.about}
               title={t.nav.about}
               className={`flex h-7 w-7 items-center justify-center rounded-lg border transition-colors sm:h-8 sm:w-8 ${
@@ -452,6 +453,7 @@ export function TopNav() {
 
             <Link
               href={pathname === "/settings" ? "/" : "/settings"}
+              aria-current={pathname === "/settings" ? "page" : undefined}
               aria-label={
                 aiCreditsLow
                   ? locale === "pt"
