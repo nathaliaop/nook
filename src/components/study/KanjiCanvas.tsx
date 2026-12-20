@@ -430,14 +430,8 @@ export function KanjiCanvas({
                   }))
               : [];
             return (
-              <div
-                onClick={() => setCompareOpen(false)}
-                className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-[var(--nook-bg)]/94 p-4 backdrop-blur-[2px]"
-              >
-                <div
-                  onClick={(e) => e.stopPropagation()}
-                  className="grid w-full grid-cols-2 gap-2.5"
-                >
+              <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-[var(--nook-bg)]/94 p-4 backdrop-blur-[2px]">
+                <div className="grid w-full grid-cols-2 gap-2.5">
                   <div className="rounded-xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-2.5 text-center">
                     <div className="mb-1 text-[10px] font-medium text-[var(--nook-ink-muted)]">
                       {locale === "pt" ? "Sua tentativa" : "Your attempt"}

@@ -465,16 +465,20 @@ export function segmentJpPlainTappableWords(
       );
       continue;
     }
-    // Name + ちゃん + と (あめ|ちゃんと): avoid common adverbs and time nouns before ちゃんと
+    // Name + ちゃん + と (あめ|ちゃんと): avoid common adverbs, particles, pronouns, and time nouns before ちゃんと
     if (
       part.isWordLike &&
       part.text === "ちゃんと" &&
       prevContig &&
       prev.text.length <= 4 &&
       !JP_SINGLE_PARTICLE_RE.test(prev.text) &&
+      !JP_MULTI_PARTICLE_RE.test(prev.text) &&
+      !JP_NON_SURU_STEM_RE.test(prev.text) &&
       !JP_TE_DE_END_RE.test(prev.text) &&
       !/[にくともだうずひっ]$/.test(prev.text) &&
-      !JP_CHANTO_ADVERB_RE.test(prev.text)
+      !/(?:から|より|だけ|ほど|など)$/.test(prev.text) &&
+      !JP_CHANTO_ADVERB_RE.test(prev.text) &&
+      !/^(?:毎朝|毎晩|私|わたし|僕|ぼく|俺|おれ|自分|あなた)$/.test(prev.text)
     ) {
       parts[parts.length - 1] = {
         start: prev.start,
@@ -641,6 +645,34 @@ export function segmentJpPlainTappableWords(
       parts.push({ start: part.start, end: afterNext.end, text: "つかもう", isWordLike: true });
       idx += 2;
       continue;
+    }
+    if (
+      part.isWordLike &&
+      part.text === "ひとり" &&
+      nextContig &&
+      next.text === "ぼ" &&
+      afterNextContig &&
+      afterNext.text === "っ"
+    ) {
+      const chi = idx + 3 < rawParts.length ? rawParts[idx + 3] : null;
+      if (
+        chi !== null &&
+        chi.isWordLike &&
+        chi.start === afterNext.end &&
+        (chi.text === "ち" || chi.text === "ちの")
+      ) {
+        parts.push({
+          start: part.start,
+          end: chi.start + 1,
+          text: "ひとりぼっち",
+          isWordLike: true,
+        });
+        if (chi.text === "ちの") {
+          parts.push({ start: chi.start + 1, end: chi.end, text: "の", isWordLike: true });
+        }
+        idx += 3;
+        continue;
+      }
     }
     // ICU splits kanji + し + そう… (楽|し|そうですね): fuse し with そう so the 〜しそう rule applies
     if (
@@ -2590,6 +2622,44 @@ export function segmentJpPlainTappableWords(
           i += 1;
           continue;
         }
+        if (
+          curText === "わ" &&
+          next.text === "す" &&
+          afterNextContig &&
+          afterNext.text === "れ"
+        ) {
+          curEnd = afterNext.end;
+          curText += next.text + afterNext.text;
+          i += 2;
+          continue;
+        }
+        if (
+          /^(?:はじまっ|おわっ|こまっ|みつけ|わすれ|おぼえ)$/.test(curText) &&
+          /^(?:た|て|たら|たり|てい)$/.test(next.text)
+        ) {
+          curEnd = next.end;
+          curText += next.text;
+          i += 1;
+          continue;
+        }
+        if (/^(?:はじまっ|おわっ|こまっ|みつけ|わすれ|おぼえ)てい$/.test(curText)) {
+          if (/^(?:ます|ました|ません|た|る|ない)$/.test(next.text)) {
+            curEnd = next.end;
+            curText += next.text;
+            i += 1;
+            continue;
+          }
+          if (
+            next.text === "ま" &&
+            afterNextContig &&
+            JP_MASU_SUFFIX_RE.test(afterNext.text)
+          ) {
+            curEnd = afterNext.end;
+            curText += next.text + afterNext.text;
+            i += 2;
+            continue;
+          }
+        }
         // General pure-hiragana polite verb merge (e.g. ふり|ま|した -> ふりました, のぼり|ま|した -> のぼりました)
         if (
           curText.length >= 2 &&
@@ -3810,21 +3880,39 @@ export function segmentJpPlainTappableWords(
           i += 1;
           continue;
         }
-        // Curated kana-only verb splits in built-in stories (こん|だ, すい|た/て, つい|た/てい,
-        // あい|てい, ぬい|て, とも|る, まい|れ, いや|しない, わか|り|ま|せん)
+        // Curated kana-only splits in built-in stories (こん|だ, すい|た/て, つい|た/て/てい,
+        // あい|てい, ぬい|て, とも|る, まい|れ, いや|しない, つめ|て, わい|て, もれ|てい,
+        // なん|ども, あめ|ちゃん, ぼう|や, すみ|っ|こ, わか|り|ま|せん)
         if (
           (curText === "こん" && next.text === "だ") ||
           (curText === "すい" && (next.text === "た" || next.text === "て")) ||
-          (curText === "つい" && (next.text === "た" || next.text === "てい")) ||
+          (curText === "つい" && (next.text === "た" || next.text === "て" || next.text === "てい")) ||
           (curText === "あい" && next.text === "てい") ||
           (curText === "ぬい" && next.text === "て") ||
+          (curText === "つめ" && next.text === "て") ||
+          (curText === "わい" && next.text === "て") ||
+          (curText === "もれ" && next.text === "てい") ||
           (curText === "とも" && next.text === "る") ||
           (curText === "まい" && next.text === "れ" && curPrevEndsWithTeDe) ||
-          (curText === "いや" && next.text === "しない")
+          (curText === "いや" && next.text === "しない") ||
+          (curText === "なん" && next.text === "ども") ||
+          (curText === "あめ" && next.text === "ちゃん") ||
+          (curText === "ぼう" && next.text === "や" && !afterNextContig)
         ) {
           curEnd = next.end;
           curText += next.text;
           i += 1;
+          continue;
+        }
+        if (
+          curText === "すみ" &&
+          next.text === "っ" &&
+          afterNextContig &&
+          afterNext.text === "こ"
+        ) {
+          curEnd = afterNext.end;
+          curText += next.text + afterNext.text;
+          i += 2;
           continue;
         }
         if (
@@ -3838,7 +3926,12 @@ export function segmentJpPlainTappableWords(
           i += 1;
           continue;
         }
-        if (curText === "あいてい" || curText === "ついてい" || curText === "わかり") {
+        if (
+          curText === "あいてい" ||
+          curText === "ついてい" ||
+          curText === "もれてい" ||
+          curText === "わかり"
+        ) {
           if (/^(?:ます|ました|ません|た|る|ない)$/.test(next.text)) {
             curEnd = next.end;
             curText += next.text;

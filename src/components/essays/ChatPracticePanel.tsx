@@ -91,6 +91,30 @@ function stripGrammarTagPrefix(targetGrammar?: string): string | null {
   return body || null;
 }
 
+const CUSTOM_TOPIC_JP_SCRIPT_RE = /[\u3040-\u309F\u30A0-\u30FF\u3400-\u4DBF\u4E00-\u9FFF]/;
+const CUSTOM_TOPIC_JP_HINT_RE = /\b(?:japanese|japon[eê]s|nihongo|jp)\b/i;
+const CUSTOM_TOPIC_FR_HINT_RE = /\b(?:french|franc[eê]s|fran[çc]ais|fr)\b/i;
+const CUSTOM_TOPIC_FR_UNIQUE_RE =
+  /[èëîïœùûüÿ]|(?:^|[^\p{L}])(?:j|l|d|n|s|c|m|t|qu)['’]\p{L}/iu;
+const CUSTOM_TOPIC_PT_DIACRITIC_RE = /[ãõáíóú]/i;
+const CUSTOM_TOPIC_FR_WORD_RE =
+  /(?:^|[^\p{L}])(?:je|il|elle|nous|vous|ils|elles|le|la|les|un|une|des|du|au|aux|ce|cet|cette|mon|ma|mes|ton|ta|tes|son|sa|ses|dans|avec|pour|sur|chez|sans|donc|parce|quand|pourquoi|bonjour|salut|merci|parler|discuter|voyage|travail|cuisine|vacances|famille|musique|cinéma|lecture|quotidien|journée|semaine|prochain|dernière?|quelque|toujours|jamais|beaucoup|très|bien|faire|aller|avoir|être|vouloir|pouvoir|devoir)(?:$|[^\p{L}])/iu;
+
+export function detectCustomChatLanguage(topic: string, fallback: Language): Language {
+  const trimmed = topic.trim();
+  if (!trimmed) return fallback;
+  if (CUSTOM_TOPIC_JP_SCRIPT_RE.test(trimmed)) return "JP";
+  const mentionsJp = CUSTOM_TOPIC_JP_HINT_RE.test(trimmed);
+  const mentionsFr = CUSTOM_TOPIC_FR_HINT_RE.test(trimmed);
+  if (mentionsJp && !mentionsFr) return "JP";
+  if (mentionsFr && !mentionsJp) return "FR";
+  if (CUSTOM_TOPIC_FR_UNIQUE_RE.test(trimmed)) return "FR";
+  if (!CUSTOM_TOPIC_PT_DIACRITIC_RE.test(trimmed) && CUSTOM_TOPIC_FR_WORD_RE.test(trimmed)) {
+    return "FR";
+  }
+  return fallback;
+}
+
 const JP_CHAT_TOPICS: ChatTopic[] = [
   // Favorites (default)
   {
@@ -411,9 +435,6 @@ export function ChatPracticePanel({
   const [selectedLang, setSelectedLang] = useState<Language>(
     languageFilter === "FR" ? "FR" : "JP"
   );
-  const [customLang, setCustomLang] = useState<Language>(
-    languageFilter === "FR" ? "FR" : "JP"
-  );
   const language: Language = isBothMode ? selectedLang : languageFilter;
   const unlockedBoundary = unlockedBoundaries[language];
   const cloudUserIdRef = useRef<string | null>(cloudUser?.id ?? null);
@@ -464,7 +485,7 @@ export function ChatPracticePanel({
     if (!activeTopic) {
       setPageContext({
         label: `${t.nav.desk}: ${t.desk.chat}`,
-        threadKey: getDeskChatLobbyThreadKey(isBothMode ? customLang : language),
+        threadKey: getDeskChatLobbyThreadKey(language),
         contextText: isBothMode
           ? "Desk -> Voice Chat topic picker (JP / FR). Learner is choosing a Japanese or French conversation topic."
           : `Desk -> Voice Chat topic picker (${language}). Learner is choosing a ${language === "JP" ? "Japanese" : "French"} conversation topic.`,
@@ -519,7 +540,6 @@ export function ChatPracticePanel({
   }, [
     activeGrammar,
     activeTopic,
-    customLang,
     isBothMode,
     isPt,
     language,
@@ -728,32 +748,54 @@ export function ChatPracticePanel({
         ? getFrenchHomographCacheScope(frScopeWord, frScopeContext)
         : undefined;
     const isFrVerbHomograph = Boolean(frHomographScope?.startsWith("verb"));
-    const frDeterminer = frHomographScope?.startsWith("nom:")
-      ? frHomographScope.slice(4)
-      : "";
-    const frDetGender: "m" | "f" | null = /^(?:la|une|cette|ma|ta|sa|quelle)$/.test(frDeterminer)
-      ? "f"
-      : /^(?:le|un|ce|cet|du|au|mon|ton|son|quel)$/.test(frDeterminer)
-        ? "m"
-        : null;
+    const isFrObjectCliticCtx =
+      language === "FR" &&
+      frScopeContext !== undefined &&
+      /(?:(?:^|[^\p{L}])(?:le|la|les)\s+|(?:^|[^\p{L}])l['’])$/iu.test(frScopeContext) &&
+      (/(?:(?:^|[^\p{L}])(?:je|tu|il|elle|on|nous|vous|ils|elles|ne|me|te|se|lui|qui|y)\s+|(?:^|[^\p{L}])(?:j|n|m|t|s|qu)['’])(?:(?:le|la|les)\s+|l['’])$/iu.test(
+        frScopeContext
+      ) ||
+        (/(?:er|ir|re)$/i.test(frScopeWord) &&
+          /(?:^|[^\p{L}])(?:vais|vas|va|allons|allez|vont|allais|allait|peux|peut|pouvons|pouvez|peuvent|pourrais|pourrait|dois|doit|devons|devez|doivent|devrais|devrait|veux|veut|voulons|voulez|veulent|voudrais|voudrait|faut|faudra|faudrait|sais|sait)\s+(?:(?:le|la|les)\s+|l['’])$/iu.test(
+            frScopeContext
+          )));
     const isFrReflexiveCtx =
       language === "FR" &&
       frScopeContext !== undefined &&
       /(?:(?:^|[^\p{L}])(?:se|me|te)\s+|(?:^|[^\p{L}])(?:s|m|t)['’]|(?:^|[^\p{L}])(?:nous\s+nous|vous\s+vous)\s+)$/iu.test(
         frScopeContext
       );
+    const frDetMatch =
+      language === "FR" && frScopeContext !== undefined && !isFrVerbHomograph && !isFrObjectCliticCtx
+        ? /(?:^|[^\p{L}])(le|la|les|un|une|des|du|au|aux|ce|cet|cette|ces|mon|ton|son|ma|ta|sa|mes|tes|ses|notre|votre|leur|nos|vos|leurs|quel|quelle|quels|quelles|chaque|quelques?|plusieurs|certaine?s?|toute?s?|autres?|\d+)\s+$/iu.exec(
+            frScopeContext
+          )
+        : null;
     const isFrNominalCtx =
       language === "FR" &&
+      !isFrVerbHomograph &&
+      !isFrObjectCliticCtx &&
       (Boolean(frHomographScope?.startsWith("nom")) ||
-        (frScopeContext !== undefined &&
-          (/(?:^|[^\p{L}])(?:le|la|les|un|une|des|du|au|aux|ce|cet|cette|ces|mon|ton|son|ma|ta|sa|mes|tes|ses|notre|votre|leur|nos|vos|leurs|quel|quelle|quels|quelles|chaque|quelques?|plusieurs|certaine?s?|toute?s?|autres?|\d+)\s+$/iu.test(
-            frScopeContext
-          ) ||
-            (/(?:^|[^\p{L}])l['’]$/iu.test(frScopeContext) && !isFrVerbHomograph))));
+        Boolean(frDetMatch) ||
+        (frScopeContext !== undefined && /(?:^|[^\p{L}])l['’]$/iu.test(frScopeContext)));
+    const frDeterminer = isFrNominalCtx
+      ? frHomographScope?.startsWith("nom:")
+        ? frHomographScope.slice(4)
+        : (frDetMatch?.[1]?.toLowerCase() ?? "")
+      : "";
+    const frDetGender: "m" | "f" | null = /^(?:la|une|cette|ma|ta|sa|quelle)$/.test(frDeterminer)
+      ? "f"
+      : /^(?:le|un|ce|cet|du|au|mon|ton|son|quel)$/.test(frDeterminer)
+        ? "m"
+        : null;
     const frCtxSuffix =
       language === "FR" && !isFrAuxEte
         ? `${isFrReflexiveCtx ? ":refl" : ""}${
-            isFrNominalCtx && !frHomographScope?.startsWith("nom") ? ":nom" : ""
+            isFrNominalCtx && !frHomographScope?.startsWith("nom")
+              ? frDeterminer
+                ? `:nom:${frDeterminer}`
+                : ":nom"
+              : ""
           }`
         : "";
     const hintKey = furiganaHint?.trim() ? `:${furiganaHint.trim()}` : "";
@@ -1207,7 +1249,8 @@ export function ChatPracticePanel({
       : isBothMode
         ? ["JP", "FR"]
         : [languageFilter];
-    let pendingTarget: {
+    const clearedTargets: Array<{ lang: Language; ts: number }> = [];
+    let winningDraft: {
       lang: Language;
       slot: NonNullable<typeof cloudChatDrafts[Language]>;
       ts: number;
@@ -1217,19 +1260,18 @@ export function ChatPracticePanel({
       if (!slot) continue;
       const cloudTs = getChatDraftTimestampMs(slot);
       if (cloudTs <= chatDraftTsByLangRef.current[candLang]) continue;
-      if (!pendingTarget || cloudTs > pendingTarget.ts) {
-        pendingTarget = { lang: candLang, slot, ts: cloudTs };
+      if (isClearedChatDraft(slot)) {
+        clearedTargets.push({ lang: candLang, ts: cloudTs });
+      } else if (!winningDraft || cloudTs > winningDraft.ts) {
+        winningDraft = { lang: candLang, slot, ts: cloudTs };
       }
     }
-    if (!pendingTarget) return;
-    const { lang: targetLang, slot: targetSlot, ts: targetTs } = pendingTarget;
-    const targetKey = `nook_chat_draft_${targetLang}`;
+    if (clearedTargets.length === 0 && !winningDraft) return;
 
     let cancelled = false;
     queueMicrotask(() => {
       if (
         cancelled ||
-        targetTs <= chatDraftTsByLangRef.current[targetLang] ||
         recordingRef.current ||
         startingMicRef.current ||
         stoppingMicRef.current ||
@@ -1238,7 +1280,6 @@ export function ChatPracticePanel({
       ) {
         return;
       }
-      chatDraftTsByLangRef.current[targetLang] = targetTs;
       const resetTransientUi = () => {
         sessionGenRef.current += 1;
         glossGenRef.current += 1;
@@ -1250,13 +1291,20 @@ export function ChatPracticePanel({
         setRecap(null);
         setTypedInput("");
       };
-      if (isClearedChatDraft(targetSlot)) {
+      const willAdoptDraft =
+        winningDraft !== null &&
+        !isClearedChatDraft(winningDraft.slot) &&
+        winningDraft.ts > chatDraftTsByLangRef.current[winningDraft.lang];
+
+      for (const { lang: clearedLang, ts: clearedTs } of clearedTargets) {
+        if (clearedTs <= chatDraftTsByLangRef.current[clearedLang]) continue;
+        chatDraftTsByLangRef.current[clearedLang] = clearedTs;
         try {
-          window.localStorage.removeItem(targetKey);
+          window.localStorage.removeItem(`nook_chat_draft_${clearedLang}`);
         } catch {
           // Ignore storage errors
         }
-        if (activeTopic && targetLang === language) {
+        if (activeTopic && clearedLang === language && !willAdoptDraft) {
           resetTransientUi();
           setActiveTopic(null);
           setActiveGrammar(undefined);
@@ -1266,19 +1314,23 @@ export function ChatPracticePanel({
           setTurnLimit(MAX_TURNS);
           setShouldWrapUp(false);
         }
-        return;
       }
 
-      resetTransientUi();
-      if (isBothMode && targetLang !== language) {
-        setSelectedLang(targetLang);
-      }
-      skipNextCloudPersistRef.current = true;
-      applyChatDraft(targetSlot);
-      try {
-        window.localStorage.setItem(targetKey, JSON.stringify(targetSlot));
-      } catch {
-        // Ignore storage errors
+      if (willAdoptDraft && winningDraft && !isClearedChatDraft(winningDraft.slot)) {
+        const { lang: targetLang, slot: targetSlot, ts: targetTs } = winningDraft;
+        const targetKey = `nook_chat_draft_${targetLang}`;
+        chatDraftTsByLangRef.current[targetLang] = targetTs;
+        resetTransientUi();
+        if (isBothMode && targetLang !== language) {
+          setSelectedLang(targetLang);
+        }
+        skipNextCloudPersistRef.current = true;
+        applyChatDraft(targetSlot);
+        try {
+          window.localStorage.setItem(targetKey, JSON.stringify(targetSlot));
+        } catch {
+          // Ignore storage errors
+        }
       }
     });
     return () => {
@@ -1351,8 +1403,13 @@ export function ChatPracticePanel({
     units,
   ]);
 
-  const effectiveCustomLang: Language = isBothMode ? customLang : language;
-  const defaultCustomGrammar = unlockedGrammarByLang[effectiveCustomLang][0]?.targetGrammar;
+  const resolveCustomTopicTarget = (topicText: string): { language: Language; targetGrammar?: string } => {
+    const targetLang: Language = isBothMode ? detectCustomChatLanguage(topicText, language) : language;
+    return {
+      language: targetLang,
+      targetGrammar: unlockedGrammarByLang[targetLang][0]?.targetGrammar,
+    };
+  };
 
   // Automatically compose a fresh 4-card mix:
   // - Single-language mode: 2 favorites + 1 unlocked lesson grammar + 1 stretch topic.
@@ -2156,19 +2213,10 @@ export function ChatPracticePanel({
                   <div className="text-xs font-semibold leading-snug text-[var(--nook-ink)]">
                     {cardTitle}
                   </div>
-                  {(isBothMode || topic.tag) && (
-                    <div className="flex shrink-0 items-center gap-1.5">
-                      {isBothMode && (
-                        <span className="rounded bg-[var(--nook-surface-2)] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[var(--nook-ink-muted)]">
-                          {topic.language}
-                        </span>
-                      )}
-                      {topic.tag && (
-                        <span className="font-mono text-[10px] font-medium text-[var(--nook-accent)]">
-                          {topic.tag === "Stretch" ? t.desk.stretchTag : topic.tag}
-                        </span>
-                      )}
-                    </div>
+                  {topic.tag && (
+                    <span className="shrink-0 font-mono text-[10px] font-medium text-[var(--nook-accent)]">
+                      {topic.tag === "Stretch" ? t.desk.stretchTag : topic.tag}
+                    </span>
                   )}
                 </div>
                 {showTopicLine && (
@@ -2201,11 +2249,12 @@ export function ChatPracticePanel({
                 if (e.key === "Enter" && customTopic.trim()) {
                   e.preventDefault();
                   if (!aiAllowed || sending) return;
+                  const target = resolveCustomTopicTarget(customTopic);
                   void startConversation({
                     title: customTopic,
                     category: "custom",
-                    targetGrammar: defaultCustomGrammar,
-                    language: effectiveCustomLang,
+                    targetGrammar: target.targetGrammar,
+                    language: target.language,
                   }).then((ok) => {
                     if (ok) {
                       setCustomTopic("");
@@ -2219,54 +2268,27 @@ export function ChatPracticePanel({
               placeholder={t.desk.customTopicPlaceholder}
               className="min-w-0 flex-1 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2 text-xs text-[var(--nook-ink)] placeholder:text-[var(--nook-ink-subtle)] focus:border-[var(--nook-accent-border)] focus:outline-none"
             />
-            <div className="flex shrink-0 items-center justify-end gap-2">
-              {isBothMode && (
-                <div
-                  role="group"
-                  aria-label={isPt ? "Idioma da conversa" : "Chat language"}
-                  className="inline-flex items-center rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-0.5 text-xs font-medium"
-                >
-                  {(["JP", "FR"] as const).map((lang) => {
-                    const active = customLang === lang;
-                    return (
-                      <button
-                        key={lang}
-                        type="button"
-                        aria-pressed={active}
-                        onClick={() => setCustomLang(lang)}
-                        className={`rounded-lg px-2.5 py-1.5 transition-colors ${
-                          active
-                            ? "bg-[var(--nook-accent-soft)] font-semibold text-[var(--nook-accent)]"
-                            : "text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
-                        }`}
-                      >
-                        {lang}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-              <button
-                type="button"
-                disabled={!aiAllowed || !customTopic.trim() || sending}
-                onClick={() => {
-                  void startConversation({
-                    title: customTopic,
-                    category: "custom",
-                    targetGrammar: defaultCustomGrammar,
-                    language: effectiveCustomLang,
-                  }).then((ok) => {
-                    if (ok) {
-                      setCustomTopic("");
-                      topicLimitWarning.clear();
-                    }
-                  });
-                }}
-                className="shrink-0 rounded-xl bg-[var(--nook-accent)] px-4 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] disabled:opacity-40"
-              >
-                {t.desk.start}
-              </button>
-            </div>
+            <button
+              type="button"
+              disabled={!aiAllowed || !customTopic.trim() || sending}
+              onClick={() => {
+                const target = resolveCustomTopicTarget(customTopic);
+                void startConversation({
+                  title: customTopic,
+                  category: "custom",
+                  targetGrammar: target.targetGrammar,
+                  language: target.language,
+                }).then((ok) => {
+                  if (ok) {
+                    setCustomTopic("");
+                    topicLimitWarning.clear();
+                  }
+                });
+              }}
+              className="shrink-0 self-end rounded-xl bg-[var(--nook-accent)] px-4 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] disabled:opacity-40 sm:self-auto"
+            >
+              {t.desk.start}
+            </button>
           </div>
           {topicLimitWarning.reason && (
             <p className={INPUT_LIMIT_WARNING_CLASS}>

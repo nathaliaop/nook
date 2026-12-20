@@ -152,11 +152,11 @@ export function StageGrowthModal({ suppressed = false }: { suppressed?: boolean 
         setUnfoldedSignature(growthSignature);
         resetTimer = window.setTimeout(() => {
           setUnfoldedSignature(null);
-          scheduleUnfold(900);
-        }, 2500);
+          scheduleUnfold(1900);
+        }, 3800);
       }, delayMs);
     };
-    scheduleUnfold(420);
+    scheduleUnfold(950);
 
     return () => {
       if (holdTimer !== null) window.clearTimeout(holdTimer);
@@ -250,7 +250,7 @@ export function StageGrowthModal({ suppressed = false }: { suppressed?: boolean 
                   {/* Soft breathing sage halo */}
                   <div
                     aria-hidden="true"
-                    className={`pointer-events-none absolute inset-1 rounded-full transition-all duration-700 ease-out ${
+                    className={`pointer-events-none absolute inset-1 rounded-full transition-all duration-[1400ms] ease-out ${
                       grown ? "nook-halo-breathe opacity-100" : "scale-90 opacity-30"
                     }`}
                     style={{
@@ -260,7 +260,7 @@ export function StageGrowthModal({ suppressed = false }: { suppressed?: boolean 
                   />
                   <div
                     aria-hidden="true"
-                    className={`pointer-events-none absolute inset-2.5 rounded-full border bg-[var(--nook-bg)]/65 transition-colors duration-700 ${
+                    className={`pointer-events-none absolute inset-2.5 rounded-full border bg-[var(--nook-bg)]/65 transition-colors duration-[1400ms] ${
                       grown
                         ? "border-[var(--nook-accent-border)]"
                         : "border-[var(--nook-border)]"
@@ -269,7 +269,7 @@ export function StageGrowthModal({ suppressed = false }: { suppressed?: boolean 
 
                   {/* Before stage -> fades gently out */}
                   <div
-                    className={`absolute inset-0 flex items-center justify-center transition-all duration-500 ease-out ${
+                    className={`absolute inset-0 flex items-center justify-center transition-all duration-[1100ms] ease-out ${
                       grown
                         ? "scale-105 -translate-y-1 opacity-0"
                         : "scale-100 translate-y-0 opacity-100"
@@ -280,7 +280,7 @@ export function StageGrowthModal({ suppressed = false }: { suppressed?: boolean 
 
                   {/* After stage -> loops unfold cleanly */}
                   <div
-                    className={`absolute inset-0 flex items-center justify-center transition-all duration-700 ease-out delay-100 ${
+                    className={`absolute inset-0 flex items-center justify-center transition-all duration-[1400ms] ease-out delay-200 ${
                       grown
                         ? "scale-100 translate-y-0 opacity-100"
                         : "scale-75 translate-y-2 opacity-0"
@@ -308,7 +308,7 @@ export function StageGrowthModal({ suppressed = false }: { suppressed?: boolean 
                               wasFilled
                                 ? "w-full"
                                 : newlyFilled
-                                  ? `transition-all duration-700 ease-out delay-150 ${
+                                  ? `transition-all duration-[1400ms] ease-out delay-300 ${
                                       grown ? "w-full" : "w-0"
                                     }`
                                   : "w-0"

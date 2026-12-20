@@ -115,6 +115,7 @@ import {
   writeStudyTogglePrefs,
 } from "@/lib/study-prefs";
 import {
+  DEV_AWAY_TIMEOUT_SECONDS,
   getOrCreateStudyDeviceId,
   MAX_DEV_SESSION_SECONDS,
   MIN_DEV_SESSION_SECONDS,
@@ -919,7 +920,12 @@ interface NookContextValue {
     }
   ) => void;
   setTripMode: (enabled: boolean) => void;
+  devAutoPaused: boolean;
   toggleDevTimer: () => void;
+  pauseDevTimerForStudy: (expectedUserId?: string | null) => void;
+  resumeDevTimerFromStudy: (expectedUserId?: string | null) => void;
+  heartbeatDevTimer: (expectedUserId?: string | null) => void;
+  expireDevTimerIfStale: (expectedUserId?: string | null) => void;
   setWeeklyDocSync: (schedule: WeeklyDocSyncSchedule) => void;
   saveComposition: (
     entry: {
@@ -1243,9 +1249,27 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     removedBloomIds: [],
   });
 
+  const [devAutoPausedRaw, setDevAutoPausedRaw] = useState(false);
+  const devAutoPausedRef = useRef(false);
+  const devPendingSecRef = useRef(0);
+  const devAutoPaused = Boolean(state.settings.devTimerStartedAt) && devAutoPausedRaw;
+
+  useEffect(() => {
+    if (!state.settings.devTimerStartedAt) {
+      devAutoPausedRef.current = false;
+      devPendingSecRef.current = 0;
+      if (devAutoPausedRaw) {
+        queueMicrotask(() => setDevAutoPausedRaw(false));
+      }
+    }
+  }, [state.settings.devTimerStartedAt, devAutoPausedRaw]);
+
   const resetAccountScopedState = useCallback(
     (options?: { keepAiStatusLoaded?: boolean }) => {
       clearRepUndo();
+      devAutoPausedRef.current = false;
+      devPendingSecRef.current = 0;
+      setDevAutoPausedRaw(false);
       lastQueueCompletedDateRef.current = null;
       lastVisibilitySyncRef.current = 0;
       syncDownInFlightTokensRef.current.clear();
@@ -5473,7 +5497,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         return;
       }
       const prev = stateRef.current;
-      if (prev.settings.devTimerStartedAt && !options?.allowPreDevFlush) return;
+      void options;
       const now = new Date();
       const nowIso = now.toISOString();
       const targetDate =
@@ -6862,16 +6886,20 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     persistCloudMutations(mutations);
   };
 
-  const toggleDevTimer = () => {
+  const toggleDevTimer = useCallback(() => {
     const prev = stateRef.current;
     const now = new Date();
     const nowIso = now.toISOString();
     const runningSince = prev.settings.devTimerStartedAt;
 
     if (!runningSince) {
+      devAutoPausedRef.current = false;
+      devPendingSecRef.current = 0;
+      setDevAutoPausedRaw(false);
       const nextSettings = { ...prev.settings, devTimerStartedAt: nowIso };
       const nextState: NookStoreState = { ...prev, settings: nextSettings };
       stateRef.current = nextState;
+      persistStateToLocalStorage(nextState);
       setState(nextState);
       persistCloudMutations([
         {
@@ -6887,19 +6915,28 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     }
 
     const startMs = Date.parse(runningSince);
-    const elapsedSec = Number.isFinite(startMs)
-      ? Math.min(
-          MAX_DEV_SESSION_SECONDS,
-          Math.max(0, Math.round((now.getTime() - startMs) / 1000))
-        )
+    const rawElapsedSec = Number.isFinite(startMs)
+      ? Math.max(0, Math.round((now.getTime() - startMs) / 1000))
       : 0;
+    let totalSec = 0;
+    if (devAutoPausedRef.current) {
+      // Currently auto-paused for study: never log study time, only any buffered short dev gap.
+      totalSec = devPendingSecRef.current;
+    } else if (rawElapsedSec <= DEV_AWAY_TIMEOUT_SECONDS) {
+      totalSec = rawElapsedSec + devPendingSecRef.current;
+    }
+    devAutoPausedRef.current = false;
+    devPendingSecRef.current = 0;
+    setDevAutoPausedRaw(false);
+
+    const loggedSec = Math.min(MAX_DEV_SESSION_SECONDS, totalSec);
     const effectiveDate = resolveEffectiveStudyDate(prev.dailyEffort, now);
-    const shouldLogDev = elapsedSec >= MIN_DEV_SESSION_SECONDS;
+    const shouldLogDev = loggedSec >= MIN_DEV_SESSION_SECONDS;
     const nextStudyCalendar = shouldLogDev
       ? recordStudyCalendarDevDuration(
           prev.settings.studyCalendar,
           effectiveDate,
-          elapsedSec
+          loggedSec
         )
       : prev.settings.studyCalendar;
     const nextSettings = {
@@ -6909,6 +6946,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     };
     const nextState: NookStoreState = { ...prev, settings: nextSettings };
     stateRef.current = nextState;
+    persistStateToLocalStorage(nextState);
     setState(nextState);
     persistCloudMutations([
       {
@@ -6922,7 +6960,234 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         koreaderSettingsField: "devTimerStartedAt",
       },
     ]);
-  };
+  }, [persistCloudMutations]);
+
+  const pauseDevTimerForStudy = useCallback(
+    (expectedUserId?: string | null) => {
+      if (expectedUserId !== undefined && (cloudUserRef.current?.id ?? null) !== expectedUserId) {
+        return;
+      }
+      const prev = stateRef.current;
+      const runningSince = prev.settings.devTimerStartedAt;
+      if (!runningSince || devAutoPausedRef.current) return;
+
+      const now = new Date();
+      const nowIso = now.toISOString();
+      const startMs = Date.parse(runningSince);
+      const rawElapsedSec = Number.isFinite(startMs)
+        ? Math.max(0, Math.round((now.getTime() - startMs) / 1000))
+        : 0;
+
+      // Away > 60 min without confirmation: discard unconfirmed stretch and auto-turn dev off.
+      if (rawElapsedSec > DEV_AWAY_TIMEOUT_SECONDS) {
+        devAutoPausedRef.current = false;
+        devPendingSecRef.current = 0;
+        setDevAutoPausedRaw(false);
+        const nextSettings = { ...prev.settings, devTimerStartedAt: null };
+        const nextState: NookStoreState = { ...prev, settings: nextSettings };
+        stateRef.current = nextState;
+        persistStateToLocalStorage(nextState);
+        setState(nextState);
+        persistCloudMutations([
+          {
+            id: createUuid(),
+            createdAt: nowIso,
+            kind: "upsert_settings",
+            settings: nextSettings,
+            columns: ["koreader_sync_settings"],
+            koreaderSettingsField: "devTimerStartedAt",
+          },
+        ]);
+        return;
+      }
+
+      const totalSec = devPendingSecRef.current + rawElapsedSec;
+      const shouldLogDev = totalSec >= MIN_DEV_SESSION_SECONDS;
+      devAutoPausedRef.current = true;
+      setDevAutoPausedRaw(true);
+
+      if (shouldLogDev) {
+        devPendingSecRef.current = 0;
+        const loggedSec = Math.min(MAX_DEV_SESSION_SECONDS, totalSec);
+        const effectiveDate = resolveEffectiveStudyDate(prev.dailyEffort, now);
+        const nextStudyCalendar = recordStudyCalendarDevDuration(
+          prev.settings.studyCalendar,
+          effectiveDate,
+          loggedSec
+        );
+        const nextSettings = {
+          ...prev.settings,
+          devTimerStartedAt: nowIso,
+          studyCalendar: nextStudyCalendar,
+        };
+        const nextState: NookStoreState = { ...prev, settings: nextSettings };
+        stateRef.current = nextState;
+        persistStateToLocalStorage(nextState);
+        setState(nextState);
+        persistCloudMutations([
+          {
+            id: createUuid(),
+            createdAt: nowIso,
+            kind: "upsert_settings",
+            settings: nextSettings,
+            columns: ["koreader_sync_settings", "study_calendar"],
+            koreaderSettingsField: "devTimerStartedAt",
+          },
+        ]);
+      } else {
+        devPendingSecRef.current = totalSec;
+        const nextSettings = { ...prev.settings, devTimerStartedAt: nowIso };
+        const nextState: NookStoreState = { ...prev, settings: nextSettings };
+        stateRef.current = nextState;
+        persistStateToLocalStorage(nextState);
+        setState(nextState);
+      }
+    },
+    [persistCloudMutations]
+  );
+
+  const resumeDevTimerFromStudy = useCallback(
+    (expectedUserId?: string | null) => {
+      if (expectedUserId !== undefined && (cloudUserRef.current?.id ?? null) !== expectedUserId) {
+        return;
+      }
+      const prev = stateRef.current;
+      if (!prev.settings.devTimerStartedAt || !devAutoPausedRef.current) return;
+
+      const nowIso = new Date().toISOString();
+      devAutoPausedRef.current = false;
+      setDevAutoPausedRaw(false);
+      const nextSettings = { ...prev.settings, devTimerStartedAt: nowIso };
+      const nextState: NookStoreState = { ...prev, settings: nextSettings };
+      stateRef.current = nextState;
+      persistStateToLocalStorage(nextState);
+      setState(nextState);
+      persistCloudMutations([
+        {
+          id: createUuid(),
+          createdAt: nowIso,
+          kind: "upsert_settings",
+          settings: nextSettings,
+          columns: ["koreader_sync_settings"],
+          koreaderSettingsField: "devTimerStartedAt",
+        },
+      ]);
+    },
+    [persistCloudMutations]
+  );
+
+  const heartbeatDevTimer = useCallback(
+    (expectedUserId?: string | null) => {
+      if (expectedUserId !== undefined && (cloudUserRef.current?.id ?? null) !== expectedUserId) {
+        return;
+      }
+      const prev = stateRef.current;
+      const runningSince = prev.settings.devTimerStartedAt;
+      if (!runningSince || devAutoPausedRef.current) return;
+
+      const now = new Date();
+      const nowIso = now.toISOString();
+      const startMs = Date.parse(runningSince);
+      const rawElapsedSec = Number.isFinite(startMs)
+        ? Math.max(0, Math.round((now.getTime() - startMs) / 1000))
+        : 0;
+
+      if (rawElapsedSec > DEV_AWAY_TIMEOUT_SECONDS) {
+        devAutoPausedRef.current = false;
+        devPendingSecRef.current = 0;
+        setDevAutoPausedRaw(false);
+        const nextSettings = { ...prev.settings, devTimerStartedAt: null };
+        const nextState: NookStoreState = { ...prev, settings: nextSettings };
+        stateRef.current = nextState;
+        persistStateToLocalStorage(nextState);
+        setState(nextState);
+        persistCloudMutations([
+          {
+            id: createUuid(),
+            createdAt: nowIso,
+            kind: "upsert_settings",
+            settings: nextSettings,
+            columns: ["koreader_sync_settings"],
+            koreaderSettingsField: "devTimerStartedAt",
+          },
+        ]);
+        return;
+      }
+
+      if (rawElapsedSec < 60) return;
+
+      const loggedSec = Math.min(
+        MAX_DEV_SESSION_SECONDS,
+        rawElapsedSec + devPendingSecRef.current
+      );
+      devPendingSecRef.current = 0;
+      const effectiveDate = resolveEffectiveStudyDate(prev.dailyEffort, now);
+      const nextStudyCalendar = recordStudyCalendarDevDuration(
+        prev.settings.studyCalendar,
+        effectiveDate,
+        loggedSec
+      );
+      const nextSettings = {
+        ...prev.settings,
+        devTimerStartedAt: nowIso,
+        studyCalendar: nextStudyCalendar,
+      };
+      const nextState: NookStoreState = { ...prev, settings: nextSettings };
+      stateRef.current = nextState;
+      persistStateToLocalStorage(nextState);
+      setState(nextState);
+      persistCloudMutations([
+        {
+          id: createUuid(),
+          createdAt: nowIso,
+          kind: "upsert_settings",
+          settings: nextSettings,
+          columns: ["koreader_sync_settings", "study_calendar"],
+          koreaderSettingsField: "devTimerStartedAt",
+        },
+      ]);
+    },
+    [persistCloudMutations]
+  );
+
+  const expireDevTimerIfStale = useCallback(
+    (expectedUserId?: string | null) => {
+      if (expectedUserId !== undefined && (cloudUserRef.current?.id ?? null) !== expectedUserId) {
+        return;
+      }
+      const prev = stateRef.current;
+      const runningSince = prev.settings.devTimerStartedAt;
+      if (!runningSince || devAutoPausedRef.current) return;
+
+      const now = new Date();
+      const nowIso = now.toISOString();
+      const startMs = Date.parse(runningSince);
+      const rawElapsedSec = Number.isFinite(startMs)
+        ? Math.max(0, Math.round((now.getTime() - startMs) / 1000))
+        : 0;
+      if (rawElapsedSec <= DEV_AWAY_TIMEOUT_SECONDS) return;
+
+      devAutoPausedRef.current = false;
+      devPendingSecRef.current = 0;
+      setDevAutoPausedRaw(false);
+      const nextSettings = { ...prev.settings, devTimerStartedAt: null };
+      const nextState: NookStoreState = { ...prev, settings: nextSettings };
+      stateRef.current = nextState;
+      persistStateToLocalStorage(nextState);
+      setState(nextState);
+      persistCloudMutations([
+        {
+          id: createUuid(),
+          createdAt: nowIso,
+          kind: "upsert_settings",
+          settings: nextSettings,
+          columns: ["koreader_sync_settings"],
+          koreaderSettingsField: "devTimerStartedAt",
+        },
+      ]);
+    },
+    [persistCloudMutations]
+  );
 
   const saveComposition = (
     entry: {
@@ -8505,7 +8770,12 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         setAutoPlayAudio,
         saveAskLogs,
         setTripMode,
+        devAutoPaused,
         toggleDevTimer,
+        pauseDevTimerForStudy,
+        resumeDevTimerFromStudy,
+        heartbeatDevTimer,
+        expireDevTimerIfStale,
         setWeeklyDocSync,
         saveComposition,
         readingProgress,

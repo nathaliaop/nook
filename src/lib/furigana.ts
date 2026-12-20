@@ -1685,9 +1685,19 @@ const SENTENCE_FURIGANA_ENTRIES: ReadonlyArray<readonly [string, string, string]
   ["五個", "五個", "ごこ"],
   ["十個", "十個", "じゅっこ"],
   ["何個", "何個", "なんこ"],
+  ["何杯", "何杯", "なんばい"],
+  ["何冊", "何冊", "なんさつ"],
+  ["何匹", "何匹", "なんびき"],
+  ["何足", "何足", "なんぞく"],
+  ["何着", "何着", "なんちゃく"],
   ["四百年", "四百年", "よんひゃくねん"],
   ["一か月", "一か月", "いっかげつ"],
+  ["一カ月", "一カ月", "いっかげつ"],
   ["か月", "月", "げつ"],
+  ["カ月", "月", "げつ"],
+  ["何か月", "何か月", "なんかげつ"],
+  ["何ヶ月", "何ヶ月", "なんかげつ"],
+  ["何カ月", "何カ月", "なんかげつ"],
   ["十一日", "十一日", "じゅういちにち"],
   ["十二日", "十二日", "じゅうににち"],
   ["十三日", "十三日", "じゅうさんにち"],
@@ -2842,10 +2852,15 @@ function annotatePlainJapaneseText(
     const isAllowedSuffixOrCounter =
       SINGLE_KANJI_SUFFIXES.has(ch) &&
       (prevWasMatchedWord || KANJI_NUMERAL_RE.test(prevChar) || DIGIT_CHAR_RE.test(prevChar));
+    // A single kanji directly after a digit (5年, 10回, 7個) is a counter, not a compound prefix,
+    // so a following standalone noun or verb (10回薬を飲みます, 5年住んでいます) keeps its reading.
+    const prevIsDigitCounter =
+      KANJI_CHAR_RE.test(prevChar) && i >= 2 && DIGIT_CHAR_RE.test(text[i - 2]);
     const isSingleKanjiInsideCompound =
       KANJI_CHAR_RE.test(ch) &&
       !isAllowedSuffixOrCounter &&
-      (KANJI_CHAR_RE.test(prevChar) ||
+      ((KANJI_CHAR_RE.test(prevChar) &&
+        !(prevIsDigitCounter && !/^[間生分半目前後中]$/.test(ch))) ||
         DIGIT_CHAR_RE.test(prevChar) ||
         nextChar === "々" ||
         (KANJI_CHAR_RE.test(nextChar) && !nextStartsOkuriganaWord));
@@ -2858,10 +2873,6 @@ function annotatePlainJapaneseText(
       if (entry.match.length === 1 && isSingleKanjiInsideCompound) continue;
       // Never let a single-kanji+okurigana/particle entry (e.g. 月に, 出す, 付け, 立つ)
       // hijack a digit counter (4月に) or the trailing kanji of an unknown compound.
-      // A single kanji directly after a digit (5年, 7個) is a counter, not a compound prefix,
-      // so a following verb (5年住んでいます, 7個買いました) keeps its reading.
-      const prevIsDigitCounter =
-        KANJI_CHAR_RE.test(prevChar) && i >= 2 && DIGIT_CHAR_RE.test(text[i - 2]);
       if (
         entry.match.length >= 2 &&
         entry.kanjiPart.length === 1 &&
