@@ -1737,11 +1737,19 @@ const SENTENCE_FURIGANA_ENTRIES: ReadonlyArray<readonly [string, string, string]
   ]),
   ["週間前", "週間前", "しゅうかんまえ"],
   ["週間後", "週間後", "しゅうかんご"],
+  ["今年度", "今年度", "こんねんど"],
+  ["昨年度", "昨年度", "さくねんど"],
+  ["前年度", "前年度", "ぜんねんど"],
   ["年度", "年度", "ねんど"],
   ["年間", "年間", "ねんかん"],
   ["号室", "号室", "ごうしつ"],
   ["年生", "年生", "ねんせい"],
   ["割引き", "割引", "わりび"],
+  ["割引く", "割引", "わりび"],
+  ["割引い", "割引", "わりび"],
+  ["割引か", "割引", "わりび"],
+  ["割引け", "割引", "わりび"],
+  ["割引こ", "割引", "わりび"],
   ["二日", "二日", "ふつか"],
   ["みそ汁", "汁", "しる"],
   ["洗濯機", "洗濯機", "せんたくき"],
@@ -2977,15 +2985,17 @@ function annotatePlainJapaneseText(
     const isAllowedSuffixOrCounter =
       SINGLE_KANJI_SUFFIXES.has(ch) &&
       (prevWasMatchedWord || KANJI_NUMERAL_RE.test(prevChar) || DIGIT_CHAR_RE.test(prevChar));
-    // A single or 2-kanji counter directly after a digit (5年, 10回, 2年間, 10分間, 3日間) is a
-    // counter, not a compound prefix, so a following standalone noun or verb keeps its reading.
+    // A 1-, 2-, or 3-kanji (or 〜か月) counter directly after a digit (5年, 10回, 2年間, 2週間前,
+    // 3か月前, 500円玉) is a counter, not a compound prefix, so a following standalone noun or verb keeps its reading.
+    const beforeSlice = text.slice(Math.max(0, i - 6), i);
     const prevIsDigitCounter =
       KANJI_CHAR_RE.test(prevChar) &&
       ((i >= 2 && DIGIT_CHAR_RE.test(text[i - 2])) ||
         (i >= 3 &&
           DIGIT_CHAR_RE.test(text[i - 3]) &&
           KANJI_CHAR_RE.test(text[i - 2]) &&
-          /^[間目前後分半]$/.test(prevChar)));
+          /^[間目前後分半度生室玉]$/.test(prevChar)) ||
+        /[0-9０-９](?:時間[前後半]|週間[前後]|[かカヶヵ]月[前後間]?)$/.test(beforeSlice));
     const allowDigitCounterBoundary =
       prevIsDigitCounter &&
       !/^[号円軒]$/.test(prevChar) &&
@@ -3015,6 +3025,13 @@ function annotatePlainJapaneseText(
         continue;
       }
       if (entry.match === "後ほど" && KANJI_CHAR_RE.test(prevChar)) {
+        continue;
+      }
+      if (
+        entry.kanjiPart === "割引" &&
+        ((KANJI_CHAR_RE.test(prevChar) && !KANJI_NUMERAL_RE.test(prevChar)) ||
+          (entry.match === "割引" && text[i + entry.match.length] === "っ"))
+      ) {
         continue;
       }
       // Never let non-counter multi-kanji words fuse a digit counter with a following word
@@ -3050,11 +3067,26 @@ function annotatePlainJapaneseText(
     if (matched) {
       if (matched.match === "人" && /^[\u30A1-\u30FAー]$/.test(prevChar)) {
         matched = { match: "人", kanjiPart: "人", furigana: "じん" };
-      } else if (matched.kanjiPart === "建" && prevChar === "階") {
+      } else if (
+        matched.match === "建て" &&
+        prevChar === "階" &&
+        !/^[るまたてなられろよずぬ直替]/.test(text[i + matched.match.length] ?? "")
+      ) {
         matched = { ...matched, furigana: "だ" };
-      } else if (matched.kanjiPart === "引" && prevChar === "割") {
+      } else if (
+        matched.kanjiPart === "引" &&
+        prevChar === "割" &&
+        i >= 2 &&
+        (DIGIT_CHAR_RE.test(text[i - 2]) || KANJI_NUMERAL_RE.test(text[i - 2]))
+      ) {
         matched = { ...matched, furigana: "び" };
-      } else if (matched.kanjiPart === "掛" && prevChar === "人") {
+      } else if (
+        matched.match === "掛け" &&
+        prevChar === "人" &&
+        i >= 2 &&
+        (DIGIT_CHAR_RE.test(text[i - 2]) || KANJI_NUMERAL_RE.test(text[i - 2])) &&
+        !/^[るまたてなられろよずぬ]/.test(text[i + matched.match.length] ?? "")
+      ) {
         matched = { ...matched, furigana: "が" };
       }
       const kIdx = matched.match.indexOf(matched.kanjiPart);

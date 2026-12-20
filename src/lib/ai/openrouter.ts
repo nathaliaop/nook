@@ -1570,9 +1570,24 @@ export async function gradeWeeklyComposition(params: {
         surface: "essay",
         uiLocale: params.uiLocale,
       });
+      const rawAspectScores =
+        parsed.aspectScores &&
+        typeof parsed.aspectScores === "object" &&
+        !Array.isArray(parsed.aspectScores)
+          ? (parsed.aspectScores as unknown as Record<string, unknown>)
+          : null;
+      const recognizedAspectKeys =
+        params.language === "JP"
+          ? ["grammar", "naturalness", "kanji"]
+          : ["grammar", "naturalness", "agreement", "spelling", "accents", "accent"];
+      const hasValidAspectScores =
+        rawAspectScores !== null &&
+        recognizedAspectKeys.some(
+          (k) => Object.hasOwn(rawAspectScores, k) && parseFiniteScore(rawAspectScores[k]) !== null
+        );
       const hasValidEssayRoot =
         parseFiniteScore(parsed.accuracyScore) !== null ||
-        (Boolean(parsed.aspectScores) && typeof parsed.aspectScores === "object") ||
+        hasValidAspectScores ||
         (typeof parsed.naturalnessSummary === "string" && parsed.naturalnessSummary.trim().length > 0);
       if (!hasValidEssayRoot) {
         throw new Error("Invalid JSON response from AI model.");
@@ -2284,14 +2299,21 @@ export async function runConversationTurn(params: {
     shouldWrapUp?: boolean;
   }>(raw, { surface: "chat", uiLocale: params.uiLocale });
 
+  const assistantReply = asTrimmedString(parsed.assistantReply);
+  if (!assistantReply) {
+    throw new AiUpstreamError(
+      formatOpenRouterErrorMessage({
+        surface: "chat",
+        isCreditsError: false,
+        uiLocale: params.uiLocale,
+      })
+    );
+  }
+
   return {
     userTranscript:
       asTrimmedString(parsed.userTranscript) || normalizedTyped.trim(),
-    assistantReply:
-      asTrimmedString(parsed.assistantReply) ||
-      (params.language === "JP"
-        ? "なるほど、面白いですね。もう少し教えていただけますか？"
-        : "C’est très intéressant ! Tu peux m’en dire un peu plus ?"),
+    assistantReply,
     pronunciationNote: params.userAudioBase64
       ? asTrimmedString(parsed.pronunciationNote) || undefined
       : undefined,
@@ -2470,15 +2492,24 @@ export async function defineWordInContext(params: {
         ? rawLevel
         : undefined;
 
+  const meaning =
+    typeof parsed.meaning === "string" && parsed.meaning.trim()
+      ? normalizeCardDefinition(parsed.meaning)
+      : "";
+  if (!meaning) {
+    throw new AiUpstreamError(
+      formatOpenRouterErrorMessage({
+        surface: "dictionary",
+        isCreditsError: false,
+        uiLocale: params.uiLocale,
+      })
+    );
+  }
+
   return {
     baseWord: asTrimmedString(parsed.baseWord) || params.word,
     reading: typeof parsed.reading === "string" ? parsed.reading.trim() : "",
-    meaning:
-      typeof parsed.meaning === "string" && parsed.meaning.trim()
-        ? normalizeCardDefinition(parsed.meaning)
-        : isPt
-          ? "Sem definição encontrada."
-          : "No definition found.",
+    meaning,
     ...(validLevel ? { level: validLevel } : {}),
   };
 }
@@ -2920,6 +2951,16 @@ export async function generateWatchVideoQuiz(params: {
         .filter((kp) => kp.term && kp.meaning)
         .slice(0, 6)
     : [];
+
+  if (!Array.isArray(parsed.comprehension) || comprehension.length === 0) {
+    throw new AiUpstreamError(
+      formatOpenRouterErrorMessage({
+        surface: "watch",
+        isCreditsError: false,
+        uiLocale: params.uiLocale,
+      })
+    );
+  }
 
   return { comprehension, keyPhrases };
 }

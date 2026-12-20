@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNook } from "@/context/NookProvider";
 import { StageBotanicalSvg } from "@/components/garden/BotanicalSvg";
 import {
@@ -140,7 +140,38 @@ function StageGrowthModalInner({ suppressed = false }: { suppressed?: boolean })
   const handleClose = () => {
     if (!studyDate || grewPlants.length === 0) return;
     setUnfoldedSignature(null);
-    const nextSeen = mergeSeenStageGrowths(effectiveSeenRecord, studyDate, grewPlants);
+    let liveSeenRecord: SeenStageGrowthRecord = { date: studyDate, stages: {} };
+    let storageReadable = false;
+    if (typeof window !== "undefined") {
+      try {
+        const rawStored = window.localStorage.getItem(STAGE_GROWTH_SEEN_KEY);
+        storageReadable = true;
+        liveSeenRecord = parseSeenStageGrowths(rawStored, studyDate);
+      } catch {
+        // Ignore storage read errors
+      }
+    }
+    const dismissedRecord = dismissedState?.record ?? null;
+    const storageIsAuthoritative =
+      storageReadable && Boolean(dismissedState?.persistedToStorage);
+    if (dismissedRecord && dismissedRecord.date === studyDate && !storageIsAuthoritative) {
+      const mergedStages = { ...liveSeenRecord.stages };
+      for (const lang of ["JP", "FR"] as const) {
+        const mem = dismissedRecord.stages[lang];
+        const disk = mergedStages[lang];
+        if (!mem) continue;
+        if (disk && disk.speciesId === mem.speciesId) {
+          mergedStages[lang] = {
+            speciesId: mem.speciesId,
+            toStage: clampPlantStage(Math.max(disk.toStage, mem.toStage)),
+          };
+        } else {
+          mergedStages[lang] = mem;
+        }
+      }
+      liveSeenRecord = { date: studyDate, stages: mergedStages };
+    }
+    const nextSeen = mergeSeenStageGrowths(liveSeenRecord, studyDate, grewPlants);
     let persistedToStorage = false;
     try {
       window.localStorage.setItem(STAGE_GROWTH_SEEN_KEY, JSON.stringify(nextSeen));
@@ -150,6 +181,11 @@ function StageGrowthModalInner({ suppressed = false }: { suppressed?: boolean })
     }
     setDismissedState({ record: nextSeen, persistedToStorage });
   };
+
+  const handleCloseRef = useRef(handleClose);
+  useEffect(() => {
+    handleCloseRef.current = handleClose;
+  });
 
   useEffect(() => {
     if (!isVisible) return;
@@ -186,12 +222,11 @@ function StageGrowthModalInner({ suppressed = false }: { suppressed?: boolean })
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         e.preventDefault();
-        handleClose();
+        handleCloseRef.current();
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isVisible, growthSignature]);
 
   if (!isVisible) return null;

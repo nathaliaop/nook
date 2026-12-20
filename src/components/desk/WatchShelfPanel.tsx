@@ -550,14 +550,16 @@ export function WatchShelfPanel() {
     [addCustomVideo, locale]
   );
 
+  const clearTranscriptLimitWarning = transcriptLimitWarning.clear;
   const resetComposer = useCallback(() => {
     setUrlInput("");
     setManualComposerLang(null);
     setPreviewMeta(null);
     setPastedTranscript("");
+    clearTranscriptLimitWarning();
     setComposerError(null);
     setAddOpen(false);
-  }, []);
+  }, [clearTranscriptLimitWarning]);
 
   const handleSaveCustomVideo = async (options?: { skipQuiz?: boolean }) => {
     if (savingRef.current) return;
@@ -886,6 +888,7 @@ export function WatchShelfPanel() {
               const nextId = extractYoutubeVideoId(nextUrl);
               if (nextId !== parsedPreviewId) {
                 setPastedTranscript("");
+                clearTranscriptLimitWarning();
                 setManualComposerLang(null);
               }
               setUrlInput(nextUrl);

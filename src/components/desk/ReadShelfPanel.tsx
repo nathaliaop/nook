@@ -800,6 +800,7 @@ export function ReadShelfPanel() {
         return;
       }
       setGenTopic("");
+      topicLimitWarning.clear();
       setAddOpen(false);
       if (
         !openReadingIdRef.current &&

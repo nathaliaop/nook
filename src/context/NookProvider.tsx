@@ -1244,10 +1244,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     setListenSnoozedUntil(null);
   }, []);
 
-  useEffect(() => {
-    stateRef.current = state;
-  }, [state]);
-
   const isAdminRef = useRef(isAdmin);
   const adminBirthdayRef = useRef<BirthdayMonthDay | null>(adminBirthday);
   const signingOutRef = useRef(false);
@@ -3173,13 +3169,18 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     };
 
     const onOnline = () => {
-      if (restoringBackupRef.current || restoreFailedRef.current) return;
+      if (restoringBackupRef.current) return;
+      if (restoreFailedRef.current) {
+        if (cloudUserRef.current) setSyncStatus("error");
+        return;
+      }
       const user = cloudUserRef.current;
       if (!user) return;
       void syncDownForUser(client, user);
     };
 
     const onOffline = () => {
+      if (restoringBackupRef.current) return;
       lastVisibilitySyncRef.current = 0;
       if (cloudUserRef.current) {
         setSyncStatus("offline");
@@ -3208,6 +3209,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   // (Ask logs are trimmed to newest 50 recent + all starred for local cache; full history lives in Supabase)
   useEffect(() => {
     if (!hydrated) return;
+    if (state !== stateRef.current) return;
     if (skipNextLocalPersistRef.current) {
       const skippedState = skipLocalPersistStateRef.current;
       skipNextLocalPersistRef.current = false;
@@ -5758,11 +5760,12 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       if (!activeUser) return false;
       if (
         !cloudSyncReadyRef.current ||
+        restoringBackupRef.current ||
         Array.from(syncDownInFlightTokensRef.current.values()).includes(activeUser.id)
       ) {
         return true;
       }
-      if (options?.pullIfStale) {
+      if (options?.pullIfStale && !restoreFailedRef.current) {
         const isOnline = typeof navigator === "undefined" || navigator.onLine !== false;
         if (
           isOnline &&
