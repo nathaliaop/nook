@@ -146,6 +146,8 @@ export function ActiveStudyTimeTracker() {
   const lastInteractionRef = useRef<number>(0);
   const watchPlayingRef = useRef<boolean>(false);
   const lastTickRef = useRef<number>(0);
+  // Set by the main counting effect so the Watch playback listener can credit partial slices.
+  const accrueElapsedRef = useRef<((t: number, requireVisible: boolean) => void) | null>(null);
   const pendingRef = useRef<{
     category: StudyTimeCategory | null;
     seconds: number;
@@ -232,31 +234,21 @@ export function ActiveStudyTimeTracker() {
         (event as CustomEvent<{ playing?: boolean }>).detail?.playing
       );
       const t = Date.now();
+      const creditSlice = () => {
+        if (accrueElapsedRef.current) {
+          accrueElapsedRef.current(t, true);
+        } else {
+          lastTickRef.current = t;
+        }
+      };
       if (playing && !watchPlayingRef.current) {
-        lastTickRef.current = t;
+        // Credit any engaged time before playback started, then count from now
+        creditSlice();
         watchPlayingRef.current = true;
       } else if (!playing && watchPlayingRef.current) {
-        if (document.visibilityState === "visible" && categoryRef.current === "watch") {
-          const elapsedSec = Math.min(30, Math.max(0, (t - lastTickRef.current) / 1000));
-          const currentDate = resolveEffectiveStudyDate(dailyEffortRef.current, new Date(t));
-          const activeUserId = prevCloudUserIdRef.current;
-          if (
-            pendingRef.current.category !== "watch" ||
-            pendingRef.current.studyDate !== currentDate ||
-            pendingRef.current.userId !== activeUserId
-          ) {
-            flushPendingRef.current();
-            pendingRef.current = {
-              category: "watch",
-              seconds: 0,
-              studyDate: currentDate,
-              userId: activeUserId,
-            };
-          }
-          pendingRef.current.seconds += elapsedSec;
-        }
+        // Credit the playing slice (or the active Ask slice) while watchPlaying is still true
+        creditSlice();
         watchPlayingRef.current = false;
-        lastTickRef.current = t;
         flushPendingRef.current();
       }
     };
@@ -338,6 +330,7 @@ export function ActiveStudyTimeTracker() {
       }
       pendingRef.current.seconds += elapsedSec;
     };
+    accrueElapsedRef.current = accrueElapsed;
 
     const markActive = () => {
       const t = Date.now();
@@ -366,7 +359,9 @@ export function ActiveStudyTimeTracker() {
     };
 
     const handlePageHide = () => {
-      accrueElapsed(Date.now(), false);
+      // Only credit when still visible: if visibilitychange(hidden) already fired, that handler
+      // credited the last visible slice, and hidden background playback must not count.
+      accrueElapsed(Date.now(), true);
       flushPendingRef.current();
       lastInteractionRef.current = 0;
       watchPlayingRef.current = false;
@@ -403,6 +398,9 @@ export function ActiveStudyTimeTracker() {
       // categoryRef still holds the outgoing category here (the next effect body updates it),
       // so credit the partial slice since the last tick before flushing.
       accrueElapsed(Date.now(), true);
+      if (accrueElapsedRef.current === accrueElapsed) {
+        accrueElapsedRef.current = null;
+      }
       // Every second buffered by this effect was accumulated while category !== null
       // (devTimerActive === false), so preserve it if teardown was triggered by Dev mode.
       flushPendingRef.current({ allowPreDevFlush: true });

@@ -6056,6 +6056,11 @@ const FR_CONTEXT_HOMOGRAPHS = new Set([
   "poste",
 ]);
 
+// Text ending in a subject, negation, or clitic pronoun means a following le/la/les/en/l'
+// is an object clitic attached to a verb rather than an article.
+const FR_CLITIC_HOST_RE =
+  /(?:(?:^|[^\p{L}])(?:je|tu|il|elle|on|nous|vous|ils|elles|ne|me|te|se|lui|qui|y)|(?:^|[^\p{L}])(?:j|n|m|t|s|qu)['’])\s*$/iu;
+
 export function getFrenchHomographCacheScope(
   word: string,
   precedingText: string
@@ -6070,7 +6075,11 @@ export function getFrenchHomographCacheScope(
   if (!FR_CONTEXT_HOMOGRAPHS.has(norm)) return undefined;
   const trimmedPrev = precedingText.trimEnd();
   if (/[’']$/u.test(trimmedPrev)) {
-    if (/(?:^|[^\p{L}])(?:l|d)['’]$/iu.test(trimmedPrev)) return "nom";
+    if (/(?:^|[^\p{L}])l['’]$/iu.test(trimmedPrev)) {
+      // "elle l’est", "je l’ai" use l’ as an object clitic before a verb
+      return FR_CLITIC_HOST_RE.test(trimmedPrev.slice(0, -2)) ? "verb" : "nom";
+    }
+    if (/(?:^|[^\p{L}])d['’]$/iu.test(trimmedPrev)) return "nom";
     if (/(?:^|[^\p{L}])(?:c|j|n|m|t|s|qu)['’]$/iu.test(trimmedPrev)) return "verb";
     return "ctx";
   }
@@ -6081,7 +6090,15 @@ export function getFrenchHomographCacheScope(
       trimmedPrev
     );
   if (nomMatch) {
-    return `nom:${nomMatch[1].toLowerCase()}`;
+    const fnWord = nomMatch[1].toLowerCase();
+    // "je te le montre", "il en porte", "nous les gardons": object clitics before a verb
+    if (
+      (fnWord === "le" || fnWord === "la" || fnWord === "les" || fnWord === "en") &&
+      FR_CLITIC_HOST_RE.test(trimmedPrev.slice(0, trimmedPrev.length - fnWord.length))
+    ) {
+      return `verb:${fnWord}`;
+    }
+    return `nom:${fnWord}`;
   }
   const verbMatch =
     /(?:^|[^\p{L}])(je|tu|il|elle|on|nous|vous|ils|elles|qui|ne|ai|as|a|avons|avez|ont|avais|avait|avions|aviez|avaient|est|sont|était|étaient|me|te|se|lui|y|en|jamais|toujours|souvent|déjà|encore|bien|mal|trop|très)$/iu.exec(

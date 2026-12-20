@@ -698,11 +698,30 @@ export function ChatPracticePanel({
     const normKey = language === "FR" ? cleaned.replace(/[’‘]/g, "'").toLowerCase() : cleaned;
     const isFrAuxEte =
       language === "FR" && isFrenchEtePastParticiple(normKey, sentence, precedingText);
+    // Intl.Segmenter keeps elided forms like "l'est" as one token, so scope by the stem
+    // with the elision appended to the preceding context.
+    const frElision =
+      language === "FR" ? /^(l|d|c|j|n|m|t|s|qu)'(.+)$/i.exec(normKey) : null;
+    const frScopeWord = frElision ? frElision[2] : normKey;
+    const frScopeContext =
+      typeof precedingText === "string"
+        ? frElision
+          ? `${precedingText}${frElision[1]}'`
+          : precedingText
+        : undefined;
     const frHomographScope =
-      language === "FR" && normKey !== "été" && typeof precedingText === "string"
-        ? getFrenchHomographCacheScope(normKey, precedingText)
+      language === "FR" && frScopeWord !== "été" && frScopeContext !== undefined
+        ? getFrenchHomographCacheScope(frScopeWord, frScopeContext)
         : undefined;
     const isFrVerbHomograph = Boolean(frHomographScope?.startsWith("verb"));
+    const frDeterminer = frHomographScope?.startsWith("nom:")
+      ? frHomographScope.slice(4)
+      : "";
+    const frDetGender: "m" | "f" | null = /^(?:la|une|cette)$/.test(frDeterminer)
+      ? "f"
+      : /^(?:le|un|ce|cet|du|au)$/.test(frDeterminer)
+        ? "m"
+        : null;
     const hintKey = furiganaHint?.trim() ? `:${furiganaHint.trim()}` : "";
     const cacheKey = `${language}:${locale}:${normKey}${hintKey}${isFrAuxEte ? ":aux" : ""}${
       frHomographScope ? `:${frHomographScope}` : ""
@@ -721,9 +740,22 @@ export function ChatPracticePanel({
       const localHits =
         localVocabMap.get(normKey) ??
         (frStemKey && frStemKey !== normKey ? localVocabMap.get(frStemKey) : undefined);
-      const localHit = localHits?.find(
-        (hit) => !furiganaHint || jpReadingMatchesFurigana(hit.reading, furiganaHint)
-      );
+      const localHit = localHits?.find((hit) => {
+        if (furiganaHint && !jpReadingMatchesFurigana(hit.reading, furiganaHint)) return false;
+        if (frDetGender) {
+          // The catalog strips articles, so reject a homograph whose headword gender
+          // contradicts the determiner in context (e.g. "la poste" vs "un poste").
+          const headArticle = /^(le|la|un|une)\s/i.exec(hit.baseWord.trim())?.[1]?.toLowerCase();
+          const headGender =
+            headArticle === "la" || headArticle === "une"
+              ? "f"
+              : headArticle === "le" || headArticle === "un"
+                ? "m"
+                : null;
+          if (headGender && headGender !== frDetGender) return false;
+        }
+        return true;
+      });
       if (localHit) {
         glossCacheRef.current.set(cacheKey, localHit);
         setActiveGloss({ msgIdx, segIdx, word: cleaned, ...localHit });

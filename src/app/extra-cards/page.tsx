@@ -269,6 +269,7 @@ export default function ExtraCardsPage() {
                         <button
                           key={chip.id}
                           type="button"
+                          aria-pressed={active}
                           onClick={() => {
                             setWordSourceFilter(chip.id);
                             setEditingWordId(null);

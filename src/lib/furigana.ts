@@ -2303,6 +2303,10 @@ export function annotateJapaneseParts(
       const maxW = Math.min(plainText.length, wStart + MAX_ENCLOSING_WORD_LEN);
       for (let wEnd = spanEnd; wEnd <= maxW; wEnd += 1) {
         if (wStart === spanStart && wEnd === spanEnd) continue;
+        const entry = dictByMatch.get(plainText.slice(wStart, wEnd));
+        if (!entry || entry.isDerivedStem) continue;
+        // Ignore dictionary windows that straddle another explicit ruby span (e.g. 日本 across
+        // 明日[あした]本[ほん]); checked only after a dictionary hit to keep long texts linear.
         if (
           rawExplicitSpans.some(
             (sp) => sp.end > wStart && sp.start < wEnd && (sp.start < wStart || sp.end > wEnd)
@@ -2310,8 +2314,6 @@ export function annotateJapaneseParts(
         ) {
           continue;
         }
-        const entry = dictByMatch.get(plainText.slice(wStart, wEnd));
-        if (!entry || entry.isDerivedStem) continue;
         const kIdx = entry.match.indexOf(entry.kanjiPart);
         if (kIdx < 0) continue;
         const kStart = wStart + kIdx;

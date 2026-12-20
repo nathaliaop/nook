@@ -3067,6 +3067,7 @@ export function StudyStream() {
                         <button
                           key={id}
                           type="button"
+                          aria-pressed={sel}
                           onClick={() => setStarterJpSeed(id)}
                           className={`flex items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left transition-colors ${
                             sel
@@ -3099,6 +3100,7 @@ export function StudyStream() {
                         <button
                           key={id}
                           type="button"
+                          aria-pressed={sel}
                           onClick={() => setStarterFrSeed(id)}
                           className={`flex items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left transition-colors ${
                             sel

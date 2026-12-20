@@ -278,6 +278,7 @@ export default function WeakSpotsPage() {
                   <button
                     key={opt.key}
                     type="button"
+                    aria-pressed={active}
                     onClick={() => handleSelectFilter(opt.key)}
                     className={`rounded-md px-2.5 py-1 font-medium transition-colors ${
                       active
