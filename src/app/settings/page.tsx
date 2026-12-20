@@ -126,6 +126,7 @@ export default function SettingsPage() {
     weeklyDocSyncEligible,
     syncStatus,
     syncError,
+    isRestoreBlocked,
     pendingOfflineCount,
     signOutCloud,
   } = useNook();
@@ -397,7 +398,7 @@ export default function SettingsPage() {
   };
 
   const handleDownloadBackup = async () => {
-    if (downloadingBackup) return;
+    if (downloadingBackup || restoringBackup) return;
     const reqId = ++downloadBackupReqIdRef.current;
     const targetUserId = cloudUserIdRef.current;
     setDownloadingBackup(true);
@@ -468,6 +469,7 @@ export default function SettingsPage() {
   };
 
   const handleEmailBackup = async () => {
+    if (emailingBackup || restoringBackup || isRestoreBlocked) return;
     const reqId = ++emailBackupReqIdRef.current;
     const targetUserId = cloudUserIdRef.current;
     const reqLocale = uiLocaleRef.current;
@@ -768,7 +770,19 @@ export default function SettingsPage() {
 
   const handleConfirmRestore = async () => {
     if (!pendingRestore || restoringBackup) return;
+    syncDocsAbortRef.current?.abort();
+    syncDocsAbortRef.current = null;
+    syncDocsReqIdRef.current += 1;
+    downloadBackupReqIdRef.current += 1;
+    emailBackupReqIdRef.current += 1;
+    cloudSnapshotReqIdRef.current += 1;
     restoreSelectionReqIdRef.current += 1;
+    setSyncingDocs(false);
+    setSyncMessage(null);
+    setNeedsGoogleReconnect(false);
+    setDownloadingBackup(false);
+    setEmailingBackup(false);
+    setDownloadingCloudSnapshotDate(null);
     setSelectingCloudSnapshotDate(null);
     const reqId = ++confirmRestoreReqIdRef.current;
     const targetUserId = cloudUserIdRef.current;
@@ -822,6 +836,7 @@ export default function SettingsPage() {
   };
 
   const handleSyncDocs = async (reset = false) => {
+    if (syncingDocs || restoringBackup || isRestoreBlocked) return;
     syncDocsAbortRef.current?.abort();
     const controller = new AbortController();
     syncDocsAbortRef.current = controller;
@@ -1365,7 +1380,7 @@ export default function SettingsPage() {
 
               <button
                 type="button"
-                disabled={syncingDocs}
+                disabled={syncingDocs || restoringBackup || isRestoreBlocked}
                 onClick={() => handleSyncDocs(false)}
                 className="shrink-0 rounded-xl border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-3.5 py-1.5 text-xs font-medium text-[var(--nook-accent)] transition-colors hover:bg-[var(--nook-accent-row)] disabled:opacity-50"
               >
@@ -1542,7 +1557,7 @@ export default function SettingsPage() {
                     {isAdmin && cloudUser?.email && (
                       <button
                         type="button"
-                        disabled={emailingBackup}
+                        disabled={emailingBackup || restoringBackup || isRestoreBlocked}
                         onClick={() => void handleEmailBackup()}
                         className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-1.5 text-xs font-medium text-[var(--nook-ink-muted)] transition-colors hover:text-[var(--nook-ink)] disabled:opacity-50"
                       >

@@ -19,16 +19,27 @@ export function useInputLimitWarning(
   const autoClearMs = options?.autoClearMs ?? 5_000;
   const [reason, setReason] = useState<LimitWarningReason | null>(null);
   const reasonRef = useRef<LimitWarningReason | null>(null);
+  const pendingPasteChangeRef = useRef(false);
+  const pasteResetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const clearPendingPasteFlag = useCallback(() => {
+    if (pasteResetTimerRef.current) {
+      clearTimeout(pasteResetTimerRef.current);
+      pasteResetTimerRef.current = null;
+    }
+    pendingPasteChangeRef.current = false;
+  }, []);
 
   const clear = useCallback(() => {
     if (timerRef.current) {
       clearTimeout(timerRef.current);
       timerRef.current = null;
     }
+    clearPendingPasteFlag();
     reasonRef.current = null;
     setReason(null);
-  }, []);
+  }, [clearPendingPasteFlag]);
 
   const trigger = useCallback(
     (nextReason: LimitWarningReason) => {
@@ -51,14 +62,16 @@ export function useInputLimitWarning(
   useEffect(() => {
     return () => {
       if (timerRef.current) clearTimeout(timerRef.current);
+      if (pasteResetTimerRef.current) clearTimeout(pasteResetTimerRef.current);
     };
   }, []);
 
   const handlePaste = useCallback(
     (e: React.ClipboardEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+      const el = e.currentTarget;
+      if (el.readOnly || el.disabled) return;
       const pastedText = e.clipboardData.getData("text");
       if (!pastedText) return;
-      const el = e.currentTarget;
       const normalizedPaste =
         el.tagName === "INPUT"
           ? pastedText.replace(/[\r\n]+/g, "")
@@ -73,15 +86,25 @@ export function useInputLimitWarning(
           maxChars,
         })
       ) {
+        clearPendingPasteFlag();
+        pendingPasteChangeRef.current = true;
         trigger("paste");
+        pasteResetTimerRef.current = setTimeout(() => {
+          pasteResetTimerRef.current = null;
+          pendingPasteChangeRef.current = false;
+        }, 0);
       }
     },
-    [maxChars, trigger]
+    [clearPendingPasteFlag, maxChars, trigger]
   );
 
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>) => {
       const el = e.currentTarget;
+      if (el.readOnly || el.disabled) return;
+      if (e.key === "Backspace" || e.key === "Delete") {
+        clearPendingPasteFlag();
+      }
       if (
         wouldKeystrokeOverflow({
           currentValue: el.value,
@@ -95,19 +118,24 @@ export function useInputLimitWarning(
           maxChars,
         })
       ) {
+        clearPendingPasteFlag();
         trigger("type");
       }
     },
-    [maxChars, trigger]
+    [clearPendingPasteFlag, maxChars, trigger]
   );
 
   const notifyValueLength = useCallback(
     (length: number) => {
+      if (pendingPasteChangeRef.current) {
+        clearPendingPasteFlag();
+        return;
+      }
       if (length < maxChars && reasonRef.current !== null) {
         clear();
       }
     },
-    [clear, maxChars]
+    [clear, clearPendingPasteFlag, maxChars]
   );
 
   return {

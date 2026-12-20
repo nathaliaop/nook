@@ -473,6 +473,7 @@ export function WatchVideoView({
                           onClick={() => {
                             setLatePasteOverride(false);
                             setLateTranscript("");
+                            transcriptLimitWarning.clear();
                           }}
                           className="text-[var(--nook-ink-subtle)] transition-colors hover:text-[var(--nook-ink)]"
                         >

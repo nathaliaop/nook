@@ -604,7 +604,7 @@ export function ActiveStudyTimeTracker() {
         pauseDevRef.current(uid);
       } else if (devAutoPausedRef.current) {
         // Study engagement already lapsed (idle > 2m or OS sleep > 60m) before the 5s tick:
-        // never strand devAutoPaused; cleanly expire (> 60m) or auto-resume (<= 60m).
+        // never strand devAutoPaused or buffered pending Study seconds.
         const now = Date.now();
         const prevTick = lastTickRef.current;
         const tickGapMs = prevTick > 0 ? now - prevTick : 0;
@@ -615,14 +615,20 @@ export function ActiveStudyTimeTracker() {
         studyEngagedRef.current = false;
         if (tickGapMs > DEV_AWAY_LIMIT_MS || interactionAwayMs > DEV_AWAY_LIMIT_MS) {
           expireDevRef.current(uid, { force: true });
+          flushPendingRef.current();
         } else {
+          flushPendingRef.current();
           resumeDevRef.current(uid);
         }
       } else {
-        if (studyEngagedRef.current) {
+        const wasStudyEngaged = studyEngagedRef.current;
+        if (wasStudyEngaged) {
           studyEngagedRef.current = false;
         }
         checkExpiry();
+        if (wasStudyEngaged) {
+          flushPendingRef.current();
+        }
       }
     });
 

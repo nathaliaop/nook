@@ -812,11 +812,22 @@ export function ChatPracticePanel({
             .trim()
         : "";
     const frBeforeMeTeTrimmed = frBeforeMeTeRaw.trim();
+    const frCoordinatedLeadMatch =
+      /^(?:(?:pour|sans|avant\s+de|afin\s+de|au\s+lieu\s+de|à|de|d['’])(?:\s+ne\s+(?:pas|plus|jamais))?|ne\s+(?:pas|plus|jamais)|ne|n['’])?$/iu.exec(
+        frBeforeMeTeTrimmed
+      );
+    const frSentenceBeforeLead =
+      frCoordinatedLeadMatch !== null &&
+      frBeforeMeTeSentenceTrimmed.endsWith(frBeforeMeTeTrimmed)
+        ? frBeforeMeTeSentenceTrimmed
+            .slice(0, frBeforeMeTeSentenceTrimmed.length - frBeforeMeTeTrimmed.length)
+            .trim()
+        : "";
     const frSubjSourceRaw =
       (isFrMeClitic || isFrTeClitic) &&
-      !frBeforeMeTeTrimmed &&
-      /(?:^|[^\p{L}])(?:et|ou|ni|mais)$/iu.test(frBeforeMeTeSentenceTrimmed)
-        ? (frBeforeMeTeSentenceTrimmed
+      frCoordinatedLeadMatch !== null &&
+      /(?:^|[^\p{L}])(?:et|ou|ni|mais)$/iu.test(frSentenceBeforeLead)
+        ? (frSentenceBeforeLead
             .split(
               /(?:^|[^\p{L}])(?:que|quand|lorsque|puisque|comme|car|donc|sinon|pourtant|cependant|si|dont|où)(?=$|[^\p{L}])|(?:^|[^\p{L}])qu['’]/iu
             )
@@ -851,12 +862,12 @@ export function ChatPracticePanel({
     const isFrPrepOrNegInfinitive =
       isFrInfinitiveWord &&
       (!frBeforeMeTeSentenceTrimmed ||
-        /(?:^|[^\p{L}])(?:pour|sans|avant\s+de|afin\s+de|au\s+lieu\s+de|à|de|d['’]|ne\s+pas|ne\s+plus|ne\s+jamais)$/iu.test(
-          frBeforeMeTeTrimmed
+        /^(?:(?:pour|sans|avant\s+de|afin\s+de|au\s+lieu\s+de|à|de|d['’])(?:\s+ne\s+(?:pas|plus|jamais))?|ne\s+(?:pas|plus|jamais))$/iu.test(
+          frBeforeMeTeSentenceTrimmed
         ));
     const isFrTeImperative =
       isFrTeClitic &&
-      (!frBeforeMeTeSentenceTrimmed || /^(?:ne|n['’])$/iu.test(frBeforeMeTeTrimmed));
+      (!frBeforeMeTeSentenceTrimmed || /^(?:ne|n['’])$/iu.test(frBeforeMeTeSentenceTrimmed));
     const isFrReflexiveCtx =
       language === "FR" &&
       frScopeContext !== undefined &&
@@ -1669,6 +1680,7 @@ export function ChatPracticePanel({
     setShouldWrapUp(false);
     setShowTypeFallback(false);
     setTypedInput("");
+    replyLimitWarning.clear();
     setError(null);
     setLastFailedTurn(null);
     setRecap(null);

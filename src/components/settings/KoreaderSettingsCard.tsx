@@ -23,7 +23,8 @@ export function KoreaderSettingsCard({
   uiLocale,
   onChange,
 }: KoreaderSettingsCardProps) {
-  const { koreaderCards, koreaderCardsLoaded, refreshKoreaderCards, cloudUser } = useNook();
+  const { koreaderCards, koreaderCardsLoaded, refreshKoreaderCards, cloudUser, isRestoreBlocked } =
+    useNook();
   const isPt = uiLocale === "pt";
   const settings = useMemo(
     () => sanitizeKoreaderSyncSettings(value ?? DEFAULT_KOREADER_SYNC_SETTINGS),
@@ -87,7 +88,23 @@ export function KoreaderSettingsCard({
   }, [cloudUser?.id]);
 
   useEffect(() => {
-    if (!settings.enabled) return;
+    if (!isRestoreBlocked) return;
+    backfillAbortRef.current?.abort();
+    backfillAbortRef.current = null;
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (cancelled) return;
+      setBackfilling(false);
+      setBackfillProgress(null);
+      setBackfillErrorState(null);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [isRestoreBlocked]);
+
+  useEffect(() => {
+    if (!settings.enabled || isRestoreBlocked) return;
     let cancelled = false;
     void fetch("/api/cards", { cache: "no-store" })
       .then(async (res) => {
@@ -119,7 +136,7 @@ export function KoreaderSettingsCard({
     return () => {
       cancelled = true;
     };
-  }, [cloudUser?.id, settings.enabled, koreaderCards]);
+  }, [cloudUser?.id, isRestoreBlocked, settings.enabled, koreaderCards]);
 
   useEffect(() => {
     return () => {
@@ -128,7 +145,7 @@ export function KoreaderSettingsCard({
   }, []);
 
   const handleBackfillExamples = async () => {
-    if (backfilling || missingExamples <= 0) return;
+    if (backfilling || isRestoreBlocked || missingExamples <= 0) return;
     backfillAbortRef.current?.abort();
     const controller = new AbortController();
     backfillAbortRef.current = controller;
@@ -185,7 +202,7 @@ export function KoreaderSettingsCard({
       if (controller.signal.aborted) return;
       setBackfillErrorState({ kind: "error", err });
     } finally {
-      if (done > 0) {
+      if (!controller.signal.aborted && done > 0) {
         refreshKoreaderCards();
       }
       if (!controller.signal.aborted) {
@@ -317,7 +334,7 @@ export function KoreaderSettingsCard({
               </span>
               <button
                 type="button"
-                disabled={backfilling}
+                disabled={backfilling || isRestoreBlocked}
                 onClick={() => void handleBackfillExamples()}
                 className="rounded-lg border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-2.5 py-1 text-xs font-medium text-[var(--nook-accent)] transition-opacity hover:opacity-85 disabled:opacity-50"
               >
