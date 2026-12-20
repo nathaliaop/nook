@@ -378,6 +378,66 @@ function isJpContextSideConflict(
   return true;
 }
 
+const JP_ENDS_UNANNOTATED_KANJI_RE = /([\u3400-\u9fff\uf900-\ufaff々〆]+)$/;
+const JP_STARTS_INLINE_RUBY_KANJI_RE = /^[\u3400-\u9fff\uf900-\ufaff々〆]+\[/;
+
+function joinInlineRubyPartsSafely(
+  parts: string[],
+  existingMap?: ReturnType<typeof buildJpFullReadingMap>
+): string {
+  const nonEmpty = parts.filter((s) => Boolean(s));
+  if (nonEmpty.length <= 1) return nonEmpty[0] ?? "";
+  let needsBoundaryFix = false;
+  for (let i = 0; i < nonEmpty.length - 1; i += 1) {
+    if (
+      JP_ENDS_UNANNOTATED_KANJI_RE.test(nonEmpty[i]) &&
+      JP_STARTS_INLINE_RUBY_KANJI_RE.test(nonEmpty[i + 1])
+    ) {
+      needsBoundaryFix = true;
+      break;
+    }
+  }
+  if (!needsBoundaryFix) return nonEmpty.join("");
+
+  const readingMap = existingMap ?? buildJpFullReadingMap(nonEmpty, true);
+  const plainParts = nonEmpty.map((p) => p.replace(JP_INLINE_RUBY_STRIP_RE, "$1"));
+  const plainFull = plainParts.join("");
+  const hasValidMap = readingMap.plainText === plainFull;
+
+  let out = "";
+  let plainOffset = 0;
+  for (let i = 0; i < nonEmpty.length; i += 1) {
+    const part = nonEmpty[i];
+    const plainLen = plainParts[i].length;
+    const partPlainEnd = plainOffset + plainLen;
+    let piece = part;
+    if (
+      i < nonEmpty.length - 1 &&
+      JP_ENDS_UNANNOTATED_KANJI_RE.test(part) &&
+      JP_STARTS_INLINE_RUBY_KANJI_RE.test(nonEmpty[i + 1])
+    ) {
+      const m = JP_ENDS_UNANNOTATED_KANJI_RE.exec(part);
+      const trailingKanji = m?.[1] ?? "";
+      let resolved = "";
+      if (hasValidMap && trailingKanji) {
+        const runStart = partPlainEnd - trailingKanji.length;
+        const rStart = readingMap.readingStartAt[runStart];
+        const rEnd = readingMap.readingEndAt[partPlainEnd];
+        if (rStart !== undefined && rEnd !== undefined && rEnd > rStart) {
+          const candRead = readingMap.fullReading.slice(rStart, rEnd);
+          if (candRead && !JP_KANJI_EXT_RE.test(candRead)) {
+            resolved = candRead;
+          }
+        }
+      }
+      piece = resolved ? `${part}[${resolved}]` : `${part} `;
+    }
+    out += piece;
+    plainOffset = partPlainEnd;
+  }
+  return out;
+}
+
 /**
  * Index inline `kanji[furigana]` runs (and intra-run annotated sub-runs) across one or more
  * prepared Japanese source fragments using a single full-sentence reading map so partial-ruby
@@ -387,10 +447,10 @@ export function collectJapaneseInlineRubyIndex(preparedParts: string[]): JpInlin
   const runsByPlain = new Map<string, JpInlineRubyOccurrence[]>();
   const subRunsByPlain = new Map<string, JpInlineRubyOccurrence[]>();
   const nonEmptyParts = preparedParts.filter((s) => Boolean(s));
-  const joined = nonEmptyParts.join("");
-  if (!joined.includes("[")) return { runsByPlain, subRunsByPlain };
+  if (!nonEmptyParts.some((p) => p.includes("["))) return { runsByPlain, subRunsByPlain };
 
   const readingMap = buildJpFullReadingMap(nonEmptyParts, true);
+  const joined = joinInlineRubyPartsSafely(nonEmptyParts, readingMap);
   const expectedPlain = joined.replace(JP_INLINE_RUBY_STRIP_RE, "$1");
   const hasValidMap = readingMap.plainText === expectedPlain;
   const plainText = hasValidMap ? readingMap.plainText : expectedPlain;
@@ -1087,7 +1147,11 @@ export function checkClozeAnswer(params: {
       }
 
       candidates.push({
-        rawCand: inlineRubySources ? inlineRubySources.join("") : raw,
+        rawCand: inlineRubySources
+          ? joinInlineRubyPartsSafely(
+              inlineRubySources.filter((s) => Boolean(s)).map((s) => prepareForReading(s, false))
+            )
+          : raw,
         normCand,
         candKanaU,
         candKanaO,
@@ -1252,6 +1316,8 @@ export function checkClozeAnswer(params: {
       if (plainRest.startsWith("時間半分") && isBunCounterSuffix(lookahead.slice(4))) {
         return { len: 4, kana: "じかんはんぶん" };
       }
+      if (plainRest.startsWith("時間半前")) return { len: 4, kana: "じかんはんまえ" };
+      if (plainRest.startsWith("時間半後")) return { len: 4, kana: "じかんはんご" };
       if (plainRest.startsWith("時間前")) return { len: 3, kana: "じかんまえ" };
       if (plainRest.startsWith("時間後")) return { len: 3, kana: "じかんご" };
       if (plainRest.startsWith("時間半")) return { len: 3, kana: "じかんはん" };
@@ -1259,8 +1325,17 @@ export function checkClozeAnswer(params: {
         return { len: 3, kana: "じかんぶん" };
       }
       if (plainRest.startsWith("時間")) return { len: 2, kana: "じかん" };
+      if (plainRest.startsWith("時半前")) return { len: 3, kana: "じはんまえ" };
+      if (plainRest.startsWith("時半後")) return { len: 3, kana: "じはんご" };
+      if (plainRest.startsWith("時半")) return { len: 2, kana: "じはん" };
+      if (plainRest.startsWith("週間半分") && isBunCounterSuffix(lookahead.slice(4))) {
+        return { len: 4, kana: "しゅうかんはんぶん" };
+      }
+      if (plainRest.startsWith("週間半前")) return { len: 4, kana: "しゅうかんはんまえ" };
+      if (plainRest.startsWith("週間半後")) return { len: 4, kana: "しゅうかんはんご" };
       if (plainRest.startsWith("週間前")) return { len: 3, kana: "しゅうかんまえ" };
       if (plainRest.startsWith("週間後")) return { len: 3, kana: "しゅうかんご" };
+      if (plainRest.startsWith("週間半")) return { len: 3, kana: "しゅうかんはん" };
       if (plainRest.startsWith("週間分") && isBunCounterSuffix(lookahead.slice(3))) {
         return { len: 3, kana: "しゅうかんぶん" };
       }
@@ -1273,20 +1348,43 @@ export function checkClozeAnswer(params: {
         const nin = resolveDigitSingleCounterKana(digits, "人");
         return { len: 3, kana: nin ? `${nin}がけ` : null };
       }
+      if (plainRest.startsWith("人分") && isBunCounterSuffix(lookahead.slice(2))) {
+        const nin = resolveDigitSingleCounterKana(digits, "人");
+        return { len: 2, kana: nin ? `${nin}ぶん` : null };
+      }
+      if (plainRest.startsWith("回分") && isBunCounterSuffix(lookahead.slice(2))) {
+        return { len: 2, kana: "かいぶん" };
+      }
       if (
         plainRest.startsWith("分間分") &&
         isBunCounterSuffix(lookahead.slice(3)) &&
-        !(digits === "10" && /^分間(?:に合|にあ[ういえわ])/.test(lookahead))
+        !(digits === "10" && /^分間(?:に合|にあ[ういえわっお])/.test(lookahead))
       ) {
         const fun = resolveDigitSingleCounterKana(digits, "分");
         return { len: 3, kana: fun ? `${fun}かんぶん` : null };
       }
       if (
         plainRest.startsWith("分間") &&
-        !(digits === "10" && /^分間(?:に合|にあ[ういえわ])/.test(lookahead))
+        !(digits === "10" && /^分間(?:に合|にあ[ういえわっお])/.test(lookahead))
       ) {
         const fun = resolveDigitSingleCounterKana(digits, "分");
         return { len: 2, kana: fun ? `${fun}かん` : null };
+      }
+      if (plainRest.startsWith("分半分") && isBunCounterSuffix(lookahead.slice(3))) {
+        const fun = resolveDigitSingleCounterKana(digits, "分");
+        return { len: 3, kana: fun ? `${fun}はんぶん` : null };
+      }
+      if (plainRest.startsWith("分半前")) {
+        const fun = resolveDigitSingleCounterKana(digits, "分");
+        return { len: 3, kana: fun ? `${fun}はんまえ` : null };
+      }
+      if (plainRest.startsWith("分半後")) {
+        const fun = resolveDigitSingleCounterKana(digits, "分");
+        return { len: 3, kana: fun ? `${fun}はんご` : null };
+      }
+      if (plainRest.startsWith("分半")) {
+        const fun = resolveDigitSingleCounterKana(digits, "分");
+        return { len: 2, kana: fun ? `${fun}はん` : null };
       }
       if (plainRest.startsWith("分後")) {
         const fun = resolveDigitSingleCounterKana(digits, "分");
@@ -1300,9 +1398,29 @@ export function checkClozeAnswer(params: {
         const nichi = resolveDigitSingleCounterKana(digits, "日");
         return { len: 3, kana: nichi ? `${nichi}かんぶん` : null };
       }
+      if (plainRest.startsWith("日間前")) {
+        const nichi = resolveDigitSingleCounterKana(digits, "日");
+        return { len: 3, kana: nichi ? `${nichi}かんまえ` : null };
+      }
+      if (plainRest.startsWith("日間後")) {
+        const nichi = resolveDigitSingleCounterKana(digits, "日");
+        return { len: 3, kana: nichi ? `${nichi}かんご` : null };
+      }
       if (plainRest.startsWith("日間")) {
         const nichi = resolveDigitSingleCounterKana(digits, "日");
         return { len: 2, kana: nichi ? `${nichi}かん` : null };
+      }
+      if (plainRest.startsWith("日前")) {
+        const nichi = resolveDigitSingleCounterKana(digits, "日");
+        return { len: 2, kana: nichi ? `${nichi}まえ` : null };
+      }
+      if (plainRest.startsWith("日後")) {
+        const nichi = resolveDigitSingleCounterKana(digits, "日");
+        return { len: 2, kana: nichi ? `${nichi}ご` : null };
+      }
+      if (plainRest.startsWith("日分") && isBunCounterSuffix(lookahead.slice(2))) {
+        const nichi = resolveDigitSingleCounterKana(digits, "日");
+        return { len: 2, kana: nichi ? `${nichi}ぶん` : null };
       }
       if (plainRest.startsWith("円玉")) return { len: 2, kana: "えんだま" };
       if (plainRest.startsWith("割引き")) return { len: 3, kana: "わりびき" };
@@ -1319,13 +1437,32 @@ export function checkClozeAnswer(params: {
       if (plainRest.startsWith("番地")) return { len: 2, kana: "ばんち" };
       if (plainRest.startsWith("年度")) return { len: 2, kana: "ねんど" };
       if (plainRest.startsWith("年生")) return { len: 2, kana: "ねんせい" };
+      if (plainRest.startsWith("年半分") && isBunCounterSuffix(lookahead.slice(3))) {
+        return { len: 3, kana: "ねんはんぶん" };
+      }
+      if (plainRest.startsWith("年半前")) return { len: 3, kana: "ねんはんまえ" };
+      if (plainRest.startsWith("年半後")) return { len: 3, kana: "ねんはんご" };
+      if (plainRest.startsWith("年半")) return { len: 2, kana: "ねんはん" };
       if (plainRest.startsWith("年間分") && isBunCounterSuffix(lookahead.slice(3))) {
         return { len: 3, kana: "ねんかんぶん" };
       }
+      if (plainRest.startsWith("年間前")) return { len: 3, kana: "ねんかんまえ" };
+      if (plainRest.startsWith("年間後")) return { len: 3, kana: "ねんかんご" };
       if (plainRest.startsWith("年間")) return { len: 2, kana: "ねんかん" };
+      if (plainRest.startsWith("年前")) return { len: 2, kana: "ねんまえ" };
+      if (plainRest.startsWith("年後")) return { len: 2, kana: "ねんご" };
+      if (plainRest.startsWith("年分") && isBunCounterSuffix(lookahead.slice(2))) {
+        return { len: 2, kana: "ねんぶん" };
+      }
       if (/^[かカヶヵ]月間分/.test(plainRest) && isBunCounterSuffix(lookahead.slice(4))) {
         return { len: 4, kana: "かげつかんぶん" };
       }
+      if (/^[かカヶヵ]月半分/.test(plainRest) && isBunCounterSuffix(lookahead.slice(4))) {
+        return { len: 4, kana: "かげつはんぶん" };
+      }
+      if (/^[かカヶヵ]月半前/.test(plainRest)) return { len: 4, kana: "かげつはんまえ" };
+      if (/^[かカヶヵ]月半後/.test(plainRest)) return { len: 4, kana: "かげつはんご" };
+      if (/^[かカヶヵ]月半/.test(plainRest)) return { len: 3, kana: "かげつはん" };
       if (/^[かカヶヵ]月前/.test(plainRest)) return { len: 3, kana: "かげつまえ" };
       if (/^[かカヶヵ]月後/.test(plainRest)) return { len: 3, kana: "かげつご" };
       if (/^[かカヶヵ]月間/.test(plainRest)) return { len: 3, kana: "かげつかん" };
@@ -2352,6 +2489,9 @@ export function checkClozeAnswer(params: {
         ) ||
         /(?:^|\s)(?:(?:[dlmstn]')?(?:ayant|étant)\s+|(?:[dlmstn]')?\p{L}+ant(?=$|\s+(?:pas|plus|jamais|rien|personne)(?:$|[^\p{L}])))/iu.test(
           exp
+        ) ||
+        /^en\s+(?:ne\s+)?(?:(?:me|te|se|nous|vous|le|la|les|lui|leur|y|en)\s+|[dlmstn]')*(?!avant\b|pendant\b|devant\b|maintenant\b|autant\b)\p{L}+ant(?=$|\s)/iu.test(
+          exp
         )
     );
     const beforeEndsWithInfAux =
@@ -2393,21 +2533,27 @@ export function checkClozeAnswer(params: {
       /(?:^|[^\p{L}])(?:me|te|lui|nous|vous|leur|le|la|les)\s+|(?:^|[^\p{L}])(?:m|t|l)'/iu.test(
         beforeClauseTrimmed
       );
-    const beforeGovernsObjInf =
-      (/(?:^|[^\p{L}])(?:de|d'|à|pour|sans)(?:\s+ne\s+(?:pas|plus|jamais|rien))?$/iu.test(
+    const beforeEndsWithInfPrep =
+      /(?:^|[^\p{L}])(?:de|d'|à|pour|sans)(?:\s+ne\s+(?:pas|plus|jamais|rien))?$/iu.test(
         beforeClauseTrimmed
-      ) &&
+      );
+    const beforeGovernsObjInf =
+      (beforeEndsWithInfPrep &&
         (beforeHasCliticObj ||
-          /(?:^|[^\p{L}])à\s+\p{L}+(?:[\s'-]\p{L}+){0,2}\s+(?:de|à)(?:\s+ne\s+(?:pas|plus|jamais|rien))?$/iu.test(
+          /(?:^|[^\p{L}])(?:à|au|aux)\s+\p{L}+(?:[\s'-]\p{L}+){0,2}\s+(?:de|à)(?:\s+ne\s+(?:pas|plus|jamais|rien))?$/iu.test(
             beforeClauseTrimmed
           ) ||
           /(?:^|[^\p{L}])(?:pri\p{L}*|convain\p{L}*|persuad\p{L}*|empêch\p{L}*|suppli\p{L}*|forc\p{L}*|oblig\p{L}*|invit\p{L}*|encourag\p{L}*|aid\p{L}*|autoris\p{L}*|incit\p{L}*|pouss\p{L}*|amen\p{L}*)\s+\p{L}+(?:[\s'-]\p{L}+){0,2}\s+(?:de|à)(?:\s+ne\s+(?:pas|plus|jamais|rien))?$/iu.test(
             beforeClauseTrimmed
           ))) ||
-      (beforeHasCliticObj &&
-        /(?:^|[^\p{L}])(?:laiss\p{L}*|fais\p{L}*|fait\p{L}*|fer\p{L}*|fass\p{L}*|voi\p{L}*|voy\p{L}*|verr\p{L}*|vu|entend\p{L}*|regard\p{L}*|écout\p{L}*|sen[st]\p{L}*|sent\p{L}*)(?:\s+(?:pas|plus|jamais|rien))?$/iu.test(
-          beforeClauseTrimmed
-        ));
+      (!beforeEndsWithInfPrep &&
+        ((beforeHasCliticObj &&
+          /(?:^|[^\p{L}])(?:laiss\p{L}*|fais\p{L}*|fait\p{L}*|fer\p{L}*|fass\p{L}*|voi\p{L}*|voy\p{L}*|verr\p{L}*|vue?s?|entend\p{L}*|regard\p{L}*|écout\p{L}*|sen[st]\p{L}*|sent\p{L}*)(?:\s+(?:ne\s+)?(?:pas|plus|jamais|rien))?$/iu.test(
+            beforeClauseTrimmed
+          )) ||
+          /(?:^|[^\p{L}])(?:laiss\p{L}*|fais\p{L}*|fait\p{L}*|fer\p{L}*|fass\p{L}*|voi\p{L}*|voy\p{L}*|verr\p{L}*|vue?s?|entend\p{L}*|regard\p{L}*|écout\p{L}*|sen[st]\p{L}*|sent\p{L}*)\s+\p{L}+(?:[\s'-]\p{L}+){0,2}(?:\s+(?:ne\s+)?(?:pas|plus|jamais|rien))?$/iu.test(
+            beforeClauseTrimmed
+          )));
     const beforeSubjMatches = Array.from(
       beforeClauseForSubj.matchAll(
         /(?:^|[^\p{L}])(je|tu|il|elle|on|nous|vous|ils|elles|ça|cela|qui)(?=$|[^\p{L}])|(?:^|[^\p{L}])(j)'/giu

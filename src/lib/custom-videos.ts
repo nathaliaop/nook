@@ -129,9 +129,11 @@ const FR_SOFT_KEYWORD_RE =
 const FR_MAIS_KEYWORD_RE = /(?:^|[^\p{L}])mais(?=$|[^\p{L}])/giu;
 const FR_COMMENT_WORD_RE = /(?:^|[^\p{L}])(comment)(?=$|[^\p{L}])/giu;
 const EN_BEFORE_COMMENT_RE =
-  /(?:^|[^\p{L}])(?:a|the|my|your|his|her|our|their|this|that|each|every|one|any|no|new|good|great|nice|best|first|last|top|live|quick|leave|write|post|read|add|make)\s+$/iu;
+  /(?:^|[^\p{L}])(?:a|the|my|your|his|her|our|their|this|that|each|every|one|any|no|new|good|great|nice|best|first|last|top|live|quick|leave|write|post|read|add|make|please|and|to|don['’]t|do|can|could|should|will|would|just|always|never|japanese|english|video|food|youtube)\s+$/iu;
 const EN_AFTER_COMMENT_RE =
-  /^\s+(?:section|below|on|about|from|for|to|here|down|box|thread|area|of|in|with|under|reply)(?=$|[^\p{L}])/iu;
+  /^\s+(?:section|below|on\s+(?:this|that|these|those|the|a|an|my|your|his|her|our|their|it|me|us|them|him|you|what|how|why|whether|being|tokyo|japan|osaka|kyoto)|about|from|for|to|here|down|box|thread|area|of|in|with|under|reply)(?=$|[^\p{L}])/iu;
+const FR_BEFORE_FINAL_COMMENT_RE =
+  /(?:^|[^\p{L}])(?:voici|voil[àa]|savoir|sai[st]|savez|savons|savent|comprendre|comprends?|expliquer|dire|di[st]|voir|voi[st]|montrer|apprendre|pas|plus|jamais|mais|et|ou|ni)\s+$/iu;
 const FR_POUR_WORD_RE = /(?:^|[^\p{L}])(pour)(?=$|[^\p{L}])/giu;
 const EN_BEFORE_POUR_RE =
   /(?:^|[^\p{L}])(?:to|please|can|could|should|will|would|don['’]t|do)\s+$/iu;
@@ -146,7 +148,8 @@ function countContextualFrKeyword(
   text: string,
   wordRe: RegExp,
   enBeforeRe: RegExp,
-  enAfterRe: RegExp
+  enAfterRe: RegExp,
+  ignoreNonFrenchFinal = false
 ): number {
   let count = 0;
   for (const match of text.matchAll(wordRe)) {
@@ -157,6 +160,14 @@ function countContextualFrKeyword(
     const before = text.slice(0, wordStart);
     const after = text.slice(wordEnd);
     if (enBeforeRe.test(before) || enAfterRe.test(after)) continue;
+    if (
+      ignoreNonFrenchFinal &&
+      before.trim().length > 0 &&
+      /^\s*[.!]*$/.test(after) &&
+      !FR_BEFORE_FINAL_COMMENT_RE.test(before)
+    ) {
+      continue;
+    }
     count += 1;
   }
   return count;
@@ -173,7 +184,13 @@ function scoreTextLanguage(text: string): { jp: number; fr: number } {
   const jpSoft = (text.match(JP_SOFT_KEYWORD_RE) ?? []).length;
   const frStrong =
     (text.match(FR_STRONG_KEYWORD_RE) ?? []).length +
-    countContextualFrKeyword(text, FR_COMMENT_WORD_RE, EN_BEFORE_COMMENT_RE, EN_AFTER_COMMENT_RE);
+    countContextualFrKeyword(
+      text,
+      FR_COMMENT_WORD_RE,
+      EN_BEFORE_COMMENT_RE,
+      EN_AFTER_COMMENT_RE,
+      true
+    );
   const frSoft =
     (text.match(FR_SOFT_KEYWORD_RE) ?? []).length +
     (isPtText ? 0 : (text.match(FR_MAIS_KEYWORD_RE) ?? []).length) +
