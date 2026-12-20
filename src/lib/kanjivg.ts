@@ -448,6 +448,29 @@ export function validateKanjiFreestyle(
     }
   }
 
+  // Close parallel neighbours (目's inner bars, 学's top dots) can each sit within the drift
+  // tolerance of the other's reference, so a swapped pair passes the per-stroke check. Flag an
+  // adjacent pair that fits clearly better swapped so it reaches the swap diagnosis below.
+  if (failedIndices.length === 0) {
+    const forwardDrift = (user: Point[], ref: Point[]): number => {
+      const uSamples = resamplePolyline(user, 6);
+      const rSamples = resamplePolyline(ref, 6);
+      let total = 0;
+      for (let k = 0; k < rSamples.length; k++) total += dist(uSamples[k], rSamples[k]);
+      return total / rSamples.length;
+    };
+    for (let i = 0; i + 1 < refStrokes.length; i++) {
+      const a = alignedUserStrokes[i];
+      const b = alignedUserStrokes[i + 1];
+      const identity = forwardDrift(a, refStrokes[i]) + forwardDrift(b, refStrokes[i + 1]);
+      const swapped = forwardDrift(a, refStrokes[i + 1]) + forwardDrift(b, refStrokes[i]);
+      if (swapped + 0.08 < identity) {
+        failedIndices.push(i, i + 1);
+        break;
+      }
+    }
+  }
+
   if (failedIndices.length > 0) {
     // Match each user stroke to its closest physical reference stroke to diagnose exact swaps vs reversed directions.
     const rSamplesList = refStrokes.map((pts) => resamplePolyline(pts, 6));
