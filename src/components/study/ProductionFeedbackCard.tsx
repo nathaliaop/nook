@@ -6,7 +6,11 @@ import { useMessages } from "@/i18n/useMessages";
 import { toHiragana } from "wanakana";
 import { annotateJapaneseText, segmentWordWithReading, type RubySegment } from "@/lib/furigana";
 import { expandHiraganaLongVowels, finalizeJapaneseRomaji } from "@/lib/romaji";
-import { matchesSampleAnswerExactly } from "@/lib/formation-drill";
+import {
+  collectJapaneseInlineRubyIndex,
+  matchesSampleAnswerExactly,
+  projectJapaneseInlineRuby,
+} from "@/lib/formation-drill";
 import {
   applyMinorSlipsToSentence,
   listSlipPlacementVariants,
@@ -131,349 +135,7 @@ function sameHiraganaIgnoringLongVowel(a: string, b: string): boolean {
   );
 }
 
-const INLINE_RUBY_PIECE_RE = /([\u3400-\u9fff\uf900-\ufaff々〆]+)(?:\[([^\]]+)\])?/g;
 const INLINE_RUBY_STRIP_RE = /([\u3400-\u9fff\uf900-\ufaff々〆]+)\[[^\]]+\]/g;
-const INLINE_RUBY_RUN_RE = /(?:[\u3400-\u9fff\uf900-\ufaff々〆]+(?:\[[^\]]+\])?)+/g;
-const JP_CONTEXT_PUNCT_RE = /[\s、。！？!?,.\u3000「」『』（）()・…〜～“”"'‘’`´«»]/g;
-
-function safeLeftContextSlice(raw: string, maxChars = 32): string {
-  if (raw.length <= maxChars) return raw;
-  let start = raw.length - maxChars;
-  const closeIdx = raw.indexOf("]", start);
-  const openIdx = raw.indexOf("[", start);
-  if (closeIdx !== -1 && (openIdx === -1 || closeIdx < openIdx)) {
-    start = closeIdx + 1;
-  }
-  return raw.slice(start);
-}
-
-function safeRightContextSlice(raw: string, maxChars = 32): string {
-  if (raw.length <= maxChars) return raw;
-  let end = maxChars;
-  const openIdx = raw.lastIndexOf("[", end);
-  const closeIdx = raw.lastIndexOf("]", end);
-  if (openIdx !== -1 && openIdx > closeIdx) {
-    const afterClose = raw.indexOf("]", end);
-    end = afterClose !== -1 ? afterClose + 1 : openIdx;
-  }
-  return raw.slice(0, end);
-}
-
-function normalizeJpContext(text: string): string {
-  return text
-    .replace(INLINE_RUBY_STRIP_RE, "$1")
-    .replace(JP_CONTEXT_PUNCT_RE, "")
-    .replace(/[\u30a1-\u30f6]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0x60));
-}
-
-function extractJpKanaContext(rawSide: string, fromEnd: boolean, allowInlineRuby: boolean): string {
-  const sliced = fromEnd ? safeLeftContextSlice(rawSide) : safeRightContextSlice(rawSide);
-  const reading = toJapaneseReading(sliced, allowInlineRuby);
-  const normalized = normalizeJpContext(reading);
-  return fromEnd ? normalized.slice(-2) : normalized.slice(0, 2);
-}
-
-function scoreContextSide(a: string, b: string, fromEnd: boolean): number {
-  if (!a && !b) return 2;
-  if (!a || !b) return 0;
-  const a1 = fromEnd ? a[a.length - 1] : a[0];
-  const b1 = fromEnd ? b[b.length - 1] : b[0];
-  if (a1 !== b1) return 0;
-  const a2 = fromEnd ? a[a.length - 2] : a[1];
-  const b2 = fromEnd ? b[b.length - 2] : b[1];
-  return a2 !== undefined && a2 === b2 ? 3 : 2;
-}
-
-function isContextSideConflict(userSide: string, occSide: string, fromEnd: boolean): boolean {
-  if (!userSide && !occSide) return false;
-  if (!userSide || !occSide) return true;
-  const u1 = fromEnd ? userSide[userSide.length - 1] : userSide[0];
-  const o1 = fromEnd ? occSide[occSide.length - 1] : occSide[0];
-  if (u1 === o1) return false;
-  const isKana = (ch: string) => /[\u3041-\u3096ー]/.test(ch);
-  const isLogogram = (ch: string) => /[\u3400-\u9fff\uf900-\ufaff々〆0-9a-zA-Z]/.test(ch);
-  if ((isKana(u1) && isLogogram(o1)) || (isLogogram(u1) && isKana(o1))) {
-    return false;
-  }
-  if ((u1 === "ー" && isKana(o1)) || (o1 === "ー" && isKana(u1))) {
-    return false;
-  }
-  if (
-    (u1 === "は" && o1 === "わ") ||
-    (u1 === "わ" && o1 === "は") ||
-    (u1 === "を" && o1 === "お") ||
-    (u1 === "お" && o1 === "を") ||
-    (u1 === "へ" && o1 === "え") ||
-    (u1 === "え" && o1 === "へ")
-  ) {
-    return false;
-  }
-  return true;
-}
-
-interface InlineRubyOccurrence {
-  annotated: string | null;
-  left: string;
-  right: string;
-  isSubRun: boolean;
-}
-
-interface ModelInlineRubyIndex {
-  runsByPlain: Map<string, InlineRubyOccurrence[]>;
-  subRunsByPlain: Map<string, InlineRubyOccurrence[]>;
-}
-
-function collectModelInlineRubyIndex(modelAnswer: string): ModelInlineRubyIndex {
-  const runsByPlain = new Map<string, InlineRubyOccurrence[]>();
-  const subRunsByPlain = new Map<string, InlineRubyOccurrence[]>();
-  if (!modelAnswer.includes("[")) return { runsByPlain, subRunsByPlain };
-  const folded = foldJapaneseWidth(modelAnswer);
-
-  INLINE_RUBY_RUN_RE.lastIndex = 0;
-  let m: RegExpExecArray | null;
-  while ((m = INLINE_RUBY_RUN_RE.exec(folded)) !== null) {
-    const rawRun = m[0];
-    const plainRun = rawRun.replace(INLINE_RUBY_STRIP_RE, "$1");
-    const annotated = rawRun.includes("[") ? rawRun : null;
-    const beforeRaw = folded.slice(0, m.index);
-    const afterRaw = folded.slice(m.index + rawRun.length);
-    const left = extractJpKanaContext(beforeRaw, true, true);
-    const right = extractJpKanaContext(afterRaw, false, true);
-    const list = runsByPlain.get(plainRun);
-    if (list) {
-      list.push({ annotated, left, right, isSubRun: false });
-    } else {
-      runsByPlain.set(plainRun, [{ annotated, left, right, isSubRun: false }]);
-    }
-    if (annotated) {
-      const pieces: Array<{ plain: string; raw: string; isAnnotated: boolean }> = [];
-      INLINE_RUBY_PIECE_RE.lastIndex = 0;
-      let pm: RegExpExecArray | null;
-      while ((pm = INLINE_RUBY_PIECE_RE.exec(rawRun)) !== null) {
-        const plain = pm[1];
-        const furi = pm[2];
-        if (furi !== undefined) {
-          pieces.push({ plain, raw: `${plain}[${furi}]`, isAnnotated: true });
-        } else {
-          pieces.push({ plain, raw: plain, isAnnotated: false });
-        }
-      }
-      // Extract only intra-run contiguous annotated sub-runs so separate runs (e.g. 今[いま]、日[ひ])
-      // are never stitched across clause boundaries into unrelated compounds like 今日.
-      if (pieces.length >= 2 && pieces.length <= 16) {
-        for (let i = 0; i < pieces.length; i += 1) {
-          if (!pieces[i].isAnnotated) continue;
-          let subPlain = "";
-          let subAnnotated = "";
-          const leftPrefixRaw = pieces
-            .slice(0, i)
-            .map((p) => p.raw)
-            .join("");
-          for (let j = i; j < pieces.length; j += 1) {
-            if (!pieces[j].isAnnotated) break;
-            subPlain += pieces[j].plain;
-            subAnnotated += pieces[j].raw;
-            if (i === 0 && j === pieces.length - 1) continue;
-            const rightSuffixRaw = pieces
-              .slice(j + 1)
-              .map((p) => p.raw)
-              .join("");
-            const subLeft = extractJpKanaContext(beforeRaw + leftPrefixRaw, true, true);
-            const subRight = extractJpKanaContext(rightSuffixRaw + afterRaw, false, true);
-            const subList = subRunsByPlain.get(subPlain);
-            const occ: InlineRubyOccurrence = {
-              annotated: subAnnotated,
-              left: subLeft,
-              right: subRight,
-              isSubRun: true,
-            };
-            if (subList) {
-              subList.push(occ);
-            } else {
-              subRunsByPlain.set(subPlain, [occ]);
-            }
-          }
-        }
-      }
-    }
-  }
-
-  return { runsByPlain, subRunsByPlain };
-}
-
-function resolveInlineRubyOccurrences(
-  userEntries: Array<{ idx: number; left: string; right: string }>,
-  srcOccs: InlineRubyOccurrence[]
-): Map<number, string | null> {
-  const result = new Map<number, string | null>();
-  const userCount = userEntries.length;
-  const srcCount = srcOccs.length;
-  if (userCount === 0 || srcCount === 0) return result;
-
-  if (userCount <= srcCount) {
-    for (let uIdx = 0; uIdx < userCount; uIdx += 1) {
-      const entry = userEntries[uIdx];
-      const compatible: Array<{ sIdx: number; occ: InlineRubyOccurrence; score: number }> = [];
-      for (let sIdx = 0; sIdx < srcCount; sIdx += 1) {
-        const occ = srcOccs[sIdx];
-        if (
-          isContextSideConflict(entry.left, occ.left, true) ||
-          isContextSideConflict(entry.right, occ.right, false)
-        ) {
-          continue;
-        }
-        const score =
-          scoreContextSide(entry.left, occ.left, true) +
-          scoreContextSide(entry.right, occ.right, false);
-        compatible.push({ sIdx, occ, score });
-      }
-      if (compatible.length === 0) continue;
-      let bestScore = -1;
-      let bestWinners: typeof compatible = [];
-      for (const c of compatible) {
-        if (c.score > bestScore) {
-          bestScore = c.score;
-          bestWinners = [c];
-        } else if (c.score === bestScore) {
-          bestWinners.push(c);
-        }
-      }
-      if (bestScore <= 0) continue;
-      const fullRunWinners = bestWinners.filter((w) => !w.occ.isSubRun);
-      const finalWinners = fullRunWinners.length > 0 ? fullRunWinners : bestWinners;
-      if (finalWinners.every((w) => w.occ.annotated === finalWinners[0].occ.annotated)) {
-        result.set(entry.idx, finalWinners[0].occ.annotated);
-      } else if (userCount === srcCount && finalWinners.some((w) => w.sIdx === uIdx)) {
-        result.set(entry.idx, srcOccs[uIdx].annotated);
-      }
-    }
-    return result;
-  }
-
-  const triples: Array<{
-    uIdx: number;
-    sIdx: number;
-    score: number;
-    isSubRun: boolean;
-    annotated: string | null;
-  }> = [];
-  for (let uIdx = 0; uIdx < userCount; uIdx += 1) {
-    const entry = userEntries[uIdx];
-    for (let sIdx = 0; sIdx < srcCount; sIdx += 1) {
-      const occ = srcOccs[sIdx];
-      if (
-        isContextSideConflict(entry.left, occ.left, true) ||
-        isContextSideConflict(entry.right, occ.right, false)
-      ) {
-        continue;
-      }
-      const score =
-        scoreContextSide(entry.left, occ.left, true) +
-        scoreContextSide(entry.right, occ.right, false);
-      if (score > 0) {
-        triples.push({
-          uIdx,
-          sIdx,
-          score,
-          isSubRun: occ.isSubRun,
-          annotated: occ.annotated,
-        });
-      }
-    }
-  }
-  triples.sort(
-    (a, b) =>
-      b.score - a.score ||
-      Number(a.isSubRun) - Number(b.isSubRun) ||
-      a.uIdx - b.uIdx ||
-      a.sIdx - b.sIdx
-  );
-  const usedU = new Set<number>();
-  const usedS = new Set<number>();
-  for (const t of triples) {
-    if (usedU.has(t.uIdx) || usedS.has(t.sIdx)) continue;
-    const ambiguous = triples.some(
-      (o) =>
-        o.uIdx === t.uIdx &&
-        !usedS.has(o.sIdx) &&
-        o.score === t.score &&
-        o.isSubRun === t.isSubRun &&
-        o.annotated !== t.annotated
-    );
-    if (ambiguous) {
-      usedU.add(t.uIdx);
-      continue;
-    }
-    usedU.add(t.uIdx);
-    usedS.add(t.sIdx);
-    result.set(userEntries[t.uIdx].idx, t.annotated);
-  }
-  return result;
-}
-
-function projectModelInlineRubyOntoUser(
-  userKana: string,
-  rubyIndex: ModelInlineRubyIndex
-): string | null {
-  const { runsByPlain, subRunsByPlain } = rubyIndex;
-  if (runsByPlain.size === 0 && subRunsByPlain.size === 0) return null;
-  const sanitized = foldJapaneseWidth(userKana).replace(/[\[\]]/g, "");
-  const userRunRe = /[\u3400-\u9fff\uf900-\ufaff々〆]+/g;
-  const userMatches = [...sanitized.matchAll(userRunRe)];
-  if (userMatches.length === 0) return null;
-
-  const userByRun = new Map<string, Array<{ idx: number; left: string; right: string }>>();
-  for (let idx = 0; idx < userMatches.length; idx += 1) {
-    const um = userMatches[idx];
-    const run = um[0];
-    const start = um.index ?? 0;
-    const end = start + run.length;
-    const left = extractJpKanaContext(sanitized.slice(0, start), true, false);
-    const right = extractJpKanaContext(sanitized.slice(end), false, false);
-    const list = userByRun.get(run);
-    if (list) {
-      list.push({ idx, left, right });
-    } else {
-      userByRun.set(run, [{ idx, left, right }]);
-    }
-  }
-
-  const resolved = new Map<number, string | null>();
-  for (const [run, entries] of userByRun.entries()) {
-    const fullOccs = runsByPlain.get(run);
-    const subOccs = subRunsByPlain.get(run);
-    const combinedOccs =
-      fullOccs && subOccs
-        ? [...fullOccs, ...subOccs]
-        : fullOccs ?? subOccs;
-    if (combinedOccs && combinedOccs.length > 0) {
-      for (const [idx, ann] of resolveInlineRubyOccurrences(entries, combinedOccs).entries()) {
-        resolved.set(idx, ann);
-      }
-    }
-  }
-
-  let changed = false;
-  let lastIdx = 0;
-  let out = "";
-  for (let idx = 0; idx < userMatches.length; idx += 1) {
-    const um = userMatches[idx];
-    const run = um[0];
-    const start = um.index ?? 0;
-    out += sanitized.slice(lastIdx, start);
-    lastIdx = start + run.length;
-
-    const chosen = resolved.get(idx) ?? null;
-    if (chosen) {
-      changed = true;
-      out += chosen;
-    } else {
-      out += run;
-    }
-  }
-  out += sanitized.slice(lastIdx);
-  return changed ? out : null;
-}
 
 /**
  * JP comparison that ignores script: romaji, katakana, and kanji vs kana
@@ -522,19 +184,26 @@ export function isSameJapaneseAnswerIgnoringScript(
 
   // Project context- and compound-aware inline ruby from modelAnswer onto matching kanji
   // runs in userKana so unlisted kanji (薔薇[ばら]), per-kanji compounds (一[いっ]冊[さつ]),
-  // and contextual overrides (開[ひら]いた) match cleanly.
-  const rubyIndex = collectModelInlineRubyIndex(modelAnswer);
-  const projectedUser = projectModelInlineRubyOntoUser(userKana, rubyIndex);
-  if (!projectedUser) return false;
-  const projectedUserReading = toJapaneseReading(projectedUser, true);
-  if (
-    modelKanaReading &&
-    !KANJI_RE.test(projectedUserReading) &&
-    sameHiraganaIgnoringLongVowel(projectedUserReading, modelKanaReading)
-  ) {
-    return true;
-  }
-  return sameHiraganaIgnoringLongVowel(projectedUserReading, modelReading);
+  // partial-ruby compounds (電[でん]車), and contextual overrides (開[ひら]いた) match cleanly.
+  const rubyIndex = collectJapaneseInlineRubyIndex([foldJapaneseWidth(modelAnswer)]);
+  const matchesProjected = (projected: string | null): boolean => {
+    if (!projected) return false;
+    const projectedUserReading = toJapaneseReading(projected, true);
+    if (
+      modelKanaReading &&
+      !KANJI_RE.test(projectedUserReading) &&
+      sameHiraganaIgnoringLongVowel(projectedUserReading, modelKanaReading)
+    ) {
+      return true;
+    }
+    return sameHiraganaIgnoringLongVowel(projectedUserReading, modelReading);
+  };
+
+  const primaryProjected = projectJapaneseInlineRuby(userKana, rubyIndex, { allowReuse: false });
+  if (matchesProjected(primaryProjected)) return true;
+
+  const reuseProjected = projectJapaneseInlineRuby(userKana, rubyIndex, { allowReuse: true });
+  return reuseProjected !== primaryProjected && matchesProjected(reuseProjected);
 }
 
 const SLIP_STRIKE_CLASS =

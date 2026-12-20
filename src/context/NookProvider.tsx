@@ -5812,10 +5812,10 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   const deleteItem = (itemId: string) => {
     const cleanId = itemId.trim();
     if (!cleanId) return;
-    clearRepUndo();
     const prev = stateRef.current;
     const existingDeleted = prev.settings.deletedItemIds ?? [];
     if (existingDeleted.includes(cleanId)) return;
+    clearRepUndo();
 
     const activeDate = resolveEffectiveStudyDate(prev.dailyEffort);
     const nextDeleted = [...existingDeleted, cleanId];
@@ -5885,10 +5885,10 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   const restoreDeletedItem = (itemId: string) => {
     const cleanId = itemId.trim();
     if (!cleanId) return;
-    clearRepUndo();
     const prev = stateRef.current;
     const existingDeleted = prev.settings.deletedItemIds ?? [];
     if (!existingDeleted.includes(cleanId)) return;
+    clearRepUndo();
 
     const nextDeleted = existingDeleted.filter((id) => id !== cleanId);
     const nextSettings: UserSettings = { ...prev.settings };
@@ -6057,7 +6057,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       ? prev.unitStates[unitId]
       : "locked";
     if (currentStatus === "locked") return;
-    clearRepUndo();
     const nowIso = new Date().toISOString();
     let nextSettings = prev.settings;
     let settingsChanged = false;
@@ -6121,6 +6120,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     }
 
     if (currentStatus === mode && !settingsChanged && retiredUnitIds.length === 0) return;
+    clearRepUndo();
 
     const seeded = seedInactiveWeakSpotsForMaintenance(
       prev.reviewStates,
@@ -6956,7 +6956,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     if (expectedUserId !== undefined && (cloudUserRef.current?.id ?? null) !== expectedUserId) {
       return false;
     }
-    clearRepUndo();
     const now = new Date();
     const nowIso = now.toISOString();
     const isChat = entry.kind === "chat";
@@ -6977,6 +6976,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     if (isChat && !isCompletedChatEntry(comp)) {
       return false;
     }
+    clearRepUndo();
 
     // Essays award +40 pts to the active plant plus cumulative per-language milestone blooms (3 essays scoring 80+ -> Moss Bowl / Grapevine).
     // Completed Voice Chats award weekly active-plant growth (+25 pts, up to 2/week), matching Read & Watch.
