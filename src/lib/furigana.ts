@@ -1695,14 +1695,21 @@ const SENTENCE_FURIGANA_ENTRIES: ReadonlyArray<readonly [string, string, string]
   ["何台", "何台", "なんだい"],
   ["何軒", "何軒", "なんげん"],
   ["何週間", "何週間", "なんしゅうかん"],
-  ["何時間", "何時間", "なんじかん"],
-  ["三時間", "三時間", "さんじかん"],
-  ["四時間", "四時間", "よじかん"],
-  ["五時間", "五時間", "ごじかん"],
-  ["六時間", "六時間", "ろくじかん"],
-  ["八時間", "八時間", "はちじかん"],
-  ["九時間", "九時間", "くじかん"],
-  ["十時間", "十時間", "じゅうじかん"],
+  ...([
+    ["何", "なん"],
+    ["三", "さん"],
+    ["四", "よ"],
+    ["五", "ご"],
+    ["六", "ろく"],
+    ["七", "しち"],
+    ["八", "はち"],
+    ["九", "く"],
+    ["十", "じゅう"],
+  ] as const).flatMap(([num, read]): ReadonlyArray<[string, string, string]> => [
+    [`${num}時間前`, `${num}時間前`, `${read}じかんまえ`],
+    [`${num}時間半`, `${num}時間半`, `${read}じかんはん`],
+    [`${num}時間`, `${num}時間`, `${read}じかん`],
+  ]),
   ["四百", "四百", "よんひゃく"],
   ["七百", "七百", "ななひゃく"],
   ["二百円", "二百円", "にひゃくえん"],
@@ -1729,34 +1736,27 @@ const SENTENCE_FURIGANA_ENTRIES: ReadonlyArray<readonly [string, string, string]
   ["号車", "号車", "ごうしゃ"],
   ["軒家", "軒家", "けんや"],
   ["四百年", "四百年", "よんひゃくねん"],
-  ["一か月", "一か月", "いっかげつ"],
-  ["一カ月", "一カ月", "いっかげつ"],
-  ["一ヶ月", "一ヶ月", "いっかげつ"],
-  ["一ヵ月", "一ヵ月", "いっかげつ"],
-  ["四か月", "四か月", "よんかげつ"],
-  ["四カ月", "四カ月", "よんかげつ"],
-  ["四ヶ月", "四ヶ月", "よんかげつ"],
-  ["四ヵ月", "四ヵ月", "よんかげつ"],
-  ["六か月", "六か月", "ろっかげつ"],
-  ["六カ月", "六カ月", "ろっかげつ"],
-  ["六ヶ月", "六ヶ月", "ろっかげつ"],
-  ["六ヵ月", "六ヵ月", "ろっかげつ"],
-  ["七か月", "七か月", "ななかげつ"],
-  ["七カ月", "七カ月", "ななかげつ"],
-  ["七ヶ月", "七ヶ月", "ななかげつ"],
-  ["七ヵ月", "七ヵ月", "ななかげつ"],
-  ["八か月", "八か月", "はっかげつ"],
-  ["八カ月", "八カ月", "はっかげつ"],
-  ["八ヶ月", "八ヶ月", "はっかげつ"],
-  ["八ヵ月", "八ヵ月", "はっかげつ"],
-  ["九か月", "九か月", "きゅうかげつ"],
-  ["九カ月", "九カ月", "きゅうかげつ"],
-  ["九ヶ月", "九ヶ月", "きゅうかげつ"],
-  ["九ヵ月", "九ヵ月", "きゅうかげつ"],
-  ["十か月", "十か月", "じゅっかげつ"],
-  ["十カ月", "十カ月", "じゅっかげつ"],
-  ["十ヶ月", "十ヶ月", "じゅっかげつ"],
-  ["十ヵ月", "十ヵ月", "じゅっかげつ"],
+  ...([
+    ["一", "いっ"],
+    ["二", "に"],
+    ["三", "さん"],
+    ["四", "よん"],
+    ["五", "ご"],
+    ["六", "ろっ"],
+    ["七", "なな"],
+    ["八", "はっ"],
+    ["九", "きゅう"],
+    ["十", "じゅっ"],
+    ["何", "なん"],
+    ["数", "すう"],
+  ] as const).flatMap(([num, read]): ReadonlyArray<[string, string, string]> =>
+    (["か月", "カ月", "ヶ月", "ヵ月"] as const).flatMap(
+      (unit): ReadonlyArray<[string, string, string]> => [
+        [`${num}${unit}前`, `${num}${unit}前`, `${read}かげつまえ`],
+        [`${num}${unit}`, `${num}${unit}`, `${read}かげつ`],
+      ]
+    )
+  ),
   ["カ月前", "月前", "げつまえ"],
   ["ヶ月前", "月前", "げつまえ"],
   ["ヵ月前", "月前", "げつまえ"],
@@ -1764,10 +1764,6 @@ const SENTENCE_FURIGANA_ENTRIES: ReadonlyArray<readonly [string, string, string]
   ["カ月", "月", "げつ"],
   ["ヶ月", "月", "げつ"],
   ["ヵ月", "月", "げつ"],
-  ["何か月", "何か月", "なんかげつ"],
-  ["何ヶ月", "何ヶ月", "なんかげつ"],
-  ["何カ月", "何カ月", "なんかげつ"],
-  ["何ヵ月", "何ヵ月", "なんかげつ"],
   ["十一日", "十一日", "じゅういちにち"],
   ["十二日", "十二日", "じゅうににち"],
   ["十三日", "十三日", "じゅうさんにち"],
@@ -2945,7 +2941,8 @@ function annotatePlainJapaneseText(
       // one character of an unrecognized multi-kanji compound (e.g. 洗車).
       if (entry.match.length === 1 && isSingleKanjiInsideCompound) continue;
       // Never let a single-kanji+okurigana/particle entry (e.g. 月に, 出す, 付け, 立つ, 次の)
-      // hijack a digit counter (4月に) or the trailing kanji of an unknown compound (3年次の).
+      // hijack a digit counter (4月に) or the trailing kanji of an unknown compound (3年次の),
+      // while allowing standalone verbs/adjectives after digit counters (500円高い, 3回分けました).
       if (
         entry.match.length >= 2 &&
         entry.kanjiPart.length === 1 &&
@@ -2953,7 +2950,11 @@ function annotatePlainJapaneseText(
         (DIGIT_CHAR_RE.test(prevChar) ||
           (KANJI_CHAR_RE.test(prevChar) &&
             !prevWasMatchedWord &&
-            (!allowDigitCounterBoundary || (prevChar === "人" && entry.match === "分から"))))
+            (!prevIsDigitCounter ||
+              (prevChar === "人" && entry.match === "分から") ||
+              (!allowDigitCounterBoundary &&
+                entry.match.length === 2 &&
+                /^[のにをはがでへとも]$/.test(entry.match[1])))))
       ) {
         continue;
       }

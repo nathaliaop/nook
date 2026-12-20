@@ -927,7 +927,7 @@ interface NookContextValue {
   heartbeatDevTimer: (expectedUserId?: string | null) => void;
   expireDevTimerIfStale: (
     expectedUserId?: string | null,
-    options?: { force?: boolean }
+    options?: { force?: boolean; awayStartedAtMs?: number }
   ) => void;
   setWeeklyDocSync: (schedule: WeeklyDocSyncSchedule) => void;
   saveComposition: (
@@ -1050,7 +1050,14 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   const [weeklyDocSyncEligible, setWeeklyDocSyncEligible] = useState(false);
   const [aiStatusLoaded, setAiStatusLoaded] = useState(false);
   const [cloudSyncReady, setCloudSyncReady] = useState(false);
+  const cloudSyncReadyRef = useRef(false);
   const [syncStatus, setSyncStatus] = useState<CloudSyncStatus>("local");
+  const syncStatusRef = useRef<CloudSyncStatus>("local");
+  const lastDevExpirySyncAttemptRef = useRef<number>(0);
+  useEffect(() => {
+    cloudSyncReadyRef.current = cloudSyncReady;
+    syncStatusRef.current = syncStatus;
+  }, [cloudSyncReady, syncStatus]);
   const [syncError, setSyncError] = useState<string | null>(null);
   const [pendingOfflineCount, setPendingOfflineCount] = useState(0);
 
@@ -7161,27 +7168,107 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   );
 
   const expireDevTimerIfStale = useCallback(
-    (expectedUserId?: string | null, options?: { force?: boolean }) => {
+    (expectedUserId?: string | null, options?: { force?: boolean; awayStartedAtMs?: number }) => {
       if (expectedUserId !== undefined && (cloudUserRef.current?.id ?? null) !== expectedUserId) {
         return;
       }
       const prev = stateRef.current;
-      const runningSince = prev.settings.devTimerStartedAt;
+      let runningSince = prev.settings.devTimerStartedAt;
       if (!runningSince || (devAutoPausedRef.current && !options?.force)) return;
 
       const now = new Date();
+      const nowMs = now.getTime();
       const nowIso = now.toISOString();
-      const startMs = Date.parse(runningSince);
+      let startMs = Date.parse(runningSince);
+
+      // Re-read localStorage before expiring so a stale tab never clobbers another tab's
+      // fresh localStorage state or kills a Dev timer refreshed in another tab.
+      if (typeof window !== "undefined") {
+        try {
+          const raw = window.localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw) as {
+              settings?: { devTimerStartedAt?: string | null };
+            } | null;
+            const localDevStartedAt = parsed?.settings?.devTimerStartedAt;
+            if (localDevStartedAt === null) {
+              devAutoPausedRef.current = false;
+              devPendingSecRef.current = 0;
+              setDevAutoPausedRaw(false);
+              const syncedState: NookStoreState = {
+                ...prev,
+                settings: { ...prev.settings, devTimerStartedAt: null },
+              };
+              stateRef.current = syncedState;
+              setState(syncedState);
+              return;
+            }
+            if (typeof localDevStartedAt === "string") {
+              const localMs = Date.parse(localDevStartedAt);
+              if (Number.isFinite(localMs) && (!Number.isFinite(startMs) || localMs > startMs)) {
+                runningSince = localDevStartedAt;
+                startMs = localMs;
+                const syncedState: NookStoreState = {
+                  ...prev,
+                  settings: { ...prev.settings, devTimerStartedAt: localDevStartedAt },
+                };
+                stateRef.current = syncedState;
+                setState(syncedState);
+              }
+            }
+          }
+        } catch {
+          // Ignore malformed localStorage cache
+        }
+      }
+
+      if (
+        options?.awayStartedAtMs !== undefined &&
+        Number.isFinite(startMs) &&
+        startMs > options.awayStartedAtMs
+      ) {
+        // Dev timer was started after the sleep/away stretch began (e.g. turned on right on wake).
+        return;
+      }
+
       const rawElapsedSec = Number.isFinite(startMs)
-        ? Math.max(0, Math.round((now.getTime() - startMs) / 1000))
+        ? Math.max(0, Math.round((nowMs - startMs) / 1000))
         : 0;
       if (!options?.force && rawElapsedSec <= DEV_AWAY_TIMEOUT_SECONDS) return;
 
+      // Signed-in multi-device protection: before expiring locally and pushing null to Supabase,
+      // wait for initial/in-flight sync or pull fresh server state first so a cold-reopened or
+      // foregrounded second device never kills an actively refreshed Dev timer on another device.
+      const activeUser = cloudUserRef.current;
+      if (!options?.force && activeUser) {
+        if (
+          !cloudSyncReadyRef.current ||
+          Array.from(syncDownInFlightTokensRef.current.values()).includes(activeUser.id)
+        ) {
+          return;
+        }
+        const isOnline = typeof navigator === "undefined" || navigator.onLine !== false;
+        if (
+          isOnline &&
+          syncStatusRef.current !== "error" &&
+          nowMs - lastVisibilitySyncRef.current >= 15_000 &&
+          nowMs - lastDevExpirySyncAttemptRef.current >= 15_000
+        ) {
+          lastDevExpirySyncAttemptRef.current = nowMs;
+          const client = supabaseRef.current;
+          if (client) {
+            void syncDownForUser(client, activeUser);
+            return;
+          }
+        }
+      }
+
+      const latestPrev = stateRef.current;
       devAutoPausedRef.current = false;
       devPendingSecRef.current = 0;
       setDevAutoPausedRaw(false);
-      const nextSettings = { ...prev.settings, devTimerStartedAt: null };
-      const nextState: NookStoreState = { ...prev, settings: nextSettings };
+      const nextSettings = { ...latestPrev.settings, devTimerStartedAt: null };
+      const nextState: NookStoreState = { ...latestPrev, settings: nextSettings };
       stateRef.current = nextState;
       persistStateToLocalStorage(nextState);
       setState(nextState);
@@ -7196,7 +7283,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         },
       ]);
     },
-    [persistCloudMutations]
+    [persistCloudMutations, syncDownForUser]
   );
 
   const saveComposition = (

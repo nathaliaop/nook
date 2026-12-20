@@ -96,6 +96,8 @@ export function ActiveStudyTimeTracker() {
   const pathname = usePathname();
   const {
     hydrated,
+    cloudSyncReady,
+    syncStatus,
     state,
     recordStudyTime,
     devAutoPaused,
@@ -163,6 +165,7 @@ export function ActiveStudyTimeTracker() {
   const heartbeatDevRef = useRef(heartbeatDevTimer);
   const expireDevRef = useRef(expireDevTimerIfStale);
   const prevCloudUserIdRef = useRef<string | null>(cloudUser?.id ?? null);
+  const cloudSyncReadyRef = useRef<boolean>(cloudSyncReady);
   const lastInteractionRef = useRef<number>(0);
   const watchPlayingRef = useRef<boolean>(false);
   const studyEngagedRef = useRef<boolean>(false);
@@ -208,6 +211,7 @@ export function ActiveStudyTimeTracker() {
     resumeDevRef.current = resumeDevTimerFromStudy;
     heartbeatDevRef.current = heartbeatDevTimer;
     expireDevRef.current = expireDevTimerIfStale;
+    cloudSyncReadyRef.current = cloudSyncReady;
   }, [
     recordStudyTime,
     devAutoPaused,
@@ -215,6 +219,7 @@ export function ActiveStudyTimeTracker() {
     resumeDevTimerFromStudy,
     heartbeatDevTimer,
     expireDevTimerIfStale,
+    cloudSyncReady,
   ]);
 
   useEffect(() => {
@@ -286,7 +291,22 @@ export function ActiveStudyTimeTracker() {
           pauseDevRef.current(prevCloudUserIdRef.current);
         }
       } else if (!playing && watchPlayingRef.current) {
-        const tickGapMs = lastTickRef.current > 0 ? t - lastTickRef.current : 0;
+        const prevTick = lastTickRef.current;
+        const tickGapMs = prevTick > 0 ? t - prevTick : 0;
+        if (tickGapMs > DEV_AWAY_LIMIT_MS) {
+          // Device slept > 60m during playback: never credit fake sleep seconds or refresh Dev.
+          watchPlayingRef.current = false;
+          lastTickRef.current = t;
+          if (studyEngagedRef.current) {
+            studyEngagedRef.current = false;
+            expireDevRef.current(prevCloudUserIdRef.current, {
+              force: true,
+              awayStartedAtMs: prevTick,
+            });
+          }
+          flushPendingRef.current();
+          return;
+        }
         // Credit the playing slice (or the active Ask slice) while watchPlaying is still true
         creditSlice();
         watchPlayingRef.current = false;
@@ -298,11 +318,7 @@ export function ActiveStudyTimeTracker() {
           t - lastInteractionRef.current <= IDLE_LIMIT_MS;
         if (!stillInteracting && studyEngagedRef.current) {
           studyEngagedRef.current = false;
-          if (tickGapMs > DEV_AWAY_LIMIT_MS) {
-            expireDevRef.current(prevCloudUserIdRef.current, { force: true });
-          } else {
-            resumeDevRef.current(prevCloudUserIdRef.current);
-          }
+          resumeDevRef.current(prevCloudUserIdRef.current);
         }
       }
     };
@@ -363,8 +379,29 @@ export function ActiveStudyTimeTracker() {
     // right before any flush that ends a counting period so partial ticks are never dropped.
     const accrueElapsed = (t: number, requireVisible: boolean) => {
       const prevLastTick = lastTickRef.current;
-      const elapsedSec = Math.min(30, Math.max(0, (t - prevLastTick) / 1000));
+      const rawGapMs = prevLastTick > 0 ? t - prevLastTick : 0;
+      const elapsedSec = Math.min(30, Math.max(0, rawGapMs / 1000));
       lastTickRef.current = t;
+
+      // OS sleep/suspend > 60m during any study/watch/ask session: never log fake sleep seconds
+      // and force-expire any Dev timer that predated the sleep stretch.
+      if (rawGapMs > DEV_AWAY_LIMIT_MS) {
+        if (studyEngagedRef.current) {
+          studyEngagedRef.current = false;
+          const awayStartedAtMs =
+            categoryRef.current === "watch" && watchPlayingRef.current
+              ? prevLastTick
+              : lastInteractionRef.current > 0
+                ? lastInteractionRef.current + IDLE_LIMIT_MS
+                : prevLastTick;
+          expireDevRef.current(prevCloudUserIdRef.current, {
+            force: true,
+            awayStartedAtMs,
+          });
+        }
+        flushPendingRef.current();
+        return;
+      }
 
       if (requireVisible && document.visibilityState !== "visible") return;
       const activeCat = categoryRef.current;
@@ -386,7 +423,14 @@ export function ActiveStudyTimeTracker() {
                 ? t - prevLastTick
                 : 0;
           if (awayMs > DEV_AWAY_LIMIT_MS) {
-            expireDevRef.current(prevCloudUserIdRef.current, { force: true });
+            const awayStartedAtMs =
+              lastInteractionRef.current > 0
+                ? lastInteractionRef.current + IDLE_LIMIT_MS
+                : prevLastTick;
+            expireDevRef.current(prevCloudUserIdRef.current, {
+              force: true,
+              awayStartedAtMs,
+            });
           } else {
             resumeDevRef.current(prevCloudUserIdRef.current);
           }
@@ -424,18 +468,31 @@ export function ActiveStudyTimeTracker() {
     const markActive = (ev: Event) => {
       if (isDevToggleEventTarget(ev.target)) return;
       const t = Date.now();
-      const wasAsleepBeyondDevAway =
-        studyEngagedRef.current &&
-        !watchPlayingRef.current &&
+      const isPlayingWatch = categoryRef.current === "watch" && watchPlayingRef.current;
+      const prevTick = lastTickRef.current;
+      const tickSleepExceeded = prevTick > 0 && t - prevTick > DEV_AWAY_LIMIT_MS;
+      const interactionSleepExceeded =
+        !isPlayingWatch &&
         lastInteractionRef.current > 0 &&
         t - (lastInteractionRef.current + IDLE_LIMIT_MS) > DEV_AWAY_LIMIT_MS;
+      const wasAsleepBeyondDevAway =
+        studyEngagedRef.current && (tickSleepExceeded || interactionSleepExceeded);
       if (wasAsleepBeyondDevAway) {
-        expireDevRef.current(prevCloudUserIdRef.current, { force: true });
+        const awayStartedAtMs = isPlayingWatch
+          ? prevTick
+          : interactionSleepExceeded
+            ? lastInteractionRef.current + IDLE_LIMIT_MS
+            : prevTick;
+        expireDevRef.current(prevCloudUserIdRef.current, {
+          force: true,
+          awayStartedAtMs,
+        });
       }
       const wasIdle =
-        !watchPlayingRef.current &&
-        (lastInteractionRef.current === 0 ||
-          t - lastInteractionRef.current > IDLE_LIMIT_MS);
+        wasAsleepBeyondDevAway ||
+        (!isPlayingWatch &&
+          (lastInteractionRef.current === 0 ||
+            t - lastInteractionRef.current > IDLE_LIMIT_MS));
       if (wasIdle) {
         // Start counting cleanly from the moment the learner actually engages
         lastTickRef.current = t;
@@ -516,22 +573,42 @@ export function ActiveStudyTimeTracker() {
   useEffect(() => {
     if (!hydrated || !devTimerActive) return;
 
+    const isStudyCurrentlyEngaged = () => {
+      if (!studyEngagedRef.current) return false;
+      const now = Date.now();
+      const watchLive =
+        categoryRef.current === "watch" &&
+        watchPlayingRef.current &&
+        lastTickRef.current > 0 &&
+        now - lastTickRef.current <= DEV_AWAY_LIMIT_MS;
+      const interactionLive =
+        lastInteractionRef.current > 0 &&
+        now - lastInteractionRef.current <= IDLE_LIMIT_MS;
+      if (!watchLive && !interactionLive) {
+        studyEngagedRef.current = false;
+        return false;
+      }
+      return true;
+    };
+
+    const checkExpiry = () => {
+      if (document.visibilityState !== "visible") return;
+      if (prevCloudUserIdRef.current && !cloudSyncReadyRef.current) return;
+      if (!devAutoPausedRef.current && !isStudyCurrentlyEngaged()) {
+        expireDevRef.current(prevCloudUserIdRef.current);
+      }
+    };
+
     let cancelled = false;
     queueMicrotask(() => {
       if (cancelled) return;
       const uid = prevCloudUserIdRef.current;
-      if (studyEngagedRef.current) {
+      if (isStudyCurrentlyEngaged()) {
         pauseDevRef.current(uid);
       } else {
-        expireDevRef.current(uid);
+        checkExpiry();
       }
     });
-
-    const checkExpiry = () => {
-      if (!devAutoPausedRef.current && !studyEngagedRef.current) {
-        expireDevRef.current(prevCloudUserIdRef.current);
-      }
-    };
 
     const onVisibility = () => {
       if (document.visibilityState === "visible") {
@@ -579,7 +656,7 @@ export function ActiveStudyTimeTracker() {
       document.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener("focus", onFocus);
     };
-  }, [hydrated, devTimerActive]);
+  }, [hydrated, cloudSyncReady, devTimerActive, syncStatus]);
 
   return null;
 }
