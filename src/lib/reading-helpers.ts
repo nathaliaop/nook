@@ -284,6 +284,7 @@ const JP_SINGLE_PARTICLE_RE = /^[のがにをはでともへ]$/;
 const JP_MULTI_PARTICLE_RE = /^(?:ほど|まで|から|より|だけ|など)$/;
 const JP_HIRAGANA_ONLY_RE = /^[\u3041-\u3096ー]+$/;
 const JP_DEMONSTRATIVE_NO_RE = /^(?:この|その|あの)$/;
+const JP_CLOSING_PUNCT_END_RE = /[」』）)\]】〉》"”’]$/;
 const JP_INFLECTION_TAIL_RE =
   /^(?:ない|なか|なく|なけ|なさ|せる|せた|せて|せま|せら|せな|ずに|ず$|れる|れた|れて|れま|れな|ます|ませ|まし)/;
 // Compound verb heads ICU splits off their second kanji (手|伝って, 頑|張って, 間|違って, 申|し|込んで)
@@ -464,6 +465,37 @@ export function segmentJpPlainTappableWords(
       );
       continue;
     }
+    // Name + ちゃん + と (あめ|ちゃんと): the adverb ちゃんと never directly follows a noun
+    if (
+      part.isWordLike &&
+      part.text === "ちゃんと" &&
+      prevContig &&
+      !JP_SINGLE_PARTICLE_RE.test(prev.text) &&
+      !JP_TE_DE_END_RE.test(prev.text)
+    ) {
+      parts[parts.length - 1] = {
+        start: prev.start,
+        end: part.start + 3,
+        text: `${prev.text}ちゃん`,
+        isWordLike: true,
+      };
+      parts.push({ start: part.start + 3, end: part.end, text: "と", isWordLike: true });
+      continue;
+    }
+    // Causal から + copula だ at a sentence end (終わっていた|からだ。), not 体 (からだ)
+    if (
+      part.isWordLike &&
+      part.text === "からだ" &&
+      prevContig &&
+      /[たいるだ]$/.test(prev.text) &&
+      !nextContig
+    ) {
+      parts.push(
+        { start: part.start, end: part.start + 2, text: "から", isWordLike: true },
+        { start: part.start + 2, end: part.end, text: "だ", isWordLike: true }
+      );
+      continue;
+    }
     // ICU sometimes splits one hiragana off the front of a kana-only word (の|あ|た|たか|さ,
     // は|さ|っ|くり, 、ね|この, が|か|かって). Rejoin it when the fragment sits at a word boundary:
     // non-particle starters after a boundary or particle, and particle-shaped ね/か/は only where
@@ -488,7 +520,10 @@ export function segmentJpPlainTappableWords(
             JP_ENDS_WITH_KANJI_RE.test(beforePrev.text)));
       const startOk = JP_KANA_RUN_START_RE.test(part.text)
         ? prevIsBoundary || prevIsParticle || prevIsAdjectiveI
-        : (prev !== null && !prev.isWordLike && prev.end === part.start) ||
+        : (prev !== null &&
+            !prev.isWordLike &&
+            prev.end === part.start &&
+            !JP_CLOSING_PUNCT_END_RE.test(prev.text)) ||
           (prevContig && (prev.text === "を" || prev.text === "が"));
       if (startOk) {
         let text = part.text;
@@ -524,6 +559,19 @@ export function segmentJpPlainTappableWords(
         } else {
           text += tail.text;
           end = tail.end;
+          // Polite verb tails ICU splits after ま (さ|しま|した -> さしました)
+          const masuTail = j + 1 < rawParts.length ? rawParts[j + 1] : null;
+          if (
+            text.endsWith("ま") &&
+            masuTail !== null &&
+            masuTail.isWordLike &&
+            masuTail.start === end &&
+            JP_MASU_SUFFIX_RE.test(masuTail.text)
+          ) {
+            text += masuTail.text;
+            end = masuTail.end;
+            j += 1;
+          }
           // Nominalizer さ before a particle, punctuation, or the end (あたたか|さ|を)
           const sa = j + 1 < rawParts.length ? rawParts[j + 1] : null;
           const afterSa = j + 2 < rawParts.length ? rawParts[j + 2] : null;
@@ -672,6 +720,16 @@ export function segmentJpPlainTappableWords(
         );
       const isAfterNextNakereba = hasNakerebaAt(i + 2);
 
+      // 〜てみなさい (掘って|みな|さい) and the bell sound ちりん (ちり|ん)
+      if (
+        (curText === "みな" && next.text === "さい" && curPrevEndsWithTeDe) ||
+        (curText === "ちり" && next.text === "ん")
+      ) {
+        curEnd = next.end;
+        curText += next.text;
+        i += 1;
+        continue;
+      }
       // Conditional あれば (ICU あれ|ば) is not the demonstrative あれ
       if (curText === "あれ" && next.text === "ば") {
         curEnd = next.end;
