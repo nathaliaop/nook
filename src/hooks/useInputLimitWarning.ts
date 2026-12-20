@@ -18,6 +18,7 @@ export function useInputLimitWarning(
 ) {
   const autoClearMs = options?.autoClearMs ?? 5_000;
   const [reason, setReason] = useState<LimitWarningReason | null>(null);
+  const reasonRef = useRef<LimitWarningReason | null>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const clear = useCallback(() => {
@@ -25,6 +26,7 @@ export function useInputLimitWarning(
       clearTimeout(timerRef.current);
       timerRef.current = null;
     }
+    reasonRef.current = null;
     setReason(null);
   }, []);
 
@@ -33,10 +35,12 @@ export function useInputLimitWarning(
       if (timerRef.current) {
         clearTimeout(timerRef.current);
       }
+      reasonRef.current = nextReason;
       setReason(nextReason);
       if (autoClearMs > 0) {
         timerRef.current = setTimeout(() => {
           timerRef.current = null;
+          reasonRef.current = null;
           setReason(null);
         }, autoClearMs);
       }
@@ -55,12 +59,17 @@ export function useInputLimitWarning(
       const pastedText = e.clipboardData.getData("text");
       if (!pastedText) return;
       const el = e.currentTarget;
+      const normalizedPaste =
+        el.tagName === "INPUT"
+          ? pastedText.replace(/[\r\n]+/g, "")
+          : pastedText.replace(/\r\n?/g, "\n");
+      if (!normalizedPaste) return;
       if (
         wouldPasteOverflow({
           currentValue: el.value,
           selectionStart: el.selectionStart,
           selectionEnd: el.selectionEnd,
-          pastedText,
+          pastedText: normalizedPaste,
           maxChars,
         })
       ) {
@@ -94,11 +103,11 @@ export function useInputLimitWarning(
 
   const notifyValueLength = useCallback(
     (length: number) => {
-      if (length < maxChars && reason !== null) {
+      if (length < maxChars && reasonRef.current !== null) {
         clear();
       }
     },
-    [clear, maxChars, reason]
+    [clear, maxChars]
   );
 
   return {

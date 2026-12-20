@@ -730,13 +730,22 @@ export async function evaluateProductionAnswer(params: {
         user: JSON.stringify(userPayload),
       });
       const parsed = parseAiJsonOrThrow<{
-        passed?: boolean;
+        passed?: unknown;
         feedback?: unknown;
         modelAnswer?: unknown;
         modelAnswerKana?: unknown;
         minorSlips?: unknown;
       }>(raw, { surface: isProduce ? "produce" : "transform", uiLocale: params.uiLocale });
-      const passed = Boolean(parsed.passed);
+      if (typeof parsed.passed !== "boolean") {
+        throw new AiUpstreamError(
+          formatOpenRouterErrorMessage({
+            surface: isProduce ? "produce" : "transform",
+            isCreditsError: false,
+            uiLocale: params.uiLocale,
+          })
+        );
+      }
+      const passed = parsed.passed;
       if (passed && bienArriveMismatch) {
         return bienArriveMismatch;
       }
@@ -2242,7 +2251,7 @@ export async function runConversationTurn(params: {
         : "If the learner asked a vocabulary or clarification question, answer it directly first and gently invite them back to the previous question. Otherwise, react naturally to what they just said in 1-2 sentences, then ask ONE engaging follow-up question.",
     params.userAudioBase64
       ? `AUDIO TRANSCRIPTION RULE: Listen VERY carefully to the exact phonemes in the attached WAV audio. Transcribe literally what the learner actually spoke in userTranscript. NEVER invent, alter, or hallucinate words just to match the topic! If they asked a question like "けいかくは何ですか？" or used a Portuguese/English word, transcribe that exact question faithfully. ${params.language === "JP" ? "SCRIPT RULE: Write every Japanese word in userTranscript in Japanese script (kanji and hiragana, with katakana for loanwords such as ボードゲーム, ゲーム, コーヒー, アルバイト), NEVER in romaji. Only Portuguese or English words the learner deliberately said in those languages stay in Latin letters. The learner is a non-native speaker: when a sound clearly matches a Japanese word or katakana loanword that fits the context (for example \"bodo gemu\" or \"boodo geemu\" is ボードゲーム), transcribe that word even if a long vowel was a little short, and mention the vowel length in pronunciationNote instead of transcribing a different word." : "SCRIPT RULE: Write userTranscript in standard French spelling with accents, keeping only deliberate Portuguese or English words as spoken."} If you notice a helpful pronunciation/delivery observation (vowel length, clarity, liaison, cadence), note it briefly in ${isPt ? "natural Brazilian Portuguese (PT-BR)" : "plain English"} in pronunciationNote (otherwise empty string). It will ONLY be shown at the end of the chat.`
-      : "Echo the learner's typed message cleanly in userTranscript (or empty string if this is the opening turn).",
+      : 'Echo the learner\'s typed message cleanly in userTranscript (or empty string if this is the opening turn). Because there is no audio on this turn, always leave pronunciationNote as "".',
     params.language === "JP"
       ? "FURIGANA RULE: Annotate every kanji word in assistantReply with inline bracket furigana like 週末[しゅうまつ] or 勉強[べんきょう] so every kanji always has furigana."
       : "",
@@ -2283,7 +2292,9 @@ export async function runConversationTurn(params: {
       (params.language === "JP"
         ? "なるほど、面白いですね。もう少し教えていただけますか？"
         : "C’est très intéressant ! Tu peux m’en dire un peu plus ?"),
-    pronunciationNote: asTrimmedString(parsed.pronunciationNote) || undefined,
+    pronunciationNote: params.userAudioBase64
+      ? asTrimmedString(parsed.pronunciationNote) || undefined
+      : undefined,
     shouldWrapUp: Boolean(isFinalTurn),
   };
 }
@@ -2359,6 +2370,16 @@ export async function summarizeConversationFeedback(params: {
     uiLocale: params.uiLocale,
   });
   const rawScore = parseFiniteScore(parsed.accuracyScore);
+  const parsedSummary = asTrimmedString(parsed.naturalnessSummary);
+  if (rawScore === null && !parsedSummary) {
+    throw new AiUpstreamError(
+      formatOpenRouterErrorMessage({
+        surface: "chat",
+        isCreditsError: false,
+        uiLocale: params.uiLocale,
+      })
+    );
+  }
   const cleanedCorrections = Array.isArray(parsed.corrections)
     ? sanitizeEssayCorrections(filterSpokenChatCorrections(parsed.corrections))
         .slice(0, 4)
@@ -2377,7 +2398,7 @@ export async function summarizeConversationFeedback(params: {
   return {
     accuracyScore: Math.max(0, Math.min(100, Math.round(rawScore ?? 86))),
     naturalnessSummary:
-      asTrimmedString(parsed.naturalnessSummary) ||
+      parsedSummary ||
       (isPt
         ? "Conversa fluida e natural. Você conduziu o diálogo com tranquilidade."
         : "Warm, natural exchange. You kept the conversation flowing smoothly."),
@@ -2526,6 +2547,15 @@ export async function evaluateSpokenAudio(params: {
     surface: "speech",
     uiLocale: params.uiLocale,
   });
+  if (typeof parsed.passed !== "boolean") {
+    throw new AiUpstreamError(
+      formatOpenRouterErrorMessage({
+        surface: "speech",
+        isCreditsError: false,
+        uiLocale: params.uiLocale,
+      })
+    );
+  }
   const transcript = typeof parsed.transcript === "string" ? parsed.transcript.trim() : "";
   const overriddenSilentPass = Boolean(parsed.passed) && transcript.length === 0;
   const passed = Boolean(parsed.passed) && transcript.length > 0;

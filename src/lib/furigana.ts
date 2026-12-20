@@ -1730,12 +1730,19 @@ const SENTENCE_FURIGANA_ENTRIES: ReadonlyArray<readonly [string, string, string]
     ["十", "じゅっ"],
     ["何", "なん"],
     ["数", "すう"],
-  ] as const).map(([num, read]): [string, string, string] => [
-    `${num}週間後`,
-    `${num}週間後`,
-    `${read}しゅうかんご`,
+  ] as const).flatMap(([num, read]): ReadonlyArray<[string, string, string]> => [
+    [`${num}週間前`, `${num}週間前`, `${read}しゅうかんまえ`],
+    [`${num}週間後`, `${num}週間後`, `${read}しゅうかんご`],
+    [`${num}週間`, `${num}週間`, `${read}しゅうかん`],
   ]),
+  ["週間前", "週間前", "しゅうかんまえ"],
   ["週間後", "週間後", "しゅうかんご"],
+  ["年度", "年度", "ねんど"],
+  ["年間", "年間", "ねんかん"],
+  ["号室", "号室", "ごうしつ"],
+  ["年生", "年生", "ねんせい"],
+  ["割引き", "割引", "わりび"],
+  ["二日", "二日", "ふつか"],
   ["みそ汁", "汁", "しる"],
   ["洗濯機", "洗濯機", "せんたくき"],
   ["子犬", "子犬", "こいぬ"],
@@ -1795,11 +1802,16 @@ const SENTENCE_FURIGANA_ENTRIES: ReadonlyArray<readonly [string, string, string]
     (["か月", "カ月", "ヶ月", "ヵ月"] as const).flatMap(
       (unit): ReadonlyArray<[string, string, string]> => [
         [`${num}${unit}前`, `${num}${unit}前`, `${read}かげつまえ`],
+        [`${num}${unit}後`, `${num}${unit}後`, `${read}かげつご`],
         [`${num}${unit}間`, `${num}${unit}間`, `${read}かげつかん`],
         [`${num}${unit}`, `${num}${unit}`, `${read}かげつ`],
       ]
     )
   ),
+  ["か月後", "月後", "げつご"],
+  ["カ月後", "月後", "げつご"],
+  ["ヶ月後", "月後", "げつご"],
+  ["ヵ月後", "月後", "げつご"],
   ["か月間", "月間", "げつかん"],
   ["カ月間", "月間", "げつかん"],
   ["ヶ月間", "月間", "げつかん"],
@@ -2965,14 +2977,19 @@ function annotatePlainJapaneseText(
     const isAllowedSuffixOrCounter =
       SINGLE_KANJI_SUFFIXES.has(ch) &&
       (prevWasMatchedWord || KANJI_NUMERAL_RE.test(prevChar) || DIGIT_CHAR_RE.test(prevChar));
-    // A single kanji directly after a digit (5年, 10回, 7個) is a counter, not a compound prefix,
-    // so a following standalone noun or verb (10回薬を飲みます, 5年住んでいます) keeps its reading.
+    // A single or 2-kanji counter directly after a digit (5年, 10回, 2年間, 10分間, 3日間) is a
+    // counter, not a compound prefix, so a following standalone noun or verb keeps its reading.
     const prevIsDigitCounter =
-      KANJI_CHAR_RE.test(prevChar) && i >= 2 && DIGIT_CHAR_RE.test(text[i - 2]);
+      KANJI_CHAR_RE.test(prevChar) &&
+      ((i >= 2 && DIGIT_CHAR_RE.test(text[i - 2])) ||
+        (i >= 3 &&
+          DIGIT_CHAR_RE.test(text[i - 3]) &&
+          KANJI_CHAR_RE.test(text[i - 2]) &&
+          /^[間目前後分半]$/.test(prevChar)));
     const allowDigitCounterBoundary =
       prevIsDigitCounter &&
       !/^[号円軒]$/.test(prevChar) &&
-      !/^[間生分半目前後中車家次店口市]$/.test(ch);
+      !/^[間生分半目前後中車家次店口市度]$/.test(ch);
     const isSingleKanjiInsideCompound =
       KANJI_CHAR_RE.test(ch) &&
       !isAllowedSuffixOrCounter &&
@@ -3006,7 +3023,7 @@ function annotatePlainJapaneseText(
         DIGIT_CHAR_RE.test(prevChar) &&
         KANJI_CHAR_RE.test(entry.match[0]) &&
         entry.kanjiPart.length >= 2 &&
-        !/^(?:時間|週間|号車|軒家|番線|番地|年度|世紀|丁目|年間|日間|分間|人前|円玉|回目|日目|年目|番目)/.test(
+        !/^(?:時間|週間|号車|号室|軒家|番線|番地|年度|年生|世紀|丁目|年間|日間|分間|人前|円玉|回目|日目|年目|番目|割引)/.test(
           entry.match
         )
       ) {
@@ -3033,6 +3050,12 @@ function annotatePlainJapaneseText(
     if (matched) {
       if (matched.match === "人" && /^[\u30A1-\u30FAー]$/.test(prevChar)) {
         matched = { match: "人", kanjiPart: "人", furigana: "じん" };
+      } else if (matched.kanjiPart === "建" && prevChar === "階") {
+        matched = { ...matched, furigana: "だ" };
+      } else if (matched.kanjiPart === "引" && prevChar === "割") {
+        matched = { ...matched, furigana: "び" };
+      } else if (matched.kanjiPart === "掛" && prevChar === "人") {
+        matched = { ...matched, furigana: "が" };
       }
       const kIdx = matched.match.indexOf(matched.kanjiPart);
       const prefix = kIdx > 0 ? matched.match.slice(0, kIdx) : "";

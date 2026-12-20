@@ -414,7 +414,6 @@ export function ActiveStudyTimeTracker() {
 
       if (!isPlayingVideo && !isActivelyEngaged) {
         if (studyEngagedRef.current) {
-          flushPendingRef.current();
           studyEngagedRef.current = false;
           const awayMs =
             lastInteractionRef.current > 0
@@ -431,7 +430,9 @@ export function ActiveStudyTimeTracker() {
               force: true,
               awayStartedAtMs,
             });
+            flushPendingRef.current();
           } else {
+            flushPendingRef.current();
             resumeDevRef.current(prevCloudUserIdRef.current);
           }
         }

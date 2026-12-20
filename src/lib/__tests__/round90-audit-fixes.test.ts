@@ -250,10 +250,12 @@ describe("Round 90 audit fixes (Tracks 2, 3, 6, 7, and 8)", () => {
       const reconcileIdx = providerSrc.indexOf("const reconcileDevTimerFromLocalStorage = useCallback(");
       expect(reconcileIdx).toBeGreaterThan(-1);
       expect(recordIdx).toBeGreaterThan(reconcileIdx);
-      const recordSlice = providerSrc.slice(recordIdx, recordIdx + 3200);
+      const recordSlice = providerSrc.slice(recordIdx, recordIdx + 4400);
       expect(recordSlice).toContain("reconcileDevTimerFromLocalStorage(");
       expect(recordSlice).toContain("shouldDeferDevToCloudSync(");
-      expect(recordSlice).toContain("persistDevTimerPatchToLocalStorage(nextState, true, shouldRefreshPausedDev)");
+      expect(recordSlice).toContain(
+        "persistDevTimerPatchToLocalStorage(nextState, true, shouldUpdateDevStartedAt, latestPrev)"
+      );
       const resumeIdx = providerSrc.indexOf("const resumeDevTimerFromStudy = useCallback(");
       const resumeSlice = providerSrc.slice(resumeIdx, resumeIdx + 1200);
       expect(resumeSlice).toContain("if (rawElapsedSec > DEV_AWAY_TIMEOUT_SECONDS)");

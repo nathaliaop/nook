@@ -1111,7 +1111,7 @@ function LessonRecapContent() {
   if (practicing) {
     return (
       <LessonPracticeDeck
-        key={`${unit.id}-${isDefi && activeDefiSub ? activeDefiSub.index : "all"}`}
+        key={`${cloudUser?.id ?? "local"}-${unit.id}-${isDefi && activeDefiSub ? activeDefiSub.index : "all"}`}
         unit={practiceUnit}
         items={practiceItems}
         studiedKanji={studiedKanji}
@@ -1287,7 +1287,7 @@ function LessonRecapContent() {
           {visibleGrammarPoints.length > 0 ? (
             visibleGrammarPoints.map((pt, idx) => (
               <GrammarPointCard
-                key={`${unit.id}-${isDefi && activeDefiSub ? activeDefiSub.index : idx}`}
+                key={`${cloudUser?.id ?? "local"}-${unit.id}-${isDefi && activeDefiSub ? activeDefiSub.index : idx}`}
                 index={idx}
                 showIndex={visibleGrammarPoints.length > 1}
                 point={pt}
