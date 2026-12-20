@@ -54,8 +54,13 @@ function advanceConsonantToken(lower: string, pos: number, limit: number, imeMod
   return 1;
 }
 
-function safeToKana(text: string, imeMode: boolean): string {
-  if (!text) return "";
+// Hepburn spells a geminated ち as "tch" (matcha, itchaku). wanakana only understands "cch",
+// so rewrite the t in place (same length, so caret math is unaffected).
+const HEPBURN_TCH_RE = /[tT](?=[cC][hH])/g;
+
+function safeToKana(rawText: string, imeMode: boolean): string {
+  if (!rawText) return "";
+  const text = rawText.replace(HEPBURN_TCH_RE, (t) => (t === "T" ? "C" : "c"));
   if (text.length <= WANAKANA_CHUNK_SIZE) {
     return toKana(text, { IMEMode: imeMode });
   }
