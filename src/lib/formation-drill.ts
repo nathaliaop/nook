@@ -1068,8 +1068,9 @@ export function checkClozeAnswer(params: {
       }
     }
 
+    // Compare kana-folded forms so katakana counters (六カ月) fold like hiragana (6か月)
     const numeralFoldedInput = JP_KANJI_NUMERAL_RUN_RE.test(normInput)
-      ? foldJapaneseKanjiNumerals(normInput)
+      ? foldJapaneseKanjiNumerals(kanaInputKeepChoon)
       : null;
     const passed = candidates.some((cand) => {
       if (
@@ -1084,7 +1085,7 @@ export function checkClozeAnswer(params: {
       if (
         numeralFoldedInput !== null &&
         /[0-9]/.test(cand.normCand) &&
-        foldJapaneseKanjiNumerals(cand.normCand) === numeralFoldedInput
+        foldJapaneseKanjiNumerals(cand.candKanaKeepChoon) === numeralFoldedInput
       ) {
         return true;
       }
