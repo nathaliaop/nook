@@ -2334,7 +2334,10 @@ export function StudyStream() {
     if (!currentItem) return;
     const finalInput =
       currentItem.language === "JP" ? finalizeJapaneseRomaji(textInput) : textInput;
-    if (finalInput !== textInput) setTextInput(finalInput);
+    if (finalInput !== textInput) {
+      setTextInput(finalInput);
+      answerLimitWarning.notifyValueLength(finalInput.length);
+    }
     if (!finalInput.trim()) return;
 
     if (counterClozeStep) {
@@ -2364,6 +2367,7 @@ export function StudyStream() {
         modelAnswer: answerLabel,
         accentHint: match.accentHint,
       });
+      clearAnswerLimitWarning();
       setRevealed(true);
       if (audioAutoPlayActive) {
         speakText(counterClozeStep.reading, "JP");
@@ -2409,6 +2413,7 @@ export function StudyStream() {
         mistakeHint,
         accentHint: match.accentHint,
       });
+      clearAnswerLimitWarning();
       setRevealed(true);
       return;
     }
@@ -2435,6 +2440,7 @@ export function StudyStream() {
           feedback: currentItem.language === "JP" ? "よくできました！" : "Bien joué !",
           modelAnswer: sampleAnswer,
         });
+        clearAnswerLimitWarning();
         setRevealed(true);
         return;
       }
@@ -2500,6 +2506,7 @@ export function StudyStream() {
               ? data.modelAnswerKana.trim()
               : undefined,
         });
+        clearAnswerLimitWarning();
         setRevealed(true);
       } catch {
         if (controller.signal.aborted || evalAbortRef.current !== controller) return;
@@ -4673,7 +4680,7 @@ export function StudyStream() {
                         className="min-h-[120px] w-full rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-4 text-base leading-relaxed text-[var(--nook-ink)] placeholder:text-[var(--nook-ink-subtle)] focus:border-[var(--nook-accent-border)] focus:outline-none"
                       />
                     )}
-                    {answerLimitWarning.reason && (
+                    {!revealed && answerLimitWarning.reason && (
                       <p className={INPUT_LIMIT_WARNING_CLASS}>
                         {formatInputLimitWarning({
                           reason: answerLimitWarning.reason,

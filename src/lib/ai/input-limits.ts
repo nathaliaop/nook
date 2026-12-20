@@ -48,13 +48,15 @@ export function wouldKeystrokeOverflow(params: {
   metaKey: boolean;
   altKey: boolean;
   isComposing?: boolean;
+  isTextarea?: boolean;
   maxChars: number;
 }): boolean {
   if (params.isComposing || params.ctrlKey || params.metaKey || params.altKey) {
     return false;
   }
   // Printable single characters or Enter in a textarea
-  const addsChar = params.key.length === 1;
+  const addsChar =
+    params.key.length === 1 || (Boolean(params.isTextarea) && params.key === "Enter");
   if (!addsChar) return false;
   const start = params.selectionStart ?? params.currentValue.length;
   const end = params.selectionEnd ?? start;

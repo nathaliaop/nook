@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNook } from "@/context/NookProvider";
 import { useMessages } from "@/i18n/useMessages";
+import { sanitizeKoreaderSyncSettings } from "@/lib/language-settings";
 import { buildUnifiedSavedWords, createSavedWordSearchMatcher } from "@/lib/saved-words";
 import { normalizeCardDefinition } from "@/lib/typography";
 
@@ -19,7 +20,10 @@ export default function ExtraCardsPage() {
     allItems,
     langFilter,
     koreaderCards,
+    koreaderCardsLoaded,
     isAdmin,
+    aiStatusLoaded,
+    isRestoreBlocked,
     editItem,
     deleteItem,
     removeCustomVocabItem,
@@ -178,7 +182,18 @@ export default function ExtraCardsPage() {
     });
   }, [effectiveCardLangFilter, effectiveWordSourceFilter, savedWords, wordSearch]);
 
-  if (!hydrated || (!hasLocalCache && !cloudSyncReady)) {
+  const koreaderSync = sanitizeKoreaderSyncSettings(state.settings.koreaderSync);
+  const awaitingExtraSources =
+    savedWords.length === 0 &&
+    Boolean(cloudUser) &&
+    ((!aiStatusLoaded && !isAdmin) ||
+      (isAdmin &&
+        !isRestoreBlocked &&
+        koreaderSync.enabled &&
+        koreaderSync.languages.length > 0 &&
+        !koreaderCardsLoaded));
+
+  if (!hydrated || (!hasLocalCache && !cloudSyncReady) || awaitingExtraSources) {
     return (
       <div className="space-y-4" aria-hidden="true">
         <div className="h-9 w-40 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-surface)]" />

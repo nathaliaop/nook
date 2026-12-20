@@ -314,7 +314,7 @@ describe("Round 92 audit fixes (Tracks 2, 3, 6, 7, and 8)", () => {
       const trackerSrc = readSrc("src/components/ActiveStudyTimeTracker.tsx");
       const microtaskIdx = trackerSrc.indexOf("} else if (devAutoPausedRef.current) {");
       expect(microtaskIdx).toBeGreaterThan(-1);
-      const microtaskSlice = trackerSrc.slice(microtaskIdx, microtaskIdx + 950);
+      const microtaskSlice = trackerSrc.slice(microtaskIdx, microtaskIdx + 1150);
       expect(microtaskSlice).toContain("expireDevRef.current(uid, { force: true });\n          flushPendingRef.current();");
       expect(microtaskSlice).toContain("flushPendingRef.current();\n          resumeDevRef.current(uid);");
       expect(microtaskSlice).toContain("const wasStudyEngaged = studyEngagedRef.current;");

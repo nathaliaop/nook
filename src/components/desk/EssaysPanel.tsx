@@ -401,6 +401,24 @@ export function EssaysPanel() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const isBothMode = langFilter === "ALL";
+  const activeLang: Language = isBothMode ? selectedEssayLang : langFilter;
+  const essayLimitWarning = useInputLimitWarning(AI_INPUT_LIMITS.essayChars);
+  const clearEssayLimitWarning = essayLimitWarning.clear;
+  const notifyEssayLimitLength = essayLimitWarning.notifyValueLength;
+
+  useEffect(() => {
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (!cancelled) {
+        clearEssayLimitWarning();
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [activeLang, clearEssayLimitWarning]);
+
   // Adopt newer cloud essay drafts when syncing from another device
   useEffect(() => {
     if (!draftsLoaded || !cloudEssays) return;
@@ -426,8 +444,20 @@ export function EssaysPanel() {
     if (changed) {
       draftsRef.current = { ...draftsRef.current, ...updates };
       setDrafts((prev) => ({ ...prev, ...updates }));
+      const adoptedActive = updates[activeLang];
+      if (adoptedActive !== undefined) {
+        let cancelled = false;
+        queueMicrotask(() => {
+          if (!cancelled) {
+            notifyEssayLimitLength(adoptedActive.length);
+          }
+        });
+        return () => {
+          cancelled = true;
+        };
+      }
     }
-  }, [cloudEssays, draftsLoaded]);
+  }, [activeLang, cloudEssays, draftsLoaded, notifyEssayLimitLength]);
 
   // Flush any debounced essay draft edits when hiding tab, closing PWA, or unmounting
   useEffect(() => {
@@ -448,15 +478,12 @@ export function EssaysPanel() {
     };
   }, [flushPendingCloudDrafts]);
 
-  const isBothMode = langFilter === "ALL";
-  const activeLang: Language = isBothMode ? selectedEssayLang : langFilter;
   const promptIdx = promptIdxByLang[activeLang];
   const submitting = submittingByLang[activeLang];
   const error = errorByLang[activeLang];
   const essayText = drafts[activeLang];
   const essayTextareaRef = useRef<HTMLTextAreaElement | null>(null);
   const isComposingRef = useRef(false);
-  const essayLimitWarning = useInputLimitWarning(AI_INPUT_LIMITS.essayChars);
 
   const updateEssayText = (
     value: string,

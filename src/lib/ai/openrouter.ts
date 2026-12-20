@@ -1475,13 +1475,18 @@ export async function askNookTutorWithAudio(params: {
     surface: "ask",
     uiLocale: params.uiLocale,
   });
+  const answer = asTrimmedString(parsed.answer);
+  if (!answer) {
+    throw new AiUpstreamError(
+      formatOpenRouterErrorMessage({
+        surface: "ask",
+        isCreditsError: false,
+        uiLocale: params.uiLocale,
+      })
+    );
+  }
   const transcript =
     asTrimmedString(parsed.transcript) || (isPt ? "Pergunta por voz" : "Voice question");
-  const answer =
-    asTrimmedString(parsed.answer) ||
-    (isPt
-      ? "Não consegui entender o áudio com clareza. Tente gravar novamente."
-      : "I couldn’t catch that clearly. Please try recording again.");
   return { transcript, answer };
 }
 
@@ -3304,7 +3309,15 @@ export async function generateKoreaderExamplesBatchWithAi(
   const parsed = parseAiJsonOrThrow<{ examples?: unknown }>(raw, {
     surface: "koreader_definitions",
   });
-  const rows = Array.isArray(parsed.examples) ? parsed.examples : [];
+  if (!Array.isArray(parsed.examples)) {
+    throw new AiUpstreamError(
+      formatOpenRouterErrorMessage({
+        surface: "koreader_definitions",
+        isCreditsError: false,
+      })
+    );
+  }
+  const rows = parsed.examples;
   for (const row of rows) {
     if (!row || typeof row !== "object") continue;
     const obj = row as { id?: unknown; example?: unknown; native_definition?: unknown };
@@ -3321,6 +3334,14 @@ export async function generateKoreaderExamplesBatchWithAi(
         ...(nativeDefinition ? { nativeDefinition } : {}),
       });
     }
+  }
+  if (result.size === 0) {
+    throw new AiUpstreamError(
+      formatOpenRouterErrorMessage({
+        surface: "koreader_definitions",
+        isCreditsError: false,
+      })
+    );
   }
   return result;
 }

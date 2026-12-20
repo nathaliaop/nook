@@ -867,15 +867,32 @@ export function checkClozeAnswer(params: {
         }
         const outsideLeft = segStart < ansStart ? segText.slice(0, ansStart - segStart) : "";
         const outsideRight = segEnd > ansEnd ? segText.slice(ansEnd - segStart) : "";
+        const leftTrim = !outsideLeft
+          ? ""
+          : segFurigana.startsWith(outsideLeft)
+            ? outsideLeft
+            : KANJI_RE.test(outsideLeft)
+              ? (() => {
+                  const leftKana = toReadingKana(outsideLeft, false);
+                  return leftKana && segFurigana.startsWith(leftKana) ? leftKana : null;
+                })()
+              : null;
+        const rightTrim = !outsideRight
+          ? ""
+          : segFurigana.endsWith(outsideRight)
+            ? outsideRight
+            : KANJI_RE.test(outsideRight)
+              ? (() => {
+                  const rightKana = toReadingKana(outsideRight, false);
+                  return rightKana && segFurigana.endsWith(rightKana) ? rightKana : null;
+                })()
+              : null;
         if (
-          (!outsideLeft || segFurigana.startsWith(outsideLeft)) &&
-          (!outsideRight || segFurigana.endsWith(outsideRight)) &&
-          segFurigana.length >= outsideLeft.length + outsideRight.length
+          leftTrim !== null &&
+          rightTrim !== null &&
+          segFurigana.length >= leftTrim.length + rightTrim.length
         ) {
-          return segFurigana.slice(
-            outsideLeft.length,
-            segFurigana.length - outsideRight.length
-          );
+          return segFurigana.slice(leftTrim.length, segFurigana.length - rightTrim.length);
         }
         return null;
       };
@@ -1080,9 +1097,7 @@ export function checkClozeAnswer(params: {
     }
 
     // Compare kana-folded forms so katakana counters (六カ月) fold like hiragana (6か月)
-    const numeralFoldedInput = JP_KANJI_NUMERAL_RUN_RE.test(normInput)
-      ? foldJapaneseKanjiNumerals(kanaInputKeepChoon)
-      : null;
+    const inputHasKanjiNumerals = JP_KANJI_NUMERAL_RUN_RE.test(normInput);
     const inputHasDigits = /[0-9]/.test(normInput);
     const resolveDigitSingleCounterKana = (digits: string, counter: string): string | null => {
       switch (counter) {
@@ -1145,6 +1160,8 @@ export function checkClozeAnswer(params: {
           return null;
       }
     };
+    const JP_COMPOUND_VERB_SUFFIX_RE =
+      /^(?:[るまたてなられろよずぬ直替]|させ|やす|にく|すぎ|はじ|おわ|つづ|方)/;
     const resolveDigitCompoundCounterKana = (
       digits: string,
       rest: string
@@ -1156,11 +1173,15 @@ export function checkClozeAnswer(params: {
       if (rest.startsWith("週間前")) return { len: 3, kana: "しゅうかんまえ" };
       if (rest.startsWith("週間後")) return { len: 3, kana: "しゅうかんご" };
       if (rest.startsWith("週間")) return { len: 2, kana: "しゅうかん" };
-      if (rest.startsWith("階建て")) {
+      if (rest.startsWith("階建て") && !JP_COMPOUND_VERB_SUFFIX_RE.test(rest.slice(3))) {
         const kai = resolveDigitSingleCounterKana(digits, "階");
         return { len: 3, kana: kai ? `${kai}だて` : null };
       }
-      if (rest.startsWith("分間")) {
+      if (rest.startsWith("人掛け") && !JP_COMPOUND_VERB_SUFFIX_RE.test(rest.slice(3))) {
+        const nin = resolveDigitSingleCounterKana(digits, "人");
+        return { len: 3, kana: nin ? `${nin}がけ` : null };
+      }
+      if (rest.startsWith("分間") && !(digits === "10" && rest.startsWith("分間に合"))) {
         const fun = resolveDigitSingleCounterKana(digits, "分");
         return { len: 2, kana: fun ? `${fun}かん` : null };
       }
@@ -1178,7 +1199,12 @@ export function checkClozeAnswer(params: {
       }
       if (rest.startsWith("円玉")) return { len: 2, kana: "えんだま" };
       if (rest.startsWith("割引き")) return { len: 3, kana: "わりびき" };
-      if (rest.startsWith("割引")) return { len: 2, kana: "わりびき" };
+      if (rest.startsWith("割引")) {
+        const afterWaribiki = rest.slice(2);
+        if (afterWaribiki.startsWith("っ")) return null;
+        if (/^[くいかけこ]/.test(afterWaribiki)) return { len: 2, kana: "わりび" };
+        return { len: 2, kana: "わりびき" };
+      }
       if (rest.startsWith("号車")) return { len: 2, kana: "ごうしゃ" };
       if (rest.startsWith("号室")) return { len: 2, kana: "ごうしつ" };
       if (rest.startsWith("軒家")) return { len: 2, kana: "けんや" };
@@ -1193,6 +1219,90 @@ export function checkClozeAnswer(params: {
       if (/^[かカヶヵ]月/.test(rest)) return { len: 2, kana: "かげつ" };
       return null;
     };
+    const JP_EXTRA_FOLDABLE_COUNTER_KANJI_RE =
+      /^[人日月名秒万億兆倍等位級段章課節条件品組頭羽尾隻艘両機通巻曲首句語字行勝敗点問代式種色拍泊食口束袋箱缶瓶皿椀膳粒滴歩周話弾戦局才目]$/;
+    const isFoldableKanjiNumeralFollow = (digits: string, rest: string): boolean => {
+      const nextChar = rest[0] ?? "";
+      if (!nextChar || !KANJI_RE.test(nextChar)) return true;
+      return (
+        resolveDigitCompoundCounterKana(digits, rest) !== null ||
+        resolveDigitSingleCounterKana(digits, nextChar) !== null ||
+        JP_EXTRA_FOLDABLE_COUNTER_KANJI_RE.test(nextChar)
+      );
+    };
+    const isGuardedLexicalHomograph = (
+      sourceText: string,
+      start: number,
+      run: string,
+      rest: string,
+      prefixContext = "",
+      suffixContext = ""
+    ): boolean => {
+      const nextChar = rest[0] ?? "";
+      if (run === "十" && nextChar === "分") {
+        const spanReading = safeKatakanaToHiragana(
+          normalizeJapanese(
+            extractContextBlankReading(
+              prefixContext + sourceText.slice(0, start),
+              "十分",
+              rest.slice(1) + suffixContext,
+              false
+            )
+          ),
+          false
+        );
+        return spanReading === "じゅうぶん";
+      }
+      if (run === "一" && nextChar === "日") {
+        const leftCtx = prefixContext + sourceText.slice(0, start);
+        if (/(?:毎月|[0-9０-９一二三四五六七八九十]+月)$/.test(leftCtx)) {
+          return true;
+        }
+        const spanReading = safeKatakanaToHiragana(
+          normalizeJapanese(
+            extractContextBlankReading(leftCtx, "一日", rest.slice(1) + suffixContext, false)
+          ),
+          false
+        );
+        return spanReading === "ついたち";
+      }
+      return false;
+    };
+    const foldSafeJapaneseKanjiNumerals = (
+      sourceText: string,
+      prefixContext = "",
+      suffixContext = ""
+    ): string => {
+      if (!JP_KANJI_NUMERAL_RUN_RE.test(sourceText)) return sourceText;
+      const re = new RegExp(JP_KANJI_NUMERAL_RUN_GLOBAL_RE.source, "g");
+      let out = "";
+      let cursor = 0;
+      let m: RegExpExecArray | null;
+      while ((m = re.exec(sourceText)) !== null) {
+        const start = m.index;
+        const run = m[0];
+        const afterRun = start + run.length;
+        const digits = foldJapaneseKanjiNumerals(run);
+        if (!/^[0-9]+$/.test(digits)) continue;
+        const rest = sourceText.slice(afterRun);
+        const isCompound = resolveDigitCompoundCounterKana(digits, rest) !== null;
+        if (!isCompound) {
+          if (!isFoldableKanjiNumeralFollow(digits, rest)) continue;
+          if (isGuardedLexicalHomograph(sourceText, start, run, rest, prefixContext, suffixContext)) {
+            continue;
+          }
+        }
+        out += sourceText.slice(cursor, start) + digits;
+        cursor = afterRun;
+      }
+      return cursor === 0 ? sourceText : out + sourceText.slice(cursor);
+    };
+    const numeralFoldedInputBlank = inputHasKanjiNumerals
+      ? foldSafeJapaneseKanjiNumerals(kanaInputKeepChoon, beforeStr, afterStr)
+      : null;
+    const numeralFoldedInputFull = inputHasKanjiNumerals
+      ? foldSafeJapaneseKanjiNumerals(kanaInputKeepChoon)
+      : null;
     const counterpartHasToken = (haystack: string, digits: string, suffix: string): boolean => {
       if (!haystack || !digits || !suffix) return false;
       const needle = `${digits}${suffix}`;
@@ -1214,7 +1324,8 @@ export function checkClozeAnswer(params: {
     const foldCountersForCounterpart = (
       sourceText: string,
       counterparts: readonly string[],
-      sourceReadingKeepChoon?: string
+      prefixContext = "",
+      suffixContext = ""
     ): string => {
       const re = new RegExp(`(?:[0-9]+|${JP_KANJI_NUMERAL_RUN_GLOBAL_RE.source})`, "g");
       let out = "";
@@ -1245,25 +1356,18 @@ export function checkClozeAnswer(params: {
           }
           continue;
         }
+        // Guard non-counter lexical homographs (十分 = じゅうぶん, 毎月一日 / N月一日 = ついたち)
+        // and non-counter kanji compounds (一緒, 一生) before folding numerals.
+        if (
+          !isAsciiDigits &&
+          (!isFoldableKanjiNumeralFollow(digits, rest) ||
+            isGuardedLexicalHomograph(sourceText, start, run, rest, prefixContext, suffixContext))
+        ) {
+          continue;
+        }
         if (!isAsciiDigits && nextFolded && counterpartHasAnyToken(counterparts, digits, nextFolded)) {
           out += sourceText.slice(cursor, start) + digits;
           cursor = afterRun;
-          continue;
-        }
-        // Guard non-counter lexical homographs (十分 = じゅうぶん, 毎月一日 / N月一日 = ついたち)
-        if (
-          run === "十" &&
-          nextChar === "分" &&
-          sourceReadingKeepChoon?.includes("じゅうぶん")
-        ) {
-          continue;
-        }
-        if (
-          run === "一" &&
-          nextChar === "日" &&
-          (/(?:毎月|[0-9０-９一二三四五六七八九十]+月)$/.test(sourceText.slice(0, start)) ||
-            Boolean(sourceReadingKeepChoon?.includes("ついたち")))
-        ) {
           continue;
         }
         const expanded = resolveDigitSingleCounterKana(digits, nextChar);
@@ -1284,19 +1388,25 @@ export function checkClozeAnswer(params: {
       ) {
         return true;
       }
+      const candPrefixCtx = cand.isFullSentence ? "" : beforeStr;
+      const candSuffixCtx = cand.isFullSentence ? "" : afterStr;
+      const effNumeralFoldedInput = cand.isFullSentence
+        ? numeralFoldedInputFull
+        : numeralFoldedInputBlank;
       // Digit-written answers (3冊, 1日) and kanji-numeral answers (三冊, 一日) match bidirectionally
       if (
-        numeralFoldedInput !== null &&
+        effNumeralFoldedInput !== null &&
         /[0-9]/.test(cand.normCand) &&
-        foldJapaneseKanjiNumerals(cand.candKanaKeepChoon) === numeralFoldedInput
+        foldSafeJapaneseKanjiNumerals(cand.candKanaKeepChoon, candPrefixCtx, candSuffixCtx) ===
+          effNumeralFoldedInput
       ) {
         return true;
       }
       if (
         inputHasDigits &&
         JP_KANJI_NUMERAL_RUN_RE.test(cand.normCand) &&
-        foldJapaneseKanjiNumerals(cand.candKanaKeepChoon) ===
-          (numeralFoldedInput ?? kanaInputKeepChoon)
+        foldSafeJapaneseKanjiNumerals(cand.candKanaKeepChoon, candPrefixCtx, candSuffixCtx) ===
+          (effNumeralFoldedInput ?? kanaInputKeepChoon)
       ) {
         return true;
       }
@@ -1327,11 +1437,12 @@ export function checkClozeAnswer(params: {
         let foldedInputReadU = "";
         let foldedInputReadO = "";
         let foldedInputReadKeepChoon = "";
-        if ((numeralFoldedInput !== null || inputHasDigits) && /[0-9]/.test(cand.normCand)) {
+        if ((effNumeralFoldedInput !== null || inputHasDigits) && /[0-9]/.test(cand.normCand)) {
           const foldedInputForReading = foldCountersForCounterpart(
             preparedInputForCounterFold,
             [cand.candKanaKeepChoon, cand.candReadingKeepChoon],
-            effReadKeepChoon
+            candPrefixCtx,
+            candSuffixCtx
           );
           if (foldedInputForReading !== preparedInputForCounterFold) {
             const foldedInputReadRaw = normalizeJapanese(toReadingKana(foldedInputForReading, true));
@@ -1341,26 +1452,42 @@ export function checkClozeAnswer(params: {
               foldedInputReadKeepChoon = safeKatakanaToHiragana(foldedInputReadRaw, false);
             }
           }
-          const numReadU = foldJapaneseKanjiNumerals(effReadU);
-          const numReadO = foldJapaneseKanjiNumerals(effReadO);
-          const numReadKeepChoon = foldJapaneseKanjiNumerals(effReadKeepChoon);
-          const numKanaU = foldJapaneseKanjiNumerals(kanaInputU);
-          const numKanaO = foldJapaneseKanjiNumerals(kanaInputO);
+          const numReadU = foldSafeJapaneseKanjiNumerals(effReadU, candPrefixCtx, candSuffixCtx);
+          const numReadO = foldSafeJapaneseKanjiNumerals(effReadO, candPrefixCtx, candSuffixCtx);
+          const numReadKeepChoon = foldSafeJapaneseKanjiNumerals(
+            effReadKeepChoon,
+            candPrefixCtx,
+            candSuffixCtx
+          );
+          const numKanaU = foldSafeJapaneseKanjiNumerals(kanaInputU, candPrefixCtx, candSuffixCtx);
+          const numKanaO = foldSafeJapaneseKanjiNumerals(kanaInputO, candPrefixCtx, candSuffixCtx);
           if (
             (cand.candReadingU &&
-              ((numeralFoldedInput !== null &&
-                (foldJapaneseKanjiNumerals(cand.candReadingU) === numKanaU ||
-                  foldJapaneseKanjiNumerals(cand.candReadingU) === numReadU)) ||
+              ((effNumeralFoldedInput !== null &&
+                (foldSafeJapaneseKanjiNumerals(cand.candReadingU, candPrefixCtx, candSuffixCtx) ===
+                  numKanaU ||
+                  foldSafeJapaneseKanjiNumerals(cand.candReadingU, candPrefixCtx, candSuffixCtx) ===
+                    numReadU)) ||
                 (foldedInputReadU && cand.candReadingU === foldedInputReadU))) ||
             (cand.candReadingO &&
-              ((numeralFoldedInput !== null &&
-                (foldJapaneseKanjiNumerals(cand.candReadingO) === numKanaO ||
-                  foldJapaneseKanjiNumerals(cand.candReadingO) === numReadO)) ||
+              ((effNumeralFoldedInput !== null &&
+                (foldSafeJapaneseKanjiNumerals(cand.candReadingO, candPrefixCtx, candSuffixCtx) ===
+                  numKanaO ||
+                  foldSafeJapaneseKanjiNumerals(cand.candReadingO, candPrefixCtx, candSuffixCtx) ===
+                    numReadO)) ||
                 (foldedInputReadO && cand.candReadingO === foldedInputReadO))) ||
             (cand.candReadingKeepChoon &&
-              ((numeralFoldedInput !== null &&
-                (foldJapaneseKanjiNumerals(cand.candReadingKeepChoon) === numeralFoldedInput ||
-                  foldJapaneseKanjiNumerals(cand.candReadingKeepChoon) === numReadKeepChoon)) ||
+              ((effNumeralFoldedInput !== null &&
+                (foldSafeJapaneseKanjiNumerals(
+                  cand.candReadingKeepChoon,
+                  candPrefixCtx,
+                  candSuffixCtx
+                ) === effNumeralFoldedInput ||
+                  foldSafeJapaneseKanjiNumerals(
+                    cand.candReadingKeepChoon,
+                    candPrefixCtx,
+                    candSuffixCtx
+                  ) === numReadKeepChoon)) ||
                 (foldedInputReadKeepChoon &&
                   cand.candReadingKeepChoon === foldedInputReadKeepChoon)))
           ) {
@@ -1377,7 +1504,8 @@ export function checkClozeAnswer(params: {
           const foldedCandForReading = foldCountersForCounterpart(
             preparedCand,
             [kanaInputKeepChoon, effReadKeepChoon],
-            cand.candReadingKeepChoon
+            candPrefixCtx,
+            candSuffixCtx
           );
           if (foldedCandForReading !== preparedCand) {
             const foldedCandReadRaw = normalizeJapanese(toReadingKana(foldedCandForReading, false));
@@ -1639,6 +1767,11 @@ export function checkClozeAnswer(params: {
 
       // 2. Typed the dictionary form unchanged when a conjugated (non-dictionary-preserving) form
       // of the same verb is required (skip suppletive keigo replacements like 会う -> お目にかかる).
+      const isKuruBaseVerb =
+        rawBase === "くる" ||
+        rawBase.endsWith("来る") ||
+        rawBase.endsWith("来[く]る") ||
+        /(?:て|で)くる$/.test(rawBase);
       const sharesBaseVerbStem = (exp: string): boolean => {
         if (baseVerbKana.endsWith("する")) {
           const prefix = baseVerbKana.slice(0, -2);
@@ -1651,7 +1784,7 @@ export function checkClozeAnswer(params: {
             tail
           );
         }
-        if (rawBase === "くる" || rawBase.endsWith("来る")) {
+        if (isKuruBaseVerb) {
           const prefix = baseVerbKana.slice(0, -2);
           if (!exp.startsWith(prefix)) return false;
           const tail = exp.slice(prefix.length);
@@ -1733,10 +1866,9 @@ export function checkClozeAnswer(params: {
         if (baseVerbKana.endsWith("する")) {
           candidateMasuStems.add(`${baseVerbKana.slice(0, -2)}し`);
         }
-        if (baseVerbKana === "くる" || baseVerbKana.endsWith("くる")) {
+        if (isKuruBaseVerb) {
           candidateMasuStems.add(`${baseVerbKana.slice(0, -2)}き`);
-        }
-        if (lastChar === "る") {
+        } else if (lastChar === "る") {
           candidateMasuStems.add(head);
           candidateMasuStems.add(`${head}り`);
         } else if (godanIMap[lastChar]) {
@@ -2005,9 +2137,12 @@ export function checkClozeAnswer(params: {
       !/ère$/u.test(baseNorm) &&
       /^(?:se |s')?\p{L}+(?:er|ir|re|oir)$/u.test(baseNorm);
     const isReflexiveBase = /^(?:se |s')/u.test(baseNorm);
+    const bareInf = baseNorm.replace(/^(?:se |s')/u, "");
     const expectedUsesNonFiniteForm = expectedBlanks.some(
       (exp) =>
-        /^(?:(?:(?:après|avant\s+d'|sans|pour|de)\s+|d')?(?:ne\s+(?:pas|plus|jamais|rien)\s+)?(?:(?:d'|l'|s'|m'|t'|n'|d'y\s+)?(?:avoir|être)|(?:nous|vous|lui|leur|les|y|en|me|te|se)\s+(?:avoir|être)))\s+/i.test(
+        (Boolean(bareInf) &&
+          (exp === bareInf || exp.endsWith(` ${bareInf}`) || exp.endsWith(`'${bareInf}`))) ||
+        /^(?:(?:(?:après|avant\s+de|sans|pour|de)\s+|(?:avant\s+)?d')?(?:ne\s+(?:pas|plus|jamais|rien)\s+)?(?:(?:d'|l'|s'|m'|t'|n'|d'y\s+)?(?:avoir|être)|(?:nous|vous|lui|leur|les|y|en|me|te|se)\s+(?:avoir|être)))\s+/i.test(
           exp
         ) ||
         /(?:^|\s)(?:(?:[dlmstn]')?(?:ayant|étant)\s+|(?:[dlmstn]')?\p{L}+ant(?=$|\s+(?:pas|plus|jamais|rien|personne)(?:$|[^\p{L}])))/iu.test(
@@ -2041,7 +2176,7 @@ export function checkClozeAnswer(params: {
     const beforeClauseForSubj = (
       beforeRawClause
         .split(
-          /(?:^|[^\p{L}])(?:que|quand|lorsque|puisque|quoique|comme|mais|car|donc|sinon|pourtant|cependant|si|dont|où|et|ou|ni|pourquoi|comment|combien)(?=$|[^\p{L}])|(?:^|[^\p{L}])(?:lors|puis|quoi)?qu'/iu
+          /(?:^|[^\p{L}])(?:que|quand|lorsque|puisque|quoique|comme|mais|car|donc|sinon|pourtant|cependant|si|dont|où|et|ou|ni|pourquoi|comment|combien|quel|quelle|quels|quelles|lequel|laquelle|lesquels|lesquelles)(?=$|[^\p{L}])|(?:^|[^\p{L}])(?:lors|puis|quoi)?qu'/iu
         )
         .pop() ?? ""
     ).replace(

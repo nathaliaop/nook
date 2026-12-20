@@ -306,7 +306,7 @@ export default function SettingsPage() {
     let mergedState: NookStoreState = state;
     const omittedParts: Array<"cursors" | "askLogs" | "koreaderCards"> = [];
 
-    if (cloudUser?.id) {
+    if (cloudUser?.id && !isRestoreBlocked) {
       const supabase = createSupabaseBrowserClient();
       let cursorsFailed = false;
       let askLogsFailed = false;
@@ -383,6 +383,12 @@ export default function SettingsPage() {
         } else {
           backupKoreaderCards = koreaderRes;
         }
+      }
+    } else if (cloudUser?.id && isRestoreBlocked) {
+      askLogsComplete = false;
+      omittedParts.push("cursors", "askLogs");
+      if (isAdmin) {
+        omittedParts.push("koreaderCards");
       }
     }
 

@@ -377,7 +377,7 @@ export function ActiveStudyTimeTracker() {
 
     // Credit the time since the last tick to the active category. Called by the interval and
     // right before any flush that ends a counting period so partial ticks are never dropped.
-    const accrueElapsed = (t: number, requireVisible: boolean) => {
+    const accrueElapsed = (t: number, requireVisible: boolean, reengageWatch = false) => {
       const prevLastTick = lastTickRef.current;
       const rawGapMs = prevLastTick > 0 ? t - prevLastTick : 0;
       const elapsedSec = Math.min(30, Math.max(0, rawGapMs / 1000));
@@ -399,6 +399,7 @@ export function ActiveStudyTimeTracker() {
             awayStartedAtMs,
           });
         }
+        watchPlayingRef.current = false;
         flushPendingRef.current();
         return;
       }
@@ -437,6 +438,16 @@ export function ActiveStudyTimeTracker() {
           }
         }
         return;
+      }
+
+      if (
+        reengageWatch &&
+        isPlayingVideo &&
+        !studyEngagedRef.current &&
+        document.visibilityState === "visible"
+      ) {
+        studyEngagedRef.current = true;
+        pauseDevRef.current(prevCloudUserIdRef.current);
       }
 
       const currentDate = resolveEffectiveStudyDate(dailyEffortRef.current, new Date(t));
@@ -546,7 +557,7 @@ export function ActiveStudyTimeTracker() {
     window.addEventListener("pagehide", handlePageHide, { capture: true });
 
     const timer = window.setInterval(() => {
-      accrueElapsed(Date.now(), true);
+      accrueElapsed(Date.now(), true, true);
       if (pendingRef.current.seconds >= FLUSH_THRESHOLD_SECONDS) {
         flushPendingRef.current();
       }
@@ -613,6 +624,9 @@ export function ActiveStudyTimeTracker() {
             ? now - (lastInteractionRef.current + IDLE_LIMIT_MS)
             : tickGapMs;
         studyEngagedRef.current = false;
+        if (tickGapMs > DEV_AWAY_LIMIT_MS) {
+          watchPlayingRef.current = false;
+        }
         if (tickGapMs > DEV_AWAY_LIMIT_MS || interactionAwayMs > DEV_AWAY_LIMIT_MS) {
           expireDevRef.current(uid, { force: true });
           flushPendingRef.current();
@@ -624,6 +638,9 @@ export function ActiveStudyTimeTracker() {
         const wasStudyEngaged = studyEngagedRef.current;
         if (wasStudyEngaged) {
           studyEngagedRef.current = false;
+          if (lastTickRef.current > 0 && Date.now() - lastTickRef.current > DEV_AWAY_LIMIT_MS) {
+            watchPlayingRef.current = false;
+          }
         }
         checkExpiry();
         if (wasStudyEngaged) {

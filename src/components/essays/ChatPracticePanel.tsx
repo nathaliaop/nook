@@ -92,8 +92,10 @@ function stripGrammarTagPrefix(targetGrammar?: string): string | null {
 }
 
 const CUSTOM_TOPIC_JP_SCRIPT_RE = /[\u3040-\u309F\u30A0-\u30FF\u3400-\u4DBF\u4E00-\u9FFF]/;
-const CUSTOM_TOPIC_JP_HINT_RE = /\b(?:japanese|japon[eê]s(?:a|as|es)?|nihongo|jp)\b/i;
-const CUSTOM_TOPIC_FR_HINT_RE = /\b(?:french|franc[eê]s(?:a|as|es)?|fran[çc]ais(?:e|es)?|fr)\b/i;
+const CUSTOM_TOPIC_JP_HINT_RE =
+  /(?:^|[^\p{L}])(?:japanese|japon[eê]s(?:a|as|es)?|nihongo|jp)(?=$|[^\p{L}])/iu;
+const CUSTOM_TOPIC_FR_HINT_RE =
+  /(?:^|[^\p{L}])(?:french|franc[eê]s(?:a|as|es)?|fran[çc]ais(?:e|es)?|fr)(?=$|[^\p{L}])/iu;
 const CUSTOM_TOPIC_FR_DIACRITIC_RE = /[èëîïœùûüÿ]/i;
 const CUSTOM_TOPIC_FR_NON_D_ELISION_RE =
   /(?:^|[^\p{L}])(?:j|l|n|s|c|m|t|qu)['’][aeiouyàâäéèêëîïôöùûüœæh]/iu;
@@ -492,6 +494,7 @@ export function ChatPracticePanel({
   const [typedInput, setTypedInput] = useState("");
   const topicLimitWarning = useInputLimitWarning(AI_INPUT_LIMITS.chatTopicChars);
   const replyLimitWarning = useInputLimitWarning(AI_INPUT_LIMITS.chatMessageChars);
+  const clearReplyLimitWarning = replyLimitWarning.clear;
   const [error, setError] = useState<string | null>(null);
   const [lastFailedTurn, setLastFailedTurn] = useState<{
     userAudioBase64?: string;
@@ -789,7 +792,7 @@ export function ChatPracticePanel({
       language === "FR" && frScopeContext !== undefined
         ? (frSentencePrefix
             .split(
-              /(?:^|[^\p{L}])(?:que|quand|lorsque|puisque|comme|mais|car|donc|sinon|pourtant|cependant|si|dont|où|et|ou|ni)(?=$|[^\p{L}])|(?:^|[^\p{L}])qu['’]/iu
+              /(?:^|[^\p{L}])(?:que|quand|lorsque|puisque|quoique|comme|mais|car|donc|sinon|pourtant|cependant|si|dont|où|et|ou|ni|pourquoi|comment|combien)(?=$|[^\p{L}])|(?:^|[^\p{L}])(?:qu|lorsqu|puisqu|quoiqu)['’]/iu
             )
             .pop() ?? "")
         : "";
@@ -828,8 +831,9 @@ export function ChatPracticePanel({
       frCoordinatedLeadMatch !== null &&
       /(?:^|[^\p{L}])(?:et|ou|ni|mais)$/iu.test(frSentenceBeforeLead)
         ? (frSentenceBeforeLead
+            .replace(/(?:^|[^\p{L}])(?:et|ou|ni|mais)$/iu, "")
             .split(
-              /(?:^|[^\p{L}])(?:que|quand|lorsque|puisque|comme|car|donc|sinon|pourtant|cependant|si|dont|où)(?=$|[^\p{L}])|(?:^|[^\p{L}])qu['’]/iu
+              /(?:^|[^\p{L}])(?:que|quand|lorsque|puisque|quoique|comme|car|donc|sinon|pourtant|cependant|si|dont|où|pourquoi|comment|combien|mais|et|ou)(?=$|[^\p{L}])|(?:^|[^\p{L}])(?:qu|lorsqu|puisqu|quoiqu)['’]/iu
             )
             .pop() ?? "")
         : frBeforeMeTeRaw;
@@ -862,12 +866,15 @@ export function ChatPracticePanel({
     const isFrPrepOrNegInfinitive =
       isFrInfinitiveWord &&
       (!frBeforeMeTeSentenceTrimmed ||
-        /^(?:(?:pour|sans|avant\s+de|afin\s+de|au\s+lieu\s+de|à|de|d['’])(?:\s+ne\s+(?:pas|plus|jamais))?|ne\s+(?:pas|plus|jamais))$/iu.test(
+        /^(?:(?:et|ou|ni|mais|donc|alors)(?:\s+(?:(?:pour|sans|avant\s+de|afin\s+de|au\s+lieu\s+de|à|de|d['’])(?:\s+ne\s+(?:pas|plus|jamais))?|ne\s+(?:pas|plus|jamais)))?|(?:pour|sans|avant\s+de|afin\s+de|au\s+lieu\s+de|à|de|d['’])(?:\s+ne\s+(?:pas|plus|jamais))?|ne\s+(?:pas|plus|jamais))$/iu.test(
           frBeforeMeTeSentenceTrimmed
         ));
     const isFrTeImperative =
       isFrTeClitic &&
-      (!frBeforeMeTeSentenceTrimmed || /^(?:ne|n['’])$/iu.test(frBeforeMeTeSentenceTrimmed));
+      (!frBeforeMeTeSentenceTrimmed ||
+        /^(?:(?:et|ou|ni|mais|donc|alors)(?:\s+(?:ne|n['’]))?|ne|n['’])$/iu.test(
+          frBeforeMeTeSentenceTrimmed
+        ));
     const isFrReflexiveCtx =
       language === "FR" &&
       frScopeContext !== undefined &&
@@ -1406,6 +1413,7 @@ export function ChatPracticePanel({
         setLastFailedTurn(null);
         setRecap(null);
         setTypedInput("");
+        clearReplyLimitWarning();
       };
       const willAdoptDraft =
         winningDraft !== null &&
@@ -1454,6 +1462,7 @@ export function ChatPracticePanel({
     };
   }, [
     activeTopic,
+    clearReplyLimitWarning,
     cloudChatDrafts,
     draftHydrated,
     encodingAudio,
