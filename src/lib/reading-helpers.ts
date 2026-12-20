@@ -277,6 +277,15 @@ const JP_GODAN_U_TAI_KANJI_RE = /^[会言習吸拾追迷歌笑]$/;
 const JP_GODAN_MU_TAI_KANJI_RE = /^[読飲住頼進噛包囲盗踏望込編産刻含挟]$/;
 const JP_ENDS_WITH_KANJI_RE = /[\u4e00-\u9faf\u3005]$/;
 const JP_STARTS_WITH_KANJI_RE = /^[\u4e00-\u9faf\u3005]/;
+// Kana that start words ICU splits off (あたたかさ, おそく, そまり, らせん, さっくり)
+const JP_KANA_RUN_START_RE = /^[あおそらさ]$/;
+const JP_PARTICLE_SHAPED_START_RE = /^[ねかは]$/;
+const JP_SINGLE_PARTICLE_RE = /^[のがにをはでともへ]$/;
+const JP_MULTI_PARTICLE_RE = /^(?:ほど|まで|から|より|だけ|など)$/;
+const JP_HIRAGANA_ONLY_RE = /^[\u3041-\u3096ー]+$/;
+const JP_DEMONSTRATIVE_NO_RE = /^(?:この|その|あの)$/;
+const JP_INFLECTION_TAIL_RE =
+  /^(?:ない|なか|なく|なけ|なさ|せる|せた|せて|せま|せら|せな|ずに|ず$|れる|れた|れて|れま|れな|ます|ませ|まし)/;
 // Compound verb heads ICU splits off their second kanji (手|伝って, 頑|張って, 間|違って, 申|し|込んで)
 const JP_COMPOUND_VERB_HEADS: Record<string, { mid: string; tail: RegExp }> = {
   手: { mid: "", tail: /^伝/ },
@@ -454,6 +463,89 @@ export function segmentJpPlainTappableWords(
         { start: part.start + 1, end: part.end, text: part.text.slice(1), isWordLike: true }
       );
       continue;
+    }
+    // ICU sometimes splits one hiragana off the front of a kana-only word (の|あ|た|たか|さ,
+    // は|さ|っ|くり, 、ね|この, が|か|かって). Rejoin it when the fragment sits at a word boundary:
+    // non-particle starters after a boundary or particle, and particle-shaped ね/か/は only where
+    // a particle cannot stand (after punctuation, を, or が).
+    if (
+      part.isWordLike &&
+      (JP_KANA_RUN_START_RE.test(part.text) || JP_PARTICLE_SHAPED_START_RE.test(part.text)) &&
+      nextContig &&
+      JP_HIRAGANA_ONLY_RE.test(next.text)
+    ) {
+      const prevIsBoundary = prev === null || !prev.isWordLike || prev.end !== part.start;
+      const beforePrev = parts.length >= 2 ? parts[parts.length - 2] : null;
+      const prevIsParticle =
+        prevContig && (JP_SINGLE_PARTICLE_RE.test(prev.text) || JP_MULTI_PARTICLE_RE.test(prev.text));
+      const prevIsAdjectiveI =
+        prevContig &&
+        (/[\u4e00-\u9faf\u3005]い$/.test(prev.text) ||
+          (prev.text === "い" &&
+            beforePrev !== null &&
+            beforePrev.isWordLike &&
+            beforePrev.end === prev.start &&
+            JP_ENDS_WITH_KANJI_RE.test(beforePrev.text)));
+      const startOk = JP_KANA_RUN_START_RE.test(part.text)
+        ? prevIsBoundary || prevIsParticle || prevIsAdjectiveI
+        : (prev !== null && !prev.isWordLike && prev.end === part.start) ||
+          (prevContig && (prev.text === "を" || prev.text === "が"));
+      if (startOk) {
+        let text = part.text;
+        let end = part.end;
+        let j = idx + 1;
+        // Absorb further single-kana fragments that lead into more hiragana (あ|た|たか, さ|っ|くり)
+        while (
+          j + 1 < rawParts.length &&
+          rawParts[j].text.length === 1 &&
+          !JP_SINGLE_PARTICLE_RE.test(rawParts[j].text) &&
+          rawParts[j + 1].isWordLike &&
+          rawParts[j + 1].start === rawParts[j].end &&
+          JP_HIRAGANA_ONLY_RE.test(rawParts[j + 1].text)
+        ) {
+          text += rawParts[j].text;
+          end = rawParts[j].end;
+          j += 1;
+        }
+        const tail = rawParts[j];
+        // Verb inflection tails (上|が|ら|ない, 落|と|さ|ない, 立ち上|が|ら|せる) belong to a stem
+        // before a particle-looking kana, so leave those to the inflection rules below.
+        const tailOk = tail.text.length >= 2 && !JP_INFLECTION_TAIL_RE.test(tail.text);
+        if (!tailOk) {
+          parts.push(part);
+          continue;
+        }
+        if (text.length === 1 && JP_DEMONSTRATIVE_NO_RE.test(tail.text)) {
+          // 、ね|この -> ねこ|の
+          parts.push(
+            { start: part.start, end: tail.start + 1, text: text + tail.text.slice(0, 1), isWordLike: true },
+            { start: tail.start + 1, end: tail.end, text: tail.text.slice(1), isWordLike: true }
+          );
+        } else {
+          text += tail.text;
+          end = tail.end;
+          // Nominalizer さ before a particle, punctuation, or the end (あたたか|さ|を)
+          const sa = j + 1 < rawParts.length ? rawParts[j + 1] : null;
+          const afterSa = j + 2 < rawParts.length ? rawParts[j + 2] : null;
+          if (
+            sa !== null &&
+            sa.isWordLike &&
+            sa.start === end &&
+            sa.text === "さ" &&
+            (afterSa === null ||
+              !afterSa.isWordLike ||
+              afterSa.start !== sa.end ||
+              JP_SINGLE_PARTICLE_RE.test(afterSa.text))
+          ) {
+            text += sa.text;
+            end = sa.end;
+            j += 1;
+          }
+          parts.push({ start: part.start, end, text, isWordLike: true });
+        }
+        idx = j;
+        continue;
+      }
     }
     // ICU splits kanji + し + そう… (楽|し|そうですね): fuse し with そう so the 〜しそう rule applies
     if (

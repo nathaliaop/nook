@@ -392,6 +392,7 @@ export function StudyStream() {
   const [savedMode, setSavedMode] = useState(false);
   const [cardMenuOpen, setCardMenuOpen] = useState(false);
   const [editModalOpen, setEditModalOpen] = useState(false);
+  const editBackdropPressRef = useRef(false);
   const [editFront, setEditFront] = useState("");
   const [editMeaning, setEditMeaning] = useState("");
   const cardMenuRef = useRef<HTMLDivElement | null>(null);
@@ -4662,8 +4663,13 @@ export function StudyStream() {
           role="dialog"
           aria-modal="true"
           aria-label={locale === "pt" ? "Editar cartão" : "Edit card"}
+          onMouseDown={(e) => {
+            editBackdropPressRef.current = e.target === e.currentTarget;
+          }}
           onClick={(e) => {
-            if (e.target === e.currentTarget) setEditModalOpen(false);
+            // A drag that starts inside the form and ends on the backdrop also fires click here
+            if (e.target === e.currentTarget && editBackdropPressRef.current) setEditModalOpen(false);
+            editBackdropPressRef.current = false;
           }}
           onKeyDown={(e) => {
             if (e.key === "Escape" && !e.nativeEvent.isComposing && e.keyCode !== 229) {
