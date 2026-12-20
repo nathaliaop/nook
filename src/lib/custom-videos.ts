@@ -116,16 +116,19 @@ export function getYoutubeWatchUrl(
 }
 
 const JP_SCRIPT_RE = /[\u3040-\u309f\u30a0-\u30ff\u4e00-\u9faf]/;
-const FR_DIACRITIC_RE = /[àâæçéèêëîïôœùûüÿ]/gi;
+const FR_ONLY_DIACRITIC_RE = /[èëîïœùûüÿ]/gi;
+const FR_SHARED_DIACRITIC_RE = /[àâæçéêô]/gi;
 const JP_STRONG_KEYWORD_RE =
-  /\b(japanese|japon[êe]s|japonesa|nihongo|jlpt|kanji|hiragana|katakana|romaji|furigana)\b/gi;
-const JP_SOFT_KEYWORD_RE = /\b(japan|jap[ãa]o|tokyo|t[óo]quio|osaka|kyoto|quioto|sendai)\b/gi;
+  /(?:^|[^\p{L}])(?:japanese|japon[êe]s|japonesa|nihongo|jlpt|kanji|hiragana|katakana|romaji|furigana)(?=$|[^\p{L}])/giu;
+const JP_SOFT_KEYWORD_RE =
+  /(?:^|[^\p{L}])(?:japan|jap[ãa]o|tokyo|t[óo]quio|osaka|kyoto|quioto|sendai)(?=$|[^\p{L}])/giu;
 const FR_STRONG_KEYWORD_RE =
-  /\b(french|fran[çc]ais|fran[çc]aise|franc[êe]s|francesa|france|fran[çc]a|paris|parisien|parisiens|delf|dalf|qu[ée]bec|pourquoi|comment|aujourd'hui|bonjour|salut|merci|francophone|apprendre)\b/gi;
+  /(?:^|[^\p{L}])(?:french|fran[çc]ais|fran[çc]aise|franc[êe]s|francesa|france|fran[çc]a|paris|parisien|parisiens|delf|dalf|qu[ée]bec|pourquoi|comment|aujourd['’]hui|bonjour|salut|merci|francophone|apprendre)(?=$|[^\p{L}])/giu;
 const FR_SOFT_KEYWORD_RE =
-  /\b(quoi|avec|dans|pour|mais|tr[èe]s|tout|tous|une|les|des|sont|nous|vous|elle|chez|jour|semaine|monde|vie|du|au|aux)\b/gi;
-// Portuguese-only letters (ã, õ, as in -ção / -ções) mean accented letters are not a French signal.
-const PT_ONLY_MARKER_RE = /[ãõ]/i;
+  /(?:^|[^\p{L}])(?:quoi|avec|dans|pour|mais|tr[èe]s|tout|tous|une|les|des|sont|nous|vous|elle|chez|jour|semaine|monde|vie|du|au|aux)(?=$|[^\p{L}])/giu;
+// Portuguese-only letters (ã, õ, á, í, ó, ú) and Portuguese-only words mean shared diacritics are not a French signal.
+const PT_ONLY_MARKER_RE =
+  /[ãõáíóú]|(?:^|[^\p{L}])(?:japonês|português|inglês|ônibus|metrô|você|vocês|então|também|como|para|pelo|pela|pelos|pelas)(?=$|[^\p{L}])/iu;
 const FR_ELISION_RE = /(?:^|[\s(])(?:c|d|j|l|n|qu|s)['’][a-zàâæçéèêëîïôœùûüÿ]/gi;
 
 function scoreTextLanguage(text: string): { jp: number; fr: number } {
@@ -138,9 +141,11 @@ function scoreTextLanguage(text: string): { jp: number; fr: number } {
   const jpSoft = (text.match(JP_SOFT_KEYWORD_RE) ?? []).length;
   const frStrong = (text.match(FR_STRONG_KEYWORD_RE) ?? []).length;
   const frSoft = (text.match(FR_SOFT_KEYWORD_RE) ?? []).length;
-  const frDiacritics = PT_ONLY_MARKER_RE.test(text)
+  const frOnlyDiacritics = (text.match(FR_ONLY_DIACRITIC_RE) ?? []).length;
+  const frSharedDiacritics = PT_ONLY_MARKER_RE.test(text)
     ? 0
-    : Math.min(3, (text.match(FR_DIACRITIC_RE) ?? []).length);
+    : (text.match(FR_SHARED_DIACRITIC_RE) ?? []).length;
+  const frDiacritics = Math.min(3, frOnlyDiacritics + frSharedDiacritics);
   const frElisions = (text.match(FR_ELISION_RE) ?? []).length;
 
   return {

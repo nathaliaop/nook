@@ -833,7 +833,7 @@ export function ChatPracticePanel({
         ? (frSentenceBeforeLead
             .replace(/(?:^|[^\p{L}])(?:et|ou|ni|mais)$/iu, "")
             .split(
-              /(?:^|[^\p{L}])(?:que|quand|lorsque|puisque|quoique|comme|car|donc|sinon|pourtant|cependant|si|dont|où|pourquoi|comment|combien|mais|et|ou)(?=$|[^\p{L}])|(?:^|[^\p{L}])(?:qu|lorsqu|puisqu|quoiqu)['’]/iu
+              /(?:^|[^\p{L}])(?:que|quand|lorsque|puisque|quoique|comme|car|donc|sinon|pourtant|cependant|si|dont|où|pourquoi|comment|combien)(?=$|[^\p{L}])|(?:^|[^\p{L}])(?:qu|lorsqu|puisqu|quoiqu)['’]/iu
             )
             .pop() ?? "")
         : frBeforeMeTeRaw;
@@ -841,7 +841,7 @@ export function ChatPracticePanel({
       isFrMeClitic || isFrTeClitic
         ? frSubjSourceRaw
             .replace(
-              /(?:^|[^\p{L}])(?:chez|avec|pour|sans|contre|vers|sur|sous|dans|devant|derrière|entre|parmi|envers|malgré|selon|de|à)\s+(?:moi|toi|lui|elle|nous|vous|eux|elles)(?=$|[^\p{L}])/giu,
+              /(?:^|[^\p{L}])(?:chez|avec|pour|sans|contre|vers|sur|sous|dans|devant|derrière|entre|parmi|envers|malgré|selon|de|à)\s+(?:moi|toi|lui|elle|nous|vous|eux|elles|ça|cela)(?=$|[^\p{L}])/giu,
               " "
             )
             .replace(
@@ -857,9 +857,13 @@ export function ChatPracticePanel({
             )
           )
         : [];
+    const effectiveFrSubjMatches = frSubjMatches.filter((m, idx) => {
+      const tok = (m[1] ?? m[2] ?? "").toLowerCase();
+      return idx === 0 || (tok !== "ça" && tok !== "cela");
+    });
     const lastFrSubj = (
-      frSubjMatches[frSubjMatches.length - 1]?.[1] ??
-      frSubjMatches[frSubjMatches.length - 1]?.[2] ??
+      effectiveFrSubjMatches[effectiveFrSubjMatches.length - 1]?.[1] ??
+      effectiveFrSubjMatches[effectiveFrSubjMatches.length - 1]?.[2] ??
       ""
     ).toLowerCase();
     const isFrInfinitiveWord = /(?:er|ir|re|oir)$/i.test(frScopeWord);

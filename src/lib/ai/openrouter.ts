@@ -3317,19 +3317,29 @@ export async function generateKoreaderExamplesBatchWithAi(
       })
     );
   }
+  const itemById = new Map(items.map((item) => [item.id, item]));
   const rows = parsed.examples;
   for (const row of rows) {
     if (!row || typeof row !== "object") continue;
     const obj = row as { id?: unknown; example?: unknown; native_definition?: unknown };
     if (typeof obj.id !== "string") continue;
+    const id = obj.id.trim();
+    const requested = itemById.get(id);
+    if (!requested) continue;
     const example =
-      typeof obj.example === "string" && obj.example.trim() ? obj.example.trim() : undefined;
+      requested.needsExample !== false &&
+      typeof obj.example === "string" &&
+      obj.example.trim()
+        ? obj.example.trim()
+        : undefined;
     const nativeDefinition =
-      typeof obj.native_definition === "string" && obj.native_definition.trim()
+      Boolean(requested.needsNativeDefinition) &&
+      typeof obj.native_definition === "string" &&
+      obj.native_definition.trim()
         ? obj.native_definition.trim()
         : undefined;
     if (example || nativeDefinition) {
-      result.set(obj.id, {
+      result.set(id, {
         ...(example ? { example } : {}),
         ...(nativeDefinition ? { nativeDefinition } : {}),
       });
