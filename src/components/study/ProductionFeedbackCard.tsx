@@ -703,6 +703,7 @@ function SlipInlineFallback({ slips }: { slips: MinorSlip[] }) {
 export function ClozeFeedbackCard({
   passed,
   feedback,
+  mistakeHint,
   expectedDisplay,
   typedAnswer,
   accentHint,
@@ -713,6 +714,7 @@ export function ClozeFeedbackCard({
 }: {
   passed: boolean;
   feedback: string;
+  mistakeHint?: string;
   expectedDisplay: string;
   typedAnswer?: string;
   accentHint?: string;
@@ -758,11 +760,22 @@ export function ClozeFeedbackCard({
             `${t.study.expected}: ${expectedDisplay}`
           )}
         </div>
+        {!passed && mistakeHint && (
+          <div
+            className={`text-sm font-medium text-[var(--nook-ink)] ${
+              isJp ? "leading-[1.9]" : "leading-snug"
+            }`}
+          >
+            {mistakeHint}
+          </div>
+        )}
         {feedback && (
           <div
-            className={`text-sm text-[var(--nook-ink)] ${
-              isJp ? "leading-[2]" : "leading-relaxed"
-            }`}
+            className={`text-sm ${
+              !passed && mistakeHint
+                ? "text-xs text-[var(--nook-ink-muted)]"
+                : "text-[var(--nook-ink)]"
+            } ${isJp ? "leading-[2]" : "leading-relaxed"}`}
           >
             {isJp ? <RubyText text={feedback} showAll /> : feedback}
           </div>

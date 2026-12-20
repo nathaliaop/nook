@@ -59,6 +59,14 @@ import type {
   VocabPayload,
 } from "@/types/nook";
 
+function isTouchPointerDevice(): boolean {
+  return (
+    typeof window !== "undefined" &&
+    typeof window.matchMedia === "function" &&
+    Boolean(window.matchMedia("(pointer: coarse)")?.matches)
+  );
+}
+
 type PracticeFilter = "all" | "vocab" | "kanji_read" | "kanji" | "grammar";
 
 interface DeckEntry {
@@ -307,6 +315,7 @@ export function LessonPracticeDeck({
   const [evalResult, setEvalResult] = useState<{
     passed: boolean;
     feedback: string;
+    mistakeHint?: string;
     modelAnswer?: string;
     modelAnswerKana?: string;
     accentHint?: string;
@@ -478,6 +487,9 @@ export function LessonPracticeDeck({
     const instructionNote = revealed
       ? "Card is already revealed. Explain freely. If learnerEvaluation is present, align with the exact correctedSentence and graderFeedback shown on screen (noting when the card's stored sampleAnswer uses a different valid phrasing)."
       : "Card is NOT revealed yet. Answer only what the learner asked (for example, the meaning of a word). Do NOT volunteer hints on how to solve the card unless the learner asks for a hint, and never spoil the answer unless the learner explicitly asks for it.";
+    const combinedGraderFeedback = evalResult
+      ? [evalResult.mistakeHint, evalResult.feedback].filter(Boolean).join(" ")
+      : "";
     const learnerEvaluation =
       revealed && (revealedUserAnswer || evalResult)
         ? {
@@ -486,7 +498,7 @@ export function LessonPracticeDeck({
               ? {
                   passed: evalResult.passed,
                   ...(evalResult.modelAnswer ? { correctedSentence: evalResult.modelAnswer } : {}),
-                  ...(evalResult.feedback ? { graderFeedback: evalResult.feedback } : {}),
+                  ...(combinedGraderFeedback ? { graderFeedback: combinedGraderFeedback } : {}),
                 }
               : {}),
           }
@@ -606,6 +618,7 @@ export function LessonPracticeDeck({
       const answerDisplay = typeof p?.answerDisplay === "string" ? p.answerDisplay : "";
       const before = typeof p?.before === "string" ? p.before : "";
       const after = typeof p?.after === "string" ? p.after : "";
+      const baseVerb = typeof p?.baseVerb === "string" ? p.baseVerb : "";
       const explanation = typeof p?.explanation === "string" ? p.explanation : "";
       const match = checkClozeAnswer({
         userInput: finalInput,
@@ -614,17 +627,25 @@ export function LessonPracticeDeck({
         answerDisplay,
         before,
         after,
+        baseVerb,
       });
       if (!match.passed && match.particleTypingHint) {
         setEvalError(null);
         setParticleHint(match.particleTypingHint);
         return;
       }
+      const mistakeHint =
+        !match.passed && match.mistakeHint
+          ? locale === "pt"
+            ? match.mistakeHint.pt
+            : match.mistakeHint.en
+          : undefined;
       setParticleHint(null);
       setEvalError(null);
       setEvalResult({
         passed: match.passed,
         feedback: explanation,
+        mistakeHint,
         accentHint: match.accentHint,
       });
       setRevealed(true);
@@ -1364,8 +1385,11 @@ export function LessonPracticeDeck({
                             value={textInput}
                             onChange={handleTypedInputChange}
                             onKeyDown={(e) => {
-                              if (e.nativeEvent.isComposing || e.keyCode === 229) return;
-                              if (e.key === "Enter" && !revealed) void checkTypedCard();
+                              if (e.nativeEvent.isComposing || e.keyCode === 229 || e.repeat) return;
+                              if (e.key === "Enter" && !revealed && !isTouchPointerDevice()) {
+                                e.preventDefault();
+                                void checkTypedCard();
+                              }
                             }}
                             placeholder={t.study.typePlaceholder}
                             className="w-36 bg-transparent text-base font-medium text-[var(--nook-ink)] focus:outline-none sm:w-44"
@@ -1423,6 +1447,7 @@ export function LessonPracticeDeck({
                       <ClozeFeedbackCard
                         passed={evalResult.passed}
                         feedback={evalResult.feedback}
+                        mistakeHint={evalResult.mistakeHint}
                         expectedDisplay={clozeAnswerDisplay}
                         typedAnswer={textInput}
                         accentHint={evalResult.accentHint}

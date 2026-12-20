@@ -5,12 +5,14 @@ import { usePathname } from "next/navigation";
 import { useAsk } from "@/context/AskProvider";
 import { useNook } from "@/context/NookProvider";
 import { resolveEffectiveStudyDate } from "@/lib/fsrs";
+import { DEV_AWAY_TIMEOUT_SECONDS } from "@/lib/study-calendar";
 import { useStudyTimePaused } from "@/lib/study-time-pause";
 import type { StudyTimeCategory } from "@/types/nook";
 
 const TICK_MS = 5_000;
 const FLUSH_THRESHOLD_SECONDS = 30;
 const IDLE_LIMIT_MS = 120_000; // 2 minutes idle pause
+const DEV_AWAY_LIMIT_MS = DEV_AWAY_TIMEOUT_SECONDS * 1000;
 const DEV_EXPIRY_CHECK_MS = 30_000;
 const DEV_HEARTBEAT_THROTTLE_MS = 5_000;
 const LESSON_PRACTICE_EVENT = "nook:lesson-practice";
@@ -284,6 +286,7 @@ export function ActiveStudyTimeTracker() {
           pauseDevRef.current(prevCloudUserIdRef.current);
         }
       } else if (!playing && watchPlayingRef.current) {
+        const tickGapMs = lastTickRef.current > 0 ? t - lastTickRef.current : 0;
         // Credit the playing slice (or the active Ask slice) while watchPlaying is still true
         creditSlice();
         watchPlayingRef.current = false;
@@ -295,7 +298,11 @@ export function ActiveStudyTimeTracker() {
           t - lastInteractionRef.current <= IDLE_LIMIT_MS;
         if (!stillInteracting && studyEngagedRef.current) {
           studyEngagedRef.current = false;
-          resumeDevRef.current(prevCloudUserIdRef.current);
+          if (tickGapMs > DEV_AWAY_LIMIT_MS) {
+            expireDevRef.current(prevCloudUserIdRef.current, { force: true });
+          } else {
+            resumeDevRef.current(prevCloudUserIdRef.current);
+          }
         }
       }
     };
@@ -355,7 +362,8 @@ export function ActiveStudyTimeTracker() {
     // Credit the time since the last tick to the active category. Called by the interval and
     // right before any flush that ends a counting period so partial ticks are never dropped.
     const accrueElapsed = (t: number, requireVisible: boolean) => {
-      const elapsedSec = Math.min(30, Math.max(0, (t - lastTickRef.current) / 1000));
+      const prevLastTick = lastTickRef.current;
+      const elapsedSec = Math.min(30, Math.max(0, (t - prevLastTick) / 1000));
       lastTickRef.current = t;
 
       if (requireVisible && document.visibilityState !== "visible") return;
@@ -371,7 +379,17 @@ export function ActiveStudyTimeTracker() {
         if (studyEngagedRef.current) {
           flushPendingRef.current();
           studyEngagedRef.current = false;
-          resumeDevRef.current(prevCloudUserIdRef.current);
+          const awayMs =
+            lastInteractionRef.current > 0
+              ? t - (lastInteractionRef.current + IDLE_LIMIT_MS)
+              : prevLastTick > 0
+                ? t - prevLastTick
+                : 0;
+          if (awayMs > DEV_AWAY_LIMIT_MS) {
+            expireDevRef.current(prevCloudUserIdRef.current, { force: true });
+          } else {
+            resumeDevRef.current(prevCloudUserIdRef.current);
+          }
         }
         return;
       }
@@ -406,6 +424,14 @@ export function ActiveStudyTimeTracker() {
     const markActive = (ev: Event) => {
       if (isDevToggleEventTarget(ev.target)) return;
       const t = Date.now();
+      const wasAsleepBeyondDevAway =
+        studyEngagedRef.current &&
+        !watchPlayingRef.current &&
+        lastInteractionRef.current > 0 &&
+        t - (lastInteractionRef.current + IDLE_LIMIT_MS) > DEV_AWAY_LIMIT_MS;
+      if (wasAsleepBeyondDevAway) {
+        expireDevRef.current(prevCloudUserIdRef.current, { force: true });
+      }
       const wasIdle =
         !watchPlayingRef.current &&
         (lastInteractionRef.current === 0 ||
