@@ -296,58 +296,15 @@ export function ActiveStudyTimeTracker() {
 
     if (!category) return;
 
-    const markActive = () => {
-      const t = Date.now();
-      const wasIdle =
-        !watchPlayingRef.current &&
-        (lastInteractionRef.current === 0 ||
-          t - lastInteractionRef.current > IDLE_LIMIT_MS);
-      if (wasIdle) {
-        // Start counting cleanly from the moment the learner actually engages
-        lastTickRef.current = t;
-      }
-      lastInteractionRef.current = t;
-    };
-
-    const handleVisibility = () => {
-      if (document.visibilityState === "hidden") {
-        flushPendingRef.current();
-        lastInteractionRef.current = 0;
-      } else {
-        // Wait for real interaction (or active video playback) after returning
-        lastInteractionRef.current = 0;
-        lastTickRef.current = Date.now();
-      }
-    };
-
-    const handlePageHide = () => {
-      flushPendingRef.current();
-      lastInteractionRef.current = 0;
-      watchPlayingRef.current = false;
-    };
-
-    const activityEvents = [
-      "pointerdown",
-      "keydown",
-      "touchstart",
-      "scroll",
-      "wheel",
-    ] as const;
-
-    for (const ev of activityEvents) {
-      window.addEventListener(ev, markActive, { passive: true });
-    }
-    document.addEventListener("visibilitychange", handleVisibility);
-    window.addEventListener("pagehide", handlePageHide, { capture: true });
-
-    const timer = window.setInterval(() => {
-      const t = Date.now();
+    // Credit the time since the last tick to the active category. Called by the interval and
+    // right before any flush that ends a counting period so partial ticks are never dropped.
+    const accrueElapsed = (t: number, requireVisible: boolean) => {
       const elapsedSec = Math.min(30, Math.max(0, (t - lastTickRef.current) / 1000));
       lastTickRef.current = t;
 
-      if (document.visibilityState !== "visible") return;
+      if (requireVisible && document.visibilityState !== "visible") return;
       const activeCat = categoryRef.current;
-      if (!activeCat) return;
+      if (!activeCat || elapsedSec <= 0) return;
 
       const isPlayingVideo = activeCat === "watch" && watchPlayingRef.current;
       const isActivelyEngaged =
@@ -380,7 +337,57 @@ export function ActiveStudyTimeTracker() {
         };
       }
       pendingRef.current.seconds += elapsedSec;
+    };
 
+    const markActive = () => {
+      const t = Date.now();
+      const wasIdle =
+        !watchPlayingRef.current &&
+        (lastInteractionRef.current === 0 ||
+          t - lastInteractionRef.current > IDLE_LIMIT_MS);
+      if (wasIdle) {
+        // Start counting cleanly from the moment the learner actually engages
+        lastTickRef.current = t;
+      }
+      lastInteractionRef.current = t;
+    };
+
+    const handleVisibility = () => {
+      if (document.visibilityState === "hidden") {
+        // visibilityState is already "hidden" here, so credit the last visible slice explicitly
+        accrueElapsed(Date.now(), false);
+        flushPendingRef.current();
+        lastInteractionRef.current = 0;
+      } else {
+        // Wait for real interaction (or active video playback) after returning
+        lastInteractionRef.current = 0;
+        lastTickRef.current = Date.now();
+      }
+    };
+
+    const handlePageHide = () => {
+      accrueElapsed(Date.now(), false);
+      flushPendingRef.current();
+      lastInteractionRef.current = 0;
+      watchPlayingRef.current = false;
+    };
+
+    const activityEvents = [
+      "pointerdown",
+      "keydown",
+      "touchstart",
+      "scroll",
+      "wheel",
+    ] as const;
+
+    for (const ev of activityEvents) {
+      window.addEventListener(ev, markActive, { passive: true });
+    }
+    document.addEventListener("visibilitychange", handleVisibility);
+    window.addEventListener("pagehide", handlePageHide, { capture: true });
+
+    const timer = window.setInterval(() => {
+      accrueElapsed(Date.now(), true);
       if (pendingRef.current.seconds >= FLUSH_THRESHOLD_SECONDS) {
         flushPendingRef.current();
       }
@@ -393,6 +400,9 @@ export function ActiveStudyTimeTracker() {
       }
       document.removeEventListener("visibilitychange", handleVisibility);
       window.removeEventListener("pagehide", handlePageHide, { capture: true });
+      // categoryRef still holds the outgoing category here (the next effect body updates it),
+      // so credit the partial slice since the last tick before flushing.
+      accrueElapsed(Date.now(), true);
       // Every second buffered by this effect was accumulated while category !== null
       // (devTimerActive === false), so preserve it if teardown was triggered by Dev mode.
       flushPendingRef.current({ allowPreDevFlush: true });

@@ -38,7 +38,11 @@ const AMP_CHAR = String.fromCharCode(38);
 
 // Known inline caption formatting tags that YouTube timedtext entity-escapes inside cues.
 const CAPTION_FORMAT_TAG_RE =
-  /<\/?(?:i|b|u|s|em|strong|font|c|v|ruby|rt|rp|span|br)(?=[\s/>.])[^<>]*>/gi;
+  /<\/?(?:i|b|u|s|em|strong|font|c|v|ruby|span)(?=[\s/>.])[^<>]*>/gi;
+// Escaped line breaks separate words, so they become a space instead of being deleted.
+const CAPTION_LINE_BREAK_RE = /<br(?=[\s/>])[^<>]*>/gi;
+// Ruby reading annotations (rt) and fallback parentheses (rp) are dropped with their content.
+const CAPTION_RUBY_READING_RE = /<(rt|rp)(?=[\s>])[^<>]*>[\s\S]*?<\/\1\s*>/gi;
 
 function decodeXmlEntities(text: string): string {
   return text
@@ -191,6 +195,8 @@ export function parseTimedTextXml(
       continue;
     }
     const clean = decodeXmlEntities(body.replace(/<[^>]+>/g, " "))
+      .replace(CAPTION_RUBY_READING_RE, "")
+      .replace(CAPTION_LINE_BREAK_RE, " ")
       .replace(CAPTION_FORMAT_TAG_RE, "")
       .replace(/\s+/g, " ")
       .trim();
