@@ -2,7 +2,7 @@
 
 - **Goal:** Audit `nathaliaop/nook` across 8 focused disjoint tracks and fix verified bugs until each individual track comes back with zero verified bugs **3 times in a row** (a track's streak resets to `0 / 3` whenever that track reports a verified bug or any file in that track is edited; once a track reaches `3 / 3` clean, it is graduated and skipped in subsequent rounds).
 - **Starting HEAD:** `07ec308` (`main...origin/main`)
-- **Current HEAD:** Round 94 commit (`main...origin/main`, **2/8 TRACKS GRADUATED (`3 / 3`): Tracks 4, 5!** Tracks 1, 2, 3, 6, 7, 8 fixed 28 bugs in Round 94 (`0 / 3`); Round 95 auditing all 6 ungraduated tracks)
+- **Current HEAD:** Round 95 commit (`main...origin/main`, **2/8 TRACKS GRADUATED (`3 / 3`): Tracks 4, 5!** **Track 8 at `1 / 3`** (clean in Round 95, untouched); Tracks 1, 2, 3, 6, 7 fixed 26 bugs in Round 95 (`0 / 3`); Round 96 auditing all 6 ungraduated tracks)
 - **Model history:** Rounds 1-58 Gemini Neon (high); Rounds 59-64 Claude Opus (high); Round 65-75a Gemini Pro (`inherit`); Round 75b-77a active inherited model (`inherit`); Round 77b-84 Claude Opus (high, `inherit`); Round 85+ Gemini Pro (`inherit`) after Claude Opus quota exhaustion. Upstream `1894855..ed79a34` (10 user commits) rebased cleanly under `6ffc030`.
 - **Post-graduation rule (user, Round 77b):** Only once ALL 8 tracks reach `3 / 3`, re-audit every graduated track exactly once more with Claude. Any track that reports bugs gets fixed and re-audited until it returns clean a single time. Only then is the goal complete.
 
@@ -11,12 +11,12 @@
 | :--- | :--- | :---: | :--- |
 | **Track 4** | Sync, Storage, Backups & DB | `3 / 3` | **GRADUATED** (Clean in Rounds 71a, 72a, 73a; untouched & skipped) |
 | **Track 5** | API Routes & Security | `3 / 3` | **GRADUATED** (Clean in Rounds 83, 84, 85; untouched & skipped) |
-| **Track 1** | Study UI | `0 / 3` | Fixed 2 bugs in Round 94 (`StudyStream.tsx`) |
-| **Track 2** | Study Logic & FSRS | `0 / 3` | Fixed 9 bugs in Round 94 (`formation-drill.ts`, `furigana.ts`, `saved-words.ts`) |
-| **Track 3** | Provider, Shell & PWA | `0 / 3` | Fixed 3 bugs in Round 94 (`ActiveStudyTimeTracker.tsx`, `NookProvider.tsx`) |
-| **Track 6** | AI Layer, Ask Nook & Audio | `0 / 3` | Fixed 3 bugs in Round 94 (`openrouter.ts`, `curriculum-context.ts`, `useInputLimitWarning.ts`) |
-| **Track 7** | Desk, Readers, Watch, Chat & Essays | `0 / 3` | Fixed 10 bugs in Round 94 (`ChatPracticePanel.tsx`, `custom-videos.ts`, `reading-helpers.ts`) |
-| **Track 8** | Garden, Orchard, Calendar, Lessons, Settings & Data | `0 / 3` | Fixed 1 bug in Round 94 (`LessonPracticeDeck.tsx`) |
+| **Track 8** | Garden, Orchard, Calendar, Lessons, Settings & Data | `1 / 3` | Clean in Round 95 (untouched) |
+| **Track 1** | Study UI | `0 / 3` | Fixed 2 bugs in Round 95 (`extra-cards/page.tsx`, `weak-spots/page.tsx`) |
+| **Track 2** | Study Logic & FSRS | `0 / 3` | Fixed 9 bugs in Round 95 (`formation-drill.ts`, `furigana.ts`) |
+| **Track 3** | Provider, Shell & PWA | `0 / 3` | Fixed 4 bugs in Round 95 (`ActiveStudyTimeTracker.tsx`, `NookProvider.tsx`) |
+| **Track 6** | AI Layer, Ask Nook & Audio | `0 / 3` | Fixed 3 bugs in Round 95 (`curriculum-context.ts`, `AskDrawer.tsx`, `openrouter.ts`) |
+| **Track 7** | Desk, Readers, Watch, Chat & Essays | `0 / 3` | Fixed 8 bugs in Round 95 (`ChatPracticePanel.tsx`, `custom-videos.ts`, `reading-helpers.ts`) |
 
 ## Audit Tracks
 1. **Track 1 (Study UI):** `src/components/study/**`, `src/app/page.tsx`, `src/app/extra-cards/**`, `src/app/weak-spots/**`
@@ -1777,3 +1777,27 @@ Verified 3 genuine bugs in Track 7 (`reading-helpers.ts`, reproducing in built-i
   - **Track 8 (1 verified bug):**
     - `LessonPracticeDeck.tsx`: updated `textInput` and notified `answerLimitWarning` after `finalizeJapaneseRomaji` before the blank early return, cleared `answerLimitWarning` before `setRevealed(true)` on all 3 reveal paths, and gated warning display on `!revealed`.
 - Regression tests: `round94-audit-fixes.test.ts` (15 tests). Verified: `pnpm typecheck`, `pnpm lint` (0 errors), `pnpm test` (**161 files / 1,195 tests**), `pnpm build` (39/39).
+
+## Round 95
+- Audited all 6 ungraduated tracks (Tracks 1, 2, 3, 6, 7, 8) at `604945c` using Gemini Pro (`inherit`); graduated Tracks 4 & 5 untouched.
+- **Completed Round 95 results (at `604945c`, Gemini Pro):**
+  - **Track 8: `NO_BUGS_FOUND` -> `1 / 3` (untouched in Round 95 commit!)**
+  - **Track 1 (2 verified bugs):**
+    - `src/app/extra-cards/page.tsx`: extended `awaitingExtraSources` to wait on `!cloudSyncReady` and `(Boolean(cloudUser) && !aiStatusLoaded)` when `savedWords.length === 0`.
+    - `src/app/weak-spots/page.tsx`: gated empty-state render on `!cloudSyncReady || (!aiStatusLoaded && !aiAllowed)` when `filteredWeakSpots.length === 0`.
+  - **Track 2 (9 verified bugs):**
+    - `formation-drill.ts`: expanded `BOUND_KANJI_OUTSIDE_READINGS` (numerals `二`–`九`/`何`, counters `時`/`階`/`本`/`匹`/`杯`/`足`/`軒`/`台`/`冊`/`着`, `人: "り"`) and rejected left trims leaving leading `っ`/`ん`; added `readLeadingRuby`/`advanceRawByPlainChars`/`isBunCounterSuffix`/`foldCandidateKanjiNumerals` and per-kanji & whole-compound ruby support across `isGuardedJuubunSpan`/`isGuardedTsuitachiSpan`/`foldSafeJapaneseKanjiNumerals`/`resolveDigitCompoundCounterKana`/`foldCountersForCounterpart` (inserting `" "` when stripping inline ruby before another kanji so `冊` and `買[か]` never fuse); added `〜分` (`ぶん`) compound counters and extended `十分間` guard to hiragana `にあ[ういえわ]`; refined FR `diagnoseFrMistake` for hyphenated frames, `d'(?:elle|eux|elles)`, clause-initial-only `ça`/`cela`, and negated/direct-object/clitic control & causative verbs.
+    - `furigana.ts`: added `間にあう/あい/あわ/あえ` to `SENTENCE_FURIGANA_ENTRIES` and extended `十分間` guard to `/^(?:に合|にあ[ういえわ])/`; added fallback `annotatePlainJapaneseText` in `emitUncoveredSlice` for multi-char spans or trailing `様/語/枚/番/度`; extended `prevIsDigitCounter` for `半` duration boundaries and allowed kanji numerals `六`–`十` + `階建て`/`人掛け` via `isKanjiNumeralCounterVerb`.
+  - **Track 3 (4 verified bugs):**
+    - `ActiveStudyTimeTracker.tsx`: moved `if (requireVisible && document.visibilityState !== "visible") return;` above `lastTickRef.current = t` in `accrueElapsed` so hidden ticks preserve the away anchor.
+    - `NookProvider.tsx`: committed `devTimerStartedAt: null` with skip-persist guards on `!event.newValue` in `onStorage` and `!raw && tabLocalStorageStaleRef.current` in `reconcileDevTimerFromLocalStorage`; added `skipReadingPersistStateRef`/`skipCustomReadingsPersistStateRef`/`skipCustomVideosPersistStateRef` set in `resetAccountScopedState()` with identity checks in the 3 persistence effects; removed passive `cloudUserRef`/`isAdminRef`/`adminBirthdayRef` effects and synced `isAdminRef`/`adminBirthdayRef` synchronously in `/api/ai/status` handlers.
+  - **Track 6 (3 verified bugs):**
+    - `curriculum-context.ts`: added Défi-aware `isUnitVocabPrepActive` helper and applied it in `primaryVocabPrep` and `anyVocabPrep` inside `getActiveUnitIdForLanguage`.
+    - `AskDrawer.tsx`: gated `limitWarning.reason` render on `!recording` and cleared limit warning in `startRecording`, History toggles, and `openLogEntry`.
+    - `openrouter.ts`: merged existing `result.get(id)` fields in `generateKoreaderExamplesBatchWithAi` when duplicate IDs appear.
+  - **Track 7 (8 verified bugs):**
+    - `ChatPracticePanel.tsx`: narrowed coordinated 3rd-person clitic clauses (`coordTailHasThirdPersonCliticClause`), preserved `ça`/`cela` after coordinating conjunctions in `effectiveFrSubjMatches`, added `d['’](?:elle|eux|elles)` to prepositional stripper, and excluded object-control infinitives (`isFrObjControlInfinitive`) from `isFrReflexiveCtx`.
+    - `custom-videos.ts`: gated `mais` on `!isPtText` (`FR_MAIS_KEYWORD_RE`) and excluded English `comment`/`pour` usages via `countContextualFrKeyword`.
+    - `reading-helpers.ts`: stripped French adverbial locutions (`du tout`, `au moins/...`, `un peu`, `des fois`, trailing `le plus/moins/mieux`) in `isFrenchEtePastParticiple`; added optional `(?:でした)?` to `JP_PLAIN_NON_TAPPABLE_RE` `いません` patterns; merged `まったり`/`まったら` on kanji `〜て/んで + し` and detached `し`; expanded detached `つけ`/`つけさせ`/ichidan continuations (`つけさせられる`, `つけよう`/`つけさせよう`, `つけず`, `つければ`/`つけさせれば`/`つけられれば`, `つけなくて`); unified kana-run negative-past handling via `tryConsumeNegPastAt`, gated `isAuxInflectionPrefix` on `!prevIsBoundary`, protected noun endings before `だ`/`で` (preserving `-ぐ` verbs), and stopped kana-run merger before copulas `だ`/`だった`/`です` (preserving `そだった`).
+- Regression tests: `round95-audit-fixes.test.ts` (14 tests). Verified: `pnpm typecheck`, `pnpm lint` (0 errors), `pnpm test` (**162 files / 1,209 tests**), `pnpm build` (39/39).
+

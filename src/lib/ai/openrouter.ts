@@ -3339,7 +3339,9 @@ export async function generateKoreaderExamplesBatchWithAi(
         ? obj.native_definition.trim()
         : undefined;
     if (example || nativeDefinition) {
+      const prev = result.get(id);
       result.set(id, {
+        ...prev,
         ...(example ? { example } : {}),
         ...(nativeDefinition ? { nativeDefinition } : {}),
       });

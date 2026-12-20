@@ -826,7 +826,7 @@ export function ChatPracticePanel({
             .slice(0, frBeforeMeTeSentenceTrimmed.length - frBeforeMeTeTrimmed.length)
             .trim()
         : "";
-    const frSubjSourceRaw =
+    const rawCoordSource =
       (isFrMeClitic || isFrTeClitic) &&
       frCoordinatedLeadMatch !== null &&
       /(?:^|[^\p{L}])(?:et|ou|ni|mais)$/iu.test(frSentenceBeforeLead)
@@ -837,11 +837,24 @@ export function ChatPracticePanel({
             )
             .pop() ?? "")
         : frBeforeMeTeRaw;
+    const coordTailAfterConj =
+      rawCoordSource !== frBeforeMeTeRaw
+        ? (rawCoordSource.split(/(?:^|[^\p{L}])(?:et|ou|ni|mais)(?=$|[^\p{L}])/iu).pop() ?? "").trim()
+        : "";
+    const coordTailHasThirdPersonCliticClause =
+      Boolean(coordTailAfterConj) &&
+      /(?:^|[^\p{L}])(?:me|te|se|lui|leur|le|la|les)\s+\p{L}|(?:^|[^\p{L}])(?:m|t|s|l)['’]\p{L}/iu.test(
+        coordTailAfterConj
+      ) &&
+      !/^(?:me|te|se|lui|leur|le|la|les)\s+|^(?:m|t|s|l)['’]|(?:^|[^\p{L}])(?:je|tu)(?=$|[^\p{L}])|(?:^|[^\p{L}])j['’]/iu.test(
+        coordTailAfterConj
+      );
+    const frSubjSourceRaw = coordTailHasThirdPersonCliticClause ? coordTailAfterConj : rawCoordSource;
     const frBeforeMeTeCleaned =
       isFrMeClitic || isFrTeClitic
         ? frSubjSourceRaw
             .replace(
-              /(?:^|[^\p{L}])(?:chez|avec|pour|sans|contre|vers|sur|sous|dans|devant|derrière|entre|parmi|envers|malgré|selon|de|à)\s+(?:moi|toi|lui|elle|nous|vous|eux|elles|ça|cela)(?=$|[^\p{L}])/giu,
+              /(?:^|[^\p{L}])(?:(?:chez|avec|pour|sans|contre|vers|sur|sous|dans|devant|derrière|entre|parmi|envers|malgré|selon|de|à)\s+(?:moi|toi|lui|elle|nous|vous|eux|elles|ça|cela)|d['’](?:elle|eux|elles))(?=$|[^\p{L}])/giu,
               " "
             )
             .replace(
@@ -859,7 +872,10 @@ export function ChatPracticePanel({
         : [];
     const effectiveFrSubjMatches = frSubjMatches.filter((m, idx) => {
       const tok = (m[1] ?? m[2] ?? "").toLowerCase();
-      return idx === 0 || (tok !== "ça" && tok !== "cela");
+      if (tok !== "ça" && tok !== "cela") return true;
+      if (idx === 0) return true;
+      const beforeMatch = frBeforeMeTeCleaned.slice(0, m.index ?? 0);
+      return /(?:^|[^\p{L}])(?:et|ou|ni|mais)\s*$/iu.test(beforeMatch);
     });
     const lastFrSubj = (
       effectiveFrSubjMatches[effectiveFrSubjMatches.length - 1]?.[1] ??
@@ -867,6 +883,26 @@ export function ChatPracticePanel({
       ""
     ).toLowerCase();
     const isFrInfinitiveWord = /(?:er|ir|re|oir)$/i.test(frScopeWord);
+    const frBeforeMeTeCleanedTrimmed = frBeforeMeTeCleaned.trim();
+    const isFrObjControlInfinitive =
+      isFrInfinitiveWord &&
+      /(?:^|[^\p{L}])(?:de|d['’]|à|pour|sans)(?:\s+ne\s+(?:pas|plus|jamais|rien))?$/iu.test(
+        frBeforeMeTeCleanedTrimmed
+      ) &&
+      ((isFrMeClitic &&
+        /(?:^|[^\p{L}])(?:te|lui|nous|vous|leur|le|la|les)\s+|(?:^|[^\p{L}])(?:t|l)['’]/iu.test(
+          frBeforeMeTeCleanedTrimmed
+        )) ||
+        (isFrTeClitic &&
+          /(?:^|[^\p{L}])(?:me|lui|nous|vous|leur|le|la|les)\s+|(?:^|[^\p{L}])(?:m|l)['’]/iu.test(
+            frBeforeMeTeCleanedTrimmed
+          )) ||
+        /(?:^|[^\p{L}])à\s+\p{L}+(?:[\s'-]\p{L}+){0,2}\s+(?:de|à)(?:\s+ne\s+(?:pas|plus|jamais|rien))?$/iu.test(
+          frBeforeMeTeCleanedTrimmed
+        ) ||
+        /(?:^|[^\p{L}])(?:pri\p{L}*|convain\p{L}*|persuad\p{L}*|empêch\p{L}*|suppli\p{L}*|forc\p{L}*|oblig\p{L}*|invit\p{L}*|encourag\p{L}*|aid\p{L}*|autoris\p{L}*|incit\p{L}*|pouss\p{L}*|amen\p{L}*)\s+\p{L}+(?:[\s'-]\p{L}+){0,2}\s+(?:de|à)(?:\s+ne\s+(?:pas|plus|jamais|rien))?$/iu.test(
+          frBeforeMeTeCleanedTrimmed
+        ));
     const isFrPrepOrNegInfinitive =
       isFrInfinitiveWord &&
       (!frBeforeMeTeSentenceTrimmed ||
@@ -885,9 +921,11 @@ export function ChatPracticePanel({
       (/(?:(?:^|[^\p{L}])se\s+|(?:^|[^\p{L}])s['’]|(?:^|[^\p{L}])(?:nous\s+nous|vous\s+vous)\s+)$/iu.test(
         frScopeContext
       ) ||
-        (isFrMeClitic &&
+        (!isFrObjControlInfinitive &&
+          isFrMeClitic &&
           (lastFrSubj === "je" || lastFrSubj === "j" || (!lastFrSubj && isFrPrepOrNegInfinitive))) ||
-        (isFrTeClitic &&
+        (!isFrObjControlInfinitive &&
+          isFrTeClitic &&
           (lastFrSubj === "tu" ||
             (!lastFrSubj && (isFrPrepOrNegInfinitive || isFrTeImperative)))));
     const frDetMatch =
