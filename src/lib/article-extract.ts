@@ -274,6 +274,36 @@ const NAMED_ENTITIES: Record<string, string> = {
   frac12: "½",
   sup2: "²",
   sup3: "³",
+  sup1: "¹",
+  frac14: "¼",
+  frac34: "¾",
+  middot: "\u00b7",
+  bull: "\u2022",
+  pound: "£",
+  yen: "¥",
+  cent: "¢",
+  sect: "§",
+  para: "¶",
+  plusmn: "±",
+  minus: "\u2212",
+  divide: "÷",
+  percnt: "%",
+  rarr: "→",
+  larr: "←",
+  lsaquo: "‹",
+  rsaquo: "›",
+  sbquo: "‚",
+  bdquo: "„",
+  prime: "′",
+  iexcl: "¡",
+  iquest: "¿",
+  micro: "µ",
+  szlig: "ß",
+  igrave: "ì",
+  ograve: "ò",
+  Igrave: "Ì",
+  Ograve: "Ò",
+  Yuml: "Ÿ",
 };
 
 const CASE_INSENSITIVE_ENTITIES = new Set(["amp", "lt", "gt", "quot", "apos", "nbsp"]);
@@ -1332,7 +1362,10 @@ export function detectArticleLanguage(text: string): ExtractedArticleLanguage {
   }
 
   const lower = sample.normalize("NFC").toLowerCase();
-  const words = lower.match(/[a-zà-ÿœç'-]+/g) ?? [];
+  // Strip French elision prefixes (c'est, qu'il, l'homme) so the stem hits the stopword lists
+  const words = (lower.match(/[a-zà-ÿœç'’-]+/g) ?? []).map((w) =>
+    w.replace(/^(?:l|d|qu|c|n|j|s|m|t)['’](?=\p{L})/u, "")
+  );
   if (words.length < 5) return "OTHER";
 
   const enStop = new Set([
@@ -1373,9 +1406,18 @@ export function detectArticleLanguage(text: string): ExtractedArticleLanguage {
     "comme",
     "fait",
     "tout",
+    "et",
+    "pas",
+    "ne",
+    "le",
+    "du",
+    "au",
+    "je",
+    "il",
+    "elle",
   ]);
+  // "que" and "mais" are as common in French, so "que" stays neutral
   const ptStop = new Set([
-    "que",
     "para",
     "com",
     "uma",
@@ -1395,6 +1437,13 @@ export function detectArticleLanguage(text: string): ExtractedArticleLanguage {
     "pelo",
     "também",
     "tambem",
+    "você",
+    "voce",
+    "ele",
+    "ela",
+    "eu",
+    "um",
+    "ao",
   ]);
 
   let enScore = 0;
