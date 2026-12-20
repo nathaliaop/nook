@@ -38,7 +38,7 @@ describe("Round 88 audit fixes (Tracks 2, 3, and 7)", () => {
       expect(trackerSrc).toContain("const isPlayingWatch = categoryRef.current === \"watch\" && watchPlayingRef.current;");
       expect(trackerSrc).toContain("if (document.visibilityState !== \"visible\") return;");
       expect(trackerSrc).toContain("if (prevCloudUserIdRef.current && !cloudSyncReadyRef.current) return;");
-      expect(providerSrc).toContain("startMs > options.awayStartedAtMs");
+      expect(providerSrc).toContain("if (rawElapsedSec <= DEV_AWAY_TIMEOUT_SECONDS) return;");
       expect(providerSrc).toContain("window.localStorage.getItem(STORAGE_KEY)");
       expect(providerSrc).toContain("!cloudSyncReadyRef.current");
     });
@@ -377,7 +377,8 @@ describe("Round 88 audit fixes (Tracks 2, 3, and 7)", () => {
 
       const chatSrc = readSrc("src/components/essays/ChatPracticePanel.tsx");
       expect(chatSrc).toContain("(?:\\s+(?:pas|plus|jamais))?");
-      expect(chatSrc).toContain("isFrBareOrNegClause");
+      expect(chatSrc).toContain("isFrPrepOrNegInfinitive");
+      expect(chatSrc).toContain("isFrTeImperative");
     });
   });
 });

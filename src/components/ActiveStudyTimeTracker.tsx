@@ -584,11 +584,7 @@ export function ActiveStudyTimeTracker() {
       const interactionLive =
         lastInteractionRef.current > 0 &&
         now - lastInteractionRef.current <= IDLE_LIMIT_MS;
-      if (!watchLive && !interactionLive) {
-        studyEngagedRef.current = false;
-        return false;
-      }
-      return true;
+      return watchLive || interactionLive;
     };
 
     const checkExpiry = () => {
@@ -605,7 +601,26 @@ export function ActiveStudyTimeTracker() {
       const uid = prevCloudUserIdRef.current;
       if (isStudyCurrentlyEngaged()) {
         pauseDevRef.current(uid);
+      } else if (devAutoPausedRef.current) {
+        // Study engagement already lapsed (idle > 2m or OS sleep > 60m) before the 5s tick:
+        // never strand devAutoPaused; cleanly expire (> 60m) or auto-resume (<= 60m).
+        const now = Date.now();
+        const prevTick = lastTickRef.current;
+        const tickGapMs = prevTick > 0 ? now - prevTick : 0;
+        const interactionAwayMs =
+          lastInteractionRef.current > 0
+            ? now - (lastInteractionRef.current + IDLE_LIMIT_MS)
+            : tickGapMs;
+        studyEngagedRef.current = false;
+        if (tickGapMs > DEV_AWAY_LIMIT_MS || interactionAwayMs > DEV_AWAY_LIMIT_MS) {
+          expireDevRef.current(uid, { force: true });
+        } else {
+          resumeDevRef.current(uid);
+        }
       } else {
+        if (studyEngagedRef.current) {
+          studyEngagedRef.current = false;
+        }
         checkExpiry();
       }
     });
@@ -622,6 +637,7 @@ export function ActiveStudyTimeTracker() {
 
     const onDevActivity = (ev: Event) => {
       if (isDevToggleEventTarget(ev.target)) return;
+      if (prevCloudUserIdRef.current && !cloudSyncReadyRef.current) return;
       if (categoryRef.current !== null || studyEngagedRef.current || devAutoPausedRef.current) {
         return;
       }

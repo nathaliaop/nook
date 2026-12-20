@@ -624,7 +624,10 @@ describe("Word-level Smart Furigana mastery (word + conjugations)", () => {
       annotateJapaneseText("佐藤様", empty, true).find((s) => s.text === "様")
     ).toEqual({ text: "様", furigana: "さま" });
     expect(
-      annotateJapaneseText("三枚", empty, true).find((s) => s.text === "枚")
+      annotateJapaneseText("三枚", empty, true).find((s) => s.text === "三枚")
+    ).toEqual({ text: "三枚", furigana: "さんまい" });
+    expect(
+      annotateJapaneseText("四枚", empty, true).find((s) => s.text === "枚")
     ).toEqual({ text: "枚", furigana: "まい" });
     expect(
       annotateJapaneseText("五階", empty, true).find((s) => s.text === "五階")

@@ -1082,6 +1082,7 @@ export function StudyStream() {
     evalAbortRef.current?.abort();
     evalAbortRef.current = null;
     cancelRomajiCaretRaf();
+    stopAllAudio();
     setEvaluating(false);
     setRevealed(false);
     setContextPeeked(false);
