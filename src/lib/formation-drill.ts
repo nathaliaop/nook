@@ -792,7 +792,8 @@ export function checkClozeAnswer(params: {
         .normalize("NFC")
         .replace(/[０-９Ａ-Ｚａ-ｚ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0))
         .replace(/\uFF0D/g, "-")
-        .replace(/[＇’‘]/g, "'");
+        .replace(/[＇’‘]/g, "'")
+        .replace(/[ヶヵ]/g, "か");
       const base = stripBrackets ? folded.replace(/[\[\]]/g, "") : folded;
       if (!ASCII_LATIN_RE.test(base)) return base;
       // Preserve inline kanji[furigana] brackets when stripBrackets is false so wanakana
@@ -1072,6 +1073,19 @@ export function checkClozeAnswer(params: {
     const numeralFoldedInput = JP_KANJI_NUMERAL_RUN_RE.test(normInput)
       ? foldJapaneseKanjiNumerals(kanaInputKeepChoon)
       : null;
+    const foldedInputReadRaw =
+      numeralFoldedInput !== null
+        ? normalizeJapanese(toReadingKana(foldJapaneseKanjiNumerals(cleaned), true))
+        : "";
+    const foldedInputReadU = foldedInputReadRaw
+      ? safeKatakanaToHiragana(foldedInputReadRaw, "u")
+      : "";
+    const foldedInputReadO = foldedInputReadRaw
+      ? safeKatakanaToHiragana(foldedInputReadRaw, "o")
+      : "";
+    const foldedInputReadKeepChoon = foldedInputReadRaw
+      ? safeKatakanaToHiragana(foldedInputReadRaw, false)
+      : "";
     const passed = candidates.some((cand) => {
       if (
         cand.normCand === normInput ||
@@ -1110,6 +1124,32 @@ export function checkClozeAnswer(params: {
               cand.projectedInputs.some((p) => cand.candReadingKeepChoon === p.keepChoon)))
         ) {
           return true;
+        }
+        // Full-sentence counter answers mixing kana surrounding words with kanji numerals
+        // (e.g. ちいさいはこが六個あります vs 小さい箱が6個あります, にほんごを七か月べんきょうしました vs 日本語を7か月勉強しました)
+        // match once kanji numerals fold before reading extraction (so 七 doesn't expand to しち).
+        if (numeralFoldedInput !== null && /[0-9]/.test(cand.normCand)) {
+          const numReadU = foldJapaneseKanjiNumerals(effReadU);
+          const numReadO = foldJapaneseKanjiNumerals(effReadO);
+          const numReadKeepChoon = foldJapaneseKanjiNumerals(effReadKeepChoon);
+          const numKanaU = foldJapaneseKanjiNumerals(kanaInputU);
+          const numKanaO = foldJapaneseKanjiNumerals(kanaInputO);
+          if (
+            (cand.candReadingU &&
+              (foldJapaneseKanjiNumerals(cand.candReadingU) === numKanaU ||
+                foldJapaneseKanjiNumerals(cand.candReadingU) === numReadU ||
+                cand.candReadingU === foldedInputReadU)) ||
+            (cand.candReadingO &&
+              (foldJapaneseKanjiNumerals(cand.candReadingO) === numKanaO ||
+                foldJapaneseKanjiNumerals(cand.candReadingO) === numReadO ||
+                cand.candReadingO === foldedInputReadO)) ||
+            (cand.candReadingKeepChoon &&
+              (foldJapaneseKanjiNumerals(cand.candReadingKeepChoon) === numeralFoldedInput ||
+                foldJapaneseKanjiNumerals(cand.candReadingKeepChoon) === numReadKeepChoon ||
+                cand.candReadingKeepChoon === foldedInputReadKeepChoon))
+          ) {
+            return true;
+          }
         }
       }
       return false;

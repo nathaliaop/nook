@@ -252,7 +252,8 @@ export function EssaysPanel() {
     }
   };
   const [essayEngaged, setEssayEngaged] = useState(false);
-  const [promptIdx, setPromptIdx] = useState(0);
+  const [selectedEssayLang, setSelectedEssayLang] = useState<Language>("JP");
+  const [promptIdxByLang, setPromptIdxByLang] = useState<Record<Language, number>>({ JP: 0, FR: 0 });
   const [drafts, setDrafts] = useState<Record<Language, string>>({ JP: "", FR: "" });
   const draftsRef = useRef<Record<Language, string>>(drafts);
   const [draftsLoaded, setDraftsLoaded] = useState(false);
@@ -359,27 +360,37 @@ export function EssaysPanel() {
       draftsRef.current = nextDrafts;
       setDrafts(nextDrafts);
 
+      let restoredSessionLang: Language | null = null;
       try {
         const rawSession = window.sessionStorage.getItem(ESSAY_SESSION_KEY);
         const currentAccountKey = cloudUser?.id ?? "local";
         if (rawSession) {
           const parsed = JSON.parse(rawSession) as {
             accountKey?: unknown;
+            lang?: unknown;
             promptIdx?: unknown;
           };
-          if (
-            parsed &&
-            typeof parsed === "object" &&
-            parsed.accountKey === currentAccountKey &&
-            typeof parsed.promptIdx === "number" &&
-            Number.isInteger(parsed.promptIdx) &&
-            parsed.promptIdx >= 0
-          ) {
-            setPromptIdx(parsed.promptIdx);
+          if (parsed && typeof parsed === "object" && parsed.accountKey === currentAccountKey) {
+            if (parsed.lang === "JP" || parsed.lang === "FR") {
+              restoredSessionLang = parsed.lang;
+              setSelectedEssayLang(parsed.lang);
+            }
+            if (
+              typeof parsed.promptIdx === "number" &&
+              Number.isInteger(parsed.promptIdx) &&
+              parsed.promptIdx >= 0
+            ) {
+              const idxLang: Language = restoredSessionLang ?? (langFilter === "FR" ? "FR" : "JP");
+              const restoredIdx = parsed.promptIdx;
+              setPromptIdxByLang((prev) => ({ ...prev, [idxLang]: restoredIdx }));
+            }
           }
         }
       } catch {
         // Ignore malformed session data or storage errors
+      }
+      if (!restoredSessionLang && nextDrafts.FR.trim() && !nextDrafts.JP.trim()) {
+        setSelectedEssayLang("FR");
       }
       setDraftsLoaded(true);
     });
@@ -437,7 +448,9 @@ export function EssaysPanel() {
     };
   }, [flushPendingCloudDrafts]);
 
-  const activeLang: Language = langFilter === "FR" ? "FR" : "JP";
+  const isBothMode = langFilter === "ALL";
+  const activeLang: Language = isBothMode ? selectedEssayLang : langFilter;
+  const promptIdx = promptIdxByLang[activeLang];
   const submitting = submittingByLang[activeLang];
   const error = errorByLang[activeLang];
   const essayText = drafts[activeLang];
@@ -546,12 +559,18 @@ export function EssaysPanel() {
     if (skipCheckedLangRef.current === activeLang) return;
     skipCheckedLangRef.current = activeLang;
     queueMicrotask(() => {
-      setPromptIdx((i) => pickUncompletedPromptIdx(i, activePromptTexts, completedPrompts));
+      setPromptIdxByLang((prev) => ({
+        ...prev,
+        [activeLang]: pickUncompletedPromptIdx(prev[activeLang], activePromptTexts, completedPrompts),
+      }));
     });
   }, [draftsLoaded, hydrated, activeLang, activePromptTexts, completedPrompts]);
 
   const handleAnotherPrompt = () => {
-    setPromptIdx((i) => pickUncompletedPromptIdx(i + 1, activePromptTexts, completedPrompts));
+    setPromptIdxByLang((prev) => ({
+      ...prev,
+      [activeLang]: pickUncompletedPromptIdx(prev[activeLang] + 1, activePromptTexts, completedPrompts),
+    }));
   };
 
   const safePromptIdx = Number.isInteger(promptIdx) && promptIdx >= 0 ? promptIdx : 0;
@@ -830,15 +849,6 @@ export function EssaysPanel() {
         </div>
 
         <div className="flex items-center gap-3">
-          {tab === "write" && (
-            <button
-              type="button"
-              onClick={handleAnotherPrompt}
-              className="text-xs text-[var(--nook-ink-muted)] underline decoration-dotted underline-offset-2 hover:text-[var(--nook-ink)]"
-            >
-              {t.desk.anotherPrompt}
-            </button>
-          )}
           {credits > 0 ? (
             <span className="rounded-lg border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-2.5 py-1 font-medium text-[var(--nook-accent)]">
               {t.desk.creditReady(credits)}
@@ -853,6 +863,46 @@ export function EssaysPanel() {
 
       {tab === "write" ? (
         <div className="space-y-5 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-5 sm:p-6">
+          <div className={`flex items-center gap-2 ${isBothMode ? "justify-between" : "justify-end"}`}>
+            {isBothMode && (
+              <div
+                role="group"
+                aria-label={isPt ? "Idioma da redação" : "Essay language"}
+                className="inline-flex items-center rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] p-0.5 text-xs font-medium"
+              >
+                {(["JP", "FR"] as const).map((lang) => {
+                  const active = activeLang === lang;
+                  return (
+                    <button
+                      key={lang}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => {
+                        if (activeLang === lang) return;
+                        setSelectedEssayLang(lang);
+                        essayLimitWarning.clear();
+                      }}
+                      className={`rounded-md px-2.5 py-0.5 transition-colors ${
+                        active
+                          ? "bg-[var(--nook-accent-soft)] font-semibold text-[var(--nook-accent)]"
+                          : "text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
+                      }`}
+                    >
+                      {lang}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+            <button
+              type="button"
+              onClick={handleAnotherPrompt}
+              className="text-xs text-[var(--nook-ink-muted)] underline decoration-dotted underline-offset-2 hover:text-[var(--nook-ink)]"
+            >
+              {t.desk.anotherPrompt}
+            </button>
+          </div>
+
           {activeLang === "JP" ? (
             <InteractiveJpPrompt
               key={promptIdx}
@@ -995,7 +1045,7 @@ export function EssaysPanel() {
               type="button"
               disabled={!canSubmit}
               onClick={handleSubmit}
-              className="rounded-xl bg-[var(--nook-accent)] px-5 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] transition-opacity disabled:cursor-not-allowed disabled:opacity-40"
+              className="ml-auto rounded-xl bg-[var(--nook-accent)] px-5 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] transition-opacity disabled:cursor-not-allowed disabled:opacity-40"
             >
               {submitting
                 ? t.desk.grading

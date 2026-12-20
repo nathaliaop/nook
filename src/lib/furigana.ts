@@ -2858,11 +2858,18 @@ function annotatePlainJapaneseText(
       if (entry.match.length === 1 && isSingleKanjiInsideCompound) continue;
       // Never let a single-kanji+okurigana/particle entry (e.g. 月に, 出す, 付け, 立つ)
       // hijack a digit counter (4月に) or the trailing kanji of an unknown compound.
+      // A single kanji directly after a digit (5年, 7個) is a counter, not a compound prefix,
+      // so a following verb (5年住んでいます, 7個買いました) keeps its reading.
+      const prevIsDigitCounter =
+        KANJI_CHAR_RE.test(prevChar) && i >= 2 && DIGIT_CHAR_RE.test(text[i - 2]);
       if (
         entry.match.length >= 2 &&
         entry.kanjiPart.length === 1 &&
         KANJI_CHAR_RE.test(entry.match[0]) &&
-        (DIGIT_CHAR_RE.test(prevChar) || (KANJI_CHAR_RE.test(prevChar) && !prevWasMatchedWord))
+        (DIGIT_CHAR_RE.test(prevChar) ||
+          (KANJI_CHAR_RE.test(prevChar) &&
+            !prevWasMatchedWord &&
+            (!prevIsDigitCounter || (prevChar === "人" && entry.match === "分から"))))
       ) {
         continue;
       }

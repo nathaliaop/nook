@@ -112,7 +112,6 @@ export default function SettingsPage() {
     customReadings,
     customVideos,
     setStudyLanguages,
-    setShowAllLang,
     setKoreaderSync,
     setAutoGuidedKanji,
     setAutoPlayAudio,
@@ -1267,17 +1266,6 @@ export default function SettingsPage() {
             </div>
           </div>
 
-          {(state.settings.studyLanguages ?? "BOTH") === "BOTH" && (
-            <label className="group flex cursor-pointer items-center justify-between gap-4 px-5 py-4 transition-colors hover:bg-[var(--nook-surface-2)]/60">
-              <span className="text-sm font-medium text-[var(--nook-ink)]">
-                {t.settings.showAllLang}
-              </span>
-              <SettingsToggle
-                checked={state.settings.showAllLang}
-                onChange={setShowAllLang}
-              />
-            </label>
-          )}
         </section>
       </div>
 

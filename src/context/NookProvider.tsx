@@ -1045,24 +1045,12 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   const [syncError, setSyncError] = useState<string | null>(null);
   const [pendingOfflineCount, setPendingOfflineCount] = useState(0);
 
-  const [rawLangFilter, setRawLangFilter] = useState<LanguageFilter>("ALL");
   const activeStudyLanguages = sanitizeStudyLanguages(state.settings.studyLanguages);
   const langFilter: LanguageFilter =
-    activeStudyLanguages !== "BOTH"
-      ? activeStudyLanguages
-      : !state.settings.showAllLang && rawLangFilter === "ALL"
-        ? "JP"
-        : rawLangFilter;
-  const setLangFilter = useCallback(
-    (next: LanguageFilter) => {
-      if (activeStudyLanguages !== "BOTH") {
-        setRawLangFilter(activeStudyLanguages);
-        return;
-      }
-      setRawLangFilter(next);
-    },
-    [activeStudyLanguages]
-  );
+    activeStudyLanguages !== "BOTH" ? activeStudyLanguages : "ALL";
+  const setLangFilter = useCallback(() => {
+    // Active language scope follows Settings -> Study languages directly.
+  }, []);
   const [canSpeak, setCanSpeakState] = useState(true);
   const [speakSnoozedUntil, setSpeakSnoozedUntil] = useState<number | null>(null);
   const [canListen, setCanListenState] = useState(true);
@@ -1305,7 +1293,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       setPendingWeeklyBoost(null);
       setDayCompleteVisible(false);
       setFocusUnitId(null);
-      setRawLangFilter("ALL");
       setPendingOfflineCount(0);
       setSyncError(null);
       dailyNewCardsRef.current = { date: "", regular: 0, koreader: 0 };
@@ -6550,11 +6537,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     const nextState: NookStoreState = { ...prev, settings: nextSettings };
     stateRef.current = nextState;
     setState(nextState);
-    if (cleanMode !== "BOTH") {
-      setRawLangFilter(cleanMode);
-    } else if (nextSettings.showAllLang) {
-      setRawLangFilter("ALL");
-    }
 
     persistCloudMutations([
       {
@@ -6573,7 +6555,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     const nextState: NookStoreState = { ...prev, settings: nextSettings };
     stateRef.current = nextState;
     setState(nextState);
-    if (!v && langFilter === "ALL") setRawLangFilter("JP");
 
     persistCloudMutations([
       {
@@ -8142,14 +8123,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       setPendingWeeklyBoost(null);
       setDayCompleteVisible(false);
       setFocusUnitId(null);
-      const restoredStudyLangs = sanitizeStudyLanguages(restored.settings.studyLanguages);
-      setRawLangFilter(
-        restoredStudyLangs !== "BOTH"
-          ? restoredStudyLangs
-          : restored.settings.showAllLang
-            ? "ALL"
-            : "JP"
-      );
       if (
         reading?.koreaderCards === undefined &&
         isAdminRef.current &&
