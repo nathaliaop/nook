@@ -23,6 +23,11 @@ import type { BotanicalSpeciesId } from "@/types/nook";
 const STAGE_GROWTH_SEEN_KEY = "nook_stage_growth_seen_v1";
 
 export function StageGrowthModal({ suppressed = false }: { suppressed?: boolean } = {}) {
+  const { cloudUser } = useNook();
+  return <StageGrowthModalInner key={cloudUser?.id ?? "local"} suppressed={suppressed} />;
+}
+
+function StageGrowthModalInner({ suppressed = false }: { suppressed?: boolean }) {
   const {
     state,
     studiedLanguages,
@@ -46,22 +51,31 @@ export function StageGrowthModal({ suppressed = false }: { suppressed?: boolean 
     [activePlants]
   );
 
-  const [dismissedRecord, setDismissedRecord] = useState<SeenStageGrowthRecord | null>(null);
+  const [dismissedState, setDismissedState] = useState<{
+    record: SeenStageGrowthRecord;
+    persistedToStorage: boolean;
+  } | null>(null);
   const [unfoldedSignature, setUnfoldedSignature] = useState<string | null>(null);
 
   const effectiveSeenRecord = useMemo<SeenStageGrowthRecord>(() => {
+    let rawStored: string | null = null;
+    let storageReadable = false;
     let stored: SeenStageGrowthRecord = { date: studyDate, stages: {} };
     if (studyDate && typeof window !== "undefined") {
       try {
-        stored = parseSeenStageGrowths(
-          window.localStorage.getItem(STAGE_GROWTH_SEEN_KEY),
-          studyDate
-        );
+        rawStored = window.localStorage.getItem(STAGE_GROWTH_SEEN_KEY);
+        storageReadable = true;
+        stored = parseSeenStageGrowths(rawStored, studyDate);
       } catch {
         // Ignore storage read errors
       }
     }
-    if (!dismissedRecord || dismissedRecord.date !== studyDate) {
+    const dismissedRecord = dismissedState?.record ?? null;
+    // If localStorage was cleared externally (e.g. same-day backup restore) after a
+    // persisted dismissal, drop the stale in-memory dismissedRecord cleanly.
+    const storageWasCleared =
+      storageReadable && rawStored === null && Boolean(dismissedState?.persistedToStorage);
+    if (!dismissedRecord || dismissedRecord.date !== studyDate || storageWasCleared) {
       return stored;
     }
     const mergedStages = { ...stored.stages };
@@ -79,7 +93,8 @@ export function StageGrowthModal({ suppressed = false }: { suppressed?: boolean 
       }
     }
     return { date: studyDate, stages: mergedStages };
-  }, [dismissedRecord, studyDate]);
+    // Include todayPlantGrowths so same-day backup restores re-read the cleared localStorage key.
+  }, [dismissedState, studyDate, todayPlantGrowths]);
 
   const grewPlants = useMemo<StageGrowthEntry[]>(() => {
     const allToday: StageGrowthEntry[] = [];
@@ -126,12 +141,14 @@ export function StageGrowthModal({ suppressed = false }: { suppressed?: boolean 
     if (!studyDate || grewPlants.length === 0) return;
     setUnfoldedSignature(null);
     const nextSeen = mergeSeenStageGrowths(effectiveSeenRecord, studyDate, grewPlants);
-    setDismissedRecord(nextSeen);
+    let persistedToStorage = false;
     try {
       window.localStorage.setItem(STAGE_GROWTH_SEEN_KEY, JSON.stringify(nextSeen));
+      persistedToStorage = true;
     } catch {
       // Ignore storage write errors
     }
+    setDismissedState({ record: nextSeen, persistedToStorage });
   };
 
   useEffect(() => {

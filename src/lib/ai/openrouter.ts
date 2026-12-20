@@ -2277,9 +2277,7 @@ export async function runConversationTurn(params: {
 
   return {
     userTranscript:
-      typeof parsed.userTranscript === "string"
-        ? parsed.userTranscript.trim()
-        : normalizedTyped.trim(),
+      asTrimmedString(parsed.userTranscript) || normalizedTyped.trim(),
     assistantReply:
       asTrimmedString(parsed.assistantReply) ||
       (params.language === "JP"
@@ -2362,14 +2360,14 @@ export async function summarizeConversationFeedback(params: {
   });
   const rawScore = parseFiniteScore(parsed.accuracyScore);
   const cleanedCorrections = Array.isArray(parsed.corrections)
-    ? sanitizeEssayCorrections(filterSpokenChatCorrections(parsed.corrections).slice(0, 4)).map(
-        (c) => ({
+    ? sanitizeEssayCorrections(filterSpokenChatCorrections(parsed.corrections))
+        .slice(0, 4)
+        .map((c) => ({
           ...c,
           category: (c.category === "naturalness" ? "naturalness" : "grammar") as
             | "naturalness"
             | "grammar",
-        })
-      )
+        }))
     : [];
   const safePatternsUsed = Array.isArray(parsed.patternsUsed)
     ? parsed.patternsUsed
@@ -2529,9 +2527,10 @@ export async function evaluateSpokenAudio(params: {
     uiLocale: params.uiLocale,
   });
   const transcript = typeof parsed.transcript === "string" ? parsed.transcript.trim() : "";
+  const overriddenSilentPass = Boolean(parsed.passed) && transcript.length === 0;
   const passed = Boolean(parsed.passed) && transcript.length > 0;
   const feedback =
-    typeof parsed.feedback === "string" && parsed.feedback.trim()
+    !overriddenSilentPass && typeof parsed.feedback === "string" && parsed.feedback.trim()
       ? parsed.feedback.trim()
       : passed
         ? isPt
@@ -2545,7 +2544,9 @@ export async function evaluateSpokenAudio(params: {
             ? "Nenhuma fala detectada. Toque no microfone e tente novamente."
             : "No speech detected. Tap the microphone and try again.";
   const tip =
-    typeof parsed.pronunciationTip === "string" && parsed.pronunciationTip.trim()
+    !overriddenSilentPass &&
+    typeof parsed.pronunciationTip === "string" &&
+    parsed.pronunciationTip.trim()
       ? parsed.pronunciationTip.trim()
       : undefined;
 

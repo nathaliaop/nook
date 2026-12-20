@@ -28,15 +28,21 @@ export interface ActiveBloomModalProps {
   onSnoozeOrchardSignature?: (sig: string | null) => void;
 }
 
-export function ActiveBloomModal({
+export function ActiveBloomModal(props: ActiveBloomModalProps = {}) {
+  const { cloudUser } = useNook();
+  return <ActiveBloomModalInner key={cloudUser?.id ?? "local"} {...props} />;
+}
+
+function ActiveBloomModalInner({
   snoozedSignature: controlledSnoozedSignature,
   onSnoozeSignature,
   snoozedOrchardSignature: controlledSnoozedOrchardSignature,
   onSnoozeOrchardSignature,
-}: ActiveBloomModalProps = {}) {
+}: ActiveBloomModalProps) {
   const {
     state,
     studiedLanguages,
+    langFilter,
     hydrated,
     isAdmin,
     dayCompleteVisible,
@@ -58,6 +64,7 @@ export function ActiveBloomModal({
   );
 
   const readyOrchardPlants = useMemo(() => {
+    if (langFilter !== "ALL") return [];
     const langs = getEnabledOrchardLanguages({
       isAdmin,
       koreaderSync: state.settings.koreaderSync,
@@ -66,7 +73,7 @@ export function ActiveBloomModal({
     return langs
       .map((lang) => getOrchardPlant(state.settings.orchard, lang))
       .filter((p) => p.stage >= MAX_ORCHARD_STAGE);
-  }, [isAdmin, state.settings.koreaderSync, state.settings.orchard]);
+  }, [isAdmin, langFilter, state.settings.koreaderSync, state.settings.orchard]);
 
   const bloomSignature = bloomingPlants
     .map((p) => `${p.language}:${p.speciesId}`)

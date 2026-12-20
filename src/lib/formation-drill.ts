@@ -1089,18 +1089,28 @@ export function checkClozeAnswer(params: {
       const inputDigitCounterRe = /[0-9]+([^0-9])/g;
       let idm: RegExpExecArray | null;
       while ((idm = inputDigitCounterRe.exec(normInput)) !== null) {
-        inputDigitCounterChars.add(idm[1]);
+        inputDigitCounterChars.add(safeKatakanaToHiragana(idm[1], false));
       }
     }
+    const digitCounterLeadingKana: Record<string, readonly string[]> = {
+      時: ["じ"],
+      分: ["ふ", "ぷ"],
+      週: ["し"],
+      枚: ["ま"],
+      番: ["ば"],
+      度: ["ど"],
+      号: ["ご"],
+      軒: ["け", "げ"],
+    };
     // Only fold kanji numerals before counter characters that actually follow digits in a
-    // candidate (e.g. 七か月 / 二個), leaving non-counter kanji words like 一緒 untouched.
+    // candidate (e.g. 七か月 / 二個 / 五百メートル), leaving non-counter kanji words like 一緒 untouched.
     const targetDigitCounterChars = new Set<string>();
     if (numeralFoldedInput !== null) {
       for (const cand of candidates) {
         const digitCounterRe = /[0-9]+([^0-9])/g;
         let dm: RegExpExecArray | null;
         while ((dm = digitCounterRe.exec(cand.normCand)) !== null) {
-          targetDigitCounterChars.add(dm[1]);
+          targetDigitCounterChars.add(safeKatakanaToHiragana(dm[1], false));
         }
       }
     }
@@ -1110,7 +1120,8 @@ export function checkClozeAnswer(params: {
             JP_KANJI_NUMERAL_RUN_GLOBAL_RE,
             (run, offset: number, full: string) => {
               const nextChar = full[offset + run.length] ?? "";
-              return nextChar && targetDigitCounterChars.has(nextChar)
+              const nextFolded = nextChar ? safeKatakanaToHiragana(nextChar, false) : "";
+              return nextFolded && targetDigitCounterChars.has(nextFolded)
                 ? foldJapaneseKanjiNumerals(run)
                 : run;
             }
@@ -1201,8 +1212,8 @@ export function checkClozeAnswer(params: {
             return true;
           }
         }
-        // Reverse direction: user typed Arabic digits (1週間に2回, 30分, 3階, 2時, 500メートル)
-        // against a kanji-numeral card (一週間に二回, 三十分, 三階, 二時, 五百メートル).
+        // Reverse direction: user typed Arabic digits (1週間に2回, 30分, 30ぷん, 500めーとる)
+        // against a kanji-numeral card (一週間に二回, 三十分, 五百メートル).
         if (
           inputHasDigits &&
           inputDigitCounterChars.size > 0 &&
@@ -1212,7 +1223,11 @@ export function checkClozeAnswer(params: {
             JP_KANJI_NUMERAL_RUN_GLOBAL_RE,
             (run, offset: number, full: string) => {
               const nextChar = full[offset + run.length] ?? "";
-              return nextChar && inputDigitCounterChars.has(nextChar)
+              const nextFolded = nextChar ? safeKatakanaToHiragana(nextChar, false) : "";
+              const matchesCounterKana =
+                nextChar in digitCounterLeadingKana &&
+                digitCounterLeadingKana[nextChar].some((k) => inputDigitCounterChars.has(k));
+              return (nextFolded && inputDigitCounterChars.has(nextFolded)) || matchesCounterKana
                 ? foldJapaneseKanjiNumerals(run)
                 : run;
             }
@@ -1423,7 +1438,9 @@ export function checkClozeAnswer(params: {
         ? safeKatakanaToHiragana(normalizeJapanese(toReadingKana(rawBase, false)), false)
         : "";
       const baseMentionsNonVerb =
-        /な-?adj|い-?adj|noun|particle|negative|\(\s*(?:n|な|い|adj)\s*\)/i.test(rawBaseFull);
+        /な-?adj|い-?adj|noun|particle|negative|humble|respectful|\(\s*(?:n|な|い|adj)\s*\)/i.test(
+          rawBaseFull
+        );
       const isDictVerbBase =
         !baseMentionsNonVerb &&
         rawBase.length >= 2 &&
@@ -1471,12 +1488,29 @@ export function checkClozeAnswer(params: {
         }
       }
 
-      // 2. Typed the dictionary form unchanged when a conjugated (non-dictionary-preserving) form is required
+      // 2. Typed the dictionary form unchanged when a conjugated (non-dictionary-preserving) form
+      // of the same verb is required (skip suppletive keigo replacements like 会う -> お目にかかる).
+      const sharesBaseVerbStem = (exp: string): boolean => {
+        if (baseVerbKana.endsWith("する")) {
+          const prefix = baseVerbKana.slice(0, -2);
+          return exp.startsWith(prefix) && /^[しさすせで]/.test(exp.slice(prefix.length));
+        }
+        if (baseVerbKana === "くる" || baseVerbKana.endsWith("くる")) {
+          const prefix = baseVerbKana.slice(0, -2);
+          return exp.startsWith(prefix) && /^[きこく]/.test(exp.slice(prefix.length));
+        }
+        if (baseVerbKana === "ある") {
+          return /^[あな]/.test(exp);
+        }
+        const stem = baseVerbKana.slice(0, -1);
+        return stem.length > 0 && exp.startsWith(stem);
+      };
       if (
         isDictVerbBase &&
         userBlankKana === baseVerbKana &&
         !expectedKanas.includes(baseVerbKana) &&
-        !expectedKanas.some((exp) => exp.startsWith(baseVerbKana))
+        !expectedKanas.some((exp) => exp.startsWith(baseVerbKana)) &&
+        expectedKanas.some(sharesBaseVerbStem)
       ) {
         return {
           en: "Conjugate the verb instead of leaving it in the dictionary form.",
@@ -1775,17 +1809,18 @@ export function checkClozeAnswer(params: {
       !/ère$/u.test(baseNorm) &&
       /^(?:se |s')?\p{L}+(?:er|ir|re|oir)$/u.test(baseNorm);
     const isReflexiveBase = /^(?:se |s')/u.test(baseNorm);
-    const expectedUsesInfinitifPasse = expectedBlanks.some((exp) =>
-      /^(?:(?:ne\s+pas\s+)?(?:avoir|être|s'être|m'être|t'être|nous\s+être|vous\s+être))\s+/i.test(
-        exp
-      )
+    const expectedUsesNonFiniteForm = expectedBlanks.some(
+      (exp) =>
+        /^(?:(?:de\s+)?(?:ne\s+(?:pas|plus|jamais)\s+)?(?:(?:d'|l'|s'|m'|t')?(?:avoir|être)|(?:nous|vous)\s+être))\s+/i.test(
+          exp
+        ) || /(?:^|\s)\p{L}+ant$/u.test(exp)
     );
     if (
       isVerbBase &&
       userBlankFr === baseNorm &&
       !expectedBlanks.includes(baseNorm) &&
-      !expectedUsesInfinitifPasse &&
-      !/^(?:avoir|être)$/.test(beforeLastWord)
+      !expectedUsesNonFiniteForm &&
+      !/^(?:(?:d'|l'|s'|m'|t')?(?:avoir|être))$/.test(beforeLastWord)
     ) {
       return {
         en: "Conjugate the verb instead of leaving it in the infinitive.",
@@ -1797,6 +1832,41 @@ export function checkClozeAnswer(params: {
     const strictExtraReflRe = /^(se |s'|me |te |m'|t')(.+)$/u;
     const uReflMatch = reflRe.exec(userBlankFr);
     const uStrictExtraReflMatch = strictExtraReflRe.exec(userBlankFr);
+    const beforeClauseForSubj = (
+      (beforePrefix.split(/[.!?;:,]/).pop() ?? "")
+        .split(
+          /(?:^|[^\p{L}])(?:que|quand|lorsque|puisque|comme|mais|car|donc|sinon|pourtant|cependant|si|dont|où|et|ou|ni)(?=$|[^\p{L}])|(?:^|[^\p{L}])qu['’]/iu
+        )
+        .pop() ?? ""
+    ).replace(
+      /(?:^|[^\p{L}])(?:chez|avec|pour|sans|contre|vers|sur|sous|dans|devant|derrière|entre|parmi|envers|malgré|selon|de|à)\s+(?:moi|toi|lui|elle|nous|vous|eux|elles)(?=$|[^\p{L}])/giu,
+      " "
+    );
+    const beforeSubjMatches = Array.from(
+      beforeClauseForSubj.matchAll(
+        /(?:^|[^\p{L}])(je|tu|il|elle|on|nous|vous|ils|elles|ça|cela|qui)(?=$|[^\p{L}])|(?:^|[^\p{L}])(j)['’]/giu
+      )
+    );
+    const lastBeforeSubj = (
+      beforeSubjMatches[beforeSubjMatches.length - 1]?.[1] ??
+      beforeSubjMatches[beforeSubjMatches.length - 1]?.[2] ??
+      ""
+    ).toLowerCase();
+    const extraPronMatchesSubj = (pron: string): boolean => {
+      if (pron === "me" || pron === "m'") {
+        return !lastBeforeSubj || lastBeforeSubj === "je" || lastBeforeSubj === "j";
+      }
+      if (pron === "te" || pron === "t'") {
+        return !lastBeforeSubj || lastBeforeSubj === "tu";
+      }
+      return (
+        lastBeforeSubj !== "je" &&
+        lastBeforeSubj !== "j" &&
+        lastBeforeSubj !== "tu" &&
+        lastBeforeSubj !== "nous" &&
+        lastBeforeSubj !== "vous"
+      );
+    };
     for (const exp of expectedBlanks) {
       const eReflMatch = reflRe.exec(exp);
       if (
@@ -1817,6 +1887,7 @@ export function checkClozeAnswer(params: {
         uStrictExtraReflMatch &&
         !eReflMatch &&
         uStrictExtraReflMatch[1].trim() !== beforeLastWord &&
+        extraPronMatchesSubj(uStrictExtraReflMatch[1].trim()) &&
         stripDiacritics(uStrictExtraReflMatch[2]) === stripDiacritics(exp)
       ) {
         return {
@@ -1866,7 +1937,9 @@ export function checkClozeAnswer(params: {
       return { aux: parts[0], pp: parts[1] };
     };
     const isStemSParticiple = (pp: string): boolean =>
-      /(?:mis|pris|assis|quis|clos|clus)$/.test(pp);
+      /^(?:(?:ad|com|compro|dé|de|é|e|entre|o|per|pro|re|réad|read|retrans|sou|trans)?mis|(?:ap|com|désap|desap|entre|é|e|mé|me|re|sur)?pris|r?assis|(?:ac|con|en|re|recon)?quis|(?:é|e|en|for)?clos|(?:in|oc|re|per)clus)$/.test(
+        pp
+      );
     const ppMatchesUpToAgreement = (userPp: string, expectedPp: string): boolean => {
       if (userPp.length < 2 || expectedPp.length < 2) return false;
       // Stem-s participles (mis/pris/compris/assis/acquis/clos/inclus): only +e/+es

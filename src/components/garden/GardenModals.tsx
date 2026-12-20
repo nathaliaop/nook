@@ -18,9 +18,15 @@ import {
 } from "@/lib/orchard";
 
 export function GardenModals() {
+  const { cloudUser } = useNook();
+  return <GardenModalsInner key={cloudUser?.id ?? "local"} />;
+}
+
+function GardenModalsInner() {
   const {
     state,
     studiedLanguages,
+    langFilter,
     hydrated,
     isAdmin,
     dayCompleteVisible,
@@ -55,6 +61,7 @@ export function GardenModals() {
   );
 
   const readyOrchardPlants = useMemo(() => {
+    if (langFilter !== "ALL") return [];
     const langs = getEnabledOrchardLanguages({
       isAdmin,
       koreaderSync: state.settings.koreaderSync,
@@ -63,7 +70,7 @@ export function GardenModals() {
     return langs
       .map((lang) => getOrchardPlant(state.settings.orchard, lang))
       .filter((p) => p.stage >= MAX_ORCHARD_STAGE);
-  }, [isAdmin, state.settings.koreaderSync, state.settings.orchard]);
+  }, [isAdmin, langFilter, state.settings.koreaderSync, state.settings.orchard]);
 
   const bloomSignature = bloomingPlants
     .map((p) => `${p.language}:${p.speciesId}`)

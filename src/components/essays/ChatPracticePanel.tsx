@@ -101,9 +101,11 @@ const CUSTOM_TOPIC_FR_D_ELISION_RE =
   /(?:^|[^\p{L}])d['’][aeiouyàâäéèêëîïôöùûüœæh]/iu;
 const CUSTOM_TOPIC_PT_DIACRITIC_RE = /[ãõáíóú]/i;
 const CUSTOM_TOPIC_FR_WORD_RE =
-  /(?:^|[^\p{L}])(?:je|il|elle|nous|vous|ils|elles|le|les|des|du|au|aux|cet|cette|mon(?!\s*(?:[-/,]|to\b|through\b|thru\b|and\b|tue\b|wed\b|thu\b|fri\b|sat\b|sun\b))|mes|tes|ses|dans|avec|sur|chez|sans|donc|parce|quand|pourquoi|bonjour|salut|merci|parler|discuter|travail|vacances|famille|musique|cinéma|quotidien|journée|semaine|prochain|dernière?|quelque|toujours|beaucoup|très|bien|faire|aller|avoir|être|vouloir|pouvoir|devoir)(?:$|[^\p{L}])/iu;
-const CUSTOM_TOPIC_FR_SOFT_WORD_RE =
-  /(?:^|[^\p{L}])(?:une|ce)(?:$|[^\p{L}])/iu;
+  /(?:^|[^\p{L}])(?:je|il|elle|nous|vous|ils|elles|le|les|des|du|au|aux|cet|cette|mon(?=\s+(?!(?:to|through|thru|and|tue|wed|thu|fri|sat|sun)(?:$|[^\p{L}]))\p{L})|mes|tes|ses|dans|avec|sur|chez|sans|donc|parce|quand|pourquoi|bonjour|salut|merci|parler|discuter|travail|vacances|famille|musique|cinéma|quotidien|journée|semaine|prochain|dernière?|quelque|toujours|beaucoup|très|bien|faire|aller|avoir|être|vouloir|pouvoir|devoir)(?:$|[^\p{L}])/iu;
+const CUSTOM_TOPIC_FR_CE_DET_RE = /(?:^|[^\p{L}])(?:Ce|ce)(?=\s+\p{L})/u;
+const CUSTOM_TOPIC_FR_SOFT_WORD_RE = /(?:^|[^\p{L}])une(?:$|[^\p{L}])/iu;
+const CUSTOM_TOPIC_PT_ONLY_WORD_RE =
+  /\b(?:o|os|um|uma|uns|umas|esse|essa|esses|essas|este|esta|estes|estas|isso|isto|aquilo|pelo|pela|pelos|pelas|dos|das|nas|com|sem|para|como|muito|muita|pessoas|que\s+une)\b/i;
 
 export function detectCustomChatLanguage(topic: string, fallback: Language): Language {
   const trimmed = topic.trim();
@@ -116,16 +118,15 @@ export function detectCustomChatLanguage(topic: string, fallback: Language): Lan
   if (
     CUSTOM_TOPIC_FR_DIACRITIC_RE.test(trimmed) ||
     CUSTOM_TOPIC_FR_NON_D_ELISION_RE.test(trimmed) ||
-    CUSTOM_TOPIC_FR_WORD_RE.test(trimmed)
+    CUSTOM_TOPIC_FR_WORD_RE.test(trimmed) ||
+    CUSTOM_TOPIC_FR_CE_DET_RE.test(trimmed)
   ) {
     return "FR";
   }
   if (!CUSTOM_TOPIC_PT_DIACRITIC_RE.test(trimmed)) {
     if (
       CUSTOM_TOPIC_FR_D_ELISION_RE.test(trimmed) ||
-      (CUSTOM_TOPIC_FR_SOFT_WORD_RE.test(trimmed) &&
-        !/\bCE\b/.test(trimmed) &&
-        !/\bque\s+une\b/i.test(trimmed))
+      (CUSTOM_TOPIC_FR_SOFT_WORD_RE.test(trimmed) && !CUSTOM_TOPIC_PT_ONLY_WORD_RE.test(trimmed))
     ) {
       return "FR";
     }
@@ -774,15 +775,18 @@ export function ChatPracticePanel({
         frScopeContext
       ) ||
         (/(?:er|ir|re)$/i.test(frScopeWord) &&
-          /(?:^|[^\p{L}])(?:vais|vas|va|allons|allez|vont|allais|allait|allions|alliez|allaient|irai|iras|ira|irons|irez|iront|peux|peut|pouvons|pouvez|peuvent|pouvais|pouvait|pouvions|pouviez|pouvaient|pourrai|pourras|pourra|pourrons|pourrez|pourront|pourrais|pourrait|pourrions|pourriez|pourraient|pu|dois|doit|devons|devez|doivent|devais|devait|devions|deviez|devaient|devrai|devras|devra|devrons|devrez|devront|devrais|devrait|devrions|devriez|devraient|dû|veux|veut|voulons|voulez|veulent|voulais|voulait|voulions|vouliez|voulaient|voudrai|voudras|voudra|voudrons|voudrez|voudront|voudrais|voudrait|voudrions|voudriez|voudraient|voulu|faut|fallait|faudra|faudrait|sais|sait|savons|savez|savent|savais|savait|saurai|saurait)(?:\s+(?:pas|plus|jamais))?\s+(?:(?:le|la|les)\s+leur\s+|(?:le|la|les|leur)\s+|l['’])$/iu.test(
+          (/(?:^|[^\p{L}])(?:vais|vas|va|allons|allez|vont|allais|allait|allions|alliez|allaient|irai|iras|ira|irons|irez|iront|peux|peut|pouvons|pouvez|peuvent|pouvais|pouvait|pouvions|pouviez|pouvaient|pourrai|pourras|pourra|pourrons|pourrez|pourront|pourrais|pourrait|pourrions|pourriez|pourraient|pu|dois|doit|devons|devez|doivent|devais|devait|devions|deviez|devaient|devrai|devras|devra|devrons|devrez|devront|devrais|devrait|devrions|devriez|devraient|dû|veux|veut|voulons|voulez|veulent|voulais|voulait|voulions|vouliez|voulaient|voudrai|voudras|voudra|voudrons|voudrez|voudront|voudrais|voudrait|voudrions|voudriez|voudraient|voulu|faut|fallait|faudra|faudrait|sais|sait|savons|savez|savent|savais|savait|savions|saviez|savaient|saurai|sauras|saura|saurons|saurez|sauront|saurais|saurait|saurions|sauriez|sauraient|su)(?:\s+(?:pas|plus|jamais))?\s+(?:(?:le|la|les)\s+leur\s+|(?:le|la|les|leur)\s+|l['’])$/iu.test(
             frScopeContext
-          )));
+          ) ||
+            /(?:^|[^\p{L}])(?:(?:de|à)\s+(?:le|les)\s+|(?:avant|afin|au\s+lieu|en\s+train)\s+de\s+(?:(?:le|la|les)\s+leur\s+|(?:le|la|les|leur)\s+|l['’]))$/iu.test(
+              frScopeContext
+            ))));
     const frClausePrefix =
       language === "FR" && frScopeContext !== undefined
         ? (
             (frScopeContext.split(/[.!?;:,]/).pop() ?? "")
               .split(
-                /(?:^|[^\p{L}])(?:que|quand|lorsque|puisque|comme|mais|car|donc|sinon|pourtant|cependant)(?=$|[^\p{L}])|(?:^|[^\p{L}])qu['’]/iu
+                /(?:^|[^\p{L}])(?:que|quand|lorsque|puisque|comme|mais|car|donc|sinon|pourtant|cependant|si|dont|où|et|ou|ni)(?=$|[^\p{L}])|(?:^|[^\p{L}])qu['’]/iu
               )
               .pop() ?? ""
           )

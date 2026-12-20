@@ -2,7 +2,7 @@
 
 - **Goal:** Audit `nathaliaop/nook` across 8 focused disjoint tracks and fix verified bugs until each individual track comes back with zero verified bugs **3 times in a row** (a track's streak resets to `0 / 3` whenever that track reports a verified bug or any file in that track is edited; once a track reaches `3 / 3` clean, it is graduated and skipped in subsequent rounds).
 - **Starting HEAD:** `07ec308` (`main...origin/main`)
-- **Current HEAD:** Round 89 commit (`main...origin/main`, **2/8 TRACKS GRADUATED (`3 / 3`): Tracks 4, 5!** Tracks 6, 8 at **`2 / 3`** (graduation candidates in Round 90!); Tracks 1, 2, 3, 7 at `0 / 3`; Round 90 auditing Tracks 6, 8, 1, 3 with Tracks 2, 7 queued)
+- **Current HEAD:** Round 90 commit (`main...origin/main`, **2/8 TRACKS GRADUATED (`3 / 3`): Tracks 4, 5!** Track 1 at **`1 / 3`**; Tracks 2, 3, 6, 7, 8 at `0 / 3`; Round 91 auditing Tracks 1, 6, 8, 3 with Tracks 2, 7 queued)
 - **Model history:** Rounds 1-58 Gemini Neon (high); Rounds 59-64 Claude Opus (high); Round 65-75a Gemini Pro (`inherit`); Round 75b-77a active inherited model (`inherit`); Round 77b-84 Claude Opus (high, `inherit`); Round 85+ Gemini Pro (`inherit`) after Claude Opus quota exhaustion. Upstream `1894855..ed79a34` (10 user commits) rebased cleanly under `6ffc030`.
 - **Post-graduation rule (user, Round 77b):** Only once ALL 8 tracks reach `3 / 3`, re-audit every graduated track exactly once more with Claude. Any track that reports bugs gets fixed and re-audited until it returns clean a single time. Only then is the goal complete.
 
@@ -11,12 +11,12 @@
 | :--- | :--- | :---: | :--- |
 | **Track 4** | Sync, Storage, Backups & DB | `3 / 3` | **GRADUATED** (Clean in Rounds 71a, 72a, 73a; untouched & skipped) |
 | **Track 5** | API Routes & Security | `3 / 3` | **GRADUATED** (Clean in Rounds 83, 84, 85; untouched & skipped) |
-| **Track 6** | AI Layer, Ask Nook & Audio | `2 / 3` | Clean in Rounds 88 & 89 (`ff6dfc4`, `0d02dec`); untouched — **graduation candidate in Round 90!** |
-| **Track 8** | Garden, Orchard, Calendar, Lessons, Settings & Data | `2 / 3` | Clean in Rounds 88 & 89 (`ff6dfc4`, `0d02dec`); untouched — **graduation candidate in Round 90!** |
-| **Track 1** | Study UI | `0 / 3` | Fixed 1 bug in Round 89 (`StudyStream.tsx`) |
-| **Track 2** | Study Logic & FSRS | `0 / 3` | Fixed 8 bugs in Round 89 (`formation-drill.ts`, `furigana.ts`) |
-| **Track 3** | Provider, Shell & PWA | `0 / 3` | Fixed 4 bugs in Round 89 (`NookProvider.tsx`, `ActiveStudyTimeTracker.tsx`) |
-| **Track 7** | Desk, Readers, Watch, Chat & Essays | `0 / 3` | Fixed 8 bugs in Round 89 (`ChatPracticePanel.tsx`, `reading-helpers.ts`) |
+| **Track 1** | Study UI | `1 / 3` | Clean in Round 90 (`2ec1459`); untouched by Round 90 fixes |
+| **Track 2** | Study Logic & FSRS | `0 / 3` | Fixed 8 bugs in Round 90 (`formation-drill.ts`, `furigana.ts`) |
+| **Track 3** | Provider, Shell & PWA | `0 / 3` | Fixed 6 bugs in Round 90 (`NookProvider.tsx`) |
+| **Track 6** | AI Layer, Ask Nook & Audio | `0 / 3` | Fixed 3 bugs in Round 90 (`openrouter.ts`) |
+| **Track 7** | Desk, Readers, Watch, Chat & Essays | `0 / 3` | Fixed 7 bugs in Round 90 (`reading-helpers.ts`, `ChatPracticePanel.tsx`) |
+| **Track 8** | Garden, Orchard, Calendar, Lessons, Settings & Data | `0 / 3` | Fixed 3 bugs in Round 90 (`GardenModals.tsx`, `StageGrowthModal.tsx`, `ActiveBloomModal.tsx`, `lessons/[unitId]/page.tsx`) |
 
 ## Audit Tracks
 1. **Track 1 (Study UI):** `src/components/study/**`, `src/app/page.tsx`, `src/app/extra-cards/**`, `src/app/weak-spots/**`
@@ -1662,4 +1662,24 @@ Verified 3 genuine bugs in Track 7 (`reading-helpers.ts`, reproducing in built-i
     - `reading-helpers.ts`: fixed `たよ`/`たらしい` and verb-stem `たね` (`てい`/`でい`/`着い` etc.) splits (`食べていたよ`, `見ていたね`, `駅に着いたよ`, `風がふいていたよ`) while keeping `小さいたね` intact; added multi-token family diminutive `ちゃんと` pre-pass (`おとうちゃんと`, `おかあちゃんと`, `おにいちゃんと`, `あかちゃんと`, `わんちゃんと`); widened counter `回` split to `/^回[しす]/` (`3回すれば`); added general pure-hiragana desiderative-past `たか|っ|た` merge (`いきたかった`, `のみたかった`, `よみたかった`, `はなしたかった`, `かいたかった`, `つくりたかった`, `あいたかった`, `おきたかった`, `やすみたかった`); added `ça`/`cela` to `getFrenchHomographCacheScope` `verbMatch`.
     - `ChatPracticePanel.tsx`: moved `une`/`ce` into `CUSTOM_TOPIC_FR_SOFT_WORD_RE` (vetoed on PT diacritics, uppercase `CE`, and `que une`) and excluded English `Mon,` / `Mon to Fri` weekday patterns from `detectCustomChatLanguage`; expanded `isFrObjectCliticCtx` modals (`devriez`/`pourriez`/`voudriez`, imperfect/future modals, `pu`/`dû`/`voulu`); split `frClausePrefix` on subordinating/coordinating conjunctions (`que`/`quand`/`lorsque`/`puisque`/`comme`/`mais`/`car`/`donc`/`sinon`/`pourtant`/`cependant`/`qu'`) and replaced `isFrBareOrNegClause` with `isFrPrepOrNegInfinitive` + `isFrTeImperative` (`Pour m'entraîner` reflexive, `Ne me trompe pas` non-reflexive).
 - Regression tests: `round89-audit-fixes.test.ts` (9 tests) + updated `furigana.test.ts` & `round88-audit-fixes.test.ts`. Verified: `pnpm typecheck`, `pnpm lint` (0 errors, 2 pre-existing warnings), `pnpm test` (**156 files / 1,133 tests**), `pnpm build` (39/39).
+
+## Round 90
+- Audited all 6 ungraduated tracks (Tracks 1, 2, 3, 6, 7, 8) at `2ec1459` using Gemini Pro (`inherit`); graduated Tracks 4 & 5 untouched.
+- **Completed Round 90 results (at `2ec1459`, Gemini Pro):**
+  - **Track 1 (Study UI):** `NO_BUGS_FOUND` -> **`1 / 3`** (untouched).
+  - **Track 2 (8 verified bugs):**
+    - `formation-drill.ts`: restricted `isStemSParticiple` `-mis`/`-clus` to true stem-`-s` participles (fixing agreement/auxiliary hints for `endormis`/`dormis`/`conclus`/`exclus`); broadened FR `expectedUsesNonFiniteForm` and `beforeLastWord` to cover elided `infinitif passé`, `gérondif`, and `participe présent`; gated FR extra-reflexive hints on subject-person agreement (`Elle m'a parlé`, `Je te parle`, `Il me regarde`); folded katakana->hiragana in `inputDigitCounterChars`/`targetDigitCounterChars` and added `digitCounterLeadingKana` for reverse JP numeral folding (`500めーとる` vs `五百メートル`, `1じかんはん`, `30ぷん`, `15ふん`, `2じかんまえ`); excluded `humble|respectful` and required base-verb stem overlap before emitting the JP dictionary-form hint (fixing suppletive keigo cards like `mnn50-cloze-1`).
+    - `furigana.ts`: moved `分から`/`後ほど` guards outside `!prevWasMatchedWord` (blocking `1週間分から`, `三日分から`, `1週間後ほど`, `三日後ほど` while keeping `半分分からない`); blocked non-counter multi-kanji words from hijacking digit counters (`3日本を読みます`, `3回答えました`, `5人間に合わない`, `1人気をつけて`, `3年上です`, `3年下です`); added `〜か月間`/`〜時間後`/`週間後` counter entries (`一か月間`, `五か月間`, `3か月間`, `三時間後`, `3時間後`, `1週間後`).
+  - **Track 3 (6 verified bugs):**
+    - `NookProvider.tsx`: imported `mergeStudyCalendarLogs` and merged cross-tab `studyCalendar` in `onStorage`, `reconcileDevTimerFromLocalStorage` (including when `tabLocalStorageStaleRef` is set with unchanged `devTimerStartedAt`), `recordStudyTime`, and `persistDevTimerPatchToLocalStorage`; hoisted Dev helpers above `recordStudyTime` so `recordStudyTime` reconciles `localStorage`, defers paused-Dev refresh during cloud sync, and patches stale-tab `localStorage` without clobbering other tabs; added 60-minute expiry check with cloud-sync deferral in `resumeDevTimerFromStudy`; cleared `devAutoPausedRef`/`devAutoPausedRaw` when forced `expireDevTimerIfStale` returns early on `rawElapsedSec <= DEV_AWAY_TIMEOUT_SECONDS`; guarded `triggerForegroundSync` and `syncDownForUser` (before inserting `syncToken`) on `navigator.onLine`; keyed `skipNextLocalPersistRef` with `skipLocalPersistStateRef` so same-event batched `recordRep`/`undoLastRep` commits are never dropped from `localStorage`.
+  - **Track 6 (3 verified bugs):**
+    - `openrouter.ts`: used `asTrimmedString(parsed.userTranscript) || normalizedTyped.trim()` in `runConversationTurn` so empty model transcripts fall back to converted kana; gated `parsed.feedback` and `parsed.pronunciationTip` on `!overriddenSilentPass` in `evaluateSpokenAudio`; moved `.slice(0, 4)` after `sanitizeEssayCorrections(...)` in `summarizeConversationFeedback`.
+  - **Track 7 (7 verified bugs):**
+    - `reading-helpers.ts`: extended family & curated diminutive pre-pass to bare `ちゃん` (not just `ちゃんと`) and added 2-token `み|け` pre-pass (`おかあちゃんに`, `おにいちゃんが`, `あかちゃんが`, `タマちゃんが`, `みけちゃんと`/`みけちゃんが`); split `たよ`/`たね`/`たらしい` and `たかったよ`/`ね`/`ら`/`り`/`んです`/`らしい` inside the `JP_KANA_RUN_START_RE` pre-pass (`おぼえたよ`, `おどろいたね`, `おぼえたかったよ`/`ら`); broadened pure-hiragana `てい`/`でい` progressive merges (`雨がふっていた`/`ふっている`/`ふっていない`/`ふっていなかった`, `かいていたね`); extended general hiragana desiderative-past merge to `たら`/`たり`/`たん(です|だ)`/`ったらしい` (`いきたかったら`, `のみたかったり`, `いきたかったんです`, `いきたかったらしい`).
+    - `ChatPracticePanel.tsx`: split case-sensitive `Ce`/`ce` determiner outside the PT diacritic veto (`Ce voyage à Brasília` -> `"FR"`, `Fortaleza, CE` -> `"JP"`), tightened `mon` lookahead (`Mon & Wed`, `Classes on Mon`, `Mon.`), and vetoed strictly PT-only words around `une` (`O esporte une as pessoas` -> `"JP"`, `Tu as une voiture` -> `"FR"`); completed `savoir` forms (`saurais`, etc.) and added `de/à le/les` + `avant/afin/au lieu/en train de` infinitive object-clitic context; added `si|dont|où|et|ou|ni` to `frClausePrefix` clause splitting.
+  - **Track 8 (3 verified bugs):**
+    - `GardenModals.tsx`, `ActiveBloomModal.tsx`, `StageGrowthModal.tsx`: keyed inner components by `cloudUser?.id ?? "local"` so SPA sign-out/account switches reset snooze/pick/unfold/seen state cleanly; re-read cleared `nook_stage_growth_seen_v1` in `StageGrowthModal` when `todayPlantGrowths` changes (same-day backup restores); gated `readyOrchardPlants` on `langFilter === "ALL"` in both `GardenModals` and `ActiveBloomModal`.
+    - `src/app/lessons/[unitId]/page.tsx`: wired `cloudUser?.id` into the MNN Kaiwa audio `useEffect` and derived `kaiwaAudioUrl` so cold-load auth hydration loads private audio and sign-out/account switch clears it immediately.
+- Regression tests: `round90-audit-fixes.test.ts` (8 tests). Verified: `pnpm typecheck`, `pnpm lint` (0 errors, 2 pre-existing warnings), `pnpm test` (**157 files / 1,141 tests**), `pnpm build` (39/39).
+
 
