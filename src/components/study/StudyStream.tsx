@@ -1203,6 +1203,11 @@ export function StudyStream() {
     };
   }, [cancelRomajiCaretRaf, clearAnswerLimitWarning, currentItem, currentItemId]);
 
+  const currentReviewState =
+    currentItem && Object.hasOwn(state.reviewStates, currentItem.id)
+      ? state.reviewStates[currentItem.id]
+      : undefined;
+
   const handleGrade = useCallback(
     (isRight: boolean, customMsg?: string) => {
       if (!currentItem || pendingAdvance) return;
@@ -1216,9 +1221,8 @@ export function StudyStream() {
       let capMaxIntervalDays: number | undefined;
       let prevCounterProgress: CounterClozeProgress | undefined;
       if (isCounterClozeItem(currentItem.id) && isRight) {
-        const revState = state.reviewStates[currentItem.id];
-        prevCounterProgress = resolveCounterClozeProgress(currentItem.id, revState);
-        const nextProgress = advanceCounterClozeProgress(currentItem.id, revState);
+        prevCounterProgress = resolveCounterClozeProgress(currentItem.id, currentReviewState);
+        const nextProgress = advanceCounterClozeProgress(currentItem.id, currentReviewState);
         if (!nextProgress.cycledOnce) {
           capMaxIntervalDays = 1;
         }
@@ -1334,6 +1338,7 @@ export function StudyStream() {
       collectLockedSkippedUpsert,
       counterClozeStep,
       currentItem,
+      currentReviewState,
       effectiveSavedMode,
       focusUnitId,
       gradingLastCardBackfills,

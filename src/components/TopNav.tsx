@@ -15,7 +15,7 @@ const AI_CREDITS_CHECK_TTL_MS = 6 * 60 * 60 * 1000;
 function TabIcon({ href }: { href: string }) {
   if (href === "/") {
     return (
-      <svg className="h-[19px] w-[19px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <svg aria-hidden="true" className="h-[19px] w-[19px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
         <rect x="3" y="5" width="18" height="14" rx="2.5" />
         <path d="M7 10h10M7 14h6" />
       </svg>
@@ -23,7 +23,7 @@ function TabIcon({ href }: { href: string }) {
   }
   if (href === "/lessons") {
     return (
-      <svg className="h-[19px] w-[19px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <svg aria-hidden="true" className="h-[19px] w-[19px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
         <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
         <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
       </svg>
@@ -31,14 +31,14 @@ function TabIcon({ href }: { href: string }) {
   }
   if (href === "/desk") {
     return (
-      <svg className="h-[19px] w-[19px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <svg aria-hidden="true" className="h-[19px] w-[19px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
         <path d="M2 6.5A2.5 2.5 0 0 1 4.5 4H10a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H4.5A2.5 2.5 0 0 1 2 14.5z" />
         <path d="M22 6.5A2.5 2.5 0 0 0 19.5 4H14a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h5.5A2.5 2.5 0 0 0 22 14.5z" />
       </svg>
     );
   }
   return (
-    <svg className="h-[19px] w-[19px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <svg aria-hidden="true" className="h-[19px] w-[19px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
       <path d="M12 22v-9" />
       <path d="M12 13c-4.5 0-7-2.5-7-7 4.5 0 7 2.5 7 7z" />
       <path d="M12 16c4 0 6.5-2.2 6.5-6-4 0-6.5 2.2-6.5 6z" />
@@ -258,9 +258,9 @@ export function TopNav() {
   return (
     <>
       <header className="sticky top-0 z-30 border-b border-[var(--nook-border)] bg-[var(--nook-bg)]/95 pt-[env(safe-area-inset-top)] backdrop-blur">
-        <div className="mx-auto flex h-14 max-w-3xl items-center justify-between gap-1.5 px-3 sm:gap-2 sm:px-4">
+        <div className="mx-auto flex h-14 max-w-3xl items-center justify-between gap-1 px-2.5 sm:gap-2 sm:px-4">
           {/* Left: Clean wordmark (no dot) + All | JP | FR */}
-          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
             <Link href="/" className="select-none text-base font-semibold tracking-tight text-[var(--nook-ink)]">
               nook
             </Link>
@@ -273,8 +273,9 @@ export function TopNav() {
                     <button
                       key={opt}
                       type="button"
+                      aria-pressed={active}
                       onClick={() => setLangFilter(opt)}
-                      className={`rounded-md px-2 py-1 transition-colors sm:px-2.5 ${
+                      className={`rounded-md px-1.5 py-1 transition-colors sm:px-2 ${
                         active
                           ? "bg-[var(--nook-accent-soft)] font-semibold text-[var(--nook-accent)]"
                           : "text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
@@ -288,16 +289,20 @@ export function TopNav() {
             )}
           </div>
 
-          {/* Center (Desktop >= 640px): 4 calm nav tabs */}
-          <nav className="hidden items-center gap-1 text-sm font-medium sm:flex">
+          {/* Center (Desktop >= 768px): 4 calm nav tabs */}
+          <nav
+            aria-label={locale === "pt" ? "Navegação principal" : "Primary navigation"}
+            className="hidden items-center gap-1 text-sm font-medium md:flex"
+          >
             {navTabs.map((tab) => {
               const active = isTabActive(tab.href);
               return (
                 <Link
                   key={tab.href}
                   href={getTabHref(tab.href)}
+                  aria-current={active ? "page" : undefined}
                   onClick={() => handleTabClick(tab.href)}
-                  className={`shrink-0 rounded-lg border px-3 py-1.5 transition-colors ${
+                  className={`shrink-0 rounded-lg border px-2.5 py-1.5 transition-colors ${
                     active
                       ? "border-[var(--nook-border)] bg-[var(--nook-surface)] text-[var(--nook-ink)]"
                       : "border-transparent text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
@@ -316,7 +321,7 @@ export function TopNav() {
                 href="/settings"
                 aria-label={locale === "pt" ? "Modo viagem ativo" : "Trip mode active"}
                 title={locale === "pt" ? "Modo viagem ativo" : "Trip mode active"}
-                className="flex h-8 w-8 items-center justify-center rounded-lg text-[var(--nook-warn)] transition-colors hover:bg-[var(--nook-surface)] sm:h-9 sm:w-9"
+                className="flex h-7 w-7 items-center justify-center rounded-lg text-[var(--nook-warn)] transition-colors hover:bg-[var(--nook-surface)] sm:h-8 sm:w-8"
               >
                 <svg
                   className="h-[17px] w-[17px]"
@@ -356,7 +361,7 @@ export function TopNav() {
                       ? "Contar tempo dev"
                       : "Track dev time"
                 }
-                className={`flex h-8 w-8 items-center justify-center rounded-lg border transition-colors sm:h-9 sm:w-9 ${
+                className={`flex h-7 w-7 items-center justify-center rounded-lg border transition-colors sm:h-8 sm:w-8 ${
                   devTimerActive
                     ? isDark
                       ? "border-slate-400/35 bg-slate-400/15 text-slate-300 hover:bg-slate-400/20"
@@ -387,7 +392,7 @@ export function TopNav() {
                 aria-expanded={askOpen}
                 aria-label={t.study.askNookTitle}
                 title={t.study.askNookTitle}
-                className={`relative mr-0.5 inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold transition-all sm:h-9 ${
+                className={`relative mr-0.5 inline-flex h-7 items-center justify-center gap-1.5 rounded-lg border px-2 text-xs font-semibold transition-all sm:h-8 sm:px-2.5 ${
                   askOpen
                     ? "border-[var(--nook-accent)] bg-[var(--nook-accent)] text-[var(--nook-accent-ink)]"
                     : "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-accent)] hover:opacity-90"
@@ -405,7 +410,7 @@ export function TopNav() {
                 >
                   <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
                 </svg>
-                <span>{t.common.ask}</span>
+                <span className="hidden sm:inline">{t.common.ask}</span>
               </button>
             )}
 
@@ -413,13 +418,13 @@ export function TopNav() {
               href={pathname === "/about" ? "/" : "/about"}
               aria-label={t.nav.about}
               title={t.nav.about}
-              className={`flex h-8 w-8 items-center justify-center rounded-lg border transition-colors sm:h-9 sm:w-9 ${
+              className={`flex h-7 w-7 items-center justify-center rounded-lg border transition-colors sm:h-8 sm:w-8 ${
                 pathname === "/about"
                   ? "border-[var(--nook-border)] bg-[var(--nook-surface)] text-[var(--nook-accent)]"
                   : "border-transparent text-[var(--nook-ink-muted)] hover:bg-[var(--nook-surface)] hover:text-[var(--nook-ink)]"
               }`}
             >
-              <svg className="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+              <svg aria-hidden="true" className="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                 <circle cx="12" cy="12" r="9" />
                 <line x1="12" y1="16" x2="12" y2="12" />
                 <line x1="12" y1="8" x2="12.01" y2="8" />
@@ -431,15 +436,15 @@ export function TopNav() {
               onClick={toggleTheme}
               aria-label={t.nav.toggleTheme}
               title={t.nav.toggleTheme}
-              className="flex h-8 w-8 items-center justify-center rounded-lg text-[var(--nook-ink-muted)] transition-colors hover:bg-[var(--nook-surface)] hover:text-[var(--nook-ink)] sm:h-9 sm:w-9"
+              className="flex h-7 w-7 items-center justify-center rounded-lg text-[var(--nook-ink-muted)] transition-colors hover:bg-[var(--nook-surface)] hover:text-[var(--nook-ink)] sm:h-8 sm:w-8"
             >
               {isDark ? (
-                <svg className="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                <svg aria-hidden="true" className="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                   <circle cx="12" cy="12" r="4" />
                   <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
                 </svg>
               ) : (
-                <svg className="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                <svg aria-hidden="true" className="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
                 </svg>
               )}
@@ -461,13 +466,13 @@ export function TopNav() {
                     : `${t.nav.settings} (AI credits low)`
                   : t.nav.settings
               }
-              className={`relative flex h-8 w-8 items-center justify-center rounded-lg border transition-colors sm:h-9 sm:w-9 ${
+              className={`relative flex h-7 w-7 items-center justify-center rounded-lg border transition-colors sm:h-8 sm:w-8 ${
                 pathname === "/settings"
                   ? "border-[var(--nook-border)] bg-[var(--nook-surface)] text-[var(--nook-accent)]"
                   : "border-transparent text-[var(--nook-ink-muted)] hover:bg-[var(--nook-surface)] hover:text-[var(--nook-ink)]"
               }`}
             >
-              <svg className="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+              <svg aria-hidden="true" className="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                 <circle cx="12" cy="12" r="3" />
                 <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
               </svg>
@@ -483,10 +488,10 @@ export function TopNav() {
         </div>
       </header>
 
-      {/* Native Bottom Tab Bar (Mobile < 640px only) */}
+      {/* Native Bottom Tab Bar (Mobile < 768px only) */}
       <nav
         aria-label={locale === "pt" ? "Navegação principal" : "Primary navigation"}
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-[var(--nook-border)] bg-[var(--nook-surface)]/95 px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur sm:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-[var(--nook-border)] bg-[var(--nook-surface)]/95 px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur md:hidden"
       >
         <div className="mx-auto grid max-w-md grid-cols-4 gap-1">
           {navTabs.map((tab) => {
@@ -495,6 +500,7 @@ export function TopNav() {
               <Link
                 key={tab.href}
                 href={getTabHref(tab.href)}
+                aria-current={active ? "page" : undefined}
                 onClick={() => handleTabClick(tab.href)}
                 className={`flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 transition-colors ${
                   active

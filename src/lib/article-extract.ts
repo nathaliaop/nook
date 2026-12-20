@@ -1375,7 +1375,7 @@ export function detectArticleLanguage(text: string): ExtractedArticleLanguage {
   if (/[ãõ]/.test(lower) || /ção\b|ções\b/.test(lower)) ptScore += 3;
   if (
     /[èëîïùûœ]/.test(lower) ||
-    /(?:^|[^\p{L}\p{M}\p{N}'’])(?:l|d|qu|c|n|j)['’]\p{L}/u.test(lower)
+    /(?:^|[^\p{L}\p{M}\p{N}'’])(?:l|d|qu|c|n|j)['’][aeiouyhàâæéèêëîïôœùûüÿ]/u.test(lower)
   ) {
     frScore += 3;
   }

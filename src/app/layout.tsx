@@ -48,7 +48,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <PwaRegistrar />
               <ActiveStudyTimeTracker />
               <TopNav />
-              <main className="mx-auto w-full max-w-3xl px-4 pt-6 pb-24 sm:py-7">
+              <main className="mx-auto w-full max-w-3xl px-4 pt-6 pb-24 md:py-7">
                 {children}
               </main>
               <AskDrawer />

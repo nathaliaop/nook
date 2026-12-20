@@ -57,7 +57,7 @@ function normalizeJapanese(text: string): string {
     .replace(/\uFF0D/g, "-")
     .replace(/[＇’‘]/g, "'")
     .trim();
-  return finalizeJapaneseRomaji(folded).replace(/[。、！？!?.,・「」『』〜～\s]+/g, "");
+  return finalizeJapaneseRomaji(folded).replace(/[。、！？!?.,・「」『』（）()〜～…“”"\s]+/g, "");
 }
 
 function joinFrenchCloze(before: string, blank: string, after: string): string {
@@ -258,12 +258,43 @@ export function checkClozeAnswer(params: {
 
     const INLINE_RUBY_PIECE_RE = /([\u4E00-\u9FFF々]+)(?:\[([^\]]+)\])?/g;
     const INLINE_RUBY_RUN_RE = /(?:[\u4E00-\u9FFF々]+(?:\[[^\]]+\])?)+/g;
-    const JP_CONTEXT_PUNCT_RE = /[\s、。！？!?,.\u3000「」『』（）()・]/g;
+    const JP_CONTEXT_PUNCT_RE = /[\s、。！？!?,.\u3000「」『』（）()・…〜～“”"'‘’`´«»]/g;
+    const safeLeftContextSlice = (raw: string, maxChars = 32): string => {
+      if (raw.length <= maxChars) return raw;
+      let start = raw.length - maxChars;
+      const closeIdx = raw.indexOf("]", start);
+      const openIdx = raw.indexOf("[", start);
+      if (closeIdx !== -1 && (openIdx === -1 || closeIdx < openIdx)) {
+        start = closeIdx + 1;
+      }
+      return raw.slice(start);
+    };
+    const safeRightContextSlice = (raw: string, maxChars = 32): string => {
+      if (raw.length <= maxChars) return raw;
+      let end = maxChars;
+      const openIdx = raw.lastIndexOf("[", end);
+      const closeIdx = raw.lastIndexOf("]", end);
+      if (openIdx !== -1 && openIdx > closeIdx) {
+        const afterClose = raw.indexOf("]", end);
+        end = afterClose !== -1 ? afterClose + 1 : openIdx;
+      }
+      return raw.slice(0, end);
+    };
     const normalizeJpContext = (text: string): string =>
       text
         .replace(INLINE_RUBY_RE, "$1")
         .replace(JP_CONTEXT_PUNCT_RE, "")
         .replace(/[\u30A1-\u30F6]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0x60));
+    const extractJpKanaContext = (
+      rawSide: string,
+      fromEnd: boolean,
+      stripBrackets: boolean
+    ): string => {
+      const sliced = fromEnd ? safeLeftContextSlice(rawSide) : safeRightContextSlice(rawSide);
+      const reading = toReadingKana(sliced, stripBrackets);
+      const normalized = normalizeJpContext(reading);
+      return fromEnd ? normalized.slice(-2) : normalized.slice(0, 2);
+    };
     const scoreContextSide = (a: string, b: string, fromEnd: boolean): number => {
       if (!a && !b) return 2;
       if (!a || !b) return 0;
@@ -308,6 +339,7 @@ export function checkClozeAnswer(params: {
       annotated: string | null;
       left: string;
       right: string;
+      isSubRun: boolean;
     };
     const collectInlineRubyIndex = (
       sources: string[]
@@ -322,8 +354,6 @@ export function checkClozeAnswer(params: {
         .map((s) => prepareForReading(s, false))
         .join("");
       if (!prepared.includes("[")) return { runsByPlain, subRunsByPlain };
-      const rawSubRuns = new Map<string, InlineRubyOccurrence[]>();
-      const bareRuns = new Set<string>();
 
       INLINE_RUBY_RUN_RE.lastIndex = 0;
       let m: RegExpExecArray | null;
@@ -333,17 +363,15 @@ export function checkClozeAnswer(params: {
         const annotated = rawRun.includes("[") ? rawRun : null;
         const beforeRaw = prepared.slice(0, m.index);
         const afterRaw = prepared.slice(m.index + rawRun.length);
-        const left = normalizeJpContext(beforeRaw).slice(-2);
-        const right = normalizeJpContext(afterRaw).slice(0, 2);
+        const left = extractJpKanaContext(beforeRaw, true, false);
+        const right = extractJpKanaContext(afterRaw, false, false);
         const list = runsByPlain.get(plainRun);
         if (list) {
-          list.push({ annotated, left, right });
+          list.push({ annotated, left, right, isSubRun: false });
         } else {
-          runsByPlain.set(plainRun, [{ annotated, left, right }]);
+          runsByPlain.set(plainRun, [{ annotated, left, right, isSubRun: false }]);
         }
-        if (!annotated) {
-          bareRuns.add(plainRun);
-        } else {
+        if (annotated) {
           const pieces: Array<{ plain: string; raw: string; isAnnotated: boolean }> = [];
           INLINE_RUBY_PIECE_RE.lastIndex = 0;
           let pm: RegExpExecArray | null;
@@ -354,7 +382,6 @@ export function checkClozeAnswer(params: {
               pieces.push({ plain, raw: `${plain}[${furi}]`, isAnnotated: true });
             } else {
               pieces.push({ plain, raw: plain, isAnnotated: false });
-              bareRuns.add(plain);
             }
           }
           // Extract only intra-run contiguous annotated sub-runs so separate runs (e.g. 開[ひら]いた店[みせ])
@@ -364,41 +391,36 @@ export function checkClozeAnswer(params: {
               if (!pieces[i].isAnnotated) continue;
               let subPlain = "";
               let subAnnotated = "";
-              const leftPrefix = pieces
+              const leftPrefixRaw = pieces
                 .slice(0, i)
-                .map((p) => p.plain)
+                .map((p) => p.raw)
                 .join("");
               for (let j = i; j < pieces.length; j += 1) {
                 if (!pieces[j].isAnnotated) break;
                 subPlain += pieces[j].plain;
                 subAnnotated += pieces[j].raw;
                 if (i === 0 && j === pieces.length - 1) continue;
-                const rightSuffix = pieces
+                const rightSuffixRaw = pieces
                   .slice(j + 1)
-                  .map((p) => p.plain)
+                  .map((p) => p.raw)
                   .join("");
-                const subLeft = normalizeJpContext(beforeRaw + leftPrefix).slice(-2);
-                const subRight = normalizeJpContext(rightSuffix + afterRaw).slice(0, 2);
-                const subList = rawSubRuns.get(subPlain);
+                const subLeft = extractJpKanaContext(beforeRaw + leftPrefixRaw, true, false);
+                const subRight = extractJpKanaContext(rightSuffixRaw + afterRaw, false, false);
+                const subList = subRunsByPlain.get(subPlain);
                 const occ: InlineRubyOccurrence = {
                   annotated: subAnnotated,
                   left: subLeft,
                   right: subRight,
+                  isSubRun: true,
                 };
                 if (subList) {
                   subList.push(occ);
                 } else {
-                  rawSubRuns.set(subPlain, [occ]);
+                  subRunsByPlain.set(subPlain, [occ]);
                 }
               }
             }
           }
-        }
-      }
-      const bareList = [...bareRuns];
-      for (const [subPlain, occs] of rawSubRuns.entries()) {
-        if (!bareList.some((bare) => bare.includes(subPlain))) {
-          subRunsByPlain.set(subPlain, occs);
         }
       }
       return { runsByPlain, subRunsByPlain };
@@ -440,14 +462,12 @@ export function checkClozeAnswer(params: {
               bestWinners.push(c);
             }
           }
-          if (
-            bestScore > 0 &&
-            bestWinners.every((w) => w.occ.annotated === bestWinners[0].occ.annotated)
-          ) {
-            result.set(entry.idx, bestWinners[0].occ.annotated);
-          } else if (compatible.every((c) => c.occ.annotated === compatible[0].occ.annotated)) {
-            result.set(entry.idx, compatible[0].occ.annotated);
-          } else if (userCount === srcCount && compatible.some((c) => c.sIdx === uIdx)) {
+          if (bestScore <= 0) continue;
+          const fullRunWinners = bestWinners.filter((w) => !w.occ.isSubRun);
+          const finalWinners = fullRunWinners.length > 0 ? fullRunWinners : bestWinners;
+          if (finalWinners.every((w) => w.occ.annotated === finalWinners[0].occ.annotated)) {
+            result.set(entry.idx, finalWinners[0].occ.annotated);
+          } else if (userCount === srcCount && finalWinners.some((w) => w.sIdx === uIdx)) {
             result.set(entry.idx, srcOccs[uIdx].annotated);
           }
         }
@@ -458,6 +478,7 @@ export function checkClozeAnswer(params: {
         uIdx: number;
         sIdx: number;
         score: number;
+        isSubRun: boolean;
         annotated: string | null;
       }> = [];
       for (let uIdx = 0; uIdx < userCount; uIdx += 1) {
@@ -474,11 +495,23 @@ export function checkClozeAnswer(params: {
             scoreContextSide(entry.left, occ.left, true) +
             scoreContextSide(entry.right, occ.right, false);
           if (score > 0) {
-            triples.push({ uIdx, sIdx, score, annotated: occ.annotated });
+            triples.push({
+              uIdx,
+              sIdx,
+              score,
+              isSubRun: occ.isSubRun,
+              annotated: occ.annotated,
+            });
           }
         }
       }
-      triples.sort((a, b) => b.score - a.score || a.uIdx - b.uIdx || a.sIdx - b.sIdx);
+      triples.sort(
+        (a, b) =>
+          b.score - a.score ||
+          Number(a.isSubRun) - Number(b.isSubRun) ||
+          a.uIdx - b.uIdx ||
+          a.sIdx - b.sIdx
+      );
       const usedU = new Set<number>();
       const usedS = new Set<number>();
       for (const t of triples) {
@@ -488,6 +521,7 @@ export function checkClozeAnswer(params: {
             o.uIdx === t.uIdx &&
             !usedS.has(o.sIdx) &&
             o.score === t.score &&
+            o.isSubRun === t.isSubRun &&
             o.annotated !== t.annotated
         );
         if (ambiguous) {
@@ -518,8 +552,8 @@ export function checkClozeAnswer(params: {
         const run = um[0];
         const start = um.index ?? 0;
         const end = start + run.length;
-        const left = normalizeJpContext(preparedInput.slice(0, start)).slice(-2);
-        const right = normalizeJpContext(preparedInput.slice(end)).slice(0, 2);
+        const left = extractJpKanaContext(preparedInput.slice(0, start), true, true);
+        const right = extractJpKanaContext(preparedInput.slice(end), false, true);
         const list = userByRun.get(run);
         if (list) {
           list.push({ idx, left, right });
@@ -530,19 +564,13 @@ export function checkClozeAnswer(params: {
 
       const resolved = new Map<number, string | null>();
       for (const [run, entries] of userByRun.entries()) {
-        const srcOccs = runsByPlain.get(run);
-        if (srcOccs && srcOccs.length > 0) {
-          for (const [idx, ann] of resolveInlineRubyOccurrences(entries, srcOccs).entries()) {
+        const fullOccs = runsByPlain.get(run);
+        const subOccs = subRunsByPlain.get(run);
+        const combinedOccs =
+          fullOccs && subOccs ? [...fullOccs, ...subOccs] : (fullOccs ?? subOccs);
+        if (combinedOccs && combinedOccs.length > 0) {
+          for (const [idx, ann] of resolveInlineRubyOccurrences(entries, combinedOccs).entries()) {
             resolved.set(idx, ann);
-          }
-        }
-        const remaining = entries.filter((e) => !resolved.has(e.idx));
-        if (remaining.length > 0) {
-          const subOccs = subRunsByPlain.get(run);
-          if (subOccs && subOccs.length > 0) {
-            for (const [idx, ann] of resolveInlineRubyOccurrences(remaining, subOccs).entries()) {
-              resolved.set(idx, ann);
-            }
           }
         }
       }

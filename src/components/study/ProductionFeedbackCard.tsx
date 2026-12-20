@@ -134,13 +134,43 @@ function sameHiraganaIgnoringLongVowel(a: string, b: string): boolean {
 const INLINE_RUBY_PIECE_RE = /([\u3400-\u9fff\uf900-\ufaff々〆]+)(?:\[([^\]]+)\])?/g;
 const INLINE_RUBY_STRIP_RE = /([\u3400-\u9fff\uf900-\ufaff々〆]+)\[[^\]]+\]/g;
 const INLINE_RUBY_RUN_RE = /(?:[\u3400-\u9fff\uf900-\ufaff々〆]+(?:\[[^\]]+\])?)+/g;
-const JP_CONTEXT_PUNCT_RE = /[\s、。！？!?,.\u3000「」『』（）()・]/g;
+const JP_CONTEXT_PUNCT_RE = /[\s、。！？!?,.\u3000「」『』（）()・…〜～“”"'‘’`´«»]/g;
+
+function safeLeftContextSlice(raw: string, maxChars = 32): string {
+  if (raw.length <= maxChars) return raw;
+  let start = raw.length - maxChars;
+  const closeIdx = raw.indexOf("]", start);
+  const openIdx = raw.indexOf("[", start);
+  if (closeIdx !== -1 && (openIdx === -1 || closeIdx < openIdx)) {
+    start = closeIdx + 1;
+  }
+  return raw.slice(start);
+}
+
+function safeRightContextSlice(raw: string, maxChars = 32): string {
+  if (raw.length <= maxChars) return raw;
+  let end = maxChars;
+  const openIdx = raw.lastIndexOf("[", end);
+  const closeIdx = raw.lastIndexOf("]", end);
+  if (openIdx !== -1 && openIdx > closeIdx) {
+    const afterClose = raw.indexOf("]", end);
+    end = afterClose !== -1 ? afterClose + 1 : openIdx;
+  }
+  return raw.slice(0, end);
+}
 
 function normalizeJpContext(text: string): string {
   return text
     .replace(INLINE_RUBY_STRIP_RE, "$1")
     .replace(JP_CONTEXT_PUNCT_RE, "")
     .replace(/[\u30a1-\u30f6]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0x60));
+}
+
+function extractJpKanaContext(rawSide: string, fromEnd: boolean, allowInlineRuby: boolean): string {
+  const sliced = fromEnd ? safeLeftContextSlice(rawSide) : safeRightContextSlice(rawSide);
+  const reading = toJapaneseReading(sliced, allowInlineRuby);
+  const normalized = normalizeJpContext(reading);
+  return fromEnd ? normalized.slice(-2) : normalized.slice(0, 2);
 }
 
 function scoreContextSide(a: string, b: string, fromEnd: boolean): number {
@@ -185,6 +215,7 @@ interface InlineRubyOccurrence {
   annotated: string | null;
   left: string;
   right: string;
+  isSubRun: boolean;
 }
 
 interface ModelInlineRubyIndex {
@@ -197,8 +228,6 @@ function collectModelInlineRubyIndex(modelAnswer: string): ModelInlineRubyIndex 
   const subRunsByPlain = new Map<string, InlineRubyOccurrence[]>();
   if (!modelAnswer.includes("[")) return { runsByPlain, subRunsByPlain };
   const folded = foldJapaneseWidth(modelAnswer);
-  const rawSubRuns = new Map<string, InlineRubyOccurrence[]>();
-  const bareRuns = new Set<string>();
 
   INLINE_RUBY_RUN_RE.lastIndex = 0;
   let m: RegExpExecArray | null;
@@ -208,17 +237,15 @@ function collectModelInlineRubyIndex(modelAnswer: string): ModelInlineRubyIndex 
     const annotated = rawRun.includes("[") ? rawRun : null;
     const beforeRaw = folded.slice(0, m.index);
     const afterRaw = folded.slice(m.index + rawRun.length);
-    const left = normalizeJpContext(beforeRaw).slice(-2);
-    const right = normalizeJpContext(afterRaw).slice(0, 2);
+    const left = extractJpKanaContext(beforeRaw, true, true);
+    const right = extractJpKanaContext(afterRaw, false, true);
     const list = runsByPlain.get(plainRun);
     if (list) {
-      list.push({ annotated, left, right });
+      list.push({ annotated, left, right, isSubRun: false });
     } else {
-      runsByPlain.set(plainRun, [{ annotated, left, right }]);
+      runsByPlain.set(plainRun, [{ annotated, left, right, isSubRun: false }]);
     }
-    if (!annotated) {
-      bareRuns.add(plainRun);
-    } else {
+    if (annotated) {
       const pieces: Array<{ plain: string; raw: string; isAnnotated: boolean }> = [];
       INLINE_RUBY_PIECE_RE.lastIndex = 0;
       let pm: RegExpExecArray | null;
@@ -229,7 +256,6 @@ function collectModelInlineRubyIndex(modelAnswer: string): ModelInlineRubyIndex 
           pieces.push({ plain, raw: `${plain}[${furi}]`, isAnnotated: true });
         } else {
           pieces.push({ plain, raw: plain, isAnnotated: false });
-          bareRuns.add(plain);
         }
       }
       // Extract only intra-run contiguous annotated sub-runs so separate runs (e.g. 今[いま]、日[ひ])
@@ -239,31 +265,32 @@ function collectModelInlineRubyIndex(modelAnswer: string): ModelInlineRubyIndex 
           if (!pieces[i].isAnnotated) continue;
           let subPlain = "";
           let subAnnotated = "";
-          const leftPrefix = pieces
+          const leftPrefixRaw = pieces
             .slice(0, i)
-            .map((p) => p.plain)
+            .map((p) => p.raw)
             .join("");
           for (let j = i; j < pieces.length; j += 1) {
             if (!pieces[j].isAnnotated) break;
             subPlain += pieces[j].plain;
             subAnnotated += pieces[j].raw;
             if (i === 0 && j === pieces.length - 1) continue;
-            const rightSuffix = pieces
+            const rightSuffixRaw = pieces
               .slice(j + 1)
-              .map((p) => p.plain)
+              .map((p) => p.raw)
               .join("");
-            const subLeft = normalizeJpContext(beforeRaw + leftPrefix).slice(-2);
-            const subRight = normalizeJpContext(rightSuffix + afterRaw).slice(0, 2);
-            const subList = rawSubRuns.get(subPlain);
+            const subLeft = extractJpKanaContext(beforeRaw + leftPrefixRaw, true, true);
+            const subRight = extractJpKanaContext(rightSuffixRaw + afterRaw, false, true);
+            const subList = subRunsByPlain.get(subPlain);
             const occ: InlineRubyOccurrence = {
               annotated: subAnnotated,
               left: subLeft,
               right: subRight,
+              isSubRun: true,
             };
             if (subList) {
               subList.push(occ);
             } else {
-              rawSubRuns.set(subPlain, [occ]);
+              subRunsByPlain.set(subPlain, [occ]);
             }
           }
         }
@@ -271,12 +298,6 @@ function collectModelInlineRubyIndex(modelAnswer: string): ModelInlineRubyIndex 
     }
   }
 
-  const bareList = [...bareRuns];
-  for (const [subPlain, occs] of rawSubRuns.entries()) {
-    if (!bareList.some((bare) => bare.includes(subPlain))) {
-      subRunsByPlain.set(subPlain, occs);
-    }
-  }
   return { runsByPlain, subRunsByPlain };
 }
 
@@ -317,22 +338,25 @@ function resolveInlineRubyOccurrences(
           bestWinners.push(c);
         }
       }
-      if (
-        bestScore > 0 &&
-        bestWinners.every((w) => w.occ.annotated === bestWinners[0].occ.annotated)
-      ) {
-        result.set(entry.idx, bestWinners[0].occ.annotated);
-      } else if (compatible.every((c) => c.occ.annotated === compatible[0].occ.annotated)) {
-        result.set(entry.idx, compatible[0].occ.annotated);
-      } else if (userCount === srcCount && compatible.some((c) => c.sIdx === uIdx)) {
+      if (bestScore <= 0) continue;
+      const fullRunWinners = bestWinners.filter((w) => !w.occ.isSubRun);
+      const finalWinners = fullRunWinners.length > 0 ? fullRunWinners : bestWinners;
+      if (finalWinners.every((w) => w.occ.annotated === finalWinners[0].occ.annotated)) {
+        result.set(entry.idx, finalWinners[0].occ.annotated);
+      } else if (userCount === srcCount && finalWinners.some((w) => w.sIdx === uIdx)) {
         result.set(entry.idx, srcOccs[uIdx].annotated);
       }
     }
     return result;
   }
 
-  const triples: Array<{ uIdx: number; sIdx: number; score: number; annotated: string | null }> =
-    [];
+  const triples: Array<{
+    uIdx: number;
+    sIdx: number;
+    score: number;
+    isSubRun: boolean;
+    annotated: string | null;
+  }> = [];
   for (let uIdx = 0; uIdx < userCount; uIdx += 1) {
     const entry = userEntries[uIdx];
     for (let sIdx = 0; sIdx < srcCount; sIdx += 1) {
@@ -347,11 +371,23 @@ function resolveInlineRubyOccurrences(
         scoreContextSide(entry.left, occ.left, true) +
         scoreContextSide(entry.right, occ.right, false);
       if (score > 0) {
-        triples.push({ uIdx, sIdx, score, annotated: occ.annotated });
+        triples.push({
+          uIdx,
+          sIdx,
+          score,
+          isSubRun: occ.isSubRun,
+          annotated: occ.annotated,
+        });
       }
     }
   }
-  triples.sort((a, b) => b.score - a.score || a.uIdx - b.uIdx || a.sIdx - b.sIdx);
+  triples.sort(
+    (a, b) =>
+      b.score - a.score ||
+      Number(a.isSubRun) - Number(b.isSubRun) ||
+      a.uIdx - b.uIdx ||
+      a.sIdx - b.sIdx
+  );
   const usedU = new Set<number>();
   const usedS = new Set<number>();
   for (const t of triples) {
@@ -361,6 +397,7 @@ function resolveInlineRubyOccurrences(
         o.uIdx === t.uIdx &&
         !usedS.has(o.sIdx) &&
         o.score === t.score &&
+        o.isSubRun === t.isSubRun &&
         o.annotated !== t.annotated
     );
     if (ambiguous) {
@@ -391,8 +428,8 @@ function projectModelInlineRubyOntoUser(
     const run = um[0];
     const start = um.index ?? 0;
     const end = start + run.length;
-    const left = normalizeJpContext(sanitized.slice(0, start)).slice(-2);
-    const right = normalizeJpContext(sanitized.slice(end)).slice(0, 2);
+    const left = extractJpKanaContext(sanitized.slice(0, start), true, false);
+    const right = extractJpKanaContext(sanitized.slice(end), false, false);
     const list = userByRun.get(run);
     if (list) {
       list.push({ idx, left, right });
@@ -403,19 +440,15 @@ function projectModelInlineRubyOntoUser(
 
   const resolved = new Map<number, string | null>();
   for (const [run, entries] of userByRun.entries()) {
-    const srcOccs = runsByPlain.get(run);
-    if (srcOccs && srcOccs.length > 0) {
-      for (const [idx, ann] of resolveInlineRubyOccurrences(entries, srcOccs).entries()) {
+    const fullOccs = runsByPlain.get(run);
+    const subOccs = subRunsByPlain.get(run);
+    const combinedOccs =
+      fullOccs && subOccs
+        ? [...fullOccs, ...subOccs]
+        : fullOccs ?? subOccs;
+    if (combinedOccs && combinedOccs.length > 0) {
+      for (const [idx, ann] of resolveInlineRubyOccurrences(entries, combinedOccs).entries()) {
         resolved.set(idx, ann);
-      }
-    }
-    const remaining = entries.filter((e) => !resolved.has(e.idx));
-    if (remaining.length > 0) {
-      const subOccs = subRunsByPlain.get(run);
-      if (subOccs && subOccs.length > 0) {
-        for (const [idx, ann] of resolveInlineRubyOccurrences(remaining, subOccs).entries()) {
-          resolved.set(idx, ann);
-        }
       }
     }
   }
