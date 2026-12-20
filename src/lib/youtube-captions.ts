@@ -1,4 +1,5 @@
 import type { Language } from "@/types/nook";
+import { decodeNumericCharRef } from "@/lib/article-extract";
 
 export interface YoutubeCaptionTrackInfo {
   baseUrl: string;
@@ -35,6 +36,10 @@ export function isSupadataConfigured(
 
 const AMP_CHAR = String.fromCharCode(38);
 
+// Known inline caption formatting tags that YouTube timedtext entity-escapes inside cues.
+const CAPTION_FORMAT_TAG_RE =
+  /<\/?(?:i|b|u|s|em|strong|font|c|v|ruby|rt|rp|span|br)(?=[\s/>.])[^<>]*>/gi;
+
 function decodeXmlEntities(text: string): string {
   return text
     .replace(/\x26amp\x3b/g, AMP_CHAR)
@@ -43,14 +48,8 @@ function decodeXmlEntities(text: string): string {
     .replace(/\x26quot\x3b/g, '"')
     .replace(/\x26apos\x3b/g, "'")
     .replace(/\x26#39\x3b/g, "'")
-    .replace(/\x26#(\d+)\x3b/g, (_, code) => {
-      const n = Number(code);
-      return Number.isInteger(n) && n >= 0 && n <= 0x10ffff ? String.fromCodePoint(n) : "";
-    })
-    .replace(/\x26#x([0-9a-fA-F]+)\x3b/g, (_, hex) => {
-      const n = parseInt(hex, 16);
-      return Number.isInteger(n) && n >= 0 && n <= 0x10ffff ? String.fromCodePoint(n) : "";
-    })
+    .replace(/\x26#(\d+)\x3b/g, (_, code) => decodeNumericCharRef(Number(code)))
+    .replace(/\x26#x([0-9a-fA-F]+)\x3b/g, (_, hex) => decodeNumericCharRef(parseInt(hex, 16)))
     .replace(/\x26amp\x3b/g, AMP_CHAR);
 }
 
@@ -192,6 +191,7 @@ export function parseTimedTextXml(
       continue;
     }
     const clean = decodeXmlEntities(body.replace(/<[^>]+>/g, " "))
+      .replace(CAPTION_FORMAT_TAG_RE, "")
       .replace(/\s+/g, " ")
       .trim();
     if (clean) parts.push(clean);

@@ -6053,6 +6053,7 @@ const FR_CONTEXT_HOMOGRAPHS = new Set([
   "lit",
   "vol",
   "pas",
+  "poste",
 ]);
 
 export function getFrenchHomographCacheScope(
@@ -6073,19 +6074,21 @@ export function getFrenchHomographCacheScope(
     if (/(?:^|[^\p{L}])(?:c|j|n|m|t|s|qu)['’]$/iu.test(trimmedPrev)) return "verb";
     return "ctx";
   }
-  if (
-    /(?:^|[^\p{L}])(?:le|la|les|un|une|des|du|au|aux|ce|cet|cette|ces|mon|ton|son|ma|ta|sa|mes|tes|ses|notre|votre|leur|nos|vos|leurs|chaque|quel|quelle|quels|quelles|de|à|en|sur|sous|dans|par|pour|avec|sans|chez|vers|bon|bonne|grand|grande|petit|petite|beau|bel|belle|nouveau|nouvel|nouvelle|dernier|dernière|prochain|prochaine|autre|autres|même|mêmes|deux|trois|premier|première|plein|pleine)$/iu.test(
+  // Include the preceding function word so gendered or prepositional senses
+  // (le tour / la tour, le son / dans son, la suite / de suite) stay distinct.
+  const nomMatch =
+    /(?:^|[^\p{L}])(le|la|les|un|une|des|du|au|aux|ce|cet|cette|ces|mon|ton|son|ma|ta|sa|mes|tes|ses|notre|votre|leur|nos|vos|leurs|chaque|quel|quelle|quels|quelles|de|à|en|sur|sous|dans|par|pour|avec|sans|chez|vers|bon|bonne|grand|grande|petit|petite|beau|bel|belle|nouveau|nouvel|nouvelle|dernier|dernière|prochain|prochaine|autre|autres|même|mêmes|deux|trois|premier|première|plein|pleine)$/iu.exec(
       trimmedPrev
-    )
-  ) {
-    return "nom";
+    );
+  if (nomMatch) {
+    return `nom:${nomMatch[1].toLowerCase()}`;
   }
-  if (
-    /(?:^|[^\p{L}])(?:je|tu|il|elle|on|nous|vous|ils|elles|qui|ne|ai|as|a|avons|avez|ont|avais|avait|avions|aviez|avaient|est|sont|était|étaient|me|te|se|lui|y|en|jamais|toujours|souvent|déjà|encore|bien|mal|trop|très)$/iu.test(
+  const verbMatch =
+    /(?:^|[^\p{L}])(je|tu|il|elle|on|nous|vous|ils|elles|qui|ne|ai|as|a|avons|avez|ont|avais|avait|avions|aviez|avaient|est|sont|était|étaient|me|te|se|lui|y|en|jamais|toujours|souvent|déjà|encore|bien|mal|trop|très)$/iu.exec(
       trimmedPrev
-    )
-  ) {
-    return "verb";
+    );
+  if (verbMatch) {
+    return `verb:${verbMatch[1].toLowerCase()}`;
   }
   return "ctx";
 }

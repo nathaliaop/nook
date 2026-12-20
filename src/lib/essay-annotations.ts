@@ -445,7 +445,7 @@ export function splitEssayCorrectionNote(note: string): string[] {
   // 2. Multiple sentences (avoiding common abbreviations like e.g., i.e., ex., etc.)
   const sentences = trimmed
     .split(
-      /(?:(?<!\b(?:e\.g|i\.e|ex|etc|vs|Mr|Ms|Dr)\.)(?<=[.!?])\s+|(?<=。)(?![」』）)"”’»、,.;:!?])\s*)/i
+      /(?:(?<!\b(?:e\.g|i\.e|ex|etc|vs|Mr|Ms|Dr)\.)(?<=[.!?])(?!\s*[»”’)\]」』])\s+|(?<=。)(?![」』）)"”’»、,.;:!?])\s*)/i
     )
     .map((s) => s.trim())
     .filter(Boolean);
