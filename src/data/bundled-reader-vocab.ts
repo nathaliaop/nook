@@ -43,4 +43,54 @@ export const BUNDLED_READER_VOCAB_ITEMS: StudyItem[] = [
         "From reculer (to move back). Common in prendre du recul (to step back / gain perspective) and avec le recul (in hindsight).",
     },
   },
+  {
+    id: "read-vocab-jp-1797769440000-houkokusho-repoto",
+    unitId: READER_VOCAB_UNIT_ID,
+    language: "JP",
+    exerciseType: "nuance",
+    isQuickEligible: true,
+    sourceRef: "Stories",
+    payload: {
+      prompt:
+        "You’re submitting a formal weekly status report to your manager at work. Which sentence sounds more natural in a Japanese office?",
+      options: [
+        {
+          text: "今週のレポートを提出します。",
+          correct: false,
+          explanation:
+            "レポート is mainly used for school papers, university essays, or general research write-ups, so using it for a routine workplace document can sound like a school assignment.",
+        },
+        {
+          text: "今週の報告書を提出します。",
+          correct: true,
+          explanation:
+            "報告書 (ほうこくしょ) is the standard business term for formal workplace documents such as status updates, weekly logs, business trip summaries, or incident reports.",
+        },
+      ],
+      askHint:
+        "Office document = 報告書 (ほうこくしょ, or 週報 しゅうほう for a weekly report). School or university essay or research write-up = レポート.",
+      variants: [
+        {
+          prompt:
+            "You’re telling a classmate that you have to finish a university essay by Friday. Which word fits naturally?",
+          options: [
+            {
+              text: "金曜日までに大学の報告書を書かなければなりません。",
+              correct: false,
+              explanation:
+                "報告書 is a formal workplace or business document, so it sounds overly corporate for a university assignment.",
+            },
+            {
+              text: "金曜日までに大学のレポートを書かなければなりません。",
+              correct: true,
+              explanation:
+                "レポート is the standard word for school papers, university essays, and academic write-ups.",
+            },
+          ],
+          askHint:
+            "Academic essay or research paper = レポート. Formal office or business report = 報告書 (ほうこくしょ).",
+        },
+      ],
+    },
+  },
 ];

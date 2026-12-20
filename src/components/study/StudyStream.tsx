@@ -927,7 +927,7 @@ export function StudyStream() {
     const isNonCoreKoreader = Boolean(koreaderMeta && koreaderCoreLang === null);
     const isPt = locale === "pt";
     const isReaderVocab = isReaderVocabStudyItem(currentItem);
-    const readerVocabLabel = `${currentItem.language} ${isPt ? "Histórias" : "Stories"}`;
+    const readerVocabLabel = `${currentItem.language} ${isPt ? "Externo" : "External"}`;
     const unitCode = koreaderMeta
       ? `${koreaderMeta.bcp47.toUpperCase()} Kindle`
       : isReaderVocab
@@ -986,7 +986,7 @@ export function StudyStream() {
           : t.exerciseTypes[effectiveExerciseType];
     const baseRevealNote = revealed
       ? "Card is already revealed. Explain freely. If learnerEvaluation is present, align with the exact correctedSentence and graderFeedback shown on screen (noting when the card's stored sampleAnswer uses a different valid phrasing)."
-      : "Card is NOT revealed yet. Give helpful hints without directly spoiling the answer unless the learner explicitly asks for it.";
+      : "Card is NOT revealed yet. Answer only what the learner asked (for example, the meaning of a word). Do NOT volunteer hints on how to solve the card unless the learner asks for a hint, and never spoil the answer unless the learner explicitly asks for it.";
     const instructionNote = isNonCoreKoreader
       ? `${baseRevealNote} This is a Kindle vocabulary card in language '${koreaderMeta!.bcp47}'. Explain it in the context of that language and do NOT translate it into French or Japanese unless the learner explicitly asks.`
       : baseRevealNote;
@@ -2731,11 +2731,25 @@ export function StudyStream() {
             );
 
             if (effectiveSavedMode) {
+              const exitSavedTitle =
+                locale === "pt"
+                  ? `${savedTitle} (voltar ao fluxo)`
+                  : `${savedTitle} (back to stream)`;
               return (
-                <div
-                  title={savedTitle}
-                  aria-label={savedTitle}
-                  className="inline-flex items-center gap-1 rounded-full border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-2 py-1 font-mono text-[11px] font-medium text-[var(--nook-accent)] tabular-nums whitespace-nowrap sm:gap-1.5 sm:px-2.5"
+                <button
+                  type="button"
+                  onClick={() => {
+                    stopAllAudio();
+                    setPendingAdvance(null);
+                    setToastMsg(null);
+                    setSavedMode(false);
+                    setCursor(0);
+                    setCardStep((s) => s + 1);
+                    resetLocalCard();
+                  }}
+                  title={exitSavedTitle}
+                  aria-label={exitSavedTitle}
+                  className="inline-flex items-center gap-1 rounded-full border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-2 py-1 font-mono text-[11px] font-medium text-[var(--nook-accent)] tabular-nums whitespace-nowrap transition-colors hover:bg-[var(--nook-accent-row)] sm:gap-1.5 sm:px-2.5"
                 >
                   {bookmarkIcon}
                   <span>
@@ -2743,7 +2757,7 @@ export function StudyStream() {
                       ? `${savedCount} ${savedCount === 1 ? "restante" : "restantes"}`
                       : `${savedCount} left`}
                   </span>
-                </div>
+                </button>
               );
             }
 
@@ -3438,7 +3452,7 @@ export function StudyStream() {
                 </span>
               ) : isReaderVocabStudyItem(currentItem) ? (
                 <span className="truncate rounded-md px-1.5 py-0.5 text-xs text-[var(--nook-ink-muted)]">
-                  {currentItem.language} / {locale === "pt" ? "Histórias" : "Stories"}
+                  {currentItem.language} / {locale === "pt" ? "Externo" : "External"}
                 </span>
               ) : currentItem.id.startsWith("doc-") ? (
                 <span className="truncate rounded-md px-1.5 py-0.5 text-xs text-[var(--nook-ink-muted)]">

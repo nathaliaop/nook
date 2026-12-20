@@ -141,7 +141,14 @@ export function ActiveBloomModal({
 
   useEffect(() => {
     if (!isGardenVisible) return;
-    const timer = window.setTimeout(() => setUnfoldedSignature(bloomSignature), 420);
+    const prefersReducedMotion =
+      typeof window !== "undefined" &&
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const timer = window.setTimeout(
+      () => setUnfoldedSignature(bloomSignature),
+      prefersReducedMotion ? 0 : 950
+    );
     return () => window.clearTimeout(timer);
   }, [isGardenVisible, bloomSignature]);
 
@@ -480,7 +487,7 @@ export function ActiveBloomModal({
               <div className="relative flex h-28 w-28 items-center justify-center">
                 <div
                   aria-hidden="true"
-                  className={`pointer-events-none absolute inset-0 rounded-full transition-all duration-700 ${
+                  className={`pointer-events-none absolute inset-0 rounded-full transition-all duration-[1500ms] ease-out ${
                     bloomUnfolded ? "nook-halo-breathe opacity-100" : "scale-90 opacity-30"
                   }`}
                   style={{
@@ -490,14 +497,14 @@ export function ActiveBloomModal({
                 />
                 <div
                   aria-hidden="true"
-                  className={`pointer-events-none absolute inset-2.5 overflow-hidden rounded-full border bg-[var(--nook-bg)]/65 transition-colors duration-700 ${
+                  className={`pointer-events-none absolute inset-2.5 overflow-hidden rounded-full border bg-[var(--nook-bg)]/65 transition-colors duration-[1500ms] ${
                     bloomUnfolded
                       ? "border-[var(--nook-accent-border)]"
                       : "border-[var(--nook-border)]"
                   }`}
                 >
                   <div
-                    className={`absolute -top-4 left-3 h-28 w-14 -rotate-[20deg] blur-[4px] transition-opacity duration-700 ${
+                    className={`absolute -top-4 left-3 h-28 w-14 -rotate-[20deg] blur-[4px] transition-opacity duration-[1500ms] ${
                       bloomUnfolded ? "opacity-75" : "opacity-0"
                     }`}
                     style={{
@@ -509,7 +516,7 @@ export function ActiveBloomModal({
 
                 {/* Stage 5 (Opening) fades gently out */}
                 <div
-                  className={`absolute inset-0 flex items-center justify-center transition-all duration-500 ease-out ${
+                  className={`absolute inset-0 flex items-center justify-center transition-all duration-[1100ms] ease-out ${
                     bloomUnfolded
                       ? "scale-105 -translate-y-1 opacity-0"
                       : "scale-100 translate-y-0 opacity-100"
@@ -520,7 +527,7 @@ export function ActiveBloomModal({
 
                 {/* Full Bloom unfolds once, then sways gently in the breeze */}
                 <div
-                  className={`relative z-10 flex items-center justify-center transition-all duration-700 ease-out delay-100 ${
+                  className={`relative z-10 flex items-center justify-center transition-all duration-[1500ms] ease-out delay-200 ${
                     bloomUnfolded
                       ? "scale-100 translate-y-0 opacity-100"
                       : "scale-75 translate-y-2 opacity-0"

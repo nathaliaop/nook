@@ -217,7 +217,11 @@ export function GardenCardStats() {
       addCoreIfPresent((s) => s.known + s.maintenance + s.weakSpots + s.unreviewed);
     } else {
       addCoreIfPresent((s) => s.totalUnlocked);
-      for (const entry of externalEntries) langs.push(entry.languageTag);
+      for (const entry of externalEntries) {
+        if (entry.languageTag === "JP" || entry.languageTag === "FR") {
+          langs.push(entry.languageTag);
+        }
+      }
     }
 
     return sortRootsLanguages(langs);

@@ -477,7 +477,7 @@ export function LessonPracticeDeck({
           : t.exerciseTypes[currentItem.exerciseType];
     const instructionNote = revealed
       ? "Card is already revealed. Explain freely. If learnerEvaluation is present, align with the exact correctedSentence and graderFeedback shown on screen (noting when the card's stored sampleAnswer uses a different valid phrasing)."
-      : "Card is NOT revealed yet. Give helpful hints without directly spoiling the answer unless the learner explicitly asks for it.";
+      : "Card is NOT revealed yet. Answer only what the learner asked (for example, the meaning of a word). Do NOT volunteer hints on how to solve the card unless the learner asks for a hint, and never spoil the answer unless the learner explicitly asks for it.";
     const learnerEvaluation =
       revealed && (revealedUserAnswer || evalResult)
         ? {

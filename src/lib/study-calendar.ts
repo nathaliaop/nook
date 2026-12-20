@@ -30,6 +30,8 @@ export const TRIP_DAY_MIN_MS = 60 * 60 * 1000;
 export const MIN_DEV_SESSION_SECONDS = 10;
 /** Safety cap for a single manual dev timer session (12 hours) in case it is left on overnight. */
 export const MAX_DEV_SESSION_SECONDS = 12 * 3600;
+/** Away timeout (60 minutes): unconfirmed dev stretches longer than this are discarded and dev mode turns off. */
+export const DEV_AWAY_TIMEOUT_SECONDS = 60 * 60;
 
 export const STUDY_TIME_CATEGORIES: readonly StudyTimeCategory[] = [
   "study",
@@ -1050,15 +1052,16 @@ export function buildStudyCalendarMap(params: {
     }
   }
 
-  // 7. Live running admin Dev timer session (separate from study time, capped at 12h)
+  // 7. Live running admin Dev timer session (separate from study time, discarded after 60m away)
   if (state.settings.devTimerStartedAt) {
     const startMs = Date.parse(state.settings.devTimerStartedAt);
     if (Number.isFinite(startMs)) {
-      const liveSec = Math.min(
-        MAX_DEV_SESSION_SECONDS,
-        Math.max(0, Math.round((now.getTime() - startMs) / 1000))
-      );
-      if (liveSec >= MIN_DEV_SESSION_SECONDS) {
+      const rawElapsedSec = Math.max(0, Math.round((now.getTime() - startMs) / 1000));
+      if (
+        rawElapsedSec >= MIN_DEV_SESSION_SECONDS &&
+        rawElapsedSec <= DEV_AWAY_TIMEOUT_SECONDS
+      ) {
+        const liveSec = Math.min(MAX_DEV_SESSION_SECONDS, rawElapsedSec);
         const day = ensureDay(todayKey);
         day.devSeconds = Math.min(
           MAX_DAILY_CATEGORY_SECONDS,

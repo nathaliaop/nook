@@ -47,7 +47,16 @@ function TabIcon({ href }: { href: string }) {
 
 export function TopNav() {
   const pathname = usePathname();
-  const { state, units, toggleTheme, toggleDevTimer, aiAllowed, isAdmin, cloudUser } = useNook();
+  const {
+    state,
+    units,
+    toggleTheme,
+    toggleDevTimer,
+    devAutoPaused,
+    aiAllowed,
+    isAdmin,
+    cloudUser,
+  } = useNook();
   const { askOpen, toggleAsk } = useAsk();
   const { t, locale } = useMessages();
   const [lastLessonPath, setLastLessonPath] = useState<string | null>(null);
@@ -310,22 +319,31 @@ export function TopNav() {
             {isAdmin && (
               <button
                 type="button"
+                data-dev-timer-toggle="1"
                 onClick={toggleDevTimer}
                 aria-pressed={devTimerActive}
                 aria-label={
                   devTimerActive
-                    ? locale === "pt"
-                      ? "Parar contagem de tempo dev"
-                      : "Stop dev time tracking"
+                    ? devAutoPaused
+                      ? locale === "pt"
+                        ? "Tempo dev pausado enquanto estuda, toque para desligar"
+                        : "Dev time paused while studying, tap to turn off"
+                      : locale === "pt"
+                        ? "Parar contagem de tempo dev"
+                        : "Stop dev time tracking"
                     : locale === "pt"
                       ? "Iniciar contagem de tempo dev"
                       : "Start dev time tracking"
                 }
                 title={
                   devTimerActive
-                    ? locale === "pt"
-                      ? "Contando tempo dev, toque para parar"
-                      : "Tracking dev time, tap to stop"
+                    ? devAutoPaused
+                      ? locale === "pt"
+                        ? "Tempo dev pausado (estudando), toque para desligar"
+                        : "Dev time paused (studying), tap to turn off"
+                      : locale === "pt"
+                        ? "Contando tempo dev, toque para parar"
+                        : "Tracking dev time, tap to stop"
                     : locale === "pt"
                       ? "Contar tempo dev"
                       : "Track dev time"
@@ -333,8 +351,12 @@ export function TopNav() {
                 className={`flex h-7 w-7 items-center justify-center rounded-lg border transition-colors sm:h-8 sm:w-8 ${
                   devTimerActive
                     ? isDark
-                      ? "border-slate-400/35 bg-slate-400/15 text-slate-300 hover:bg-slate-400/20"
-                      : "border-slate-500/30 bg-slate-500/12 text-slate-700 hover:bg-slate-500/18"
+                      ? `border-slate-400/35 bg-slate-400/15 text-slate-300 hover:bg-slate-400/20 ${
+                          devAutoPaused ? "opacity-65" : ""
+                        }`
+                      : `border-slate-500/30 bg-slate-500/12 text-slate-700 hover:bg-slate-500/18 ${
+                          devAutoPaused ? "opacity-65" : ""
+                        }`
                     : "border-transparent text-[var(--nook-ink-muted)] hover:bg-[var(--nook-surface)] hover:text-[var(--nook-ink)]"
                 }`}
               >
@@ -379,7 +401,7 @@ export function TopNav() {
                 >
                   <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
                 </svg>
-                <span>{t.common.ask}</span>
+                <span>{locale === "pt" ? t.common.ask : t.study.askNookTitle}</span>
               </button>
             )}
 

@@ -11,6 +11,8 @@ import type { StudyTimeCategory } from "@/types/nook";
 const TICK_MS = 5_000;
 const FLUSH_THRESHOLD_SECONDS = 30;
 const IDLE_LIMIT_MS = 120_000; // 2 minutes idle pause
+const DEV_EXPIRY_CHECK_MS = 30_000;
+const DEV_HEARTBEAT_THROTTLE_MS = 5_000;
 const LESSON_PRACTICE_EVENT = "nook:lesson-practice";
 const DESK_ACTIVITY_EVENT = "nook:desk-activity";
 const STUDY_CARD_ACTIVE_EVENT = "nook:study-card-active";
@@ -30,6 +32,10 @@ export function dispatchDeskActivity(category: DeskActivityCategory) {
 export function dispatchStudyCardActive(active: boolean) {
   if (typeof window === "undefined") return;
   window.dispatchEvent(new CustomEvent(STUDY_CARD_ACTIVE_EVENT, { detail: { active } }));
+}
+
+function isDevToggleEventTarget(target: EventTarget | null): boolean {
+  return target instanceof Element && Boolean(target.closest("[data-dev-timer-toggle]"));
 }
 
 function resolveBaseCategory(
@@ -79,18 +85,25 @@ function resolveCategory(
  * Counts active seconds across Study, Extra study, Lessons (granularly stored as
  * lesson_recap, lesson_practice, and weak_spots), Read, Watch, Chat, Essays, and Ask nook,
  * waiting for real interaction before counting and pausing when idle or hidden.
- * When the Ask nook drawer is open on a page/state that counts toward study time,
- * active time is attributed to "ask" separately from the underlying activity.
- * On Study, only counts while an active card is on screen (not on empty caught-up screens).
- * On Lessons, only counts inside /lessons/[unitId] (not while browsing the /lessons index).
- * On Desk, only counts once the learner opens a story/video, starts a chat,
- * or begins writing/reviewing an essay (not while browsing shelves/pickers).
- * For Watch, listens to exact YouTube iframe play/pause state so long videos
- * count every playing second and stop immediately on pause or end.
+ * Study time always takes priority over Dev time: when active studying begins,
+ * an active Dev timer auto-pauses and auto-resumes once studying pauses.
+ * While Dev time is running (not auto-paused), unconfirmed away stretches longer
+ * than 60 minutes are discarded and Dev mode automatically turns off.
  */
 export function ActiveStudyTimeTracker() {
   const pathname = usePathname();
-  const { hydrated, state, recordStudyTime, cloudUser, nowMs } = useNook();
+  const {
+    hydrated,
+    state,
+    recordStudyTime,
+    devAutoPaused,
+    pauseDevTimerForStudy,
+    resumeDevTimerFromStudy,
+    heartbeatDevTimer,
+    expireDevTimerIfStale,
+    cloudUser,
+    nowMs,
+  } = useNook();
   const { askOpen } = useAsk();
   const [studyCardActive, setStudyCardActive] = useState(false);
   const [lessonPracticeActive, setLessonPracticeActive] = useState(false);
@@ -128,7 +141,7 @@ export function ActiveStudyTimeTracker() {
     state.dailyEffort.studyDate === todayKey && state.dailyEffort.dailyStageAwarded;
 
   const devTimerActive = Boolean(state.settings.devTimerStartedAt);
-  const timePaused = useStudyTimePaused() || devTimerActive;
+  const timePaused = useStudyTimePaused();
   const category = timePaused
     ? null
     : resolveCategory(
@@ -142,9 +155,16 @@ export function ActiveStudyTimeTracker() {
   const categoryRef = useRef<StudyTimeCategory | null>(category);
   const dailyEffortRef = useRef(state.dailyEffort);
   const recordRef = useRef(recordStudyTime);
+  const devAutoPausedRef = useRef(devAutoPaused);
+  const pauseDevRef = useRef(pauseDevTimerForStudy);
+  const resumeDevRef = useRef(resumeDevTimerFromStudy);
+  const heartbeatDevRef = useRef(heartbeatDevTimer);
+  const expireDevRef = useRef(expireDevTimerIfStale);
   const prevCloudUserIdRef = useRef<string | null>(cloudUser?.id ?? null);
   const lastInteractionRef = useRef<number>(0);
   const watchPlayingRef = useRef<boolean>(false);
+  const studyEngagedRef = useRef<boolean>(false);
+  const lastDevHeartbeatCheckRef = useRef<number>(0);
   const lastTickRef = useRef<number>(0);
   // Set by the main counting effect so the Watch playback listener can credit partial slices.
   const accrueElapsedRef = useRef<((t: number, requireVisible: boolean) => void) | null>(null);
@@ -174,12 +194,26 @@ export function ActiveStudyTimeTracker() {
       lastInteractionRef.current = 0;
       lastTickRef.current = Date.now();
       watchPlayingRef.current = false;
+      studyEngagedRef.current = false;
+      lastDevHeartbeatCheckRef.current = 0;
     }
   }, [cloudUser?.id]);
 
   useEffect(() => {
     recordRef.current = recordStudyTime;
-  }, [recordStudyTime]);
+    devAutoPausedRef.current = devAutoPaused;
+    pauseDevRef.current = pauseDevTimerForStudy;
+    resumeDevRef.current = resumeDevTimerFromStudy;
+    heartbeatDevRef.current = heartbeatDevTimer;
+    expireDevRef.current = expireDevTimerIfStale;
+  }, [
+    recordStudyTime,
+    devAutoPaused,
+    pauseDevTimerForStudy,
+    resumeDevTimerFromStudy,
+    heartbeatDevTimer,
+    expireDevTimerIfStale,
+  ]);
 
   useEffect(() => {
     dailyEffortRef.current = state.dailyEffort;
@@ -194,7 +228,7 @@ export function ActiveStudyTimeTracker() {
     }
   }, [pathname]);
 
-  const flushPending = (options?: { allowPreDevFlush?: boolean }) => {
+  const flushPending = () => {
     const pending = pendingRef.current;
     const nextDate = resolveEffectiveStudyDate(dailyEffortRef.current, new Date());
     const ownerUserId = pending.userId;
@@ -210,7 +244,7 @@ export function ActiveStudyTimeTracker() {
         userId: activeUserId,
       };
       if (ownerUserId === activeUserId) {
-        recordRef.current(cat, secs, dateKey, ownerUserId, options);
+        recordRef.current(cat, secs, dateKey, ownerUserId);
       }
     } else {
       pendingRef.current = {
@@ -245,11 +279,24 @@ export function ActiveStudyTimeTracker() {
         // Credit any engaged time before playback started, then count from now
         creditSlice();
         watchPlayingRef.current = true;
+        if (categoryRef.current === "watch" && document.visibilityState === "visible") {
+          studyEngagedRef.current = true;
+          pauseDevRef.current(prevCloudUserIdRef.current);
+        }
       } else if (!playing && watchPlayingRef.current) {
         // Credit the playing slice (or the active Ask slice) while watchPlaying is still true
         creditSlice();
         watchPlayingRef.current = false;
         flushPendingRef.current();
+        const stillInteracting =
+          categoryRef.current !== null &&
+          document.visibilityState === "visible" &&
+          lastInteractionRef.current > 0 &&
+          t - lastInteractionRef.current <= IDLE_LIMIT_MS;
+        if (!stillInteracting && studyEngagedRef.current) {
+          studyEngagedRef.current = false;
+          resumeDevRef.current(prevCloudUserIdRef.current);
+        }
       }
     };
     window.addEventListener("nook:watch-playback", handleWatchPlayback);
@@ -286,7 +333,24 @@ export function ActiveStudyTimeTracker() {
     }
     lastTickRef.current = now;
 
-    if (!category) return;
+    const resumeDevIfIdle = () => {
+      if (studyEngagedRef.current) {
+        studyEngagedRef.current = false;
+        resumeDevRef.current(prevCloudUserIdRef.current);
+      }
+    };
+
+    if (!category) {
+      resumeDevIfIdle();
+      return;
+    }
+
+    if (category === "watch" && watchPlayingRef.current && document.visibilityState === "visible") {
+      studyEngagedRef.current = true;
+      pauseDevRef.current(prevCloudUserIdRef.current);
+    } else if (!isSeamlessTransition) {
+      resumeDevIfIdle();
+    }
 
     // Credit the time since the last tick to the active category. Called by the interval and
     // right before any flush that ends a counting period so partial ticks are never dropped.
@@ -303,7 +367,14 @@ export function ActiveStudyTimeTracker() {
         lastInteractionRef.current > 0 &&
         t - lastInteractionRef.current <= IDLE_LIMIT_MS;
 
-      if (!isPlayingVideo && !isActivelyEngaged) return;
+      if (!isPlayingVideo && !isActivelyEngaged) {
+        if (studyEngagedRef.current) {
+          flushPendingRef.current();
+          studyEngagedRef.current = false;
+          resumeDevRef.current(prevCloudUserIdRef.current);
+        }
+        return;
+      }
 
       const currentDate = resolveEffectiveStudyDate(dailyEffortRef.current, new Date(t));
       const effectiveCat: StudyTimeCategory =
@@ -332,7 +403,8 @@ export function ActiveStudyTimeTracker() {
     };
     accrueElapsedRef.current = accrueElapsed;
 
-    const markActive = () => {
+    const markActive = (ev: Event) => {
+      if (isDevToggleEventTarget(ev.target)) return;
       const t = Date.now();
       const wasIdle =
         !watchPlayingRef.current &&
@@ -343,6 +415,8 @@ export function ActiveStudyTimeTracker() {
         lastTickRef.current = t;
       }
       lastInteractionRef.current = t;
+      studyEngagedRef.current = true;
+      pauseDevRef.current(prevCloudUserIdRef.current);
     };
 
     const handleVisibility = () => {
@@ -351,10 +425,15 @@ export function ActiveStudyTimeTracker() {
         accrueElapsed(Date.now(), false);
         flushPendingRef.current();
         lastInteractionRef.current = 0;
+        resumeDevIfIdle();
       } else {
         // Wait for real interaction (or active video playback) after returning
         lastInteractionRef.current = 0;
         lastTickRef.current = Date.now();
+        if (categoryRef.current === "watch" && watchPlayingRef.current) {
+          studyEngagedRef.current = true;
+          pauseDevRef.current(prevCloudUserIdRef.current);
+        }
       }
     };
 
@@ -365,6 +444,7 @@ export function ActiveStudyTimeTracker() {
       flushPendingRef.current();
       lastInteractionRef.current = 0;
       watchPlayingRef.current = false;
+      resumeDevIfIdle();
     };
 
     const activityEvents = [
@@ -401,11 +481,79 @@ export function ActiveStudyTimeTracker() {
       if (accrueElapsedRef.current === accrueElapsed) {
         accrueElapsedRef.current = null;
       }
-      // Every second buffered by this effect was accumulated while category !== null
-      // (devTimerActive === false), so preserve it if teardown was triggered by Dev mode.
-      flushPendingRef.current({ allowPreDevFlush: true });
+      flushPendingRef.current();
     };
   }, [hydrated, category]);
+
+  // Monitor active Dev timer: enforce 60-minute away discard + auto-off,
+  // auto-pause if turned on while actively studying, and bank confirmed Dev time on non-study interactions.
+  useEffect(() => {
+    if (!hydrated || !devTimerActive) return;
+
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (cancelled) return;
+      const uid = prevCloudUserIdRef.current;
+      if (studyEngagedRef.current) {
+        pauseDevRef.current(uid);
+      } else {
+        expireDevRef.current(uid);
+      }
+    });
+
+    const checkExpiry = () => {
+      if (!devAutoPausedRef.current && !studyEngagedRef.current) {
+        expireDevRef.current(prevCloudUserIdRef.current);
+      }
+    };
+
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") {
+        checkExpiry();
+      }
+    };
+
+    const onFocus = () => {
+      checkExpiry();
+    };
+
+    const onDevActivity = (ev: Event) => {
+      if (isDevToggleEventTarget(ev.target)) return;
+      if (categoryRef.current !== null || studyEngagedRef.current || devAutoPausedRef.current) {
+        return;
+      }
+      const now = Date.now();
+      if (now - lastDevHeartbeatCheckRef.current < DEV_HEARTBEAT_THROTTLE_MS) return;
+      lastDevHeartbeatCheckRef.current = now;
+      heartbeatDevRef.current(prevCloudUserIdRef.current);
+    };
+
+    const activityEvents = [
+      "pointerdown",
+      "keydown",
+      "touchstart",
+      "scroll",
+      "wheel",
+    ] as const;
+
+    for (const ev of activityEvents) {
+      window.addEventListener(ev, onDevActivity, { passive: true });
+    }
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("focus", onFocus);
+
+    const expiryTimer = window.setInterval(checkExpiry, DEV_EXPIRY_CHECK_MS);
+
+    return () => {
+      cancelled = true;
+      window.clearInterval(expiryTimer);
+      for (const ev of activityEvents) {
+        window.removeEventListener(ev, onDevActivity);
+      }
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("focus", onFocus);
+    };
+  }, [hydrated, devTimerActive]);
 
   return null;
 }

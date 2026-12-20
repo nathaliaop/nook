@@ -793,7 +793,8 @@ export function checkClozeAnswer(params: {
         .replace(/[０-９Ａ-Ｚａ-ｚ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0))
         .replace(/\uFF0D/g, "-")
         .replace(/[＇’‘]/g, "'")
-        .replace(/[ヶヵ]/g, "か");
+        .replace(/[ヶヵ]/g, "か")
+        .replace(/([0-9〇一二三四五六七八九十百千何])カ(?=月)/g, "$1か");
       const base = stripBrackets ? folded.replace(/[\[\]]/g, "") : folded;
       if (!ASCII_LATIN_RE.test(base)) return base;
       // Preserve inline kanji[furigana] brackets when stripBrackets is false so wanakana

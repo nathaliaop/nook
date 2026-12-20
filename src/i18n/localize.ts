@@ -33,6 +33,16 @@ const BUNDLED_READER_VOCAB_PT_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     askHint:
       "Vem de reculer (recuar). Muito comum em prendre du recul (dar um passo atrás / ganhar perspectiva) e avec le recul (olhando em retrospectiva).",
   },
+  "read-vocab-jp-1797769440000-houkokusho-repoto": {
+    prompt:
+      "Você está entregando um relatório semanal formal ao seu gerente no trabalho. Qual frase soa mais natural em um escritório japonês?",
+    optionExplanations: [
+      "レポート é usado principalmente para trabalhos escolares, redações universitárias ou textos de pesquisa. Usá-lo para um documento rotineiro de trabalho pode soar como tarefa de escola.",
+      "報告書 (ほうこくしょ) é o termo corporativo padrão para documentos formais de trabalho, como relatórios de progresso, registros semanais, resumos de viagem a negócios ou relatórios de incidentes.",
+    ],
+    askHint:
+      "Documento de escritório = 報告書 (ほうこくしょ, ou 週報 しゅうほう para relatório semanal). Trabalho escolar, redação universitária ou texto de pesquisa = レポート.",
+  },
 };
 
 let vocabPtTuples: Record<string, VocabPtTuple> = {};

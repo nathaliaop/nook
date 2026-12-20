@@ -192,15 +192,16 @@ export function buildUnifiedSavedWords(params: {
   for (const item of allItems) {
     if (!isReaderVocabStudyItem(item)) continue;
     if (langFilter !== "ALL" && item.language !== langFilter) continue;
-    const payload =
+    const rawPayload =
       item.payload && typeof item.payload === "object"
-        ? (item.payload as Partial<VocabPayload>)
+        ? (item.payload as unknown as Record<string, unknown>)
         : {};
+    const extracted = extractItemFrontAndMeaning(item);
     const rev = Object.hasOwn(reviewStates, item.id) ? reviewStates[item.id] : undefined;
-    const overrides = rev?.customOverrides;
-    const baseFront = asStr(payload.word) || item.id;
-    const baseMeaning = asStr(payload.meaning);
-    const askHint = asStr(payload.askHint);
+    const overrides = extracted.canEdit ? rev?.customOverrides : undefined;
+    const baseFront = extracted.front || item.id;
+    const baseMeaning = extracted.meaning;
+    const askHint = asStr(rawPayload.askHint);
     const sourceRef = typeof item.sourceRef === "string" ? item.sourceRef.trim() : "";
     const rawSubtitle =
       sourceRef && sourceRef !== "Reader"
@@ -212,13 +213,13 @@ export function buildUnifiedSavedWords(params: {
       source: "stories",
       languageTag: item.language,
       front: overrides?.front?.trim() || baseFront,
-      reading: asOptionalStr(payload.reading),
+      reading: extracted.reading,
       meaning: overrides?.meaning?.trim() || baseMeaning,
       baseFront,
       baseMeaning,
       subtitle,
       status: resolveStatus(rev),
-      canEdit: true,
+      canEdit: extracted.canEdit,
     });
   }
 
