@@ -308,7 +308,11 @@ export function normalizeGraceRolloverForRepUndo(
     next.dailyEffort.effortPoints === 0 &&
     !next.dailyEffort.dailyStageAwarded
   ) {
-    const syncedPrevDay = next.settings.studyCalendar?.[prev.dailyEffort.studyDate];
+    const syncedPrevDay =
+      next.settings.studyCalendar &&
+      Object.hasOwn(next.settings.studyCalendar, prev.dailyEffort.studyDate)
+        ? next.settings.studyCalendar[prev.dailyEffort.studyDate]
+        : undefined;
     if (
       (syncedPrevDay?.effortPoints ?? 0) === prev.dailyEffort.effortPoints &&
       Boolean(syncedPrevDay?.dailyGoalReached) === Boolean(prev.dailyEffort.dailyStageAwarded)
@@ -3151,7 +3155,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       window.removeEventListener("online", onOnline);
       window.removeEventListener("offline", onOffline);
     };
-  }, [hydrated, resetAccountScopedState, safeListOfflineMutations, syncDownForUser]);
+  }, [enqueueCloudWork, hydrated, resetAccountScopedState, safeListOfflineMutations, syncDownForUser]);
 
   // Persist every rep & state mutation immediately to localStorage
   // (Ask logs are trimmed to newest 50 recent + all starred for local cache; full history lives in Supabase)
@@ -5025,7 +5029,9 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     }
     if (
       snap.prevUnitStatus !== undefined &&
-      beforeUndo.unitStates[snap.unitId] !== snap.prevUnitStatus
+      (Object.hasOwn(beforeUndo.unitStates, snap.unitId)
+        ? beforeUndo.unitStates[snap.unitId]
+        : undefined) !== snap.prevUnitStatus
     ) {
       mutations.push({
         id: createUuid(),
@@ -5071,7 +5077,9 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     if (snap.lockedSkippedIds?.length && beforeUndo.settings.skippedStudyCards) {
       const unlockedUpsert: Record<string, SkippedStudyCardEntry> = {};
       for (const id of snap.lockedSkippedIds) {
-        const entry = beforeUndo.settings.skippedStudyCards[id];
+        const entry = Object.hasOwn(beforeUndo.settings.skippedStudyCards, id)
+          ? beforeUndo.settings.skippedStudyCards[id]
+          : undefined;
         if (entry?.lockedForDay) {
           unlockedUpsert[id] = { until: entry.until, studyDate: entry.studyDate };
         }
@@ -5668,8 +5676,11 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       if (!cleanSlot || !cleanId) return;
       const secondSlot = `${cleanSlot}#2`;
       const prev = stateRef.current;
-      const prevFirst = prev.settings.pinnedStudyCards?.[cleanSlot];
-      const prevSecond = prev.settings.pinnedStudyCards?.[secondSlot];
+      const pinnedMap = prev.settings.pinnedStudyCards;
+      const prevFirst =
+        pinnedMap && Object.hasOwn(pinnedMap, cleanSlot) ? pinnedMap[cleanSlot] : undefined;
+      const prevSecond =
+        pinnedMap && Object.hasOwn(pinnedMap, secondSlot) ? pinnedMap[secondSlot] : undefined;
       const cleanNextId =
         typeof nextItemId === "string" && nextItemId.trim() && nextItemId.trim() !== cleanId
           ? nextItemId.trim()
@@ -6042,7 +6053,9 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
 
   const setUnitMode = (unitId: string, mode: "vocab_prep" | "sprint" | "maintenance") => {
     const prev = stateRef.current;
-    const currentStatus = prev.unitStates[unitId] ?? "locked";
+    const currentStatus = Object.hasOwn(prev.unitStates, unitId)
+      ? prev.unitStates[unitId]
+      : "locked";
     if (currentStatus === "locked") return;
     clearRepUndo();
     const nowIso = new Date().toISOString();
@@ -6052,13 +6065,17 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     if (isDefiUnitId(unitId)) {
       let nextSprint = prev.settings.defiSprintLessons;
       let nextVocabPrep = prev.settings.defiVocabPrepLessons;
-      if (nextSprint?.[unitId] !== undefined) {
+      if (nextSprint && Object.hasOwn(nextSprint, unitId) && nextSprint[unitId] !== undefined) {
         const copy = { ...nextSprint };
         delete copy[unitId];
         nextSprint = Object.keys(copy).length > 0 ? copy : undefined;
         settingsChanged = true;
       }
-      if (nextVocabPrep?.[unitId] !== undefined) {
+      if (
+        nextVocabPrep &&
+        Object.hasOwn(nextVocabPrep, unitId) &&
+        nextVocabPrep[unitId] !== undefined
+      ) {
         const copy = { ...nextVocabPrep };
         delete copy[unitId];
         nextVocabPrep = Object.keys(copy).length > 0 ? copy : undefined;
@@ -6180,7 +6197,9 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   ) => {
     clearRepUndo();
     const prev = stateRef.current;
-    const currentStatus = prev.unitStates[unitId] ?? "locked";
+    const currentStatus = Object.hasOwn(prev.unitStates, unitId)
+      ? prev.unitStates[unitId]
+      : "locked";
     const nowIso = new Date().toISOString();
     const {
       nextStatus,
@@ -6286,10 +6305,12 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     lessonIndex: number,
     mode: "vocab_prep" | "sprint" | "maintenance"
   ) => {
-    clearRepUndo();
     const prev = stateRef.current;
-    const currentStatus = prev.unitStates[unitId] ?? "locked";
+    const currentStatus = Object.hasOwn(prev.unitStates, unitId)
+      ? prev.unitStates[unitId]
+      : "locked";
     if (currentStatus === "locked") return;
+    clearRepUndo();
     const nowIso = new Date().toISOString();
     const { nextStatus, nextDefiSprintLessons, nextDefiVocabPrepLessons } =
       computeDefiSubLessonModeChange({
@@ -7333,7 +7354,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     (readingId: string, chapterIndex: number) => {
       const prev = readingProgressRef.current;
       const clamped = Math.max(0, chapterIndex);
-      if (prev.chapterProgress[readingId] === clamped) return;
+      if (Object.hasOwn(prev.chapterProgress, readingId) && prev.chapterProgress[readingId] === clamped) return;
       const next: ReadingProgressState = {
         ...prev,
         chapterProgress: {

@@ -45,8 +45,10 @@ import {
 import { parseEssayGradingApiPayload } from "@/lib/backup";
 import {
   expandJpKanjiVariantHeadwords,
+  isFrenchEtePastParticiple,
   jpReadingMatchesFurigana,
 } from "@/lib/reading-helpers";
+export { isFrenchEtePastParticiple };
 import { normalizeCardDefinition } from "@/lib/typography";
 import { localizeStudyItem } from "@/i18n/localize";
 import type {
@@ -85,34 +87,6 @@ function stripGrammarTagPrefix(targetGrammar?: string): string | null {
   const colonIdx = targetGrammar.indexOf(":");
   const body = colonIdx >= 0 ? targetGrammar.slice(colonIdx + 1).trim() : targetGrammar.trim();
   return body || null;
-}
-
-const FR_AVOIR_PRE_ETE_RE =
-  /(?<![\p{L}])(?:ai|as|a|avons|avez|ont|avais|avait|avions|aviez|avaient|aurai|auras|aura|aurons|aurez|auront|aurais|aurait|aurions|auriez|auraient|aie|aies|ait|ayons|ayez|aient|avoir|ayant)(?:-(?:je|tu|il|elle|on|nous|vous|ils|elles|t-il|t-elle|t-on))?\s+((?:[\p{L}'’-]+\s+){0,3})$/iu;
-const FR_SUMMER_DETERMINER_RE =
-  /^(?:l['’]|d['’]|en|un|cet|chaque|mon|ton|son|notre|votre|leur|bel|bon|chaud|dernier|prochain|petit|grand|nouvel|vieil|joli|long|plein|quel|ce)$/iu;
-
-export function isFrenchEtePastParticiple(
-  normKey: string,
-  sentence: string,
-  precedingText?: string
-): boolean {
-  if (normKey !== "été") return false;
-  const checkPrefix = (prefix: string): boolean => {
-    if (/[’']\s*$/u.test(prefix)) return false;
-    const match = FR_AVOIR_PRE_ETE_RE.exec(prefix);
-    if (!match) return false;
-    const between = (match[1] ?? "").trim();
-    if (!between) return true;
-    const words = between.split(/\s+/).filter(Boolean);
-    return words.every((w) => !FR_SUMMER_DETERMINER_RE.test(w));
-  };
-  if (typeof precedingText === "string") {
-    return checkPrefix(precedingText);
-  }
-  const eteMatch = /(?<![\p{L}])été(?![\p{L}])/iu.exec(sentence);
-  if (!eteMatch) return false;
-  return checkPrefix(sentence.slice(0, eteMatch.index));
 }
 
 const JP_CHAT_TOPICS: ChatTopic[] = [

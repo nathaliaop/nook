@@ -35,6 +35,7 @@ import {
   buildReadingWordLookup,
   extractJpLookupTarget,
   getBundledSentenceTranslation,
+  getFrenchHomographCacheScope,
   jpReadingMatchesFurigana,
   lookupJpKanjiDefinition,
   segmentJpPlainTappableWords,
@@ -232,12 +233,14 @@ function renderTappablePlainText(params: {
   keyPrefix: string;
   activePopoverKey: string | null;
   contextSentence: string;
+  getCacheScope?: (word: string, startInText: number) => string | undefined;
   onLookupWord?: (
     key: string,
     word: string,
     readingHint: string | undefined,
     contextSentence: string,
-    el: HTMLElement
+    el: HTMLElement,
+    cacheScope?: string
   ) => void;
 }) {
   const {
@@ -249,6 +252,7 @@ function renderTappablePlainText(params: {
     keyPrefix,
     activePopoverKey,
     contextSentence,
+    getCacheScope,
     onLookupWord,
   } = params;
 
@@ -295,13 +299,14 @@ function renderTappablePlainText(params: {
       baseOffset + start + word.length,
       highlightRange
     );
+    const cacheScope = getCacheScope?.(word, start);
 
     nodes.push(
       <button
         key={wordKey}
         type="button"
         onClick={(e) =>
-          onLookupWord(wordKey, word, undefined, contextSentence, e.currentTarget)
+          onLookupWord(wordKey, word, undefined, contextSentence, e.currentTarget, cacheScope)
         }
         className={`cursor-pointer px-0.5 text-left transition-colors ${
           isGlow
@@ -424,6 +429,8 @@ function InteractiveReadingParagraph({
                   keyPrefix: `${peekedKeyPrefix}-frp-${i}`,
                   activePopoverKey,
                   contextSentence: plainContext,
+                  getCacheScope: (w, startInTok) =>
+                    getFrenchHomographCacheScope(w, text.slice(0, start + startInTok)),
                   onLookupWord,
                 })}
               </span>
