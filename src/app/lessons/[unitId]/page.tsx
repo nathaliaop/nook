@@ -714,6 +714,7 @@ function LessonRecapContent() {
     state,
     hydrated,
     hasLocalCache,
+    cloudUser,
     cloudSyncReady,
     units,
     allItems,
@@ -734,7 +735,11 @@ function LessonRecapContent() {
     unitId,
     idx: 0,
   });
-  const [kaiwaAudio, setKaiwaAudio] = useState<{ unitId: string; url: string | null } | null>(null);
+  const [kaiwaAudio, setKaiwaAudio] = useState<{
+    unitId: string;
+    userId: string;
+    url: string | null;
+  } | null>(null);
 
   const practiceParam = searchParams.get("practice");
   useEffect(() => {
@@ -998,19 +1003,20 @@ function LessonRecapContent() {
 
   // Optional private Kaiwa audio for MNN lessons
   useEffect(() => {
-    if (!unit || unit.track !== "mnn") return;
+    const userId = cloudUser?.id ?? null;
+    if (!unit || unit.track !== "mnn" || !userId) return;
     let cancelled = false;
     void getLessonKaiwaAudioUrl(unit.id)
       .then((url) => {
-        if (!cancelled) setKaiwaAudio({ unitId: unit.id, url });
+        if (!cancelled) setKaiwaAudio({ unitId: unit.id, userId, url });
       })
       .catch(() => {
-        if (!cancelled) setKaiwaAudio({ unitId: unit.id, url: null });
+        if (!cancelled) setKaiwaAudio({ unitId: unit.id, userId, url: null });
       });
     return () => {
       cancelled = true;
     };
-  }, [unit, getLessonKaiwaAudioUrl]);
+  }, [unit, cloudUser?.id, getLessonKaiwaAudioUrl]);
 
   const { setPageContext } = useAsk();
 
@@ -1064,7 +1070,12 @@ function LessonRecapContent() {
   }, [isDefi, activeDefiSub, unitItems, canListen, canSpeak]);
 
   const kaiwaAudioUrl =
-    unit?.track === "mnn" && kaiwaAudio?.unitId === unit.id ? kaiwaAudio.url : null;
+    unit?.track === "mnn" &&
+    cloudUser?.id &&
+    kaiwaAudio?.unitId === unit.id &&
+    kaiwaAudio?.userId === cloudUser.id
+      ? kaiwaAudio.url
+      : null;
 
   if (!hydrated || (!hasLocalCache && !cloudSyncReady) || (locale === "pt" && !ptRecapsReady)) {
     return (

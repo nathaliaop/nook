@@ -1710,11 +1710,32 @@ const SENTENCE_FURIGANA_ENTRIES: ReadonlyArray<readonly [string, string, string]
     ["十", "じゅう"],
   ] as const).flatMap(([num, read]): ReadonlyArray<[string, string, string]> => [
     [`${num}時間前`, `${num}時間前`, `${read}じかんまえ`],
+    [`${num}時間後`, `${num}時間後`, `${read}じかんご`],
     [`${num}時間半`, `${num}時間半`, `${read}じかんはん`],
     [`${num}時間`, `${num}時間`, `${read}じかん`],
   ]),
   ["時間前", "時間前", "じかんまえ"],
+  ["時間後", "時間後", "じかんご"],
   ["時間半", "時間半", "じかんはん"],
+  ...([
+    ["一", "いっ"],
+    ["二", "に"],
+    ["三", "さん"],
+    ["四", "よん"],
+    ["五", "ご"],
+    ["六", "ろく"],
+    ["七", "なな"],
+    ["八", "はっ"],
+    ["九", "きゅう"],
+    ["十", "じゅっ"],
+    ["何", "なん"],
+    ["数", "すう"],
+  ] as const).map(([num, read]): [string, string, string] => [
+    `${num}週間後`,
+    `${num}週間後`,
+    `${read}しゅうかんご`,
+  ]),
+  ["週間後", "週間後", "しゅうかんご"],
   ["みそ汁", "汁", "しる"],
   ["洗濯機", "洗濯機", "せんたくき"],
   ["子犬", "子犬", "こいぬ"],
@@ -1774,10 +1795,15 @@ const SENTENCE_FURIGANA_ENTRIES: ReadonlyArray<readonly [string, string, string]
     (["か月", "カ月", "ヶ月", "ヵ月"] as const).flatMap(
       (unit): ReadonlyArray<[string, string, string]> => [
         [`${num}${unit}前`, `${num}${unit}前`, `${read}かげつまえ`],
+        [`${num}${unit}間`, `${num}${unit}間`, `${read}かげつかん`],
         [`${num}${unit}`, `${num}${unit}`, `${read}かげつ`],
       ]
     )
   ),
+  ["か月間", "月間", "げつかん"],
+  ["カ月間", "月間", "げつかん"],
+  ["ヶ月間", "月間", "げつかん"],
+  ["ヵ月間", "月間", "げつかん"],
   ["カ月前", "月前", "げつまえ"],
   ["ヶ月前", "月前", "げつまえ"],
   ["ヵ月前", "月前", "げつまえ"],
@@ -2965,6 +2991,28 @@ function annotatePlainJapaneseText(
       // hijack a digit counter (4月に) or the trailing kanji of an unknown compound (3年次の),
       // while allowing standalone verbs/adjectives after digit counters (500円高い, 3回分けました).
       if (
+        entry.match === "分から" &&
+        KANJI_CHAR_RE.test(prevChar) &&
+        !/^[なずぬんれせ]/.test(text[i + entry.match.length] ?? "")
+      ) {
+        continue;
+      }
+      if (entry.match === "後ほど" && KANJI_CHAR_RE.test(prevChar)) {
+        continue;
+      }
+      // Never let non-counter multi-kanji words fuse a digit counter with a following word
+      // (e.g. 3日本を読みます, 3回答えました, 5人間に合わない, 1人気をつけて, 3年上です).
+      if (
+        DIGIT_CHAR_RE.test(prevChar) &&
+        KANJI_CHAR_RE.test(entry.match[0]) &&
+        entry.kanjiPart.length >= 2 &&
+        !/^(?:時間|週間|号車|軒家|番線|番地|年度|世紀|丁目|年間|日間|分間|人前|円玉|回目|日目|年目|番目)/.test(
+          entry.match
+        )
+      ) {
+        continue;
+      }
+      if (
         entry.match.length >= 2 &&
         entry.kanjiPart.length === 1 &&
         KANJI_CHAR_RE.test(entry.match[0]) &&
@@ -2972,8 +3020,6 @@ function annotatePlainJapaneseText(
           (KANJI_CHAR_RE.test(prevChar) &&
             !prevWasMatchedWord &&
             (!prevIsDigitCounter ||
-              entry.match === "分から" ||
-              entry.match === "後ほど" ||
               (!allowDigitCounterBoundary &&
                 entry.match.length === 2 &&
                 /^[のにをはがでへとも]$/.test(entry.match[1])))))

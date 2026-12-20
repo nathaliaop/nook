@@ -492,12 +492,12 @@ export function segmentJpPlainTappableWords(
       );
       continue;
     }
-    // Family diminutive + ちゃんと split across 2-3 kana tokens (お|とう|ちゃんと, お|か|あ|ちゃんと, お|に|い|ちゃんと, etc.)
+    // Family diminutive + ちゃん(と) split across 2-3 kana tokens (お|とう|ちゃん(と), お|か|あ|ちゃん(と), お|に|い|ちゃん(と), etc.)
     if (part.isWordLike && part.text === "お" && nextContig) {
       const twoTokMatch =
         /^(?:かあ|とう|にい|ねえ|ばあ|じい)$/.test(next.text) &&
         afterNextContig &&
-        afterNext.text === "ちゃんと";
+        (afterNext.text === "ちゃんと" || afterNext.text === "ちゃん");
       const threeTokNext =
         afterNextContig && idx + 3 < rawParts.length ? rawParts[idx + 3] : null;
       const threeTokMatch =
@@ -506,34 +506,75 @@ export function segmentJpPlainTappableWords(
         threeTokNext !== null &&
         threeTokNext.isWordLike &&
         threeTokNext.start === afterNext.end &&
-        threeTokNext.text === "ちゃんと";
+        (threeTokNext.text === "ちゃんと" || threeTokNext.text === "ちゃん");
       if (twoTokMatch) {
-        parts.push(
-          { start: part.start, end: afterNext.start + 3, text: `お${next.text}ちゃん`, isWordLike: true },
-          { start: afterNext.start + 3, end: afterNext.end, text: "と", isWordLike: true }
-        );
+        parts.push({
+          start: part.start,
+          end: afterNext.start + 3,
+          text: `お${next.text}ちゃん`,
+          isWordLike: true,
+        });
+        if (afterNext.text === "ちゃんと") {
+          parts.push({
+            start: afterNext.start + 3,
+            end: afterNext.end,
+            text: "と",
+            isWordLike: true,
+          });
+        }
         idx += 2;
         continue;
       }
       if (threeTokMatch && threeTokNext) {
-        parts.push(
-          {
-            start: part.start,
-            end: threeTokNext.start + 3,
-            text: `お${next.text}${afterNext.text}ちゃん`,
+        parts.push({
+          start: part.start,
+          end: threeTokNext.start + 3,
+          text: `お${next.text}${afterNext.text}ちゃん`,
+          isWordLike: true,
+        });
+        if (threeTokNext.text === "ちゃんと") {
+          parts.push({
+            start: threeTokNext.start + 3,
+            end: threeTokNext.end,
+            text: "と",
             isWordLike: true,
-          },
-          { start: threeTokNext.start + 3, end: threeTokNext.end, text: "と", isWordLike: true }
-        );
+          });
+        }
         idx += 3;
         continue;
       }
     }
-    // Curated diminutive name + ちゃん + と (あめ|ちゃんと, めい|ちゃんと, あか|ちゃんと, わん|ちゃんと):
+    // 2-token curated diminutive み|け + ちゃん(と)
+    if (
+      part.isWordLike &&
+      part.text === "み" &&
+      nextContig &&
+      next.text === "け" &&
+      afterNextContig &&
+      (afterNext.text === "ちゃんと" || afterNext.text === "ちゃん")
+    ) {
+      parts.push({
+        start: part.start,
+        end: afterNext.start + 3,
+        text: "みけちゃん",
+        isWordLike: true,
+      });
+      if (afterNext.text === "ちゃんと") {
+        parts.push({
+          start: afterNext.start + 3,
+          end: afterNext.end,
+          text: "と",
+          isWordLike: true,
+        });
+      }
+      idx += 2;
+      continue;
+    }
+    // Curated diminutive name + ちゃん(と) (あめ|ちゃん(と), めい|ちゃん(と), あか|ちゃん(と), わん|ちゃん(と)):
     // keep ちゃんと intact as the adverb after all other words (conjunctions, demonstratives, nouns, pronouns).
     if (
       part.isWordLike &&
-      part.text === "ちゃんと" &&
+      (part.text === "ちゃんと" || part.text === "ちゃん") &&
       prevContig &&
       JP_CHANTO_NAME_RE.test(prev.text)
     ) {
@@ -543,7 +584,9 @@ export function segmentJpPlainTappableWords(
         text: `${prev.text}ちゃん`,
         isWordLike: true,
       };
-      parts.push({ start: part.start + 3, end: part.end, text: "と", isWordLike: true });
+      if (part.text === "ちゃんと") {
+        parts.push({ start: part.start + 3, end: part.end, text: "と", isWordLike: true });
+      }
       continue;
     }
     // Causal から + copula だ at a sentence end (終わっていた|からだ。), not 体 (からだ)
@@ -650,19 +693,37 @@ export function segmentJpPlainTappableWords(
           const yi = rawParts[j + 1];
           parts.push({ start: part.start, end: yi.end, text: "おわらい", isWordLike: true });
           j += 1;
-        } else if (tail.text === "ちゃんと") {
+        } else if (tail.text === "ちゃんと" || tail.text === "ちゃん") {
           if (
             /^(?:おかあ|おとう|おにい|おねえ|おばあ|おじい|あか|わん)$/.test(text) ||
             JP_CHANTO_NAME_RE.test(text)
           ) {
-            parts.push(
-              { start: part.start, end: tail.start + 3, text: `${text}ちゃん`, isWordLike: true },
-              { start: tail.start + 3, end: tail.end, text: "と", isWordLike: true }
-            );
+            parts.push({
+              start: part.start,
+              end: tail.start + 3,
+              text: `${text}ちゃん`,
+              isWordLike: true,
+            });
+            if (tail.text === "ちゃんと") {
+              parts.push({ start: tail.start + 3, end: tail.end, text: "と", isWordLike: true });
+            }
           } else {
             parts.push(part);
             continue;
           }
+        } else if (
+          text.length >= 2 &&
+          JP_IE_COL_RE.test(text) &&
+          (tail.text === "たよ" ||
+            tail.text === "たらしい" ||
+            (tail.text === "たね" &&
+              (!text.endsWith("い") || /(?:てい|でい|どろい|るい)$/.test(text))))
+        ) {
+          // Split sentence-final / hearsay tail off kana-run past verbs (おぼえたよ, おどろいたね, おぼえたらしい)
+          parts.push(
+            { start: part.start, end: tail.start + 1, text: `${text}た`, isWordLike: true },
+            { start: tail.start + 1, end: tail.end, text: tail.text.slice(1), isWordLike: true }
+          );
         } else {
           text += tail.text;
           end = tail.end;
@@ -680,18 +741,61 @@ export function segmentJpPlainTappableWords(
             j += 1;
           } else if (
             text.endsWith("たか") &&
+            j + 1 < rawParts.length &&
+            rawParts[j + 1].isWordLike &&
+            rawParts[j + 1].start === end &&
+            rawParts[j + 1].text === "ったらしい"
+          ) {
+            const tr = rawParts[j + 1];
+            parts.push(
+              { start: part.start, end: tr.start + 2, text: `${text}った`, isWordLike: true },
+              { start: tr.start + 2, end: tr.end, text: "らしい", isWordLike: true }
+            );
+            idx = j + 1;
+            continue;
+          } else if (
+            text.endsWith("たか") &&
             j + 2 < rawParts.length &&
             rawParts[j + 1].isWordLike &&
             rawParts[j + 1].start === end &&
             rawParts[j + 1].text === "っ" &&
             rawParts[j + 2].isWordLike &&
-            rawParts[j + 2].start === rawParts[j + 1].end &&
-            rawParts[j + 2].text === "た"
+            rawParts[j + 2].start === rawParts[j + 1].end
           ) {
-            // Desiderative past ICU splits after たか (お|ぼ|え|たか|っ|た -> おぼえたかった)
-            text += "った";
-            end = rawParts[j + 2].end;
-            j += 2;
+            const afterTsu = rawParts[j + 2];
+            if (/^(?:た|たら|たり)$/.test(afterTsu.text)) {
+              // Desiderative past ICU splits after たか (お|ぼ|え|たか|っ|た/たら/たり -> おぼえたかった(ら/り))
+              text += `っ${afterTsu.text}`;
+              end = afterTsu.end;
+              j += 2;
+            } else if (/^(?:たよ|たね|たらしい)$/.test(afterTsu.text)) {
+              parts.push(
+                {
+                  start: part.start,
+                  end: afterTsu.start + 1,
+                  text: `${text}った`,
+                  isWordLike: true,
+                },
+                {
+                  start: afterTsu.start + 1,
+                  end: afterTsu.end,
+                  text: afterTsu.text.slice(1),
+                  isWordLike: true,
+                }
+              );
+              idx = j + 2;
+              continue;
+            } else if (
+              afterTsu.text === "たん" &&
+              j + 3 < rawParts.length &&
+              rawParts[j + 3].isWordLike &&
+              rawParts[j + 3].start === afterTsu.end &&
+              /^(?:です|でした|でしょう|だ)$/.test(rawParts[j + 3].text)
+            ) {
+              text += `ったん${rawParts[j + 3].text}`;
+              end = rawParts[j + 3].end;
+              j += 3;
+            }
           }
           // Nominalizer さ before a particle, punctuation, or the end (あたたか|さ|を)
           const sa = j + 1 < rawParts.length ? rawParts[j + 1] : null;
@@ -2882,8 +2986,19 @@ export function segmentJpPlainTappableWords(
             continue;
           }
         }
-        if (/^(?:はじまっ|おわっ|こまっ|みつけ|わすれ|おぼえ)てい$/.test(curText)) {
-          if (/^(?:ます|ました|ません|た|る|ない|なかった)$/.test(next.text)) {
+        if (
+          curText.length >= 4 &&
+          JP_PURE_HIRAGANA_RE.test(curText) &&
+          /(?:てい|でい)$/.test(curText) &&
+          !/^(?:こうてい|あんてい|せんてい|にんてい|かてい|よてい|しゅうてい|けってい|せってい|そくてい|はいてい|じてい|してい|きゅうてい|みてい|ないてい|ちゅうてい|はってい|まいてい)$/.test(
+            curText
+          )
+        ) {
+          if (
+            /^(?:ます(?:ね|よ|か)?|ました|ません|ましょう|た|たら|たり|る|て|ない|なかった)$/.test(
+              next.text
+            )
+          ) {
             curEnd = next.end;
             curText += next.text;
             i += 1;
@@ -2904,7 +3019,7 @@ export function segmentJpPlainTappableWords(
             afterNextContig &&
             afterNext.text === "っ" &&
             after2Contig &&
-            after2.text === "た"
+            /^(?:た|たら|たり)$/.test(after2.text)
           ) {
             curEnd = after2.end;
             curText += next.text + afterNext.text + after2.text;
@@ -2933,17 +3048,43 @@ export function segmentJpPlainTappableWords(
             i += 1;
             continue;
           }
+          if (next.text === "たか" && afterNextContig && afterNext.text === "ったらしい") {
+            curEnd = afterNext.start + 2;
+            curText += "たかった";
+            parts[i + 2] = {
+              start: afterNext.start + 2,
+              end: afterNext.end,
+              text: "らしい",
+              isWordLike: true,
+            };
+            i += 1;
+            break;
+          }
           if (
             next.text === "たか" &&
             afterNextContig &&
             afterNext.text === "っ" &&
-            after2Contig &&
-            after2.text === "た"
+            after2Contig
           ) {
-            curEnd = after2.end;
-            curText += "たかった";
-            i += 3;
-            continue;
+            if (/^(?:た|たら|たり)$/.test(after2.text)) {
+              curEnd = after2.end;
+              curText += `たかっ${after2.text}`;
+              i += 3;
+              continue;
+            }
+            const after3 = i + 4 < parts.length ? parts[i + 4] : null;
+            if (
+              after2.text === "たん" &&
+              after3 !== null &&
+              after3.isWordLike &&
+              after3.start === after2.end &&
+              /^(?:です|でした|でしょう|だ)$/.test(after3.text)
+            ) {
+              curEnd = after3.end;
+              curText += `たかったん${after3.text}`;
+              i += 4;
+              continue;
+            }
           }
         }
         if (
