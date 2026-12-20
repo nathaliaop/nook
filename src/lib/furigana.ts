@@ -1697,6 +1697,9 @@ const SENTENCE_FURIGANA_ENTRIES: ReadonlyArray<readonly [string, string, string]
   ["何週間", "何週間", "なんしゅうかん"],
   ...([
     ["何", "なん"],
+    ["数", "すう"],
+    ["一", "いち"],
+    ["二", "に"],
     ["三", "さん"],
     ["四", "よ"],
     ["五", "ご"],
@@ -1710,6 +1713,24 @@ const SENTENCE_FURIGANA_ENTRIES: ReadonlyArray<readonly [string, string, string]
     [`${num}時間半`, `${num}時間半`, `${read}じかんはん`],
     [`${num}時間`, `${num}時間`, `${read}じかん`],
   ]),
+  ["時間前", "時間前", "じかんまえ"],
+  ["時間半", "時間半", "じかんはん"],
+  ["みそ汁", "汁", "しる"],
+  ["洗濯機", "洗濯機", "せんたくき"],
+  ["子犬", "子犬", "こいぬ"],
+  ["虫", "虫", "むし"],
+  ["長靴", "長靴", "ながぐつ"],
+  ["運動靴", "運動靴", "うんどうぐつ"],
+  ["制服", "制服", "せいふく"],
+  ["水着", "水着", "みずぎ"],
+  ["浴衣", "浴衣", "ゆかた"],
+  ["二枚", "二枚", "にまい"],
+  ["三枚", "三枚", "さんまい"],
+  ["十五分", "十五分", "じゅうごふん"],
+  ["皿", "皿", "さら"],
+  ["今日中", "今日中", "きょうじゅう"],
+  ["営業部", "営業部", "えいぎょうぶ"],
+  ["一年中", "一年中", "いちねんじゅう"],
   ["四百", "四百", "よんひゃく"],
   ["七百", "七百", "ななひゃく"],
   ["二百円", "二百円", "にひゃくえん"],
@@ -2951,7 +2972,8 @@ function annotatePlainJapaneseText(
           (KANJI_CHAR_RE.test(prevChar) &&
             !prevWasMatchedWord &&
             (!prevIsDigitCounter ||
-              (prevChar === "人" && entry.match === "分から") ||
+              entry.match === "分から" ||
+              entry.match === "後ほど" ||
               (!allowDigitCounterBoundary &&
                 entry.match.length === 2 &&
                 /^[のにをはがでへとも]$/.test(entry.match[1])))))

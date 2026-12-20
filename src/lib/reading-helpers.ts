@@ -285,7 +285,7 @@ const JP_MULTI_PARTICLE_RE = /^(?:ほど|まで|から|より|だけ|など)$/;
 const JP_HIRAGANA_ONLY_RE = /^[\u3041-\u3096ー]+$/;
 const JP_OPENING_OR_BREAK_PUNCT_RE = /[、。！？!?「『（(\[【〈《"“‘\s]$/;
 const JP_CHANTO_NAME_RE =
-  /^(?:あめ|めい|みけ|ミケ|タマ|ポチ|ハナ|モモ|ユキ|ソラ|ハル|ナナ|リク|カイ|リン|レオ|ココ|マヤ|ユイ|サクラ|ミミ|クロ|シロ)$/;
+  /^(?:あめ|めい|みけ|ミケ|タマ|ポチ|ハナ|モモ|ユキ|ソラ|ハル|ナナ|リク|カイ|リン|レオ|ココ|マヤ|ユイ|サクラ|ミミ|クロ|シロ|あか|わん|おかあ|おとう|おにい|おねえ|おばあ|おじい)$/;
 const JP_INFLECTION_TAIL_RE =
   /^(?:ない|なか|なく|なけ|なさ|せる|せた|せて|せま|せら|せな|ずに|ず$|れる|れた|れて|れま|れな|ます|ませ|まし)/;
 // Compound verb heads ICU splits off their second kanji (手|伝って, 頑|張って, 間|違って, 申|し|込んで)
@@ -414,13 +414,21 @@ export function segmentJpPlainTappableWords(
     if (
       part.isWordLike &&
       ((prevContig &&
+        (part.text === "たよ" || part.text === "たらしい") &&
         (prev.text.endsWith("っ") ||
-          prev.text === "い" ||
-          (JP_IE_COL_RE.test(prev.text) &&
-            !prev.text.endsWith("い") &&
-            !JP_SINGLE_PARTICLE_RE.test(prev.text)) ||
-          JP_ICHIDAN_OR_KURU_KANJI_RE.test(prev.text)) &&
-        (part.text === "たね" || part.text === "たよ" || part.text === "たらしい")) ||
+          (JP_IE_COL_RE.test(prev.text) && !JP_SINGLE_PARTICLE_RE.test(prev.text)) ||
+          JP_ICHIDAN_OR_KURU_KANJI_RE.test(prev.text))) ||
+        (prevContig &&
+          part.text === "たね" &&
+          (prev.text.endsWith("っ") ||
+            prev.text === "い" ||
+            prev.text.endsWith("てい") ||
+            prev.text.endsWith("でい") ||
+            /^(?:着|向|歩|書|聞|働|泳|急|脱|繋|つ|あ|す|ぬ|わ|ふ)い$/.test(prev.text) ||
+            (JP_IE_COL_RE.test(prev.text) &&
+              !prev.text.endsWith("い") &&
+              !JP_SINGLE_PARTICLE_RE.test(prev.text)) ||
+            JP_ICHIDAN_OR_KURU_KANJI_RE.test(prev.text))) ||
         (prevContig && prev.text.endsWith("べた") && part.text === "いと") ||
         (prevContig && prev.text.endsWith("そう") && part.text === "なお") ||
         (prevContig && prev.text === "っ" && part.text === "ちの") ||
@@ -470,10 +478,11 @@ export function segmentJpPlainTappableWords(
       );
       continue;
     }
-    // Counter 回 + し (e.g. 深呼吸を2回して -> 2|回し|て): split back so counter 回 is not treated as 回す
+    // Counter 回 + し/す (e.g. 深呼吸を2回して -> 2|回し|て, 3回すれば -> 3|回す|れ|ば):
+    // split back so counter 回 is never treated as verb 回す.
     if (
       part.isWordLike &&
-      part.text.startsWith("回し") &&
+      /^回[しす]/.test(part.text) &&
       part.start > 0 &&
       /[0-9０-９一二三四五六七八九十百千万何数毎]/.test(workText[part.start - 1])
     ) {
@@ -483,7 +492,44 @@ export function segmentJpPlainTappableWords(
       );
       continue;
     }
-    // Curated diminutive name + ちゃん + と (あめ|ちゃんと, めい|ちゃんと):
+    // Family diminutive + ちゃんと split across 2-3 kana tokens (お|とう|ちゃんと, お|か|あ|ちゃんと, お|に|い|ちゃんと, etc.)
+    if (part.isWordLike && part.text === "お" && nextContig) {
+      const twoTokMatch =
+        /^(?:かあ|とう|にい|ねえ|ばあ|じい)$/.test(next.text) &&
+        afterNextContig &&
+        afterNext.text === "ちゃんと";
+      const threeTokNext =
+        afterNextContig && idx + 3 < rawParts.length ? rawParts[idx + 3] : null;
+      const threeTokMatch =
+        afterNextContig &&
+        /^(?:かあ|とう|にい|ねえ|ばあ|じい)$/.test(`${next.text}${afterNext.text}`) &&
+        threeTokNext !== null &&
+        threeTokNext.isWordLike &&
+        threeTokNext.start === afterNext.end &&
+        threeTokNext.text === "ちゃんと";
+      if (twoTokMatch) {
+        parts.push(
+          { start: part.start, end: afterNext.start + 3, text: `お${next.text}ちゃん`, isWordLike: true },
+          { start: afterNext.start + 3, end: afterNext.end, text: "と", isWordLike: true }
+        );
+        idx += 2;
+        continue;
+      }
+      if (threeTokMatch && threeTokNext) {
+        parts.push(
+          {
+            start: part.start,
+            end: threeTokNext.start + 3,
+            text: `お${next.text}${afterNext.text}ちゃん`,
+            isWordLike: true,
+          },
+          { start: threeTokNext.start + 3, end: threeTokNext.end, text: "と", isWordLike: true }
+        );
+        idx += 3;
+        continue;
+      }
+    }
+    // Curated diminutive name + ちゃん + と (あめ|ちゃんと, めい|ちゃんと, あか|ちゃんと, わん|ちゃんと):
     // keep ちゃんと intact as the adverb after all other words (conjunctions, demonstratives, nouns, pronouns).
     if (
       part.isWordLike &&
@@ -2866,7 +2912,7 @@ export function segmentJpPlainTappableWords(
             continue;
           }
         }
-        // General pure-hiragana polite verb merge (e.g. ふり|ま|した -> ふりました, のぼり|ま|した -> のぼりました)
+        // General pure-hiragana polite / desiderative-past verb merge (e.g. ふり|ま|した -> ふりました, いき|たか|っ|た -> いきたかった)
         if (
           curText.length >= 2 &&
           JP_PURE_HIRAGANA_RE.test(curText) &&
@@ -2885,6 +2931,18 @@ export function segmentJpPlainTappableWords(
             curEnd = next.end;
             curText += next.text;
             i += 1;
+            continue;
+          }
+          if (
+            next.text === "たか" &&
+            afterNextContig &&
+            afterNext.text === "っ" &&
+            after2Contig &&
+            after2.text === "た"
+          ) {
+            curEnd = after2.end;
+            curText += "たかった";
+            i += 3;
             continue;
           }
         }
@@ -6866,7 +6924,7 @@ export function getFrenchHomographCacheScope(
     return `nom:${fnWord}`;
   }
   const verbMatch =
-    /(?:^|[^\p{L}])(je|tu|il|elle|on|nous|vous|ils|elles|qui|ne|ai|as|a|avons|avez|ont|avais|avait|avions|aviez|avaient|est|sont|était|étaient|me|te|se|lui|y|en|jamais|toujours|souvent|déjà|encore|bien|mal|trop|très)$/iu.exec(
+    /(?:^|[^\p{L}])(je|tu|il|elle|on|nous|vous|ils|elles|ça|cela|qui|ne|ai|as|a|avons|avez|ont|avais|avait|avions|aviez|avaient|est|sont|était|étaient|me|te|se|lui|y|en|jamais|toujours|souvent|déjà|encore|bien|mal|trop|très)$/iu.exec(
       trimmedPrev
     );
   if (verbMatch) {
