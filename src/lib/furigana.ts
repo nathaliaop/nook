@@ -2995,7 +2995,7 @@ function annotatePlainJapaneseText(
           DIGIT_CHAR_RE.test(text[i - 3]) &&
           KANJI_CHAR_RE.test(text[i - 2]) &&
           /^[間目前後分半度生室玉]$/.test(prevChar)) ||
-        /[0-9０-９](?:時間[前後半]|週間[前後]|[かカヶヵ]月[前後間]?)$/.test(beforeSlice));
+        /[0-9０-９](?:時間[前後半分]|週間[前後分]|[かカヶヵ]月[前後間分]?)$/.test(beforeSlice));
     const allowDigitCounterBoundary =
       prevIsDigitCounter &&
       !/^[号円軒]$/.test(prevChar) &&
@@ -3027,9 +3027,14 @@ function annotatePlainJapaneseText(
       if (entry.match === "後ほど" && KANJI_CHAR_RE.test(prevChar)) {
         continue;
       }
+      if (entry.match === "十分間" && text.startsWith("に合", i + 3)) {
+        continue;
+      }
       if (
         entry.kanjiPart === "割引" &&
-        ((KANJI_CHAR_RE.test(prevChar) && !KANJI_NUMERAL_RE.test(prevChar)) ||
+        ((KANJI_CHAR_RE.test(prevChar) &&
+          !prevWasMatchedWord &&
+          !KANJI_NUMERAL_RE.test(prevChar)) ||
           (entry.match === "割引" && text[i + entry.match.length] === "っ"))
       ) {
         continue;
@@ -3068,9 +3073,16 @@ function annotatePlainJapaneseText(
       if (matched.match === "人" && /^[\u30A1-\u30FAー]$/.test(prevChar)) {
         matched = { match: "人", kanjiPart: "人", furigana: "じん" };
       } else if (
+        matched.match === "一日" &&
+        /(?:毎月|[0-9０-９一二三四五六七八九十]+月)$/.test(beforeSlice)
+      ) {
+        matched = { ...matched, furigana: "ついたち" };
+      } else if (
         matched.match === "建て" &&
         prevChar === "階" &&
-        !/^[るまたてなられろよずぬ直替]/.test(text[i + matched.match.length] ?? "")
+        !/^(?:[るまたてなられろよずぬ直替]|させ|やす|にく|すぎ|はじ|おわ|つづ|方)/.test(
+          text.slice(i + matched.match.length)
+        )
       ) {
         matched = { ...matched, furigana: "だ" };
       } else if (
@@ -3085,7 +3097,9 @@ function annotatePlainJapaneseText(
         prevChar === "人" &&
         i >= 2 &&
         (DIGIT_CHAR_RE.test(text[i - 2]) || KANJI_NUMERAL_RE.test(text[i - 2])) &&
-        !/^[るまたてなられろよずぬ]/.test(text[i + matched.match.length] ?? "")
+        !/^(?:[るまたてなられろよずぬ直替]|させ|やす|にく|すぎ|はじ|おわ|つづ|方)/.test(
+          text.slice(i + matched.match.length)
+        )
       ) {
         matched = { ...matched, furigana: "が" };
       }

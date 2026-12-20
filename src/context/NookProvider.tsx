@@ -1314,6 +1314,10 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       };
       stateRef.current = freshState;
       setState(freshState);
+      skipNextLocalPersistRef.current = true;
+      skipLocalPersistStateRef.current = freshState;
+      lastLocalSyncStateRef.current = freshState;
+      tabLocalStorageStaleRef.current = true;
       readingProgressRef.current = freshReading;
       setReadingProgress(freshReading);
       customReadingsRef.current = [];
@@ -2309,6 +2313,10 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
                   // Ignore storage write errors
                 }
               }
+            } else if (res.bootstrappedNewAccount) {
+              tabLocalStorageStaleRef.current = false;
+              persistStateToLocalStorage(stateRef.current);
+              lastLocalSyncStateRef.current = stateRef.current;
             }
             const weeklySyncActiveDate = resolveEffectiveStudyDate(
               res.statePatch.dailyEffort ?? stateRef.current.dailyEffort,
@@ -8893,6 +8901,9 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       setIsRestoreBlocked(true);
       localMutationEpochRef.current += 1;
       clearRepUndo();
+      devAutoPausedRef.current = false;
+      devPendingSecRef.current = 0;
+      setDevAutoPausedRaw(false);
       lastQueueCompletedDateRef.current = null;
       setPendingSpecialBlooms([]);
       setPendingWeeklyBoost(null);

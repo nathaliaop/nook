@@ -296,8 +296,10 @@ const JP_COMPOUND_VERB_HEADS: Record<string, { mid: string; tail: RegExp }> = {
   申: { mid: "し", tail: /^込/ },
 };
 const JP_GODAN_GU_KANJI_RE = /^[泳急脱騒防注繋稼継仰研紡漕嗅寛凌捧剥塞担跨喘]$/;
+const JP_SHII_GARU_KANJI_RE = /^[嬉欲寂悲楽恋悔怪珍苦淋惜眩]$/;
+const JP_SHII_GARU_STEM_RE = /^[嬉欲寂悲楽恋悔怪珍苦淋惜眩]し$/;
 const JP_GA_TTE_STEM_RE =
-  /^(?:[\u4e00-\u9faf\u3005]|[\u4e00-\u9faf\u3005]+[いきぎしじちぢにひびぴみりえけげせぜねへべぺめれっ][\u4e00-\u9faf\u3005])$/;
+  /^(?:[\u4e00-\u9faf\u3005]|[\u4e00-\u9faf\u3005]+[いきぎしじちぢにひびぴみりえけげせぜねへべぺめれっ][\u4e00-\u9faf\u3005]|[嬉欲寂悲楽恋悔怪珍苦淋惜眩]し)$/;
 const JP_GA_VERB_FOLLOW_RE = /^(?:ない|なか|なく|ず|れる|れた|れ|せる|ます|まし)/;
 const JP_RENYOU_KANJI_PREFIX_RE =
   /^[\u4e00-\u9faf\u3005]+[いきぎしじちぢひびぴみりえけげせぜねへべぺめれっ]$/;
@@ -583,7 +585,7 @@ export function segmentJpPlainTappableWords(
       part.isWordLike &&
       (part.text === "ちゃんと" || part.text === "ちゃん") &&
       prevContig &&
-      JP_CHANTO_NAME_RE.test(prev.text)
+      (JP_CHANTO_NAME_RE.test(prev.text) || (part.text === "ちゃん" && prev.text === "ねえ"))
     ) {
       parts[parts.length - 1] = {
         start: prev.start,
@@ -649,20 +651,82 @@ export function segmentJpPlainTappableWords(
         let text = part.text;
         let end = part.end;
         let j = idx + 1;
-        // Absorb further single-kana fragments that lead into more hiragana (あ|た|たか, さ|っ|くり)
+        // Absorb further single-kana fragments that lead into more hiragana (あ|た|たか, さ|っ|くり),
+        // stopping before detached しまった (し|まっ) after a complete kana-run -て form.
         while (
           j + 1 < rawParts.length &&
           rawParts[j].text.length === 1 &&
           !JP_SINGLE_PARTICLE_RE.test(rawParts[j].text) &&
           rawParts[j + 1].isWordLike &&
           rawParts[j + 1].start === rawParts[j].end &&
-          JP_HIRAGANA_ONLY_RE.test(rawParts[j + 1].text)
+          JP_HIRAGANA_ONLY_RE.test(rawParts[j + 1].text) &&
+          !(
+            rawParts[j].text === "し" &&
+            rawParts[j + 1].text.startsWith("まっ") &&
+            text.length >= 3 &&
+            text.endsWith("て") &&
+            (text.slice(0, -1).endsWith("っ") || JP_IE_COL_RE.test(text.slice(0, -1)))
+          )
         ) {
           text += rawParts[j].text;
           end = rawParts[j].end;
           j += 1;
         }
         const tail = rawParts[j];
+        const isAuxInflectionPrefix = /^(?:ら|さ)[せれ]/.test(text);
+        const textEndsTeStem =
+          !isAuxInflectionPrefix &&
+          text.length >= 3 &&
+          text.endsWith("て") &&
+          (text.slice(0, -1).endsWith("っ") || JP_IE_COL_RE.test(text.slice(0, -1)));
+        if (
+          textEndsTeStem &&
+          (tail.text === "しま" ||
+            (tail.text === "し" &&
+              j + 1 < rawParts.length &&
+              rawParts[j + 1].isWordLike &&
+              rawParts[j + 1].start === tail.end &&
+              rawParts[j + 1].text.startsWith("まっ")))
+        ) {
+          parts.push({ start: part.start, end, text, isWordLike: true });
+          idx = j - 1;
+          continue;
+        }
+        if (
+          !isAuxInflectionPrefix &&
+          text.length >= 2 &&
+          (((tail.text === "た" || tail.text === "て") &&
+            (text.endsWith("っ") || JP_IE_COL_RE.test(text))) ||
+            ((tail.text === "だ" || tail.text === "で") &&
+              (text.endsWith("ん") || (text.length >= 3 && text.endsWith("い")))))
+        ) {
+          parts.push({
+            start: part.start,
+            end: tail.end,
+            text: `${text}${tail.text}`,
+            isWordLike: true,
+          });
+          idx = j;
+          continue;
+        }
+        const textEndsPastTe =
+          !isAuxInflectionPrefix &&
+          text.length >= 3 &&
+          ((/[たて]$/.test(text) &&
+            (text.slice(0, -1).endsWith("っ") || JP_IE_COL_RE.test(text.slice(0, -1)))) ||
+            (/[だで]$/.test(text) &&
+              (text.slice(0, -1).endsWith("ん") ||
+                (text.length >= 4 && text.slice(0, -1).endsWith("い")))));
+        if (
+          textEndsPastTe &&
+          (JP_SINGLE_PARTICLE_RE.test(tail.text) ||
+            JP_MULTI_PARTICLE_RE.test(tail.text) ||
+            /^(?:けど|けれど|のに|ので|ながら)$/.test(tail.text))
+        ) {
+          parts.push({ start: part.start, end, text, isWordLike: true });
+          idx = j - 1;
+          continue;
+        }
         // Verb inflection tails (上|が|ら|ない, 落|と|さ|ない, 立ち上|が|ら|せる) belong to a stem
         // before a particle-looking kana, so leave those to the inflection rules below.
         const tailOk = tail.text.length >= 2 && !JP_INFLECTION_TAIL_RE.test(tail.text);
@@ -720,7 +784,7 @@ export function segmentJpPlainTappableWords(
           }
         } else if (
           text.length >= 2 &&
-          JP_IE_COL_RE.test(text) &&
+          (text.endsWith("っ") || JP_IE_COL_RE.test(text)) &&
           (tail.text === "たよ" ||
             tail.text === "たらしい" ||
             (tail.text === "たね" &&
@@ -773,7 +837,7 @@ export function segmentJpPlainTappableWords(
             end = rawParts[j + 1].end;
             j += 1;
           } else if (
-            text.endsWith("たか") &&
+            text.length >= 2 &&
             j + 1 < rawParts.length &&
             rawParts[j + 1].isWordLike &&
             rawParts[j + 1].start === end &&
@@ -786,6 +850,45 @@ export function segmentJpPlainTappableWords(
             );
             idx = j + 1;
             continue;
+          } else if (
+            text.endsWith("っ") &&
+            j + 1 < rawParts.length &&
+            rawParts[j + 1].isWordLike &&
+            rawParts[j + 1].start === end
+          ) {
+            const afterSokuon = rawParts[j + 1];
+            if (/^(?:た|たら|たり|て|てい)$/.test(afterSokuon.text)) {
+              text += afterSokuon.text;
+              end = afterSokuon.end;
+              j += 1;
+            } else if (/^(?:たよ|たね|たらしい)$/.test(afterSokuon.text)) {
+              parts.push(
+                {
+                  start: part.start,
+                  end: afterSokuon.start + 1,
+                  text: `${text}た`,
+                  isWordLike: true,
+                },
+                {
+                  start: afterSokuon.start + 1,
+                  end: afterSokuon.end,
+                  text: afterSokuon.text.slice(1),
+                  isWordLike: true,
+                }
+              );
+              idx = j + 1;
+              continue;
+            } else if (
+              afterSokuon.text === "たん" &&
+              j + 2 < rawParts.length &&
+              rawParts[j + 2].isWordLike &&
+              rawParts[j + 2].start === afterSokuon.end &&
+              /^(?:です(?:ね|よ|か)?|でした|でしょう|だ)$/.test(rawParts[j + 2].text)
+            ) {
+              text += afterSokuon.text + rawParts[j + 2].text;
+              end = rawParts[j + 2].end;
+              j += 2;
+            }
           } else if (
             text.endsWith("たか") &&
             j + 2 < rawParts.length &&
@@ -1301,9 +1404,37 @@ export function segmentJpPlainTappableWords(
         continue;
       }
 
+      // Curated -しい adjective stems + し before -がる (嬉しがる, 嬉しがったんです, 嬉しがっている, 嬉しがります, 嬉しがれば)
+      if (
+        JP_SHII_GARU_KANJI_RE.test(curText) &&
+        next.text === "し" &&
+        afterNextContig &&
+        ((afterNext.text === "が" && after2Contig && JP_GARU_FOLLOW_RE.test(after2.text)) ||
+          (afterNext.text === "がり" &&
+            after2Contig &&
+            /^(?:ま|ます(?:ね|よ|か)?|ました|ません|ましょう|た|たら|たり|て|ながら)/.test(
+              after2.text
+            )) ||
+          (afterNext.text === "がれ" && after2Contig && after2.text === "ば"))
+      ) {
+        curEnd = next.end;
+        curText += next.text;
+        i += 1;
+        continue;
+      }
+
       // Godan -garu / -gu verb stems (上がって, 立ち上がって, 泳がない, 脱がなかった);
       // never merge noun + subject particle が (お金がない, 時間がない, 問題がない).
       if (next.text === "が" && afterNextContig) {
+        if (
+          JP_SHII_GARU_STEM_RE.test(curText) &&
+          afterNext.text === "る"
+        ) {
+          curEnd = afterNext.end;
+          curText += next.text + afterNext.text;
+          i += 2;
+          continue;
+        }
         if (
           JP_GA_TTE_STEM_RE.test(curText) &&
           /^(?:って|った(?:ら|り)?|ろう|られる|られた|られない)$/.test(afterNext.text)
@@ -1390,6 +1521,19 @@ export function segmentJpPlainTappableWords(
           curText += next.text;
           i += 1;
         }
+        continue;
+      }
+      if (
+        JP_SHII_GARU_STEM_RE.test(curText) &&
+        next.text === "がり" &&
+        afterNextContig &&
+        /^(?:ま|ます(?:ね|よ|か)?|ました|ません|ましょう|た|たら|たり|て|ながら)/.test(
+          afterNext.text
+        )
+      ) {
+        curEnd = next.end;
+        curText += next.text;
+        i += 1;
         continue;
       }
       if (
@@ -1966,7 +2110,10 @@ export function segmentJpPlainTappableWords(
                   hasNakerebaAt(i + 2))) ||
               (next.text === "つけ" &&
                 /^[見気思受付傷]$/.test(curText) &&
-                (/^(?:ま|ます|ました|ません|ましょう|て|た|な)/.test(afterNext.text) ||
+                (/^(?:ま|ます|ました|ません|ましょう|て|た|な|られる|られた|られない)/.test(
+                  afterNext.text
+                ) ||
+                  (afterNext.text === "ら" && after2Contig && /^れ/.test(after2.text)) ||
                   (afterNext.text === "れ" && after2Contig && after2.text === "ば"))) ||
               (next.text === "つめ" &&
                 curText === "見" &&

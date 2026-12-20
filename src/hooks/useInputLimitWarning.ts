@@ -101,7 +101,7 @@ export function useInputLimitWarning(
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>) => {
       const el = e.currentTarget;
-      if (el.readOnly || el.disabled) return;
+      if (e.defaultPrevented || el.readOnly || el.disabled) return;
       if (e.key === "Backspace" || e.key === "Delete") {
         clearPendingPasteFlag();
       }
@@ -115,6 +115,7 @@ export function useInputLimitWarning(
           metaKey: e.metaKey,
           altKey: e.altKey,
           isComposing: e.nativeEvent.isComposing,
+          isTextarea: el.tagName === "TEXTAREA",
           maxChars,
         })
       ) {

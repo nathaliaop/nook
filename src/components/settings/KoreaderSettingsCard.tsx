@@ -97,6 +97,8 @@ export function KoreaderSettingsCard({
       setBackfilling(false);
       setBackfillProgress(null);
       setBackfillErrorState(null);
+      setMissingExamples(0);
+      setLoading(false);
     });
     return () => {
       cancelled = true;

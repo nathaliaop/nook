@@ -2,7 +2,7 @@
 
 - **Goal:** Audit `nathaliaop/nook` across 8 focused disjoint tracks and fix verified bugs until each individual track comes back with zero verified bugs **3 times in a row** (a track's streak resets to `0 / 3` whenever that track reports a verified bug or any file in that track is edited; once a track reaches `3 / 3` clean, it is graduated and skipped in subsequent rounds).
 - **Starting HEAD:** `07ec308` (`main...origin/main`)
-- **Current HEAD:** Round 92 commit (`main...origin/main`, **2/8 TRACKS GRADUATED (`3 / 3`): Tracks 4, 5!** Track 1 at **`1 / 3`**; Tracks 2, 3, 6, 7, 8 at `0 / 3`; Round 93 auditing Tracks 1, 3, 6, 8 with Tracks 2, 7 queued)
+- **Current HEAD:** Round 93 commit (`main...origin/main`, **2/8 TRACKS GRADUATED (`3 / 3`): Tracks 4, 5!** Tracks 1, 2, 3, 6, 7, 8 fixed 28 bugs in Round 93 (`0 / 3`); Round 94 auditing all 6 ungraduated tracks)
 - **Model history:** Rounds 1-58 Gemini Neon (high); Rounds 59-64 Claude Opus (high); Round 65-75a Gemini Pro (`inherit`); Round 75b-77a active inherited model (`inherit`); Round 77b-84 Claude Opus (high, `inherit`); Round 85+ Gemini Pro (`inherit`) after Claude Opus quota exhaustion. Upstream `1894855..ed79a34` (10 user commits) rebased cleanly under `6ffc030`.
 - **Post-graduation rule (user, Round 77b):** Only once ALL 8 tracks reach `3 / 3`, re-audit every graduated track exactly once more with Claude. Any track that reports bugs gets fixed and re-audited until it returns clean a single time. Only then is the goal complete.
 
@@ -11,12 +11,12 @@
 | :--- | :--- | :---: | :--- |
 | **Track 4** | Sync, Storage, Backups & DB | `3 / 3` | **GRADUATED** (Clean in Rounds 71a, 72a, 73a; untouched & skipped) |
 | **Track 5** | API Routes & Security | `3 / 3` | **GRADUATED** (Clean in Rounds 83, 84, 85; untouched & skipped) |
-| **Track 1** | Study UI | `1 / 3` | Clean in Round 92 (`4dab319`); untouched by Round 92 fixes |
-| **Track 2** | Study Logic & FSRS | `0 / 3` | Fixed 9 bugs in Round 92 (`formation-drill.ts`, `furigana.ts`) |
-| **Track 3** | Provider, Shell & PWA | `0 / 3` | Fixed 3 bugs in Round 92 (`NookProvider.tsx`, `ActiveStudyTimeTracker.tsx`) |
-| **Track 6** | AI Layer, Ask Nook & Audio | `0 / 3` | Fixed 7 bugs in Round 92 (`useInputLimitWarning.ts`, `openrouter.ts`, `AskDrawer.tsx`) |
-| **Track 7** | Desk, Readers, Watch, Chat & Essays | `0 / 3` | Fixed 6 bugs in Round 92 (`ChatPracticePanel.tsx`, `reading-helpers.ts`, `WatchVideoView.tsx`, `WatchShelfPanel.tsx`, `ReadShelfPanel.tsx`) |
-| **Track 8** | Garden, Orchard, Calendar, Lessons, Settings & Data | `0 / 3` | Fixed 3 bugs in Round 92 (`StageGrowthModal.tsx`, `settings/page.tsx`, `KoreaderSettingsCard.tsx`) |
+| **Track 1** | Study UI | `0 / 3` | Fixed 2 bugs in Round 93 (`StudyStream.tsx`, `extra-cards/page.tsx`) |
+| **Track 2** | Study Logic & FSRS | `0 / 3` | Fixed 9 bugs in Round 93 (`formation-drill.ts`, `furigana.ts`) |
+| **Track 3** | Provider, Shell & PWA | `0 / 3` | Fixed 3 bugs in Round 93 (`ActiveStudyTimeTracker.tsx`, `NookProvider.tsx`) |
+| **Track 6** | AI Layer, Ask Nook & Audio | `0 / 3` | Fixed 3 bugs in Round 93 (`openrouter.ts`, `input-limits.ts`, `useInputLimitWarning.ts`) |
+| **Track 7** | Desk, Readers, Watch, Chat & Essays | `0 / 3` | Fixed 9 bugs in Round 93 (`ChatPracticePanel.tsx`, `EssaysPanel.tsx`, `reading-helpers.ts`) |
+| **Track 8** | Garden, Orchard, Calendar, Lessons, Settings & Data | `0 / 3` | Fixed 2 bugs in Round 93 (`settings/page.tsx`, `KoreaderSettingsCard.tsx`) |
 
 ## Audit Tracks
 1. **Track 1 (Study UI):** `src/components/study/**`, `src/app/page.tsx`, `src/app/extra-cards/**`, `src/app/weak-spots/**`
@@ -1729,3 +1729,27 @@ Verified 3 genuine bugs in Track 7 (`reading-helpers.ts`, reproducing in built-i
     - `src/app/settings/page.tsx`: read `isRestoreBlocked`, aborted in-flight Google Docs sync and bumped sync/download/email/snapshot request IDs in `handleConfirmRestore`, guarded `handleDownloadBackup`/`handleEmailBackup`/`handleSyncDocs`, and disabled Docs Sync and Email Backup during `restoringBackup || isRestoreBlocked`.
     - `KoreaderSettingsCard.tsx`: read `isRestoreBlocked`, paused `/api/cards` fetch and aborted/disabled backfill during restore block, and skipped `refreshKoreaderCards()` in `finally` when aborted.
 - Regression tests: `round92-audit-fixes.test.ts` (12 tests). Verified: `pnpm typecheck`, `pnpm lint` (0 errors, 3 pre-existing warnings), `pnpm test` (**159 files / 1,166 tests**), `pnpm build` (39/39).
+
+## Round 93
+- Audited all 6 ungraduated tracks (Tracks 1, 2, 3, 6, 7, 8) at `064a0ba` using Gemini Pro (`inherit`); graduated Tracks 4 & 5 untouched.
+- **Completed Round 93 results (at `064a0ba`, Gemini Pro):**
+  - **Track 1 (2 verified bugs):**
+    - `StudyStream.tsx`: notified `answerLimitWarning` after `finalizeJapaneseRomaji`, called `clearAnswerLimitWarning()` before `setRevealed(true)` on all four `checkClozeOrProduction` reveal paths, and gated rendering of `answerLimitWarning.reason` on `!revealed`.
+    - `src/app/extra-cards/page.tsx`: read `aiStatusLoaded`, `koreaderCardsLoaded`, and `isRestoreBlocked` from `useNook()` and kept the loading skeleton visible while `awaitingExtraSources` so KOReader/admin cards do not flash an empty state before loading.
+  - **Track 2 (9 verified bugs):**
+    - `furigana.ts`: extended `prevIsDigitCounter` for `時間分`/`週間分`/`か月分`; skipped `十分間` before `に合` (`十分間に合います` -> `十分[じゅうぶん]間に合[まにあ]います`); required `!prevWasMatchedWord` in the `割引` kanji boundary guard (`学生割引`, `今日割引があります`); overrode `一日` after `毎月`/`N月` to `ついたち` (`二月一日`–`十二月一日`); extended `建て`/`掛け` rendaku exclusions to multi-char verb suffixes (`させ`, `やす`, `にく`, `すぎ`, `はじ`, `おわ`, `つづ`, `方`, `直`, `替`).
+    - `formation-drill.ts`: guarded `階建て`/`人掛け` compound counters against multi-char verb suffixes and added `人掛け` (`にんがけ`), fixed `割引` verb conjugations (`2割引く`, `2割引いた`) and skipped `っ` (`2割引っ張る`), skipped `10` + `分間に合`, replaced sentence-wide homograph `.includes(...)` with span-scoped `isGuardedLexicalHomograph` + counter-aware `foldSafeJapaneseKanjiNumerals` before line-1248 and bidirectional numeral folding, enhanced `extractContextBlankReading` to slice kanji outside prefixes/suffixes using kana readings (`毎月`/`一月` + `一日` -> `ついたち`), unified `isKuruBaseVerb` across `sharesBaseVerbStem` and `candidateMasuStems`, and broadened FR non-finite (`avant d'avoir`, trailing bare infinitives) and `quel`/`lequel` clause splits.
+  - **Track 3 (3 verified bugs):**
+    - `ActiveStudyTimeTracker.tsx`: cleared `watchPlayingRef.current = false` on `> 60m` away gaps in `accrueElapsed` and both branches of the Dev monitor `queueMicrotask`, and added `reengageWatch = true` on interval ticks to re-engage study and auto-pause Dev if visible video playback is still active.
+    - `NookProvider.tsx`: marked `skipNextLocalPersistRef`/`skipLocalPersistStateRef`/`lastLocalSyncStateRef`/`tabLocalStorageStaleRef` in `resetAccountScopedState` so sign-out/account-switch never overwrites `localStorage` with blank default state, added `else if (res.bootstrappedNewAccount)` in `syncDownForUser` to persist bootstrapped new accounts, and unconditionally reset `devAutoPausedRef`/`devPendingSecRef`/`setDevAutoPausedRaw(false)` in `restoreBackupState`.
+  - **Track 6 (3 verified bugs):**
+    - `openrouter.ts`: threw `AiUpstreamError` when `askNookTutorWithAudio` returns an empty `answer` or when `generateKoreaderExamplesBatchWithAi` returns a non-array `examples` or zero valid entries.
+    - `input-limits.ts` & `useInputLimitWarning.ts`: added `isTextarea` handling so `Enter` triggers overflow warnings only in textareas, and skipped `handleKeyDown` when `e.defaultPrevented` is true.
+  - **Track 7 (9 verified bugs):**
+    - `ChatPracticePanel.tsx`: switched `CUSTOM_TOPIC_JP_HINT_RE`/`CUSTOM_TOPIC_FR_HINT_RE` from ASCII `\b` to Unicode letter boundaries (fixing PT `frágil`/`frágeis`/`frívolo`); added `pourquoi|comment|combien|quoique` and `(?:qu|lorsqu|puisqu|quoiqu)['’]` to FR clause splitters, stripped trailing coordinators before splitting `frSubjSourceRaw`, and allowed sentence-initial coordinators on `isFrPrepOrNegInfinitive`/`isFrTeImperative`; bound and called `clearReplyLimitWarning()` in `resetTransientUi()`.
+    - `EssaysPanel.tsx`: moved `activeLang` and `essayLimitWarning` before the cloud-adopt effect, cleared `essayLimitWarning` on `activeLang` switches via `queueMicrotask`, and synced length via `notifyEssayLimitLength` when cloud drafts update the active essay.
+    - `reading-helpers.ts`: fixed kana-run single-kana `た`/`て`/`だ`/`で` tails and completed past/te stems before particles/conjunctions (excluding auxiliary `らせ`/`られ`/`させ`/`され` prefixes), allowed `っ` before `たよ`/`たね`/`たらしい`, stopped kana-run merge before detached `し|まっ`/`しま`, handled post-sokuon `た`/`たら`/`たり`/`て`/`てい`/`たよ`/`たね`/`たらしい`/`たん`+copula and generalized `ったらしい` splitting (`あつまったらしい`), merged bare `ねえちゃん` while keeping `ねえちゃんと` split, extended `[見気思受付傷]つけ` passive merges (`られる`/`られた`/`られない` + split `ら|れ`), and added curated `-しい` + `し` + `が`/`がり`/`がれ` (`嬉しがる`, `欲しがっている`, `寂しがる`).
+  - **Track 8 (2 verified bugs):**
+    - `src/app/settings/page.tsx`: guarded manual backup cloud fetches on `!isRestoreBlocked` and recorded omitted cloud parts (`cursors`, `askLogs`, and `koreaderCards` for admins) when `isRestoreBlocked` is true.
+    - `KoreaderSettingsCard.tsx`: reset `missingExamples` to `0` and `loading` to `false` inside the `isRestoreBlocked` microtask.
+- Regression tests: `round93-audit-fixes.test.ts` (14 tests) + updated `round92-audit-fixes.test.ts` slice width. Verified: `pnpm typecheck`, `pnpm lint` (0 errors, 3 pre-existing warnings), `pnpm test` (**160 files / 1,180 tests**), `pnpm build` (39/39).
