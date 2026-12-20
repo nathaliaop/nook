@@ -967,10 +967,15 @@ export function StudyStream() {
       };
     }
 
-    const defaultHint =
+    const rawDefaultHint =
       typeof effectiveCardPayload?.askHint === "string" && effectiveCardPayload.askHint.trim()
         ? effectiveCardPayload.askHint
         : undefined;
+    // Reader-saved cards store an English "Saved from reading: <title>" hint.
+    const defaultHint =
+      rawDefaultHint && isPt
+        ? rawDefaultHint.replace(/^Saved from reading:\s*/i, "Salvo da leitura: ")
+        : rawDefaultHint;
     const shortHead =
       typeof effectiveCardPayload?.word === "string" && effectiveCardPayload.word.trim()
         ? effectiveCardPayload.word
