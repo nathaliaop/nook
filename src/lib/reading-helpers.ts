@@ -272,6 +272,17 @@ const JP_SINGLE_KANJI_RE = /^[\u4e00-\u9faf\u3005]$/;
 const JP_ENDS_WITH_KANA_RE = /[\u3041-\u3096]$/;
 const JP_TE_DE_END_RE = /[てで]$/;
 const JP_ICHIDAN_OR_KURU_KANJI_RE = /^[見寝着出似煮居来得経射診観]$/;
+// Single-kanji godan -u / -mu verbs whose Vたい form ICU splits as 会|いたい / 読|みたい
+const JP_GODAN_U_TAI_KANJI_RE = /^[会言習吸拾追迷歌笑]$/;
+const JP_GODAN_MU_TAI_KANJI_RE = /^[読飲住頼進噛包囲盗踏望込編産刻含挟]$/;
+const JP_ENDS_WITH_KANJI_RE = /[\u4e00-\u9faf\u3005]$/;
+const JP_STARTS_WITH_KANJI_RE = /^[\u4e00-\u9faf\u3005]/;
+// Compound verb heads ICU splits off their second kanji (手|伝って, 間|違って, 申|し|込んで)
+const JP_COMPOUND_VERB_HEADS: Record<string, { mid: string; tail: RegExp }> = {
+  手: { mid: "", tail: /^伝/ },
+  間: { mid: "", tail: /^違/ },
+  申: { mid: "し", tail: /^込/ },
+};
 const JP_GODAN_GU_KANJI_RE = /^[泳急脱騒防注繋稼継仰研紡漕嗅寛凌捧剥塞担跨喘]$/;
 const JP_GA_TTE_STEM_RE =
   /^(?:[\u4e00-\u9faf\u3005]|[\u4e00-\u9faf\u3005]+[いきぎしじちぢにひびぴみりえけげせぜねへべぺめれっ][\u4e00-\u9faf\u3005])$/;
@@ -474,6 +485,36 @@ export function segmentJpPlainTappableWords(
         JP_TE_DE_END_RE.test(prevPart.text));
     let curEnd = p.end;
     let curText = p.text;
+    // Fold a compound verb head (手, 間, 申し) into the following kanji token so the inflection
+    // rules below see the single-kanji verb (伝って, 違ってしまった, 込んで).
+    let compoundHead = "";
+    const compound = Object.hasOwn(JP_COMPOUND_VERB_HEADS, p.text)
+      ? JP_COMPOUND_VERB_HEADS[p.text]
+      : undefined;
+    if (compound) {
+      const midPart = compound.mid ? parts[i + 1] : null;
+      const tailIdx = compound.mid ? i + 2 : i + 1;
+      const tailPart = tailIdx < parts.length ? parts[tailIdx] : null;
+      const midOk =
+        !compound.mid ||
+        (midPart !== null &&
+          midPart !== undefined &&
+          midPart.isWordLike &&
+          midPart.start === p.end &&
+          midPart.text === compound.mid);
+      if (
+        midOk &&
+        tailPart !== null &&
+        tailPart.isWordLike &&
+        tailPart.start === (compound.mid ? p.end + compound.mid.length : p.end) &&
+        compound.tail.test(tailPart.text)
+      ) {
+        compoundHead = p.text + compound.mid;
+        curText = tailPart.text;
+        curEnd = tailPart.end;
+        i = tailIdx;
+      }
+    }
 
     while (i + 1 < parts.length) {
       const next = parts[i + 1];
@@ -522,6 +563,56 @@ export function segmentJpPlainTappableWords(
           /^(?:に|な|だ|です)/.test(parts[idx + 1].text)
         );
       const isAfterNextNakereba = hasNakerebaAt(i + 2);
+
+      // Vたい of single-kanji godan -u / -mu verbs that ICU splits as 会|いたい or 読|みたい
+      // (curated kanji so noun + みたい like 夢みたい stays split).
+      if (
+        (JP_GODAN_U_TAI_KANJI_RE.test(curText) && /^いた[いくか]/.test(next.text)) ||
+        (JP_GODAN_MU_TAI_KANJI_RE.test(curText) && /^みた[いくか]/.test(next.text))
+      ) {
+        curEnd = next.end;
+        curText += next.text;
+        i += 1;
+        continue;
+      }
+      // Adverbial 〜く of kanji i-adjectives before a kanji word, punctuation, or the end
+      // (強|く|押した, もっと速|く。, 明|る|く|笑った, 明|る|く|なった).
+      if (curText !== "今" && JP_ENDS_WITH_KANJI_RE.test(curText)) {
+        const nextIsKanjiOrEnd = (contig: boolean, part: { text: string } | null): boolean =>
+          !contig || part === null || JP_STARTS_WITH_KANJI_RE.test(part.text);
+        if (next.text === "く" && nextIsKanjiOrEnd(afterNextContig, afterNext)) {
+          curEnd = next.end;
+          curText += next.text;
+          i += 1;
+          continue;
+        }
+        if (
+          isSingleKanji &&
+          next.text === "る" &&
+          afterNextContig &&
+          afterNext.text === "く" &&
+          (nextIsKanjiOrEnd(after2Contig, after2) ||
+            (after2Contig && /^(?:な|て|し)/.test(after2.text)))
+        ) {
+          curEnd = afterNext.end;
+          curText += next.text + afterNext.text;
+          i += 2;
+          continue;
+        }
+      }
+      // Godan -ku compound stems ending in 付 that ICU splits as 気付|い|て
+      if (
+        curText.length >= 2 &&
+        curText.endsWith("付") &&
+        next.text === "い" &&
+        afterNextContig &&
+        /^(?:て|た|たら|たり)$/.test(afterNext.text)
+      ) {
+        curEnd = afterNext.end;
+        curText += next.text + afterNext.text;
+        i += 2;
+        continue;
+      }
 
       if (hasKanji && (curText.endsWith("ま") || curText.endsWith("ら")) && next.text === "しく") {
         curEnd = next.end;
@@ -3501,6 +3592,7 @@ export function segmentJpPlainTappableWords(
     }
 
     if (curStart < prefixOffset) continue;
+    if (compoundHead) curText = compoundHead + curText;
     if (!JP_PLAIN_NON_TAPPABLE_RE.test(curText)) {
       out.push({
         start: curStart - prefixOffset,
