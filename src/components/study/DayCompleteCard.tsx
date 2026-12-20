@@ -214,6 +214,7 @@ export function DayCompleteCard({
             <button
               key={id}
               type="button"
+              aria-pressed={isSelected}
               onClick={() => onSelect(id)}
               className={`flex items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left transition-colors ${
                 isSelected

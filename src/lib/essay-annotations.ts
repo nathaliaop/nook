@@ -421,6 +421,82 @@ function isSubstantialClause(clause: string): boolean {
   return words.length >= 3 || trimmed.length >= 16;
 }
 
+// Bracketing pairs that wrap quoted examples. Straight quotes and ‘’ are excluded
+// because ’ doubles as the French apostrophe.
+const NOTE_QUOTE_PAIRS: Record<string, string> = {
+  "«": "»",
+  "“": "”",
+  "「": "」",
+  "『": "』",
+  "(": ")",
+  "（": "）",
+};
+const NOTE_CLOSERS = new Set(Object.values(NOTE_QUOTE_PAIRS));
+const NOTE_FOLLOWING_CLOSER_RE = /[»”’)\]」』）]/;
+const NOTE_AFTER_KUTEN_RE = /[」』）)"”’»、,.;:!?]/;
+const NOTE_ABBREV_END_RE =
+  /(?:^|[^\p{L}])(?:[Ee]\.g|[Ii]\.e|[Ee]x|[Ee]tc|[Vv]s|Mr|Ms|Dr|M|Mme|Mlle|[Cc]f)\.$/u;
+
+/**
+ * Splits a note into sentences only at sentence ends that sit outside any quoted or
+ * parenthesized span. Returns null when brackets stay unbalanced so callers can fall back.
+ */
+function splitNoteSentencesOutsideQuotes(text: string): string[] | null {
+  const stack: string[] = [];
+  const out: string[] = [];
+  let start = 0;
+  const len = text.length;
+  for (let i = 0; i < len; i++) {
+    const ch = text[i];
+    const closer = NOTE_QUOTE_PAIRS[ch];
+    if (closer) {
+      stack.push(closer);
+      continue;
+    }
+    if (NOTE_CLOSERS.has(ch)) {
+      const at = stack.lastIndexOf(ch);
+      if (at >= 0) stack.length = at;
+      continue;
+    }
+    if (stack.length > 0) continue;
+    if (ch === "。") {
+      const next = text[i + 1];
+      if (next !== undefined && NOTE_AFTER_KUTEN_RE.test(next)) continue;
+      out.push(text.slice(start, i + 1));
+      let m = i + 1;
+      while (m < len && /\s/.test(text[m])) m++;
+      start = m;
+      i = m - 1;
+      continue;
+    }
+    if (ch === "." || ch === "!" || ch === "?") {
+      let j = i;
+      while (j + 1 < len && /[.!?]/.test(text[j + 1])) j++;
+      const k = j + 1;
+      if (k >= len || !/\s/.test(text[k])) {
+        i = j;
+        continue;
+      }
+      let m = k;
+      while (m < len && /\s/.test(text[m])) m++;
+      if (m < len && NOTE_FOLLOWING_CLOSER_RE.test(text[m])) {
+        i = j;
+        continue;
+      }
+      if (NOTE_ABBREV_END_RE.test(text.slice(start, j + 1))) {
+        i = j;
+        continue;
+      }
+      out.push(text.slice(start, j + 1));
+      start = m;
+      i = m - 1;
+    }
+  }
+  if (stack.length > 0) return null;
+  if (start < len) out.push(text.slice(start));
+  return out;
+}
+
 /**
  * Splits a multi-point essay correction note into clean bullet points for the popover.
  * - Explicit newline-separated lines (with or without leading `-`/`•`) always become bullets.
@@ -443,10 +519,13 @@ export function splitEssayCorrectionNote(note: string): string[] {
   }
 
   // 2. Multiple sentences (avoiding common abbreviations like e.g., i.e., ex., etc.)
-  const sentences = trimmed
-    .split(
+  //    Sentence ends inside quoted or parenthesized examples never split the note.
+  const sentences = (
+    splitNoteSentencesOutsideQuotes(trimmed) ??
+    trimmed.split(
       /(?:(?<!\b(?:e\.g|i\.e|ex|etc|vs|Mr|Ms|Dr)\.)(?<=[.!?])(?!\s*[»”’)\]」』])\s+|(?<=。)(?![」』）)"”’»、,.;:!?])\s*)/i
     )
+  )
     .map((s) => s.trim())
     .filter(Boolean);
   if (sentences.length >= 2 && sentences.every((s) => s.length >= 8)) {
