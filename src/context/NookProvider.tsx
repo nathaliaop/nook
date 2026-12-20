@@ -1118,6 +1118,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   const skipNextLocalPersistRef = useRef(false);
   const skipLocalPersistStateRef = useRef<NookStoreState | null>(null);
   const tabLocalStorageStaleRef = useRef(false);
+  const storageClearedExternallyRef = useRef(false);
   const lastLocalSyncStateRef = useRef<NookStoreState | null>(null);
   const readingProgressRef = useRef<ReadingProgressState>(readingProgress);
   const customReadingsRef = useRef<GradedReadingItem[]>(customReadings);
@@ -1321,6 +1322,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       skipLocalPersistStateRef.current = freshState;
       lastLocalSyncStateRef.current = freshState;
       tabLocalStorageStaleRef.current = true;
+      storageClearedExternallyRef.current = false;
       const freshCustomReadings: GradedReadingItem[] = [];
       const freshCustomVideos: WatchVideoItem[] = [];
       readingProgressRef.current = freshReading;
@@ -2289,6 +2291,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
                 setKoreaderCardsLoaded(false);
               }
               tabLocalStorageStaleRef.current = false;
+              storageClearedExternallyRef.current = false;
               persistStateToLocalStorage(next);
               lastLocalSyncStateRef.current = next;
               skipNextLocalPersistRef.current = true;
@@ -2328,6 +2331,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
             );
             const weeklySyncWeekStart = startOfIsoWeekIsoDate(weeklySyncActiveDate);
             if (res.bootstrappedNewAccount) {
+              storageClearedExternallyRef.current = false;
               const guestIds =
                 weeklyAwardedRef.current &&
                 weeklyAwardedRef.current.userId === null &&
@@ -3230,7 +3234,15 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         return;
       }
     }
+    if (
+      storageClearedExternallyRef.current &&
+      cloudUserRef.current !== null &&
+      readCachedCloudUser()?.id !== cloudUserRef.current.id
+    ) {
+      return;
+    }
     tabLocalStorageStaleRef.current = false;
+    storageClearedExternallyRef.current = false;
     persistStateToLocalStorage(state);
     lastLocalSyncStateRef.current = state;
   }, [state, hydrated]);
@@ -3241,6 +3253,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       if (event.key !== null && event.key !== STORAGE_KEY) return;
       tabLocalStorageStaleRef.current = true;
       if (!event.newValue) {
+        storageClearedExternallyRef.current = true;
         const baseState = stateRef.current;
         if (baseState.settings.devTimerStartedAt) {
           devAutoPausedRef.current = false;
@@ -3267,6 +3280,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         }
         return;
       }
+      storageClearedExternallyRef.current = false;
       try {
         const parsed = JSON.parse(event.newValue) as {
           settings?: {
@@ -3316,6 +3330,13 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       }
     };
     const onPageHide = () => {
+      if (
+        storageClearedExternallyRef.current &&
+        cloudUserRef.current !== null &&
+        readCachedCloudUser()?.id !== cloudUserRef.current.id
+      ) {
+        return;
+      }
       if (
         tabLocalStorageStaleRef.current &&
         stateRef.current === lastLocalSyncStateRef.current
@@ -5777,11 +5798,23 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       const hasUnpersistedLocalChanges =
         baseState !== undefined && baseState !== lastLocalSyncStateRef.current;
       if (
+        typeof window !== "undefined" &&
+        storageClearedExternallyRef.current &&
+        cloudUserRef.current !== null &&
+        readCachedCloudUser()?.id !== cloudUserRef.current.id
+      ) {
+        lastLocalSyncStateRef.current = nextState;
+        skipNextLocalPersistRef.current = true;
+        skipLocalPersistStateRef.current = nextState;
+        return;
+      }
+      if (
         !tabLocalStorageStaleRef.current ||
         hasUnpersistedLocalChanges ||
         typeof window === "undefined"
       ) {
         tabLocalStorageStaleRef.current = false;
+        storageClearedExternallyRef.current = false;
         persistStateToLocalStorage(nextState);
         lastLocalSyncStateRef.current = nextState;
         if (typeof window !== "undefined") {
@@ -5795,7 +5828,14 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       }
       try {
         const raw = window.localStorage.getItem(STORAGE_KEY);
-        if (raw) {
+        if (!raw) {
+          if (storageClearedExternallyRef.current || cloudUserRef.current !== null) {
+            lastLocalSyncStateRef.current = nextState;
+            skipNextLocalPersistRef.current = true;
+            skipLocalPersistStateRef.current = nextState;
+            return;
+          }
+        } else {
           const parsed = JSON.parse(raw) as NookStoreState | null;
           if (parsed && typeof parsed === "object" && parsed.settings) {
             const patched: NookStoreState = {
@@ -5816,6 +5856,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
               },
             };
             window.localStorage.setItem(STORAGE_KEY, JSON.stringify(patched));
+            storageClearedExternallyRef.current = false;
             lastLocalSyncStateRef.current = nextState;
             skipNextLocalPersistRef.current = true;
             skipLocalPersistStateRef.current = nextState;
@@ -5826,6 +5867,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         // Fall through to full state persist if existing storage cannot be patched
       }
       tabLocalStorageStaleRef.current = false;
+      storageClearedExternallyRef.current = false;
       persistStateToLocalStorage(nextState);
       lastLocalSyncStateRef.current = nextState;
       skipNextLocalPersistRef.current = true;
@@ -5876,6 +5918,13 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     ) => {
       if (!Number.isFinite(secondsDelta) || secondsDelta < 1) return;
       if (expectedUserId !== undefined && (cloudUserRef.current?.id ?? null) !== expectedUserId) {
+        return;
+      }
+      if (
+        storageClearedExternallyRef.current &&
+        cloudUserRef.current !== null &&
+        readCachedCloudUser()?.id !== cloudUserRef.current.id
+      ) {
         return;
       }
       const prev = stateRef.current;
@@ -8993,6 +9042,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         setKoreaderCardsLoaded(false);
       }
       tabLocalStorageStaleRef.current = false;
+      storageClearedExternallyRef.current = false;
       persistStateToLocalStorage(restored);
       lastLocalSyncStateRef.current = restored;
       skipNextLocalPersistRef.current = true;

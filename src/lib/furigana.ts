@@ -1129,6 +1129,7 @@ const SENTENCE_FURIGANA_ENTRIES: ReadonlyArray<readonly [string, string, string]
   ["単語", "単語", "たんご"],
   ["去年", "去年", "きょねん"],
   ["友達", "友達", "ともだち"],
+  ["私達", "私達", "わたしたち"],
   ["地震", "地震", "じしん"],
   ["場所", "場所", "ばしょ"],
   ["大事", "大事", "だいじ"],
@@ -1916,6 +1917,8 @@ const SENTENCE_FURIGANA_ENTRIES: ReadonlyArray<readonly [string, string, string]
   ["間にあい", "間", "ま"],
   ["間にあわ", "間", "ま"],
   ["間にあえ", "間", "ま"],
+  ["間にあっ", "間", "ま"],
+  ["間にあお", "間", "ま"],
   ["あっという間に", "間", "ま"],
   ["大笑い", "大笑い", "おおわらい"],
   ["十焼", "十焼", "とおや"],
@@ -2838,10 +2841,10 @@ export function annotateJapaneseParts(
       segments.push({ text: sliceText });
       return;
     }
+    const hiraSegFuri = katakanaToHiragana(seg.furigana);
     const leftReading = readSpanSide(segStart, sliceStart);
     const rightReading = readSpanSide(sliceEnd, segEnd);
     if (leftReading !== null && rightReading !== null) {
-      const hiraSegFuri = katakanaToHiragana(seg.furigana);
       const hiraLeft = katakanaToHiragana(leftReading);
       const hiraRight = katakanaToHiragana(rightReading);
       if (
@@ -2853,6 +2856,70 @@ export function annotateJapaneseParts(
           hiraLeft.length,
           seg.furigana.length - hiraRight.length
         );
+        if (!(hiraLeft.length > 0 && /^[っん]/.test(remFuri))) {
+          segments.push(
+            shouldShowDerived(sliceText, remFuri, sliceStart, sliceEnd)
+              ? { text: sliceText, furigana: remFuri }
+              : { text: sliceText }
+          );
+          return;
+        }
+      }
+    }
+    const resolveSideBaseReadings = (sidePlain: string, explicitReading: string | null): string[] => {
+      if (!sidePlain) return [""];
+      const out = new Set<string>();
+      if (explicitReading !== null) out.add(katakanaToHiragana(explicitReading));
+      if (!INLINE_KANJI_CHAR_RE.test(sidePlain) && !sidePlain.includes("々")) {
+        out.add(katakanaToHiragana(sidePlain));
+        return Array.from(out);
+      }
+      const sideSegs = annotatePlainJapaneseText(sidePlain, studiedKanji, true);
+      const allCovered = sideSegs.every(
+        (s) => s.furigana !== undefined || (!INLINE_KANJI_CHAR_RE.test(s.text) && !s.text.includes("々"))
+      );
+      if (allCovered) {
+        out.add(katakanaToHiragana(sideSegs.map((s) => s.furigana ?? s.text).join("")));
+      }
+      if (sidePlain.length === 1) {
+        const NUMERAL_SIDE_READINGS: Record<string, string[]> = {
+          一: ["いち", "いっ", "ひと"],
+          二: ["に", "ふた"],
+          三: ["さん", "みっ", "み"],
+          四: ["よん", "よ", "し"],
+          五: ["ご", "いつ"],
+          六: ["ろく", "ろっ", "むい", "む"],
+          七: ["しち", "なな", "なの"],
+          八: ["はち", "はっ", "よう", "や"],
+          九: ["く", "きゅう", "ここの"],
+          十: ["じゅう", "じゅっ", "じっ", "とお"],
+          何: ["なん", "なに"],
+        };
+        for (const r of NUMERAL_SIDE_READINGS[sidePlain] ?? []) {
+          out.add(r);
+        }
+      }
+      return Array.from(out);
+    };
+    const leftSideCands = resolveSideBaseReadings(plainText.slice(segStart, sliceStart), leftReading);
+    const rightSideCands = resolveSideBaseReadings(plainText.slice(sliceEnd, segEnd), rightReading);
+    if (leftSideCands.length > 0 && rightSideCands.length > 0) {
+      const uniqueRem = new Set<string>();
+      for (const hiraLeft of leftSideCands) {
+        if (!hiraSegFuri.startsWith(hiraLeft)) continue;
+        for (const hiraRight of rightSideCands) {
+          if (!hiraSegFuri.endsWith(hiraRight)) continue;
+          if (seg.furigana.length <= hiraLeft.length + hiraRight.length) continue;
+          const remFuri = seg.furigana.slice(
+            hiraLeft.length,
+            seg.furigana.length - hiraRight.length
+          );
+          if (hiraLeft.length > 0 && /^[っん]/.test(remFuri)) continue;
+          uniqueRem.add(remFuri);
+        }
+      }
+      if (uniqueRem.size === 1) {
+        const remFuri = Array.from(uniqueRem)[0];
         segments.push(
           shouldShowDerived(sliceText, remFuri, sliceStart, sliceEnd)
             ? { text: sliceText, furigana: remFuri }
@@ -2880,9 +2947,22 @@ export function annotateJapaneseParts(
           sliceText === "番" ||
           sliceText === "度"))
     ) {
-      const fallbackSegs = annotatePlainJapaneseText(sliceText, studiedKanji, showAll, masteredWords);
+      const fallbackSegs = annotatePlainJapaneseText(sliceText, studiedKanji, true);
       if (fallbackSegs.some((s) => s.furigana !== undefined)) {
-        segments.push(...fallbackSegs);
+        let subPos = sliceStart;
+        for (const sub of fallbackSegs) {
+          const subEnd = subPos + sub.text.length;
+          if (sub.furigana) {
+            segments.push(
+              shouldShowDerived(sub.text, sub.furigana, subPos, subEnd)
+                ? { text: sub.text, furigana: sub.furigana }
+                : { text: sub.text }
+            );
+          } else {
+            segments.push({ text: sub.text });
+          }
+          subPos = subEnd;
+        }
         return;
       }
     }
@@ -3014,7 +3094,7 @@ function annotatePlainJapaneseText(
           DIGIT_CHAR_RE.test(text[i - 3]) &&
           KANJI_CHAR_RE.test(text[i - 2]) &&
           /^[間目前後分半度生室玉]$/.test(prevChar)) ||
-        /[0-9０-９](?:時間(?:[前後分]|半[前後分]?)|週間(?:[前後分]|半[前後分]?)|(?:日|年|分)間分|[時年]半[前後分]|[かカヶヵ]月(?:[前後分]|間分?|半[前後分]?)?)$/.test(
+        /[0-9０-９](?:時間(?:[前後分]|半[前後分]?)|週間(?:[前後分]|半[前後分]?)|(?:日|年|分)間[前後分]|[時年分]半[前後分]|[かカヶヵ]月(?:[前後分]|間分?|半[前後分]?)?)$/.test(
           beforeSlice
         ));
     const allowDigitCounterBoundary =
@@ -3048,7 +3128,7 @@ function annotatePlainJapaneseText(
       if (entry.match === "後ほど" && KANJI_CHAR_RE.test(prevChar)) {
         continue;
       }
-      if (entry.match === "十分間" && /^(?:に合|にあ[ういえわ])/.test(text.slice(i + 3))) {
+      if (entry.match === "十分間" && /^(?:に合|にあ[ういえわっお])/.test(text.slice(i + 3))) {
         continue;
       }
       if (

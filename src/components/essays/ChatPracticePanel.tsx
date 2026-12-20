@@ -843,10 +843,10 @@ export function ChatPracticePanel({
         : "";
     const coordTailHasThirdPersonCliticClause =
       Boolean(coordTailAfterConj) &&
-      /(?:^|[^\p{L}])(?:me|te|se|lui|leur|le|la|les)\s+\p{L}|(?:^|[^\p{L}])(?:m|t|s|l)['’]\p{L}/iu.test(
+      /(?:^|[^\p{L}])(?:me|te|se|lui)\s+\p{L}|(?:^|[^\p{L}])(?:m|t|s)['’]\p{L}/iu.test(
         coordTailAfterConj
       ) &&
-      !/^(?:me|te|se|lui|leur|le|la|les)\s+|^(?:m|t|s|l)['’]|(?:^|[^\p{L}])(?:je|tu)(?=$|[^\p{L}])|(?:^|[^\p{L}])j['’]/iu.test(
+      !/^(?:(?:ne\s+|n['’])?(?:(?:me|te|se|lui)\s+|(?:m|t|s)['’]))|(?:^|[^\p{L}])(?:je|tu)(?=$|[^\p{L}])|(?:^|[^\p{L}])j['’]/iu.test(
         coordTailAfterConj
       );
     const frSubjSourceRaw = coordTailHasThirdPersonCliticClause ? coordTailAfterConj : rawCoordSource;
@@ -862,10 +862,14 @@ export function ChatPracticePanel({
               " "
             )
         : "";
+    const frBeforeMeTeForSubj = frBeforeMeTeCleaned.replace(
+      /((?:^|[^\p{L}])(?:je|tu)(?:\s+ne)?)\s+(?:nous|vous)(?=\s+\p{L})/giu,
+      "$1 "
+    );
     const frSubjMatches =
       isFrMeClitic || isFrTeClitic
         ? Array.from(
-            frBeforeMeTeCleaned.matchAll(
+            frBeforeMeTeForSubj.matchAll(
               /(?:^|[^\p{L}])(je|tu|il|elle|on|nous|vous|ils|elles|ça|cela|ce|qui)(?=$|[^\p{L}])|(?:^|[^\p{L}])(j)['’]/giu
             )
           )
@@ -874,7 +878,7 @@ export function ChatPracticePanel({
       const tok = (m[1] ?? m[2] ?? "").toLowerCase();
       if (tok !== "ça" && tok !== "cela") return true;
       if (idx === 0) return true;
-      const beforeMatch = frBeforeMeTeCleaned.slice(0, m.index ?? 0);
+      const beforeMatch = frBeforeMeTeForSubj.slice(0, m.index ?? 0);
       return /(?:^|[^\p{L}])(?:et|ou|ni|mais)\s*$/iu.test(beforeMatch);
     });
     const lastFrSubj = (
@@ -884,25 +888,40 @@ export function ChatPracticePanel({
     ).toLowerCase();
     const isFrInfinitiveWord = /(?:er|ir|re|oir)$/i.test(frScopeWord);
     const frBeforeMeTeCleanedTrimmed = frBeforeMeTeCleaned.trim();
+    const isFrCoordinatedInfinitive = rawCoordSource !== frBeforeMeTeRaw;
+    const frInfPrepSource = isFrCoordinatedInfinitive
+      ? frBeforeMeTeTrimmed
+      : frBeforeMeTeCleanedTrimmed;
+    const hasFrObjControlInfPrep =
+      /(?:^|[^\p{L}])(?:de|d['’]|à)(?:\s+ne\s+(?:pas|plus|jamais|rien))?$/iu.test(
+        frInfPrepSource
+      ) &&
+      (!isFrCoordinatedInfinitive ||
+        /(?:^|[^\p{L}])(?:de\s+\p{L}|d['’]\p{L}|à\s+\p{L})/iu.test(frBeforeMeTeCleanedTrimmed));
     const isFrObjControlInfinitive =
       isFrInfinitiveWord &&
-      /(?:^|[^\p{L}])(?:de|d['’]|à|pour|sans)(?:\s+ne\s+(?:pas|plus|jamais|rien))?$/iu.test(
-        frBeforeMeTeCleanedTrimmed
-      ) &&
+      hasFrObjControlInfPrep &&
       ((isFrMeClitic &&
-        /(?:^|[^\p{L}])(?:te|lui|nous|vous|leur|le|la|les)\s+|(?:^|[^\p{L}])(?:t|l)['’]/iu.test(
+        /(?:^|[^\p{L}])(?:je|tu)(?:\s+(?:ne|vais|vas|allais|peux|pouvais|pourrais|dois|devais|devrais|veux|voulais|voudrais|ai\s+(?:pu|dû|voulu)|as\s+(?:pu|dû|voulu)|pas|plus|jamais))*\s+(?:(?:te|lui|nous|vous|leur|le|la|les)\s+|(?:t|l)['’])/iu.test(
           frBeforeMeTeCleanedTrimmed
         )) ||
         (isFrTeClitic &&
-          /(?:^|[^\p{L}])(?:me|lui|nous|vous|leur|le|la|les)\s+|(?:^|[^\p{L}])(?:m|l)['’]/iu.test(
+          /(?:^|[^\p{L}])(?:je|tu)(?:\s+(?:ne|vais|vas|allais|peux|pouvais|pourrais|dois|devais|devrais|veux|voulais|voudrais|ai\s+(?:pu|dû|voulu)|as\s+(?:pu|dû|voulu)|pas|plus|jamais))*\s+(?:(?:me|lui|nous|vous|leur|le|la|les)\s+|(?:m|l)['’])/iu.test(
             frBeforeMeTeCleanedTrimmed
           )) ||
-        /(?:^|[^\p{L}])à\s+\p{L}+(?:[\s'-]\p{L}+){0,2}\s+(?:de|à)(?:\s+ne\s+(?:pas|plus|jamais|rien))?$/iu.test(
-          frBeforeMeTeCleanedTrimmed
-        ) ||
-        /(?:^|[^\p{L}])(?:pri\p{L}*|convain\p{L}*|persuad\p{L}*|empêch\p{L}*|suppli\p{L}*|forc\p{L}*|oblig\p{L}*|invit\p{L}*|encourag\p{L}*|aid\p{L}*|autoris\p{L}*|incit\p{L}*|pouss\p{L}*|amen\p{L}*)\s+\p{L}+(?:[\s'-]\p{L}+){0,2}\s+(?:de|à)(?:\s+ne\s+(?:pas|plus|jamais|rien))?$/iu.test(
-          frBeforeMeTeCleanedTrimmed
-        ));
+        (isFrCoordinatedInfinitive
+          ? /(?:^|[^\p{L}])(?:demand\p{L}*|di[st]\p{L}*|conseill\p{L}*|ordonn\p{L}*|propos\p{L}*|permet\p{L}*|permis|interdi\p{L}*|sugg[éeè]r\p{L}*|command\p{L}*|recommand\p{L}*|impos\p{L}*|enseign\p{L}*|prom\p{L}*)\s+(?:à|au|aux)\s+(?!peine(?=$|[^\p{L}])|temps(?=$|[^\p{L}])|tort(?=$|[^\p{L}])|raison(?=$|[^\p{L}]))\p{L}+(?:[\s'-]\p{L}+){0,2}\s+(?:de\s+\p{L}|d['’]\p{L}|à\s+\p{L})/iu.test(
+              frBeforeMeTeCleanedTrimmed
+            ) ||
+            /(?:^|[^\p{L}])(?:pri\p{L}*|convain\p{L}*|persuad\p{L}*|empêch\p{L}*|suppli\p{L}*|forc\p{L}*|oblig\p{L}*|invit\p{L}*|encourag\p{L}*|aid\p{L}*|autoris\p{L}*|incit\p{L}*|pouss\p{L}*|amen\p{L}*)\s+\p{L}+(?:[\s'-]\p{L}+){0,2}\s+(?:de\s+\p{L}|d['’]\p{L}|à\s+\p{L})/iu.test(
+              frBeforeMeTeCleanedTrimmed
+            )
+          : /(?:^|[^\p{L}])(?:demand\p{L}*|di[st]\p{L}*|conseill\p{L}*|ordonn\p{L}*|propos\p{L}*|permet\p{L}*|permis|interdi\p{L}*|sugg[éeè]r\p{L}*|command\p{L}*|recommand\p{L}*|impos\p{L}*|enseign\p{L}*|prom\p{L}*)\s+(?:à|au|aux)\s+(?!peine(?=$|[^\p{L}])|temps(?=$|[^\p{L}])|tort(?=$|[^\p{L}])|raison(?=$|[^\p{L}]))\p{L}+(?:[\s'-]\p{L}+){0,2}\s+(?:de|d['’]|à)(?:\s+ne\s+(?:pas|plus|jamais|rien))?$/iu.test(
+              frBeforeMeTeCleanedTrimmed
+            ) ||
+            /(?:^|[^\p{L}])(?:pri\p{L}*|convain\p{L}*|persuad\p{L}*|empêch\p{L}*|suppli\p{L}*|forc\p{L}*|oblig\p{L}*|invit\p{L}*|encourag\p{L}*|aid\p{L}*|autoris\p{L}*|incit\p{L}*|pouss\p{L}*|amen\p{L}*)\s+\p{L}+(?:[\s'-]\p{L}+){0,2}\s+(?:de|d['’]|à)(?:\s+ne\s+(?:pas|plus|jamais|rien))?$/iu.test(
+              frBeforeMeTeCleanedTrimmed
+            )));
     const isFrPrepOrNegInfinitive =
       isFrInfinitiveWord &&
       (!frBeforeMeTeSentenceTrimmed ||

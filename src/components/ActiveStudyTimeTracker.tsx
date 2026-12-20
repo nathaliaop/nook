@@ -317,6 +317,7 @@ export function ActiveStudyTimeTracker() {
           lastInteractionRef.current > 0 &&
           t - lastInteractionRef.current <= IDLE_LIMIT_MS;
         if (!stillInteracting && studyEngagedRef.current) {
+          lastInteractionRef.current = 0;
           studyEngagedRef.current = false;
           resumeDevRef.current(prevCloudUserIdRef.current);
         }
