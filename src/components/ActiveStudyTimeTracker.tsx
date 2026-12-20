@@ -378,6 +378,7 @@ export function ActiveStudyTimeTracker() {
     // Credit the time since the last tick to the active category. Called by the interval and
     // right before any flush that ends a counting period so partial ticks are never dropped.
     const accrueElapsed = (t: number, requireVisible: boolean, reengageWatch = false) => {
+      if (requireVisible && document.visibilityState !== "visible") return;
       const prevLastTick = lastTickRef.current;
       const rawGapMs = prevLastTick > 0 ? t - prevLastTick : 0;
       const elapsedSec = Math.min(30, Math.max(0, rawGapMs / 1000));
@@ -404,7 +405,6 @@ export function ActiveStudyTimeTracker() {
         return;
       }
 
-      if (requireVisible && document.visibilityState !== "visible") return;
       const activeCat = categoryRef.current;
       if (!activeCat || elapsedSec <= 0) return;
 

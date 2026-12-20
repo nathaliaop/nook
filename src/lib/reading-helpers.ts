@@ -260,7 +260,7 @@ function getJaWordSegmenter(): Intl.Segmenter | null {
 }
 
 const JP_PLAIN_NON_TAPPABLE_RE =
-  /^(?:[\u3041-\u3096]|です|ですね|ですよ|ですか|でしょう|ろう|ろうと|だろう|だろうと|のでしょう|のですね|のですよ|のですか|なのでしょう|なのですね|なのですよ|なのですか|なんでしょう|なんですね|なんですよ|なんですか|なんだろう|なんだろうと|んでしょう|んですね|んですよ|んですか|たんです|たんですね|たんですよ|たんですか|たんでした|たんでしょう|たんだ|ます|ますね|ますよ|ますか|ました|ません|ませんでした|ましょう|でした|した|して|します|しますね|しますよ|しますか|しました|しません|しましょう|しませんでした|しなければ|くだ(?:さ(?:った(?:ら|り)?|って|い(?:ます(?:ね|よ|か)?|ました|ません(?:でした)?|ましょう)?|ら(?:ない|なくて?|なかった(?:ら|り)?|ず)))?|さい|って|っていう|った|ったら|ったり|っと|んで|んだ|てい|ていて|ている|ていた|ていたら|ていたり|ています|ていますね|ていますよ|ていますか|ていました|ていません|ていない|ていなかった|ていなくて?|(?:って|んで)(?:いる|いた|います(?:ね|よ|か)?|いました|いません|いない|いなかった)|(?:で|って|んで)くれる|いますね|いますよ|いますか|いました|いません|しまいました|しまいません(?:でした)?|しまいましょう|しまいます(?:ね|よ|か)?|しまった(?:んだ|んです(?:ね|よ|か)?|んでした|んでしょう)?|しまって|しまったら|しまったり|しまえば|しまおう|しまい|しまわ(?:ない|なくて?|なければ|なかろう|なかった(?:ら|り|んだ|んです(?:ね|よ|か)?|んでした|んでしょう)?|ず)|なかった|なかったら|なかったり|なかったんだ|なかったんです(?:ね|よ|か)?|なかったんでした|なかったんでしょう|たら|たり|おいた(?:ら|り|んだ|んです(?:ね|よ|か)?|んでした|んでしょう)?|おいて|おくれ|おき(?:ます(?:ね|よ|か)?|ました|ません(?:でした)?|ましょう)|おり(?:ます(?:ね|よ|か)?|ました|ません(?:でした)?|ましょう)|てくれ(?:た(?:ら|り|んだ|んです(?:ね|よ|か)?|んでした|んでしょう)?|て(?:い(?:る|た(?:ら|り|んだ|んです(?:ね|よ|か)?|んでした|んでしょう)?|て|ます(?:ね|よ|か)?|ました|ません(?:でした)?|ましょう|ない|なくて?|なかろう|なかった(?:ら|り|んだ|んです(?:ね|よ|か)?|んでした|んでしょう)?)?)?|る|ます(?:ね|よ|か)?|ました|ません(?:でした)?|ましょう|ない|なくて?|なかろう|なかった(?:ら|り|んだ|んです(?:ね|よ|か)?|んでした|んでしょう)?))$/;
+  /^(?:[\u3041-\u3096]|です|ですね|ですよ|ですか|でしょう|ろう|ろうと|だろう|だろうと|のでしょう|のですね|のですよ|のですか|なのでしょう|なのですね|なのですよ|なのですか|なんでしょう|なんですね|なんですよ|なんですか|なんだろう|なんだろうと|んでしょう|んですね|んですよ|んですか|たんです|たんですね|たんですよ|たんですか|たんでした|たんでしょう|たんだ|ます|ますね|ますよ|ますか|ました|ません|ませんでした|ましょう|でした|した|して|します|しますね|しますよ|しますか|しました|しません|しましょう|しませんでした|しなければ|くだ(?:さ(?:った(?:ら|り)?|って|い(?:ます(?:ね|よ|か)?|ました|ません(?:でした)?|ましょう)?|ら(?:ない|なくて?|なかった(?:ら|り)?|ず)))?|さい|って|っていう|った|ったら|ったり|っと|んで|んだ|てい|ていて|ている|ていた|ていたら|ていたり|ています|ていますね|ていますよ|ていますか|ていました|ていません(?:でした)?|ていない|ていなかった|ていなくて?|(?:って|んで)(?:いる|いた|います(?:ね|よ|か)?|いました|いません(?:でした)?|いない|いなかった)|(?:で|って|んで)くれる|いますね|いますよ|いますか|いました|いません(?:でした)?|しまいました|しまいません(?:でした)?|しまいましょう|しまいます(?:ね|よ|か)?|しまった(?:んだ|んです(?:ね|よ|か)?|んでした|んでしょう)?|しまって|しまったら|しまったり|しまえば|しまおう|しまい|しまわ(?:ない|なくて?|なければ|なかろう|なかった(?:ら|り|んだ|んです(?:ね|よ|か)?|んでした|んでしょう)?|ず)|なかった|なかったら|なかったり|なかったんだ|なかったんです(?:ね|よ|か)?|なかったんでした|なかったんでしょう|たら|たり|おいた(?:ら|り|んだ|んです(?:ね|よ|か)?|んでした|んでしょう)?|おいて|おくれ|おき(?:ます(?:ね|よ|か)?|ました|ません(?:でした)?|ましょう)|おり(?:ます(?:ね|よ|か)?|ました|ません(?:でした)?|ましょう)|てくれ(?:た(?:ら|り|んだ|んです(?:ね|よ|か)?|んでした|んでしょう)?|て(?:い(?:る|た(?:ら|り|んだ|んです(?:ね|よ|か)?|んでした|んでしょう)?|て|ます(?:ね|よ|か)?|ました|ません(?:でした)?|ましょう|ない|なくて?|なかろう|なかった(?:ら|り|んだ|んです(?:ね|よ|か)?|んでした|んでしょう)?)?)?|る|ます(?:ね|よ|か)?|ました|ません(?:でした)?|ましょう|ない|なくて?|なかろう|なかった(?:ら|り|んだ|んです(?:ね|よ|か)?|んでした|んでしょう)?))$/;
 const JP_TE_ONLY_PROGRESSIVE_RE =
   /^(?:いる|いた|います|いました|いません|いない|いなかった)$/;
 const JP_KANJI_OR_KANA_INFLECTION_RE = /^(?:んで|んだ|って|った|てい|て|たら|たり|た)$/;
@@ -660,6 +660,11 @@ export function segmentJpPlainTappableWords(
           rawParts[j + 1].start === rawParts[j].end &&
           JP_HIRAGANA_ONLY_RE.test(rawParts[j + 1].text) &&
           !(
+            text.length >= 2 &&
+            rawParts[j].text === "だ" &&
+            (rawParts[j + 1].text === "っ" || rawParts[j + 1].text === "ろう")
+          ) &&
+          !(
             rawParts[j].text === "し" &&
             rawParts[j + 1].text.startsWith("まっ") &&
             text.length >= 3 &&
@@ -672,7 +677,7 @@ export function segmentJpPlainTappableWords(
           j += 1;
         }
         const tail = rawParts[j];
-        const isAuxInflectionPrefix = /^(?:ら|さ)(?:[せれず]|な)/.test(text);
+        const isAuxInflectionPrefix = !prevIsBoundary && /^(?:ら|さ)(?:[せれず]|な)/.test(text);
         const textEndsTeStem =
           !isAuxInflectionPrefix &&
           text.length >= 3 &&
@@ -697,7 +702,11 @@ export function segmentJpPlainTappableWords(
           (((tail.text === "た" || tail.text === "て") &&
             (text.endsWith("っ") || JP_IE_COL_RE.test(text))) ||
             ((tail.text === "だ" || tail.text === "で") &&
-              (text.endsWith("ん") || (text.length >= 3 && text.endsWith("い")))))
+              ((text.endsWith("ん") &&
+                !/(?:さん|ちゃん|くん|はん|ぼん|ぱん|まん|せん|けん|てん|ぶん)$/.test(text)) ||
+                (text.length >= 3 &&
+                  text.endsWith("い") &&
+                  !/(?:かい|がい|だい|まい|たい|らい)$/.test(text)))))
         ) {
           parts.push({
             start: part.start,
@@ -713,7 +722,9 @@ export function segmentJpPlainTappableWords(
           text.length >= 2 &&
           (JP_SINGLE_PARTICLE_RE.test(tail.text) ||
             JP_MULTI_PARTICLE_RE.test(tail.text) ||
-            /^(?:けど|けれど|だけど|のに|なのに|ので|ながら)$/.test(tail.text))
+            /^(?:けど|けれど|だけど|のに|なのに|ので|ながら|だ|です(?:ね|よ|か)?|でした|でしょう|だろう)$/.test(
+              tail.text
+            ))
         ) {
           parts.push({ start: part.start, end, text, isWordLike: true });
           idx = j - 1;
@@ -939,6 +950,73 @@ export function segmentJpPlainTappableWords(
               rawParts[j + 2].start === afterTail.end
                 ? rawParts[j + 2]
                 : null;
+            const tryConsumeNegPastAt = (
+              nakIdx: number,
+              prefixToAdd: string
+            ): "emitted" | "merged" | "none" => {
+              const nak = rawParts[nakIdx];
+              const next1 = nakIdx + 1 < rawParts.length ? rawParts[nakIdx + 1] : null;
+              if (!next1 || !next1.isWordLike || next1.start !== nak.end) return "none";
+              if (next1.text === "ったらしい") {
+                parts.push(
+                  {
+                    start: part.start,
+                    end: next1.start + 2,
+                    text: `${text}${prefixToAdd}った`,
+                    isWordLike: true,
+                  },
+                  {
+                    start: next1.start + 2,
+                    end: next1.end,
+                    text: "らしい",
+                    isWordLike: true,
+                  }
+                );
+                idx = nakIdx + 1;
+                return "emitted";
+              }
+              if (next1.text !== "っ") return "none";
+              const negEnd = nakIdx + 2 < rawParts.length ? rawParts[nakIdx + 2] : null;
+              if (!negEnd || !negEnd.isWordLike || negEnd.start !== next1.end) return "none";
+              if (/^(?:た|たら|たり)$/.test(negEnd.text)) {
+                text += `${prefixToAdd}っ${negEnd.text}`;
+                end = negEnd.end;
+                j = nakIdx + 2;
+                return "merged";
+              }
+              if (/^(?:たよ|たね|たらしい)$/.test(negEnd.text)) {
+                parts.push(
+                  {
+                    start: part.start,
+                    end: negEnd.start + 1,
+                    text: `${text}${prefixToAdd}った`,
+                    isWordLike: true,
+                  },
+                  {
+                    start: negEnd.start + 1,
+                    end: negEnd.end,
+                    text: negEnd.text.slice(1),
+                    isWordLike: true,
+                  }
+                );
+                idx = nakIdx + 2;
+                return "emitted";
+              }
+              const copula = nakIdx + 3 < rawParts.length ? rawParts[nakIdx + 3] : null;
+              if (
+                negEnd.text === "たん" &&
+                copula !== null &&
+                copula.isWordLike &&
+                copula.start === negEnd.end &&
+                /^(?:です(?:ね|よ|か)?|でした|でしょう|だ)$/.test(copula.text)
+              ) {
+                text += `${prefixToAdd}っ${negEnd.text}${copula.text}`;
+                end = copula.end;
+                j = nakIdx + 3;
+                return "merged";
+              }
+              return "none";
+            };
             if (
               afterTail.text === "って" &&
               ((after2Raw !== null && /^(?:いる|いた|いま|いなか)$/.test(after2Raw.text)) ||
@@ -964,31 +1042,8 @@ export function segmentJpPlainTappableWords(
                   text += after2Raw.text + rawParts[j + 2].text;
                   end = rawParts[j + 2].end;
                   j += 2;
-                } else if (
-                  after2Raw.text === "いなか" &&
-                  j + 3 < rawParts.length &&
-                  rawParts[j + 2].isWordLike &&
-                  rawParts[j + 2].start === after2Raw.end &&
-                  rawParts[j + 2].text === "っ" &&
-                  rawParts[j + 3].isWordLike &&
-                  rawParts[j + 3].start === rawParts[j + 2].end
-                ) {
-                  const negEnd = rawParts[j + 3];
-                  if (/^(?:た|たら|たり)$/.test(negEnd.text)) {
-                    text += `いなかっ${negEnd.text}`;
-                    end = negEnd.end;
-                    j += 3;
-                  } else if (
-                    negEnd.text === "たん" &&
-                    j + 4 < rawParts.length &&
-                    rawParts[j + 4].isWordLike &&
-                    rawParts[j + 4].start === negEnd.end &&
-                    /^(?:です(?:ね|よ|か)?|でした|でしょう|だ)$/.test(rawParts[j + 4].text)
-                  ) {
-                    text += `いなかっ${negEnd.text}${rawParts[j + 4].text}`;
-                    end = rawParts[j + 4].end;
-                    j += 4;
-                  }
+                } else if (after2Raw.text === "いなか") {
+                  if (tryConsumeNegPastAt(j + 1, "いなか") === "emitted") continue;
                 } else if (
                   after2Raw.text === "い" &&
                   j + 2 < rawParts.length &&
@@ -1009,51 +1064,14 @@ export function segmentJpPlainTappableWords(
               (afterTail.text === "ない" ||
                 afterTail.text === "なく" ||
                 afterTail.text === "ず" ||
-                (afterTail.text === "なか" &&
-                  after2Raw !== null &&
-                  after2Raw.text === "っ" &&
-                  j + 3 < rawParts.length &&
-                  rawParts[j + 3].isWordLike &&
-                  rawParts[j + 3].start === after2Raw.end))
+                afterTail.text === "なか")
             ) {
               if (afterTail.text !== "なか") {
                 text += afterTail.text;
                 end = afterTail.end;
                 j += 1;
-              } else {
-                const negEnd = rawParts[j + 3];
-                if (/^(?:た|たら|たり)$/.test(negEnd.text)) {
-                  text += `なかっ${negEnd.text}`;
-                  end = negEnd.end;
-                  j += 3;
-                } else if (/^(?:たよ|たね|たらしい)$/.test(negEnd.text)) {
-                  parts.push(
-                    {
-                      start: part.start,
-                      end: negEnd.start + 1,
-                      text: `${text}なかった`,
-                      isWordLike: true,
-                    },
-                    {
-                      start: negEnd.start + 1,
-                      end: negEnd.end,
-                      text: negEnd.text.slice(1),
-                      isWordLike: true,
-                    }
-                  );
-                  idx = j + 3;
-                  continue;
-                } else if (
-                  negEnd.text === "たん" &&
-                  j + 4 < rawParts.length &&
-                  rawParts[j + 4].isWordLike &&
-                  rawParts[j + 4].start === negEnd.end &&
-                  /^(?:です(?:ね|よ|か)?|でした|でしょう|だ)$/.test(rawParts[j + 4].text)
-                ) {
-                  text += `なかっ${negEnd.text}${rawParts[j + 4].text}`;
-                  end = rawParts[j + 4].end;
-                  j += 4;
-                }
+              } else if (tryConsumeNegPastAt(j + 1, "なか") === "emitted") {
+                continue;
               }
             } else if (
               afterTail.text === "ら" &&
@@ -1065,36 +1083,16 @@ export function segmentJpPlainTappableWords(
                 text += afterTail.text + after2Raw.text;
                 end = after2Raw.end;
                 j += 2;
-              } else if (
-                after2Raw.text === "なか" &&
-                j + 4 < rawParts.length &&
-                rawParts[j + 3].isWordLike &&
-                rawParts[j + 3].start === after2Raw.end &&
-                rawParts[j + 3].text === "っ" &&
-                rawParts[j + 4].isWordLike &&
-                rawParts[j + 4].start === rawParts[j + 3].end
-              ) {
-                const negEnd = rawParts[j + 4];
-                if (/^(?:た|たら|たり)$/.test(negEnd.text)) {
-                  text += `らなかっ${negEnd.text}`;
-                  end = negEnd.end;
-                  j += 4;
-                } else if (
-                  negEnd.text === "たん" &&
-                  j + 5 < rawParts.length &&
-                  rawParts[j + 5].isWordLike &&
-                  rawParts[j + 5].start === negEnd.end &&
-                  /^(?:です(?:ね|よ|か)?|でした|でしょう|だ)$/.test(rawParts[j + 5].text)
-                ) {
-                  text += `らなかっ${negEnd.text}${rawParts[j + 5].text}`;
-                  end = rawParts[j + 5].end;
-                  j += 5;
-                }
+              } else if (after2Raw.text === "なか") {
+                if (tryConsumeNegPastAt(j + 2, "らなか") === "emitted") continue;
               }
             } else if (
               (afterTail.text === "だ" || afterTail.text === "で") &&
-              ((text.endsWith("ん") && !/(?:さん|ちゃん|くん|はん)$/.test(text)) ||
-                (text.length >= 3 && text.endsWith("い")))
+              ((text.endsWith("ん") &&
+                !/(?:さん|ちゃん|くん|はん|ぼん|ぱん|まん|せん|けん|てん|ぶん)$/.test(text)) ||
+                (text.length >= 3 &&
+                  text.endsWith("い") &&
+                  !/(?:かい|がい|だい|まい|たい|らい)$/.test(text)))
             ) {
               text += afterTail.text;
               end = afterTail.end;
@@ -1126,6 +1124,8 @@ export function segmentJpPlainTappableWords(
                   text += after2Raw.text + rawParts[j + 2].text;
                   end = rawParts[j + 2].end;
                   j += 2;
+                } else if (after2Raw.text === "いなか") {
+                  if (tryConsumeNegPastAt(j + 1, "いなか") === "emitted") continue;
                 } else if (
                   after2Raw.text === "い" &&
                   j + 2 < rawParts.length &&
@@ -1160,6 +1160,20 @@ export function segmentJpPlainTappableWords(
                     rawParts[j + 2].isWordLike &&
                     rawParts[j + 2].start === after2Raw.end &&
                     JP_MASU_SUFFIX_RE.test(rawParts[j + 2].text)
+                  ) {
+                    text += after2Raw.text + rawParts[j + 2].text;
+                    end = rawParts[j + 2].end;
+                    j += 2;
+                  } else if (after2Raw.text === "いなか") {
+                    if (tryConsumeNegPastAt(j + 1, "いなか") === "emitted") continue;
+                  } else if (
+                    after2Raw.text === "い" &&
+                    j + 2 < rawParts.length &&
+                    rawParts[j + 2].isWordLike &&
+                    rawParts[j + 2].start === after2Raw.end &&
+                    /^(?:た|たら|たり|る|て|ます(?:ね|よ|か)?|ました|ません|ましょう|ない|なかった)$/.test(
+                      rawParts[j + 2].text
+                    )
                   ) {
                     text += after2Raw.text + rawParts[j + 2].text;
                     end = rawParts[j + 2].end;
@@ -1217,30 +1231,8 @@ export function segmentJpPlainTappableWords(
                   text += afterTail.text + after2Raw.text;
                   end = after2Raw.end;
                   j += 2;
-                } else if (
-                  afterTail.text === "いなか" &&
-                  after2Raw !== null &&
-                  after2Raw.text === "っ" &&
-                  j + 3 < rawParts.length &&
-                  rawParts[j + 3].isWordLike &&
-                  rawParts[j + 3].start === after2Raw.end
-                ) {
-                  const negEnd = rawParts[j + 3];
-                  if (/^(?:た|たら|たり)$/.test(negEnd.text)) {
-                    text += `いなかっ${negEnd.text}`;
-                    end = negEnd.end;
-                    j += 3;
-                  } else if (
-                    negEnd.text === "たん" &&
-                    j + 4 < rawParts.length &&
-                    rawParts[j + 4].isWordLike &&
-                    rawParts[j + 4].start === negEnd.end &&
-                    /^(?:です(?:ね|よ|か)?|でした|でしょう|だ)$/.test(rawParts[j + 4].text)
-                  ) {
-                    text += `いなかっ${negEnd.text}${rawParts[j + 4].text}`;
-                    end = rawParts[j + 4].end;
-                    j += 4;
-                  }
+                } else if (afterTail.text === "いなか") {
+                  if (tryConsumeNegPastAt(j + 1, "いなか") === "emitted") continue;
                 }
               }
             }
@@ -2805,7 +2797,9 @@ export function segmentJpPlainTappableWords(
           endsWithTeDe &&
           next.text === "し" &&
           afterNextContig &&
-          afterNext.text === "まっ"
+          (afterNext.text === "まっ" ||
+            afterNext.text === "まったり" ||
+            afterNext.text === "まったら")
         ) {
           curEnd = afterNext.end;
           curText += next.text + afterNext.text;
@@ -3386,13 +3380,25 @@ export function segmentJpPlainTappableWords(
         }
         if (curText === "つけ") {
           if (
-            /^(?:た|たら|たり|て|てい|る|ます(?:ね|よ|か)?|ました|ません|ましょう|ない|なかった|なく|られる|られた|られない|させる|させた|させない)$/.test(
+            /^(?:た|たら|たり|て|てい|る|れば|ます(?:ね|よ|か)?|ました|ません|ましょう|ない|なかった|なく|ず|られる|られた|られない|させる|させた|させない)$/.test(
               next.text
             )
           ) {
             curEnd = next.end;
             curText += next.text;
             i += 1;
+            continue;
+          }
+          if (hasCausativeYouAt(i + 1)) {
+            curEnd = next.end;
+            curText += next.text;
+            i += 1;
+            continue;
+          }
+          if (next.text === "れ" && afterNextContig && afterNext.text === "ば") {
+            curEnd = afterNext.end;
+            curText += next.text + afterNext.text;
+            i += 2;
             continue;
           }
           if (
@@ -3448,10 +3454,15 @@ export function segmentJpPlainTappableWords(
             afterNextContig &&
             afterNext.text === "れ" &&
             after2Contig &&
-            (/^(?:た|たら|たり|たん|て|てい|る|ない|なかった|なく|なか|ま|ます|ました|ません|ましょう)/.test(
+            (/^(?:た|たら|たり|たん|て|てい|る|れば|ない|なかった|なく|ず|なか|ま|ます|ました|ません|ましょう)/.test(
               after2.text
             ) ||
-              hasNakerebaAt(i + 3))
+              hasNakerebaAt(i + 3) ||
+              (after2.text === "れ" &&
+                i + 4 < parts.length &&
+                parts[i + 4].isWordLike &&
+                parts[i + 4].start === after2.end &&
+                parts[i + 4].text === "ば"))
           ) {
             curEnd = afterNext.end;
             curText += next.text + afterNext.text;
@@ -3463,10 +3474,16 @@ export function segmentJpPlainTappableWords(
             afterNextContig &&
             afterNext.text === "せ" &&
             after2Contig &&
-            (/^(?:た|たら|たり|たん|て|てい|る|ない|なかった|なく|なか|ま|ます|ました|ません|ましょう|られ)/.test(
+            (/^(?:た|たら|たり|たん|て|てい|る|れば|ない|なかった|なく|ず|なか|ま|ます|ました|ません|ましょう|られ)/.test(
               after2.text
             ) ||
               hasNakerebaAt(i + 3) ||
+              hasCausativeYouAt(i + 3) ||
+              (after2.text === "れ" &&
+                i + 4 < parts.length &&
+                parts[i + 4].isWordLike &&
+                parts[i + 4].start === after2.end &&
+                parts[i + 4].text === "ば") ||
               (after2.text === "ら" &&
                 i + 4 < parts.length &&
                 parts[i + 4].isWordLike &&
@@ -3479,21 +3496,33 @@ export function segmentJpPlainTappableWords(
             continue;
           }
         }
-        if (
-          curText === "つけさせ" &&
-          next.text === "ら" &&
-          afterNextContig &&
-          afterNext.text === "れ" &&
-          after2Contig &&
-          (/^(?:た|たら|たり|たん|て|てい|る|ない|なかった|なく|なか|ま|ます|ました|ません|ましょう)/.test(
-            after2.text
-          ) ||
-            hasNakerebaAt(i + 3))
-        ) {
-          curEnd = afterNext.end;
-          curText += next.text + afterNext.text;
-          i += 2;
-          continue;
+        if (curText === "つけさせ") {
+          if (/^(?:られる|られた|られない)$/.test(next.text) || hasCausativeYouAt(i + 1)) {
+            curEnd = next.end;
+            curText += next.text;
+            i += 1;
+            continue;
+          }
+          if (
+            next.text === "ら" &&
+            afterNextContig &&
+            afterNext.text === "れ" &&
+            after2Contig &&
+            (/^(?:た|たら|たり|たん|て|てい|る|れば|ない|なかった|なく|ず|なか|ま|ます|ました|ません|ましょう)/.test(
+              after2.text
+            ) ||
+              hasNakerebaAt(i + 3) ||
+              (after2.text === "れ" &&
+                i + 4 < parts.length &&
+                parts[i + 4].isWordLike &&
+                parts[i + 4].start === after2.end &&
+                parts[i + 4].text === "ば"))
+          ) {
+            curEnd = afterNext.end;
+            curText += next.text + afterNext.text;
+            i += 2;
+            continue;
+          }
         }
         if (curText === "めい" && next.text === "ちゃん") {
           curEnd = next.end;
@@ -3597,7 +3626,7 @@ export function segmentJpPlainTappableWords(
           }
         }
         if (/^(?:みつけ|わすれ|おぼえ|みつけられ|つけられ|つけさせ|つけさせられ|はじまら|おわら|こまら)$/.test(curText)) {
-          if (/^(?:ない|なかった)$/.test(next.text)) {
+          if (/^(?:ない|なかった|なく|ず)$/.test(next.text)) {
             curEnd = next.end;
             curText += next.text;
             i += 1;
@@ -3654,7 +3683,26 @@ export function segmentJpPlainTappableWords(
             continue;
           }
         }
-        if (/^(?:みつけ|わすれ|おぼえ|みつけられ|つけられ|つけさせ|つけさせられ)$/.test(curText) && next.text === "る") {
+        if (/^(?:みつけ|わすれ|おぼえ|みつけられ|つけられ|つけさせ|つけさせられ)$/.test(curText)) {
+          if (next.text === "る" || next.text === "れば") {
+            curEnd = next.end;
+            curText += next.text;
+            i += 1;
+            continue;
+          }
+          if (next.text === "れ" && afterNextContig && afterNext.text === "ば") {
+            curEnd = afterNext.end;
+            curText += next.text + afterNext.text;
+            i += 2;
+            continue;
+          }
+        }
+        if (
+          /^(?:みつけ|わすれ|おぼえ|みつけられ|つけ|つけられ|つけさせ|つけさせられ)なく$/.test(
+            curText
+          ) &&
+          next.text === "て"
+        ) {
           curEnd = next.end;
           curText += next.text;
           i += 1;
@@ -4136,6 +4184,12 @@ export function segmentJpPlainTappableWords(
           curText === "きたん" &&
           /^(?:です(?:ね|よ|か)?|でした|でしょう|だ)$/.test(next.text)
         ) {
+          curEnd = next.end;
+          curText += next.text;
+          i += 1;
+          continue;
+        }
+        if (curText === "し" && (next.text === "まったり" || next.text === "まったら")) {
           curEnd = next.end;
           curText += next.text;
           i += 1;
@@ -7716,7 +7770,15 @@ export function isFrenchEtePastParticiple(
     if (!match) return false;
     const between = (match[1] ?? "").trim();
     if (!between) return true;
-    const words = between.split(/\s+/).filter(Boolean);
+    const cleanedBetween = between
+      .replace(
+        /(?:^|(?<=\s))(?:du\s+tout|au\s+(?:moins|contraire|début|fond|final|total|maximum|minimum|juste|fait)|un\s+peu|des\s+fois)(?=$|\s)/giu,
+        " "
+      )
+      .replace(/(?:^|(?<=\s))le\s+(?:plus|moins|mieux)$/iu, " ")
+      .trim();
+    if (!cleanedBetween) return true;
+    const words = cleanedBetween.split(/\s+/).filter(Boolean);
     if (words[words.length - 1]?.toLowerCase() === "en") return false;
     return words.every((rawWord) => {
       if (FR_SUMMER_DETERMINER_RE.test(rawWord)) return false;

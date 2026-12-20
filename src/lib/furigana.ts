@@ -1912,6 +1912,10 @@ const SENTENCE_FURIGANA_ENTRIES: ReadonlyArray<readonly [string, string, string]
   ["風邪薬", "風邪薬", "かぜぐすり"],
   ["入り口", "入り口", "いりぐち"],
   ["間に合", "間に合", "まにあ"],
+  ["間にあう", "間", "ま"],
+  ["間にあい", "間", "ま"],
+  ["間にあわ", "間", "ま"],
+  ["間にあえ", "間", "ま"],
   ["あっという間に", "間", "ま"],
   ["大笑い", "大笑い", "おおわらい"],
   ["十焼", "十焼", "とおや"],
@@ -2867,6 +2871,21 @@ export function annotateJapaneseParts(
       );
       return;
     }
+    if (
+      sliceText.length >= 2 ||
+      (sliceStart > segStart &&
+        (sliceText === "様" ||
+          sliceText === "語" ||
+          sliceText === "枚" ||
+          sliceText === "番" ||
+          sliceText === "度"))
+    ) {
+      const fallbackSegs = annotatePlainJapaneseText(sliceText, studiedKanji, showAll, masteredWords);
+      if (fallbackSegs.some((s) => s.furigana !== undefined)) {
+        segments.push(...fallbackSegs);
+        return;
+      }
+    }
     segments.push({ text: sliceText });
   };
 
@@ -2995,7 +3014,7 @@ function annotatePlainJapaneseText(
           DIGIT_CHAR_RE.test(text[i - 3]) &&
           KANJI_CHAR_RE.test(text[i - 2]) &&
           /^[間目前後分半度生室玉]$/.test(prevChar)) ||
-        /[0-9０-９](?:時間(?:[前後分]|半分?)|週間[前後分]|(?:日|年|分)間分|[かカヶヵ]月(?:[前後分]|間分?)?)$/.test(
+        /[0-9０-９](?:時間(?:[前後分]|半[前後分]?)|週間(?:[前後分]|半[前後分]?)|(?:日|年|分)間分|[時年]半[前後分]|[かカヶヵ]月(?:[前後分]|間分?|半[前後分]?)?)$/.test(
           beforeSlice
         ));
     const allowDigitCounterBoundary =
@@ -3029,7 +3048,7 @@ function annotatePlainJapaneseText(
       if (entry.match === "後ほど" && KANJI_CHAR_RE.test(prevChar)) {
         continue;
       }
-      if (entry.match === "十分間" && text.startsWith("に合", i + 3)) {
+      if (entry.match === "十分間" && /^(?:に合|にあ[ういえわ])/.test(text.slice(i + 3))) {
         continue;
       }
       if (
@@ -3053,10 +3072,16 @@ function annotatePlainJapaneseText(
       ) {
         continue;
       }
+      const isKanjiNumeralCounterVerb =
+        i >= 2 &&
+        KANJI_NUMERAL_RE.test(text[i - 2]) &&
+        ((entry.match === "建て" && prevChar === "階") ||
+          (entry.match === "掛け" && prevChar === "人"));
       if (
         entry.match.length >= 2 &&
         entry.kanjiPart.length === 1 &&
         KANJI_CHAR_RE.test(entry.match[0]) &&
+        !isKanjiNumeralCounterVerb &&
         (DIGIT_CHAR_RE.test(prevChar) ||
           (KANJI_CHAR_RE.test(prevChar) &&
             !prevWasMatchedWord &&

@@ -187,7 +187,9 @@ export default function WeakSpotsPage() {
   if (
     !hydrated ||
     (!hasLocalCache && !cloudSyncReady) ||
-    (!aiStatusLoaded && !aiAllowed && filteredWeakSpots.length === 0) ||
+    (!drillSession &&
+      filteredWeakSpots.length === 0 &&
+      (!cloudSyncReady || (!aiStatusLoaded && !aiAllowed))) ||
     !urlSynced
   ) {
     return (

@@ -864,6 +864,7 @@ export function AskDrawer() {
     if (loading || recording || encodingAudio || startingMicRef.current || stoppingRef.current) {
       return;
     }
+    clearLimitWarning();
     setMicError(null);
     if (!isVoiceRecordingSupported()) {
       setMicError(
@@ -929,7 +930,7 @@ export function AskDrawer() {
         }
       }
     }
-  }, [encodingAudio, isPt, loading, recording]);
+  }, [clearLimitWarning, encodingAudio, isPt, loading, recording]);
 
   // Live timer + automatic stop at the 30-second cap
   useEffect(() => {
@@ -1347,6 +1348,7 @@ export function AskDrawer() {
                     type="button"
                     onClick={() => {
                       cancelActiveRecording();
+                      clearLimitWarning();
                       setMenuLogId(null);
                       setRenamingLogId(null);
                       setShowLogs(true);
@@ -1449,6 +1451,7 @@ export function AskDrawer() {
                   type="button"
                   onClick={() => {
                     cancelActiveRecording();
+                    clearLimitWarning();
                     setLogTab("recent");
                     setMenuLogId(null);
                     setRenamingLogId(null);
@@ -1808,6 +1811,7 @@ export function AskDrawer() {
                                 type="button"
                                 onClick={() => {
                                   cancelActiveRecording();
+                                  clearLimitWarning();
                                   setMicError(null);
                                   setMenuLogId(null);
                                   setOpenedHistoryLogId(entry.id);
@@ -2341,7 +2345,7 @@ export function AskDrawer() {
               </button>
             </div>
           )}
-          {limitWarning.reason && (
+          {!recording && limitWarning.reason && (
             <p className={INPUT_LIMIT_WARNING_CLASS}>
               {formatInputLimitWarning({
                 reason: limitWarning.reason,

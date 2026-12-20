@@ -185,13 +185,14 @@ export default function ExtraCardsPage() {
   const koreaderSync = sanitizeKoreaderSyncSettings(state.settings.koreaderSync);
   const awaitingExtraSources =
     savedWords.length === 0 &&
-    Boolean(cloudUser) &&
-    ((!aiStatusLoaded && !isAdmin) ||
-      (isAdmin &&
-        !isRestoreBlocked &&
-        koreaderSync.enabled &&
-        koreaderSync.languages.length > 0 &&
-        !koreaderCardsLoaded));
+    (!cloudSyncReady ||
+      (Boolean(cloudUser) &&
+        (!aiStatusLoaded ||
+          (isAdmin &&
+            !isRestoreBlocked &&
+            koreaderSync.enabled &&
+            koreaderSync.languages.length > 0 &&
+            !koreaderCardsLoaded))));
 
   if (!hydrated || (!hasLocalCache && !cloudSyncReady) || awaitingExtraSources) {
     return (

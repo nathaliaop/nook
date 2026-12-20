@@ -1122,6 +1122,9 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   const readingProgressRef = useRef<ReadingProgressState>(readingProgress);
   const customReadingsRef = useRef<GradedReadingItem[]>(customReadings);
   const customVideosRef = useRef<WatchVideoItem[]>(customVideos);
+  const skipReadingPersistStateRef = useRef<ReadingProgressState | null>(null);
+  const skipCustomReadingsPersistStateRef = useRef<GradedReadingItem[] | null>(null);
+  const skipCustomVideosPersistStateRef = useRef<WatchVideoItem[] | null>(null);
   const cloudUserRef = useRef<CloudUserInfo | null>(null);
   const cloudWriteChainRef = useRef<Promise<void>>(Promise.resolve());
   const localMutationEpochRef = useRef<number>(0);
@@ -1318,12 +1321,17 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       skipLocalPersistStateRef.current = freshState;
       lastLocalSyncStateRef.current = freshState;
       tabLocalStorageStaleRef.current = true;
+      const freshCustomReadings: GradedReadingItem[] = [];
+      const freshCustomVideos: WatchVideoItem[] = [];
       readingProgressRef.current = freshReading;
+      skipReadingPersistStateRef.current = freshReading;
       setReadingProgress(freshReading);
-      customReadingsRef.current = [];
-      setCustomReadings([]);
-      customVideosRef.current = [];
-      setCustomVideos([]);
+      customReadingsRef.current = freshCustomReadings;
+      skipCustomReadingsPersistStateRef.current = freshCustomReadings;
+      setCustomReadings(freshCustomReadings);
+      customVideosRef.current = freshCustomVideos;
+      skipCustomVideosPersistStateRef.current = freshCustomVideos;
+      setCustomVideos(freshCustomVideos);
       setKoreaderCards([]);
       setKoreaderCardsLoaded(false);
       setRemoteUnits([]);
@@ -1419,15 +1427,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     [getWeeklyAwardedIds]
   );
 
-  useEffect(() => {
-    cloudUserRef.current = cloudUser;
-  }, [cloudUser]);
-
-  useEffect(() => {
-    isAdminRef.current = isAdmin;
-    adminBirthdayRef.current = adminBirthday;
-  }, [isAdmin, adminBirthday]);
-
   const getActiveEffortMultiplier = useCallback((now: Date): number => {
     return isAdminRef.current && isBirthdayToday(adminBirthdayRef.current, now) ? 2 : 1;
   }, []);
@@ -1482,13 +1481,16 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
             birthday?: { month?: unknown; day?: unknown } | null;
           };
           if (cached.userId === expectedUserId && typeof cached.allowed === "boolean") {
-            setAiAllowed(cached.allowed);
-            setIsAdmin(Boolean(cached.isAdmin));
-            setAdminBirthday(
-              cached.isAdmin && cached.birthday
+            const cachedIsAdmin = Boolean(cached.isAdmin);
+            const cachedBirthday =
+              cachedIsAdmin && cached.birthday
                 ? sanitizeBirthdayMonthDay(cached.birthday.month, cached.birthday.day)
-                : null
-            );
+                : null;
+            isAdminRef.current = cachedIsAdmin;
+            adminBirthdayRef.current = cachedBirthday;
+            setAiAllowed(cached.allowed);
+            setIsAdmin(cachedIsAdmin);
+            setAdminBirthday(cachedBirthday);
             setDocsSyncAvailable(Boolean(cached.docsSyncAvailable));
             setWeeklyDocSyncEligible(Boolean(cached.weeklyDocSyncEligible));
           }
@@ -1561,6 +1563,8 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
               koreaderCardsLoadedForUserRef.current = null;
               setKoreaderCardsLoaded(false);
             }
+            isAdminRef.current = next.isAdmin;
+            adminBirthdayRef.current = next.birthday;
             setAiAllowed(next.allowed);
             setIsAdmin(next.isAdmin);
             setAdminBirthday(next.birthday);
@@ -3237,10 +3241,29 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       if (event.key !== null && event.key !== STORAGE_KEY) return;
       tabLocalStorageStaleRef.current = true;
       if (!event.newValue) {
-        if (stateRef.current.settings.devTimerStartedAt) {
+        const baseState = stateRef.current;
+        if (baseState.settings.devTimerStartedAt) {
           devAutoPausedRef.current = false;
           devPendingSecRef.current = 0;
           setDevAutoPausedRaw(false);
+          const syncedState: NookStoreState = {
+            ...baseState,
+            settings: {
+              ...baseState.settings,
+              devTimerStartedAt: null,
+            },
+          };
+          const hasUnpersistedLocalChanges = baseState !== lastLocalSyncStateRef.current;
+          if (!hasUnpersistedLocalChanges) {
+            skipNextLocalPersistRef.current = true;
+            skipLocalPersistStateRef.current = syncedState;
+            lastLocalSyncStateRef.current = syncedState;
+          } else {
+            skipNextLocalPersistRef.current = false;
+            skipLocalPersistStateRef.current = null;
+          }
+          stateRef.current = syncedState;
+          setState(syncedState);
         }
         return;
       }
@@ -3591,22 +3614,37 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
 
   // Persist Graded Reading shelf & chapter progress locally
   useEffect(() => {
-    readingProgressRef.current = readingProgress;
     if (!hydrated) return;
+    if (readingProgress !== readingProgressRef.current) return;
+    if (skipReadingPersistStateRef.current !== null) {
+      const skipped = skipReadingPersistStateRef.current;
+      skipReadingPersistStateRef.current = null;
+      if (skipped === readingProgress) return;
+    }
     writeReadingProgress(readingProgress);
   }, [readingProgress, hydrated]);
 
   // Persist user-pasted & AI-generated custom readings locally
   useEffect(() => {
-    customReadingsRef.current = customReadings;
     if (!hydrated) return;
+    if (customReadings !== customReadingsRef.current) return;
+    if (skipCustomReadingsPersistStateRef.current !== null) {
+      const skipped = skipCustomReadingsPersistStateRef.current;
+      skipCustomReadingsPersistStateRef.current = null;
+      if (skipped === customReadings) return;
+    }
     writeCustomReadings(customReadings);
   }, [customReadings, hydrated]);
 
   // Persist user-added custom YouTube videos locally
   useEffect(() => {
-    customVideosRef.current = customVideos;
     if (!hydrated) return;
+    if (customVideos !== customVideosRef.current) return;
+    if (skipCustomVideosPersistStateRef.current !== null) {
+      const skipped = skipCustomVideosPersistStateRef.current;
+      skipCustomVideosPersistStateRef.current = null;
+      if (skipped === customVideos) return;
+    }
     writeCustomWatchVideos(customVideos);
   }, [customVideos, hydrated]);
 
@@ -5619,7 +5657,33 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       }
       try {
         const raw = window.localStorage.getItem(STORAGE_KEY);
-        if (!raw) return { stopped: false, runningSince, startMs };
+        if (!raw) {
+          if (tabLocalStorageStaleRef.current) {
+            devAutoPausedRef.current = false;
+            devPendingSecRef.current = 0;
+            setDevAutoPausedRaw(false);
+            const hasUnpersistedLocalChanges = prev !== lastLocalSyncStateRef.current;
+            const syncedState: NookStoreState = {
+              ...prev,
+              settings: {
+                ...prev.settings,
+                devTimerStartedAt: null,
+              },
+            };
+            if (!hasUnpersistedLocalChanges) {
+              skipNextLocalPersistRef.current = true;
+              skipLocalPersistStateRef.current = syncedState;
+              lastLocalSyncStateRef.current = syncedState;
+            } else {
+              skipNextLocalPersistRef.current = false;
+              skipLocalPersistStateRef.current = null;
+            }
+            stateRef.current = syncedState;
+            setState(syncedState);
+            return { stopped: true, runningSince, startMs };
+          }
+          return { stopped: false, runningSince, startMs };
+        }
         const parsed = JSON.parse(raw) as {
           settings?: {
             devTimerStartedAt?: string | null;

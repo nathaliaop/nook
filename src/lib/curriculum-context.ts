@@ -84,6 +84,26 @@ export function isUnitUnlocked(
   return status === "sprint" || status === "maintenance";
 }
 
+function isUnitVocabPrepActive(
+  unitStates: Record<string, UnitStatus>,
+  unitId: string,
+  defi?: DefiUnlockContext
+): boolean {
+  const status = Object.hasOwn(unitStates, unitId) ? unitStates[unitId] : "locked";
+  if (status === "locked") return false;
+  if (isDefiUnitId(unitId) && defi) {
+    return (
+      getDefiVocabPrepLessonIndices(
+        unitId,
+        status,
+        defi.defiUnlockedLessons,
+        defi.defiVocabPrepLessons
+      ).length > 0
+    );
+  }
+  return status === "vocab_prep";
+}
+
 export function formatUnitDisplayCode(unit: Pick<CurriculumUnit, "track" | "code">): string {
   if (/^(?:(?:[MKHA]|D\d?)-|(?:hiragana|katakana)\b)/i.test(unit.code)) return unit.code;
   const label = TRACK_LABELS[unit.track] ?? unit.track.toUpperCase();
@@ -123,9 +143,7 @@ export function getActiveUnitIdForLanguage(
     return primaryUnlocked[primaryUnlocked.length - 1].id;
   }
 
-  const primaryVocabPrep = primaryUnits.filter(
-    (u) => (Object.hasOwn(unitStates, u.id) ? unitStates[u.id] : "locked") === "vocab_prep"
-  );
+  const primaryVocabPrep = primaryUnits.filter((u) => isUnitVocabPrepActive(unitStates, u.id, defi));
   if (primaryVocabPrep.length > 0) {
     return primaryVocabPrep[primaryVocabPrep.length - 1].id;
   }
@@ -140,9 +158,7 @@ export function getActiveUnitIdForLanguage(
     return anyUnlocked[anyUnlocked.length - 1].id;
   }
 
-  const anyVocabPrep = langUnits.filter(
-    (u) => (Object.hasOwn(unitStates, u.id) ? unitStates[u.id] : "locked") === "vocab_prep"
-  );
+  const anyVocabPrep = langUnits.filter((u) => isUnitVocabPrepActive(unitStates, u.id, defi));
   if (anyVocabPrep.length > 0) {
     return anyVocabPrep[anyVocabPrep.length - 1].id;
   }

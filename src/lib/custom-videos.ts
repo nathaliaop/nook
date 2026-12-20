@@ -123,13 +123,44 @@ const JP_STRONG_KEYWORD_RE =
 const JP_SOFT_KEYWORD_RE =
   /(?:^|[^\p{L}])(?:japan|jap[ãa]o|tokyo|t[óo]quio|osaka|kyoto|quioto|sendai)(?=$|[^\p{L}])/giu;
 const FR_STRONG_KEYWORD_RE =
-  /(?:^|[^\p{L}])(?:french|fran[çc]ais|fran[çc]aise|franc[êe]s|francesa|france|fran[çc]a|paris|parisien|parisiens|delf|dalf|qu[ée]bec|pourquoi|comment|aujourd['’]hui|bonjour|salut|merci|francophone|apprendre)(?=$|[^\p{L}])/giu;
+  /(?:^|[^\p{L}])(?:french|fran[çc]ais|fran[çc]aise|franc[êe]s|francesa|france|fran[çc]a|paris|parisien|parisiens|delf|dalf|qu[ée]bec|pourquoi|aujourd['’]hui|bonjour|salut|merci|francophone|apprendre)(?=$|[^\p{L}])/giu;
 const FR_SOFT_KEYWORD_RE =
-  /(?:^|[^\p{L}])(?:quoi|avec|dans|pour|mais|tr[èe]s|tout|tous|une|les|des|sont|nous|vous|elle|chez|jour|semaine|monde|vie|du|au|aux)(?=$|[^\p{L}])/giu;
+  /(?:^|[^\p{L}])(?:quoi|avec|dans|tr[èe]s|tout|tous|une|les|des|sont|nous|vous|elle|chez|jour|semaine|monde|vie|du|au|aux)(?=$|[^\p{L}])/giu;
+const FR_MAIS_KEYWORD_RE = /(?:^|[^\p{L}])mais(?=$|[^\p{L}])/giu;
+const FR_COMMENT_WORD_RE = /(?:^|[^\p{L}])(comment)(?=$|[^\p{L}])/giu;
+const EN_BEFORE_COMMENT_RE =
+  /(?:^|[^\p{L}])(?:a|the|my|your|his|her|our|their|this|that|each|every|one|any|no|new|good|great|nice|best|first|last|top|live|quick|leave|write|post|read|add|make)\s+$/iu;
+const EN_AFTER_COMMENT_RE =
+  /^\s+(?:section|below|on|about|from|for|to|here|down|box|thread|area|of|in|with|under|reply)(?=$|[^\p{L}])/iu;
+const FR_POUR_WORD_RE = /(?:^|[^\p{L}])(pour)(?=$|[^\p{L}])/giu;
+const EN_BEFORE_POUR_RE =
+  /(?:^|[^\p{L}])(?:to|please|can|could|should|will|would|don['’]t|do)\s+$/iu;
+const EN_AFTER_POUR_RE =
+  /^\s+(?:over|out|in|into|down|it|some|water|tea|coffee|milk|oil|sauce|batter|matcha)(?=$|[^\p{L}])/iu;
 // Portuguese-only letters (ã, õ, á, í, ó, ú) and Portuguese-only words mean shared diacritics are not a French signal.
 const PT_ONLY_MARKER_RE =
   /[ãõáíóú]|(?:^|[^\p{L}])(?:japonês|português|inglês|ônibus|metrô|você|vocês|então|também|como|para|pelo|pela|pelos|pelas)(?=$|[^\p{L}])/iu;
 const FR_ELISION_RE = /(?:^|[\s(])(?:c|d|j|l|n|qu|s)['’][a-zàâæçéèêëîïôœùûüÿ]/gi;
+
+function countContextualFrKeyword(
+  text: string,
+  wordRe: RegExp,
+  enBeforeRe: RegExp,
+  enAfterRe: RegExp
+): number {
+  let count = 0;
+  for (const match of text.matchAll(wordRe)) {
+    const full = match[0];
+    const word = match[1];
+    const wordStart = (match.index ?? 0) + (full.length - word.length);
+    const wordEnd = wordStart + word.length;
+    const before = text.slice(0, wordStart);
+    const after = text.slice(wordEnd);
+    if (enBeforeRe.test(before) || enAfterRe.test(after)) continue;
+    count += 1;
+  }
+  return count;
+}
 
 function scoreTextLanguage(text: string): { jp: number; fr: number } {
   if (!text.trim()) return { jp: 0, fr: 0 };
@@ -137,12 +168,18 @@ function scoreTextLanguage(text: string): { jp: number; fr: number } {
     return { jp: 100, fr: 0 };
   }
 
+  const isPtText = PT_ONLY_MARKER_RE.test(text);
   const jpStrong = (text.match(JP_STRONG_KEYWORD_RE) ?? []).length;
   const jpSoft = (text.match(JP_SOFT_KEYWORD_RE) ?? []).length;
-  const frStrong = (text.match(FR_STRONG_KEYWORD_RE) ?? []).length;
-  const frSoft = (text.match(FR_SOFT_KEYWORD_RE) ?? []).length;
+  const frStrong =
+    (text.match(FR_STRONG_KEYWORD_RE) ?? []).length +
+    countContextualFrKeyword(text, FR_COMMENT_WORD_RE, EN_BEFORE_COMMENT_RE, EN_AFTER_COMMENT_RE);
+  const frSoft =
+    (text.match(FR_SOFT_KEYWORD_RE) ?? []).length +
+    (isPtText ? 0 : (text.match(FR_MAIS_KEYWORD_RE) ?? []).length) +
+    countContextualFrKeyword(text, FR_POUR_WORD_RE, EN_BEFORE_POUR_RE, EN_AFTER_POUR_RE);
   const frOnlyDiacritics = (text.match(FR_ONLY_DIACRITIC_RE) ?? []).length;
-  const frSharedDiacritics = PT_ONLY_MARKER_RE.test(text)
+  const frSharedDiacritics = isPtText
     ? 0
     : (text.match(FR_SHARED_DIACRITIC_RE) ?? []).length;
   const frDiacritics = Math.min(3, frOnlyDiacritics + frSharedDiacritics);
