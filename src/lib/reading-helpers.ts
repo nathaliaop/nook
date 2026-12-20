@@ -277,9 +277,10 @@ const JP_GODAN_U_TAI_KANJI_RE = /^[会言習吸拾追迷歌笑]$/;
 const JP_GODAN_MU_TAI_KANJI_RE = /^[読飲住頼進噛包囲盗踏望込編産刻含挟]$/;
 const JP_ENDS_WITH_KANJI_RE = /[\u4e00-\u9faf\u3005]$/;
 const JP_STARTS_WITH_KANJI_RE = /^[\u4e00-\u9faf\u3005]/;
-// Compound verb heads ICU splits off their second kanji (手|伝って, 間|違って, 申|し|込んで)
+// Compound verb heads ICU splits off their second kanji (手|伝って, 頑|張って, 間|違って, 申|し|込んで)
 const JP_COMPOUND_VERB_HEADS: Record<string, { mid: string; tail: RegExp }> = {
   手: { mid: "", tail: /^伝/ },
+  頑: { mid: "", tail: /^張/ },
   間: { mid: "", tail: /^違/ },
   申: { mid: "し", tail: /^込/ },
 };
@@ -427,7 +428,7 @@ export function segmentJpPlainTappableWords(
         (nextContig &&
           part.text === "につけ" &&
           /^(?:た|る|ま|ます|ました|ません|ない|なか|なく)$/.test(next.text)) ||
-        (prevContig && nextContig && part.text === "にし" && (next.text === "て" || next.text === "た")) ||
+        (prevContig && nextContig && part.text === "にし" && /^(?:て|た|ま)/.test(next.text)) ||
         (nextContig &&
           ((part.text === "のむ" && next.text === "こう") ||
             (prevHasKanji &&
@@ -452,6 +453,21 @@ export function segmentJpPlainTappableWords(
         { start: part.start, end: part.start + 1, text: part.text.slice(0, 1), isWordLike: true },
         { start: part.start + 1, end: part.end, text: part.text.slice(1), isWordLike: true }
       );
+      continue;
+    }
+    // ICU splits kanji + し + そう… (楽|し|そうですね): fuse し with そう so the 〜しそう rule applies
+    if (
+      part.isWordLike &&
+      part.text === "し" &&
+      prevHasKanji &&
+      nextContig &&
+      /^そう./.test(next.text)
+    ) {
+      parts.push(
+        { start: part.start, end: next.start + 2, text: "しそう", isWordLike: true },
+        { start: next.start + 2, end: next.end, text: next.text.slice(2), isWordLike: true }
+      );
+      idx += 1;
       continue;
     }
     if (
@@ -564,6 +580,13 @@ export function segmentJpPlainTappableWords(
         );
       const isAfterNextNakereba = hasNakerebaAt(i + 2);
 
+      // Conditional あれば (ICU あれ|ば) is not the demonstrative あれ
+      if (curText === "あれ" && next.text === "ば") {
+        curEnd = next.end;
+        curText += next.text;
+        i += 1;
+        continue;
+      }
       // Vたい of single-kanji godan -u / -mu verbs that ICU splits as 会|いたい or 読|みたい
       // (curated kanji so noun + みたい like 夢みたい stays split).
       if (
