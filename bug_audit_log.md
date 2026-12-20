@@ -2,7 +2,7 @@
 
 - **Goal:** Audit `nathaliaop/nook` across 8 focused disjoint tracks and fix verified bugs until each individual track comes back with zero verified bugs **3 times in a row** (a track's streak resets to `0 / 3` whenever that track reports a verified bug or any file in that track is edited; once a track reaches `3 / 3` clean, it is graduated and skipped in subsequent rounds).
 - **Starting HEAD:** `07ec308` (`main...origin/main`)
-- **Current HEAD:** Round 87 commit (pending hash; **2/8 TRACKS GRADUATED (`3 / 3`): Tracks 4, 5!** Tracks 1, 2, 3, 6, 7, 8 at `0 / 3`; launching Round 88 Wave A next)
+- **Current HEAD:** Round 88 commit (pending hash; **2/8 TRACKS GRADUATED (`3 / 3`): Tracks 4, 5!** Tracks 1, 6, 8 at **`1 / 3`**; Tracks 2, 3, 7 at `0 / 3`; launching Round 89 next)
 - **Model history:** Rounds 1-58 Gemini Neon (high); Rounds 59-64 Claude Opus (high); Round 65-75a Gemini Pro (`inherit`); Round 75b-77a active inherited model (`inherit`); Round 77b-84 Claude Opus (high, `inherit`); Round 85+ Gemini Pro (`inherit`) after Claude Opus quota exhaustion. Upstream `1894855..ed79a34` (10 user commits) rebased cleanly under `6ffc030`.
 - **Post-graduation rule (user, Round 77b):** Only once ALL 8 tracks reach `3 / 3`, re-audit every graduated track exactly once more with Claude. Any track that reports bugs gets fixed and re-audited until it returns clean a single time. Only then is the goal complete.
 
@@ -11,12 +11,12 @@
 | :--- | :--- | :---: | :--- |
 | **Track 4** | Sync, Storage, Backups & DB | `3 / 3` | **GRADUATED** (Clean in Rounds 71a, 72a, 73a; untouched & skipped) |
 | **Track 5** | API Routes & Security | `3 / 3` | **GRADUATED** (Clean in Rounds 83, 84, 85; untouched & skipped) |
-| **Track 1** | Study UI | `0 / 3` | Clean at `752e6d9`; reset for user-requested Guided Kanji feedback, Cloze `mistakeHint` UI, and desktop-only `Enter` |
-| **Track 2** | Study Logic & FSRS | `0 / 3` | Fixed 5 bugs in Round 87 + local JP/FR Cloze `mistakeHint` diagnostics |
-| **Track 3** | Provider, Shell & PWA | `0 / 3` | Fixed 3 bugs in Round 87 (Dev timer refresh/OS sleep expiry & `nookBreezeSway` `0deg` start) |
-| **Track 6** | AI Layer, Ask Nook & Audio | `0 / 3` | Reset from `3 / 3` for user-requested Class Notes Cloze `explanation` prompt update in `openrouter.ts` |
-| **Track 7** | Desk, Readers, Watch, Chat & Essays | `0 / 3` | Fixed 9 bugs in Round 87 (`ChatPracticePanel.tsx` & `reading-helpers.ts`) |
-| **Track 8** | Garden, Orchard, Calendar, Lessons, Settings & Data | `0 / 3` | Clean at `752e6d9`; reset for user-requested Cloze `mistakeHint` & desktop-only `Enter` in `LessonPracticeDeck.tsx` |
+| **Track 1** | Study UI | `1 / 3` | Clean in Round 88 (`ff6dfc4`); untouched by Round 88 fixes |
+| **Track 6** | AI Layer, Ask Nook & Audio | `1 / 3` | Clean in Round 88 (`ff6dfc4`); untouched by Round 88 fixes |
+| **Track 8** | Garden, Orchard, Calendar, Lessons, Settings & Data | `1 / 3` | Clean in Round 88 (`ff6dfc4`); untouched by Round 88 fixes |
+| **Track 2** | Study Logic & FSRS | `0 / 3` | Fixed 9 bugs in Round 88 (`formation-drill.ts`, `furigana.ts`) |
+| **Track 3** | Provider, Shell & PWA | `0 / 3` | Fixed 3 bugs in Round 88 (`NookProvider.tsx`, `ActiveStudyTimeTracker.tsx`) |
+| **Track 7** | Desk, Readers, Watch, Chat & Essays | `0 / 3` | Fixed 6 bugs in Round 88 (`ChatPracticePanel.tsx`, `reading-helpers.ts`) |
 
 ## Audit Tracks
 1. **Track 1 (Study UI):** `src/components/study/**`, `src/app/page.tsx`, `src/app/extra-cards/**`, `src/app/weak-spots/**`
@@ -1627,3 +1627,20 @@ Verified 3 genuine bugs in Track 7 (`reading-helpers.ts`, reproducing in built-i
   - `openrouter.ts`: tightened Class Notes Cloze extraction prompt so `explanation` stays to 1 concise sentence focused strictly on how to form the blanked-out answer.
   - `StudyStream.tsx`, `LessonPracticeDeck.tsx`: guarded Cloze/Counter Cloze input `Enter` and global `Enter`-to-continue shortcuts against `(pointer: coarse)` touch devices so pressing `Enter` on mobile never auto-grades or auto-advances cards.
 - Regression tests: `round87-audit-fixes.test.ts` (17 tests). Verified: `pnpm typecheck`, `pnpm lint` (0 errors, 2 pre-existing warnings), `pnpm test` (**154 files / 1,114 tests**), `pnpm build` (39/39).
+
+## Round 88
+- Audited all 6 ungraduated tracks (Tracks 1, 2, 3, 6, 7, 8) at `ff6dfc4` using Gemini Pro (`inherit`); graduated Tracks 4 & 5 untouched.
+- **Completed Round 88 results (at `ff6dfc4`, Gemini Pro):**
+  - **Track 1 (Study UI):** `NO_BUGS_FOUND` -> **`1 / 3`** (untouched).
+  - **Track 6 (AI Layer, Ask Nook & Audio):** `NO_BUGS_FOUND` -> **`1 / 3`** (untouched).
+  - **Track 8 (Garden, Orchard, Calendar, Lessons, Settings & Data):** `NO_BUGS_FOUND` -> **`1 / 3`** (untouched).
+  - **Track 3 (3 verified bugs):**
+    - `ActiveStudyTimeTracker.tsx`: `accrueElapsed`, `handleWatchPlayback`, and `markActive` now detect `> 60m` OS sleep gaps during active Watch playback and Ask-over-Watch without logging 30 fake seconds or refreshing Dev, passing `awayStartedAtMs` to `expireDevTimerIfStale`; Dev monitor checks live study engagement before auto-pausing and skips expiry while hidden or before `cloudSyncReady` (re-checking when `syncStatus` settles).
+    - `NookProvider.tsx`: `expireDevTimerIfStale` guards `startMs > options.awayStartedAtMs` (never kills a brand-new Dev timer started right after pre-Dev sleep), re-reads `localStorage` first so stale background tabs never clobber `localStorage` or kill another tab's live Dev timer, and defers to `syncDownForUser` before pushing `devTimerStartedAt: null` on cold-reopen / warm-resume multi-device paths.
+  - **Track 2 (9 verified bugs):**
+    - `formation-drill.ts`: fixed even-digit counter char capture (`/[0-9]+([^0-9])/g`) in `targetDigitCounterChars`; fixed `diagnoseJpMistake` inline ruby handling (`stripBrackets = false`), `+` splitting in `baseVerb`, polite/noun/na-adj/dict-preserving exclusions, Step 1/Step 3 ordering (`Drop ます` before dict check), exact `candidateMasuStems` (preventing hearsay `そうです` false positives), and verb-scoped `ん`/`い` voicing checks (preventing `また`/`まだ`, `なんて`/`なんで` false positives); fixed `diagnoseFrMistake` elided `before` frame stripping & word-boundary checks, reflexive pronoun gating on `baseVerb` (preventing subject `nous`/`vous` and object `m'` false positives), and irregular `-s`/adjective/idiom participle exclusions (`a mi`, `ai compri`, `est content`, `suis froid`).
+    - `furigana.ts`: restored `!prevIsDigitCounter` for okurigana-anchored verbs/adjectives (`500円高い`, `3軒回りました`, `3回分けました`) while still blocking compound-suffix kanji + particle collisions (`3年次の`); expanded month (`一`–`十`/`何`/`数` × `か月`/`カ月`/`ヶ月`/`ヵ月` + `前`) and hour (`三`–`十`/`何` × `時間`/`時間前`/`時間半`) entries so `前`/`半` and `数ヶ月` are never shadowed or misread.
+  - **Track 7 (6 verified bugs):**
+    - `reading-helpers.ts`: guarded `たね`/`たよ`/`たらしい` pre-pass against particles (`に`/`で`) and multi-char `i`-adjectives (`小さいたね`); split ICU-fused counter `回し` after numerals/`何`/`数`/`毎` and broke out of inflection merges for counter `回` (keeping verb `回した` intact); fixed `ふ|い|(て|た|てい)` / `ぬ|れ|(て|た|てい)` progressive/past merges (`ぬれた`, `ぬれていた`, `ふいています`), `おわらい`, `おぼえたかった`/`あそびたかった`, and `おかあちゃんと`; added `ça`/`cela` and `le/la/les leur` to `isPrecededByFrenchNominalDeterminer` and `ça`/`cela`/`leur en` to `getFrenchHomographCacheScope`.
+    - `ChatPracticePanel.tsx`: expanded `detectCustomChatLanguage` inflected language hints (`française`/`francesa`/`japonesa`), scoped PT diacritic veto to `d'` elision only (so French topics naming Brazilian places like `São Paulo`/`Brasília` detect `"FR"`), and removed English `pour`/`Mon-` false positives; added `ça`/`cela` and negated modals (`ne vais pas le goûter`) to `isFrObjectCliticCtx`; stripped prepositional pronouns (`chez elle`, `avec vous`) and demonstrative `ce <noun>` from `frBeforeMeTeCleaned` and required a matching subject or bare/negated clause for `me`/`te` reflexivity (`Le vendeur va te tromper` no longer reflexive).
+- Regression tests: `round88-audit-fixes.test.ts` (10 tests) + updated `round87-audit-fixes.test.ts`. Verified: `pnpm typecheck`, `pnpm lint` (0 errors, 2 pre-existing warnings), `pnpm test` (**155 files / 1,124 tests**), `pnpm build` (39/39).

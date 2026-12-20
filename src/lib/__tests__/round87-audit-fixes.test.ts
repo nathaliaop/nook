@@ -34,9 +34,10 @@ describe("Round 87 audit fixes & user requests", () => {
       const providerSrc = readSrc("src/context/NookProvider.tsx");
       const trackerSrc = readSrc("src/components/ActiveStudyTimeTracker.tsx");
       expect(providerSrc).toContain("devAutoPausedRef.current && prev.settings.devTimerStartedAt");
-      expect(providerSrc).toContain("options?: { force?: boolean }");
+      expect(providerSrc).toContain("options?: { force?: boolean; awayStartedAtMs?: number }");
       expect(trackerSrc).toContain("DEV_AWAY_TIMEOUT_SECONDS");
-      expect(trackerSrc).toContain("expireDevRef.current(prevCloudUserIdRef.current, { force: true })");
+      expect(trackerSrc).toContain("expireDevRef.current(prevCloudUserIdRef.current, {");
+      expect(trackerSrc).toContain("force: true,");
     });
 
     it("starts and ends nookBreezeSway at 0deg so bloom unfold transitions smoothly", () => {
@@ -50,10 +51,10 @@ describe("Round 87 audit fixes & user requests", () => {
 
   describe("Track 2: Furigana counters, compound boundaries, and Cloze numeral folding", () => {
     it("renders counter furigana for months, interrogative counters, hours, hundreds/thousands, and compounds", () => {
-      expect(fmt("一ヶ月前に引っ越しました。")).toContain("一ヶ月[いっかげつ]");
+      expect(fmt("一ヶ月前に引っ越しました。")).toContain("一ヶ月前[いっかげつまえ]");
       expect(fmt("六カ月かかります。")).toContain("六カ月[ろっかげつ]");
       expect(fmt("十ヵ月たちました。")).toContain("十ヵ月[じゅっかげつ]");
-      expect(fmt("七か月前")).toContain("七か月[ななかげつ]");
+      expect(fmt("七か月前")).toContain("七か月前[ななかげつまえ]");
       expect(fmt("何本買いましたか。")).toContain("何本[なんぼん]");
       expect(fmt("何時間かかりますか。")).toContain("何時間[なんじかん]");
       expect(fmt("四時間勉強しました。")).toContain("四時間[よじかん]");
