@@ -56,8 +56,47 @@ function normalizeJapanese(text: string): string {
     .replace(/[０-９Ａ-Ｚａ-ｚ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0))
     .replace(/\uFF0D/g, "-")
     .replace(/[＇’‘]/g, "'")
+    // Counter spellings 3ヶ月 / 3ヵ月 mean 3か月 (wanakana would turn them into small ゖ / ゕ)
+    .replace(/[ヶヵ]/g, "か")
     .trim();
   return finalizeJapaneseRomaji(folded).replace(/[。、！？!?.,・「」『』（）()〜～…“”"\s]+/g, "");
+}
+
+const JP_KANJI_NUMERAL_RUN_RE = /[〇一二三四五六七八九十百千]/;
+const JP_KANJI_NUMERAL_RUN_GLOBAL_RE = /[〇一二三四五六七八九十百千]+/g;
+const JP_KANJI_DIGITS: Record<string, number> = {
+  〇: 0,
+  一: 1,
+  二: 2,
+  三: 3,
+  四: 4,
+  五: 5,
+  六: 6,
+  七: 7,
+  八: 8,
+  九: 9,
+};
+const JP_KANJI_MULTIPLIERS: Record<string, number> = { 十: 10, 百: 100, 千: 1000 };
+
+/** Rewrites kanji numeral runs (三, 二十三, 三百五, 二〇) as Arabic digits. */
+function foldJapaneseKanjiNumerals(text: string): string {
+  return text.replace(JP_KANJI_NUMERAL_RUN_GLOBAL_RE, (run) => {
+    if (!/[十百千]/.test(run)) {
+      return Array.from(run, (ch) => String(JP_KANJI_DIGITS[ch])).join("");
+    }
+    let total = 0;
+    let current = 0;
+    for (const ch of Array.from(run)) {
+      const mult = JP_KANJI_MULTIPLIERS[ch];
+      if (mult !== undefined) {
+        total += (current || 1) * mult;
+        current = 0;
+      } else {
+        current = current * 10 + JP_KANJI_DIGITS[ch];
+      }
+    }
+    return String(total + current);
+  });
 }
 
 function joinFrenchCloze(before: string, blank: string, after: string): string {
@@ -1029,12 +1068,23 @@ export function checkClozeAnswer(params: {
       }
     }
 
+    const numeralFoldedInput = JP_KANJI_NUMERAL_RUN_RE.test(normInput)
+      ? foldJapaneseKanjiNumerals(normInput)
+      : null;
     const passed = candidates.some((cand) => {
       if (
         cand.normCand === normInput ||
         cand.candKanaU === kanaInputU ||
         cand.candKanaO === kanaInputO ||
         cand.candKanaKeepChoon === kanaInputKeepChoon
+      ) {
+        return true;
+      }
+      // Digit-written answers (3冊, 1日) also accept the same number in kanji numerals (三冊, 一日)
+      if (
+        numeralFoldedInput !== null &&
+        /[0-9]/.test(cand.normCand) &&
+        foldJapaneseKanjiNumerals(cand.normCand) === numeralFoldedInput
       ) {
         return true;
       }

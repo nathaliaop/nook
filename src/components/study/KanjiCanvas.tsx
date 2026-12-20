@@ -591,6 +591,7 @@ export function KanjiCanvas({
           ) : (
             <button
               type="button"
+              aria-pressed={mode === "guided"}
               onClick={() => {
                 activePointerIdRef.current = null;
                 setDrawing(false);

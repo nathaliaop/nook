@@ -10,6 +10,7 @@ const MIN_OVERLAP_RATIO = 0.4;
 const MIN_SHARED_CHARS = 4;
 const KANJI_RE = /[\u4e00-\u9fff\u3400-\u4dbf々]/;
 const LATIN_WORD_CHAR_RE = /[\p{L}\p{N}'’\-]/u;
+const JP_CASE_PARTICLE_RE = /[でにをがはへともの]/;
 
 /**
  * Compute shared prefix/suffix vs differing middle span across Nuance options
@@ -73,8 +74,13 @@ export function computeNuanceOptionDiffs(
     }
   } else {
     // For JP: avoid splitting inside a kanji compound (or leaving a verb's kanji stem dimmed
-    // while its okurigana is highlighted, e.g. 見える vs 見られる -> highlight 見え vs 見られ)
-    while (prefixLen > 0 && KANJI_RE.test(texts[0][prefixLen - 1])) {
+    // while its okurigana is highlighted, e.g. 見える vs 見られる -> highlight 見え vs 見られ).
+    // When every option continues with a case particle (京都で vs 京都に) the shared kanji word
+    // is complete, so only the particle is highlighted.
+    const differsAtParticle = texts.every(
+      (t) => prefixLen < t.length && JP_CASE_PARTICLE_RE.test(t[prefixLen])
+    );
+    while (!differsAtParticle && prefixLen > 0 && KANJI_RE.test(texts[0][prefixLen - 1])) {
       prefixLen -= 1;
     }
     while (
