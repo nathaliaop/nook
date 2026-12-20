@@ -618,6 +618,33 @@ function isWordMasteredForDisplay(
  * When `masteredWords` is provided (and `showAll` is false), furigana hides only
  * if this specific word (or its verb/adjective stem) has been mastered in FSRS.
  */
+let cachedKnownKanjiReadings: Map<string, Set<string>> | null = null;
+
+/** Known readings per kanji run, harvested from the sentence dictionary. */
+function getKnownKanjiReadings(): Map<string, Set<string>> {
+  if (cachedKnownKanjiReadings) return cachedKnownKanjiReadings;
+  const map = new Map<string, Set<string>>();
+  for (const entry of getSentenceDict()) {
+    let set = map.get(entry.kanjiPart);
+    if (!set) {
+      set = new Set<string>();
+      map.set(entry.kanjiPart, set);
+    }
+    set.add(katakanaToHiragana(entry.furigana));
+  }
+  cachedKnownKanjiReadings = map;
+  return map;
+}
+
+function scoreKnownKanjiReadings(segments: RubySegment[]): number {
+  const known = getKnownKanjiReadings();
+  let score = 0;
+  for (const seg of segments) {
+    if (seg.furigana && known.get(seg.text)?.has(katakanaToHiragana(seg.furigana))) score += 1;
+  }
+  return score;
+}
+
 export function segmentWordWithReading(
   word: string,
   reading: string,
@@ -743,76 +770,106 @@ export function segmentWordWithReading(
     if (!candidate) return null;
     const normCandidate = candidate.replace(/～/g, "〜");
     const hiraCandidate = katakanaToHiragana(normCandidate);
-    const aligned: RubySegment[] = [];
-    let rPos = 0;
+    const results: RubySegment[][] = [];
+    // Bounds backtracking over ambiguous kana anchors (e.g. 国に帰る: くに|にかえ vs く|にかえ).
+    let budget = 64;
 
-    for (let i = 0; i < parts.length; i++) {
-      const part = parts[i];
-      if (!part.isKanji) {
-        const normPart = katakanaToHiragana(part.text.replace(/～/g, "〜"));
-        if (hiraCandidate.startsWith(normPart, rPos)) {
-          rPos += normPart.length;
-          aligned.push({ text: part.text });
-          continue;
-        }
-        const strippedAnchor = normPart.replace(/〜/g, "");
-        if (!strippedAnchor) {
-          aligned.push({ text: part.text });
-          continue;
-        }
-        if (hiraCandidate.startsWith(strippedAnchor, rPos)) {
-          rPos += strippedAnchor.length;
-          aligned.push({ text: part.text });
-        } else {
-          return null;
-        }
-      } else {
-        const nextPart = parts[i + 1];
-        let endRPos = normCandidate.length;
-        if (nextPart && !nextPart.isKanji) {
-          const nextNorm = katakanaToHiragana(nextPart.text.replace(/～/g, "〜"));
-          const isTrailingSuffix = i + 1 === parts.length - 1;
-          let found = -1;
-          if (isTrailingSuffix) {
-            if (hiraCandidate.endsWith(nextNorm) && hiraCandidate.length - nextNorm.length > rPos) {
-              found = hiraCandidate.length - nextNorm.length;
-            } else {
-              const nextStripped = nextNorm.replace(/〜/g, "");
-              if (
-                nextStripped &&
-                hiraCandidate.endsWith(nextStripped) &&
-                hiraCandidate.length - nextStripped.length > rPos
-              ) {
-                found = hiraCandidate.length - nextStripped.length;
-              }
-            }
+    const kanjiSegment = (text: string, from: number, to: number): RubySegment => {
+      const furi = normCandidate.slice(from, to);
+      const shouldAnnotate =
+        showAll || Boolean(masteredWords) || hasUnstudiedKanji(text, studiedKanji);
+      return furi && shouldAnnotate ? { text, furigana: furi } : { text };
+    };
+
+    const alignFrom = (startIdx: number, startPos: number, prefix: RubySegment[]): void => {
+      const aligned = prefix.slice();
+      let rPos = startPos;
+      for (let i = startIdx; i < parts.length; i++) {
+        const part = parts[i];
+        if (!part.isKanji) {
+          const normPart = katakanaToHiragana(part.text.replace(/～/g, "〜"));
+          if (hiraCandidate.startsWith(normPart, rPos)) {
+            rPos += normPart.length;
+            aligned.push({ text: part.text });
+            continue;
+          }
+          const strippedAnchor = normPart.replace(/〜/g, "");
+          if (!strippedAnchor) {
+            aligned.push({ text: part.text });
+            continue;
+          }
+          if (hiraCandidate.startsWith(strippedAnchor, rPos)) {
+            rPos += strippedAnchor.length;
+            aligned.push({ text: part.text });
           } else {
-            found = hiraCandidate.indexOf(nextNorm, rPos + 1);
-            if (found === -1) {
-              const nextStripped = nextNorm.replace(/〜/g, "");
-              if (nextStripped) {
-                found = hiraCandidate.indexOf(nextStripped, rPos + 1);
+            return;
+          }
+        } else {
+          const nextPart = parts[i + 1];
+          let endRPos = normCandidate.length;
+          if (nextPart && !nextPart.isKanji) {
+            const nextNorm = katakanaToHiragana(nextPart.text.replace(/～/g, "〜"));
+            const isTrailingSuffix = i + 1 === parts.length - 1;
+            if (isTrailingSuffix) {
+              let found = -1;
+              if (hiraCandidate.endsWith(nextNorm) && hiraCandidate.length - nextNorm.length > rPos) {
+                found = hiraCandidate.length - nextNorm.length;
+              } else {
+                const nextStripped = nextNorm.replace(/〜/g, "");
+                if (
+                  nextStripped &&
+                  hiraCandidate.endsWith(nextStripped) &&
+                  hiraCandidate.length - nextStripped.length > rPos
+                ) {
+                  found = hiraCandidate.length - nextStripped.length;
+                }
               }
+              if (found === -1) return;
+              endRPos = found;
+            } else {
+              // Try every later occurrence of the following kana anchor and let the
+              // caller pick the alignment best supported by known kanji readings.
+              let needle = nextNorm;
+              let found = hiraCandidate.indexOf(needle, rPos + 1);
+              if (found === -1) {
+                const nextStripped = nextNorm.replace(/〜/g, "");
+                if (nextStripped) {
+                  needle = nextStripped;
+                  found = hiraCandidate.indexOf(needle, rPos + 1);
+                }
+              }
+              const head = [...aligned, { text: part.text }];
+              while (found !== -1 && budget > 0) {
+                budget -= 1;
+                head[head.length - 1] = kanjiSegment(part.text, rPos, found);
+                alignFrom(i + 1, found, head);
+                found = hiraCandidate.indexOf(needle, found + 1);
+              }
+              return;
             }
           }
-          if (found === -1) {
-            return null;
-          }
-          endRPos = found;
-        }
-        const furi = normCandidate.slice(rPos, endRPos);
-        rPos = endRPos;
-        const shouldAnnotate =
-          showAll || Boolean(masteredWords) || hasUnstudiedKanji(part.text, studiedKanji);
-        if (furi && shouldAnnotate) {
-          aligned.push({ text: part.text, furigana: furi });
-        } else {
-          aligned.push({ text: part.text });
+          aligned.push(kanjiSegment(part.text, rPos, endRPos));
+          rPos = endRPos;
         }
       }
-    }
+      if (rPos === normCandidate.length) results.push(aligned);
+    };
 
-    return rPos === normCandidate.length ? aligned : null;
+    alignFrom(0, 0, []);
+    if (results.length === 0) return null;
+    if (results.length === 1) return results[0];
+    // Prefer the alignment whose kanji readings match the most known dictionary readings,
+    // keeping the earliest (previous greedy) alignment on ties.
+    let best = results[0];
+    let bestScore = scoreKnownKanjiReadings(best);
+    for (let r = 1; r < results.length; r++) {
+      const score = scoreKnownKanjiReadings(results[r]);
+      if (score > bestScore) {
+        best = results[r];
+        bestScore = score;
+      }
+    }
+    return best;
   };
 
   // Try exact alignment against the full reading first (preserves spaces, slashes,
@@ -1097,6 +1154,9 @@ const SENTENCE_FURIGANA_ENTRIES: ReadonlyArray<readonly [string, string, string]
   ["下さい", "下", "くだ"],
   ["下さる", "下", "くだ"],
   ["下さっ", "下", "くだ"],
+  ["今何時", "今何時", "いまなんじ"],
+  ["今何を", "今何", "いまなに"],
+  ["今何が", "今何", "いまなに"],
   ["最後", "最後", "さいご"],
   ["最近", "最近", "さいきん"],
   ["本屋", "本屋", "ほんや"],
@@ -1927,7 +1987,9 @@ function deriveVerbStems(params: {
       suffix === "ない" ||
       suffix === "らい" ||
       suffix === "るい" ||
-      suffix === "ろい"
+      suffix === "ろい" ||
+      suffix === "たい" ||
+      (/^[ぁ-ゖ]{3,5}$/.test(suffix) && (suffix.endsWith("しい") || suffix.endsWith("かい")))
     ) {
       const stemBase = suffix.slice(0, -1);
       return {

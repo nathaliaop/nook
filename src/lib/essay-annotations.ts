@@ -434,6 +434,7 @@ const NOTE_QUOTE_PAIRS: Record<string, string> = {
 const NOTE_CLOSERS = new Set(Object.values(NOTE_QUOTE_PAIRS));
 const NOTE_FOLLOWING_CLOSER_RE = /[»”’)\]」』）]/;
 const NOTE_AFTER_KUTEN_RE = /[」』）)"”’»、,.;:!?]/;
+const NOTE_P_ABBREV_END_RE = /(?:^|[^\p{L}])[Pp]\.$/u;
 const NOTE_ABBREV_END_RE =
   /(?:^|[^\p{L}])(?:[Ee]\.g|[Ii]\.e|[Ee]x|[Ee]tc|[Vv]s|Mr|Ms|Dr|M|Mme|Mlle|[Cc]f)\.$/u;
 
@@ -487,6 +488,11 @@ function splitNoteSentencesOutsideQuotes(text: string): string[] | null {
         i = j;
         continue;
       }
+      // "p. ex." (par exemple / por exemplo) is one abbreviation split across a space
+      if (NOTE_P_ABBREV_END_RE.test(text.slice(start, j + 1)) && /^ex\./i.test(text.slice(m))) {
+        i = j;
+        continue;
+      }
       out.push(text.slice(start, j + 1));
       start = m;
       i = m - 1;
@@ -523,7 +529,7 @@ export function splitEssayCorrectionNote(note: string): string[] {
   const sentences = (
     splitNoteSentencesOutsideQuotes(trimmed) ??
     trimmed.split(
-      /(?:(?<!\b(?:e\.g|i\.e|ex|etc|vs|Mr|Ms|Dr)\.)(?<=[.!?])(?!\s*[»”’)\]」』])\s+|(?<=。)(?![」』）)"”’»、,.;:!?])\s*)/i
+      /(?:(?<!\b(?:e\.g|i\.e|ex|etc|vs|Mr|Ms|Dr)\.)(?<!\bp\.(?=\s+ex\.))(?<=[.!?])(?!\s*[»”’)\]」』])\s+|(?<=。)(?![」』）)"”’»、,.;:!?])\s*)/i
     )
   )
     .map((s) => s.trim())

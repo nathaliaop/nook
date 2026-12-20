@@ -120,6 +120,8 @@ function splitFrenchSentences(text: string): string[] {
   const parts = text.split(
     /(?<!\b(?:M|Mr|Mrs|Ms|Mme|Mlle|Dr|St|Ste|Prof|Sr|Sra)\.)(?<!(?:^|[\s«“"'(])[A-ZÀ-ÖØ-Þ]\.)(?<=[.!?…](?:\s*»|[”"'’)])*)(?=\s+(?![»”"'’)]))/u
   );
+  // The split is zero-width, so each part keeps its leading whitespace. Merges append the raw
+  // part to keep the source gap (double spaces, NBSP) so sentence offsets stay exact.
   const merged: string[] = [];
   for (const part of parts) {
     const trimmed = part.trim();
@@ -136,14 +138,22 @@ function splitFrenchSentences(text: string): string[] {
       !/^[«“"']/.test(trimmed) &&
       (/^[—–\-]/.test(trimmed) || /[»”"'’]$/.test(trimmed)) &&
       /^[—–\-»”"'’.,!?\s\w]{1,6}$/u.test(trimmed);
-    if (isDialogueAttribution || isShortFragment) {
-      merged[merged.length - 1] = `${prev} ${trimmed}`;
+    // Abbreviations that do not end the sentence when the text continues in lowercase
+    // ("etc. dans", "p. ex. les") or with the era marker ("av. J.-C.").
+    const isAbbreviationContinuation =
+      prev.length > 0 &&
+      ((FR_CONTINUING_ABBREV_END_RE.test(prev) && /^[a-zà-öø-ÿœæ0-9]/u.test(trimmed)) ||
+        (/(?:^|[\s(])(?:av|apr)\.$/i.test(prev) && /^J\.-C\./.test(trimmed)));
+    if (isDialogueAttribution || isShortFragment || isAbbreviationContinuation) {
+      merged[merged.length - 1] = `${prev}${part.replace(/\s+$/u, "")}`;
     } else {
       merged.push(trimmed);
     }
   }
   return merged;
 }
+
+const FR_CONTINUING_ABBREV_END_RE = /(?:^|[\s(])(?:etc|ex|p|av|apr|env|cf)\.$/i;
 
 export interface ReadingSentenceSpan {
   /** Original sentence text (preserves inline Japanese ruby annotations) */

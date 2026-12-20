@@ -563,6 +563,7 @@ const NON_CONTENT_TAGS = new Set([
   "textarea",
   "template",
 ]);
+const NON_CONTENT_TAGS_KEEP_FORM = new Set([...NON_CONTENT_TAGS].filter((tag) => tag !== "form"));
 const INLINE_STRIP_CONTENT_TAGS = new Set(["rt", "rp"]);
 const RAW_TEXT_STRIP_TAGS = new Set(["script", "style", "noscript", "iframe", "textarea"]);
 const RUBY_INLINE_STOP_RE = /<!--|<(?:\/(?:ruby|rt|rp)|rt|rp|rb|rtc)(?=[\s/>])/g;
@@ -1697,7 +1698,31 @@ export function extractArticleFromHtml(html: string, sourceUrl: string): Extract
 
   // Remove remaining non-content structural tags and ruby furigana in linear time
   const cleaned = stripNonContentTags(withoutHidden, NON_CONTENT_TAGS, true);
+  let paragraphs = collectArticleParagraphs(cleaned);
+  // Pages that wrap the whole body in one <form> (ASP.NET WebForms) lose every paragraph when
+  // forms are stripped, so retry keeping form contents.
+  if (paragraphs.length < 2 && /<form[\s>]/i.test(withoutHidden)) {
+    const keptForms = collectArticleParagraphs(
+      stripNonContentTags(withoutHidden, NON_CONTENT_TAGS_KEEP_FORM, true)
+    );
+    if (keptForms.length > paragraphs.length) {
+      paragraphs = keptForms;
+    }
+  }
 
+  const body = paragraphs.join("\n\n");
+  const detectedLanguage = detectArticleLanguage(`${title}\n${body}`);
+
+  return {
+    title,
+    paragraphs,
+    body,
+    detectedLanguage,
+    sourceHost,
+  };
+}
+
+function collectArticleParagraphs(cleaned: string): string[] {
   const articleInner = extractFirstTagInnerHtml(cleaned, "article");
   const mainInner = extractFirstTagInnerHtml(cleaned, "main");
 
@@ -1714,17 +1739,7 @@ export function extractArticleFromHtml(html: string, sourceUrl: string): Extract
       paragraphs = bodyParagraphs;
     }
   }
-
-  const body = paragraphs.join("\n\n");
-  const detectedLanguage = detectArticleLanguage(`${title}\n${body}`);
-
-  return {
-    title,
-    paragraphs,
-    body,
-    detectedLanguage,
-    sourceHost,
-  };
+  return paragraphs;
 }
 
 export function extractArticleFromPlainText(
