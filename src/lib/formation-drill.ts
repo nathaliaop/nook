@@ -8,12 +8,19 @@ export interface JpParticleTypingHint {
   romajiKey: "ha" | "wo" | "he";
 }
 
+export interface ClozeMistakeHint {
+  en: string;
+  pt: string;
+}
+
 export interface TypedAnswerMatchResult {
   passed: boolean;
   /** Present on French answers that matched only after ignoring diacritics (e.g. "parle" vs "parlé"). */
   accentHint?: string;
   /** Present on Japanese Cloze answers that missed only due to a phonetic particle typing slip (wa->ha, o->wo, e->he). */
   particleTypingHint?: JpParticleTypingHint;
+  /** Present on wrong Cloze answers when a concrete, unambiguous conjugation/form slip is detected locally. */
+  mistakeHint?: ClozeMistakeHint;
 }
 
 const JP_PARTICLE_TYPING_TRAPS: ReadonlyArray<{
@@ -56,8 +63,9 @@ function normalizeJapanese(text: string): string {
     .replace(/[０-９Ａ-Ｚａ-ｚ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0))
     .replace(/\uFF0D/g, "-")
     .replace(/[＇’‘]/g, "'")
-    // Counter spellings 3ヶ月 / 3ヵ月 mean 3か月 (wanakana would turn them into small ゖ / ゕ)
+    // Counter spellings 3ヶ月 / 3ヵ月 / 3カ月 mean 3か月 (wanakana would turn them into small ゖ / ゕ)
     .replace(/[ヶヵ]/g, "か")
+    .replace(/([0-9〇一二三四五六七八九十百千何])カ(?=月)/g, "$1か")
     .trim();
   return finalizeJapaneseRomaji(folded).replace(/[。、！？!?.,・「」『』（）()〜～…“”"\s]+/g, "");
 }
@@ -777,6 +785,7 @@ export function checkClozeAnswer(params: {
   answerDisplay?: string;
   before?: string;
   after?: string;
+  baseVerb?: string;
 }): TypedAnswerMatchResult {
   const cleaned = params.userInput.trim();
   if (!cleaned) return { passed: false };
@@ -1074,10 +1083,33 @@ export function checkClozeAnswer(params: {
     const numeralFoldedInput = JP_KANJI_NUMERAL_RUN_RE.test(normInput)
       ? foldJapaneseKanjiNumerals(kanaInputKeepChoon)
       : null;
-    const foldedInputReadRaw =
-      numeralFoldedInput !== null
-        ? normalizeJapanese(toReadingKana(foldJapaneseKanjiNumerals(cleaned), true))
+    // Only fold kanji numerals before counter characters that actually follow digits in a
+    // candidate (e.g. 七か月 / 二個), leaving non-counter kanji words like 一緒 untouched.
+    const targetDigitCounterChars = new Set<string>();
+    if (numeralFoldedInput !== null) {
+      for (const cand of candidates) {
+        const digitCounterRe = /[0-9](.)/g;
+        let dm: RegExpExecArray | null;
+        while ((dm = digitCounterRe.exec(cand.normCand)) !== null) {
+          targetDigitCounterChars.add(dm[1]);
+        }
+      }
+    }
+    const foldedInputForReading =
+      numeralFoldedInput !== null && targetDigitCounterChars.size > 0
+        ? prepareForReading(cleaned, false).replace(
+            JP_KANJI_NUMERAL_RUN_GLOBAL_RE,
+            (run, offset: number, full: string) => {
+              const nextChar = full[offset + run.length] ?? "";
+              return nextChar && targetDigitCounterChars.has(nextChar)
+                ? foldJapaneseKanjiNumerals(run)
+                : run;
+            }
+          )
         : "";
+    const foldedInputReadRaw = foldedInputForReading
+      ? normalizeJapanese(toReadingKana(foldedInputForReading, true))
+      : "";
     const foldedInputReadU = foldedInputReadRaw
       ? safeKatakanaToHiragana(foldedInputReadRaw, "u")
       : "";
@@ -1283,7 +1315,202 @@ export function checkClozeAnswer(params: {
       }
     }
 
-    return { passed: false };
+    const diagnoseJpMistake = (): ClozeMistakeHint | undefined => {
+      const expectedKanas = Array.from(
+        new Set(
+          candidates
+            .filter((c) => !c.isFullSentence)
+            .map((c) => c.candReadingKeepChoon || c.candKanaKeepChoon)
+            .filter(Boolean)
+        )
+      );
+      if (expectedKanas.length === 0) return undefined;
+
+      const expectsKataSuffix =
+        params.acceptedAnswers.some((a) => a.trim().endsWith("方") || a.trim().endsWith("かた")) ||
+        Boolean(params.answerDisplay?.trim().endsWith("方"));
+      const normalizedInputForHint =
+        expectsKataSuffix && cleaned.endsWith("方")
+          ? `${cleaned.slice(0, -1)}かた`
+          : cleaned;
+      const rawUserKana =
+        expectsKataSuffix && cleaned.endsWith("方")
+          ? safeKatakanaToHiragana(
+              normalizeJapanese(toReadingKana(normalizedInputForHint, true)),
+              false
+            )
+          : readingInputKeepChoon || kanaInputKeepChoon;
+      if (!rawUserKana) return undefined;
+
+      let userBlankKana = rawUserKana;
+      if (hasSentenceFrame) {
+        const beforeKana = params.before?.trim()
+          ? safeKatakanaToHiragana(normalizeJapanese(toReadingKana(params.before, true)), false)
+          : "";
+        const afterKana = params.after?.trim()
+          ? safeKatakanaToHiragana(normalizeJapanese(toReadingKana(params.after, true)), false)
+          : "";
+        if (
+          (beforeKana || afterKana) &&
+          rawUserKana.startsWith(beforeKana) &&
+          rawUserKana.endsWith(afterKana) &&
+          rawUserKana.length > beforeKana.length + afterKana.length
+        ) {
+          userBlankKana = rawUserKana.slice(
+            beforeKana.length,
+            rawUserKana.length - afterKana.length
+          );
+        }
+      }
+      if (!userBlankKana) return undefined;
+
+      const rawBase = params.baseVerb?.split(/[/／（(]/)[0]?.trim() ?? "";
+      const baseVerbKana = rawBase
+        ? safeKatakanaToHiragana(normalizeJapanese(toReadingKana(rawBase, true)), false)
+        : "";
+      const isDictVerbBase =
+        baseVerbKana.length >= 2 && /[うくぐすつぬぶむる]$/.test(baseVerbKana);
+
+      // 1. Typed the dictionary form unchanged when a conjugated form is required
+      if (
+        isDictVerbBase &&
+        userBlankKana === baseVerbKana &&
+        !expectedKanas.includes(baseVerbKana)
+      ) {
+        return {
+          en: "Conjugate the verb instead of leaving it in the dictionary form.",
+          pt: "Conjugue o verbo em vez de deixá-lo na forma de dicionário.",
+        };
+      }
+
+      // 2. Attached a ます-stem suffix directly to the dictionary form (e.g. のむながら, たべるたい, いく方)
+      const masuStemSuffixes = [
+        "ながら",
+        "たかった",
+        "たくない",
+        "たがる",
+        "たい",
+        "やすい",
+        "にくい",
+        "すぎました",
+        "すぎます",
+        "すぎた",
+        "すぎる",
+        "かた",
+        "はじめた",
+        "はじめる",
+        "おわった",
+        "おわる",
+        "つづける",
+        "なさい",
+        "そうです",
+        "そうだ",
+        "そう",
+      ];
+      if (isDictVerbBase) {
+        for (const suffix of masuStemSuffixes) {
+          if (
+            userBlankKana === `${baseVerbKana}${suffix}` &&
+            expectedKanas.some(
+              (exp) => exp.endsWith(suffix) && exp.length > suffix.length && exp !== userBlankKana
+            )
+          ) {
+            return {
+              en: "Use the ます-stem instead of the dictionary form.",
+              pt: "Use a raiz de ます em vez da forma de dicionário.",
+            };
+          }
+        }
+      }
+
+      // 3. Kept full ます before a ます-stem suffix (e.g. のみますながら, たべますたい)
+      for (const suffix of masuStemSuffixes) {
+        for (const exp of expectedKanas) {
+          if (!exp.endsWith(suffix) || exp.length <= suffix.length) continue;
+          const stem = exp.slice(0, -suffix.length);
+          if (userBlankKana === `${stem}ます${suffix}`) {
+            return {
+              en: `Drop ます and keep only the ます-stem before ${suffix}.`,
+              pt: `Tire ます e mantenha só a raiz de ます antes de ${suffix}.`,
+            };
+          }
+        }
+      }
+
+      // 4. Ichidan vs godan -る conjugation mix-up
+      if (isDictVerbBase && baseVerbKana.endsWith("る")) {
+        const stem = baseVerbKana.slice(0, -1);
+        const ruPairs: ReadonlyArray<[string, string]> = [
+          ["らない", "ない"],
+          ["らなかった", "なかった"],
+          ["って", "て"],
+          ["った", "た"],
+          ["ります", "ます"],
+          ["りました", "ました"],
+          ["りません", "ません"],
+          ["りながら", "ながら"],
+          ["りたい", "たい"],
+        ];
+        for (const [godanEnd, ichidanEnd] of ruPairs) {
+          if (
+            userBlankKana === `${stem}${godanEnd}` &&
+            expectedKanas.includes(`${stem}${ichidanEnd}`)
+          ) {
+            return {
+              en: "This is a Group II (ichidan) verb, so drop る directly before the ending.",
+              pt: "Este é um verbo do Grupo II (ichidan), então basta tirar る antes da terminação.",
+            };
+          }
+          if (
+            userBlankKana === `${stem}${ichidanEnd}` &&
+            expectedKanas.includes(`${stem}${godanEnd}`)
+          ) {
+            return {
+              en: "This is a Group I (godan) verb ending in る, so conjugate the る instead of dropping it.",
+              pt: "Este é um verbo do Grupo I (godan) terminado em る, então conjugue o る em vez de apenas removê-lo.",
+            };
+          }
+        }
+      }
+
+      // 5. Wrong て/で or た/だ voicing on the final syllable
+      if (userBlankKana.length >= 2) {
+        const uPrefix = userBlankKana.slice(0, -1);
+        const uEnd = userBlankKana.slice(-1);
+        for (const exp of expectedKanas) {
+          if (exp.length !== userBlankKana.length || exp.slice(0, -1) !== uPrefix) continue;
+          const eEnd = exp.slice(-1);
+          if ((uEnd === "て" && eEnd === "で") || (uEnd === "た" && eEnd === "だ")) {
+            return {
+              en: `Use the voiced form ${eEnd} instead of ${uEnd} here.`,
+              pt: `Use a forma sonora ${eEnd} em vez de ${uEnd} aqui.`,
+            };
+          }
+          if ((uEnd === "で" && eEnd === "て") || (uEnd === "だ" && eEnd === "た")) {
+            return {
+              en: `Use unvoiced ${eEnd} instead of ${uEnd} here.`,
+              pt: `Use ${eEnd} (sem dakuten) em vez de ${uEnd} aqui.`,
+            };
+          }
+        }
+      }
+
+      // 6. Missing small っ before て/た (e.g. かて vs かって, また vs まった)
+      for (const exp of expectedKanas) {
+        const m = /^(.+)っ([てた])$/.exec(exp);
+        if (m && userBlankKana === `${m[1]}${m[2]}`) {
+          return {
+            en: `Don’t forget the small っ before ${m[2]}.`,
+            pt: `Não esqueça o っ pequeno antes de ${m[2]}.`,
+          };
+        }
+      }
+
+      return undefined;
+    };
+
+    const jpMistakeHint = diagnoseJpMistake();
+    return jpMistakeHint ? { passed: false, mistakeHint: jpMistakeHint } : { passed: false };
   }
 
   const normFr = normalizeFrench(cleaned);
@@ -1395,7 +1622,130 @@ export function checkClozeAnswer(params: {
     };
   }
 
-  return { passed: false };
+  const diagnoseFrMistake = (): ClozeMistakeHint | undefined => {
+    const expectedBlanks = Array.from(
+      new Set(params.acceptedAnswers.map((a) => normalizeFrench(a)).filter(Boolean))
+    );
+    if (expectedBlanks.length === 0) return undefined;
+
+    let userBlankFr = normFr;
+    if (hasSentenceFrame) {
+      const beforeFr = params.before?.trim() ? normalizeFrench(params.before) : "";
+      const afterFr = params.after?.trim() ? normalizeFrench(params.after) : "";
+      const plainBefore = stripDiacritics(beforeFr);
+      const plainAfter = stripDiacritics(afterFr);
+      if (
+        (plainBefore || plainAfter) &&
+        plainFr.startsWith(plainBefore) &&
+        plainFr.endsWith(plainAfter) &&
+        plainFr.length > plainBefore.length + plainAfter.length
+      ) {
+        const stripped = normFr
+          .slice(beforeFr.length, normFr.length - afterFr.length)
+          .trim();
+        if (stripped) userBlankFr = stripped;
+      }
+    }
+
+    const baseNorm = params.baseVerb
+      ? normalizeFrench(params.baseVerb.split(/[/（(]/)[0] ?? "")
+      : "";
+    if (
+      baseNorm &&
+      userBlankFr === baseNorm &&
+      !expectedBlanks.includes(baseNorm) &&
+      /^(?:se |s')?\p{L}+(?:er|ir|re|oir)$/u.test(baseNorm)
+    ) {
+      return {
+        en: "Conjugate the verb instead of leaving it in the infinitive.",
+        pt: "Conjugue o verbo em vez de deixá-lo no infinitivo.",
+      };
+    }
+
+    const reflRe = /^(me |te |se |nous |vous |m'|t'|s')(.+)$/u;
+    const uReflMatch = reflRe.exec(userBlankFr);
+    for (const exp of expectedBlanks) {
+      const eReflMatch = reflRe.exec(exp);
+      if (eReflMatch && !uReflMatch && stripDiacritics(userBlankFr) === stripDiacritics(eReflMatch[2])) {
+        const refl = eReflMatch[1].trim();
+        return {
+          en: `Include the reflexive pronoun (${refl}) with this verb.`,
+          pt: `Inclua o pronome reflexivo (${refl}) com este verbo.`,
+        };
+      }
+      if (uReflMatch && !eReflMatch && stripDiacritics(uReflMatch[2]) === stripDiacritics(exp)) {
+        return {
+          en: "This verb does not take a reflexive pronoun here.",
+          pt: "Este verbo não leva pronome reflexivo aqui.",
+        };
+      }
+    }
+
+    const etreAuxRe =
+      /^(?:suis|es|est|sommes|êtes|etes|sont|étais|etais|était|etait|étions|etions|étiez|etiez|étaient|etaient|serai|seras|sera|serons|serez|seront|serais|serait|serions|seriez|seraient|sois|soit|soyons|soyez|soient)$/;
+    const avoirAuxRe =
+      /^(?:ai|as|a|avons|avez|ont|avais|avait|avions|aviez|avaient|aurai|auras|aura|aurons|aurez|auront|aurais|aurait|aurions|auriez|auraient|aie|aies|ait|ayons|ayez|aient)$/;
+    const splitCompound = (phrase: string): { aux: string; pp: string } | null => {
+      const body = phrase.replace(reflRe, "$2").trim();
+      const parts = body.split(" ");
+      if (parts.length !== 2) return null;
+      return { aux: parts[0], pp: parts[1] };
+    };
+    const ppMatchesUpToAgreement = (a: string, b: string): boolean => {
+      if (a.length < 2 || b.length < 2) return false;
+      const aNorm = a.replace(/(?:es|e|s)$/, "");
+      const bNorm = b.replace(/(?:es|e|s)$/, "");
+      return (
+        (aNorm.length >= 2 && aNorm === bNorm) ||
+        `${a}e` === b ||
+        `${a}s` === b ||
+        `${a}es` === b ||
+        `${b}e` === a ||
+        `${b}s` === a ||
+        `${b}es` === a
+      );
+    };
+    const uComp = splitCompound(userBlankFr);
+    if (uComp) {
+      for (const exp of expectedBlanks) {
+        const eComp = splitCompound(exp);
+        if (!eComp) continue;
+        if (
+          ppMatchesUpToAgreement(uComp.pp, eComp.pp) ||
+          ppMatchesUpToAgreement(stripDiacritics(uComp.pp), stripDiacritics(eComp.pp))
+        ) {
+          if (etreAuxRe.test(eComp.aux) && avoirAuxRe.test(uComp.aux)) {
+            return {
+              en: "Use être as the auxiliary verb here, not avoir.",
+              pt: "Use être como auxiliar aqui, e não avoir.",
+            };
+          }
+          if (avoirAuxRe.test(eComp.aux) && etreAuxRe.test(uComp.aux)) {
+            return {
+              en: "Use avoir as the auxiliary verb here, not être.",
+              pt: "Use avoir como auxiliar aqui, e não être.",
+            };
+          }
+        }
+        if (
+          uComp.aux === eComp.aux &&
+          (etreAuxRe.test(eComp.aux) || avoirAuxRe.test(eComp.aux)) &&
+          uComp.pp !== eComp.pp &&
+          ppMatchesUpToAgreement(uComp.pp, eComp.pp)
+        ) {
+          return {
+            en: `Check the past participle agreement (${eComp.pp} instead of ${uComp.pp}).`,
+            pt: `Confira a concordância do particípio passado (${eComp.pp} em vez de ${uComp.pp}).`,
+          };
+        }
+      }
+    }
+
+    return undefined;
+  };
+
+  const frMistakeHint = diagnoseFrMistake();
+  return frMistakeHint ? { passed: false, mistakeHint: frMistakeHint } : { passed: false };
 }
 
 /**

@@ -925,7 +925,10 @@ interface NookContextValue {
   pauseDevTimerForStudy: (expectedUserId?: string | null) => void;
   resumeDevTimerFromStudy: (expectedUserId?: string | null) => void;
   heartbeatDevTimer: (expectedUserId?: string | null) => void;
-  expireDevTimerIfStale: (expectedUserId?: string | null) => void;
+  expireDevTimerIfStale: (
+    expectedUserId?: string | null,
+    options?: { force?: boolean }
+  ) => void;
   setWeeklyDocSync: (schedule: WeeklyDocSyncSchedule) => void;
   saveComposition: (
     entry: {
@@ -5504,8 +5507,12 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         dateKey && /^\d{4}-\d{2}-\d{2}$/.test(dateKey)
           ? dateKey
           : resolveEffectiveStudyDate(prev.dailyEffort, now);
+      const shouldRefreshPausedDev = Boolean(
+        devAutoPausedRef.current && prev.settings.devTimerStartedAt
+      );
       const nextSettings: UserSettings = {
         ...prev.settings,
+        ...(shouldRefreshPausedDev ? { devTimerStartedAt: nowIso } : {}),
         studyCalendar: recordStudyCalendarDuration(
           prev.settings.studyCalendar,
           targetDate,
@@ -5527,7 +5534,10 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           createdAt: nowIso,
           kind: "upsert_settings",
           settings: nextSettings,
-          columns: ["study_calendar"],
+          columns: shouldRefreshPausedDev
+            ? ["study_calendar", "koreader_sync_settings"]
+            : ["study_calendar"],
+          ...(shouldRefreshPausedDev ? { koreaderSettingsField: "devTimerStartedAt" as const } : {}),
         },
       ]);
     },
@@ -7151,13 +7161,13 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   );
 
   const expireDevTimerIfStale = useCallback(
-    (expectedUserId?: string | null) => {
+    (expectedUserId?: string | null, options?: { force?: boolean }) => {
       if (expectedUserId !== undefined && (cloudUserRef.current?.id ?? null) !== expectedUserId) {
         return;
       }
       const prev = stateRef.current;
       const runningSince = prev.settings.devTimerStartedAt;
-      if (!runningSince || devAutoPausedRef.current) return;
+      if (!runningSince || (devAutoPausedRef.current && !options?.force)) return;
 
       const now = new Date();
       const nowIso = now.toISOString();
@@ -7165,7 +7175,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       const rawElapsedSec = Number.isFinite(startMs)
         ? Math.max(0, Math.round((now.getTime() - startMs) / 1000))
         : 0;
-      if (rawElapsedSec <= DEV_AWAY_TIMEOUT_SECONDS) return;
+      if (!options?.force && rawElapsedSec <= DEV_AWAY_TIMEOUT_SECONDS) return;
 
       devAutoPausedRef.current = false;
       devPendingSecRef.current = 0;

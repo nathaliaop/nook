@@ -123,6 +123,14 @@ import type {
   VocabPayload,
 } from "@/types/nook";
 
+function isTouchPointerDevice(): boolean {
+  return (
+    typeof window !== "undefined" &&
+    typeof window.matchMedia === "function" &&
+    Boolean(window.matchMedia("(pointer: coarse)")?.matches)
+  );
+}
+
 function ListenButton({
   text,
   language,
@@ -471,6 +479,7 @@ export function StudyStream() {
   const [evalResult, setEvalResult] = useState<{
     passed: boolean;
     feedback: string;
+    mistakeHint?: string;
     modelAnswer?: string;
     modelAnswerKana?: string;
     accentHint?: string;
@@ -990,6 +999,9 @@ export function StudyStream() {
     const instructionNote = isNonCoreKoreader
       ? `${baseRevealNote} This is a Kindle vocabulary card in language '${koreaderMeta!.bcp47}'. Explain it in the context of that language and do NOT translate it into French or Japanese unless the learner explicitly asks.`
       : baseRevealNote;
+    const combinedGraderFeedback = evalResult
+      ? [evalResult.mistakeHint, evalResult.feedback].filter(Boolean).join(" ")
+      : "";
     const learnerEvaluation =
       revealed && (revealedUserAnswer || evalResult)
         ? {
@@ -998,7 +1010,7 @@ export function StudyStream() {
               ? {
                   passed: evalResult.passed,
                   ...(evalResult.modelAnswer ? { correctedSentence: evalResult.modelAnswer } : {}),
-                  ...(evalResult.feedback ? { graderFeedback: evalResult.feedback } : {}),
+                  ...(combinedGraderFeedback ? { graderFeedback: combinedGraderFeedback } : {}),
                 }
               : {}),
           }
@@ -1882,6 +1894,7 @@ export function StudyStream() {
 
   const handleClozeInputKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.nativeEvent.isComposing || e.keyCode === 229 || e.repeat || e.key !== "Enter") return;
+    if (isTouchPointerDevice()) return;
     e.preventDefault();
     if (!revealed) {
       void checkClozeOrProduction();
@@ -2130,7 +2143,14 @@ export function StudyStream() {
         }
       }
 
-      if (e.key === "Enter" && isAutoGraded && revealed && !pendingAdvance && !isFocusedInteractive) {
+      if (
+        e.key === "Enter" &&
+        isAutoGraded &&
+        revealed &&
+        !pendingAdvance &&
+        !isFocusedInteractive &&
+        !isTouchPointerDevice()
+      ) {
         e.preventDefault();
         handleContinueAutoGraded();
       }
@@ -2244,6 +2264,7 @@ export function StudyStream() {
       const answerDisplay = typeof p?.answerDisplay === "string" ? p.answerDisplay : "";
       const before = typeof p?.before === "string" ? p.before : "";
       const after = typeof p?.after === "string" ? p.after : "";
+      const baseVerb = typeof p?.baseVerb === "string" ? p.baseVerb : "";
       const explanation = typeof p?.explanation === "string" ? p.explanation : "";
       const match = checkClozeAnswer({
         userInput: finalInput,
@@ -2252,17 +2273,25 @@ export function StudyStream() {
         answerDisplay,
         before,
         after,
+        baseVerb,
       });
       if (!match.passed && match.particleTypingHint) {
         setEvalError(null);
         setParticleHint(match.particleTypingHint);
         return;
       }
+      const mistakeHint =
+        !match.passed && match.mistakeHint
+          ? locale === "pt"
+            ? match.mistakeHint.pt
+            : match.mistakeHint.en
+          : undefined;
       setParticleHint(null);
       setEvalError(null);
       setEvalResult({
         passed: match.passed,
         feedback: explanation,
+        mistakeHint,
         accentHint: match.accentHint,
       });
       setRevealed(true);
@@ -4416,6 +4445,7 @@ export function StudyStream() {
                       <ClozeFeedbackCard
                         passed={evalResult.passed}
                         feedback={evalResult.feedback}
+                        mistakeHint={evalResult.mistakeHint}
                         expectedDisplay={clozeAnswerDisplay}
                         typedAnswer={textInput}
                         accentHint={evalResult.accentHint}

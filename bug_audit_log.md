@@ -2,7 +2,7 @@
 
 - **Goal:** Audit `nathaliaop/nook` across 8 focused disjoint tracks and fix verified bugs until each individual track comes back with zero verified bugs **3 times in a row** (a track's streak resets to `0 / 3` whenever that track reports a verified bug or any file in that track is edited; once a track reaches `3 / 3` clean, it is graduated and skipped in subsequent rounds).
 - **Starting HEAD:** `07ec308` (`main...origin/main`)
-- **Current HEAD:** updating for Round 86 commit (`main...origin/main`, **3/8 TRACKS GRADUATED (`3 / 3`): Tracks 4, 5, 6!** Tracks 1, 2, 3, 7, 8 at `0 / 3`; launching Round 87 Wave A on Tracks 1, 2, 3, 7 with Track 8 queued for Wave B)
+- **Current HEAD:** Round 87 commit (pending hash; **2/8 TRACKS GRADUATED (`3 / 3`): Tracks 4, 5!** Tracks 1, 2, 3, 6, 7, 8 at `0 / 3`; launching Round 88 Wave A next)
 - **Model history:** Rounds 1-58 Gemini Neon (high); Rounds 59-64 Claude Opus (high); Round 65-75a Gemini Pro (`inherit`); Round 75b-77a active inherited model (`inherit`); Round 77b-84 Claude Opus (high, `inherit`); Round 85+ Gemini Pro (`inherit`) after Claude Opus quota exhaustion. Upstream `1894855..ed79a34` (10 user commits) rebased cleanly under `6ffc030`.
 - **Post-graduation rule (user, Round 77b):** Only once ALL 8 tracks reach `3 / 3`, re-audit every graduated track exactly once more with Claude. Any track that reports bugs gets fixed and re-audited until it returns clean a single time. Only then is the goal complete.
 
@@ -11,12 +11,12 @@
 | :--- | :--- | :---: | :--- |
 | **Track 4** | Sync, Storage, Backups & DB | `3 / 3` | **GRADUATED** (Clean in Rounds 71a, 72a, 73a; untouched & skipped) |
 | **Track 5** | API Routes & Security | `3 / 3` | **GRADUATED** (Clean in Rounds 83, 84, 85; untouched & skipped) |
-| **Track 6** | AI Layer, Ask Nook & Audio | `3 / 3` | **GRADUATED** (Clean in Rounds 71a, 72a, 73a; untouched & skipped) |
-| **Track 1** | Study UI | `0 / 3` | Reset from `2 / 3` for user-requested KanjiCanvas tap guard & StudyStream Ask Nook instruction |
-| **Track 2** | Study Logic & FSRS | `0 / 3` | Fixed 4 bugs in Round 86 + Saved Words non-vocab support |
-| **Track 3** | Provider, Shell & PWA | `0 / 3` | User-requested auto-pausing Dev timer (60m away discard), TopNav `Ask nook` label, breeze sway delay |
-| **Track 7** | Desk, Readers, Watch, Chat & Essays | `0 / 3` | Fixed 5 bugs in Round 86 + Desk Chat language pill removal & custom-topic auto-detect |
-| **Track 8** | Garden, Orchard, Calendar, Lessons, Settings & Data | `0 / 3` | User-requested JP nuance card (`レポート` vs `報告書`), slower plant animations, Roots All-tab dropdown filter, LessonPracticeDeck Ask Nook instruction, `DEV_AWAY_TIMEOUT_SECONDS` |
+| **Track 1** | Study UI | `0 / 3` | Clean at `752e6d9`; reset for user-requested Guided Kanji feedback, Cloze `mistakeHint` UI, and desktop-only `Enter` |
+| **Track 2** | Study Logic & FSRS | `0 / 3` | Fixed 5 bugs in Round 87 + local JP/FR Cloze `mistakeHint` diagnostics |
+| **Track 3** | Provider, Shell & PWA | `0 / 3` | Fixed 3 bugs in Round 87 (Dev timer refresh/OS sleep expiry & `nookBreezeSway` `0deg` start) |
+| **Track 6** | AI Layer, Ask Nook & Audio | `0 / 3` | Reset from `3 / 3` for user-requested Class Notes Cloze `explanation` prompt update in `openrouter.ts` |
+| **Track 7** | Desk, Readers, Watch, Chat & Essays | `0 / 3` | Fixed 9 bugs in Round 87 (`ChatPracticePanel.tsx` & `reading-helpers.ts`) |
+| **Track 8** | Garden, Orchard, Calendar, Lessons, Settings & Data | `0 / 3` | Clean at `752e6d9`; reset for user-requested Cloze `mistakeHint` & desktop-only `Enter` in `LessonPracticeDeck.tsx` |
 
 ## Audit Tracks
 1. **Track 1 (Study UI):** `src/components/study/**`, `src/app/page.tsx`, `src/app/extra-cards/**`, `src/app/weak-spots/**`
@@ -1606,3 +1606,24 @@ Verified 3 genuine bugs in Track 7 (`reading-helpers.ts`, reproducing in built-i
   - Copied & committed `bug_audit_log.md` to GitHub repository root (kept synced with private artifact every round).
   - Regression tests: `round86-audit-fixes.test.ts` (16 tests) + updated `round76b-audit-fixes.test.ts` & `round85-audit-fixes.test.ts`. Verified: `pnpm typecheck`, `pnpm lint` (0 errors, 2 pre-existing warnings), `pnpm test` (**153 files / 1,097 tests**), `pnpm build` (39/39).
 
+## Round 87
+- Audited all 5 ungraduated tracks (Tracks 1, 2, 3, 7, 8) at `752e6d9` using Gemini Pro (`inherit`); graduated Tracks 4 & 5 untouched.
+- **Completed Round 87 results (at `752e6d9`, Gemini Pro):**
+  - **Track 1 (Study UI):** `NO_BUGS_FOUND` (subsequently reset to `0 / 3` for user-requested Guided Kanji feedback, Cloze `mistakeHint` rendering, and desktop-only `Enter` shortcuts).
+  - **Track 8 (Garden/Lessons/Settings/Data):** `NO_BUGS_FOUND` (subsequently reset to `0 / 3` for user-requested Cloze `mistakeHint` and desktop-only `Enter` in `LessonPracticeDeck.tsx`).
+  - **Track 3 (3 verified bugs):**
+    - `NookProvider.tsx`: `recordStudyTime` refreshes `devTimerStartedAt` + `"koreader_sync_settings"` while Dev is auto-paused during active study, preventing mid-study reload/second-device false 60-min expiry or double-counting; `expireDevTimerIfStale` accepts `{ force?: boolean }`.
+    - `ActiveStudyTimeTracker.tsx`: detects `> 60m` OS sleep/suspend gaps across playback, tick accrual, and activity handlers, expiring Dev via `expireDevRef.current(uid, { force: true })` instead of resurrecting it.
+    - `globals.css`: `@keyframes nookBreezeSway` starts and ends at `rotate(0deg)` so bloom sway does not snap after the 1.5s unfold delay.
+  - **Track 2 (5 verified bugs):**
+    - `furigana.ts`: added full month-counter (`ヶ月`/`ヵ月`/`カ月`/`か月` × `一/四/六/七/八/九/十` + `〜前`), interrogative counter (`何本`/`何枚`/`何台`/`何軒`/`何週間`/`何時間`), hour (`三〜十時間`), and hundred/thousand yen entries; extracted shared `allowDigitCounterBoundary` blocking compound suffixes (`号`/`円`/`軒` and `間`/`生`/`分`/`半`/`目`/`前`/`後`/`中`/`車`/`家`/`次`/`店`/`口`/`市`) across both single-kanji and single-kanji+particle entries (`3年次の`, `2号車`, `1軒家`, `100円店`, `1個口`, `5日市`) while preserving standalone nouns (`10回薬を飲みます`).
+    - `formation-drill.ts`: folded `カ(?=月)` in `normalizeJapanese` and scoped kanji-numeral reading folding strictly to `targetDigitCounterChars` from `candidates` so `"一緒に七か月べんきょうしました。"` and `"一週間で二個食べました。"` pass without corrupting `一緒` or `一週間`.
+  - **Track 7 (9 verified bugs):**
+    - `ChatPracticePanel.tsx`: stopped classifying `mon`/`ton`/`son` as masculine before vowel/mute-`h` nouns (`mon épicerie`, `son usine`, `ton histoire`); handled `leur` and double clitic `le/la/les leur` in `isFrObjectCliticCtx`; suppressed `isFrReflexiveCtx` when `me`/`m'` or `te`/`t'` conflicts with the last clause subject pronoun (`Il va me tromper`, `Je vais t'ennuyer`, using regex clause split); tightened `detectCustomChatLanguage` to avoid EN/PT cognates (`son`, `ton`, `lecture`, `cuisine`, `voyage`, `jamais`, `la`, `ma`, `un`) and PT `d'água` false positives.
+    - `reading-helpers.ts`: treated `leur` (including `le/la/les leur`) after clitic hosts as verb context in `getFrenchHomographCacheScope`; expanded pure-kana verb merges (`おぼえる`/`はじまる`/`おわる`/`こまる`/`みつける`/`わすれる` 3-token stems + negative/polite/progressive inflections); replaced open-ended `ちゃんと` denylist with curated diminutive name allowlist (`JP_CHANTO_NAME_RE`); fixed built-in story splits (`ぼうや` before particles, `つめ`/`わい`/`もれ` progressive/negative tails, rainy-cat `まえあし`/`ふいて`/`ぬれて`/`ちいさく`/`まるく`); broadened `たよ`/`たね`/`たらしい` split to all `JP_IE_COL_RE` stems and added `JP_SINGLE_KANJI_GODAN_SU_RE` inflection merges (`話した`, `消した`, `渡した`, etc.); removed stray `されていましたが|` from `JP_VERB_TAIL_RE`.
+- **User-requested updates bundled into Round 87 commit (graduated Tracks 4 & 5 untouched — stay `3 / 3`; Track 6 reset to `0 / 3` for `openrouter.ts`):**
+  - `KanjiCanvas.tsx`: drawing in Guided mode enables Check with stroke feedback (locking SRS grade as review on first Guided attempt); 0-stroke Guided Continue shows review feedback first before a second tap advances.
+  - `formation-drill.ts`, `ProductionFeedbackCard.tsx`, `StudyStream.tsx`, `LessonPracticeDeck.tsx`: conservative deterministic local Cloze mistake hints (EN + PT-BR) for JP (`ます`-stem suffixes, dictionary form, ichidan/godan `-る`, voicing, small `っ`) and FR (infinitive, reflexive pronoun, `avoir`/`être` auxiliary, past participle agreement) rendered above static explanation and forwarded to Ask Nook `graderFeedback`.
+  - `openrouter.ts`: tightened Class Notes Cloze extraction prompt so `explanation` stays to 1 concise sentence focused strictly on how to form the blanked-out answer.
+  - `StudyStream.tsx`, `LessonPracticeDeck.tsx`: guarded Cloze/Counter Cloze input `Enter` and global `Enter`-to-continue shortcuts against `(pointer: coarse)` touch devices so pressing `Enter` on mobile never auto-grades or auto-advances cards.
+- Regression tests: `round87-audit-fixes.test.ts` (17 tests). Verified: `pnpm typecheck`, `pnpm lint` (0 errors, 2 pre-existing warnings), `pnpm test` (**154 files / 1,114 tests**), `pnpm build` (39/39).

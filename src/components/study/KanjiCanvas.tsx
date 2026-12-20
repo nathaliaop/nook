@@ -307,13 +307,18 @@ export function KanjiCanvas({
     setLastDiagnosis(res.diagnosis ?? null);
     setHasUncheckedEdits(false);
     if (res.passed) {
-      if (isFirstGrade) setGradedResult("right");
+      const usedGuidedOnFirstGrade = isFirstGrade && mode === "guided";
+      if (isFirstGrade) setGradedResult(usedGuidedOnFirstGrade ? "wrong" : "right");
       setDisplayResult("right");
       setCompareOpen(false);
       setFeedback(
-        locale === "pt"
-          ? "Correto: Ordem e direção certinhas."
-          : "Match: Stroke order and direction verified."
+        usedGuidedOnFirstGrade
+          ? locale === "pt"
+            ? "Guia: Traços certinhos. Como o guia estava ativo, este cartão voltará em breve."
+            : "Guided match: Strokes verified. Counts as review since Guided was on."
+          : locale === "pt"
+            ? "Correto: Ordem e direção certinhas."
+            : "Match: Stroke order and direction verified."
       );
     } else {
       if (isFirstGrade) setGradedResult("wrong");
@@ -348,7 +353,7 @@ export function KanjiCanvas({
       : []
   );
   const showCheckButton =
-    (gradedResult === null && mode !== "guided") ||
+    (gradedResult === null && (mode !== "guided" || strokes.length > 0)) ||
     (gradedResult !== null && strokes.length > 0 && hasUncheckedEdits);
 
   return (
@@ -654,15 +659,25 @@ export function KanjiCanvas({
             ) : (
               <button
                 type="button"
-                onClick={() =>
+                onClick={() => {
+                  if (gradedResult === null) {
+                    setGradedResult("wrong");
+                    setDisplayResult("wrong");
+                    setFeedback(
+                      locale === "pt"
+                        ? "Guia: Marcado para revisão. Trace para praticar ou toque em Continuar."
+                        : "Guided: Marked for review. Trace to practice or tap Continue."
+                    );
+                    return;
+                  }
                   onGrade(
                     resolveKanjiGrade(
                       mode,
                       gradedResult === "right",
                       gradedResult === "right"
                     )
-                  )
-                }
+                  );
+                }}
                 className="rounded-xl bg-[var(--nook-accent)] px-5 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] hover:opacity-90"
               >
                 {t.common.continue}

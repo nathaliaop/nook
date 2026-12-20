@@ -94,11 +94,12 @@ function stripGrammarTagPrefix(targetGrammar?: string): string | null {
 const CUSTOM_TOPIC_JP_SCRIPT_RE = /[\u3040-\u309F\u30A0-\u30FF\u3400-\u4DBF\u4E00-\u9FFF]/;
 const CUSTOM_TOPIC_JP_HINT_RE = /\b(?:japanese|japon[eê]s|nihongo|jp)\b/i;
 const CUSTOM_TOPIC_FR_HINT_RE = /\b(?:french|franc[eê]s|fran[çc]ais|fr)\b/i;
-const CUSTOM_TOPIC_FR_UNIQUE_RE =
-  /[èëîïœùûüÿ]|(?:^|[^\p{L}])(?:j|l|d|n|s|c|m|t|qu)['’]\p{L}/iu;
+const CUSTOM_TOPIC_FR_DIACRITIC_RE = /[èëîïœùûüÿ]/i;
+const CUSTOM_TOPIC_FR_ELISION_RE =
+  /(?:^|[^\p{L}])(?:j|l|d|n|s|c|m|t|qu)['’][aeiouyàâäéèêëîïôöùûüœæh]/iu;
 const CUSTOM_TOPIC_PT_DIACRITIC_RE = /[ãõáíóú]/i;
 const CUSTOM_TOPIC_FR_WORD_RE =
-  /(?:^|[^\p{L}])(?:je|il|elle|nous|vous|ils|elles|le|la|les|un|une|des|du|au|aux|ce|cet|cette|mon|ma|mes|ton|ta|tes|son|sa|ses|dans|avec|pour|sur|chez|sans|donc|parce|quand|pourquoi|bonjour|salut|merci|parler|discuter|voyage|travail|cuisine|vacances|famille|musique|cinéma|lecture|quotidien|journée|semaine|prochain|dernière?|quelque|toujours|jamais|beaucoup|très|bien|faire|aller|avoir|être|vouloir|pouvoir|devoir)(?:$|[^\p{L}])/iu;
+  /(?:^|[^\p{L}])(?:je|il|elle|nous|vous|ils|elles|le|les|une|des|du|au|aux|ce|cet|cette|mon|mes|ta|tes|sa|ses|dans|avec|pour|sur|chez|sans|donc|parce|quand|pourquoi|bonjour|salut|merci|parler|discuter|travail|vacances|famille|musique|cinéma|quotidien|journée|semaine|prochain|dernière?|quelque|toujours|beaucoup|très|bien|faire|aller|avoir|être|vouloir|pouvoir|devoir)(?:$|[^\p{L}])/iu;
 
 export function detectCustomChatLanguage(topic: string, fallback: Language): Language {
   const trimmed = topic.trim();
@@ -108,9 +109,11 @@ export function detectCustomChatLanguage(topic: string, fallback: Language): Lan
   const mentionsFr = CUSTOM_TOPIC_FR_HINT_RE.test(trimmed);
   if (mentionsJp && !mentionsFr) return "JP";
   if (mentionsFr && !mentionsJp) return "FR";
-  if (CUSTOM_TOPIC_FR_UNIQUE_RE.test(trimmed)) return "FR";
-  if (!CUSTOM_TOPIC_PT_DIACRITIC_RE.test(trimmed) && CUSTOM_TOPIC_FR_WORD_RE.test(trimmed)) {
-    return "FR";
+  if (CUSTOM_TOPIC_FR_DIACRITIC_RE.test(trimmed)) return "FR";
+  if (!CUSTOM_TOPIC_PT_DIACRITIC_RE.test(trimmed)) {
+    if (CUSTOM_TOPIC_FR_ELISION_RE.test(trimmed) || CUSTOM_TOPIC_FR_WORD_RE.test(trimmed)) {
+      return "FR";
+    }
   }
   return fallback;
 }
@@ -751,20 +754,49 @@ export function ChatPracticePanel({
     const isFrObjectCliticCtx =
       language === "FR" &&
       frScopeContext !== undefined &&
-      /(?:(?:^|[^\p{L}])(?:le|la|les)\s+|(?:^|[^\p{L}])l['’])$/iu.test(frScopeContext) &&
-      (/(?:(?:^|[^\p{L}])(?:je|tu|il|elle|on|nous|vous|ils|elles|ne|me|te|se|lui|qui|y)\s+|(?:^|[^\p{L}])(?:j|n|m|t|s|qu)['’])(?:(?:le|la|les)\s+|l['’])$/iu.test(
+      /(?:(?:^|[^\p{L}])(?:le|la|les|leur)\s+|(?:^|[^\p{L}])l['’])$/iu.test(frScopeContext) &&
+      (/(?:(?:^|[^\p{L}])(?:je|tu|il|elle|on|nous|vous|ils|elles|ne|me|te|se|lui|qui|y)\s+|(?:^|[^\p{L}])(?:j|n|m|t|s|qu)['’])(?:(?:le|la|les)\s+leur\s+|(?:le|la|les|leur)\s+|l['’])$/iu.test(
         frScopeContext
       ) ||
         (/(?:er|ir|re)$/i.test(frScopeWord) &&
-          /(?:^|[^\p{L}])(?:vais|vas|va|allons|allez|vont|allais|allait|peux|peut|pouvons|pouvez|peuvent|pourrais|pourrait|dois|doit|devons|devez|doivent|devrais|devrait|veux|veut|voulons|voulez|veulent|voudrais|voudrait|faut|faudra|faudrait|sais|sait)\s+(?:(?:le|la|les)\s+|l['’])$/iu.test(
+          /(?:^|[^\p{L}])(?:vais|vas|va|allons|allez|vont|allais|allait|peux|peut|pouvons|pouvez|peuvent|pourrais|pourrait|dois|doit|devons|devez|doivent|devrais|devrait|veux|veut|voulons|voulez|veulent|voudrais|voudrait|faut|faudra|faudrait|sais|sait)\s+(?:(?:le|la|les)\s+leur\s+|(?:le|la|les|leur)\s+|l['’])$/iu.test(
             frScopeContext
           )));
+    const frClausePrefix =
+      language === "FR" && frScopeContext !== undefined
+        ? (frScopeContext.split(/[.!?;:,]/).pop() ?? "")
+        : "";
+    const isFrMeClitic =
+      language === "FR" &&
+      frScopeContext !== undefined &&
+      /(?:(?:^|[^\p{L}])me\s+|(?:^|[^\p{L}])m['’])$/iu.test(frScopeContext);
+    const isFrTeClitic =
+      language === "FR" &&
+      frScopeContext !== undefined &&
+      /(?:(?:^|[^\p{L}])te\s+|(?:^|[^\p{L}])t['’])$/iu.test(frScopeContext);
+    const frSubjMatches =
+      isFrMeClitic || isFrTeClitic
+        ? Array.from(
+            frClausePrefix
+              .replace(/(?:(?:^|[^\p{L}])(?:me|te)\s+|(?:^|[^\p{L}])(?:m|t)['’])$/iu, "")
+              .matchAll(
+                /(?:^|[^\p{L}])(je|tu|il|elle|on|nous|vous|ils|elles|ça|cela|ce|qui)(?=$|[^\p{L}])|(?:^|[^\p{L}])(j)['’]/giu
+              )
+          )
+        : [];
+    const lastFrSubj = (
+      frSubjMatches[frSubjMatches.length - 1]?.[1] ??
+      frSubjMatches[frSubjMatches.length - 1]?.[2] ??
+      ""
+    ).toLowerCase();
     const isFrReflexiveCtx =
       language === "FR" &&
       frScopeContext !== undefined &&
-      /(?:(?:^|[^\p{L}])(?:se|me|te)\s+|(?:^|[^\p{L}])(?:s|m|t)['’]|(?:^|[^\p{L}])(?:nous\s+nous|vous\s+vous)\s+)$/iu.test(
+      (/(?:(?:^|[^\p{L}])se\s+|(?:^|[^\p{L}])s['’]|(?:^|[^\p{L}])(?:nous\s+nous|vous\s+vous)\s+)$/iu.test(
         frScopeContext
-      );
+      ) ||
+        (isFrMeClitic && (!lastFrSubj || lastFrSubj === "je" || lastFrSubj === "j")) ||
+        (isFrTeClitic && (!lastFrSubj || lastFrSubj === "tu")));
     const frDetMatch =
       language === "FR" && frScopeContext !== undefined && !isFrVerbHomograph && !isFrObjectCliticCtx
         ? /(?:^|[^\p{L}])(le|la|les|un|une|des|du|au|aux|ce|cet|cette|ces|mon|ton|son|ma|ta|sa|mes|tes|ses|notre|votre|leur|nos|vos|leurs|quel|quelle|quels|quelles|chaque|quelques?|plusieurs|certaine?s?|toute?s?|autres?|\d+)\s+$/iu.exec(
@@ -785,7 +817,9 @@ export function ChatPracticePanel({
       : "";
     const frDetGender: "m" | "f" | null = /^(?:la|une|cette|ma|ta|sa|quelle)$/.test(frDeterminer)
       ? "f"
-      : /^(?:le|un|ce|cet|du|au|mon|ton|son|quel)$/.test(frDeterminer)
+      : /^(?:le|un|ce|cet|du|au|quel)$/.test(frDeterminer) ||
+          (/^(?:mon|ton|son)$/.test(frDeterminer) &&
+            !/^[aeiouyàâäéèêëîïôöùûüœæh]/i.test(frScopeWord))
         ? "m"
         : null;
     const frCtxSuffix =
