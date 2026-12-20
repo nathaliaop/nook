@@ -2078,7 +2078,9 @@ function getSentenceDictByMatch(): Map<string, DictEntry> {
   return cachedDictByMatch!;
 }
 
-const INLINE_RUBY_TOKEN_RE = /([\u4E00-\u9FFF々]+)\[([^\]]+)\]/g;
+// Inline ruby tokens accept CJK Ext-A, compatibility ideographs, 々, and 〆 (matching formation-drill.ts).
+const INLINE_KANJI_CHAR_RE = /[\u3400-\u4DBF\u4E00-\u9FFF\uF900-\uFAFF〆]/;
+const INLINE_RUBY_TOKEN_RE = /([\u3400-\u4DBF\u4E00-\u9FFF\uF900-\uFAFF々〆]+)\[([^\]]+)\]/g;
 
 /**
  * Annotate a Japanese sentence with furigana.
@@ -2125,7 +2127,7 @@ export function annotateJapaneseParts(
       if (match.index > lastIndex) {
         const gap = part.slice(lastIndex, match.index);
         for (const ch of gap) {
-          if (KANJI_CHAR_RE.test(ch)) {
+          if (INLINE_KANJI_CHAR_RE.test(ch)) {
             lastKanjiChar = ch;
           }
         }
@@ -2140,7 +2142,7 @@ export function annotateJapaneseParts(
           if (lastKanjiChar && !studiedKanji.has(lastKanjiChar)) {
             tokenHasUnstudied = true;
           }
-        } else if (KANJI_CHAR_RE.test(ch)) {
+        } else if (INLINE_KANJI_CHAR_RE.test(ch)) {
           lastKanjiChar = ch;
           if (!studiedKanji.has(ch)) {
             tokenHasUnstudied = true;
@@ -2163,7 +2165,7 @@ export function annotateJapaneseParts(
     if (lastIndex < part.length) {
       const tail = part.slice(lastIndex);
       for (const ch of tail) {
-        if (KANJI_CHAR_RE.test(ch)) {
+        if (INLINE_KANJI_CHAR_RE.test(ch)) {
           lastKanjiChar = ch;
         }
       }
@@ -2173,7 +2175,7 @@ export function annotateJapaneseParts(
   }
 
   const plainText = plainParts.join("");
-  const isKanjiOrIter = (ch: string): boolean => KANJI_CHAR_RE.test(ch) || ch === "々";
+  const isKanjiOrIter = (ch: string): boolean => INLINE_KANJI_CHAR_RE.test(ch) || ch === "々";
   const MAX_ENCLOSING_WORD_LEN = 20;
 
   let stemReadingsByKanji: Map<string, string[]> | null = null;
@@ -2301,6 +2303,13 @@ export function annotateJapaneseParts(
       const maxW = Math.min(plainText.length, wStart + MAX_ENCLOSING_WORD_LEN);
       for (let wEnd = spanEnd; wEnd <= maxW; wEnd += 1) {
         if (wStart === spanStart && wEnd === spanEnd) continue;
+        if (
+          rawExplicitSpans.some(
+            (sp) => sp.end > wStart && sp.start < wEnd && (sp.start < wStart || sp.end > wEnd)
+          )
+        ) {
+          continue;
+        }
         const entry = dictByMatch.get(plainText.slice(wStart, wEnd));
         if (!entry || entry.isDerivedStem) continue;
         const kIdx = entry.match.indexOf(entry.kanjiPart);
@@ -2443,7 +2452,7 @@ export function annotateJapaneseParts(
   const sliceHasUnstudiedKanji = (start: number, end: number): boolean => {
     let prevKanji = "";
     for (let p = start - 1; p >= 0; p -= 1) {
-      if (KANJI_CHAR_RE.test(plainText[p])) {
+      if (INLINE_KANJI_CHAR_RE.test(plainText[p])) {
         prevKanji = plainText[p];
         break;
       }
@@ -2452,7 +2461,7 @@ export function annotateJapaneseParts(
       const ch = plainText[p];
       if (ch === "々") {
         if (prevKanji && !studiedKanji.has(prevKanji)) return true;
-      } else if (KANJI_CHAR_RE.test(ch)) {
+      } else if (INLINE_KANJI_CHAR_RE.test(ch)) {
         prevKanji = ch;
         if (!studiedKanji.has(ch)) return true;
       }
@@ -2477,7 +2486,7 @@ export function annotateJapaneseParts(
       if (span) {
         reading += span.furigana;
         p = span.end;
-      } else if (!KANJI_CHAR_RE.test(plainText[p]) && plainText[p] !== "々") {
+      } else if (!INLINE_KANJI_CHAR_RE.test(plainText[p]) && plainText[p] !== "々") {
         reading += plainText[p];
         p += 1;
       } else {
@@ -2506,12 +2515,12 @@ export function annotateJapaneseParts(
       if (span) {
         pieces.push({ kind: "anchor", reading: katakanaToHiragana(span.furigana) });
         p = span.end;
-      } else if (!KANJI_CHAR_RE.test(plainText[p]) && plainText[p] !== "々") {
+      } else if (!INLINE_KANJI_CHAR_RE.test(plainText[p]) && plainText[p] !== "々") {
         let nonKanjiEnd = p + 1;
         while (
           nonKanjiEnd < segEnd &&
           !overlapping.some((s) => s.start === nonKanjiEnd) &&
-          !KANJI_CHAR_RE.test(plainText[nonKanjiEnd]) &&
+          !INLINE_KANJI_CHAR_RE.test(plainText[nonKanjiEnd]) &&
           plainText[nonKanjiEnd] !== "々"
         ) {
           nonKanjiEnd += 1;
@@ -2526,7 +2535,7 @@ export function annotateJapaneseParts(
         while (
           gapEnd < segEnd &&
           !overlapping.some((s) => s.start === gapEnd) &&
-          (KANJI_CHAR_RE.test(plainText[gapEnd]) || plainText[gapEnd] === "々")
+          (INLINE_KANJI_CHAR_RE.test(plainText[gapEnd]) || plainText[gapEnd] === "々")
         ) {
           gapEnd += 1;
         }
@@ -2608,7 +2617,7 @@ export function annotateJapaneseParts(
   ) => {
     const sliceText = seg.text.slice(sliceStart - segStart, sliceEnd - segStart);
     if (!sliceText) return;
-    if (!seg.furigana || (!KANJI_CHAR_RE.test(sliceText) && !sliceText.includes("々"))) {
+    if (!seg.furigana || (!INLINE_KANJI_CHAR_RE.test(sliceText) && !sliceText.includes("々"))) {
       segments.push({ text: sliceText });
       return;
     }
