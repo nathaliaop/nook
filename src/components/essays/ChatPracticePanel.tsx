@@ -45,6 +45,7 @@ import {
 import { parseEssayGradingApiPayload } from "@/lib/backup";
 import {
   expandJpKanjiVariantHeadwords,
+  getFrenchHomographCacheScope,
   isFrenchEtePastParticiple,
   jpReadingMatchesFurigana,
 } from "@/lib/reading-helpers";
@@ -697,16 +698,24 @@ export function ChatPracticePanel({
     const normKey = language === "FR" ? cleaned.replace(/[’‘]/g, "'").toLowerCase() : cleaned;
     const isFrAuxEte =
       language === "FR" && isFrenchEtePastParticiple(normKey, sentence, precedingText);
+    const frHomographScope =
+      language === "FR" && normKey !== "été" && typeof precedingText === "string"
+        ? getFrenchHomographCacheScope(normKey, precedingText)
+        : undefined;
+    const isFrVerbHomograph = Boolean(frHomographScope?.startsWith("verb"));
     const hintKey = furiganaHint?.trim() ? `:${furiganaHint.trim()}` : "";
-    const cacheKey = `${language}:${locale}:${normKey}${hintKey}${isFrAuxEte ? ":aux" : ""}`;
+    const cacheKey = `${language}:${locale}:${normKey}${hintKey}${isFrAuxEte ? ":aux" : ""}${
+      frHomographScope ? `:${frHomographScope}` : ""
+    }`;
     const cached = glossCacheRef.current.get(cacheKey);
     if (cached) {
       setActiveGloss({ msgIdx, segIdx, word: cleaned, ...cached });
       return;
     }
 
-    // 1. Try instant 0ms offline lookup from built-in catalog
-    if (!isFrAuxEte) {
+    // 1. Try instant 0ms offline lookup from built-in catalog (skipped for French homographs
+    // used as verbs, since the catalog strips articles from noun headwords like "une montre").
+    if (!isFrAuxEte && !isFrVerbHomograph) {
       const frStemKey =
         language === "FR" ? normKey.replace(/^(?:l|d|s|j|n|c|m|t|qu)'/i, "") : "";
       const localHits =

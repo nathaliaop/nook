@@ -412,6 +412,53 @@ function createProseMdashAccumulator() {
   };
 }
 
+// HTML spec numeric character reference remap for 0x80-0x9F (windows-1252 code points).
+const WINDOWS_1252_C1: Record<number, number> = {
+  0x80: 0x20ac,
+  0x82: 0x201a,
+  0x83: 0x0192,
+  0x84: 0x201e,
+  0x85: 0x2026,
+  0x86: 0x2020,
+  0x87: 0x2021,
+  0x88: 0x02c6,
+  0x89: 0x2030,
+  0x8a: 0x0160,
+  0x8b: 0x2039,
+  0x8c: 0x0152,
+  0x8e: 0x017d,
+  0x91: 0x2018,
+  0x92: 0x2019,
+  0x93: 0x201c,
+  0x94: 0x201d,
+  0x95: 0x2022,
+  0x96: 0x2013,
+  0x97: 0x2014,
+  0x98: 0x02dc,
+  0x99: 0x2122,
+  0x9a: 0x0161,
+  0x9b: 0x203a,
+  0x9c: 0x0153,
+  0x9e: 0x017e,
+  0x9f: 0x0178,
+};
+
+/**
+ * Decode a numeric character reference code point following the HTML parsing spec:
+ * 0x80-0x9F remap through windows-1252, and NUL, surrogates, or out-of-range codes
+ * become U+FFFD instead of invisible control characters.
+ */
+export function decodeNumericCharRef(code: number): string {
+  if (!Number.isFinite(code) || !Number.isInteger(code)) return "\uFFFD";
+  if (code === 0 || code > 0x10ffff || (code >= 0xd800 && code <= 0xdfff)) return "\uFFFD";
+  if (code >= 0x80 && code <= 0x9f) {
+    return Object.hasOwn(WINDOWS_1252_C1, code)
+      ? String.fromCodePoint(WINDOWS_1252_C1[code])
+      : String.fromCodePoint(code);
+  }
+  return String.fromCodePoint(code);
+}
+
 function replaceProseEmDashes(input: string): string {
   if (!input.includes("\u2014")) return input;
   const acc = createProseMdashAccumulator();
@@ -461,28 +508,15 @@ export function decodeHtmlEntities(
     }
 
     let decoded: string;
-    if (hex !== undefined) {
-      const code = Number.parseInt(hex, 16);
-      if (code === 0x2014) {
+    if (hex !== undefined || dec !== undefined) {
+      const code =
+        hex !== undefined ? Number.parseInt(hex, 16) : Number.parseInt(dec as string, 10);
+      decoded = decodeNumericCharRef(code);
+      if (decoded === "\u2014") {
         if (preserveMdash) acc.pushText("\u2014");
         else acc.pushMdash();
         continue;
       }
-      decoded =
-        Number.isFinite(code) && code >= 0 && code <= 0x10ffff
-          ? String.fromCodePoint(code)
-          : "";
-    } else if (dec !== undefined) {
-      const code = Number.parseInt(dec, 10);
-      if (code === 0x2014) {
-        if (preserveMdash) acc.pushText("\u2014");
-        else acc.pushMdash();
-        continue;
-      }
-      decoded =
-        Number.isFinite(code) && code >= 0 && code <= 0x10ffff
-          ? String.fromCodePoint(code)
-          : "";
     } else if (name !== undefined) {
       if (Object.hasOwn(NAMED_ENTITIES, name)) {
         decoded = NAMED_ENTITIES[name];
@@ -1596,7 +1630,7 @@ function collectParagraphsFromHtml(fragment: string): string[] {
     const rawInner = fragment.slice(openEnd + 1, closeLt);
     pos = nextPosAfterP;
 
-    const text = stripTags(rawInner);
+    const text = replaceProseEmDashes(stripTags(rawInner));
     if (!text) continue;
     const isJapanese = /[\u3040-\u30ff\u4e00-\u9fff]/.test(text);
     const minLen = isJapanese ? 14 : 32;
@@ -1707,7 +1741,7 @@ export function extractArticleFromPlainText(
   const rawParagraphs = text
     .replace(/\r\n/g, "\n")
     .split(/\n\s*\n+/)
-    .map((p) => p.replace(/\s+/g, " ").trim())
+    .map((p) => replaceProseEmDashes(p.replace(/\s+/g, " ").trim()))
     .filter((p) => p.length >= 20)
     .slice(0, 80);
 

@@ -272,6 +272,7 @@ export function ActiveStudyTimeTracker() {
     const prevCategory = categoryRef.current;
     const isSeamlessTransition =
       (prevCategory === "study" && category === "extra_study") ||
+      (prevCategory === "extra_study" && category === "study") ||
       (prevCategory === "lesson_recap" && category === "lesson_practice") ||
       (prevCategory === "lesson_practice" && category === "lesson_recap") ||
       (prevCategory !== null && category === "ask") ||
@@ -284,7 +285,8 @@ export function ActiveStudyTimeTracker() {
     }
 
     const now = Date.now();
-    // Preserve active session seamlessly when crossing from Study into Extra study
+    // Preserve active session seamlessly when crossing between Study and Extra study
+    // (either direction, e.g. goal reached, midnight rollover, or undoing the goal rep)
     // or toggling between a lesson recap and its practice deck; otherwise wait for
     // real interaction before counting on a new route.
     if (!isSeamlessTransition) {
