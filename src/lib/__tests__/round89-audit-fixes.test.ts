@@ -59,7 +59,9 @@ describe("Round 89 audit fixes (Tracks 1, 2, 3, and 7)", () => {
       expect(providerSrc).toContain("const skipNextLocalPersistRef = useRef(false);");
       expect(providerSrc).toContain("const tabLocalStorageStaleRef = useRef(false);");
       expect(providerSrc).toContain('window.addEventListener("storage", onStorage);');
-      expect(providerSrc).toContain("if (tabLocalStorageStaleRef.current) return;");
+      expect(providerSrc).toContain(
+        "tabLocalStorageStaleRef.current &&\n        stateRef.current === lastLocalSyncStateRef.current"
+      );
       expect(providerSrc).toContain("const reconcileDevTimerFromLocalStorage = useCallback(");
       expect(providerSrc).toContain("const persistDevTimerPatchToLocalStorage = useCallback(");
       expect(providerSrc).toContain("const shouldDeferDevToCloudSync = useCallback(");

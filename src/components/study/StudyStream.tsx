@@ -67,7 +67,7 @@ import {
   filterUnlockedSavedItems,
   studyItemMatchesLangFilter,
 } from "@/lib/saved-for-later";
-import { useNook } from "@/context/NookProvider";
+import { isHydratedGraceYesterdayUndo, useNook } from "@/context/NookProvider";
 import { useAsk } from "@/context/AskProvider";
 import { localizeSyncError } from "@/i18n/localize";
 import { useMessages } from "@/i18n/useMessages";
@@ -323,6 +323,31 @@ export function isYesterdayCompletedInGraceWindow(params: {
   );
 }
 
+export function isLocalStudyUndoValidForNow(params: {
+  undoStudyDate: string;
+  dailyEffort: NookStoreState["dailyEffort"];
+  studyCalendar: UserSettings["studyCalendar"];
+  now: Date;
+  allowGraceYesterday?: boolean;
+}): boolean {
+  const {
+    undoStudyDate,
+    dailyEffort,
+    studyCalendar,
+    now,
+    allowGraceYesterday = true,
+  } = params;
+  const activeStudyDate = resolveEffectiveStudyDate(dailyEffort, now);
+  if (undoStudyDate === activeStudyDate) return true;
+  if (!allowGraceYesterday) return false;
+  return isHydratedGraceYesterdayUndo({
+    undoDate: undoStudyDate,
+    dailyEffort,
+    studyCalendar,
+    now,
+  });
+}
+
 export function StudyStream() {
   const { t, locale } = useMessages();
   const { askOpen, setPageContext, clearThread } = useAsk();
@@ -429,10 +454,45 @@ export function StudyStream() {
   } | null>(null);
   const [lastSavedActionUndo, setLastSavedActionUndo] = useState<{
     itemId: string;
+    studyDate: string;
     lockedSkippedIds?: string[];
     prevStreamLockUndo?: { prev: StudyStreamLockState | undefined };
   } | null>(null);
   const dayCompleteUndoTokenRef = useRef<object | null>(null);
+
+  const activeDeletedUndo =
+    lastDeletedUndo &&
+    isLocalStudyUndoValidForNow({
+      undoStudyDate: lastDeletedUndo.studyDate,
+      dailyEffort: state.dailyEffort,
+      studyCalendar: state.settings.studyCalendar,
+      now: new Date(nowMs),
+      allowGraceYesterday: true,
+    })
+      ? lastDeletedUndo
+      : null;
+  const activeSkippedUndo =
+    lastSkippedUndo &&
+    isLocalStudyUndoValidForNow({
+      undoStudyDate: lastSkippedUndo.studyDate,
+      dailyEffort: state.dailyEffort,
+      studyCalendar: state.settings.studyCalendar,
+      now: new Date(nowMs),
+      allowGraceYesterday: true,
+    })
+      ? lastSkippedUndo
+      : null;
+  const activeSavedActionUndo =
+    lastSavedActionUndo &&
+    isLocalStudyUndoValidForNow({
+      undoStudyDate: lastSavedActionUndo.studyDate,
+      dailyEffort: state.dailyEffort,
+      studyCalendar: state.settings.studyCalendar,
+      now: new Date(nowMs),
+      allowGraceYesterday: false,
+    })
+      ? lastSavedActionUndo
+      : null;
 
   const unlockSkippedForDay = useCallback(
     (ids?: string[] | null) => {
@@ -1417,8 +1477,10 @@ export function StudyStream() {
       }
       prevStreamLockUndo = lockStreamOnFinish(lockScope);
     }
+    const liveToday = resolveEffectiveStudyDate(state.dailyEffort, new Date());
     setLastSavedActionUndo({
       itemId: currentItem.id,
+      studyDate: liveToday,
       ...(lockedSkippedIds.length > 0 ? { lockedSkippedIds } : {}),
       ...(prevStreamLockUndo ? { prevStreamLockUndo } : {}),
     });
@@ -1441,6 +1503,7 @@ export function StudyStream() {
     mutateSkippedStudyCards,
     regularQueue.length,
     saveForLater,
+    state.dailyEffort,
     waitingLearnAheadQueue.length,
   ]);
 
@@ -1685,6 +1748,21 @@ export function StudyStream() {
 
   const handleUndoDelete = useCallback(() => {
     if (!lastDeletedUndo) return;
+    if (
+      !isLocalStudyUndoValidForNow({
+        undoStudyDate: lastDeletedUndo.studyDate,
+        dailyEffort: state.dailyEffort,
+        studyCalendar: state.settings.studyCalendar,
+        now: new Date(),
+        allowGraceYesterday: true,
+      })
+    ) {
+      if (dayCompleteUndoTokenRef.current === lastDeletedUndo) {
+        dayCompleteUndoTokenRef.current = null;
+      }
+      setLastDeletedUndo(null);
+      return;
+    }
     const restoreId = lastDeletedUndo.itemId;
     const matchesCurrentLang =
       langFilter === "ALL" || lastDeletedUndo.itemLang === langFilter;
@@ -1732,12 +1810,29 @@ export function StudyStream() {
     saveForLater,
     setPinnedStudyCard,
     setStudyStreamLock,
+    state.dailyEffort,
+    state.settings.studyCalendar,
     streamCardStorageKey,
     unlockSkippedForDay,
   ]);
 
   const handleUndoSkip = useCallback(() => {
     if (!lastSkippedUndo) return;
+    if (
+      !isLocalStudyUndoValidForNow({
+        undoStudyDate: lastSkippedUndo.studyDate,
+        dailyEffort: state.dailyEffort,
+        studyCalendar: state.settings.studyCalendar,
+        now: new Date(),
+        allowGraceYesterday: true,
+      })
+    ) {
+      if (dayCompleteUndoTokenRef.current === lastSkippedUndo) {
+        dayCompleteUndoTokenRef.current = null;
+      }
+      setLastSkippedUndo(null);
+      return;
+    }
     const restoreId = lastSkippedUndo.itemId;
     const restoredItem = savedLookupItemById.get(restoreId);
     const matchesCurrentLang =
@@ -1796,12 +1891,26 @@ export function StudyStream() {
     savedLookupItemById,
     setPinnedStudyCard,
     setStudyStreamLock,
+    state.dailyEffort,
     state.settings.skippedStudyCards,
+    state.settings.studyCalendar,
     streamCardStorageKey,
   ]);
 
   const handleUndoSaveForLater = useCallback(() => {
     if (!lastSavedActionUndo) return;
+    if (
+      !isLocalStudyUndoValidForNow({
+        undoStudyDate: lastSavedActionUndo.studyDate,
+        dailyEffort: state.dailyEffort,
+        studyCalendar: state.settings.studyCalendar,
+        now: new Date(),
+        allowGraceYesterday: false,
+      })
+    ) {
+      setLastSavedActionUndo(null);
+      return;
+    }
     const restoreId = lastSavedActionUndo.itemId;
     const restoredItem = savedLookupItemById.get(restoreId);
     const matchesCurrentLang =
@@ -1839,6 +1948,8 @@ export function StudyStream() {
     savedLookupItemById,
     setPinnedStudyCard,
     setStudyStreamLock,
+    state.dailyEffort,
+    state.settings.studyCalendar,
     streamCardStorageKey,
     unlockSkippedForDay,
   ]);
@@ -1905,15 +2016,15 @@ export function StudyStream() {
   };
 
   const handleUndo = useCallback(() => {
-    if (lastDeletedUndo) {
+    if (activeDeletedUndo) {
       handleUndoDelete();
       return;
     }
-    if (lastSavedActionUndo) {
+    if (activeSavedActionUndo) {
       handleUndoSaveForLater();
       return;
     }
-    if (lastSkippedUndo) {
+    if (activeSkippedUndo) {
       handleUndoSkip();
       return;
     }
@@ -1949,16 +2060,16 @@ export function StudyStream() {
     }
     setPinnedStudyCard(targetSlot, undoneId);
   }, [
+    activeDeletedUndo,
+    activeSavedActionUndo,
+    activeSkippedUndo,
     focusUnitId,
     handleUndoDelete,
     handleUndoSaveForLater,
     handleUndoSkip,
     langFilter,
-    lastDeletedUndo,
     lastRepUndo,
-    lastSavedActionUndo,
     lastSavedUndoId,
-    lastSkippedUndo,
     resetLocalCard,
     savedLookupItemById,
     setPinnedStudyCard,
@@ -2087,7 +2198,10 @@ export function StudyStream() {
       }
 
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z" && !e.shiftKey) {
-        if (!askOpen && (lastDeletedUndo || lastSavedActionUndo || lastSkippedUndo || lastRepUndo)) {
+        if (
+          !askOpen &&
+          (activeDeletedUndo || activeSavedActionUndo || activeSkippedUndo || lastRepUndo)
+        ) {
           e.preventDefault();
           handleUndo();
         }
@@ -2098,7 +2212,7 @@ export function StudyStream() {
 
       if (
         e.key.toLowerCase() === "z" &&
-        (lastDeletedUndo || lastSavedActionUndo || lastSkippedUndo || lastRepUndo) &&
+        (activeDeletedUndo || activeSavedActionUndo || activeSkippedUndo || lastRepUndo) &&
         !askOpen
       ) {
         e.preventDefault();
@@ -2160,6 +2274,9 @@ export function StudyStream() {
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [
+    activeDeletedUndo,
+    activeSavedActionUndo,
+    activeSkippedUndo,
     askOpen,
     cardMenuOpen,
     currentItem,
@@ -2169,10 +2286,7 @@ export function StudyStream() {
     handleUndo,
     isCounterCloze,
     pendingAdvance,
-    lastDeletedUndo,
-    lastSavedActionUndo,
     lastRepUndo,
-    lastSkippedUndo,
     revealed,
   ]);
 
@@ -2429,8 +2543,8 @@ export function StudyStream() {
     studyCalendar: state.settings.studyCalendar,
     todayKey,
     now: new Date(nowMs),
-    lastDeletedUndoStudyDate: lastDeletedUndo?.studyDate,
-    lastSkippedUndoStudyDate: lastSkippedUndo?.studyDate,
+    lastDeletedUndoStudyDate: activeDeletedUndo?.studyDate,
+    lastSkippedUndoStudyDate: activeSkippedUndo?.studyDate,
     lastRepUndoStudyDate: lastRepUndo?.studyDate,
   });
 
@@ -2460,14 +2574,14 @@ export function StudyStream() {
 
   useEffect(() => {
     if (!queueGenuinelyEmpty || isDailyStageAwardedToday || justCompletedYesterdayInGrace) return;
-    dayCompleteUndoTokenRef.current = lastDeletedUndo ?? lastSkippedUndo ?? null;
+    dayCompleteUndoTokenRef.current = activeDeletedUndo ?? activeSkippedUndo ?? null;
     markDailyQueueComplete();
   }, [
     queueGenuinelyEmpty,
     isDailyStageAwardedToday,
     justCompletedYesterdayInGrace,
-    lastDeletedUndo,
-    lastSkippedUndo,
+    activeDeletedUndo,
+    activeSkippedUndo,
     markDailyQueueComplete,
   ]);
 
@@ -2548,7 +2662,7 @@ export function StudyStream() {
           setLastSavedActionUndo(null);
           startTomorrowEarly({ queueEmpty: queueGenuinelyEmpty });
         }}
-        canUndo={Boolean(lastDeletedUndo || lastSavedActionUndo || lastSkippedUndo || lastRepUndo)}
+        canUndo={Boolean(activeDeletedUndo || activeSavedActionUndo || activeSkippedUndo || lastRepUndo)}
         onUndo={handleUndo}
         syncWarning={syncWarningPill}
       />
@@ -4676,7 +4790,7 @@ export function StudyStream() {
       )}
 
       {/* Bottom row outside the card: subtle Undo arrow (left) */}
-      {(lastDeletedUndo || lastSavedActionUndo || lastSkippedUndo || lastRepUndo) && (
+      {(activeDeletedUndo || activeSavedActionUndo || activeSkippedUndo || lastRepUndo) && (
         <div className="flex items-center pt-0.5">
           <button
             type="button"

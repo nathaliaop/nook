@@ -1115,6 +1115,10 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
 
   const supabaseRef = useRef<SupabaseClient | null>(null);
   const stateRef = useRef<NookStoreState>(state);
+  const skipNextLocalPersistRef = useRef(false);
+  const skipLocalPersistStateRef = useRef<NookStoreState | null>(null);
+  const tabLocalStorageStaleRef = useRef(false);
+  const lastLocalSyncStateRef = useRef<NookStoreState | null>(null);
   const readingProgressRef = useRef<ReadingProgressState>(readingProgress);
   const customReadingsRef = useRef<GradedReadingItem[]>(customReadings);
   const customVideosRef = useRef<WatchVideoItem[]>(customVideos);
@@ -1952,7 +1956,11 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   const syncDownForUser = useCallback(
     async (client: SupabaseClient, user: CloudUserInfo) => {
       if (typeof navigator !== "undefined" && !navigator.onLine) {
-        if (cloudUserRef.current?.id === user.id) {
+        if (
+          cloudUserRef.current?.id === user.id &&
+          !restoringBackupRef.current &&
+          !restoreFailedRef.current
+        ) {
           setSyncStatus("offline");
           setSyncError(null);
           lastVisibilitySyncRef.current = 0;
@@ -2276,6 +2284,11 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
                 koreaderCardsEverLoadedForUserRef.current = null;
                 setKoreaderCardsLoaded(false);
               }
+              tabLocalStorageStaleRef.current = false;
+              persistStateToLocalStorage(next);
+              lastLocalSyncStateRef.current = next;
+              skipNextLocalPersistRef.current = true;
+              skipLocalPersistStateRef.current = next;
               stateRef.current = next;
               setState(next);
 
@@ -2605,6 +2618,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
             clearLegacySavedForLaterIds();
           }
           stateRef.current = merged;
+          lastLocalSyncStateRef.current = merged;
           setState(merged);
           setHasLocalCache(true);
           if (merged.settings.uiLocale === "pt" && !areStudyItemPtOverlaysLoaded()) {
@@ -2636,11 +2650,13 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
             };
           }
           stateRef.current = fresh;
+          lastLocalSyncStateRef.current = fresh;
           setState(fresh);
         }
       } catch {
         const fresh = buildDefaultState(liveNow);
         stateRef.current = fresh;
+        lastLocalSyncStateRef.current = fresh;
         setState(fresh);
       }
       const savedPrefs = readStudyTogglePrefs(undefined, liveNow.getTime());
@@ -3190,10 +3206,6 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
 
   // Persist every rep & state mutation immediately to localStorage
   // (Ask logs are trimmed to newest 50 recent + all starred for local cache; full history lives in Supabase)
-  const skipNextLocalPersistRef = useRef(false);
-  const skipLocalPersistStateRef = useRef<NookStoreState | null>(null);
-  const tabLocalStorageStaleRef = useRef(false);
-
   useEffect(() => {
     if (!hydrated) return;
     if (skipNextLocalPersistRef.current) {
@@ -3206,6 +3218,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     }
     tabLocalStorageStaleRef.current = false;
     persistStateToLocalStorage(state);
+    lastLocalSyncStateRef.current = state;
   }, [state, hydrated]);
 
   useEffect(() => {
@@ -3226,7 +3239,8 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           typeof parsed.settings.studyCalendar === "object"
             ? parsed.settings.studyCalendar
             : undefined;
-        const currentDev = stateRef.current.settings.devTimerStartedAt ?? null;
+        const baseState = stateRef.current;
+        const currentDev = baseState.settings.devTimerStartedAt ?? null;
         if (incomingDev !== currentDev) {
           if (!incomingDev) {
             devAutoPausedRef.current = false;
@@ -3234,18 +3248,25 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
             setDevAutoPausedRaw(false);
           }
           const mergedCalendar = incomingCalendar
-            ? mergeStudyCalendarLogs(stateRef.current.settings.studyCalendar, incomingCalendar)
-            : stateRef.current.settings.studyCalendar;
+            ? mergeStudyCalendarLogs(baseState.settings.studyCalendar, incomingCalendar)
+            : baseState.settings.studyCalendar;
           const syncedState: NookStoreState = {
-            ...stateRef.current,
+            ...baseState,
             settings: {
-              ...stateRef.current.settings,
+              ...baseState.settings,
               devTimerStartedAt: incomingDev,
               studyCalendar: mergedCalendar,
             },
           };
-          skipNextLocalPersistRef.current = true;
-          skipLocalPersistStateRef.current = syncedState;
+          const hasUnpersistedLocalChanges = baseState !== lastLocalSyncStateRef.current;
+          if (!hasUnpersistedLocalChanges) {
+            skipNextLocalPersistRef.current = true;
+            skipLocalPersistStateRef.current = syncedState;
+            lastLocalSyncStateRef.current = syncedState;
+          } else {
+            skipNextLocalPersistRef.current = false;
+            skipLocalPersistStateRef.current = null;
+          }
           stateRef.current = syncedState;
           setState(syncedState);
         }
@@ -3254,8 +3275,14 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       }
     };
     const onPageHide = () => {
-      if (tabLocalStorageStaleRef.current) return;
+      if (
+        tabLocalStorageStaleRef.current &&
+        stateRef.current === lastLocalSyncStateRef.current
+      ) {
+        return;
+      }
       persistStateToLocalStorage(stateRef.current);
+      lastLocalSyncStateRef.current = stateRef.current;
     };
     window.addEventListener("storage", onStorage);
     window.addEventListener("pagehide", onPageHide);
@@ -5593,6 +5620,19 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         const mergedCalendar = localCalendar
           ? mergeStudyCalendarLogs(prev.settings.studyCalendar, localCalendar)
           : prev.settings.studyCalendar;
+        const hasUnpersistedLocalChanges = prev !== lastLocalSyncStateRef.current;
+        const commitReconciledState = (syncedState: NookStoreState) => {
+          if (!hasUnpersistedLocalChanges) {
+            skipNextLocalPersistRef.current = true;
+            skipLocalPersistStateRef.current = syncedState;
+            lastLocalSyncStateRef.current = syncedState;
+          } else {
+            skipNextLocalPersistRef.current = false;
+            skipLocalPersistStateRef.current = null;
+          }
+          stateRef.current = syncedState;
+          setState(syncedState);
+        };
         // Treat both null and undefined as Dev OFF so another tab turning Dev off
         // (or legacy state without the key) never gets resurrected or clobbered.
         if (!localDevStartedAt) {
@@ -5608,10 +5648,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
               studyCalendar: mergedCalendar,
             },
           };
-          skipNextLocalPersistRef.current = true;
-          skipLocalPersistStateRef.current = syncedState;
-          stateRef.current = syncedState;
-          setState(syncedState);
+          commitReconciledState(syncedState);
           return { stopped: true, runningSince, startMs };
         }
         if (typeof localDevStartedAt === "string") {
@@ -5626,10 +5663,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
                 studyCalendar: mergedCalendar,
               },
             };
-            skipNextLocalPersistRef.current = true;
-            skipLocalPersistStateRef.current = syncedState;
-            stateRef.current = syncedState;
-            setState(syncedState);
+            commitReconciledState(syncedState);
             return { stopped: false, runningSince: localDevStartedAt, startMs: localMs };
           }
         }
@@ -5641,10 +5675,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
               studyCalendar: mergedCalendar,
             },
           };
-          skipNextLocalPersistRef.current = true;
-          skipLocalPersistStateRef.current = syncedState;
-          stateRef.current = syncedState;
-          setState(syncedState);
+          commitReconciledState(syncedState);
         }
       } catch {
         // Ignore malformed localStorage cache
@@ -5658,13 +5689,26 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     (
       nextState: NookStoreState,
       includeStudyCalendar: boolean,
-      includeDevTimerStartedAt = true
+      includeDevTimerStartedAt = true,
+      baseState?: NookStoreState
     ) => {
-      if (!tabLocalStorageStaleRef.current || typeof window === "undefined") {
-        skipNextLocalPersistRef.current = false;
-        skipLocalPersistStateRef.current = null;
+      const hasUnpersistedLocalChanges =
+        baseState !== undefined && baseState !== lastLocalSyncStateRef.current;
+      if (
+        !tabLocalStorageStaleRef.current ||
+        hasUnpersistedLocalChanges ||
+        typeof window === "undefined"
+      ) {
         tabLocalStorageStaleRef.current = false;
         persistStateToLocalStorage(nextState);
+        lastLocalSyncStateRef.current = nextState;
+        if (typeof window !== "undefined") {
+          skipNextLocalPersistRef.current = true;
+          skipLocalPersistStateRef.current = nextState;
+        } else {
+          skipNextLocalPersistRef.current = false;
+          skipLocalPersistStateRef.current = null;
+        }
         return;
       }
       try {
@@ -5690,6 +5734,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
               },
             };
             window.localStorage.setItem(STORAGE_KEY, JSON.stringify(patched));
+            lastLocalSyncStateRef.current = nextState;
             skipNextLocalPersistRef.current = true;
             skipLocalPersistStateRef.current = nextState;
             return;
@@ -5698,10 +5743,11 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       } catch {
         // Fall through to full state persist if existing storage cannot be patched
       }
-      skipNextLocalPersistRef.current = false;
-      skipLocalPersistStateRef.current = null;
       tabLocalStorageStaleRef.current = false;
       persistStateToLocalStorage(nextState);
+      lastLocalSyncStateRef.current = nextState;
+      skipNextLocalPersistRef.current = true;
+      skipLocalPersistStateRef.current = nextState;
     },
     []
   );
@@ -5762,13 +5808,17 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         devAutoPausedRef.current && prev.settings.devTimerStartedAt
       );
       let reconciledStopped = false;
+      let reconciledDevStartMs = prev.settings.devTimerStartedAt
+        ? Date.parse(prev.settings.devTimerStartedAt)
+        : Number.NaN;
       if (hasPausedDev && prev.settings.devTimerStartedAt) {
         const reconciled = reconcileDevTimerFromLocalStorage(
           prev,
           prev.settings.devTimerStartedAt,
-          Date.parse(prev.settings.devTimerStartedAt)
+          reconciledDevStartMs
         );
         reconciledStopped = reconciled.stopped;
+        reconciledDevStartMs = reconciled.startMs;
       }
       const latestPrev = stateRef.current;
       let baseCalendar = latestPrev.settings.studyCalendar;
@@ -5787,16 +5837,46 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           // Ignore malformed localStorage cache
         }
       }
-      const shouldRefreshPausedDev = Boolean(
+      const rawDevElapsedSec =
+        hasPausedDev && !reconciledStopped && Number.isFinite(reconciledDevStartMs)
+          ? Math.max(0, Math.round((nowMs - reconciledDevStartMs) / 1000))
+          : 0;
+      const isPausedDevStale = Boolean(
         hasPausedDev &&
           !reconciledStopped &&
           devAutoPausedRef.current &&
           latestPrev.settings.devTimerStartedAt &&
+          rawDevElapsedSec > DEV_AWAY_TIMEOUT_SECONDS
+      );
+      let shouldExpirePausedDev = false;
+      if (isPausedDevStale) {
+        if (shouldDeferDevToCloudSync(nowMs, { pullIfStale: true })) {
+          devAutoPausedRef.current = false;
+          setDevAutoPausedRaw(false);
+        } else {
+          devAutoPausedRef.current = false;
+          devPendingSecRef.current = 0;
+          setDevAutoPausedRaw(false);
+          shouldExpirePausedDev = true;
+        }
+      }
+      const shouldRefreshPausedDev = Boolean(
+        hasPausedDev &&
+          !reconciledStopped &&
+          !isPausedDevStale &&
+          devAutoPausedRef.current &&
+          latestPrev.settings.devTimerStartedAt &&
+          rawDevElapsedSec <= DEV_AWAY_TIMEOUT_SECONDS &&
           !shouldDeferDevToCloudSync(nowMs)
       );
+      const shouldUpdateDevStartedAt = shouldRefreshPausedDev || shouldExpirePausedDev;
       const nextSettings: UserSettings = {
         ...latestPrev.settings,
-        ...(shouldRefreshPausedDev ? { devTimerStartedAt: nowIso } : {}),
+        ...(shouldExpirePausedDev
+          ? { devTimerStartedAt: null }
+          : shouldRefreshPausedDev
+            ? { devTimerStartedAt: nowIso }
+            : {}),
         studyCalendar: recordStudyCalendarDuration(
           baseCalendar,
           targetDate,
@@ -5810,7 +5890,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         settings: nextSettings,
       };
       stateRef.current = nextState;
-      persistDevTimerPatchToLocalStorage(nextState, true, shouldRefreshPausedDev);
+      persistDevTimerPatchToLocalStorage(nextState, true, shouldUpdateDevStartedAt, latestPrev);
       setState(nextState);
       persistCloudMutations([
         {
@@ -5818,10 +5898,12 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           createdAt: nowIso,
           kind: "upsert_settings",
           settings: nextSettings,
-          columns: shouldRefreshPausedDev
+          columns: shouldUpdateDevStartedAt
             ? ["study_calendar", "koreader_sync_settings"]
             : ["study_calendar"],
-          ...(shouldRefreshPausedDev ? { koreaderSettingsField: "devTimerStartedAt" as const } : {}),
+          ...(shouldUpdateDevStartedAt
+            ? { koreaderSettingsField: "devTimerStartedAt" as const }
+            : {}),
         },
       ]);
     },
@@ -7198,7 +7280,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       const nextSettings = { ...prev.settings, devTimerStartedAt: nowIso };
       const nextState: NookStoreState = { ...prev, settings: nextSettings };
       stateRef.current = nextState;
-      persistDevTimerPatchToLocalStorage(nextState, false);
+      persistDevTimerPatchToLocalStorage(nextState, false, true, prev);
       setState(nextState);
       persistCloudMutations([
         {
@@ -7252,7 +7334,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     };
     const nextState: NookStoreState = { ...latestPrev, settings: nextSettings };
     stateRef.current = nextState;
-    persistDevTimerPatchToLocalStorage(nextState, shouldLogDev);
+    persistDevTimerPatchToLocalStorage(nextState, shouldLogDev, true, latestPrev);
     setState(nextState);
     persistCloudMutations([
       {
@@ -7307,7 +7389,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         const nextSettings = { ...latestPrev.settings, devTimerStartedAt: null };
         const nextState: NookStoreState = { ...latestPrev, settings: nextSettings };
         stateRef.current = nextState;
-        persistDevTimerPatchToLocalStorage(nextState, false);
+        persistDevTimerPatchToLocalStorage(nextState, false, true, latestPrev);
         setState(nextState);
         persistCloudMutations([
           {
@@ -7343,7 +7425,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         };
         const nextState: NookStoreState = { ...latestPrev, settings: nextSettings };
         stateRef.current = nextState;
-        persistDevTimerPatchToLocalStorage(nextState, true);
+        persistDevTimerPatchToLocalStorage(nextState, true, true, latestPrev);
         setState(nextState);
         persistCloudMutations([
           {
@@ -7360,7 +7442,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         const nextSettings = { ...latestPrev.settings, devTimerStartedAt: nowIso };
         const nextState: NookStoreState = { ...latestPrev, settings: nextSettings };
         stateRef.current = nextState;
-        persistDevTimerPatchToLocalStorage(nextState, false);
+        persistDevTimerPatchToLocalStorage(nextState, false, true, latestPrev);
         setState(nextState);
       }
     },
@@ -7407,7 +7489,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         const nextSettings = { ...latestPrev.settings, devTimerStartedAt: null };
         const nextState: NookStoreState = { ...latestPrev, settings: nextSettings };
         stateRef.current = nextState;
-        persistDevTimerPatchToLocalStorage(nextState, false);
+        persistDevTimerPatchToLocalStorage(nextState, false, true, latestPrev);
         setState(nextState);
         persistCloudMutations([
           {
@@ -7429,7 +7511,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       const nextSettings = { ...latestPrev.settings, devTimerStartedAt: nowIso };
       const nextState: NookStoreState = { ...latestPrev, settings: nextSettings };
       stateRef.current = nextState;
-      persistDevTimerPatchToLocalStorage(nextState, false);
+      persistDevTimerPatchToLocalStorage(nextState, false, true, latestPrev);
       setState(nextState);
       persistCloudMutations([
         {
@@ -7484,7 +7566,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         const nextSettings = { ...latestPrev.settings, devTimerStartedAt: null };
         const nextState: NookStoreState = { ...latestPrev, settings: nextSettings };
         stateRef.current = nextState;
-        persistDevTimerPatchToLocalStorage(nextState, false);
+        persistDevTimerPatchToLocalStorage(nextState, false, true, latestPrev);
         setState(nextState);
         persistCloudMutations([
           {
@@ -7519,7 +7601,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       };
       const nextState: NookStoreState = { ...latestPrev, settings: nextSettings };
       stateRef.current = nextState;
-      persistDevTimerPatchToLocalStorage(nextState, true);
+      persistDevTimerPatchToLocalStorage(nextState, true, true, latestPrev);
       setState(nextState);
       persistCloudMutations([
         {
@@ -7593,7 +7675,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       const nextSettings = { ...latestPrev.settings, devTimerStartedAt: null };
       const nextState: NookStoreState = { ...latestPrev, settings: nextSettings };
       stateRef.current = nextState;
-      persistDevTimerPatchToLocalStorage(nextState, false);
+      persistDevTimerPatchToLocalStorage(nextState, false, true, latestPrev);
       setState(nextState);
       persistCloudMutations([
         {
@@ -8824,6 +8906,11 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         koreaderCardsEverLoadedForUserRef.current = null;
         setKoreaderCardsLoaded(false);
       }
+      tabLocalStorageStaleRef.current = false;
+      persistStateToLocalStorage(restored);
+      lastLocalSyncStateRef.current = restored;
+      skipNextLocalPersistRef.current = true;
+      skipLocalPersistStateRef.current = restored;
       stateRef.current = restored;
       setState(restored);
       setClientNow(restoreNow);

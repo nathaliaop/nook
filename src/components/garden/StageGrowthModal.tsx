@@ -71,11 +71,11 @@ function StageGrowthModalInner({ suppressed = false }: { suppressed?: boolean })
       }
     }
     const dismissedRecord = dismissedState?.record ?? null;
-    // If localStorage was cleared externally (e.g. same-day backup restore) after a
-    // persisted dismissal, drop the stale in-memory dismissedRecord cleanly.
-    const storageWasCleared =
-      storageReadable && rawStored === null && Boolean(dismissedState?.persistedToStorage);
-    if (!dismissedRecord || dismissedRecord.date !== studyDate || storageWasCleared) {
+    // Once handleClose persisted to localStorage, localStorage is authoritative so
+    // external clears or cross-tab same-day backup restores are always observed.
+    const storageIsAuthoritative =
+      storageReadable && Boolean(dismissedState?.persistedToStorage);
+    if (!dismissedRecord || dismissedRecord.date !== studyDate || storageIsAuthoritative) {
       return stored;
     }
     const mergedStages = { ...stored.stages };

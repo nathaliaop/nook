@@ -105,7 +105,7 @@ const CUSTOM_TOPIC_FR_WORD_RE =
 const CUSTOM_TOPIC_FR_CE_DET_RE = /(?:^|[^\p{L}])(?:Ce|ce)(?=\s+\p{L})/u;
 const CUSTOM_TOPIC_FR_SOFT_WORD_RE = /(?:^|[^\p{L}])une(?:$|[^\p{L}])/iu;
 const CUSTOM_TOPIC_PT_ONLY_WORD_RE =
-  /\b(?:o|os|um|uma|uns|umas|esse|essa|esses|essas|este|esta|estes|estas|isso|isto|aquilo|pelo|pela|pelos|pelas|dos|das|nas|com|sem|para|como|muito|muita|pessoas|que\s+une)\b/i;
+  /(?:^|[^\p{L}])(?:o|os|um|uma|uns|umas|esse|essa|esses|essas|este|esta|estes|estas|isso|isto|aquilo|pelo|pela|pelos|pelas|dos|das|nas|com|sem|para|como|muito|muita|pessoas|que\s+une)(?:$|[^\p{L}])/iu;
 
 export function detectCustomChatLanguage(topic: string, fallback: Language): Language {
   const trimmed = topic.trim();
@@ -778,18 +778,20 @@ export function ChatPracticePanel({
           (/(?:^|[^\p{L}])(?:vais|vas|va|allons|allez|vont|allais|allait|allions|alliez|allaient|irai|iras|ira|irons|irez|iront|peux|peut|pouvons|pouvez|peuvent|pouvais|pouvait|pouvions|pouviez|pouvaient|pourrai|pourras|pourra|pourrons|pourrez|pourront|pourrais|pourrait|pourrions|pourriez|pourraient|pu|dois|doit|devons|devez|doivent|devais|devait|devions|deviez|devaient|devrai|devras|devra|devrons|devrez|devront|devrais|devrait|devrions|devriez|devraient|dû|veux|veut|voulons|voulez|veulent|voulais|voulait|voulions|vouliez|voulaient|voudrai|voudras|voudra|voudrons|voudrez|voudront|voudrais|voudrait|voudrions|voudriez|voudraient|voulu|faut|fallait|faudra|faudrait|sais|sait|savons|savez|savent|savais|savait|savions|saviez|savaient|saurai|sauras|saura|saurons|saurez|sauront|saurais|saurait|saurions|sauriez|sauraient|su)(?:\s+(?:pas|plus|jamais))?\s+(?:(?:le|la|les)\s+leur\s+|(?:le|la|les|leur)\s+|l['’])$/iu.test(
             frScopeContext
           ) ||
-            /(?:^|[^\p{L}])(?:(?:de|à)\s+(?:le|les)\s+|(?:avant|afin|au\s+lieu|en\s+train)\s+de\s+(?:(?:le|la|les)\s+leur\s+|(?:le|la|les|leur)\s+|l['’]))$/iu.test(
+            /(?:^|[^\p{L}])(?:(?:de|à)\s+(?:le|les)\s+(?:leur\s+)?|(?:avant|afin|en\s+train)\s+de\s+(?:(?:le|la|les)\s+leur\s+|(?:le|la|les|leur)\s+|l['’]))$/iu.test(
               frScopeContext
             ))));
+    const frSentencePrefix =
+      language === "FR" && frScopeContext !== undefined
+        ? (frScopeContext.split(/[.!?;:,]/).pop() ?? "")
+        : "";
     const frClausePrefix =
       language === "FR" && frScopeContext !== undefined
-        ? (
-            (frScopeContext.split(/[.!?;:,]/).pop() ?? "")
-              .split(
-                /(?:^|[^\p{L}])(?:que|quand|lorsque|puisque|comme|mais|car|donc|sinon|pourtant|cependant|si|dont|où|et|ou|ni)(?=$|[^\p{L}])|(?:^|[^\p{L}])qu['’]/iu
-              )
-              .pop() ?? ""
-          )
+        ? (frSentencePrefix
+            .split(
+              /(?:^|[^\p{L}])(?:que|quand|lorsque|puisque|comme|mais|car|donc|sinon|pourtant|cependant|si|dont|où|et|ou|ni)(?=$|[^\p{L}])|(?:^|[^\p{L}])qu['’]/iu
+            )
+            .pop() ?? "")
         : "";
     const isFrMeClitic =
       language === "FR" &&
@@ -803,9 +805,26 @@ export function ChatPracticePanel({
       isFrMeClitic || isFrTeClitic
         ? frClausePrefix.replace(/(?:(?:^|[^\p{L}])(?:me|te)\s+|(?:^|[^\p{L}])(?:m|t)['’])$/iu, "")
         : "";
+    const frBeforeMeTeSentenceTrimmed =
+      isFrMeClitic || isFrTeClitic
+        ? frSentencePrefix
+            .replace(/(?:(?:^|[^\p{L}])(?:me|te)\s+|(?:^|[^\p{L}])(?:m|t)['’])$/iu, "")
+            .trim()
+        : "";
+    const frBeforeMeTeTrimmed = frBeforeMeTeRaw.trim();
+    const frSubjSourceRaw =
+      (isFrMeClitic || isFrTeClitic) &&
+      !frBeforeMeTeTrimmed &&
+      /(?:^|[^\p{L}])(?:et|ou|ni|mais)$/iu.test(frBeforeMeTeSentenceTrimmed)
+        ? (frBeforeMeTeSentenceTrimmed
+            .split(
+              /(?:^|[^\p{L}])(?:que|quand|lorsque|puisque|comme|car|donc|sinon|pourtant|cependant|si|dont|où)(?=$|[^\p{L}])|(?:^|[^\p{L}])qu['’]/iu
+            )
+            .pop() ?? "")
+        : frBeforeMeTeRaw;
     const frBeforeMeTeCleaned =
       isFrMeClitic || isFrTeClitic
-        ? frBeforeMeTeRaw
+        ? frSubjSourceRaw
             .replace(
               /(?:^|[^\p{L}])(?:chez|avec|pour|sans|contre|vers|sur|sous|dans|devant|derrière|entre|parmi|envers|malgré|selon|de|à)\s+(?:moi|toi|lui|elle|nous|vous|eux|elles)(?=$|[^\p{L}])/giu,
               " "
@@ -828,17 +847,16 @@ export function ChatPracticePanel({
       frSubjMatches[frSubjMatches.length - 1]?.[2] ??
       ""
     ).toLowerCase();
-    const frBeforeMeTeTrimmed = frBeforeMeTeRaw.trim();
     const isFrInfinitiveWord = /(?:er|ir|re|oir)$/i.test(frScopeWord);
     const isFrPrepOrNegInfinitive =
       isFrInfinitiveWord &&
-      (!frBeforeMeTeTrimmed ||
+      (!frBeforeMeTeSentenceTrimmed ||
         /(?:^|[^\p{L}])(?:pour|sans|avant\s+de|afin\s+de|au\s+lieu\s+de|à|de|d['’]|ne\s+pas|ne\s+plus|ne\s+jamais)$/iu.test(
           frBeforeMeTeTrimmed
         ));
     const isFrTeImperative =
       isFrTeClitic &&
-      (!frBeforeMeTeTrimmed || /^(?:ne|n['’])$/iu.test(frBeforeMeTeTrimmed));
+      (!frBeforeMeTeSentenceTrimmed || /^(?:ne|n['’])$/iu.test(frBeforeMeTeTrimmed));
     const isFrReflexiveCtx =
       language === "FR" &&
       frScopeContext !== undefined &&
