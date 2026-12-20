@@ -401,6 +401,7 @@ export function StudyStream() {
     setStudyStreamLock,
     setPinnedStudyCard,
     koreaderCards,
+    koreaderCardsLoaded,
     editItem,
     deleteItem,
     restoreDeletedItem,
@@ -413,7 +414,17 @@ export function StudyStream() {
     isAdmin,
     aiAllowed,
     aiStatusLoaded,
+    isRestoreBlocked,
   } = useNook();
+
+  const koreaderSync = sanitizeKoreaderSyncSettings(state.settings.koreaderSync);
+  const awaitingKoreaderCards =
+    Boolean(cloudUser) &&
+    isAdmin &&
+    !isRestoreBlocked &&
+    koreaderSync.enabled &&
+    koreaderSync.languages.length > 0 &&
+    !koreaderCardsLoaded;
 
   const [starterJpSeed, setStarterJpSeed] = useState<BotanicalSpeciesId>("camellia");
   const [starterFrSeed, setStarterFrSeed] = useState<BotanicalSpeciesId>("lavender");
@@ -924,19 +935,15 @@ export function StudyStream() {
       : liveCounterClozeStep;
   const isCounterCloze = Boolean(counterClozeStep);
   const focusUnit = focusUnitId ? unitMap.get(focusUnitId) : null;
-  const awaitingPinnedKoreader =
-    (Boolean(persistedPinnedId?.startsWith("koreader:")) ||
-      Boolean(persistedNextPinnedId?.startsWith("koreader:"))) &&
-    koreaderCards.length === 0 &&
-    !hasNavigated;
 
   useEffect(() => {
-    if (!hydrated || !currentItem || awaitingPinnedKoreader) return;
-    if (!cloudSyncReady && !hasNavigated) return;
+    if (!hydrated || !currentItem) return;
+    if ((!cloudSyncReady || !aiStatusLoaded || awaitingKoreaderCards) && !hasNavigated) return;
     if (persistedPinnedId === currentItem.id && persistedNextPinnedId === nextCardItemId) return;
     setPinnedStudyCard(studyCardStorageKey, currentItem.id, nextCardItemId);
   }, [
-    awaitingPinnedKoreader,
+    aiStatusLoaded,
+    awaitingKoreaderCards,
     cloudSyncReady,
     currentItem,
     hasNavigated,
@@ -1312,7 +1319,7 @@ export function StudyStream() {
       // cards do not reappear later today (even when saved-for-later cards remain).
       const hasSnoozedSavedAudioCurrent =
         snoozedSavedSpeakCount > 0 || snoozedSavedListenCount > 0;
-      const readyToFinishStream = cloudSyncReady && aiStatusLoaded;
+      const readyToFinishStream = cloudSyncReady && aiStatusLoaded && !awaitingKoreaderCards;
       const finishingRegularToday =
         readyToFinishStream &&
         !effectiveSavedMode &&
@@ -1411,6 +1418,7 @@ export function StudyStream() {
     [
       advance,
       aiStatusLoaded,
+      awaitingKoreaderCards,
       captureSessionQueueOrder,
       clearThread,
       cloudSyncReady,
@@ -1457,6 +1465,7 @@ export function StudyStream() {
     const finishingRegularToday =
       cloudSyncReady &&
       aiStatusLoaded &&
+      !awaitingKoreaderCards &&
       !effectiveSavedMode &&
       !focusUnitId &&
       regularQueue.length <= 1 &&
@@ -1490,6 +1499,7 @@ export function StudyStream() {
     advance,
     aiStatusLoaded,
     allLanguagesRegularClear,
+    awaitingKoreaderCards,
     clearThread,
     cloudSyncReady,
     collectLockedSkippedUpsert,
@@ -1518,7 +1528,7 @@ export function StudyStream() {
     const liveNow = new Date();
     const liveToday = resolveEffectiveStudyDate(state.dailyEffort, liveNow);
     const expiresAt = liveNow.getTime() + SKIP_SNOOZE_MS;
-    const readyToFinishStream = cloudSyncReady && aiStatusLoaded;
+    const readyToFinishStream = cloudSyncReady && aiStatusLoaded && !awaitingKoreaderCards;
     const finishingRegularToday =
       readyToFinishStream &&
       !effectiveSavedMode &&
@@ -1577,6 +1587,7 @@ export function StudyStream() {
     aiStatusLoaded,
     allLanguagesClear,
     allLanguagesRegularClear,
+    awaitingKoreaderCards,
     clearThread,
     cloudSyncReady,
     collectLockedSkippedUpsert,
@@ -1652,7 +1663,7 @@ export function StudyStream() {
     setToastMsg(null);
     const deletedId = currentItem.id;
     const wasInSavedForLater = savedForLaterIds.includes(deletedId);
-    const readyToFinishStream = cloudSyncReady && aiStatusLoaded;
+    const readyToFinishStream = cloudSyncReady && aiStatusLoaded && !awaitingKoreaderCards;
     const finishingRegularToday =
       readyToFinishStream &&
       !effectiveSavedMode &&
@@ -1720,6 +1731,7 @@ export function StudyStream() {
     aiStatusLoaded,
     allLanguagesClear,
     allLanguagesRegularClear,
+    awaitingKoreaderCards,
     clearThread,
     cloudSyncReady,
     collectLockedSkippedUpsert,
@@ -2533,6 +2545,7 @@ export function StudyStream() {
     hydrated &&
     cloudSyncReady &&
     aiStatusLoaded &&
+    !awaitingKoreaderCards &&
     skippedLoaded &&
     allLanguagesClear &&
     !hasSnoozedPending &&
@@ -2595,7 +2608,7 @@ export function StudyStream() {
   if (
     !hydrated ||
     (!hasLocalCache && !cloudSyncReady) ||
-    (!currentItem && (!cloudSyncReady || !aiStatusLoaded)) ||
+    (!currentItem && (!cloudSyncReady || !aiStatusLoaded || awaitingKoreaderCards)) ||
     !skippedLoaded
   ) {
     return (

@@ -114,7 +114,7 @@ export function useInputLimitWarning(
           ctrlKey: e.ctrlKey,
           metaKey: e.metaKey,
           altKey: e.altKey,
-          isComposing: e.nativeEvent.isComposing,
+          isComposing: e.nativeEvent.isComposing || e.keyCode === 229,
           isTextarea: el.tagName === "TEXTAREA",
           maxChars,
         })

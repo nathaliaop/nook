@@ -263,9 +263,9 @@ export function buildUnifiedSavedWords(params: {
     for (const item of allItems) {
       if (!isClassNotesStudyItem(item)) continue;
       if (langFilter !== "ALL" && item.language !== langFilter) continue;
-      const rev = Object.hasOwn(reviewStates, item.id) ? reviewStates[item.id] : undefined;
-      const overrides = rev?.customOverrides;
       const extracted = extractItemFrontAndMeaning(item);
+      const rev = Object.hasOwn(reviewStates, item.id) ? reviewStates[item.id] : undefined;
+      const overrides = extracted.canEdit ? rev?.customOverrides : undefined;
       rows.push({
         id: item.id,
         source: "notes",

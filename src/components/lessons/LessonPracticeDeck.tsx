@@ -607,8 +607,11 @@ export function LessonPracticeDeck({
     if (!currentItem) return;
     const finalInput =
       currentItem.language === "JP" ? finalizeJapaneseRomaji(textInput) : textInput;
+    if (finalInput !== textInput) {
+      setTextInput(finalInput);
+      answerLimitWarning.notifyValueLength(finalInput.length);
+    }
     if (!finalInput.trim()) return;
-    if (finalInput !== textInput) setTextInput(finalInput);
 
     if (currentItem.exerciseType === "cloze") {
       const p = currentItem.payload as Partial<ClozePayload> | undefined;
@@ -648,6 +651,7 @@ export function LessonPracticeDeck({
         mistakeHint,
         accentHint: match.accentHint,
       });
+      answerLimitWarning.clear();
       setRevealed(true);
       return;
     }
@@ -674,6 +678,7 @@ export function LessonPracticeDeck({
           feedback: currentItem.language === "JP" ? "よくできました！" : "Bien joué !",
           modelAnswer: sampleAnswer,
         });
+        answerLimitWarning.clear();
         setRevealed(true);
         return;
       }
@@ -739,6 +744,7 @@ export function LessonPracticeDeck({
               ? data.modelAnswerKana.trim()
               : undefined,
         });
+        answerLimitWarning.clear();
         setRevealed(true);
       } catch {
         if (controller.signal.aborted || evalAbortRef.current !== controller) return;
@@ -1566,7 +1572,7 @@ export function LessonPracticeDeck({
                         className="min-h-[100px] w-full rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-4 text-base leading-relaxed text-[var(--nook-ink)] placeholder:text-[var(--nook-ink-subtle)] focus:border-[var(--nook-accent-border)] focus:outline-none"
                       />
                     )}
-                    {answerLimitWarning.reason && (
+                    {!revealed && answerLimitWarning.reason && (
                       <p className={INPUT_LIMIT_WARNING_CLASS}>
                         {formatInputLimitWarning({
                           reason: answerLimitWarning.reason,

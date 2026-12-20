@@ -500,7 +500,11 @@ export function ActiveStudyTimeTracker() {
           awayStartedAtMs,
         });
       }
+      if (tickSleepExceeded) {
+        watchPlayingRef.current = false;
+      }
       const wasIdle =
+        tickSleepExceeded ||
         wasAsleepBeyondDevAway ||
         (!isPlayingWatch &&
           (lastInteractionRef.current === 0 ||
@@ -523,8 +527,13 @@ export function ActiveStudyTimeTracker() {
         resumeDevIfIdle();
       } else {
         // Wait for real interaction (or active video playback) after returning
+        const now = Date.now();
+        const prevTick = lastTickRef.current;
+        if (prevTick > 0 && now - prevTick > DEV_AWAY_LIMIT_MS) {
+          watchPlayingRef.current = false;
+        }
         lastInteractionRef.current = 0;
-        lastTickRef.current = Date.now();
+        lastTickRef.current = now;
         if (categoryRef.current === "watch" && watchPlayingRef.current) {
           studyEngagedRef.current = true;
           pauseDevRef.current(prevCloudUserIdRef.current);

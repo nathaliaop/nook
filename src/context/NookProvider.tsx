@@ -3234,8 +3234,16 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!hydrated) return;
     const onStorage = (event: StorageEvent) => {
-      if (event.key !== STORAGE_KEY || !event.newValue) return;
+      if (event.key !== null && event.key !== STORAGE_KEY) return;
       tabLocalStorageStaleRef.current = true;
+      if (!event.newValue) {
+        if (stateRef.current.settings.devTimerStartedAt) {
+          devAutoPausedRef.current = false;
+          devPendingSecRef.current = 0;
+          setDevAutoPausedRaw(false);
+        }
+        return;
+      }
       try {
         const parsed = JSON.parse(event.newValue) as {
           settings?: {

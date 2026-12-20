@@ -2995,7 +2995,9 @@ function annotatePlainJapaneseText(
           DIGIT_CHAR_RE.test(text[i - 3]) &&
           KANJI_CHAR_RE.test(text[i - 2]) &&
           /^[間目前後分半度生室玉]$/.test(prevChar)) ||
-        /[0-9０-９](?:時間[前後半分]|週間[前後分]|[かカヶヵ]月[前後間分]?)$/.test(beforeSlice));
+        /[0-9０-９](?:時間(?:[前後分]|半分?)|週間[前後分]|(?:日|年|分)間分|[かカヶヵ]月(?:[前後分]|間分?)?)$/.test(
+          beforeSlice
+        ));
     const allowDigitCounterBoundary =
       prevIsDigitCounter &&
       !/^[号円軒]$/.test(prevChar) &&
@@ -3080,7 +3082,7 @@ function annotatePlainJapaneseText(
       } else if (
         matched.match === "建て" &&
         prevChar === "階" &&
-        !/^(?:[るまたてなられろよずぬ直替]|させ|やす|にく|すぎ|はじ|おわ|つづ|方)/.test(
+        !/^(?:[るまたてなられろよずぬ直替始終続過易難]|させ|やす|にく|すぎ|はじ|おわ|つづ|方)/.test(
           text.slice(i + matched.match.length)
         )
       ) {
@@ -3097,7 +3099,7 @@ function annotatePlainJapaneseText(
         prevChar === "人" &&
         i >= 2 &&
         (DIGIT_CHAR_RE.test(text[i - 2]) || KANJI_NUMERAL_RE.test(text[i - 2])) &&
-        !/^(?:[るまたてなられろよずぬ直替]|させ|やす|にく|すぎ|はじ|おわ|つづ|方)/.test(
+        !/^(?:[るまたてなられろよずぬ直替始終続過易難]|させ|やす|にく|すぎ|はじ|おわ|つづ|方)/.test(
           text.slice(i + matched.match.length)
         )
       ) {

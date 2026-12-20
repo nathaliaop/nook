@@ -67,8 +67,8 @@ export function isUnitUnlocked(
   defi?: DefiUnlockContext
 ): boolean {
   const status = Object.hasOwn(unitStates, unitId) ? unitStates[unitId] : "locked";
-  if (status === "sprint" || status === "maintenance") return true;
-  if (status === "vocab_prep" && isDefiUnitId(unitId) && defi) {
+  if (status === "locked") return false;
+  if (isDefiUnitId(unitId) && defi) {
     const unlocked = getUnlockedDefiLessonIndices(unitId, status, defi.defiUnlockedLessons);
     if (unlocked.length === 0) return false;
     const vocabPrepSet = new Set(
@@ -81,7 +81,7 @@ export function isUnitUnlocked(
     );
     return unlocked.some((idx) => !vocabPrepSet.has(idx));
   }
-  return false;
+  return status === "sprint" || status === "maintenance";
 }
 
 export function formatUnitDisplayCode(unit: Pick<CurriculumUnit, "track" | "code">): string {
