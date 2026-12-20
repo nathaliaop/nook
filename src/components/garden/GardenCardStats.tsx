@@ -261,7 +261,13 @@ export function GardenCardStats() {
   );
 
   const masteryHorizon = useMemo(() => {
-    if (!isAdmin || effectiveTextbookLangFilter === "NONE") return null;
+    if (
+      !isAdmin ||
+      effectiveTextbookLangFilter === "NONE" ||
+      (studiedLanguages.length > 1 && effectiveTextbookLangFilter !== "ALL")
+    ) {
+      return null;
+    }
     let totalCurriculum = 0;
     let masteredCount = 0;
     let unseenCount = 0;

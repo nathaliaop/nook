@@ -17,7 +17,6 @@ import {
   summarizeUnlockedCurriculum,
 } from "@/lib/furigana";
 import { isCompletedChatEntry } from "@/lib/garden";
-import type { Language } from "@/types/nook";
 
 export function ChatTabPanel() {
   const { t, locale } = useMessages();
@@ -73,16 +72,17 @@ export function ChatTabPanel() {
     }
   };
 
-  const activeLang: Language = langFilter === "FR" ? "FR" : "JP";
-
   const studiedKanji = useMemo(
     () => getStudiedBkbKanjiSet(state.unitStates, allItems),
     [state.unitStates, allItems]
   );
 
-  const unlockedBoundary = useMemo(
-    () => summarizeUnlockedCurriculum(units, state.unitStates, activeLang),
-    [units, state.unitStates, activeLang]
+  const unlockedBoundaries = useMemo(
+    () => ({
+      JP: summarizeUnlockedCurriculum(units, state.unitStates, "JP"),
+      FR: summarizeUnlockedCurriculum(units, state.unitStates, "FR"),
+    }),
+    [units, state.unitStates]
   );
 
   const allChats = useMemo(
@@ -152,13 +152,13 @@ export function ChatTabPanel() {
 
       {tab === "practice" ? (
         <ChatPracticePanel
-          key={activeLang}
-          language={activeLang}
+          key={langFilter}
+          languageFilter={langFilter}
           allItems={allItems}
           studiedKanji={studiedKanji}
           units={units}
           unitStates={state.unitStates}
-          unlockedBoundary={unlockedBoundary}
+          unlockedBoundaries={unlockedBoundaries}
           aiAllowed={aiAllowed}
           aiStatusLoaded={aiStatusLoaded}
           isSignedIn={Boolean(cloudUser)}

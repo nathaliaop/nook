@@ -283,8 +283,8 @@ const JP_PARTICLE_SHAPED_START_RE = /^[ねかは]$/;
 const JP_SINGLE_PARTICLE_RE = /^[のがにをはでともへ]$/;
 const JP_MULTI_PARTICLE_RE = /^(?:ほど|まで|から|より|だけ|など)$/;
 const JP_HIRAGANA_ONLY_RE = /^[\u3041-\u3096ー]+$/;
-const JP_DEMONSTRATIVE_NO_RE = /^(?:この|その|あの)$/;
-const JP_CLOSING_PUNCT_END_RE = /[」』）)\]】〉》"”’]$/;
+const JP_OPENING_OR_BREAK_PUNCT_RE = /[、。！？!?「『（(\[【〈《"“‘\s]$/;
+const JP_CHANTO_ADVERB_RE = /^(?:毎日|今日|昨日|明日|今|今度|最近|最初|最後|全部|みんな|皆|よく|もっと|いつも|まだ|すぐ|もう|まず|ぜひ|きっと|本当|しっかり|ちゃんと|少し|ちょっと|やっぱり|やはり|ただ|また|とても|すごく|かなり|ずっと|絶対|必ず|一番|誰|何|どこ|いつ|なぜ|どう)$/;
 const JP_INFLECTION_TAIL_RE =
   /^(?:ない|なか|なく|なけ|なさ|せる|せた|せて|せま|せら|せな|ずに|ず$|れる|れた|れて|れま|れな|ます|ませ|まし)/;
 // Compound verb heads ICU splits off their second kanji (手|伝って, 頑|張って, 間|違って, 申|し|込んで)
@@ -465,13 +465,16 @@ export function segmentJpPlainTappableWords(
       );
       continue;
     }
-    // Name + ちゃん + と (あめ|ちゃんと): the adverb ちゃんと never directly follows a noun
+    // Name + ちゃん + と (あめ|ちゃんと): avoid common adverbs and time nouns before ちゃんと
     if (
       part.isWordLike &&
       part.text === "ちゃんと" &&
       prevContig &&
+      prev.text.length <= 4 &&
       !JP_SINGLE_PARTICLE_RE.test(prev.text) &&
-      !JP_TE_DE_END_RE.test(prev.text)
+      !JP_TE_DE_END_RE.test(prev.text) &&
+      !/[にくともだうずひっ]$/.test(prev.text) &&
+      !JP_CHANTO_ADVERB_RE.test(prev.text)
     ) {
       parts[parts.length - 1] = {
         start: prev.start,
@@ -518,12 +521,18 @@ export function segmentJpPlainTappableWords(
             beforePrev.isWordLike &&
             beforePrev.end === prev.start &&
             JP_ENDS_WITH_KANJI_RE.test(beforePrev.text)));
+      const isNekoAfterDetOrKo =
+        part.text === "ね" &&
+        next.text === "この" &&
+        prevContig &&
+        (prev.text === "その" || prev.text === "この" || prev.text === "あの" || prev.text === "子");
       const startOk = JP_KANA_RUN_START_RE.test(part.text)
         ? prevIsBoundary || prevIsParticle || prevIsAdjectiveI
-        : (prev !== null &&
+        : isNekoAfterDetOrKo ||
+          (prev !== null &&
             !prev.isWordLike &&
             prev.end === part.start &&
-            !JP_CLOSING_PUNCT_END_RE.test(prev.text)) ||
+            JP_OPENING_OR_BREAK_PUNCT_RE.test(prev.text)) ||
           (prevContig && (prev.text === "を" || prev.text === "が"));
       if (startOk) {
         let text = part.text;
@@ -550,12 +559,24 @@ export function segmentJpPlainTappableWords(
           parts.push(part);
           continue;
         }
-        if (text.length === 1 && JP_DEMONSTRATIVE_NO_RE.test(tail.text)) {
-          // 、ね|この -> ねこ|の
+        if (text === "ね" && tail.text === "この") {
+          // 、ね|この / その|ね|この / 子|ね|この -> ねこ|の
           parts.push(
-            { start: part.start, end: tail.start + 1, text: text + tail.text.slice(0, 1), isWordLike: true },
-            { start: tail.start + 1, end: tail.end, text: tail.text.slice(1), isWordLike: true }
+            { start: part.start, end: tail.start + 1, text: "ねこ", isWordLike: true },
+            { start: tail.start + 1, end: tail.end, text: "の", isWordLike: true }
           );
+        } else if (
+          text === "お" &&
+          tail.text === "この" &&
+          j + 1 < rawParts.length &&
+          rawParts[j + 1].isWordLike &&
+          rawParts[j + 1].start === tail.end &&
+          rawParts[j + 1].text === "み"
+        ) {
+          // お|この|み -> おこのみ (never split as おこ)
+          const mi = rawParts[j + 1];
+          parts.push({ start: part.start, end: mi.end, text: "おこのみ", isWordLike: true });
+          j += 1;
         } else {
           text += tail.text;
           end = tail.end;
@@ -594,6 +615,32 @@ export function segmentJpPlainTappableWords(
         idx = j;
         continue;
       }
+    }
+    // Story kana splits: よ|しず -> よしず, を|つ|か|もう -> つかもう
+    if (
+      part.isWordLike &&
+      part.text === "よ" &&
+      (prev === null || !prev.isWordLike || prev.end !== part.start) &&
+      nextContig &&
+      next.text === "しず"
+    ) {
+      parts.push({ start: part.start, end: next.end, text: "よしず", isWordLike: true });
+      idx += 1;
+      continue;
+    }
+    if (
+      part.isWordLike &&
+      part.text === "つ" &&
+      prevContig &&
+      prev.text === "を" &&
+      nextContig &&
+      next.text === "か" &&
+      afterNextContig &&
+      afterNext.text === "もう"
+    ) {
+      parts.push({ start: part.start, end: afterNext.end, text: "つかもう", isWordLike: true });
+      idx += 2;
+      continue;
     }
     // ICU splits kanji + し + そう… (楽|し|そうですね): fuse し with そう so the 〜しそう rule applies
     if (
@@ -720,10 +767,14 @@ export function segmentJpPlainTappableWords(
         );
       const isAfterNextNakereba = hasNakerebaAt(i + 2);
 
-      // 〜てみなさい (掘って|みな|さい) and the bell sound ちりん (ちり|ん)
+      // 〜てみなさい (掘って|みな|さい) and onomatopoeia (ちり|ん, から|ん, ころ|ん, さら|っ)
       if (
         (curText === "みな" && next.text === "さい" && curPrevEndsWithTeDe) ||
-        (curText === "ちり" && next.text === "ん")
+        (curText === "ちり" && next.text === "ん") ||
+        ((curText === "から" || curText === "ころ") &&
+          next.text === "ん" &&
+          (!afterNextContig || afterNext.text === "と")) ||
+        (curText === "さら" && next.text === "っ" && !afterNextContig)
       ) {
         curEnd = next.end;
         curText += next.text;
@@ -773,13 +824,13 @@ export function segmentJpPlainTappableWords(
           continue;
         }
       }
-      // Godan -ku compound stems ending in 付 that ICU splits as 気付|い|て
+      // Godan -ku compound stems ending in 付 that ICU splits as 気付|い|て / 気付|い|てい
       if (
         curText.length >= 2 &&
         curText.endsWith("付") &&
         next.text === "い" &&
         afterNextContig &&
-        /^(?:て|た|たら|たり)$/.test(afterNext.text)
+        /^(?:て|てい|てく|た|たら|たり)$/.test(afterNext.text)
       ) {
         curEnd = afterNext.end;
         curText += next.text + afterNext.text;
@@ -3758,6 +3809,52 @@ export function segmentJpPlainTappableWords(
           curText += next.text;
           i += 1;
           continue;
+        }
+        // Curated kana-only verb splits in built-in stories (こん|だ, すい|た/て, つい|た/てい,
+        // あい|てい, ぬい|て, とも|る, まい|れ, いや|しない, わか|り|ま|せん)
+        if (
+          (curText === "こん" && next.text === "だ") ||
+          (curText === "すい" && (next.text === "た" || next.text === "て")) ||
+          (curText === "つい" && (next.text === "た" || next.text === "てい")) ||
+          (curText === "あい" && next.text === "てい") ||
+          (curText === "ぬい" && next.text === "て") ||
+          (curText === "とも" && next.text === "る") ||
+          (curText === "まい" && next.text === "れ" && curPrevEndsWithTeDe) ||
+          (curText === "いや" && next.text === "しない")
+        ) {
+          curEnd = next.end;
+          curText += next.text;
+          i += 1;
+          continue;
+        }
+        if (
+          curText === "わか" &&
+          next.text === "り" &&
+          afterNextContig &&
+          /^(?:ま|ます|ました|ません|ない)/.test(afterNext.text)
+        ) {
+          curEnd = next.end;
+          curText += next.text;
+          i += 1;
+          continue;
+        }
+        if (curText === "あいてい" || curText === "ついてい" || curText === "わかり") {
+          if (/^(?:ます|ました|ません|た|る|ない)$/.test(next.text)) {
+            curEnd = next.end;
+            curText += next.text;
+            i += 1;
+            continue;
+          }
+          if (
+            next.text === "ま" &&
+            afterNextContig &&
+            JP_MASU_SUFFIX_RE.test(afterNext.text)
+          ) {
+            curEnd = afterNext.end;
+            curText += next.text + afterNext.text;
+            i += 2;
+            continue;
+          }
         }
       }
 

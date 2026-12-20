@@ -57,6 +57,7 @@ import type {
   CurriculumUnit,
   EssayGradingResult,
   Language,
+  LanguageFilter,
   StudyItem,
   UnitStatus,
   VocabPayload,
@@ -362,12 +363,12 @@ interface WordGloss {
 }
 
 interface ChatPracticePanelProps {
-  language: Language;
+  languageFilter: LanguageFilter;
   allItems?: StudyItem[];
   studiedKanji: Set<string>;
   units: CurriculumUnit[];
   unitStates: Record<string, UnitStatus>;
-  unlockedBoundary: string;
+  unlockedBoundaries: Record<Language, string>;
   aiAllowed: boolean;
   aiStatusLoaded: boolean;
   isSignedIn: boolean;
@@ -390,12 +391,12 @@ function formatSeconds(sec: number): string {
 }
 
 export function ChatPracticePanel({
-  language,
+  languageFilter,
   allItems = [],
   studiedKanji,
   units,
   unitStates,
-  unlockedBoundary,
+  unlockedBoundaries,
   aiAllowed,
   aiStatusLoaded,
   isSignedIn,
@@ -406,6 +407,15 @@ export function ChatPracticePanel({
   const isPt = locale === "pt";
   const { setPageContext } = useAsk();
   const { state, saveChatDraft, cloudUser } = useNook();
+  const isBothMode = languageFilter === "ALL";
+  const [selectedLang, setSelectedLang] = useState<Language>(
+    languageFilter === "FR" ? "FR" : "JP"
+  );
+  const [customLang, setCustomLang] = useState<Language>(
+    languageFilter === "FR" ? "FR" : "JP"
+  );
+  const language: Language = isBothMode ? selectedLang : languageFilter;
+  const unlockedBoundary = unlockedBoundaries[language];
   const cloudUserIdRef = useRef<string | null>(cloudUser?.id ?? null);
   useEffect(() => {
     cloudUserIdRef.current = cloudUser?.id ?? null;
@@ -454,9 +464,11 @@ export function ChatPracticePanel({
     if (!activeTopic) {
       setPageContext({
         label: `${t.nav.desk}: ${t.desk.chat}`,
-        threadKey: getDeskChatLobbyThreadKey(language),
-        contextText: `Desk -> Voice Chat topic picker (${language}). Learner is choosing a ${language === "JP" ? "Japanese" : "French"} conversation topic.`,
-        language,
+        threadKey: getDeskChatLobbyThreadKey(isBothMode ? customLang : language),
+        contextText: isBothMode
+          ? "Desk -> Voice Chat topic picker (JP / FR). Learner is choosing a Japanese or French conversation topic."
+          : `Desk -> Voice Chat topic picker (${language}). Learner is choosing a ${language === "JP" ? "Japanese" : "French"} conversation topic.`,
+        language: isBothMode ? "ALL" : language,
         quickPrompts: isPt
           ? [
               "Sugira um tema simples para hoje",
@@ -507,6 +519,8 @@ export function ChatPracticePanel({
   }, [
     activeGrammar,
     activeTopic,
+    customLang,
+    isBothMode,
     isPt,
     language,
     messages,
@@ -717,15 +731,35 @@ export function ChatPracticePanel({
     const frDeterminer = frHomographScope?.startsWith("nom:")
       ? frHomographScope.slice(4)
       : "";
-    const frDetGender: "m" | "f" | null = /^(?:la|une|cette)$/.test(frDeterminer)
+    const frDetGender: "m" | "f" | null = /^(?:la|une|cette|ma|ta|sa|quelle)$/.test(frDeterminer)
       ? "f"
-      : /^(?:le|un|ce|cet|du|au)$/.test(frDeterminer)
+      : /^(?:le|un|ce|cet|du|au|mon|ton|son|quel)$/.test(frDeterminer)
         ? "m"
         : null;
+    const isFrReflexiveCtx =
+      language === "FR" &&
+      frScopeContext !== undefined &&
+      /(?:(?:^|[^\p{L}])(?:se|me|te)\s+|(?:^|[^\p{L}])(?:s|m|t)['’]|(?:^|[^\p{L}])(?:nous\s+nous|vous\s+vous)\s+)$/iu.test(
+        frScopeContext
+      );
+    const isFrNominalCtx =
+      language === "FR" &&
+      (Boolean(frHomographScope?.startsWith("nom")) ||
+        (frScopeContext !== undefined &&
+          (/(?:^|[^\p{L}])(?:le|la|les|un|une|des|du|au|aux|ce|cet|cette|ces|mon|ton|son|ma|ta|sa|mes|tes|ses|notre|votre|leur|nos|vos|leurs|quel|quelle|quels|quelles|chaque|quelques?|plusieurs|certaine?s?|toute?s?|autres?|\d+)\s+$/iu.test(
+            frScopeContext
+          ) ||
+            (/(?:^|[^\p{L}])l['’]$/iu.test(frScopeContext) && !isFrVerbHomograph))));
+    const frCtxSuffix =
+      language === "FR" && !isFrAuxEte
+        ? `${isFrReflexiveCtx ? ":refl" : ""}${
+            isFrNominalCtx && !frHomographScope?.startsWith("nom") ? ":nom" : ""
+          }`
+        : "";
     const hintKey = furiganaHint?.trim() ? `:${furiganaHint.trim()}` : "";
     const cacheKey = `${language}:${locale}:${normKey}${hintKey}${isFrAuxEte ? ":aux" : ""}${
       frHomographScope ? `:${frHomographScope}` : ""
-    }`;
+    }${frCtxSuffix}`;
     const cached = glossCacheRef.current.get(cacheKey);
     if (cached) {
       setActiveGloss({ msgIdx, segIdx, word: cleaned, ...cached });
@@ -740,22 +774,39 @@ export function ChatPracticePanel({
       const localHits =
         localVocabMap.get(normKey) ??
         (frStemKey && frStemKey !== normKey ? localVocabMap.get(frStemKey) : undefined);
-      const localHit = localHits?.find((hit) => {
+      const isReflexiveHead = (baseWord: string) => /^(?:se\s+|s['’])/i.test(baseWord.trim());
+      const isArticleHead = (baseWord: string) =>
+        /^(?:le\s+|la\s+|l['’]|les\s+|un\s+|une\s+|des\s+)/i.test(baseWord.trim());
+      const eligibleHits = localHits?.filter((hit) => {
         if (furiganaHint && !jpReadingMatchesFurigana(hit.reading, furiganaHint)) return false;
-        if (frDetGender) {
-          // The catalog strips articles, so reject a homograph whose headword gender
-          // contradicts the determiner in context (e.g. "la poste" vs "un poste").
-          const headArticle = /^(le|la|un|une)\s/i.exec(hit.baseWord.trim())?.[1]?.toLowerCase();
-          const headGender =
-            headArticle === "la" || headArticle === "une"
-              ? "f"
-              : headArticle === "le" || headArticle === "un"
-                ? "m"
-                : null;
-          if (headGender && headGender !== frDetGender) return false;
+        if (language === "FR") {
+          // Non-reflexive verbs (e.g. "douter", "produire", "entraîner") must not match "se ..." cards.
+          if (isReflexiveHead(hit.baseWord) && !isFrReflexiveCtx) return false;
+          // Article-stripped noun cards ("le goûter", "une montre") require a nominal determiner context.
+          if (isArticleHead(hit.baseWord) && !isFrNominalCtx) return false;
+          if (frDetGender) {
+            // The catalog strips articles, so reject a homograph whose headword gender
+            // contradicts the determiner in context (e.g. "la poste" vs "un poste").
+            const headArticle = /^(le|la|un|une)\s/i.exec(hit.baseWord.trim())?.[1]?.toLowerCase();
+            const headGender =
+              headArticle === "la" || headArticle === "une"
+                ? "f"
+                : headArticle === "le" || headArticle === "un"
+                  ? "m"
+                  : null;
+            if (headGender && headGender !== frDetGender) return false;
+          }
         }
         return true;
       });
+      const localHit =
+        language === "FR" && eligibleHits && eligibleHits.length > 1
+          ? (isFrReflexiveCtx
+              ? eligibleHits.find((h) => isReflexiveHead(h.baseWord))
+              : isFrNominalCtx
+                ? eligibleHits.find((h) => isArticleHead(h.baseWord))
+                : undefined) ?? eligibleHits[0]
+          : eligibleHits?.[0];
       if (localHit) {
         glossCacheRef.current.set(cacheKey, localHit);
         setActiveGloss({ msgIdx, segIdx, word: cleaned, ...localHit });
@@ -862,7 +913,8 @@ export function ChatPracticePanel({
     stopSpeaking();
   };
 
-  const playChatVoice = (text: string, onEnd?: () => void) => {
+  const playChatVoice = (text: string, onEnd?: () => void, langOverride?: Language) => {
+    const ttsLang = langOverride ?? language;
     stopChatVoice();
     const gen = ttsGenRef.current;
     const trimmed = text.trim();
@@ -873,7 +925,7 @@ export function ChatPracticePanel({
 
     const fallbackToBrowser = () => {
       if (!mountedRef.current || ttsGenRef.current !== gen) return;
-      if (!speakText(trimmed, language, { onEnd })) {
+      if (!speakText(trimmed, ttsLang, { onEnd })) {
         onEnd?.();
       }
     };
@@ -899,7 +951,7 @@ export function ChatPracticePanel({
       void audio.play().catch(triggerFallback);
     };
 
-    const cacheKey = `${language}:${trimmed}`;
+    const cacheKey = `${ttsLang}:${trimmed}`;
     const cachedUrl = ttsCacheRef.current.get(cacheKey);
     if (cachedUrl) {
       playBlobUrl(cachedUrl);
@@ -919,7 +971,7 @@ export function ChatPracticePanel({
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         text: trimmed,
-        language,
+        language: ttsLang,
         uiLocale: locale,
         surface: "chat",
       }),
@@ -945,12 +997,13 @@ export function ChatPracticePanel({
    * Prefetch Chat TTS audio into ttsCacheRef before appending an assistant bubble
    * so text and voice appear in sync instead of text arriving ahead of Edge TTS audio.
    */
-  const prefetchChatVoice = async (text: string): Promise<void> => {
+  const prefetchChatVoice = async (text: string, langOverride?: Language): Promise<void> => {
     const trimmed = text.trim();
     if (!trimmed) return;
     if (typeof navigator !== "undefined" && navigator.onLine === false) return;
 
-    const cacheKey = `${language}:${trimmed}`;
+    const ttsLang = langOverride ?? language;
+    const cacheKey = `${ttsLang}:${trimmed}`;
     if (ttsCacheRef.current.has(cacheKey)) return;
 
     ttsPrefetchAbortRef.current?.abort();
@@ -963,7 +1016,7 @@ export function ChatPracticePanel({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           text: trimmed,
-          language,
+          language: ttsLang,
           uiLocale: locale,
           surface: "chat",
         }),
@@ -987,9 +1040,9 @@ export function ChatPracticePanel({
   };
 
   const draftStorageKey = `nook_chat_draft_${language}`;
-  const chatDraftTsRef = useRef<number>(-1);
+  const chatDraftTsByLangRef = useRef<Record<Language, number>>({ JP: -1, FR: -1 });
   const skipNextCloudPersistRef = useRef(false);
-  const cloudChatSlot = state.settings.deskDrafts?.chats?.[language];
+  const cloudChatDrafts = state.settings.deskDrafts?.chats;
 
   const applyChatDraft = (draft: ChatDraftEntry) => {
     setActiveTopic(draft.activeTopic);
@@ -1015,7 +1068,7 @@ export function ChatPracticePanel({
     const ownerUserId = expectedUserId !== undefined ? expectedUserId : cloudUserIdRef.current;
     if (ownerUserId !== cloudUserIdRef.current) return;
     const nowIso = new Date().toISOString();
-    chatDraftTsRef.current = Date.parse(nowIso);
+    chatDraftTsByLangRef.current[language] = Date.parse(nowIso);
     try {
       window.localStorage.removeItem(draftStorageKey);
     } catch {
@@ -1024,51 +1077,67 @@ export function ChatPracticePanel({
     saveChatDraft(language, null, nowIso, ownerUserId);
   };
 
-  // Restore any in-progress chat draft for this language across tab switches, reloads, or devices
+  // Restore any in-progress chat draft across tab switches, reloads, or devices
   useEffect(() => {
     let cancelled = false;
     draftHydratedRef.current = false;
-    chatDraftTsRef.current = -1;
+    chatDraftTsByLangRef.current = { JP: -1, FR: -1 };
+    const langsToCheck: Language[] = isBothMode ? ["JP", "FR"] : [languageFilter];
     queueMicrotask(() => {
       if (cancelled) return;
       setDraftHydrated(false);
-      let localDraft: ChatDraftEntry | undefined;
-      let localTs = -1;
-      try {
-        const raw = window.localStorage.getItem(draftStorageKey);
-        if (raw) {
-          const parsed = sanitizeChatDraftSlot(JSON.parse(raw) as unknown);
-          if (parsed && !isClearedChatDraft(parsed)) {
-            localDraft = parsed;
-            localTs = getChatDraftTimestampMs(parsed);
+      let winningDraft: { lang: Language; draft: ChatDraftEntry; ts: number } | null = null;
+      for (const candLang of langsToCheck) {
+        const key = `nook_chat_draft_${candLang}`;
+        let localDraft: ChatDraftEntry | undefined;
+        let localTs = -1;
+        try {
+          const raw = window.localStorage.getItem(key);
+          if (raw) {
+            const parsed = sanitizeChatDraftSlot(JSON.parse(raw) as unknown);
+            if (parsed && !isClearedChatDraft(parsed)) {
+              localDraft = parsed;
+              localTs = getChatDraftTimestampMs(parsed);
+            }
+          }
+        } catch {
+          // Ignore malformed local draft or storage errors
+        }
+
+        const cloudSlot = cloudChatDrafts?.[candLang];
+        const cloudTs = getChatDraftTimestampMs(cloudSlot);
+        if (cloudSlot && cloudTs > localTs) {
+          chatDraftTsByLangRef.current[candLang] = cloudTs;
+          if (isClearedChatDraft(cloudSlot)) {
+            try {
+              window.localStorage.removeItem(key);
+            } catch {
+              // Ignore storage errors
+            }
+          } else {
+            try {
+              window.localStorage.setItem(key, JSON.stringify(cloudSlot));
+            } catch {
+              // Ignore quota / storage errors
+            }
+            if (!winningDraft || cloudTs > winningDraft.ts) {
+              winningDraft = { lang: candLang, draft: cloudSlot, ts: cloudTs };
+            }
+          }
+        } else if (localDraft) {
+          chatDraftTsByLangRef.current[candLang] = localTs;
+          if (!winningDraft || localTs > winningDraft.ts) {
+            winningDraft = { lang: candLang, draft: localDraft, ts: localTs };
           }
         }
-      } catch {
-        // Ignore malformed local draft or storage errors
       }
 
-      const cloudTs = getChatDraftTimestampMs(cloudChatSlot);
-      if (cloudChatSlot && cloudTs > localTs) {
-        chatDraftTsRef.current = cloudTs;
-        if (isClearedChatDraft(cloudChatSlot)) {
-          try {
-            window.localStorage.removeItem(draftStorageKey);
-          } catch {
-            // Ignore storage errors
-          }
-        } else {
-          skipNextCloudPersistRef.current = true;
-          applyChatDraft(cloudChatSlot);
-          try {
-            window.localStorage.setItem(draftStorageKey, JSON.stringify(cloudChatSlot));
-          } catch {
-            // Ignore quota / storage errors
-          }
+      if (winningDraft) {
+        if (isBothMode) {
+          setSelectedLang(winningDraft.lang);
         }
-      } else if (localDraft) {
-        chatDraftTsRef.current = localTs;
         skipNextCloudPersistRef.current = true;
-        applyChatDraft(localDraft);
+        applyChatDraft(winningDraft.draft);
       }
 
       draftHydratedRef.current = true;
@@ -1077,12 +1146,12 @@ export function ChatPracticePanel({
     return () => {
       cancelled = true;
     };
-    // Initial hydration per language; subsequent cloud updates are handled in the effect below.
+    // Initial hydration per languageFilter mount; subsequent cloud updates are handled below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [draftStorageKey]);
+  }, [languageFilter]);
 
   // Persist active in-progress chat draft locally and to cloud after every turn.
-  // Declared BEFORE the cloud-adopt effect so chatDraftTsRef advances to T_now on the
+  // Declared BEFORE the cloud-adopt effect so chatDraftTsByLangRef advances to T_now on the
   // same commit where sending/recording flips false, preventing stale cloud drafts from
   // clobbering the newly completed turn or stopping auto-played AI voice.
   useEffect(() => {
@@ -1094,7 +1163,7 @@ export function ChatPracticePanel({
     }
     const ownerUserId = cloudUserIdRef.current;
     const nowIso = new Date().toISOString();
-    chatDraftTsRef.current = Date.parse(nowIso);
+    chatDraftTsByLangRef.current[language] = Date.parse(nowIso);
     const nextDraft: ChatDraftEntry = {
       activeTopic,
       ...(activeGrammar ? { activeGrammar } : {}),
@@ -1129,18 +1198,38 @@ export function ChatPracticePanel({
 
   // Adopt newer cloud chat draft (or clear tombstone) when syncing from another device
   useEffect(() => {
-    if (!draftHydrated || !draftHydratedRef.current || !cloudChatSlot) return;
+    if (!draftHydrated || !draftHydratedRef.current || !cloudChatDrafts) return;
     if (recording || encodingAudio || startingMic || startingMicRef.current || sending || wrapping || recap) {
       return;
     }
-    const cloudTs = getChatDraftTimestampMs(cloudChatSlot);
-    if (cloudTs <= chatDraftTsRef.current) return;
+    const langsToInspect: Language[] = activeTopic
+      ? [language]
+      : isBothMode
+        ? ["JP", "FR"]
+        : [languageFilter];
+    let pendingTarget: {
+      lang: Language;
+      slot: NonNullable<typeof cloudChatDrafts[Language]>;
+      ts: number;
+    } | null = null;
+    for (const candLang of langsToInspect) {
+      const slot = cloudChatDrafts[candLang];
+      if (!slot) continue;
+      const cloudTs = getChatDraftTimestampMs(slot);
+      if (cloudTs <= chatDraftTsByLangRef.current[candLang]) continue;
+      if (!pendingTarget || cloudTs > pendingTarget.ts) {
+        pendingTarget = { lang: candLang, slot, ts: cloudTs };
+      }
+    }
+    if (!pendingTarget) return;
+    const { lang: targetLang, slot: targetSlot, ts: targetTs } = pendingTarget;
+    const targetKey = `nook_chat_draft_${targetLang}`;
 
     let cancelled = false;
     queueMicrotask(() => {
       if (
         cancelled ||
-        cloudTs <= chatDraftTsRef.current ||
+        targetTs <= chatDraftTsByLangRef.current[targetLang] ||
         recordingRef.current ||
         startingMicRef.current ||
         stoppingMicRef.current ||
@@ -1149,7 +1238,7 @@ export function ChatPracticePanel({
       ) {
         return;
       }
-      chatDraftTsRef.current = cloudTs;
+      chatDraftTsByLangRef.current[targetLang] = targetTs;
       const resetTransientUi = () => {
         sessionGenRef.current += 1;
         glossGenRef.current += 1;
@@ -1161,13 +1250,13 @@ export function ChatPracticePanel({
         setRecap(null);
         setTypedInput("");
       };
-      if (isClearedChatDraft(cloudChatSlot)) {
+      if (isClearedChatDraft(targetSlot)) {
         try {
-          window.localStorage.removeItem(draftStorageKey);
+          window.localStorage.removeItem(targetKey);
         } catch {
           // Ignore storage errors
         }
-        if (activeTopic) {
+        if (activeTopic && targetLang === language) {
           resetTransientUi();
           setActiveTopic(null);
           setActiveGrammar(undefined);
@@ -1181,10 +1270,13 @@ export function ChatPracticePanel({
       }
 
       resetTransientUi();
+      if (isBothMode && targetLang !== language) {
+        setSelectedLang(targetLang);
+      }
       skipNextCloudPersistRef.current = true;
-      applyChatDraft(cloudChatSlot);
+      applyChatDraft(targetSlot);
       try {
-        window.localStorage.setItem(draftStorageKey, JSON.stringify(cloudChatSlot));
+        window.localStorage.setItem(targetKey, JSON.stringify(targetSlot));
       } catch {
         // Ignore storage errors
       }
@@ -1192,54 +1284,65 @@ export function ChatPracticePanel({
     return () => {
       cancelled = true;
     };
-  }, [activeTopic, cloudChatSlot, draftHydrated, draftStorageKey, encodingAudio, recap, recording, sending, startingMic, wrapping]);
+  }, [
+    activeTopic,
+    cloudChatDrafts,
+    draftHydrated,
+    encodingAudio,
+    isBothMode,
+    language,
+    languageFilter,
+    recap,
+    recording,
+    sending,
+    startingMic,
+    wrapping,
+  ]);
 
-  const allTopics = language === "JP" ? JP_CHAT_TOPICS : FR_CHAT_TOPICS;
-
-  const completedTopicTitles = useMemo(() => {
-    const set = new Set<string>();
+  const completedTopicTitlesByLang = useMemo(() => {
+    const byLang: Record<Language, Set<string>> = { JP: new Set(), FR: new Set() };
     for (const c of state.compositions) {
-      if (c.language !== language) continue;
       if (!c.prompt.startsWith(CHAT_PROMPT_PREFIX)) continue;
       const title = c.prompt.slice(CHAT_PROMPT_PREFIX.length).trim().toLowerCase();
-      if (title) set.add(title);
+      if (title) byLang[c.language].add(title);
     }
-    return set;
-  }, [state.compositions, language]);
+    return byLang;
+  }, [state.compositions]);
 
-  const unlockedGrammarPool = useMemo(() => {
+  const unlockedGrammarByLang = useMemo(() => {
     const defiContext = {
       defiUnlockedLessons: state.settings.defiUnlockedLessons,
       defiSprintLessons: state.settings.defiSprintLessons,
       defiVocabPrepLessons: state.settings.defiVocabPrepLessons,
     };
-    const staticGrammar = allTopics.filter((t) => t.category === "grammar");
-    const unlockedStaticGrammar = staticGrammar.filter(
-      (t) =>
-        !t.unitIds ||
-        t.unitIds.length === 0 ||
-        t.unitIds.every((uid) => isUnitUnlocked(unitStates, uid, defiContext))
-    );
-    const coveredUnitIds = new Set(unlockedStaticGrammar.flatMap((t) => t.unitIds ?? []));
-    const dynamicUnlockedGrammar: ChatTopic[] = buildUnlockedChatGrammarTopics({
-      units,
-      unitStates,
-      language,
-      excludeUnitIds: coveredUnitIds,
-      maxCount: 8,
-      locale,
-      ...defiContext,
-    }).map((t) => ({
-      ...t,
-      category: "grammar" as const,
-    }));
-
-    return unlockedStaticGrammar.length + dynamicUnlockedGrammar.length > 0
-      ? [...dynamicUnlockedGrammar, ...unlockedStaticGrammar]
-      : staticGrammar;
+    const buildFor = (targetLang: Language): ChatTopic[] => {
+      const baseTopics = targetLang === "JP" ? JP_CHAT_TOPICS : FR_CHAT_TOPICS;
+      const staticGrammar = baseTopics.filter((t) => t.category === "grammar");
+      const unlockedStaticGrammar = staticGrammar.filter(
+        (t) =>
+          !t.unitIds ||
+          t.unitIds.length === 0 ||
+          t.unitIds.every((uid) => isUnitUnlocked(unitStates, uid, defiContext))
+      );
+      const coveredUnitIds = new Set(unlockedStaticGrammar.flatMap((t) => t.unitIds ?? []));
+      const dynamicUnlockedGrammar: ChatTopic[] = buildUnlockedChatGrammarTopics({
+        units,
+        unitStates,
+        language: targetLang,
+        excludeUnitIds: coveredUnitIds,
+        maxCount: 8,
+        locale,
+        ...defiContext,
+      }).map((t) => ({
+        ...t,
+        category: "grammar" as const,
+      }));
+      return unlockedStaticGrammar.length + dynamicUnlockedGrammar.length > 0
+        ? [...dynamicUnlockedGrammar, ...unlockedStaticGrammar]
+        : staticGrammar;
+    };
+    return { JP: buildFor("JP"), FR: buildFor("FR") };
   }, [
-    allTopics,
-    language,
     locale,
     state.settings.defiSprintLessons,
     state.settings.defiUnlockedLessons,
@@ -1248,62 +1351,94 @@ export function ChatPracticePanel({
     units,
   ]);
 
-  const defaultCustomGrammar = unlockedGrammarPool[0]?.targetGrammar;
+  const effectiveCustomLang: Language = isBothMode ? customLang : language;
+  const defaultCustomGrammar = unlockedGrammarByLang[effectiveCustomLang][0]?.targetGrammar;
 
-  // Automatically compose a fresh 4-card mix: 2 cozy favorites + 1 unlocked lesson grammar + 1 stretch topic,
-  // excluding topics already completed for this language (falling back only once a category is exhausted),
-  // and pairing every card with a distinct unlocked lesson grammar focus.
+  // Automatically compose a fresh 4-card mix:
+  // - Single-language mode: 2 favorites + 1 unlocked lesson grammar + 1 stretch topic.
+  // - Both-language mode: 2 JP + 2 FR cards (alternating favorites/grammar and favorites/stretch across refreshes).
   const visibleTopics = useMemo(() => {
-    const isTopicCompleted = (topic: ChatTopic) =>
-      completedTopicTitles.has(topic.title.trim().toLowerCase()) ||
-      (topic.titlePt ? completedTopicTitles.has(topic.titlePt.trim().toLowerCase()) : false);
-
-    const preferUncompleted = (pool: ChatTopic[]) => {
-      const fresh = pool.filter((t) => !isTopicCompleted(t));
-      return fresh.length > 0 ? fresh : pool;
-    };
-
-    const favorites = preferUncompleted(allTopics.filter((t) => t.category === "favorites"));
-    const challenges = preferUncompleted(allTopics.filter((t) => t.category === "challenge"));
-    const grammarPool = preferUncompleted(unlockedGrammarPool);
-
     const pick = <T,>(arr: T[], idx: number): T | undefined =>
       arr.length > 0 ? arr[((idx % arr.length) + arr.length) % arr.length] : undefined;
 
-    const fav1 = pick(favorites, topicBatch * 2);
-    const fav2 = pick(favorites, topicBatch * 2 + 1);
-    const gram1 = pick(grammarPool, topicBatch);
-    const stretch1 = pick(challenges, topicBatch);
+    const composeForLanguage = (
+      targetLang: Language,
+      batchIdx: number
+    ): Array<ChatTopic & { language: Language; tag?: string | null }> => {
+      const baseTopics = targetLang === "JP" ? JP_CHAT_TOPICS : FR_CHAT_TOPICS;
+      const completed = completedTopicTitlesByLang[targetLang];
+      const grammarSource = unlockedGrammarByLang[targetLang];
 
-    const allGrammarTargets = Array.from(
-      new Set(
-        unlockedGrammarPool
-          .map((t) => t.targetGrammar)
-          .filter((g): g is string => Boolean(g))
-      )
-    );
-    const secondaryGrammars = allGrammarTargets.filter((g) => g !== gram1?.targetGrammar);
-    const extraPool = secondaryGrammars.length > 0 ? secondaryGrammars : allGrammarTargets;
-    const pickExtraGrammar = (offset: number) => pick(extraPool, topicBatch * 3 + offset);
+      const isTopicCompleted = (topic: ChatTopic) =>
+        completed.has(topic.title.trim().toLowerCase()) ||
+        (topic.titlePt ? completed.has(topic.titlePt.trim().toLowerCase()) : false);
 
-    const out: Array<ChatTopic & { tag?: string | null }> = [];
-    if (fav1) {
-      const g = pickExtraGrammar(0);
-      out.push({ ...fav1, targetGrammar: g, tag: shortGrammarTag(g) });
+      const preferUncompleted = (pool: ChatTopic[]) => {
+        const fresh = pool.filter((t) => !isTopicCompleted(t));
+        return fresh.length > 0 ? fresh : pool;
+      };
+
+      const favorites = preferUncompleted(baseTopics.filter((t) => t.category === "favorites"));
+      const challenges = preferUncompleted(baseTopics.filter((t) => t.category === "challenge"));
+      const grammarPool = preferUncompleted(grammarSource);
+
+      const fav1 = pick(favorites, batchIdx * 2);
+      const fav2 = pick(favorites, batchIdx * 2 + 1);
+      const gram1 = pick(grammarPool, batchIdx);
+      const stretch1 = pick(challenges, batchIdx);
+
+      const allGrammarTargets = Array.from(
+        new Set(
+          grammarSource
+            .map((t) => t.targetGrammar)
+            .filter((g): g is string => Boolean(g))
+        )
+      );
+      const secondaryGrammars = allGrammarTargets.filter((g) => g !== gram1?.targetGrammar);
+      const extraPool = secondaryGrammars.length > 0 ? secondaryGrammars : allGrammarTargets;
+      const pickExtraGrammar = (offset: number) => pick(extraPool, batchIdx * 3 + offset);
+
+      const out: Array<ChatTopic & { language: Language; tag?: string | null }> = [];
+      if (fav1) {
+        const g = pickExtraGrammar(0);
+        out.push({ ...fav1, language: targetLang, targetGrammar: g, tag: shortGrammarTag(g) });
+      }
+      if (gram1) {
+        out.push({ ...gram1, language: targetLang, tag: shortGrammarTag(gram1.targetGrammar) });
+      }
+      if (fav2 && fav2.title !== fav1?.title) {
+        const g = pickExtraGrammar(1);
+        out.push({ ...fav2, language: targetLang, targetGrammar: g, tag: shortGrammarTag(g) });
+      }
+      if (stretch1) {
+        const g = pickExtraGrammar(2);
+        out.push({ ...stretch1, language: targetLang, targetGrammar: g, tag: "Stretch" });
+      }
+      return out;
+    };
+
+    if (!isBothMode) {
+      return composeForLanguage(language, topicBatch);
     }
-    if (gram1) {
-      out.push({ ...gram1, tag: shortGrammarTag(gram1.targetGrammar) });
+
+    const halfBatch = Math.floor(topicBatch / 2);
+    const jpCards = composeForLanguage("JP", halfBatch);
+    const frCards = composeForLanguage("FR", halfBatch);
+    const pickPair = (
+      cards: Array<ChatTopic & { language: Language; tag?: string | null }>
+    ) =>
+      topicBatch % 2 === 0
+        ? [cards[0], cards[1]].filter(Boolean)
+        : [cards[2] ?? cards[0], cards[3] ?? cards[1]].filter(Boolean);
+    const jpPair = pickPair(jpCards);
+    const frPair = pickPair(frCards);
+    const mixed: Array<ChatTopic & { language: Language; tag?: string | null }> = [];
+    for (let idx = 0; idx < 2; idx++) {
+      if (jpPair[idx]) mixed.push(jpPair[idx]);
+      if (frPair[idx]) mixed.push(frPair[idx]);
     }
-    if (fav2 && fav2.title !== fav1?.title) {
-      const g = pickExtraGrammar(1);
-      out.push({ ...fav2, targetGrammar: g, tag: shortGrammarTag(g) });
-    }
-    if (stretch1) {
-      const g = pickExtraGrammar(2);
-      out.push({ ...stretch1, targetGrammar: g, tag: "Stretch" });
-    }
-    return out;
-  }, [allTopics, completedTopicTitles, topicBatch, unlockedGrammarPool]);
+    return mixed;
+  }, [completedTopicTitlesByLang, isBothMode, language, topicBatch, unlockedGrammarByLang]);
 
   useEffect(() => {
     threadEndRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
@@ -1382,15 +1517,21 @@ export function ChatPracticePanel({
     title: string;
     category: TopicCategory | "custom";
     targetGrammar?: string;
+    language?: Language;
   }): Promise<boolean> => {
     if (!aiAllowed || sendingRef.current || sending) return false;
     const trimmed = opts.title.trim().slice(0, AI_INPUT_LIMITS.chatTopicChars);
     if (!trimmed) return false;
     const clampedGrammar = opts.targetGrammar?.slice(0, 160);
+    const convLang: Language = opts.language ?? language;
+    const convBoundary = unlockedBoundaries[convLang];
 
     const gen = ++sessionGenRef.current;
     glossGenRef.current += 1;
     sendingRef.current = true;
+    if (isBothMode && convLang !== selectedLang) {
+      setSelectedLang(convLang);
+    }
     setActiveGloss(null);
     setActiveTopic(trimmed);
     setActiveCategory(opts.category);
@@ -1413,11 +1554,11 @@ export function ChatPracticePanel({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           action: "turn",
-          language,
+          language: convLang,
           topic: trimmed,
           category: opts.category,
           targetGrammar: clampedGrammar,
-          unlockedBoundary: unlockedBoundary.slice(0, 300),
+          unlockedBoundary: convBoundary.slice(0, 300),
           history: [],
           turnNumber: 0,
           maxTurns: MAX_TURNS,
@@ -1443,15 +1584,19 @@ export function ChatPracticePanel({
         );
       }
       if (autoPlayVoiceRef.current) {
-        await prefetchChatVoice(assistantReply);
+        await prefetchChatVoice(assistantReply, convLang);
         if (!mountedRef.current || sessionGenRef.current !== gen) return false;
       }
       setMessages([{ role: "assistant", text: assistantReply }]);
       if (autoPlayVoiceRef.current) {
         setSpeakingMsgIdx(0);
-        playChatVoice(assistantReply, () => {
-          setSpeakingMsgIdx((cur) => (cur === 0 ? null : cur));
-        });
+        playChatVoice(
+          assistantReply,
+          () => {
+            setSpeakingMsgIdx((cur) => (cur === 0 ? null : cur));
+          },
+          convLang
+        );
       }
       return true;
     } catch (err) {
@@ -1994,7 +2139,7 @@ export function ChatPracticePanel({
             const showTopicLine = Boolean(grammarHeading) && topic.category !== "grammar";
             return (
               <button
-                key={topic.title}
+                key={`${topic.language}-${topic.title}`}
                 type="button"
                 disabled={!aiAllowed || sending}
                 onClick={() =>
@@ -2002,6 +2147,7 @@ export function ChatPracticePanel({
                     title: displayTitle,
                     category: topic.category,
                     targetGrammar: topic.targetGrammar,
+                    language: topic.language,
                   })
                 }
                 className="space-y-1.5 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-3.5 text-left transition-colors hover:border-[var(--nook-border-strong)] hover:bg-[var(--nook-surface-2)] disabled:opacity-50"
@@ -2010,10 +2156,19 @@ export function ChatPracticePanel({
                   <div className="text-xs font-semibold leading-snug text-[var(--nook-ink)]">
                     {cardTitle}
                   </div>
-                  {topic.tag && (
-                    <span className="shrink-0 font-mono text-[10px] font-medium text-[var(--nook-accent)]">
-                      {topic.tag === "Stretch" ? t.desk.stretchTag : topic.tag}
-                    </span>
+                  {(isBothMode || topic.tag) && (
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      {isBothMode && (
+                        <span className="rounded bg-[var(--nook-surface-2)] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[var(--nook-ink-muted)]">
+                          {topic.language}
+                        </span>
+                      )}
+                      {topic.tag && (
+                        <span className="font-mono text-[10px] font-medium text-[var(--nook-accent)]">
+                          {topic.tag === "Stretch" ? t.desk.stretchTag : topic.tag}
+                        </span>
+                      )}
+                    </div>
                   )}
                 </div>
                 {showTopicLine && (
@@ -2050,6 +2205,7 @@ export function ChatPracticePanel({
                     title: customTopic,
                     category: "custom",
                     targetGrammar: defaultCustomGrammar,
+                    language: effectiveCustomLang,
                   }).then((ok) => {
                     if (ok) {
                       setCustomTopic("");
@@ -2063,25 +2219,54 @@ export function ChatPracticePanel({
               placeholder={t.desk.customTopicPlaceholder}
               className="min-w-0 flex-1 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2 text-xs text-[var(--nook-ink)] placeholder:text-[var(--nook-ink-subtle)] focus:border-[var(--nook-accent-border)] focus:outline-none"
             />
-            <button
-              type="button"
-              disabled={!aiAllowed || !customTopic.trim() || sending}
-              onClick={() => {
-                void startConversation({
-                  title: customTopic,
-                  category: "custom",
-                  targetGrammar: defaultCustomGrammar,
-                }).then((ok) => {
-                  if (ok) {
-                    setCustomTopic("");
-                    topicLimitWarning.clear();
-                  }
-                });
-              }}
-              className="shrink-0 rounded-xl bg-[var(--nook-accent)] px-4 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] disabled:opacity-40"
-            >
-              {t.desk.start}
-            </button>
+            <div className="flex shrink-0 items-center justify-end gap-2">
+              {isBothMode && (
+                <div
+                  role="group"
+                  aria-label={isPt ? "Idioma da conversa" : "Chat language"}
+                  className="inline-flex items-center rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-0.5 text-xs font-medium"
+                >
+                  {(["JP", "FR"] as const).map((lang) => {
+                    const active = customLang === lang;
+                    return (
+                      <button
+                        key={lang}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => setCustomLang(lang)}
+                        className={`rounded-lg px-2.5 py-1.5 transition-colors ${
+                          active
+                            ? "bg-[var(--nook-accent-soft)] font-semibold text-[var(--nook-accent)]"
+                            : "text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
+                        }`}
+                      >
+                        {lang}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+              <button
+                type="button"
+                disabled={!aiAllowed || !customTopic.trim() || sending}
+                onClick={() => {
+                  void startConversation({
+                    title: customTopic,
+                    category: "custom",
+                    targetGrammar: defaultCustomGrammar,
+                    language: effectiveCustomLang,
+                  }).then((ok) => {
+                    if (ok) {
+                      setCustomTopic("");
+                      topicLimitWarning.clear();
+                    }
+                  });
+                }}
+                className="shrink-0 rounded-xl bg-[var(--nook-accent)] px-4 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] disabled:opacity-40"
+              >
+                {t.desk.start}
+              </button>
+            </div>
           </div>
           {topicLimitWarning.reason && (
             <p className={INPUT_LIMIT_WARNING_CLASS}>

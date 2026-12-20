@@ -149,6 +149,37 @@ export function stripHaneHook(stroke: Point[]): Point[] {
   return trimmed;
 }
 
+function stripTrailingHookForBendCheck(stroke: Point[]): Point[] {
+  if (stroke.length < 4) return stroke;
+  const totalLen = polylineLength(stroke);
+  if (totalLen < 1e-4) return stroke;
+
+  const trimmed = [...stroke];
+  let tailLen = 0;
+  while (trimmed.length > 3) {
+    const segLen = dist(trimmed[trimmed.length - 2], trimmed[trimmed.length - 1]);
+    if ((tailLen + segLen) / totalLen > 0.2) break;
+    const prevDx = trimmed[trimmed.length - 2].x - trimmed[trimmed.length - 3].x;
+    const prevDy = trimmed[trimmed.length - 2].y - trimmed[trimmed.length - 3].y;
+    const curDx = trimmed[trimmed.length - 1].x - trimmed[trimmed.length - 2].x;
+    const curDy = trimmed[trimmed.length - 1].y - trimmed[trimmed.length - 2].y;
+    const mag = Math.hypot(prevDx, prevDy) * Math.hypot(curDx, curDy);
+    if (mag > 0 && (prevDx * curDx + prevDy * curDy) / mag < 0.2) {
+      trimmed.pop();
+      tailLen += segLen;
+    } else {
+      break;
+    }
+  }
+  return trimmed;
+}
+
+function polylineBendRatio(pts: Point[]): number {
+  if (pts.length < 2) return 1;
+  const chord = dist(pts[0], pts[pts.length - 1]);
+  return polylineLength(pts) / Math.max(chord, 0.05);
+}
+
 function directionCosine(aStart: Point, aEnd: Point, bStart: Point, bEnd: Point): number {
   const ax = aEnd.x - aStart.x;
   const ay = aEnd.y - aStart.y;
@@ -434,13 +465,13 @@ export function validateKanjiFreestyle(
       continue;
     }
 
-    // Corner / curve bend check: catches drawing a straight diagonal slash for bent strokes (e.g. ┐ in 口/日/田)
-    const refLen = polylineLength(refPts);
-    const refBendRatio = refLen / Math.max(refChord, 0.05);
+    // Corner / curve bend check: catches drawing a straight diagonal slash for bent strokes (e.g. ┐ in 口/日/田).
+    // Strip decorative trailing hooks up to 20% of length from the reference before classifying it as bent,
+    // and compare against both trimmed and raw user stroke so asymmetric hook stripping never rejects honest strokes.
+    const refBendRatio = polylineBendRatio(stripTrailingHookForBendCheck(refPts));
     if (refBendRatio >= 1.22) {
-      const userLen = polylineLength(normUser);
-      const userChord = dist(uStart, uEnd);
-      const userBendRatio = userLen / Math.max(userChord, 0.05);
+      const rawNormStroke = rawStrokes[i].map((p) => ({ x: p.x / canvasSize, y: p.y / canvasSize }));
+      const userBendRatio = Math.max(polylineBendRatio(normUser), polylineBendRatio(rawNormStroke));
       if (userBendRatio < 1.09) {
         failedIndices.push(i);
         continue;
@@ -448,25 +479,29 @@ export function validateKanjiFreestyle(
     }
   }
 
-  // Close parallel neighbours (目's inner bars, 学's top dots) can each sit within the drift
-  // tolerance of the other's reference, so a swapped pair passes the per-stroke check. Flag an
-  // adjacent pair that fits clearly better swapped so it reaches the swap diagnosis below.
+  // Close parallel strokes (adjacent like 目's inner bars, or non-adjacent like 生's strokes 2 & 4)
+  // can each sit within the drift tolerance of the other's reference, so a swapped pair passes the
+  // per-stroke check. Flag any pair (i, j) that fits clearly better swapped so it reaches swap diagnosis.
   if (failedIndices.length === 0) {
-    const forwardDrift = (user: Point[], ref: Point[]): number => {
-      const uSamples = resamplePolyline(user, 6);
-      const rSamples = resamplePolyline(ref, 6);
+    const resampledUser = alignedUserStrokes.map((pts) => resamplePolyline(pts, 6));
+    const resampledRef = refStrokes.map((pts) => resamplePolyline(pts, 6));
+    const sampleDrift = (uSamples: Point[], rSamples: Point[]): number => {
       let total = 0;
       for (let k = 0; k < rSamples.length; k++) total += dist(uSamples[k], rSamples[k]);
       return total / rSamples.length;
     };
-    for (let i = 0; i + 1 < refStrokes.length; i++) {
-      const a = alignedUserStrokes[i];
-      const b = alignedUserStrokes[i + 1];
-      const identity = forwardDrift(a, refStrokes[i]) + forwardDrift(b, refStrokes[i + 1]);
-      const swapped = forwardDrift(a, refStrokes[i + 1]) + forwardDrift(b, refStrokes[i]);
-      if (swapped + 0.08 < identity) {
-        failedIndices.push(i, i + 1);
-        break;
+    outerSwapCheck: for (let i = 0; i < refStrokes.length; i++) {
+      for (let j = i + 1; j < refStrokes.length; j++) {
+        const identity =
+          sampleDrift(resampledUser[i], resampledRef[i]) +
+          sampleDrift(resampledUser[j], resampledRef[j]);
+        const swapped =
+          sampleDrift(resampledUser[i], resampledRef[j]) +
+          sampleDrift(resampledUser[j], resampledRef[i]);
+        if (swapped + 0.08 < identity) {
+          failedIndices.push(i, j);
+          break outerSwapCheck;
+        }
       }
     }
   }

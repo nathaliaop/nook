@@ -6,7 +6,6 @@ import { usePathname } from "next/navigation";
 import { useNook } from "@/context/NookProvider";
 import { useAsk } from "@/context/AskProvider";
 import { useMessages } from "@/i18n/useMessages";
-import type { LanguageFilter } from "@/types/nook";
 
 const LAST_LESSON_STORAGE_KEY = "nook_last_lesson_path";
 const AI_CREDITS_LOW_STORAGE_KEY = "nook_ai_credits_low_v1";
@@ -48,7 +47,7 @@ function TabIcon({ href }: { href: string }) {
 
 export function TopNav() {
   const pathname = usePathname();
-  const { state, units, langFilter, setLangFilter, toggleTheme, toggleDevTimer, aiAllowed, isAdmin, cloudUser } = useNook();
+  const { state, units, toggleTheme, toggleDevTimer, aiAllowed, isAdmin, cloudUser } = useNook();
   const { askOpen, toggleAsk } = useAsk();
   const { t, locale } = useMessages();
   const [lastLessonPath, setLastLessonPath] = useState<string | null>(null);
@@ -212,13 +211,6 @@ export function TopNav() {
     }
   }, [lastLessonPath, effectiveLastLessonPath]);
 
-  const langOptions: LanguageFilter[] =
-    studyLanguages !== "BOTH"
-      ? []
-      : state.settings.showAllLang
-        ? ["ALL", "JP", "FR"]
-        : ["JP", "FR"];
-
   const navTabs = [
     { href: "/", label: t.nav.study },
     { href: "/lessons", label: t.nav.lessons },
@@ -259,34 +251,11 @@ export function TopNav() {
     <>
       <header className="sticky top-0 z-30 border-b border-[var(--nook-border)] bg-[var(--nook-bg)]/95 pt-[env(safe-area-inset-top)] backdrop-blur">
         <div className="mx-auto flex h-14 max-w-3xl items-center justify-between gap-1 px-2.5 sm:gap-2 sm:px-4">
-          {/* Left: Clean wordmark (no dot) + All | JP | FR */}
+          {/* Left: Clean wordmark */}
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
             <Link href="/" className="select-none text-base font-semibold tracking-tight text-[var(--nook-ink)]">
               nook
             </Link>
-
-            {langOptions.length > 1 && (
-              <div className="flex items-center rounded-lg border border-[var(--nook-border)] bg-[var(--nook-surface)] p-0.5 text-xs font-medium">
-                {langOptions.map((opt) => {
-                  const active = langFilter === opt;
-                  return (
-                    <button
-                      key={opt}
-                      type="button"
-                      aria-pressed={active}
-                      onClick={() => setLangFilter(opt)}
-                      className={`rounded-md px-1.5 py-1 transition-colors sm:px-2 ${
-                        active
-                          ? "bg-[var(--nook-accent-soft)] font-semibold text-[var(--nook-accent)]"
-                          : "text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
-                      }`}
-                    >
-                      {opt === "ALL" ? t.nav.all : opt}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
           </div>
 
           {/* Center (Desktop >= 768px): 4 calm nav tabs */}
@@ -410,7 +379,7 @@ export function TopNav() {
                 >
                   <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
                 </svg>
-                <span className="hidden sm:inline">{t.common.ask}</span>
+                <span>{t.common.ask}</span>
               </button>
             )}
 
