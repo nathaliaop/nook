@@ -1296,7 +1296,7 @@ export function detectArticleLanguage(text: string): ExtractedArticleLanguage {
     return "JP";
   }
 
-  const lower = sample.toLowerCase();
+  const lower = sample.normalize("NFC").toLowerCase();
   const words = lower.match(/[a-zà-ÿœç'-]+/g) ?? [];
   if (words.length < 5) return "OTHER";
 
@@ -1373,7 +1373,10 @@ export function detectArticleLanguage(text: string): ExtractedArticleLanguage {
 
   // Light diacritic tie-breakers
   if (/[ãõ]/.test(lower) || /ção\b|ções\b/.test(lower)) ptScore += 3;
-  if (/[èëîïùûœ]/.test(lower) || /(?:^|[^\p{L}])(?:l|d|qu|c|n|j)['’]\p{L}/u.test(lower)) {
+  if (
+    /[èëîïùûœ]/.test(lower) ||
+    /(?:^|[^\p{L}\p{M}\p{N}'’])(?:l|d|qu|c|n|j)['’]\p{L}/u.test(lower)
+  ) {
     frScore += 3;
   }
 

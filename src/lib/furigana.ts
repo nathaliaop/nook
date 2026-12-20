@@ -781,21 +781,23 @@ export function segmentWordWithReading(
   const primaryAligned = cleanReading !== fullReading ? tryAlign(cleanReading) : null;
   if (primaryAligned) return primaryAligned;
 
-  // Paired vocab cards with slash-separated readings (e.g. "隅 と 角" + "すみ / かど",
-  // "涼しい・暖かい" + "すずしい / あたたかい", "夫 / 主人" + "おっと／しゅじん") or
-  // shared-reading homophone pairs (e.g. "暑い、熱い" + "あつい", "治る／直る" + "なおる"):
-  // align each sub-word against its reading while preserving numeric/irregular pairs ("1日／2日", "2、3日").
-  const readingParts = fullReading
-    .split(/\s*[/／]\s*/)
+  // Paired vocab cards with delimiter-separated readings (e.g. "隅 と 角" + "すみ / かど",
+  // "涼しい・暖かい" + "すずしい / あたたかい", "夫／主人" + "おっと・しゅじん",
+  // "暑い、寒い" + "あつい、さむい（note）") or shared-reading homophone pairs
+  // (e.g. "暑い、熱い" + "あつい", "治る／直る" + "なおる"): align each sub-word against its
+  // reading while preserving numeric/irregular pairs ("1日／2日", "2、3日").
+  const readingCore = fullReading.replace(/[（(][^）)]*[）)]/g, "").trim();
+  const readingParts = readingCore
+    .split(/\s*[/／・、]\s*/)
     .map((s) => s.trim())
     .filter(Boolean);
   if (readingParts.length >= 2) {
-    for (const sepRe of [/(\s+と\s+)/, /(・)/, /(\s*[/／]\s*)/]) {
+    for (const sepRe of [/(\s+と\s+)/, /(\s*・\s*)/, /(\s*[/／]\s*)/, /(\s*、\s*)/]) {
       const tokens = word.split(sepRe);
       const wordParts = tokens.filter((_, idx) => idx % 2 === 0);
       if (
         wordParts.length === readingParts.length &&
-        wordParts.every((p) => !/^[0-9０-９]/.test(p))
+        wordParts.every((p) => p.length > 0 && !/^[0-9０-９]/.test(p))
       ) {
         const merged: RubySegment[] = [];
         for (let idx = 0; idx < tokens.length; idx++) {
@@ -817,14 +819,14 @@ export function segmentWordWithReading(
         return merged;
       }
     }
-  } else if (readingParts.length === 1 && !/[・、]/.test(cleanReading)) {
+  } else if (readingParts.length === 1 && !/[・、\/／]/.test(readingCore)) {
     const sharedReading = cleanReading || readingParts[0];
-    for (const sepRe of [/(\s*[/／]\s*)/, /(・)/, /(、)/]) {
+    for (const sepRe of [/(\s*[/／]\s*)/, /(\s*・\s*)/, /(\s*、\s*)/]) {
       const tokens = word.split(sepRe);
       const wordParts = tokens.filter((_, idx) => idx % 2 === 0);
       if (
         wordParts.length >= 2 &&
-        wordParts.every((p) => KANJI_CHAR_RE.test(p) && !/^[0-9０-９]/.test(p))
+        wordParts.every((p) => p.length > 0 && KANJI_CHAR_RE.test(p) && !/^[0-9０-９]/.test(p))
       ) {
         const merged: RubySegment[] = [];
         for (let idx = 0; idx < tokens.length; idx++) {
@@ -2119,12 +2121,202 @@ export function annotateJapaneseParts(
   }
 
   const plainText = plainParts.join("");
+  const isKanjiOrIter = (ch: string): boolean => KANJI_CHAR_RE.test(ch) || ch === "々";
+  const MAX_ENCLOSING_WORD_LEN = 20;
+
+  let stemReadingsByKanji: Map<string, string[]> | null = null;
+  if (!showAll && masteredWords && masteredWords.stemReadings.size > 0) {
+    stemReadingsByKanji = new Map<string, string[]>();
+    for (const entry of masteredWords.stemReadings) {
+      const sepIdx = entry.indexOf("|");
+      if (sepIdx <= 0) continue;
+      const kPart = entry.slice(0, sepIdx);
+      const rPart = entry.slice(sepIdx + 1);
+      if (!rPart) continue;
+      const list = stemReadingsByKanji.get(kPart);
+      if (list) {
+        list.push(rPart);
+      } else {
+        stemReadingsByKanji.set(kPart, [rPart]);
+      }
+    }
+  }
+
+  type ReadingPatternPiece =
+    | { kind: "fixed"; text: string }
+    | { kind: "bare"; minLen: number };
+
+  const matchesReadingPattern = (
+    knownReading: string,
+    pieces: ReadingPatternPiece[]
+  ): boolean => {
+    const minSuffix: number[] = new Array(pieces.length + 1).fill(0);
+    for (let i = pieces.length - 1; i >= 0; i -= 1) {
+      const p = pieces[i];
+      minSuffix[i] = minSuffix[i + 1] + (p.kind === "fixed" ? p.text.length : p.minLen);
+    }
+    const dfs = (pieceIdx: number, pos: number): boolean => {
+      if (pieceIdx === pieces.length) return pos === knownReading.length;
+      if (knownReading.length - pos < minSuffix[pieceIdx]) return false;
+      const piece = pieces[pieceIdx];
+      if (piece.kind === "fixed") {
+        return (
+          knownReading.startsWith(piece.text, pos) &&
+          dfs(pieceIdx + 1, pos + piece.text.length)
+        );
+      }
+      const maxEnd = knownReading.length - minSuffix[pieceIdx + 1];
+      for (let end = pos + piece.minLen; end <= maxEnd; end += 1) {
+        if (dfs(pieceIdx + 1, end)) return true;
+      }
+      return false;
+    };
+    return dfs(0, 0);
+  };
+
+  const buildWindowPattern = (
+    wStart: number,
+    wEnd: number,
+    extraSpan?: { start: number; end: number; furigana: string }
+  ): { exactReading: string | null; pieces: ReadingPatternPiece[] } | null => {
+    for (const sp of rawExplicitSpans) {
+      if (sp.end > wStart && sp.start < wEnd && (sp.start < wStart || sp.end > wEnd)) {
+        return null;
+      }
+    }
+    const pieces: ReadingPatternPiece[] = [];
+    let hasBare = false;
+    let exactReading = "";
+    let p = wStart;
+    while (p < wEnd) {
+      let spanFuri: string | null = null;
+      let spanEnd = p;
+      if (extraSpan && extraSpan.start === p && extraSpan.end <= wEnd) {
+        spanFuri = extraSpan.furigana;
+        spanEnd = extraSpan.end;
+      } else {
+        const sp = rawExplicitSpans.find((s) => s.start === p && s.end <= wEnd);
+        if (sp) {
+          spanFuri = sp.furigana;
+          spanEnd = sp.end;
+        }
+      }
+      if (spanFuri !== null) {
+        const hira = katakanaToHiragana(spanFuri);
+        pieces.push({ kind: "fixed", text: hira });
+        exactReading += hira;
+        p = spanEnd;
+      } else if (!isKanjiOrIter(plainText[p])) {
+        let nonKanjiEnd = p + 1;
+        while (
+          nonKanjiEnd < wEnd &&
+          !isKanjiOrIter(plainText[nonKanjiEnd]) &&
+          !(extraSpan && extraSpan.start === nonKanjiEnd) &&
+          !rawExplicitSpans.some((s) => s.start === nonKanjiEnd)
+        ) {
+          nonKanjiEnd += 1;
+        }
+        const hira = katakanaToHiragana(plainText.slice(p, nonKanjiEnd));
+        pieces.push({ kind: "fixed", text: hira });
+        exactReading += hira;
+        p = nonKanjiEnd;
+      } else {
+        hasBare = true;
+        let bareEnd = p + 1;
+        while (
+          bareEnd < wEnd &&
+          isKanjiOrIter(plainText[bareEnd]) &&
+          !(extraSpan && extraSpan.start === bareEnd) &&
+          !rawExplicitSpans.some((s) => s.start === bareEnd)
+        ) {
+          bareEnd += 1;
+        }
+        pieces.push({ kind: "bare", minLen: bareEnd - p });
+        p = bareEnd;
+      }
+    }
+    return { exactReading: hasBare ? null : exactReading, pieces };
+  };
+
+  const isSpanMasteredInContext = (
+    start: number,
+    end: number,
+    kanji: string,
+    furigana: string,
+    includeAsExtraSpan: boolean
+  ): boolean => {
+    if (!masteredWords) return false;
+    if (isRubyTokenMastered(kanji, furigana, plainText.slice(end), masteredWords)) {
+      return true;
+    }
+    const minStart = Math.max(0, end - MAX_ENCLOSING_WORD_LEN);
+    const extraSpan = includeAsExtraSpan ? { start, end, furigana } : undefined;
+    for (let wStart = minStart; wStart <= start; wStart += 1) {
+      if (isKanjiOrIter(plainText[wStart]) && wStart > 0 && isKanjiOrIter(plainText[wStart - 1])) {
+        continue;
+      }
+      const maxEnd = Math.min(plainText.length, wStart + MAX_ENCLOSING_WORD_LEN);
+      for (let wEnd = end; wEnd <= maxEnd; wEnd += 1) {
+        if (wStart === start && wEnd === end) continue;
+        if (
+          isKanjiOrIter(plainText[wEnd - 1]) &&
+          wEnd < plainText.length &&
+          isKanjiOrIter(plainText[wEnd])
+        ) {
+          continue;
+        }
+        const candidateWord = plainText.slice(wStart, wEnd);
+        const inExact = masteredWords.exactWords.has(candidateWord);
+        const stemList =
+          stemReadingsByKanji && HIRAGANA_START_RE.test(plainText.slice(wEnd))
+            ? stemReadingsByKanji.get(candidateWord)
+            : undefined;
+        if (!inExact && !stemList) continue;
+
+        const pattern = buildWindowPattern(wStart, wEnd, extraSpan);
+        if (!pattern) continue;
+
+        if (inExact) {
+          if (pattern.exactReading !== null) {
+            if (isExactWordReadingCompatible(candidateWord, pattern.exactReading, masteredWords)) {
+              return true;
+            }
+          } else {
+            const knownReadings = masteredWords.exactWordReadings?.get(candidateWord);
+            if (!knownReadings || knownReadings.size === 0) {
+              return true;
+            }
+            for (const known of knownReadings) {
+              if (matchesReadingPattern(known, pattern.pieces)) {
+                return true;
+              }
+            }
+          }
+        }
+
+        if (stemList && stemList.length > 0) {
+          if (pattern.exactReading !== null) {
+            if (masteredWords.stemReadings.has(`${candidateWord}|${pattern.exactReading}`)) {
+              return true;
+            }
+          } else {
+            for (const knownStem of stemList) {
+              if (matchesReadingPattern(knownStem, pattern.pieces)) {
+                return true;
+              }
+            }
+          }
+        }
+      }
+    }
+    return false;
+  };
+
   const explicitSpans = rawExplicitSpans.map((span) => {
-    const afterMatch = plainText.slice(span.end);
     const show =
       showAll ||
       (masteredWords
-        ? !isRubyTokenMastered(span.kanji, span.furigana, afterMatch, masteredWords)
+        ? !isSpanMasteredInContext(span.start, span.end, span.kanji, span.furigana, false)
         : span.tokenHasUnstudied);
     return {
       start: span.start,
@@ -2195,7 +2387,7 @@ export function annotateJapaneseParts(
   ): boolean =>
     showAll ||
     (masteredWords
-      ? !isRubyTokenMastered(kanjiText, furi, plainText.slice(endPos), masteredWords)
+      ? !isSpanMasteredInContext(startPos, endPos, kanjiText, furi, true)
       : sliceHasUnstudiedKanji(startPos, endPos));
   const readSpanSide = (from: number, to: number): string | null => {
     let reading = "";

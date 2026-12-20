@@ -474,6 +474,63 @@ function addSingleJpTermToIndex(
   }
 }
 
+function splitPairedJpTerm(
+  rawWord: string,
+  rawReading: string
+): Array<[string, string]> | null {
+  const withoutParensWord = rawWord.replace(/[（(][^）)]*[）)]/g, "").trim();
+  const withoutParensReading = rawReading.replace(/[（(][^）)]*[）)]/g, "").trim();
+  if (!withoutParensWord) return null;
+
+  const readingParts = withoutParensReading
+    .split(/[\/／・、]/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  // Paired vocab cards joined by " と " with slash-separated readings (e.g. "隅 と 角" + "すみ / かど").
+  if (!/[\/／・、]/.test(withoutParensWord) && /\s+と\s+/.test(withoutParensWord)) {
+    const pairedWords = withoutParensWord
+      .split(/\s+と\s+/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (
+      pairedWords.length >= 2 &&
+      (readingParts.length === pairedWords.length ||
+        (readingParts.length === 0 && pairedWords.every((p) => DEDUP_KANJI_REGEX.test(p))))
+    ) {
+      return pairedWords.map((w, i) => [w, readingParts[i] ?? ""]);
+    }
+  }
+
+  if (/[\/／・、]/.test(withoutParensWord)) {
+    const wordParts = withoutParensWord
+      .split(/[\/／・、]/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const hasSlashSep = /[\/／]/.test(withoutParensWord);
+    const noLeadingDigit = wordParts.every((p) => !/^[0-9０-９]/.test(p));
+    const allKanjiParts = wordParts.every((p) => DEDUP_KANJI_REGEX.test(p));
+    const canSplitPair =
+      wordParts.length >= 2 &&
+      noLeadingDigit &&
+      (allKanjiParts
+        ? readingParts.length === wordParts.length || readingParts.length <= 1
+        : hasSlashSep && (readingParts.length === wordParts.length || readingParts.length === 0));
+    if (canSplitPair) {
+      return wordParts.map((w, i) => [
+        w,
+        readingParts.length === wordParts.length
+          ? readingParts[i]
+          : readingParts.length === 1
+            ? readingParts[0]
+            : "",
+      ]);
+    }
+  }
+
+  return null;
+}
+
 function addExpandedJpTermToIndex(
   index: CurriculumVocabIndex,
   rawWord: string,
@@ -493,53 +550,22 @@ function addExpandedJpTermToIndex(
   const withoutParensReading = rawReading.replace(/[（(][^）)]*[）)]/g, "").trim();
   if (!withoutParensWord) return;
 
-  const readingParts = withoutParensReading
-    .split(/[\/／・、]/)
-    .map((s) => s.trim())
-    .filter(Boolean);
-
-  // Paired vocab cards joined by " と " with slash-separated readings (e.g. "隅 と 角" + "すみ / かど").
-  if (!/[\/／・、]/.test(withoutParensWord) && /\s+と\s+/.test(withoutParensWord)) {
-    const pairedWords = withoutParensWord
-      .split(/\s+と\s+/)
-      .map((s) => s.trim())
-      .filter(Boolean);
-    if (pairedWords.length >= 2 && readingParts.length === pairedWords.length) {
-      for (let i = 0; i < pairedWords.length; i += 1) {
-        addExpandedJpTermToIndex(index, pairedWords[i], readingParts[i]);
+  const paired = splitPairedJpTerm(withoutParensWord, withoutParensReading);
+  if (paired) {
+    // Also retain the combined kanji headword (without concatenating readings into jpAllReadings)
+    // so paired entries self-match directly as well as via their individual sub-terms.
+    for (const [combinedWord] of expandOptionalJpBracketForms(withoutParensWord, "")) {
+      const normCombined = normalizeJpTerm(combinedWord);
+      if (normCombined && DEDUP_KANJI_REGEX.test(normCombined)) {
+        index.jpKanjiWords.add(normCombined);
       }
-      return;
     }
-  }
-
-  if (/[\/／・、]/.test(withoutParensWord)) {
-    const wordParts = withoutParensWord
-      .split(/[\/／・、]/)
-      .map((s) => s.trim())
-      .filter(Boolean);
-    const hasSlashSep = /[\/／]/.test(withoutParensWord);
-    const noLeadingDigit = wordParts.every((p) => !/^[0-9０-９]/.test(p));
-    const allKanjiParts = wordParts.every((p) => DEDUP_KANJI_REGEX.test(p));
-    const canSplitPair =
-      wordParts.length >= 2 &&
-      noLeadingDigit &&
-      (allKanjiParts
-        ? readingParts.length === wordParts.length || readingParts.length <= 1
-        : hasSlashSep && readingParts.length === wordParts.length);
-    if (canSplitPair) {
-      for (let i = 0; i < wordParts.length; i += 1) {
-        const pairedReading =
-          readingParts.length === wordParts.length
-            ? readingParts[i]
-            : readingParts.length === 1
-              ? readingParts[0]
-              : "";
-        for (const [vw, vr] of expandOptionalJpBracketForms(wordParts[i], pairedReading)) {
-          addSingleJpTermToIndex(index, vw, vr);
-        }
+    for (const [pw, pr] of paired) {
+      for (const [vw, vr] of expandOptionalJpBracketForms(pw, pr)) {
+        addSingleJpTermToIndex(index, vw, vr);
       }
-      return;
     }
+    return;
   }
 
   for (const [vw, vr] of expandOptionalJpBracketForms(withoutParensWord, withoutParensReading)) {
@@ -582,6 +608,33 @@ export function buildCurriculumVocabIndex(items: StudyItem[]): CurriculumVocabIn
   return index;
 }
 
+function isSingleJpWordInCurriculumIndex(
+  word: string | undefined,
+  reading: string | undefined,
+  index: CurriculumVocabIndex
+): boolean {
+  const normWord = normalizeJpTerm(word);
+  const readingVariants = normalizeJpKanaVariants(
+    reading || (DEDUP_KANJI_REGEX.test(normWord) ? "" : word)
+  );
+  if (!normWord) return false;
+  if (DEDUP_KANJI_REGEX.test(normWord)) {
+    if (index.jpKanjiWords.has(normWord)) return true;
+    if (
+      readingVariants.some(
+        (normReading) => !DEDUP_KANJI_REGEX.test(normReading) && index.jpKanaWords.has(normReading)
+      )
+    ) {
+      return true;
+    }
+    return false;
+  }
+  const kanaVariants = normalizeJpKanaVariants(word);
+  return kanaVariants.some(
+    (kanaWord) => index.jpKanaWords.has(kanaWord) || index.jpAllReadings.has(kanaWord)
+  );
+}
+
 export function isWordInCurriculumIndex(
   word: string | undefined,
   reading: string | undefined,
@@ -589,26 +642,14 @@ export function isWordInCurriculumIndex(
   index: CurriculumVocabIndex
 ): boolean {
   if (language === "JP") {
-    const normWord = normalizeJpTerm(word);
-    const readingVariants = normalizeJpKanaVariants(
-      reading || (DEDUP_KANJI_REGEX.test(normWord) ? "" : word)
-    );
-    if (!normWord) return false;
-    if (DEDUP_KANJI_REGEX.test(normWord)) {
-      if (index.jpKanjiWords.has(normWord)) return true;
-      if (
-        readingVariants.some(
-          (normReading) => !DEDUP_KANJI_REGEX.test(normReading) && index.jpKanaWords.has(normReading)
-        )
-      ) {
-        return true;
+    if (isSingleJpWordInCurriculumIndex(word, reading, index)) return true;
+    if (typeof word === "string" && word.trim()) {
+      const paired = splitPairedJpTerm(word, typeof reading === "string" ? reading : "");
+      if (paired && paired.length >= 2) {
+        return paired.every(([pw, pr]) => isSingleJpWordInCurriculumIndex(pw, pr, index));
       }
-      return false;
     }
-    const kanaVariants = normalizeJpKanaVariants(word);
-    return kanaVariants.some(
-      (kanaWord) => index.jpKanaWords.has(kanaWord) || index.jpAllReadings.has(kanaWord)
-    );
+    return false;
   }
 
   const normFr = normalizeFrTerm(word);
