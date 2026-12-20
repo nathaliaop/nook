@@ -174,13 +174,13 @@ export function parseTimedTextXml(
   const maxChars = options?.maxChars ?? DEFAULT_MAX_TRANSCRIPT_CHARS;
   const parts: string[] = [];
 
-  const textTagRe = /<text\b([^>]*?)(?:\/>|>([\s\S]*?)<\/text>)/gi;
+  const textTagRe = /<text(?=[\s/>])([^>]*?)(?:\/>|>([\s\S]*?)<\/text\s*>)/gi;
   let match: RegExpExecArray | null;
   while ((match = textTagRe.exec(xml)) !== null) {
     if (match[2] === undefined) continue;
     const attrs = match[1] ?? "";
     const body = match[2];
-    const startMatch = /\bstart=(?:"([^"]+)"|'([^']+)')/i.exec(attrs);
+    const startMatch = /(?:^|\s)start\s*=\s*(?:"([^"]+)"|'([^']+)')/i.exec(attrs);
     const startSec = startMatch ? Number(startMatch[1] ?? startMatch[2]) : 0;
     if (
       typeof maxSeconds === "number" &&

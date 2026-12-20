@@ -2556,11 +2556,13 @@ export function StudyStream() {
       : Math.min(0.86, Math.max(0.1, dailyRatio * 0.86));
   const dailyRingCircumference = 2 * Math.PI * 11.5;
   const dailyRingOffset = dailyRingCircumference * (1 - dailyRingFillRatio);
+  const dailyPhraseEffort =
+    dailyRatio > 0 ? Math.max(1, Math.round(dailyRatio * DAILY_EFFORT_TARGET)) : 0;
   const dailyPhrase = dailyDone
     ? locale === "pt"
       ? "Concluído hoje"
       : "Done for today"
-    : getLocalizedDailyPhrase(Math.round(dailyRatio * DAILY_EFFORT_TARGET), locale);
+    : getLocalizedDailyPhrase(dailyPhraseEffort, locale);
   const sprintRightCount = currentItem
     ? Math.min(
         SPRINT_MASTERY_THRESHOLD,

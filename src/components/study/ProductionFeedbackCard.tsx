@@ -131,7 +131,7 @@ function sameHiraganaIgnoringLongVowel(a: string, b: string): boolean {
   );
 }
 
-const INLINE_RUBY_PAIR_RE = /([\u3400-\u9fff\uf900-\ufaff々〆]+)\[([^\]]+)\]/g;
+const INLINE_RUBY_PIECE_RE = /([\u3400-\u9fff\uf900-\ufaff々〆]+)(?:\[([^\]]+)\])?/g;
 const INLINE_RUBY_STRIP_RE = /([\u3400-\u9fff\uf900-\ufaff々〆]+)\[[^\]]+\]/g;
 const INLINE_RUBY_RUN_RE = /(?:[\u3400-\u9fff\uf900-\ufaff々〆]+(?:\[[^\]]+\])?)+/g;
 const JP_CONTEXT_PUNCT_RE = /[\s、。！？!?,.\u3000「」『』（）()・]/g;
@@ -154,6 +154,33 @@ function scoreContextSide(a: string, b: string, fromEnd: boolean): number {
   return a2 !== undefined && a2 === b2 ? 3 : 2;
 }
 
+function isContextSideConflict(userSide: string, occSide: string, fromEnd: boolean): boolean {
+  if (!userSide && !occSide) return false;
+  if (!userSide || !occSide) return true;
+  const u1 = fromEnd ? userSide[userSide.length - 1] : userSide[0];
+  const o1 = fromEnd ? occSide[occSide.length - 1] : occSide[0];
+  if (u1 === o1) return false;
+  const isKana = (ch: string) => /[\u3041-\u3096ー]/.test(ch);
+  const isLogogram = (ch: string) => /[\u3400-\u9fff\uf900-\ufaff々〆0-9a-zA-Z]/.test(ch);
+  if ((isKana(u1) && isLogogram(o1)) || (isLogogram(u1) && isKana(o1))) {
+    return false;
+  }
+  if ((u1 === "ー" && isKana(o1)) || (o1 === "ー" && isKana(u1))) {
+    return false;
+  }
+  if (
+    (u1 === "は" && o1 === "わ") ||
+    (u1 === "わ" && o1 === "は") ||
+    (u1 === "を" && o1 === "お") ||
+    (u1 === "お" && o1 === "を") ||
+    (u1 === "へ" && o1 === "え") ||
+    (u1 === "え" && o1 === "へ")
+  ) {
+    return false;
+  }
+  return true;
+}
+
 interface InlineRubyOccurrence {
   annotated: string | null;
   left: string;
@@ -162,15 +189,15 @@ interface InlineRubyOccurrence {
 
 interface ModelInlineRubyIndex {
   runsByPlain: Map<string, InlineRubyOccurrence[]>;
-  unambiguousTokens: Map<string, string>;
+  subRunsByPlain: Map<string, InlineRubyOccurrence[]>;
 }
 
 function collectModelInlineRubyIndex(modelAnswer: string): ModelInlineRubyIndex {
   const runsByPlain = new Map<string, InlineRubyOccurrence[]>();
-  const unambiguousTokens = new Map<string, string>();
-  if (!modelAnswer.includes("[")) return { runsByPlain, unambiguousTokens };
+  const subRunsByPlain = new Map<string, InlineRubyOccurrence[]>();
+  if (!modelAnswer.includes("[")) return { runsByPlain, subRunsByPlain };
   const folded = foldJapaneseWidth(modelAnswer);
-  const rawTokenMap = new Map<string, string | null>();
+  const rawSubRuns = new Map<string, InlineRubyOccurrence[]>();
   const bareRuns = new Set<string>();
 
   INLINE_RUBY_RUN_RE.lastIndex = 0;
@@ -179,8 +206,10 @@ function collectModelInlineRubyIndex(modelAnswer: string): ModelInlineRubyIndex 
     const rawRun = m[0];
     const plainRun = rawRun.replace(INLINE_RUBY_STRIP_RE, "$1");
     const annotated = rawRun.includes("[") ? rawRun : null;
-    const left = normalizeJpContext(folded.slice(0, m.index)).slice(-2);
-    const right = normalizeJpContext(folded.slice(m.index + rawRun.length)).slice(0, 2);
+    const beforeRaw = folded.slice(0, m.index);
+    const afterRaw = folded.slice(m.index + rawRun.length);
+    const left = normalizeJpContext(beforeRaw).slice(-2);
+    const right = normalizeJpContext(afterRaw).slice(0, 2);
     const list = runsByPlain.get(plainRun);
     if (list) {
       list.push({ annotated, left, right });
@@ -190,132 +219,224 @@ function collectModelInlineRubyIndex(modelAnswer: string): ModelInlineRubyIndex 
     if (!annotated) {
       bareRuns.add(plainRun);
     } else {
-      INLINE_RUBY_PAIR_RE.lastIndex = 0;
+      const pieces: Array<{ plain: string; raw: string; isAnnotated: boolean }> = [];
+      INLINE_RUBY_PIECE_RE.lastIndex = 0;
       let pm: RegExpExecArray | null;
-      while ((pm = INLINE_RUBY_PAIR_RE.exec(rawRun)) !== null) {
-        const kanji = pm[1];
-        const token = `${kanji}[${pm[2]}]`;
-        if (!rawTokenMap.has(kanji)) {
-          rawTokenMap.set(kanji, token);
-        } else if (rawTokenMap.get(kanji) !== token) {
-          rawTokenMap.set(kanji, null);
+      while ((pm = INLINE_RUBY_PIECE_RE.exec(rawRun)) !== null) {
+        const plain = pm[1];
+        const furi = pm[2];
+        if (furi !== undefined) {
+          pieces.push({ plain, raw: `${plain}[${furi}]`, isAnnotated: true });
+        } else {
+          pieces.push({ plain, raw: plain, isAnnotated: false });
+          bareRuns.add(plain);
         }
       }
-      const leftoverBare = rawRun.replace(INLINE_RUBY_PAIR_RE, "");
-      if (leftoverBare) {
-        for (const bareMatch of leftoverBare.matchAll(/[\u3400-\u9fff\uf900-\ufaff々〆]+/g)) {
-          bareRuns.add(bareMatch[0]);
+      // Extract only intra-run contiguous annotated sub-runs so separate runs (e.g. 今[いま]、日[ひ])
+      // are never stitched across clause boundaries into unrelated compounds like 今日.
+      if (pieces.length >= 2 && pieces.length <= 16) {
+        for (let i = 0; i < pieces.length; i += 1) {
+          if (!pieces[i].isAnnotated) continue;
+          let subPlain = "";
+          let subAnnotated = "";
+          const leftPrefix = pieces
+            .slice(0, i)
+            .map((p) => p.plain)
+            .join("");
+          for (let j = i; j < pieces.length; j += 1) {
+            if (!pieces[j].isAnnotated) break;
+            subPlain += pieces[j].plain;
+            subAnnotated += pieces[j].raw;
+            if (i === 0 && j === pieces.length - 1) continue;
+            const rightSuffix = pieces
+              .slice(j + 1)
+              .map((p) => p.plain)
+              .join("");
+            const subLeft = normalizeJpContext(beforeRaw + leftPrefix).slice(-2);
+            const subRight = normalizeJpContext(rightSuffix + afterRaw).slice(0, 2);
+            const subList = rawSubRuns.get(subPlain);
+            const occ: InlineRubyOccurrence = {
+              annotated: subAnnotated,
+              left: subLeft,
+              right: subRight,
+            };
+            if (subList) {
+              subList.push(occ);
+            } else {
+              rawSubRuns.set(subPlain, [occ]);
+            }
+          }
         }
       }
     }
   }
 
-  for (const [k, v] of rawTokenMap.entries()) {
-    if (v !== null && !bareRuns.has(k)) {
-      unambiguousTokens.set(k, v);
+  const bareList = [...bareRuns];
+  for (const [subPlain, occs] of rawSubRuns.entries()) {
+    if (!bareList.some((bare) => bare.includes(subPlain))) {
+      subRunsByPlain.set(subPlain, occs);
     }
   }
-  return { runsByPlain, unambiguousTokens };
+  return { runsByPlain, subRunsByPlain };
+}
+
+function resolveInlineRubyOccurrences(
+  userEntries: Array<{ idx: number; left: string; right: string }>,
+  srcOccs: InlineRubyOccurrence[]
+): Map<number, string | null> {
+  const result = new Map<number, string | null>();
+  const userCount = userEntries.length;
+  const srcCount = srcOccs.length;
+  if (userCount === 0 || srcCount === 0) return result;
+
+  if (userCount <= srcCount) {
+    for (let uIdx = 0; uIdx < userCount; uIdx += 1) {
+      const entry = userEntries[uIdx];
+      const compatible: Array<{ sIdx: number; occ: InlineRubyOccurrence; score: number }> = [];
+      for (let sIdx = 0; sIdx < srcCount; sIdx += 1) {
+        const occ = srcOccs[sIdx];
+        if (
+          isContextSideConflict(entry.left, occ.left, true) ||
+          isContextSideConflict(entry.right, occ.right, false)
+        ) {
+          continue;
+        }
+        const score =
+          scoreContextSide(entry.left, occ.left, true) +
+          scoreContextSide(entry.right, occ.right, false);
+        compatible.push({ sIdx, occ, score });
+      }
+      if (compatible.length === 0) continue;
+      let bestScore = -1;
+      let bestWinners: typeof compatible = [];
+      for (const c of compatible) {
+        if (c.score > bestScore) {
+          bestScore = c.score;
+          bestWinners = [c];
+        } else if (c.score === bestScore) {
+          bestWinners.push(c);
+        }
+      }
+      if (
+        bestScore > 0 &&
+        bestWinners.every((w) => w.occ.annotated === bestWinners[0].occ.annotated)
+      ) {
+        result.set(entry.idx, bestWinners[0].occ.annotated);
+      } else if (compatible.every((c) => c.occ.annotated === compatible[0].occ.annotated)) {
+        result.set(entry.idx, compatible[0].occ.annotated);
+      } else if (userCount === srcCount && compatible.some((c) => c.sIdx === uIdx)) {
+        result.set(entry.idx, srcOccs[uIdx].annotated);
+      }
+    }
+    return result;
+  }
+
+  const triples: Array<{ uIdx: number; sIdx: number; score: number; annotated: string | null }> =
+    [];
+  for (let uIdx = 0; uIdx < userCount; uIdx += 1) {
+    const entry = userEntries[uIdx];
+    for (let sIdx = 0; sIdx < srcCount; sIdx += 1) {
+      const occ = srcOccs[sIdx];
+      if (
+        isContextSideConflict(entry.left, occ.left, true) ||
+        isContextSideConflict(entry.right, occ.right, false)
+      ) {
+        continue;
+      }
+      const score =
+        scoreContextSide(entry.left, occ.left, true) +
+        scoreContextSide(entry.right, occ.right, false);
+      if (score > 0) {
+        triples.push({ uIdx, sIdx, score, annotated: occ.annotated });
+      }
+    }
+  }
+  triples.sort((a, b) => b.score - a.score || a.uIdx - b.uIdx || a.sIdx - b.sIdx);
+  const usedU = new Set<number>();
+  const usedS = new Set<number>();
+  for (const t of triples) {
+    if (usedU.has(t.uIdx) || usedS.has(t.sIdx)) continue;
+    const ambiguous = triples.some(
+      (o) =>
+        o.uIdx === t.uIdx &&
+        !usedS.has(o.sIdx) &&
+        o.score === t.score &&
+        o.annotated !== t.annotated
+    );
+    if (ambiguous) {
+      usedU.add(t.uIdx);
+      continue;
+    }
+    usedU.add(t.uIdx);
+    usedS.add(t.sIdx);
+    result.set(userEntries[t.uIdx].idx, t.annotated);
+  }
+  return result;
 }
 
 function projectModelInlineRubyOntoUser(
   userKana: string,
   rubyIndex: ModelInlineRubyIndex
 ): string | null {
-  const { runsByPlain, unambiguousTokens } = rubyIndex;
-  if (runsByPlain.size === 0 && unambiguousTokens.size === 0) return null;
+  const { runsByPlain, subRunsByPlain } = rubyIndex;
+  if (runsByPlain.size === 0 && subRunsByPlain.size === 0) return null;
   const sanitized = foldJapaneseWidth(userKana).replace(/[\[\]]/g, "");
   const userRunRe = /[\u3400-\u9fff\uf900-\ufaff々〆]+/g;
   const userMatches = [...sanitized.matchAll(userRunRe)];
   if (userMatches.length === 0) return null;
 
-  const userRunTotals = new Map<string, number>();
-  for (const um of userMatches) {
-    userRunTotals.set(um[0], (userRunTotals.get(um[0]) ?? 0) + 1);
+  const userByRun = new Map<string, Array<{ idx: number; left: string; right: string }>>();
+  for (let idx = 0; idx < userMatches.length; idx += 1) {
+    const um = userMatches[idx];
+    const run = um[0];
+    const start = um.index ?? 0;
+    const end = start + run.length;
+    const left = normalizeJpContext(sanitized.slice(0, start)).slice(-2);
+    const right = normalizeJpContext(sanitized.slice(end)).slice(0, 2);
+    const list = userByRun.get(run);
+    if (list) {
+      list.push({ idx, left, right });
+    } else {
+      userByRun.set(run, [{ idx, left, right }]);
+    }
   }
-  const userRunSeen = new Map<string, number>();
-  const tokenKeysByLen = [...unambiguousTokens.keys()].sort((a, b) => b.length - a.length);
+
+  const resolved = new Map<number, string | null>();
+  for (const [run, entries] of userByRun.entries()) {
+    const srcOccs = runsByPlain.get(run);
+    if (srcOccs && srcOccs.length > 0) {
+      for (const [idx, ann] of resolveInlineRubyOccurrences(entries, srcOccs).entries()) {
+        resolved.set(idx, ann);
+      }
+    }
+    const remaining = entries.filter((e) => !resolved.has(e.idx));
+    if (remaining.length > 0) {
+      const subOccs = subRunsByPlain.get(run);
+      if (subOccs && subOccs.length > 0) {
+        for (const [idx, ann] of resolveInlineRubyOccurrences(remaining, subOccs).entries()) {
+          resolved.set(idx, ann);
+        }
+      }
+    }
+  }
 
   let changed = false;
   let lastIdx = 0;
   let out = "";
-  for (const um of userMatches) {
+  for (let idx = 0; idx < userMatches.length; idx += 1) {
+    const um = userMatches[idx];
     const run = um[0];
     const start = um.index ?? 0;
     out += sanitized.slice(lastIdx, start);
     lastIdx = start + run.length;
 
-    const occIdx = userRunSeen.get(run) ?? 0;
-    userRunSeen.set(run, occIdx + 1);
-
-    const srcOccs = runsByPlain.get(run);
-    if (srcOccs && srcOccs.length > 0) {
-      const firstAnn = srcOccs[0].annotated;
-      const allSame = srcOccs.every((o) => o.annotated === firstAnn);
-      let chosen: string | null = null;
-      if (allSame) {
-        chosen = firstAnn;
-      } else {
-        const userLeft = normalizeJpContext(sanitized.slice(0, start)).slice(-2);
-        const userRight = normalizeJpContext(sanitized.slice(lastIdx)).slice(0, 2);
-        let bestScore = -1;
-        let bestWinners: InlineRubyOccurrence[] = [];
-        for (const occ of srcOccs) {
-          const score =
-            scoreContextSide(userLeft, occ.left, true) +
-            scoreContextSide(userRight, occ.right, false);
-          if (score > bestScore) {
-            bestScore = score;
-            bestWinners = [occ];
-          } else if (score === bestScore) {
-            bestWinners.push(occ);
-          }
-        }
-        if (
-          bestScore > 0 &&
-          bestWinners.every((w) => w.annotated === bestWinners[0].annotated)
-        ) {
-          chosen = bestWinners[0].annotated;
-        } else if (userRunTotals.get(run) === srcOccs.length) {
-          chosen = srcOccs[occIdx].annotated;
-        }
-      }
-      if (chosen) {
-        changed = true;
-        out += chosen;
-      } else {
-        out += run;
-      }
-      continue;
+    const chosen = resolved.get(idx) ?? null;
+    if (chosen) {
+      changed = true;
+      out += chosen;
+    } else {
+      out += run;
     }
-
-    if (tokenKeysByLen.length > 0) {
-      let pos = 0;
-      let built = "";
-      let covered = true;
-      while (pos < run.length) {
-        let matchedKey: string | null = null;
-        for (const key of tokenKeysByLen) {
-          if (run.startsWith(key, pos)) {
-            matchedKey = key;
-            break;
-          }
-        }
-        if (!matchedKey) {
-          covered = false;
-          break;
-        }
-        built += unambiguousTokens.get(matchedKey);
-        pos += matchedKey.length;
-      }
-      if (covered) {
-        changed = true;
-        out += built;
-        continue;
-      }
-    }
-
-    out += run;
   }
   out += sanitized.slice(lastIdx);
   return changed ? out : null;
