@@ -2798,11 +2798,12 @@ export function annotateJapaneseParts(
       }
       const nextPiece = pieces[pieceIdx + 1];
       const maxEnd = totalLen - minSuffixLen[pieceIdx + 1];
+      const INVALID_KANA_START_RE = /^[っんゃゅょぁぃぅぇぉゎー]/;
       if (nextPiece && nextPiece.kind === "anchor") {
         let anchorIdx = hiraSegFuri.indexOf(nextPiece.reading, fPos + 1);
         while (anchorIdx !== -1 && anchorIdx <= maxEnd) {
           const gapFuri = seg.furigana!.slice(fPos, anchorIdx);
-          if (!(fPos > 0 && /^[っん]/.test(gapFuri))) {
+          if (!(fPos > 0 && INVALID_KANA_START_RE.test(katakanaToHiragana(gapFuri)))) {
             current.push([`${piece.start}:${piece.end}`, gapFuri]);
             search(pieceIdx + 1, anchorIdx);
             current.pop();
@@ -2813,7 +2814,7 @@ export function annotateJapaneseParts(
       } else {
         for (let endPos = fPos + 1; endPos <= maxEnd; endPos += 1) {
           const gapFuri = seg.furigana!.slice(fPos, endPos);
-          if (fPos > 0 && /^[っん]/.test(gapFuri)) continue;
+          if (fPos > 0 && INVALID_KANA_START_RE.test(katakanaToHiragana(gapFuri))) continue;
           current.push([`${piece.start}:${piece.end}`, gapFuri]);
           search(pieceIdx + 1, endPos);
           current.pop();
@@ -2827,6 +2828,7 @@ export function annotateJapaneseParts(
     return new Map(solution);
   };
 
+  const INVALID_DERIVED_KANA_START_RE = /^[っんゃゅょぁぃぅぇぉゎー]/;
   const emitUncoveredSlice = (
     seg: RubySegment,
     segStart: number,
@@ -2855,7 +2857,7 @@ export function annotateJapaneseParts(
           hiraLeft.length,
           seg.furigana.length - hiraRight.length
         );
-        if (!(hiraLeft.length > 0 && /^[っん]/.test(remFuri))) {
+        if (!(hiraLeft.length > 0 && INVALID_DERIVED_KANA_START_RE.test(katakanaToHiragana(remFuri)))) {
           segments.push(
             shouldShowDerived(sliceText, remFuri, sliceStart, sliceEnd)
               ? { text: sliceText, furigana: remFuri }
@@ -2931,9 +2933,9 @@ export function annotateJapaneseParts(
             hiraLeft.length,
             seg.furigana.length - hiraRight.length
           );
-          if (hiraLeft.length > 0 && /^[っん]/.test(remFuri)) continue;
+          const hiraRem = katakanaToHiragana(remFuri);
+          if (hiraLeft.length > 0 && INVALID_DERIVED_KANA_START_RE.test(hiraRem)) continue;
           if (hiraExplicitLeft !== null && hiraLeft !== hiraExplicitLeft) {
-            const hiraRem = katakanaToHiragana(remFuri);
             if (
               hiraExplicitLeft.endsWith("っ") &&
               /^[がぎぐげござじずぜぞだぢづでどばびぶべぼ]/.test(hiraRem)
@@ -2950,9 +2952,15 @@ export function annotateJapaneseParts(
             if ((sliceText === "人" && hiraRem === "り") || (sliceText === "日" && hiraRem === "か")) {
               continue;
             }
-            if (leftPlain.length === 1 && Object.hasOwn(DAKUTEN_TO_BASE, hiraRem[0] ?? "")) {
-              const unvoiced = `${DAKUTEN_TO_BASE[hiraRem[0]]}${hiraRem.slice(1)}`;
-              if (getSliceBaseHira() === unvoiced) continue;
+            if (Object.hasOwn(DAKUTEN_TO_BASE, hiraRem[0] ?? "")) {
+              const isInherentlyVoiced =
+                getSliceBaseHira() === hiraRem ||
+                (sliceText === "人" && hiraRem === "じん") ||
+                (sliceText === "時" && hiraRem === "じ") ||
+                (sliceText === "台" && hiraRem === "だい") ||
+                (sliceText === "度" && hiraRem === "ど") ||
+                (sliceText === "番" && hiraRem === "ばん");
+              if (!isInherentlyVoiced) continue;
             }
           }
           uniqueRem.add(remFuri);
@@ -3189,6 +3197,19 @@ function annotatePlainJapaneseText(
         !/^(?:時間|週間|号車|号室|軒家|番線|番地|年度|年生|世紀|丁目|年間|日間|分間|人前|円玉|回目|日目|年目|番目|割引)/.test(
           entry.match
         )
+      ) {
+        continue;
+      }
+      if (
+        /^[〇一二三四五六七八九十百千万何数]$/.test(prevChar) &&
+        /^[〇一二三四五六七八九十百千]$/.test(entry.match[0])
+      ) {
+        continue;
+      }
+      if (
+        entry.match.endsWith("時") &&
+        /^[〇一二三四五六七八九十]/.test(entry.match[0]) &&
+        text[i + entry.match.length] === "間"
       ) {
         continue;
       }

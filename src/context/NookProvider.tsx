@@ -1119,6 +1119,12 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   const skipLocalPersistStateRef = useRef<NookStoreState | null>(null);
   const tabLocalStorageStaleRef = useRef(false);
   const storageClearedExternallyRef = useRef(false);
+  const isExternalAccountMismatch = useCallback((expectedUserId: string | null): boolean => {
+    return (
+      storageClearedExternallyRef.current &&
+      (readCachedCloudUser()?.id ?? null) !== expectedUserId
+    );
+  }, []);
   const lastLocalSyncStateRef = useRef<NookStoreState | null>(null);
   const readingProgressRef = useRef<ReadingProgressState>(readingProgress);
   const customReadingsRef = useRef<GradedReadingItem[]>(customReadings);
@@ -1198,14 +1204,16 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       const nextRec = { date: studyDate, growths: baseGrowths };
       dailyPlantGrowthRef.current = nextRec;
       setDailyPlantGrowthRecord(nextRec);
-      try {
-        window.localStorage.setItem(DAILY_PLANT_GROWTH_KEY, JSON.stringify(nextRec));
-      } catch {
-        // Ignore storage write errors
+      if (!isExternalAccountMismatch(cloudUserRef.current?.id ?? null)) {
+        try {
+          window.localStorage.setItem(DAILY_PLANT_GROWTH_KEY, JSON.stringify(nextRec));
+        } catch {
+          // Ignore storage write errors
+        }
       }
       return prevRec;
     },
-    []
+    [isExternalAccountMismatch]
   );
 
   const enqueueCloudWork = useCallback((task: () => Promise<void>): Promise<void> => {
@@ -1214,17 +1222,25 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     return next;
   }, []);
 
-  const clearRepUndo = useCallback(() => {
-    repUndoRef.current = null;
-    lastIncrementedNewCardRef.current = null;
-    prevDailyPlantGrowthRef.current = null;
-    setRepUndoSnapshot(null);
-    try {
-      window.localStorage.removeItem(LAST_REP_UNDO_KEY);
-    } catch {
-      // Ignore storage errors
-    }
-  }, []);
+  const clearRepUndo = useCallback(
+    (options?: { skipLocalStorageClear?: boolean }) => {
+      repUndoRef.current = null;
+      lastIncrementedNewCardRef.current = null;
+      prevDailyPlantGrowthRef.current = null;
+      setRepUndoSnapshot(null);
+      if (
+        !options?.skipLocalStorageClear &&
+        !isExternalAccountMismatch(cloudUserRef.current?.id ?? null)
+      ) {
+        try {
+          window.localStorage.removeItem(LAST_REP_UNDO_KEY);
+        } catch {
+          // Ignore storage errors
+        }
+      }
+    },
+    [isExternalAccountMismatch]
+  );
 
   const snoozeSpeakOneHour = useCallback(() => {
     clearRepUndo();
@@ -1280,8 +1296,12 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   }, [state.settings.devTimerStartedAt, devAutoPausedRaw]);
 
   const resetAccountScopedState = useCallback(
-    (options?: { keepAiStatusLoaded?: boolean }) => {
-      clearRepUndo();
+    (options?: {
+      keepAiStatusLoaded?: boolean;
+      skipLocalStorageClear?: boolean;
+      preserveExternalStorageFlag?: boolean;
+    }) => {
+      clearRepUndo({ skipLocalStorageClear: options?.skipLocalStorageClear });
       devAutoPausedRef.current = false;
       devPendingSecRef.current = 0;
       setDevAutoPausedRaw(false);
@@ -1322,7 +1342,9 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       skipLocalPersistStateRef.current = freshState;
       lastLocalSyncStateRef.current = freshState;
       tabLocalStorageStaleRef.current = true;
-      storageClearedExternallyRef.current = false;
+      if (!options?.preserveExternalStorageFlag) {
+        storageClearedExternallyRef.current = false;
+      }
       const freshCustomReadings: GradedReadingItem[] = [];
       const freshCustomVideos: WatchVideoItem[] = [];
       readingProgressRef.current = freshReading;
@@ -1359,8 +1381,10 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         setAiStatusLoaded(false);
       }
       try {
-        for (const key of PER_USER_LOCAL_STORAGE_KEYS) {
-          window.localStorage.removeItem(key);
+        if (!options?.skipLocalStorageClear) {
+          for (const key of PER_USER_LOCAL_STORAGE_KEYS) {
+            window.localStorage.removeItem(key);
+          }
         }
         window.sessionStorage.removeItem("nook_last_lesson_path");
         window.sessionStorage.removeItem("nook_ai_credits_low_v1");
@@ -1424,9 +1448,11 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       const ids = getWeeklyAwardedIds(weekStart);
       if (ids.has(entryId)) return;
       ids.add(entryId);
-      writeWeeklyAwardedSet(weekStart, ids, userId);
+      if (!isExternalAccountMismatch(userId)) {
+        writeWeeklyAwardedSet(weekStart, ids, userId);
+      }
     },
-    [getWeeklyAwardedIds]
+    [getWeeklyAwardedIds, isExternalAccountMismatch]
   );
 
   const getActiveEffortMultiplier = useCallback((now: Date): number => {
@@ -1640,6 +1666,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     async (client: SupabaseClient, userId: string): Promise<number> => {
       const isFlushAborted = () =>
         cloudUserRef.current?.id !== userId ||
+        isExternalAccountMismatch(userId) ||
         restoringBackupRef.current ||
         restoreFailedRef.current;
       const runFlush = async (): Promise<number> => {
@@ -1715,7 +1742,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       }
       return await runFlush();
     },
-    [safeListOfflineMutations]
+    [isExternalAccountMismatch, safeListOfflineMutations]
   );
 
   const persistCloudMutations = useCallback(
@@ -1724,6 +1751,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       const client = supabaseRef.current;
       const user = cloudUserRef.current;
       if (!client || !user || mutations.length === 0) return;
+      if (isExternalAccountMismatch(user.id)) return;
       if (restoreFailedRef.current) {
         setSyncStatus(
           typeof navigator !== "undefined" && !navigator.onLine ? "offline" : "error"
@@ -1827,6 +1855,10 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       };
       const enqueueAllToIdb = async () => {
         for (const m of sequenced) {
+          if (cloudUserRef.current?.id !== user.id || isExternalAccountMismatch(user.id)) {
+            allPersistedToIdb = false;
+            return;
+          }
           try {
             const persisted = await enqueueOfflineMutation(m);
             if (!persisted) allPersistedToIdb = false;
@@ -1840,6 +1872,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           allPersistedToIdb &&
           !enqueueFailed &&
           cloudUserRef.current?.id === user.id &&
+          !isExternalAccountMismatch(user.id) &&
           !restoringBackupRef.current &&
           restoreEpochRef.current === startRestoreEpoch
         ) {
@@ -1867,7 +1900,14 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           }
           activeClient = supabaseRef.current;
           activeUser = cloudUserRef.current;
-          if (!activeClient || !activeUser || activeUser.id !== user.id) return;
+          if (
+            !activeClient ||
+            !activeUser ||
+            activeUser.id !== user.id ||
+            isExternalAccountMismatch(user.id)
+          ) {
+            return;
+          }
           if (restoringBackupRef.current) return;
           if (restoreEpochRef.current !== startRestoreEpoch) return;
           if (restoreFailedRef.current) {
@@ -1879,6 +1919,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
             const remaining = await safeListOfflineMutations();
             if (
               cloudUserRef.current?.id !== activeUser.id ||
+              isExternalAccountMismatch(activeUser.id) ||
               restoringBackupRef.current ||
               restoreEpochRef.current !== startRestoreEpoch
             ) {
@@ -1909,6 +1950,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           !activeClient ||
           !activeUser ||
           cloudUserRef.current?.id !== activeUser.id ||
+          isExternalAccountMismatch(activeUser.id) ||
           restoringBackupRef.current ||
           restoreFailedRef.current ||
           restoreEpochRef.current !== startRestoreEpoch;
@@ -1962,7 +2004,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         }
       });
     },
-    [enqueueCloudWork, flushOfflineQueue, safeListOfflineMutations]
+    [enqueueCloudWork, flushOfflineQueue, isExternalAccountMismatch, safeListOfflineMutations]
   );
 
   const syncDownForUser = useCallback(
@@ -2948,19 +2990,32 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         let remaining = 0;
         for (const m of queued) {
           const currentId = cloudUserRef.current?.id ?? null;
-          if (currentId === null || m.userId !== currentId) {
+          const sharedCachedUserId = readCachedCloudUser()?.id ?? null;
+          const isOwnedByActiveUser =
+            (currentId !== null && m.userId === currentId) ||
+            (sharedCachedUserId !== null && m.userId === sharedCachedUserId);
+          const shouldRemove =
+            !isOwnedByActiveUser &&
+            ((departingUserId !== null && m.userId === departingUserId) ||
+              (sharedCachedUserId === currentId &&
+                (currentId === null || m.userId !== currentId)));
+          if (shouldRemove) {
             let removed = true;
             await removeOfflineMutation(m.id).catch(() => {
               removed = false;
             });
-            if (!removed && currentId !== null) remaining += 1;
-          } else {
+            if (!removed && currentId !== null && (!m.userId || m.userId === currentId)) {
+              remaining += 1;
+            }
+          } else if (currentId !== null && (!m.userId || m.userId === currentId)) {
             remaining += 1;
           }
         }
         const finalId = cloudUserRef.current?.id ?? null;
+        const finalSharedId = readCachedCloudUser()?.id ?? null;
         if (
           clearBackups &&
+          finalSharedId === finalId &&
           (finalId === null || (departingUserId !== null && finalId !== departingUserId))
         ) {
           await clearDailyBackupSnapshots().catch(() => {});
@@ -2989,9 +3044,12 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           const prevUserId = cloudUserRef.current?.id ?? null;
           const switchedAccount = Boolean(prevUserId && prevUserId !== info.id);
           const isNewSessionUser = prevUserId !== info.id;
+          const sharedStorageAlreadyOwnedByIncoming = readCachedCloudUser()?.id === info.id;
           if (switchedAccount) {
             localMutationEpochRef.current += 1;
-            resetAccountScopedState();
+            resetAccountScopedState({
+              skipLocalStorageClear: sharedStorageAlreadyOwnedByIncoming,
+            });
           }
           if (isNewSessionUser) {
             setCloudSyncReady(false);
@@ -3001,10 +3059,11 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
             setKoreaderCardsLoaded(false);
           }
           writeCachedCloudUser(info);
+          storageClearedExternallyRef.current = false;
           setCloudUser(info);
           cloudUserRef.current = info;
           if (switchedAccount) {
-            scheduleAccountIndexedDbCleanup(prevUserId, true);
+            scheduleAccountIndexedDbCleanup(prevUserId, !sharedStorageAlreadyOwnedByIncoming);
           }
           const syncAuthEpoch = authEpochRef.current;
           void syncDownForUser(client, info).finally(() => {
@@ -3019,16 +3078,29 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           localMutationEpochRef.current += 1;
           const departingUserId = cloudUserRef.current?.id ?? null;
           const hadSignedInUser = Boolean(departingUserId);
+          const sharedCachedUser = readCachedCloudUser();
+          const ownsSharedStorage =
+            (Boolean(departingUserId) && sharedCachedUser?.id === departingUserId) ||
+            (sharedCachedUser === null && !storageClearedExternallyRef.current);
+          const hasForeignSharedUser =
+            sharedCachedUser !== null && sharedCachedUser.id !== departingUserId;
           if (hadSignedInUser) {
-            resetAccountScopedState();
+            resetAccountScopedState({
+              skipLocalStorageClear: !ownsSharedStorage,
+              preserveExternalStorageFlag: !ownsSharedStorage,
+            });
           }
-          clearCachedCloudUser();
+          if (ownsSharedStorage || (!hadSignedInUser && !storageClearedExternallyRef.current)) {
+            clearCachedCloudUser();
+          } else if (hasForeignSharedUser) {
+            storageClearedExternallyRef.current = true;
+          }
           setCloudUser(null);
           cloudUserRef.current = null;
           setSyncStatus("local");
           setSyncError(null);
           setCloudSyncReady(true);
-          scheduleAccountIndexedDbCleanup(departingUserId, hadSignedInUser);
+          scheduleAccountIndexedDbCleanup(departingUserId, hadSignedInUser && ownsSharedStorage);
           void client.auth.signOut({ scope: "local" }).catch(() => {});
           return;
         }
@@ -3053,9 +3125,13 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
             const prevUserId = cloudUserRef.current?.id ?? null;
             const switchedAccount = Boolean(prevUserId && prevUserId !== fallbackUser.id);
             const isNewSessionUser = prevUserId !== fallbackUser.id;
+            const sharedStorageAlreadyOwnedByIncoming =
+              readCachedCloudUser()?.id === fallbackUser.id;
             if (switchedAccount) {
               localMutationEpochRef.current += 1;
-              resetAccountScopedState();
+              resetAccountScopedState({
+                skipLocalStorageClear: sharedStorageAlreadyOwnedByIncoming,
+              });
               setSyncError(null);
             }
             if (isNewSessionUser) {
@@ -3067,10 +3143,13 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
             if (cachedSessionUser) {
               writeCachedCloudUser(fallbackUser);
             }
+            if (cachedSessionUser || sharedStorageAlreadyOwnedByIncoming) {
+              storageClearedExternallyRef.current = false;
+            }
             setCloudUser(fallbackUser);
             cloudUserRef.current = fallbackUser;
             if (switchedAccount) {
-              scheduleAccountIndexedDbCleanup(prevUserId, true);
+              scheduleAccountIndexedDbCleanup(prevUserId, !sharedStorageAlreadyOwnedByIncoming);
             }
             setSyncStatus(
               typeof navigator !== "undefined" && !navigator.onLine ? "offline" : "error"
@@ -3081,17 +3160,32 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         }
         const departingUserId = cloudUserRef.current?.id ?? null;
         const hadSignedInUser = Boolean(departingUserId) && !signingOutRef.current;
+        const sharedCachedUser = readCachedCloudUser();
+        const ownsSharedStorage =
+          (Boolean(departingUserId) && sharedCachedUser?.id === departingUserId) ||
+          (sharedCachedUser === null && !storageClearedExternallyRef.current);
+        const hasForeignSharedUser =
+          sharedCachedUser !== null &&
+          sharedCachedUser.id !== departingUserId &&
+          (hadSignedInUser || storageClearedExternallyRef.current);
         if (hadSignedInUser) {
           localMutationEpochRef.current += 1;
-          resetAccountScopedState();
+          resetAccountScopedState({
+            skipLocalStorageClear: !ownsSharedStorage,
+            preserveExternalStorageFlag: !ownsSharedStorage,
+          });
         }
-        clearCachedCloudUser();
+        if (ownsSharedStorage || (!hadSignedInUser && !storageClearedExternallyRef.current)) {
+          clearCachedCloudUser();
+        } else if (hasForeignSharedUser) {
+          storageClearedExternallyRef.current = true;
+        }
         setCloudUser(null);
         cloudUserRef.current = null;
         setSyncStatus("local");
         setSyncError(null);
         setCloudSyncReady(true);
-        scheduleAccountIndexedDbCleanup(departingUserId, hadSignedInUser);
+        scheduleAccountIndexedDbCleanup(departingUserId, hadSignedInUser && ownsSharedStorage);
       })
       .catch(() => {
         if (active && authEpochRef.current === bootAuthEpoch) {
@@ -3133,9 +3227,12 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         const prevUserId = cloudUserRef.current?.id ?? null;
         const switchedAccount = Boolean(prevUserId && prevUserId !== info.id);
         const isNewSessionUser = prevUserId !== info.id;
+        const sharedStorageAlreadyOwnedByIncoming = readCachedCloudUser()?.id === info.id;
         if (switchedAccount) {
           localMutationEpochRef.current += 1;
-          resetAccountScopedState();
+          resetAccountScopedState({
+            skipLocalStorageClear: sharedStorageAlreadyOwnedByIncoming,
+          });
         }
         if (isNewSessionUser) {
           setCloudSyncReady(false);
@@ -3149,7 +3246,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         setCloudUser(info);
         cloudUserRef.current = info;
         if (switchedAccount) {
-          scheduleAccountIndexedDbCleanup(prevUserId, true);
+          scheduleAccountIndexedDbCleanup(prevUserId, !sharedStorageAlreadyOwnedByIncoming);
         }
         void syncDownForUser(client, info).finally(() => {
           if (active && authEpochRef.current === syncAuthEpoch) setCloudSyncReady(true);
@@ -3177,16 +3274,29 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         localMutationEpochRef.current += 1;
         const departingUserId = cloudUserRef.current?.id ?? null;
         const hadSignedInUser = Boolean(departingUserId);
+        const sharedCachedUser = readCachedCloudUser();
+        const ownsSharedStorage =
+          (Boolean(departingUserId) && sharedCachedUser?.id === departingUserId) ||
+          (sharedCachedUser === null && !storageClearedExternallyRef.current);
+        const hasForeignSharedUser =
+          sharedCachedUser !== null && sharedCachedUser.id !== departingUserId;
         if (hadSignedInUser) {
-          resetAccountScopedState();
+          resetAccountScopedState({
+            skipLocalStorageClear: !ownsSharedStorage,
+            preserveExternalStorageFlag: !ownsSharedStorage,
+          });
         }
-        clearCachedCloudUser();
+        if (ownsSharedStorage || (!hadSignedInUser && !storageClearedExternallyRef.current)) {
+          clearCachedCloudUser();
+        } else if (hasForeignSharedUser) {
+          storageClearedExternallyRef.current = true;
+        }
         setCloudUser(null);
         cloudUserRef.current = null;
         setSyncStatus("local");
         setSyncError(null);
         setCloudSyncReady(true);
-        scheduleAccountIndexedDbCleanup(departingUserId, hadSignedInUser);
+        scheduleAccountIndexedDbCleanup(departingUserId, hadSignedInUser && ownsSharedStorage);
       }
     });
 
@@ -4529,29 +4639,64 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     const signOutSeq = ++signOutSeqRef.current;
     const signOutEpoch = ++authEpochRef.current;
     localMutationEpochRef.current += 1;
+    const sharedCachedUser = readCachedCloudUser();
+    const ownsSharedStorage =
+      (Boolean(signedOutUserId) && sharedCachedUser?.id === signedOutUserId) ||
+      (sharedCachedUser === null && !storageClearedExternallyRef.current);
+    const hasForeignSharedUser =
+      sharedCachedUser !== null && sharedCachedUser.id !== signedOutUserId;
     try {
       // Wipe in-memory state, localStorage, and sessionStorage before clearing cached
       // cloud user or awaiting network sign-out so a reload/pagehide cannot leak account data.
       cloudUserRef.current = null;
-      resetAccountScopedState({ keepAiStatusLoaded: true });
+      resetAccountScopedState({
+        keepAiStatusLoaded: true,
+        skipLocalStorageClear: !ownsSharedStorage,
+        preserveExternalStorageFlag: !ownsSharedStorage,
+      });
       setAiStatusLoaded(true);
-      clearCachedCloudUser();
+      if (ownsSharedStorage) {
+        clearCachedCloudUser();
+      } else if (hasForeignSharedUser) {
+        storageClearedExternallyRef.current = true;
+      }
       setCloudUser(null);
       setSyncStatus("local");
       setSyncError(null);
       setCloudSyncReady(true);
       const cleanupPromise = enqueueCloudWork(async () => {
         const queued = await safeListOfflineMutations();
-        let remaining = queued.length;
+        let remaining = 0;
         for (const m of queued) {
           const currentId = cloudUserRef.current?.id ?? null;
-          if (currentId === null || m.userId !== currentId) {
-            await removeOfflineMutation(m.id).catch(() => {});
-            remaining = Math.max(0, remaining - 1);
+          const sharedCachedUserId = readCachedCloudUser()?.id ?? null;
+          const isOwnedByActiveUser =
+            (currentId !== null && m.userId === currentId) ||
+            (sharedCachedUserId !== null && m.userId === sharedCachedUserId);
+          const shouldRemove =
+            !isOwnedByActiveUser &&
+            ((signedOutUserId !== null && m.userId === signedOutUserId) ||
+              (sharedCachedUserId === currentId &&
+                (currentId === null || m.userId !== currentId)));
+          if (shouldRemove) {
+            let removed = true;
+            await removeOfflineMutation(m.id).catch(() => {
+              removed = false;
+            });
+            if (!removed && currentId !== null && (!m.userId || m.userId === currentId)) {
+              remaining += 1;
+            }
+          } else if (currentId !== null && (!m.userId || m.userId === currentId)) {
+            remaining += 1;
           }
         }
         const finalId = cloudUserRef.current?.id ?? null;
-        if (finalId === null || (signedOutUserId && finalId !== signedOutUserId)) {
+        const finalSharedId = readCachedCloudUser()?.id ?? null;
+        if (
+          ownsSharedStorage &&
+          finalSharedId === finalId &&
+          (finalId === null || (signedOutUserId && finalId !== signedOutUserId))
+        ) {
           await clearDailyBackupSnapshots().catch(() => {
             // Ignore IndexedDB errors on sign-out
           });
@@ -6272,6 +6417,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
 
   const setPinnedStudyCard = useCallback(
     (slotKey: string, itemId: string, nextItemId?: string | null) => {
+      if (isExternalAccountMismatch(cloudUserRef.current?.id ?? null)) return;
       const cleanSlot = slotKey.trim();
       const cleanId = itemId.trim();
       if (!cleanSlot || !cleanId) return;
@@ -6325,7 +6471,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         },
       ]);
     },
-    [persistCloudMutations]
+    [isExternalAccountMismatch, persistCloudMutations]
   );
 
   const setWeeklyDocSync = useCallback(
@@ -7012,7 +7158,10 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       updatedAt?: string,
       expectedUserId?: string | null
     ): boolean => {
-      if (expectedUserId !== undefined && (cloudUserRef.current?.id ?? null) !== expectedUserId) {
+      if (
+        (expectedUserId !== undefined && (cloudUserRef.current?.id ?? null) !== expectedUserId) ||
+        isExternalAccountMismatch(cloudUserRef.current?.id ?? null)
+      ) {
         return false;
       }
       const prev = stateRef.current;
@@ -7048,7 +7197,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       ]);
       return true;
     },
-    [persistCloudMutations]
+    [isExternalAccountMismatch, persistCloudMutations]
   );
 
   const saveChatDraft = useCallback(
@@ -7058,7 +7207,10 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       timestamp?: string,
       expectedUserId?: string | null
     ) => {
-      if (expectedUserId !== undefined && (cloudUserRef.current?.id ?? null) !== expectedUserId) {
+      if (
+        (expectedUserId !== undefined && (cloudUserRef.current?.id ?? null) !== expectedUserId) ||
+        isExternalAccountMismatch(cloudUserRef.current?.id ?? null)
+      ) {
         return;
       }
       const prev = stateRef.current;
@@ -7098,7 +7250,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         },
       ]);
     },
-    [persistCloudMutations]
+    [isExternalAccountMismatch, persistCloudMutations]
   );
 
   const toggleTheme = () => {
@@ -7477,6 +7629,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   };
 
   const toggleDevTimer = useCallback(() => {
+    if (isExternalAccountMismatch(cloudUserRef.current?.id ?? null)) return;
     const prev = stateRef.current;
     const now = new Date();
     const nowIso = now.toISOString();
@@ -7558,6 +7711,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       },
     ]);
   }, [
+    isExternalAccountMismatch,
     persistCloudMutations,
     persistDevTimerPatchToLocalStorage,
     reconcileDevTimerFromLocalStorage,
@@ -7939,7 +8093,10 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     },
     expectedUserId?: string | null
   ): boolean => {
-    if (expectedUserId !== undefined && (cloudUserRef.current?.id ?? null) !== expectedUserId) {
+    if (
+      (expectedUserId !== undefined && (cloudUserRef.current?.id ?? null) !== expectedUserId) ||
+      isExternalAccountMismatch(cloudUserRef.current?.id ?? null)
+    ) {
       return false;
     }
     const now = new Date();
@@ -8101,7 +8258,10 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
 
   const addCustomReading = useCallback(
     (item: GradedReadingItem, expectedUserId?: string | null): boolean => {
-      if (expectedUserId !== undefined && (cloudUserRef.current?.id ?? null) !== expectedUserId) {
+      if (
+        (expectedUserId !== undefined && (cloudUserRef.current?.id ?? null) !== expectedUserId) ||
+        isExternalAccountMismatch(cloudUserRef.current?.id ?? null)
+      ) {
         return false;
       }
       const next = [item, ...customReadingsRef.current.filter((r) => r.id !== item.id)];
@@ -8118,11 +8278,12 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       ]);
       return true;
     },
-    [persistCloudMutations]
+    [isExternalAccountMismatch, persistCloudMutations]
   );
 
   const deleteCustomReading = useCallback(
     (readingId: string) => {
+      if (isExternalAccountMismatch(cloudUserRef.current?.id ?? null)) return;
       const next = customReadingsRef.current.filter((r) => r.id !== readingId);
       customReadingsRef.current = next;
       writeCustomReadings(next);
@@ -8136,12 +8297,15 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         },
       ]);
     },
-    [persistCloudMutations]
+    [isExternalAccountMismatch, persistCloudMutations]
   );
 
   const addCustomVideo = useCallback(
     (video: WatchVideoItem, expectedUserId?: string | null): boolean => {
-      if (expectedUserId !== undefined && (cloudUserRef.current?.id ?? null) !== expectedUserId) {
+      if (
+        (expectedUserId !== undefined && (cloudUserRef.current?.id ?? null) !== expectedUserId) ||
+        isExternalAccountMismatch(cloudUserRef.current?.id ?? null)
+      ) {
         return false;
       }
       const next = [video, ...customVideosRef.current.filter((v) => v.id !== video.id)];
@@ -8158,11 +8322,12 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       ]);
       return true;
     },
-    [persistCloudMutations]
+    [isExternalAccountMismatch, persistCloudMutations]
   );
 
   const deleteCustomVideo = useCallback(
     (videoId: string) => {
+      if (isExternalAccountMismatch(cloudUserRef.current?.id ?? null)) return;
       const next = customVideosRef.current.filter((v) => v.id !== videoId);
       customVideosRef.current = next;
       writeCustomWatchVideos(next);
@@ -8176,7 +8341,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         },
       ]);
     },
-    [persistCloudMutations]
+    [isExternalAccountMismatch, persistCloudMutations]
   );
 
   const toggleWatchVideoCompleted = useCallback(

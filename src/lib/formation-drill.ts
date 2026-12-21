@@ -404,17 +404,22 @@ function joinInlineRubyPartsSafely(
   const plainFull = plainParts.join("");
   const hasValidMap = readingMap.plainText === plainFull;
 
-  let out = "";
-  let plainOffset = 0;
+  const plainStarts: number[] = [];
+  let plainCursorForJoin = 0;
   for (let i = 0; i < nonEmpty.length; i += 1) {
+    plainStarts.push(plainCursorForJoin);
+    plainCursorForJoin += plainParts[i].length;
+  }
+
+  const emitted = new Array<string>(nonEmpty.length);
+  for (let i = nonEmpty.length - 1; i >= 0; i -= 1) {
     const part = nonEmpty[i];
-    const plainLen = plainParts[i].length;
-    const partPlainEnd = plainOffset + plainLen;
+    const partPlainEnd = plainStarts[i] + plainParts[i].length;
     let piece = part;
     if (
       i < nonEmpty.length - 1 &&
       JP_ENDS_UNANNOTATED_KANJI_RE.test(part) &&
-      JP_STARTS_INLINE_RUBY_KANJI_RE.test(nonEmpty[i + 1])
+      JP_STARTS_INLINE_RUBY_KANJI_RE.test(emitted[i + 1])
     ) {
       const m = JP_ENDS_UNANNOTATED_KANJI_RE.exec(part);
       const trailingKanji = m?.[1] ?? "";
@@ -432,10 +437,9 @@ function joinInlineRubyPartsSafely(
       }
       piece = resolved ? `${part}[${resolved}]` : `${part} `;
     }
-    out += piece;
-    plainOffset = partPlainEnd;
+    emitted[i] = piece;
   }
-  return out;
+  return emitted.join("");
 }
 
 /**
@@ -529,10 +533,14 @@ export function collectJapaneseInlineRubyIndex(preparedParts: string[]): JpInlin
   }
 
   const serializePieces = (slicePieces: RunPiece[]): string => {
-    let out = "";
-    for (let k = 0; k < slicePieces.length; k += 1) {
+    const partsOut = new Array<string>(slicePieces.length);
+    let nextStartsRuby = false;
+    for (let k = slicePieces.length - 1; k >= 0; k -= 1) {
       const p = slicePieces[k];
-      if (!p.isAnnotated && k + 1 < slicePieces.length && slicePieces[k + 1].isAnnotated) {
+      if (p.isAnnotated) {
+        partsOut[k] = p.raw;
+        nextStartsRuby = true;
+      } else if (nextStartsRuby) {
         let resolved = "";
         if (hasValidMap) {
           const rStart = readingMap.readingStartAt[p.start];
@@ -544,12 +552,19 @@ export function collectJapaneseInlineRubyIndex(preparedParts: string[]): JpInlin
             }
           }
         }
-        out += resolved ? `${p.plain}[${resolved}]` : `${p.plain} `;
+        if (resolved) {
+          partsOut[k] = `${p.plain}[${resolved}]`;
+          nextStartsRuby = true;
+        } else {
+          partsOut[k] = `${p.plain} `;
+          nextStartsRuby = false;
+        }
       } else {
-        out += p.raw;
+        partsOut[k] = p.raw;
+        nextStartsRuby = false;
       }
     }
-    return out;
+    return partsOut.join("");
   };
 
   for (const run of mergedRuns) {
@@ -1018,7 +1033,7 @@ export function checkClozeAnswer(params: {
             if (side === "left") {
               if (!segFurigana.startsWith(cand)) return false;
               const rem = segFurigana.slice(cand.length);
-              return rem.length > 0 && !/^[っん]/.test(rem);
+              return rem.length > 0 && !/^[っんゃゅょぁぃぅぇぉゎーッンャュョァィゥェォヮ]/.test(rem);
             }
             return segFurigana.endsWith(cand) && segFurigana.length > cand.length;
           };
@@ -2530,10 +2545,20 @@ export function checkClozeAnswer(params: {
       /^(?:se |s')?\p{L}+(?:er|ir|re|oir)$/u.test(baseNorm);
     const isReflexiveBase = /^(?:se |s')/u.test(baseNorm);
     const bareInf = baseNorm.replace(/^(?:se |s')/u, "");
+    const escapedBareInf = bareInf.replace(/[.*+?^${}()|[\]\\]/g, (m) => `\\${m}`);
+    const bareInfHeadRe = escapedBareInf
+      ? new RegExp(
+          `^(?:(?:(?:après|avant\\s+de|sans|pour|de)\\s+|(?:avant\\s+)?d')?(?:ne\\s+(?:pas|plus|jamais|rien)\\s+)?(?:(?:me|te|se|nous|vous|le|la|les|lui|leur|y|en)\\s+|[dlmstn]')*)${escapedBareInf}(?=$|\\s)`,
+          "iu"
+        )
+      : null;
     const expectedUsesNonFiniteForm = expectedBlanks.some(
       (exp) =>
         (Boolean(bareInf) &&
-          (exp === bareInf || exp.endsWith(` ${bareInf}`) || exp.endsWith(`'${bareInf}`))) ||
+          (exp === bareInf ||
+            exp.endsWith(` ${bareInf}`) ||
+            exp.endsWith(`'${bareInf}`) ||
+            Boolean(bareInfHeadRe?.test(exp)))) ||
         /^(?:(?:(?:après|avant\s+de|sans|pour|de)\s+|(?:avant\s+)?d')?(?:ne\s+(?:pas|plus|jamais|rien)\s+)?(?:(?:(?:me|te|se|nous|vous|le|la|les|lui|leur|y|en)\s+|[dlmstn]')*(?:avoir|être)))\s+/i.test(
           exp
         ) ||
@@ -2575,12 +2600,12 @@ export function checkClozeAnswer(params: {
         )
         .pop() ?? ""
     ).replace(
-      /(?:^|[^\p{L}])(?:(?:chez|avec|pour|sans|contre|vers|sur|sous|dans|devant|derrière|entre|parmi|envers|malgré|selon|de|à)\s+(?:moi|toi|lui|elle|nous|vous|eux|elles|ça|cela)|d'(?:elle|eux|elles))(?=$|[^\p{L}])/giu,
+      /(?:^|[^\p{L}])(?:(?:chez|avec|pour|sans|par|contre|vers|sur|sous|dans|devant|derrière|entre|parmi|envers|malgré|selon|de|à)\s+(?:moi|toi|lui|elle|nous|vous|eux|elles|ça|cela)|d'(?:elle|eux|elles))(?=$|[^\p{L}])/giu,
       " "
     );
     const beforeClauseTrimmed = beforeClauseForSubj.trim();
     const beforeHasCliticObj =
-      /(?:^|[^\p{L}])(?:(?:je|tu|il|elle|on|nous|vous|ils|elles|qui)(?:\s+(?:ne|n'(?=\p{L})|vais|vas|va|allons|allez|vont|allais|allait|peux|peut|pouvons|pouvez|peuvent|pouvais|pouvait|pourrais|pourrait|dois|doit|devons|devez|doivent|devais|devait|devrais|devrait|veux|veut|voulons|voulez|veulent|voulais|voulait|voudrais|voudrait|(?:ai|as|a|avons|avez|ont)\s+(?:pu|dû|voulu)|pas|plus|jamais))*\s+|j'(?:allais|ai\s+(?:pu|dû|voulu))(?:\s+(?:pas|plus|jamais))*\s+)(?:(?:me|te|lui|nous|vous|leur|le|la|les)\s+|(?:m|t|l)')/iu.test(
+      /(?:^|[^\p{L}])(?:(?:je|tu|il|elle|on|nous|vous|ils|elles|qui)(?:\s+(?:ne|(?:n')?(?:allais|allait|allions|alliez|allaient|irai|iras|ira|irons|irez|iront|(?:ai|as|a|avons|avez|ont|avais|avait|avions|aviez|avaient|aurai|auras|aura|aurons|aurez|auront|aurais|aurait|aurions|auriez|auraient)(?:\s+(?:pas|plus|jamais))*\s+(?:pu|dû|voulu))|vais|vas|va|allons|allez|vont|peux|peut|pouvons|pouvez|peuvent|pouvais|pouvait|pouvions|pouviez|pouvaient|pourrai|pourras|pourra|pourrons|pourrez|pourront|pourrais|pourrait|pourrions|pourriez|pourraient|dois|doit|devons|devez|doivent|devais|devait|devions|deviez|devaient|devrai|devras|devra|devrons|devrez|devront|devrais|devrait|devrions|devriez|devraient|veux|veut|voulons|voulez|veulent|voulais|voulait|voulions|vouliez|voulaient|voudrai|voudras|voudra|voudrons|voudrez|voudront|voudrais|voudrait|voudrions|voudriez|voudraient|pas|plus|jamais))*\s+|j'(?:allais|irai|(?:ai|avais|aurai|aurais)(?:\s+(?:pas|plus|jamais))*\s+(?:pu|dû|voulu))(?:\s+(?:pas|plus|jamais))*\s+)(?:(?:me|te|lui|nous|vous|leur|le|la|les)\s+|(?:m|t|l)')/iu.test(
         beforeClauseTrimmed
       );
     const beforeEndsWithAnyInfPrep =
@@ -2616,7 +2641,7 @@ export function checkClozeAnswer(params: {
             beforeClauseTrimmed
           )));
     const beforeClauseForSubjMatch = beforeClauseForSubj.replace(
-      /((?:^|[^\p{L}])(?:(?:je|tu)(?:\s+(?:ne|n'(?=\p{L})|vais|vas|allais|peux|pouvais|pourrais|dois|devais|devrais|veux|voulais|voudrais|ai\s+(?:pu|dû|voulu)|as\s+(?:pu|dû|voulu)|pas|plus|jamais))*|j'(?:allais|ai\s+(?:pu|dû|voulu))(?:\s+(?:pas|plus|jamais))*))\s+(?:nous|vous)(?=\s+\p{L})/giu,
+      /((?:^|[^\p{L}])(?:(?:je|tu)(?:\s+(?:ne|(?:n')?(?:allais|irai|iras|(?:ai|as|avais|aurai|auras|aurais)(?:\s+(?:pas|plus|jamais))*\s+(?:pu|dû|voulu))|vais|vas|peux|pouvais|pourrai|pourras|pourrais|dois|devais|devrai|devras|devrais|veux|voulais|voudrai|voudras|voudrais|pas|plus|jamais))*|j'(?:allais|irai|(?:ai|avais|aurai|aurais)(?:\s+(?:pas|plus|jamais))*\s+(?:pu|dû|voulu))(?:\s+(?:pas|plus|jamais))*))\s+(?:nous|vous)(?=\s+\p{L})/giu,
       "$1 "
     );
     const beforeSubjMatches = Array.from(
