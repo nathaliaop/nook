@@ -14,6 +14,8 @@ export interface StudyTogglePrefs {
   listenSnoozedUntil: number | null;
   /** Effective study date (YYYY-MM-DD) when Quick mode was enabled; resets automatically on the next study day. */
   quickModeDate?: string | null;
+  /** Effective study date (YYYY-MM-DD) when Online cards first was enabled; resets automatically on the next study day. */
+  onlineFirstDate?: string | null;
 }
 
 export const DEFAULT_STUDY_TOGGLE_PREFS: StudyTogglePrefs = {
@@ -31,6 +33,14 @@ export function isQuickModeExcludedType(type: ExerciseType): boolean {
   return type === "produce" || type === "transform" || type === "kanji";
 }
 
+/**
+ * Online cards first front-loads AI-graded writing exercises (produce and transform)
+ * while leaving Speak, Listen, and offline recall/writing cards in their original order.
+ */
+export function isOnlineFirstCardType(type: ExerciseType): boolean {
+  return type === "produce" || type === "transform";
+}
+
 export function resolveQuickModeActive(
   quickModeDate: string | null | undefined,
   effectiveStudyDate: string
@@ -39,6 +49,35 @@ export function resolveQuickModeActive(
   const trimmed = quickModeDate.trim();
   if (!trimmed) return false;
   return trimmed === effectiveStudyDate;
+}
+
+export function resolveOnlineFirstActive(
+  onlineFirstDate: string | null | undefined,
+  effectiveStudyDate: string
+): boolean {
+  if (typeof onlineFirstDate !== "string") return false;
+  const trimmed = onlineFirstDate.trim();
+  if (!trimmed) return false;
+  return trimmed === effectiveStudyDate;
+}
+
+/**
+ * Stably partition a Study queue so AI-graded Produce and Transform cards come first
+ * without disturbing relative order inside either half.
+ */
+export function prioritizeOnlineAiItems<T extends { exerciseType: ExerciseType }>(
+  items: T[]
+): T[] {
+  const online: T[] = [];
+  const rest: T[] = [];
+  for (const item of items) {
+    if (isOnlineFirstCardType(item.exerciseType)) {
+      online.push(item);
+    } else {
+      rest.push(item);
+    }
+  }
+  return online.length === 0 || rest.length === 0 ? items : [...online, ...rest];
 }
 
 export interface ResolvedSpeakState {
@@ -175,12 +214,18 @@ export function readStudyTogglePrefs(
       /^\d{4}-\d{2}-\d{2}$/.test(parsed.quickModeDate.trim())
         ? parsed.quickModeDate.trim()
         : null;
+    const rawOnlineFirstDate =
+      typeof parsed.onlineFirstDate === "string" &&
+      /^\d{4}-\d{2}-\d{2}$/.test(parsed.onlineFirstDate.trim())
+        ? parsed.onlineFirstDate.trim()
+        : null;
     return {
       canSpeak: resolvedSpeak.canSpeak,
       canListen: resolvedListen.canListen,
       speakSnoozedUntil: resolvedSpeak.speakSnoozedUntil,
       listenSnoozedUntil: resolvedListen.listenSnoozedUntil,
       ...(rawQuickModeDate ? { quickModeDate: rawQuickModeDate } : {}),
+      ...(rawOnlineFirstDate ? { onlineFirstDate: rawOnlineFirstDate } : {}),
     };
   } catch {
     return { ...DEFAULT_STUDY_TOGGLE_PREFS };

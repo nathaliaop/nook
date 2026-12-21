@@ -69,7 +69,11 @@ import {
   writeOfflineAiDrafts,
   type OfflineAiDraftMap,
 } from "@/lib/offline-drafts";
-import { isQuickModeExcludedType } from "@/lib/study-prefs";
+import {
+  isOnlineFirstCardType,
+  isQuickModeExcludedType,
+  prioritizeOnlineAiItems,
+} from "@/lib/study-prefs";
 import {
   applyStudyStreamLock,
   areStudyStreamLocksEqual,
@@ -409,6 +413,8 @@ export function StudyStream() {
     resumeListen,
     quickMode,
     setQuickMode,
+    onlineFirstMode,
+    setOnlineFirstMode,
     focusUnitId,
     setFocusUnitId,
     setDayCompleteVisible,
@@ -459,11 +465,13 @@ export function StudyStream() {
   const [cardStep, setCardStep] = useState(0);
   const [cursor, setCursor] = useState(0);
   const [savedMode, setSavedMode] = useState(false);
+  const [studyModeMenuOpen, setStudyModeMenuOpen] = useState(false);
   const [cardMenuOpen, setCardMenuOpen] = useState(false);
   const [editModalOpen, setEditModalOpen] = useState(false);
   const editBackdropPressRef = useRef(false);
   const [editFront, setEditFront] = useState("");
   const [editMeaning, setEditMeaning] = useState("");
+  const studyModeMenuRef = useRef<HTMLDivElement | null>(null);
   const cardMenuRef = useRef<HTMLDivElement | null>(null);
   const [lastSavedUndoId, setLastSavedUndoId] = useState<string | null>(null);
   const offlineDraftScopeKey = cloudUser?.id ?? "local";
@@ -568,7 +576,11 @@ export function StudyStream() {
     writeSkippedMap({});
   }, [hydrated, mutateSkippedStudyCards, nowMs, skippedUntilMap, todayKey]);
   const [pendingUndoItemId, setPendingUndoItemId] = useState<{ slot: string; id: string } | null>(null);
-  const [dismissedPin, setDismissedPin] = useState<{ slot: string; id: string } | null>(null);
+  const [dismissedPin, setDismissedPin] = useState<{
+    slot: string;
+    id: string;
+    nextId?: string | null;
+  } | null>(null);
   const [hasNavigated, setHasNavigated] = useState(false);
   const [revealed, setRevealed] = useState(false);
   const [contextPeeked, setContextPeeked] = useState(false);
@@ -663,6 +675,24 @@ export function StudyStream() {
     };
   }, [cardMenuOpen]);
 
+  useEffect(() => {
+    if (!studyModeMenuOpen) return;
+    const onPointerDown = (e: PointerEvent) => {
+      if (studyModeMenuRef.current && !studyModeMenuRef.current.contains(e.target as Node)) {
+        setStudyModeMenuOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setStudyModeMenuOpen(false);
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [studyModeMenuOpen]);
+
   const unitMap = useMemo(() => new Map(units.map((u) => [u.id, u])), [units]);
   const savedLookupItems = useMemo(() => {
     if (!isAdmin || koreaderCards.length === 0) return allItems;
@@ -737,6 +767,12 @@ export function StudyStream() {
   const persistedStreamPinnedId = state.settings.pinnedStudyCards?.[streamCardStorageKey] ?? null;
   const persistedSavedPinnedId = state.settings.pinnedStudyCards?.[savedCardStorageKey] ?? null;
   const activeQuickMode = quickMode && !focusUnitId;
+  const activeOnlineFirst = onlineFirstMode && aiAllowed && !focusUnitId && !activeQuickMode;
+  const activeStudyMode: "normal" | "quick" | "online" = activeQuickMode
+    ? "quick"
+    : activeOnlineFirst
+      ? "online"
+      : "normal";
 
   const baseVisibleSavedItems = useMemo(
     () =>
@@ -756,13 +792,14 @@ export function StudyStream() {
         : 0,
     [activeQuickMode, baseVisibleSavedItems]
   );
-  const quickFilteredSavedItems = useMemo(
-    () =>
-      activeQuickMode
-        ? baseVisibleSavedItems.filter((item) => !isQuickModeExcludedType(item.exerciseType))
-        : baseVisibleSavedItems,
-    [activeQuickMode, baseVisibleSavedItems]
-  );
+  const quickFilteredSavedItems = useMemo(() => {
+    if (activeQuickMode) {
+      return baseVisibleSavedItems.filter((item) => !isQuickModeExcludedType(item.exerciseType));
+    }
+    return activeOnlineFirst
+      ? prioritizeOnlineAiItems(baseVisibleSavedItems)
+      : baseVisibleSavedItems;
+  }, [activeOnlineFirst, activeQuickMode, baseVisibleSavedItems]);
   const { visibleItems: visibleSavedItems, heldDraftItems: heldDraftSavedItems } = useMemo(
     () =>
       partitionOfflineHeldDrafts({
@@ -920,13 +957,14 @@ export function StudyStream() {
         : 0,
     [activeQuickMode, unfilteredRegularQueue, waitingLearnAheadQueue]
   );
-  const quickFilteredRegularQueue = useMemo(
-    () =>
-      activeQuickMode
-        ? unfilteredRegularQueue.filter((item) => !isQuickModeExcludedType(item.exerciseType))
-        : unfilteredRegularQueue,
-    [activeQuickMode, unfilteredRegularQueue]
-  );
+  const quickFilteredRegularQueue = useMemo(() => {
+    if (activeQuickMode) {
+      return unfilteredRegularQueue.filter((item) => !isQuickModeExcludedType(item.exerciseType));
+    }
+    return activeOnlineFirst
+      ? prioritizeOnlineAiItems(unfilteredRegularQueue)
+      : unfilteredRegularQueue;
+  }, [activeOnlineFirst, activeQuickMode, unfilteredRegularQueue]);
   const { visibleItems: regularQueue, heldDraftItems: heldDraftRegularItems } = useMemo(
     () =>
       partitionOfflineHeldDrafts({
@@ -994,10 +1032,18 @@ export function StudyStream() {
     !(
       dismissedPin &&
       dismissedPin.slot === studyCardStorageKey &&
-      dismissedPin.id === persistedNextPinnedId
+      (dismissedPin.id === persistedNextPinnedId ||
+        dismissedPin.nextId === persistedNextPinnedId)
     )
       ? persistedNextPinnedId
       : null;
+
+  const hasOnlineFirstItem = useMemo(
+    () =>
+      activeOnlineFirst &&
+      activeQueue.some((item) => isOnlineFirstCardType(item.exerciseType)),
+    [activeOnlineFirst, activeQueue]
+  );
 
   const activeIndex = useMemo(() => {
     if (activeQueue.length === 0) return 0;
@@ -1007,13 +1053,19 @@ export function StudyStream() {
     }
     if (effectivePinnedId) {
       const idx = activeQueue.findIndex((item) => item.id === effectivePinnedId);
-      if (idx >= 0) {
+      if (
+        idx >= 0 &&
+        (!hasOnlineFirstItem || isOnlineFirstCardType(activeQueue[idx].exerciseType))
+      ) {
         return idx;
       }
     }
     if (effectiveNextPinnedId) {
       const idx = activeQueue.findIndex((item) => item.id === effectiveNextPinnedId);
-      if (idx >= 0) {
+      if (
+        idx >= 0 &&
+        (!hasOnlineFirstItem || isOnlineFirstCardType(activeQueue[idx].exerciseType))
+      ) {
         return idx;
       }
     }
@@ -1024,21 +1076,24 @@ export function StudyStream() {
     studyCardStorageKey,
     effectivePinnedId,
     effectiveNextPinnedId,
+    hasOnlineFirstItem,
     cursor,
   ]);
   const rawCurrentItem = activeQueue.length > 0 ? activeQueue[activeIndex] : null;
   const nextCardItemId = useMemo(() => {
     if (!rawCurrentItem || activeQueue.length <= 1) return null;
-    if (
-      effectiveNextPinnedId &&
-      effectiveNextPinnedId !== rawCurrentItem.id &&
-      activeQueue.some((item) => item.id === effectiveNextPinnedId)
-    ) {
-      return effectiveNextPinnedId;
+    if (effectiveNextPinnedId && effectiveNextPinnedId !== rawCurrentItem.id) {
+      const nextPinnedItem = activeQueue.find((item) => item.id === effectiveNextPinnedId);
+      if (
+        nextPinnedItem &&
+        (!hasOnlineFirstItem || isOnlineFirstCardType(nextPinnedItem.exerciseType))
+      ) {
+        return effectiveNextPinnedId;
+      }
     }
     const nextItem = activeQueue[(activeIndex + 1) % activeQueue.length];
     return nextItem && nextItem.id !== rawCurrentItem.id ? nextItem.id : null;
-  }, [activeIndex, activeQueue, effectiveNextPinnedId, rawCurrentItem]);
+  }, [activeIndex, activeQueue, effectiveNextPinnedId, hasOnlineFirstItem, rawCurrentItem]);
   const liveVariantSlot = useMemo(
     () =>
       rawCurrentItem
@@ -1358,6 +1413,54 @@ export function StudyStream() {
       }
     },
     [activeIndex, currentItem, resetLocalCard, studyCardStorageKey, activeQueue.length]
+  );
+
+  const handleSelectStudyMode = useCallback(
+    (nextMode: "normal" | "quick" | "online") => {
+      setStudyModeMenuOpen(false);
+      if (nextMode === activeStudyMode) return;
+      setQuickMode(nextMode === "quick");
+      setOnlineFirstMode(nextMode === "online");
+      if (pendingAdvance) return;
+
+      const currentExcludedByQuick =
+        nextMode === "quick" &&
+        Boolean(currentItem && isQuickModeExcludedType(currentItem.exerciseType));
+      const currentNotOnlineForOnlineFirst =
+        nextMode === "online" &&
+        Boolean(currentItem && !isOnlineFirstCardType(currentItem.exerciseType));
+      const untouchedCard = !revealed && !evaluating && textInput.trim().length === 0;
+
+      if (currentExcludedByQuick || currentNotOnlineForOnlineFirst || untouchedCard) {
+        stopAllAudio();
+        setToastMsg(null);
+        setPendingUndoItemId(null);
+        if (persistedPinnedId || persistedNextPinnedId) {
+          setDismissedPin({
+            slot: studyCardStorageKey,
+            id: persistedPinnedId ?? "",
+            nextId: persistedNextPinnedId,
+          });
+        }
+        setCursor(0);
+        setCardStep((s) => s + 1);
+        resetLocalCard();
+      }
+    },
+    [
+      activeStudyMode,
+      currentItem,
+      evaluating,
+      pendingAdvance,
+      persistedNextPinnedId,
+      persistedPinnedId,
+      resetLocalCard,
+      revealed,
+      setOnlineFirstMode,
+      setQuickMode,
+      studyCardStorageKey,
+      textInput,
+    ]
   );
 
   useEffect(() => {
@@ -2448,9 +2551,14 @@ export function StudyStream() {
           setCardMenuOpen(false);
           return;
         }
+        if (studyModeMenuOpen) {
+          e.preventDefault();
+          setStudyModeMenuOpen(false);
+          return;
+        }
       }
 
-      if (editModalOpen || cardMenuOpen) return;
+      if (editModalOpen || cardMenuOpen || studyModeMenuOpen) return;
       if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
 
       const target = e.target as HTMLElement | null;
@@ -2557,6 +2665,7 @@ export function StudyStream() {
     pendingAdvance,
     lastRepUndo,
     revealed,
+    studyModeMenuOpen,
   ]);
 
   const handleTypedInputChange = (
@@ -3240,9 +3349,9 @@ export function StudyStream() {
 
   return (
     <section className="space-y-5">
-      {/* Minimalist utility row: Queue/Back + Saved pill (left) + Focus/Daily Ring (right) */}
+      {/* Minimalist utility row: Queue/Back + Study mode + Saved pill (left) + Focus/Daily Ring (right) */}
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-        <div className="flex items-center gap-1.5 min-w-0">
+        <div className="relative flex items-center gap-1.5 min-w-0">
           {effectiveSavedMode ? (
             <button
               type="button"
@@ -3325,6 +3434,226 @@ export function StudyStream() {
             );
           })() : null}
 
+          {!focusUnit && (() => {
+            const isPt = locale === "pt";
+            const slidersIcon = (
+              <svg
+                width="12"
+                height="12"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.1"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <line x1="4" y1="6" x2="20" y2="6" />
+                <circle cx="9" cy="6" r="2" fill="currentColor" />
+                <line x1="4" y1="12" x2="20" y2="12" />
+                <circle cx="15" cy="12" r="2" fill="currentColor" />
+                <line x1="4" y1="18" x2="20" y2="18" />
+                <circle cx="10" cy="18" r="2" fill="currentColor" />
+              </svg>
+            );
+            const boltIcon = (filled: boolean) => (
+              <svg
+                width="12"
+                height="12"
+                viewBox="0 0 24 24"
+                fill={filled ? "currentColor" : "none"}
+                stroke="currentColor"
+                strokeWidth="2.1"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+              </svg>
+            );
+            const wifiIcon = (
+              <svg
+                width="12"
+                height="12"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.1"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M5 12.55a11 11 0 0 1 14.08 0" />
+                <path d="M1.42 9a16 16 0 0 1 21.16 0" />
+                <path d="M8.53 16.11a6 6 0 0 1 6.95 0" />
+                <line x1="12" y1="20" x2="12.01" y2="20" />
+              </svg>
+            );
+
+            if (!aiAllowed) {
+              const quickLabel = isPt
+                ? activeQuickMode
+                  ? "Desativar modo rápido (Pular Escrita, Produção e Reescrita)"
+                  : "Ativar modo rápido (Pular Escrita, Produção e Reescrita)"
+                : activeQuickMode
+                  ? "Turn off Quick mode (Skip Write, Produce, and Transform)"
+                  : "Turn on Quick mode (Skip Write, Produce, and Transform)";
+              return (
+                <button
+                  type="button"
+                  data-quick-mode-toggle="1"
+                  onClick={() => handleSelectStudyMode(activeQuickMode ? "normal" : "quick")}
+                  aria-pressed={activeQuickMode}
+                  aria-label={quickLabel}
+                  title={quickLabel}
+                  className={`inline-flex h-[26px] w-[26px] shrink-0 items-center justify-center rounded-full border transition-colors ${
+                    activeQuickMode
+                      ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-accent)] hover:bg-[var(--nook-accent-row)]"
+                      : "border-[var(--nook-border)] bg-[var(--nook-surface)] text-[var(--nook-ink-muted)] hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-ink)]"
+                  }`}
+                >
+                  {boltIcon(activeQuickMode)}
+                </button>
+              );
+            }
+
+            const modeTriggerTitle =
+              activeStudyMode === "quick"
+                ? isPt
+                  ? "Modo de estudo: Modo rápido (Pular Escrita, Produção e Reescrita)"
+                  : "Study mode: Quick mode (Skip Write, Produce, and Transform)"
+                : activeStudyMode === "online"
+                  ? isPt
+                    ? "Modo de estudo: Online primeiro (Produção e Reescrita antes de ficar offline)"
+                    : "Study mode: Online cards first (Produce and Transform first before going offline)"
+                  : isPt
+                    ? "Modo de estudo: Normal"
+                    : "Study mode: Normal";
+
+            const modeOptions: Array<{
+              id: "normal" | "quick" | "online";
+              label: string;
+              description: string;
+              icon: React.ReactNode;
+            }> = [
+              {
+                id: "normal",
+                label: "Normal",
+                description: isPt
+                  ? "Todos os tipos na ordem padrão"
+                  : "All card types in default weave",
+                icon: slidersIcon,
+              },
+              {
+                id: "quick",
+                label: isPt ? "Modo rápido" : "Quick mode",
+                description: isPt
+                  ? "Pular Escrita, Produção e Reescrita"
+                  : "Skip Write, Produce, and Transform",
+                icon: boltIcon(activeStudyMode === "quick"),
+              },
+              {
+                id: "online",
+                label: isPt ? "Online primeiro" : "Online cards first",
+                description: isPt
+                  ? "Produção e Reescrita antes de ficar offline"
+                  : "Produce and Transform first before going offline",
+                icon: wifiIcon,
+              },
+            ];
+
+            return (
+              <div ref={studyModeMenuRef} className="sm:relative">
+                <button
+                  type="button"
+                  data-study-mode-toggle="1"
+                  data-study-mode={activeStudyMode}
+                  onClick={() => setStudyModeMenuOpen((open) => !open)}
+                  aria-haspopup="menu"
+                  aria-expanded={studyModeMenuOpen}
+                  aria-label={modeTriggerTitle}
+                  title={modeTriggerTitle}
+                  className={`inline-flex h-[26px] w-[26px] shrink-0 items-center justify-center rounded-full border transition-colors ${
+                    activeStudyMode !== "normal"
+                      ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-accent)] hover:bg-[var(--nook-accent-row)]"
+                      : "border-[var(--nook-border)] bg-[var(--nook-surface)] text-[var(--nook-ink-muted)] hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-ink)]"
+                  }`}
+                >
+                  {activeStudyMode === "quick"
+                    ? boltIcon(true)
+                    : activeStudyMode === "online"
+                      ? wifiIcon
+                      : slidersIcon}
+                </button>
+                {studyModeMenuOpen && (
+                  <div
+                    role="menu"
+                    aria-label={isPt ? "Modo de estudo" : "Study mode"}
+                    className="absolute left-0 top-full z-40 mt-2 w-64 max-w-[calc(100vw-2rem)] rounded-2xl border border-[var(--nook-border-strong)] bg-[var(--nook-surface)] p-1.5 shadow-xl"
+                  >
+                    {modeOptions.map((opt) => {
+                      const selected = activeStudyMode === opt.id;
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          role="menuitemradio"
+                          aria-checked={selected}
+                          onClick={() => handleSelectStudyMode(opt.id)}
+                          className={`flex w-full items-start gap-2.5 rounded-xl px-2.5 py-2 text-left transition-colors ${
+                            selected
+                              ? "bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
+                              : "text-[var(--nook-ink)] hover:bg-[var(--nook-surface-2)]"
+                          }`}
+                        >
+                          <span
+                            className={`mt-0.5 shrink-0 ${
+                              selected
+                                ? "text-[var(--nook-accent)]"
+                                : "text-[var(--nook-ink-muted)]"
+                            }`}
+                          >
+                            {opt.icon}
+                          </span>
+                          <span className="min-w-0 flex-1">
+                            <span className="block text-xs font-medium leading-tight">
+                              {opt.label}
+                            </span>
+                            <span
+                              className={`mt-0.5 block text-[11px] leading-snug ${
+                                selected
+                                  ? "text-[var(--nook-accent)]/85"
+                                  : "text-[var(--nook-ink-muted)]"
+                              }`}
+                            >
+                              {opt.description}
+                            </span>
+                          </span>
+                          {selected && (
+                            <svg
+                              width="13"
+                              height="13"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="2.4"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              aria-hidden="true"
+                              className="mt-0.5 shrink-0 text-[var(--nook-accent)]"
+                            >
+                              <polyline points="20 6 9 17 4 12" />
+                            </svg>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            );
+          })()}
+
           {visibleSavedItems.length > 0 && (() => {
             const savedCount = visibleSavedItems.length;
             const savedTitle =
@@ -3366,14 +3695,10 @@ export function StudyStream() {
                   }}
                   title={exitSavedTitle}
                   aria-label={exitSavedTitle}
-                  className="inline-flex items-center gap-1 rounded-full border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-2 py-1 font-mono text-[11px] font-medium text-[var(--nook-accent)] tabular-nums whitespace-nowrap transition-colors hover:bg-[var(--nook-accent-row)] sm:gap-1.5 sm:px-2.5"
+                  className="inline-flex h-[26px] items-center gap-1 rounded-full border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-2 font-mono text-[11px] font-medium text-[var(--nook-accent)] tabular-nums whitespace-nowrap transition-colors hover:bg-[var(--nook-accent-row)]"
                 >
                   {bookmarkIcon}
-                  <span>
-                    {locale === "pt"
-                      ? `${savedCount} ${savedCount === 1 ? "restante" : "restantes"}`
-                      : `${savedCount} left`}
-                  </span>
+                  <span>{savedCount}</span>
                 </button>
               );
             }
@@ -3396,14 +3721,10 @@ export function StudyStream() {
                     ? `Estudar salvos (${savedCount})`
                     : `Study saved (${savedCount})`
                 }
-                className="inline-flex items-center gap-1 rounded-full border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-2 py-1 font-mono text-[11px] font-medium text-[var(--nook-accent)] tabular-nums whitespace-nowrap transition-colors hover:bg-[var(--nook-accent-row)] sm:gap-1.5 sm:px-2.5"
+                className="inline-flex h-[26px] items-center gap-1 rounded-full border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-2 font-mono text-[11px] font-medium text-[var(--nook-accent)] tabular-nums whitespace-nowrap transition-colors hover:bg-[var(--nook-accent-row)]"
               >
                 {bookmarkIcon}
-                <span>
-                  {locale === "pt"
-                    ? `${savedCount} ${savedCount === 1 ? "salvo" : "salvos"}`
-                    : `${savedCount} saved`}
-                </span>
+                <span>{savedCount}</span>
               </button>
             );
           })()}
