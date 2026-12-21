@@ -248,7 +248,7 @@ export function WatchVideoView({
 
   return (
     <div className="space-y-4">
-      {/* Top navigation + quiet fallback link to YouTube */}
+      {/* Top navigation */}
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
         <button
           type="button"
@@ -257,21 +257,6 @@ export function WatchVideoView({
         >
           ← {t.desk.watch}
         </button>
-
-        <div className="flex flex-wrap items-center gap-3 text-[var(--nook-ink-muted)]">
-          <span>
-            {video.channel}
-            {video.durationLabel ? `, ${video.durationLabel}` : ""}
-          </span>
-          <a
-            href={watchUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-[var(--nook-ink-subtle)] underline decoration-dotted underline-offset-2 transition-colors hover:text-[var(--nook-ink)]"
-          >
-            {isPt ? "Abrir no YouTube ↗" : "Open on YouTube ↗"}
-          </a>
-        </div>
       </div>
 
       {/* Main video + study surface */}
