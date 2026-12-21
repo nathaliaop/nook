@@ -774,7 +774,7 @@ export function ChatPracticePanel({
       language === "FR" &&
       frScopeContext !== undefined &&
       /(?:(?:^|[^\p{L}])(?:le|la|les|leur)\s+|(?:^|[^\p{L}])l['’])$/iu.test(frScopeContext) &&
-      !/(?:^|[^\p{L}])(?:chez|avec|pour|sans|devant|derrière|après|avant|entre|parmi|selon|malgré|contre|vers|sur|sous|dans|envers|comme|de|à)\s+(?:elle|elles|nous|vous|lui|ça|cela)\s+(?:(?:le|la|les)\s+leur\s+|(?:le|la|les|leur)\s+|l['’])$/iu.test(
+      !/(?:(?:^|[^\p{L}])(?:chez|avec|pour|sans|par|devant|derrière|après|avant|entre|parmi|selon|malgré|contre|vers|sur|sous|dans|envers|comme|de|à)\s+|(?:^|[^\p{L}])d['’])(?:elle|elles|nous|vous|lui|ça|cela)\s+(?:(?:le|la|les)\s+leur\s+|(?:le|la|les|leur)\s+|l['’])$/iu.test(
         frScopeContext
       ) &&
       (/(?:(?:^|[^\p{L}-])(?:je|tu|il|elle|on|nous|vous|ils|elles|ça|cela|ne|me|te|se|lui|qui|y)\s+|(?:^|[^\p{L}-])(?:j|n|m|t|s|qu)['’])(?:(?:le|la|les)\s+leur\s+|(?:le|la|les|leur)\s+|l['’])$/iu.test(
@@ -857,7 +857,7 @@ export function ChatPracticePanel({
       isFrMeClitic || isFrTeClitic
         ? frSubjSourceRaw
             .replace(
-              /(?:^|[^\p{L}])(?:(?:chez|avec|pour|sans|contre|vers|sur|sous|dans|devant|derrière|entre|parmi|envers|malgré|selon|de|à)\s+(?:moi|toi|lui|elle|nous|vous|eux|elles|ça|cela)|d['’](?:elle|eux|elles))(?=$|[^\p{L}])/giu,
+              /(?:^|[^\p{L}])(?:(?:chez|avec|pour|sans|par|contre|vers|sur|sous|dans|devant|derrière|entre|parmi|envers|malgré|selon|de|à)\s+(?:moi|toi|lui|elle|nous|vous|eux|elles|ça|cela)|d['’](?:elle|eux|elles))(?=$|[^\p{L}])/giu,
               " "
             )
             .replace(
@@ -866,7 +866,7 @@ export function ChatPracticePanel({
             )
         : "";
     const frBeforeMeTeForSubj = frBeforeMeTeCleaned.replace(
-      /((?:^|[^\p{L}])(?:(?:je|tu)(?:\s+(?:ne|n['’](?=\p{L})|vais|vas|allais|peux|pouvais|pourrais|dois|devais|devrais|veux|voulais|voudrais|ai\s+(?:pu|dû|voulu)|as\s+(?:pu|dû|voulu)|pas|plus|jamais))*|j['’](?:allais|ai\s+(?:pu|dû|voulu))(?:\s+(?:pas|plus|jamais))*))\s+(?:nous|vous)(?=\s+\p{L})/giu,
+      /((?:^|[^\p{L}])(?:(?:je|tu)(?:\s+(?:ne|(?:n['’])?(?:allais|irai|iras|(?:ai|as|avais|aurai|auras|aurais)(?:\s+(?:pas|plus|jamais))*\s+(?:pu|dû|voulu))|vais|vas|peux|pouvais|pourrai|pourras|pourrais|dois|devais|devrai|devras|devrais|veux|voulais|voudrai|voudras|voudrais|pas|plus|jamais))*|j['’](?:allais|irai|(?:ai|avais|aurai|aurais)(?:\s+(?:pas|plus|jamais))*\s+(?:pu|dû|voulu))(?:\s+(?:pas|plus|jamais))*))\s+(?:nous|vous)(?=\s+\p{L})/giu,
       "$1 "
     );
     const frSubjMatches =
@@ -913,11 +913,11 @@ export function ChatPracticePanel({
           ));
     const hasFrPreverbalObjClitic =
       (isFrMeClitic &&
-        /(?:^|[^\p{L}])(?:(?:je|tu)(?:\s+(?:ne|n['’](?=\p{L})|vais|vas|allais|peux|pouvais|pourrais|dois|devais|devrais|veux|voulais|voudrais|ai\s+(?:pu|dû|voulu)|as\s+(?:pu|dû|voulu)|pas|plus|jamais))*\s+|j['’](?:allais|ai\s+(?:pu|dû|voulu))(?:\s+(?:pas|plus|jamais))*\s+)(?:(?:te|lui|nous|vous|leur|le|la|les)\s+|(?:t|l)['’])/iu.test(
+        /(?:^|[^\p{L}])(?:(?:je|tu)(?:\s+(?:ne|(?:n['’])?(?:allais|irai|iras|(?:ai|as|avais|aurai|auras|aurais)(?:\s+(?:pas|plus|jamais))*\s+(?:pu|dû|voulu))|vais|vas|peux|pouvais|pourrai|pourras|pourrais|dois|devais|devrai|devras|devrais|veux|voulais|voudrai|voudras|voudrais|pas|plus|jamais))*\s+|j['’](?:allais|irai|(?:ai|avais|aurai|aurais)(?:\s+(?:pas|plus|jamais))*\s+(?:pu|dû|voulu))(?:\s+(?:pas|plus|jamais))*\s+)(?:(?:te|lui|nous|vous|leur|le|la|les)\s+|(?:t|l)['’])/iu.test(
           frBeforeMeTeCleanedTrimmed
         )) ||
       (isFrTeClitic &&
-        /(?:^|[^\p{L}])(?:(?:je|tu)(?:\s+(?:ne|n['’](?=\p{L})|vais|vas|allais|peux|pouvais|pourrais|dois|devais|devrais|veux|voulais|voudrais|ai\s+(?:pu|dû|voulu)|as\s+(?:pu|dû|voulu)|pas|plus|jamais))*\s+|j['’](?:allais|ai\s+(?:pu|dû|voulu))(?:\s+(?:pas|plus|jamais))*\s+)(?:(?:me|lui|nous|vous|leur|le|la|les)\s+|(?:m|l)['’])/iu.test(
+        /(?:^|[^\p{L}])(?:(?:je|tu)(?:\s+(?:ne|(?:n['’])?(?:allais|irai|iras|(?:ai|as|avais|aurai|auras|aurais)(?:\s+(?:pas|plus|jamais))*\s+(?:pu|dû|voulu))|vais|vas|peux|pouvais|pourrai|pourras|pourrais|dois|devais|devrai|devras|devrais|veux|voulais|voudrai|voudras|voudrais|pas|plus|jamais))*\s+|j['’](?:allais|irai|(?:ai|avais|aurai|aurais)(?:\s+(?:pas|plus|jamais))*\s+(?:pu|dû|voulu))(?:\s+(?:pas|plus|jamais))*\s+)(?:(?:me|lui|nous|vous|leur|le|la|les)\s+|(?:m|l)['’])/iu.test(
           frBeforeMeTeCleanedTrimmed
         ));
     const isFrSubjectControlPromettre = /(?:^|[^\p{L}])prom\p{L}*(?=$|[^\p{L}])/iu.test(

@@ -242,21 +242,39 @@ function readStudyInputDraftsMap(): Record<string, string> {
   }
 }
 
-function readStudyInputDraft(itemId: string): string {
-  const map = readStudyInputDraftsMap();
-  return Object.hasOwn(map, itemId) && typeof map[itemId] === "string" ? map[itemId] : "";
+function isStudyDraftKeyForItem(key: string, itemId: string): boolean {
+  return (
+    key === itemId ||
+    (key.startsWith(`${itemId}:`) && /^\d+:/.test(key.slice(itemId.length + 1)))
+  );
 }
 
-function writeStudyInputDraft(itemId: string | undefined, value: string): void {
+function readStudyInputDraft(promptKey: string | null | undefined): string {
+  if (!promptKey) return "";
+  const map = readStudyInputDraftsMap();
+  return Object.hasOwn(map, promptKey) && typeof map[promptKey] === "string" ? map[promptKey] : "";
+}
+
+function writeStudyInputDraft(
+  itemId: string | undefined,
+  value: string,
+  promptKey?: string | null
+): void {
   if (!itemId || typeof window === "undefined") return;
   try {
     const map = readStudyInputDraftsMap();
+    let removedAny = false;
+    for (const key of Object.keys(map)) {
+      if (isStudyDraftKeyForItem(key, itemId)) {
+        delete map[key];
+        removedAny = true;
+      }
+    }
     if (!value) {
-      if (!Object.hasOwn(map, itemId)) return;
-      delete map[itemId];
+      if (!removedAny) return;
     } else {
-      delete map[itemId];
-      map[itemId] = value.slice(0, AI_INPUT_LIMITS.exerciseAnswerChars);
+      const storageKey = promptKey || itemId;
+      map[storageKey] = value.slice(0, AI_INPUT_LIMITS.exerciseAnswerChars);
       const keys = Object.keys(map);
       if (keys.length > MAX_STUDY_INPUT_DRAFTS) {
         for (const oldKey of keys.slice(0, keys.length - MAX_STUDY_INPUT_DRAFTS)) {
@@ -1279,7 +1297,7 @@ export function StudyStream() {
     }
     const savedDraft =
       currentItem && isTypedInputCard(currentItem) && !sameItemVariantChanged
-        ? readStudyInputDraft(currentItem.id)
+        ? readStudyInputDraft(currentPromptKey)
         : "";
     if (!promptChanged && !savedDraft) return;
     if (promptChanged) {
@@ -1304,7 +1322,14 @@ export function StudyStream() {
     return () => {
       cancelled = true;
     };
-  }, [cancelRomajiCaretRaf, clearAnswerLimitWarning, currentItem, currentItemId, currentPromptKey]);
+  }, [
+    cancelRomajiCaretRaf,
+    cardStep,
+    clearAnswerLimitWarning,
+    currentItem,
+    currentItemId,
+    currentPromptKey,
+  ]);
 
   const currentReviewState =
     currentItem && Object.hasOwn(state.reviewStates, currentItem.id)
@@ -2332,7 +2357,7 @@ export function StudyStream() {
     if (currentItem?.language !== "JP" || isComposing) {
       setTextInput(raw);
       if (isTypedInputCard(currentItem)) {
-        writeStudyInputDraft(currentItem?.id, raw);
+        writeStudyInputDraft(currentItem?.id, raw, currentPromptKey);
       }
       answerLimitWarning.notifyValueLength(raw.length);
       return;
@@ -2343,7 +2368,7 @@ export function StudyStream() {
     const clamped = value.slice(0, AI_INPUT_LIMITS.exerciseAnswerChars);
     setTextInput(clamped);
     if (isTypedInputCard(currentItem)) {
-      writeStudyInputDraft(currentItem?.id, clamped);
+      writeStudyInputDraft(currentItem?.id, clamped, currentPromptKey);
     }
     answerLimitWarning.notifyValueLength(clamped.length);
     if (clamped !== raw) {
