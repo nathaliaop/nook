@@ -384,6 +384,55 @@ export default function AboutPage() {
         </div>
       </section>
 
+      {/* Lesson stages and FSRS */}
+      <section className="space-y-3 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] px-5 py-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-sm font-medium text-[var(--nook-ink)]">
+            {locale === "pt" ? "Etapas das lições e FSRS" : "Lesson stages and FSRS"}
+          </h2>
+          <span className="text-xs text-[var(--nook-ink-subtle)]">
+            {locale === "pt"
+              ? "Todas usam FSRS binário (Errei = Again, Acertei = Good)"
+              : "Every stage runs on binary FSRS (Wrong = Again, Right = Good)"}
+          </span>
+        </div>
+
+        <div className="space-y-2">
+          <div className="space-y-1 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2.5">
+            <span className="inline-flex rounded-md border border-[var(--nook-warn-border)] bg-[var(--nook-warn-soft)] px-2 py-0.5 text-[11px] font-medium text-[var(--nook-warn)]">
+              {locale === "pt" ? "Vocabulário" : "Vocab prep"}
+            </span>
+            <p className="text-xs leading-relaxed text-[var(--nook-ink-muted)]">
+              {locale === "pt"
+                ? "Prepare o vocabulário de uma lição antes da aula. Só cartões de vocabulário ficam priorizados até 4 acertos seguidos (errar antes de 4 zera o contador). Ao chegar em 4, o cartão segue no FSRS normal e entra direto no modo Sprint."
+                : "Pre-learn a lesson’s vocabulary before class. Vocab cards stay prioritized until 4 right in a row (a miss before 4 resets to 0). Once a card hits 4, it moves to normal FSRS and carries straight into Sprint mode."}
+            </p>
+          </div>
+
+          <div className="space-y-1 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2.5">
+            <span className="inline-flex rounded-md border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-2 py-0.5 text-[11px] font-medium text-[var(--nook-accent)]">
+              Sprint
+            </span>
+            <p className="text-xs leading-relaxed text-[var(--nook-ink-muted)]">
+              {locale === "pt"
+                ? "Prioriza a lição aprendida mais recentemente em todos os tipos de cartão. Os cartões ficam priorizados até 4 acertos seguidos (errar antes de 4 zera o contador). Quando todos chegam em 4, a lição passa para Manutenção."
+                : "Prioritizes your most recently learned lesson across all card types. Cards stay prioritized until 4 right in a row (a miss before 4 resets to 0). Once every card hits 4, the lesson graduates to Maintenance."}
+            </p>
+          </div>
+
+          <div className="space-y-1 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2.5">
+            <span className="inline-flex rounded-md border border-[var(--nook-perennial-border)] bg-[var(--nook-perennial-soft)] px-2 py-0.5 text-[11px] font-medium text-[var(--nook-perennial)]">
+              {locale === "pt" ? "Manutenção" : "Maintenance"}
+            </span>
+            <p className="text-xs leading-relaxed text-[var(--nook-ink-muted)]">
+              {locale === "pt"
+                ? "Lições concluídas no FSRS de longo prazo. Cartões do backlog acertados de primeira saltam 30+ dias (caso contrário, seguem o FSRS normal). Um intervalo de 21+ dias marca o cartão como Perene e erros repetidos aparecem em Pontos de atenção."
+                : "Completed lessons on long-term FSRS. Backlog cards answered right on first sight jump 30+ days (otherwise they follow normal FSRS). A 21+ day interval marks a card Perennial, and repeated misses surface in Weak spots."}
+            </p>
+          </div>
+        </div>
+      </section>
+
       {/* Study stream exercise ratios */}
       <section className="space-y-3 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] px-5 py-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -467,11 +516,52 @@ export default function AboutPage() {
           </div>
         </div>
 
-        <p className="text-xs leading-relaxed text-[var(--nook-ink-subtle)]">
-          {locale === "pt"
-            ? "Com os três ativos, o fluxo alterna 1 Vocabulário, 1 Sprint e 1 Manutenção (pendentes primeiro, depois lições concluídas). Sem Sprint ou sem Vocabulário, a etapa ativa entra 2:1 com a Manutenção."
-            : "When all three are active, the stream weaves 1 Vocab prep, 1 Sprint, and 1 Maintenance (due cards first, then completed lessons). When only Vocab prep or Sprint is active, it weaves 2:1 with Maintenance."}
-        </p>
+        <ul className="space-y-1.5 pt-0.5 text-xs leading-relaxed text-[var(--nook-ink-muted)]">
+          <li className="flex items-start gap-2">
+            <span
+              aria-hidden="true"
+              className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--nook-accent)]"
+            />
+            <span>
+              <strong className="font-medium text-[var(--nook-ink)]">
+                {locale === "pt" ? "Com os três ativos:" : "All three active:"}
+              </strong>{" "}
+              {locale === "pt"
+                ? "alterna 1 Vocabulário, 1 Sprint e 1 Manutenção."
+                : "weaves 1 Vocab prep, 1 Sprint, and 1 Maintenance."}
+            </span>
+          </li>
+          <li className="flex items-start gap-2">
+            <span
+              aria-hidden="true"
+              className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--nook-accent)]"
+            />
+            <span>
+              <strong className="font-medium text-[var(--nook-ink)]">
+                {locale === "pt"
+                  ? "Só Vocabulário ou só Sprint:"
+                  : "Vocab prep or Sprint only:"}
+              </strong>{" "}
+              {locale === "pt"
+                ? "alterna 2 de Vocabulário (ou 2 de Sprint) para cada 1 de Manutenção."
+                : "weaves 2 Vocab prep (or 2 Sprint) for every 1 Maintenance."}
+            </span>
+          </li>
+          <li className="flex items-start gap-2">
+            <span
+              aria-hidden="true"
+              className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--nook-accent)]"
+            />
+            <span>
+              <strong className="font-medium text-[var(--nook-ink)]">
+                {locale === "pt" ? "Ordem na Manutenção:" : "Maintenance order:"}
+              </strong>{" "}
+              {locale === "pt"
+                ? "cartões pendentes primeiro, depois lições concluídas."
+                : "due cards first, then completed lessons."}
+            </span>
+          </li>
+        </ul>
       </section>
 
       {/* Essay scoring weights */}

@@ -1,14 +1,19 @@
+import fs from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { createInitialReviewState, gradeBinaryReview } from "@/lib/fsrs";
 import { applyStudyEffort } from "@/lib/garden";
 import {
   DEFAULT_STUDY_TOGGLE_PREFS,
+  isOnlineFirstCardType,
+  prioritizeOnlineAiItems,
   readStudyTogglePrefs,
+  resolveOnlineFirstActive,
   STUDY_PREFS_STORAGE_KEY,
   writeStudyTogglePrefs,
 } from "@/lib/study-prefs";
 import { applyRepUndo, type RepUndoSnapshot } from "@/lib/undo";
-import type { NookStoreState } from "@/types/nook";
+import type { ExerciseType, NookStoreState } from "@/types/nook";
 
 function createMinimalStore(): NookStoreState {
   return {
@@ -211,5 +216,86 @@ describe("Study UX: Rep Undo & Toggle Persistence", () => {
 
     map.set(STUDY_PREFS_STORAGE_KEY, "{broken json");
     expect(readStudyTogglePrefs(fakeStorage, t0)).toEqual(DEFAULT_STUDY_TOGGLE_PREFS);
+  });
+
+  it("persists onlineFirstDate cleanly and resets automatically on the next study day", () => {
+    const map = new Map<string, string>();
+    const fakeStorage = {
+      getItem: (k: string) => map.get(k) ?? null,
+      setItem: (k: string, v: string) => {
+        map.set(k, v);
+      },
+    };
+
+    writeStudyTogglePrefs(
+      {
+        ...DEFAULT_STUDY_TOGGLE_PREFS,
+        onlineFirstDate: "2026-12-21",
+      },
+      fakeStorage
+    );
+    const read = readStudyTogglePrefs(fakeStorage, 1_765_000_000_000);
+    expect(read.onlineFirstDate).toBe("2026-12-21");
+    expect(resolveOnlineFirstActive(read.onlineFirstDate, "2026-12-21")).toBe(true);
+    expect(resolveOnlineFirstActive(read.onlineFirstDate, "2026-12-22")).toBe(false);
+    expect(resolveOnlineFirstActive(null, "2026-12-21")).toBe(false);
+
+    // Invalid date formats are ignored on read
+    map.set(
+      STUDY_PREFS_STORAGE_KEY,
+      JSON.stringify({ ...DEFAULT_STUDY_TOGGLE_PREFS, onlineFirstDate: "not-a-date" })
+    );
+    expect(readStudyTogglePrefs(fakeStorage, 1_765_000_000_000).onlineFirstDate).toBeUndefined();
+  });
+
+  it("front-loads only Produce and Transform cards while leaving Speak, Listen, and offline cards in order", () => {
+    expect(isOnlineFirstCardType("produce")).toBe(true);
+    expect(isOnlineFirstCardType("transform")).toBe(true);
+    expect(isOnlineFirstCardType("speak")).toBe(false);
+    expect(isOnlineFirstCardType("listen")).toBe(false);
+    expect(isOnlineFirstCardType("vocab")).toBe(false);
+    expect(isOnlineFirstCardType("kanji")).toBe(false);
+
+    const queue: Array<{ id: string; exerciseType: ExerciseType }> = [
+      { id: "v1", exerciseType: "vocab" },
+      { id: "s1", exerciseType: "speak" },
+      { id: "p1", exerciseType: "produce" },
+      { id: "l1", exerciseType: "listen" },
+      { id: "k1", exerciseType: "kanji" },
+      { id: "t1", exerciseType: "transform" },
+      { id: "c1", exerciseType: "cloze" },
+      { id: "p2", exerciseType: "produce" },
+      { id: "n1", exerciseType: "nuance" },
+    ];
+
+    const prioritized = prioritizeOnlineAiItems(queue);
+    expect(prioritized.map((item) => item.id)).toEqual([
+      "p1",
+      "t1",
+      "p2",
+      "v1",
+      "s1",
+      "l1",
+      "k1",
+      "c1",
+      "n1",
+    ]);
+
+    // Returns the original array reference when there is nothing to move
+    const offlineOnly: Array<{ id: string; exerciseType: ExerciseType }> = [
+      { id: "v1", exerciseType: "vocab" },
+      { id: "s1", exerciseType: "speak" },
+    ];
+    expect(prioritizeOnlineAiItems(offlineOnly)).toBe(offlineOnly);
+  });
+
+  it("keeps Dev mode in perennial lavender, moves Quick mode out of TopNav, and admin-gates Orchard on Garden", () => {
+    const repoRoot = process.cwd();
+    const topNavSrc = fs.readFileSync(path.join(repoRoot, "src/components/TopNav.tsx"), "utf8");
+    expect(topNavSrc).toContain("--nook-perennial");
+    expect(topNavSrc).not.toContain("data-quick-mode-toggle");
+
+    const gardenSrc = fs.readFileSync(path.join(repoRoot, "src/app/garden/page.tsx"), "utf8");
+    expect(gardenSrc).toMatch(/isAdmin\s*&&\s*langFilter\s*===\s*"ALL"/);
   });
 });

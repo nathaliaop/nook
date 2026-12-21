@@ -111,6 +111,7 @@ import {
 import {
   LISTEN_SNOOZE_MS,
   readStudyTogglePrefs,
+  resolveOnlineFirstActive,
   resolveQuickModeActive,
   SPEAK_SNOOZE_MS,
   writeStudyTogglePrefs,
@@ -800,6 +801,8 @@ interface NookContextValue {
   quickMode: boolean;
   toggleQuickMode: () => void;
   setQuickMode: (active: boolean) => void;
+  onlineFirstMode: boolean;
+  setOnlineFirstMode: (active: boolean) => void;
   focusUnitId: string | null;
   setFocusUnitId: (unitId: string | null) => void;
   dayCompleteVisible: boolean;
@@ -1078,6 +1081,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   const [canListen, setCanListenState] = useState(true);
   const [listenSnoozedUntil, setListenSnoozedUntil] = useState<number | null>(null);
   const [quickModeDate, setQuickModeDate] = useState<string | null>(null);
+  const [onlineFirstDate, setOnlineFirstDate] = useState<string | null>(null);
   const [focusUnitId, setFocusUnitId] = useState<string | null>(null);
   const [dayCompleteVisible, setDayCompleteVisible] = useState(false);
   const [pendingSpecialBlooms, setPendingSpecialBlooms] = useState<GardenBloomEvent[]>([]);
@@ -1275,15 +1279,28 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     clientNow
   );
   const quickMode = resolveQuickModeActive(quickModeDate, currentEffectiveStudyDate);
+  const onlineFirstMode =
+    !quickMode && resolveOnlineFirstActive(onlineFirstDate, currentEffectiveStudyDate);
 
   const setQuickMode = useCallback((active: boolean) => {
     const studyDate = resolveEffectiveStudyDate(stateRef.current.dailyEffort, new Date());
     setQuickModeDate(active ? studyDate : null);
+    if (active) setOnlineFirstDate(null);
   }, []);
 
   const toggleQuickMode = useCallback(() => {
     const studyDate = resolveEffectiveStudyDate(stateRef.current.dailyEffort, new Date());
-    setQuickModeDate((prev) => (resolveQuickModeActive(prev, studyDate) ? null : studyDate));
+    setQuickModeDate((prev) => {
+      const nextActive = !resolveQuickModeActive(prev, studyDate);
+      if (nextActive) setOnlineFirstDate(null);
+      return nextActive ? studyDate : null;
+    });
+  }, []);
+
+  const setOnlineFirstMode = useCallback((active: boolean) => {
+    const studyDate = resolveEffectiveStudyDate(stateRef.current.dailyEffort, new Date());
+    setOnlineFirstDate(active ? studyDate : null);
+    if (active) setQuickModeDate(null);
   }, []);
 
   const isAdminRef = useRef(isAdmin);
@@ -2765,6 +2782,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       setCanListenState(savedPrefs.canListen);
       setListenSnoozedUntil(savedPrefs.listenSnoozedUntil);
       setQuickModeDate(savedPrefs.quickModeDate ?? null);
+      setOnlineFirstDate(savedPrefs.onlineFirstDate ?? null);
 
       const today = todayIsoDate(liveNow);
       const yesterday = previousIsoDate(liveNow);
@@ -3757,7 +3775,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     restoreCompletedVersion,
   ]);
 
-  // Persist Study session toggles (Can speak, Speak snooze, Can listen, Listen snooze, Quick mode) across refreshes
+  // Persist Study session toggles (Can speak, Speak snooze, Can listen, Listen snooze, Quick mode, Online first) across refreshes
   useEffect(() => {
     if (!hydrated) return;
     writeStudyTogglePrefs({
@@ -3766,8 +3784,17 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       speakSnoozedUntil,
       listenSnoozedUntil,
       quickModeDate,
+      onlineFirstDate,
     });
-  }, [canSpeak, canListen, speakSnoozedUntil, listenSnoozedUntil, quickModeDate, hydrated]);
+  }, [
+    canSpeak,
+    canListen,
+    speakSnoozedUntil,
+    listenSnoozedUntil,
+    quickModeDate,
+    onlineFirstDate,
+    hydrated,
+  ]);
 
   // Automatically turn Speak cards back on when the 1-hour snooze expires
   useEffect(() => {
@@ -9646,6 +9673,8 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         quickMode,
         toggleQuickMode,
         setQuickMode,
+        onlineFirstMode,
+        setOnlineFirstMode,
         focusUnitId,
         setFocusUnitId,
         dayCompleteVisible,

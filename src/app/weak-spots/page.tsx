@@ -263,7 +263,14 @@ export default function WeakSpotsPage() {
         </Link>
       </div>
 
-      <h1 className="text-lg font-semibold text-[var(--nook-ink)]">{t.lessons.weakSpots}</h1>
+      <div className="space-y-1">
+        <h1 className="text-lg font-semibold text-[var(--nook-ink)]">{t.lessons.weakSpots}</h1>
+        <p className="text-xs leading-relaxed text-[var(--nook-ink-muted)]">
+          {isPt
+            ? "Cartões que voltam aos Pontos de atenção mais de uma vez ficam marcados como Recorrentes."
+            : "Cards that return to Weak spots more than once are marked Recurring."}
+        </p>
+      </div>
 
       {weakSpots.length === 0 ? (
         <div className="rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-8 text-center text-xs text-[var(--nook-ink-muted)]">

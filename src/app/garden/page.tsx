@@ -92,7 +92,7 @@ export default function GardenPage() {
         })
       : [];
   const orchardSpecimens =
-    langFilter === "ALL"
+    isAdmin && langFilter === "ALL"
       ? condenseOrchardHarvests(state.settings.orchard?.harvests ?? [])
       : [];
 

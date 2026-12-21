@@ -53,8 +53,6 @@ export function TopNav() {
     toggleTheme,
     toggleDevTimer,
     devAutoPaused,
-    quickMode,
-    toggleQuickMode,
     aiAllowed,
     isAdmin,
     cloudUser,
@@ -315,7 +313,7 @@ export function TopNav() {
             })}
           </nav>
 
-          {/* Right: Session modes (Dev, Quick) | Divider | Ask + About + Theme + Settings */}
+          {/* Right: Dev (admin) + Ask + About + Theme + Settings */}
           <div className="flex shrink-0 items-center gap-1 max-[359px]:gap-0.5 sm:gap-1.5">
             {isAdmin && (
               <button
@@ -351,13 +349,9 @@ export function TopNav() {
                 }
                 className={`flex h-8 w-8 max-[359px]:h-7 max-[359px]:w-7 items-center justify-center rounded-lg border transition-colors ${
                   devTimerActive
-                    ? isDark
-                      ? `border-slate-400/35 bg-slate-400/15 text-slate-300 hover:bg-slate-400/20 ${
-                          devAutoPaused ? "opacity-65" : ""
-                        }`
-                      : `border-slate-500/30 bg-slate-500/12 text-slate-700 hover:bg-slate-500/18 ${
-                          devAutoPaused ? "opacity-65" : ""
-                        }`
+                    ? `border-[var(--nook-perennial-border)] bg-[var(--nook-perennial-soft)] text-[var(--nook-perennial)] hover:opacity-90 ${
+                        devAutoPaused ? "opacity-65" : ""
+                      }`
                     : "border-transparent text-[var(--nook-ink-muted)] hover:bg-[var(--nook-surface)] hover:text-[var(--nook-ink)]"
                 }`}
               >
@@ -376,54 +370,6 @@ export function TopNav() {
                 </svg>
               </button>
             )}
-
-            <button
-              type="button"
-              data-quick-mode-toggle="1"
-              onClick={toggleQuickMode}
-              aria-pressed={quickMode}
-              aria-label={
-                quickMode
-                  ? locale === "pt"
-                    ? "Modo rápido ativo, toque para desligar"
-                    : "Quick mode active, tap to turn off"
-                  : locale === "pt"
-                    ? "Ativar modo rápido"
-                    : "Turn on Quick mode"
-              }
-              title={
-                quickMode
-                  ? locale === "pt"
-                    ? "Modo rápido ativo (toque para ver todos os cartões)"
-                    : "Quick mode active (tap to show all cards)"
-                  : locale === "pt"
-                    ? "Modo rápido (somente cartões rápidos)"
-                    : "Quick mode (quick cards only)"
-              }
-              className={`flex h-8 w-8 max-[359px]:h-7 max-[359px]:w-7 items-center justify-center rounded-lg border transition-colors ${
-                quickMode
-                  ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-accent)] hover:opacity-90"
-                  : "border-transparent text-[var(--nook-ink-muted)] hover:bg-[var(--nook-surface)] hover:text-[var(--nook-ink)]"
-              }`}
-            >
-              <svg
-                className="h-[16px] w-[16px]"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
-              </svg>
-            </button>
-
-            <span
-              aria-hidden="true"
-              className="mx-0.5 h-4 w-px shrink-0 bg-[var(--nook-border)] sm:mx-1"
-            />
 
             {aiAllowed && (
               <button
