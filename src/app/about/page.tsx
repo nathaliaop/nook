@@ -685,6 +685,60 @@ export default function AboutPage() {
           </div>
         </div>
       </section>
+
+      {/* Credits */}
+      <section className="space-y-1.5 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] px-5 py-4">
+        <h3 className="text-sm font-medium text-[var(--nook-ink)]">
+          {locale === "pt" ? "Créditos" : "Credits"}
+        </h3>
+        <p className="text-xs leading-relaxed text-[var(--nook-ink-muted)]">
+          {locale === "pt" ? (
+            <>
+              Os dados de ordem dos traços de kanji e kana são derivados do{" "}
+              <a
+                href="https://kanjivg.tagaini.net"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[var(--nook-ink)] underline decoration-dotted underline-offset-2 transition-colors hover:text-[var(--nook-accent)]"
+              >
+                KanjiVG
+              </a>{" "}
+              por Ulrich Apel, licenciado sob{" "}
+              <a
+                href="https://creativecommons.org/licenses/by-sa/3.0/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[var(--nook-ink)] underline decoration-dotted underline-offset-2 transition-colors hover:text-[var(--nook-accent)]"
+              >
+                CC BY-SA 3.0
+              </a>
+              .
+            </>
+          ) : (
+            <>
+              Kanji and kana stroke order data is derived from{" "}
+              <a
+                href="https://kanjivg.tagaini.net"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[var(--nook-ink)] underline decoration-dotted underline-offset-2 transition-colors hover:text-[var(--nook-accent)]"
+              >
+                KanjiVG
+              </a>{" "}
+              by Ulrich Apel, licensed under{" "}
+              <a
+                href="https://creativecommons.org/licenses/by-sa/3.0/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[var(--nook-ink)] underline decoration-dotted underline-offset-2 transition-colors hover:text-[var(--nook-accent)]"
+              >
+                CC BY-SA 3.0
+              </a>
+              .
+            </>
+          )}
+        </p>
+      </section>
     </div>
   );
 }

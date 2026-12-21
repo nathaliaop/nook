@@ -1,5 +1,18 @@
 import { describe, expect, it, vi } from "vitest";
 import { POST as lookupWordPost } from "@/app/api/read/lookup-word/route";
+
+vi.mock("@/lib/supabase/ai-auth", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/supabase/ai-auth")>();
+  return {
+    ...actual,
+    requireAllowedAiUser: vi.fn().mockResolvedValue({
+      allowed: true,
+      email: "test@example.com",
+      userId: "user-1",
+      isAdmin: false,
+    }),
+  };
+});
 import { CURRICULUM_UNITS } from "@/data/curriculum-units";
 import { SEED_STUDY_ITEMS } from "@/data/curriculum-seed";
 import {
