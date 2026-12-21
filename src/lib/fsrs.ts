@@ -21,7 +21,7 @@ import type {
 
 export const SPRINT_MASTERY_THRESHOLD = 4; // Fixed 4x Right per item to graduate out of Sprint into Maintenance
 export const LESSON_ROOTED_THRESHOLD = 2; // 2x Right per item (~1 week class-prep "rooted" stage on Lessons)
-export const LEARN_AHEAD_WINDOW_MS = 10 * 60 * 1000; // 10-minute learn-ahead for short-term Learning/Relearning cards
+export const LEARN_AHEAD_WINDOW_MS = 20 * 60 * 1000; // 20-minute Anki-style learn-ahead for short-term Learning/Relearning cards
 export const WEAK_SPOT_ENTER_MISSES = 3; // 3 Maintenance misses -> Recent weak spot
 export const WEAK_SPOT_CLEAR_RIGHTS = 3; // 3 consecutive Maintenance Rights -> clears Recent
 export const WEAK_SPOT_RECURRING_ENTRIES = 2; // 2 total entries into Recent -> Recurring
@@ -1106,7 +1106,7 @@ export function isNewStudyItem(rev: ReviewState | undefined): boolean {
 
 /**
  * Returns true when a card is a missed short-term Learning/Relearning card
- * whose due timestamp falls within the 10-minute learn-ahead window.
+ * whose due timestamp falls within the 20-minute learn-ahead window.
  * Relearning cards are always lapses (even when a 4/4 card keeps its
  * sprintRightCount in maintenance), while Learning cards only qualify when
  * missed (sprintRightCount === 0) so freshly answered new cards aren't pulled early.

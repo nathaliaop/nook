@@ -1968,7 +1968,7 @@ describe("FSRS binary scheduler & queue", () => {
       },
     });
     const jpDueSoon = mkCard("jp-due-2m", "mnn-33", "JP");
-    const jpRelearn12m = mkCard("jp-relearn-12m", "mnn-33", "JP");
+    const jpRelearn25m = mkCard("jp-relearn-25m", "mnn-33", "JP");
     const frDueSoon = mkCard("fr-due-2m", "defi-1", "FR");
     const jpSavedMissedAfterLock = mkCard("jp-saved-missed", "mnn-33", "JP");
 
@@ -1988,12 +1988,12 @@ describe("FSRS binary scheduler & queue", () => {
         lapseCount: 0,
         lastMissedAt: null,
       },
-      "jp-relearn-12m": {
-        itemId: "jp-relearn-12m",
+      "jp-relearn-25m": {
+        itemId: "jp-relearn-25m",
         fsrsCard: {
           ...createEmptyCard(lockedAt),
           state: State.Relearning,
-          due: new Date(lockedAt.getTime() + 12 * 60_000),
+          due: new Date(lockedAt.getTime() + 25 * 60_000),
           last_review: new Date(lockedAt.getTime() - 60_000),
           reps: 2,
         },
@@ -2035,12 +2035,12 @@ describe("FSRS binary scheduler & queue", () => {
       },
     };
 
-    // Full lock at 15:00 keeps jp-due-2m, jp-relearn-12m, and fr-due-2m out at 15:05,
+    // Full lock at 15:00 keeps jp-due-2m, jp-relearn-25m, and fr-due-2m out at 15:05,
     // while jp-saved-missed (reviewed at 15:05 > 15:00) still re-queues via learn-ahead.
     const allLocked = buildStudyQueueDetailed({
       units: [jpUnit, frUnit],
       unitStates: { "mnn-33": "maintenance", "defi-1": "maintenance" },
-      items: [jpDueSoon, jpRelearn12m, frDueSoon, jpSavedMissedAfterLock],
+      items: [jpDueSoon, jpRelearn25m, frDueSoon, jpSavedMissedAfterLock],
       reviewStates,
       langFilter: "ALL",
       maxNewCards: 0,
@@ -2055,7 +2055,7 @@ describe("FSRS binary scheduler & queue", () => {
     const jpOnlyLocked = buildStudyQueueDetailed({
       units: [jpUnit, frUnit],
       unitStates: { "mnn-33": "maintenance", "defi-1": "maintenance" },
-      items: [jpDueSoon, jpRelearn12m, frDueSoon],
+      items: [jpDueSoon, jpRelearn25m, frDueSoon],
       reviewStates,
       langFilter: "ALL",
       maxNewCards: 0,
@@ -2071,7 +2071,7 @@ describe("FSRS binary scheduler & queue", () => {
     const unlockedNextDay = buildStudyQueueDetailed({
       units: [jpUnit, frUnit],
       unitStates: { "mnn-33": "maintenance", "defi-1": "maintenance" },
-      items: [jpDueSoon, jpRelearn12m, frDueSoon],
+      items: [jpDueSoon, jpRelearn25m, frDueSoon],
       reviewStates,
       langFilter: "ALL",
       maxNewCards: 0,
@@ -2082,8 +2082,55 @@ describe("FSRS binary scheduler & queue", () => {
     expect(unlockedNextDay.queue.map((i) => i.id).sort()).toEqual([
       "fr-due-2m",
       "jp-due-2m",
-      "jp-relearn-12m",
+      "jp-relearn-25m",
     ]);
+
+    // A 10m relearning card with slight clock skew (10m30s ahead) stays in waitingLearnAhead
+    // under the 20m Anki-style learn-ahead window so remaining due count does not jump after a break.
+    const skewCard = mkCard("jp-relearn-skew", "mnn-33", "JP");
+    const activeDue = mkCard("jp-active-due", "mnn-33", "JP");
+    const skewRes = buildStudyQueueDetailed({
+      units: [jpUnit],
+      unitStates: { "mnn-33": "maintenance" },
+      items: [activeDue, skewCard],
+      reviewStates: {
+        "jp-active-due": {
+          itemId: "jp-active-due",
+          fsrsCard: {
+            ...createEmptyCard(lockedAt),
+            state: State.Review,
+            due: new Date(lockedAt.getTime() - 60_000),
+            reps: 3,
+          },
+          sprintRightCount: 4,
+          isBacklogTrickle: false,
+          deferredUntil: null,
+          lapseCount: 0,
+          lastMissedAt: null,
+        },
+        "jp-relearn-skew": {
+          itemId: "jp-relearn-skew",
+          fsrsCard: {
+            ...createEmptyCard(lockedAt),
+            state: State.Relearning,
+            due: new Date(lockedAt.getTime() + 10 * 60_000 + 30_000),
+            last_review: lockedAt,
+            reps: 3,
+          },
+          sprintRightCount: 4,
+          isBacklogTrickle: false,
+          deferredUntil: null,
+          lapseCount: 1,
+          lastMissedAt: lockedAt.toISOString(),
+        },
+      },
+      langFilter: "JP",
+      maxNewCards: 0,
+      effectiveStudyDate: "2026-12-15",
+      now: lockedAt,
+    });
+    expect(skewRes.queue.map((i) => i.id)).toEqual(["jp-active-due"]);
+    expect(skewRes.waitingLearnAhead.map((i) => i.id)).toEqual(["jp-relearn-skew"]);
   });
 
   it("pulls earliest-due cards first inside Maintenance and active due buckets (keeping lapsed first in Sprint)", () => {
