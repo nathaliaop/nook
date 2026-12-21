@@ -4,15 +4,29 @@
  * - Strictly bypasses /api/*, /auth/*, Supabase, OpenRouter, and non-GET requests
  */
 
-const SHELL_CACHE = "nook-shell-v6";
-const STATIC_CACHE = "nook-static-v6";
+const SHELL_CACHE = "nook-shell-v7";
+const STATIC_CACHE = "nook-static-v7";
 const VALID_CACHES = new Set([SHELL_CACHE, STATIC_CACHE]);
-const MAX_STATIC_ENTRIES = 120;
+const MAX_STATIC_ENTRIES = 320;
 const OFFLINE_DB_NAME = "nook_offline_sync_v1";
 const OFFLINE_STORE_NAME = "mutations";
 const BG_SYNC_TAG = "nook-offline-sync";
+const LESSON_DETAIL_SHELL_PATH = "/lessons/__detail_shell";
 
-const CORE_ASSETS = [
+const CORE_HTML_ROUTES = [
+  "/",
+  "/lessons",
+  "/lessons/mnn-1",
+  "/weak-spots",
+  "/extra-cards",
+  "/desk",
+  "/garden",
+  "/garden/calendar",
+  "/settings",
+  "/about",
+];
+
+const CORE_RSC_ROUTES = [
   "/",
   "/lessons",
   "/weak-spots",
@@ -22,12 +36,31 @@ const CORE_ASSETS = [
   "/garden/calendar",
   "/settings",
   "/about",
+];
+
+const CORE_PUBLIC_ASSETS = [
   "/manifest.json",
   "/icon.svg",
   "/icon-192.png",
   "/icon-512.png",
   "/apple-touch-icon.png",
 ];
+
+const CORE_ASSETS = [...CORE_HTML_ROUTES, ...CORE_PUBLIC_ASSETS];
+
+const NEXT_STATIC_URL_RE = /\/_next\/static\/[A-Za-z0-9._~/%@+\-]+/g;
+
+function extractNextStaticUrlsFromHtml(html) {
+  const urls = new Set();
+  if (typeof html !== "string" || !html) return urls;
+  const matches = html.match(NEXT_STATIC_URL_RE);
+  if (!matches) return urls;
+  for (const match of matches) {
+    if (match.includes("..")) continue;
+    urls.add(match);
+  }
+  return urls;
+}
 
 async function trimStaticCache() {
   try {
@@ -41,13 +74,91 @@ async function trimStaticCache() {
   }
 }
 
+async function precacheCoreShell() {
+  const [shellCache, staticCache] = await Promise.all([
+    caches.open(SHELL_CACHE),
+    caches.open(STATIC_CACHE),
+  ]);
+  const discoveredStaticUrls = new Set();
+
+  await Promise.allSettled(
+    CORE_HTML_ROUTES.map(async (route) => {
+      try {
+        const res = await fetch(route, { credentials: "same-origin" });
+        if (!res.ok || res.type !== "basic") return;
+        const htmlClone = res.clone();
+        const puts = [shellCache.put(route, res.clone())];
+        if (route.startsWith("/lessons/")) {
+          puts.push(shellCache.put(LESSON_DETAIL_SHELL_PATH, res.clone()));
+        }
+        await Promise.all(puts);
+        const html = await htmlClone.text();
+        for (const assetUrl of extractNextStaticUrlsFromHtml(html)) {
+          discoveredStaticUrls.add(assetUrl);
+        }
+      } catch {
+        // Ignore individual route precache failures when offline/flaky
+      }
+    })
+  );
+
+  await Promise.allSettled(
+    CORE_ASSETS.filter((asset) => !CORE_HTML_ROUTES.includes(asset)).map(async (asset) => {
+      try {
+        const res = await fetch(asset, { credentials: "same-origin" });
+        if (res.ok && res.type === "basic") {
+          await shellCache.put(asset, res);
+        }
+      } catch {
+        // Ignore individual public asset failure
+      }
+    })
+  );
+
+  const staticList = Array.from(discoveredStaticUrls);
+  const BATCH_SIZE = 8;
+  for (let i = 0; i < staticList.length; i += BATCH_SIZE) {
+    const batch = staticList.slice(i, i + BATCH_SIZE);
+    await Promise.allSettled(
+      batch.map(async (assetUrl) => {
+        try {
+          const existing = await staticCache.match(assetUrl);
+          if (existing) return;
+          const res = await fetch(assetUrl, { credentials: "same-origin" });
+          if (res.ok && res.type === "basic") {
+            await staticCache.put(assetUrl, res);
+          }
+        } catch {
+          // Ignore individual static asset failure
+        }
+      })
+    );
+  }
+  await trimStaticCache();
+
+  await Promise.allSettled(
+    CORE_RSC_ROUTES.map(async (route) => {
+      try {
+        const res = await fetch(route, {
+          credentials: "same-origin",
+          headers: { RSC: "1" },
+        });
+        if (!res.ok || res.type !== "basic") return;
+        const rscCacheKey = new Request(`${self.location.origin}${route}__rsc`, {
+          method: "GET",
+        });
+        await shellCache.put(rscCacheKey, res);
+      } catch {
+        // Ignore individual RSC warmup failure
+      }
+    })
+  );
+}
+
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches
-      .open(SHELL_CACHE)
-      .then((cache) =>
-        Promise.allSettled(CORE_ASSETS.map((url) => cache.add(url)))
-      )
+    precacheCoreShell()
+      .catch(() => {})
       .then(() => self.skipWaiting())
   );
 });
@@ -67,6 +178,12 @@ self.addEventListener("activate", (event) => {
   );
 });
 
+self.addEventListener("message", (event) => {
+  if (event.data && event.data.type === "WARM_OFFLINE_SHELL") {
+    event.waitUntil(precacheCoreShell().catch(() => {}));
+  }
+});
+
 self.addEventListener("fetch", (event) => {
   const req = event.request;
   if (req.method !== "GET") return;
@@ -84,10 +201,17 @@ self.addEventListener("fetch", (event) => {
         .then((res) => {
           if (res.ok && res.type === "basic") {
             const copy = res.clone();
+            const lessonDetailCopy = url.pathname.startsWith("/lessons/") ? res.clone() : null;
             event.waitUntil(
               caches
                 .open(SHELL_CACHE)
-                .then((cache) => cache.put(req, copy))
+                .then((cache) => {
+                  const ops = [cache.put(req, copy)];
+                  if (lessonDetailCopy) {
+                    ops.push(cache.put(LESSON_DETAIL_SHELL_PATH, lessonDetailCopy));
+                  }
+                  return Promise.all(ops);
+                })
                 .catch(() => {})
             );
           }
@@ -98,6 +222,13 @@ self.addEventListener("fetch", (event) => {
           if (exact) return exact;
           const byPath = await caches.match(req, { ignoreSearch: true });
           if (byPath) return byPath;
+          if (url.pathname.startsWith("/lessons/")) {
+            const lessonShell =
+              (await caches.match(LESSON_DETAIL_SHELL_PATH)) ||
+              (await caches.match("/lessons/mnn-1")) ||
+              (await caches.match("/lessons"));
+            if (lessonShell) return lessonShell;
+          }
           const root = await caches.match("/");
           return root || Response.error();
         })

@@ -259,7 +259,7 @@ export function ListenCard({
             }}
             className="pt-1 text-xs text-[var(--nook-ink-muted)] underline decoration-dotted underline-offset-4 transition-colors hover:text-[var(--nook-ink)]"
           >
-            {locale === "pt" ? "Não posso ouvir agora" : "Can't listen now"}
+            {locale === "pt" ? "Pausar escuta (1h)" : "Pause listen (1h)"}
           </button>
         )}
       </div>

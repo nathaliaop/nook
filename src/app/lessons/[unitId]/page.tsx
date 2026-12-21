@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { useNook } from "@/context/NookProvider";
@@ -703,10 +703,34 @@ function GrammarPointCard({
   );
 }
 
+function subscribeLocationPathname(onStoreChange: () => void): () => void {
+  if (typeof window === "undefined") return () => {};
+  window.addEventListener("popstate", onStoreChange);
+  return () => {
+    window.removeEventListener("popstate", onStoreChange);
+  };
+}
+
+function getLocationLessonUnitId(fallback: string): string {
+  if (typeof window === "undefined") return fallback;
+  const match = window.location.pathname.match(/^\/lessons\/([^/?#]+)/);
+  if (!match) return fallback;
+  try {
+    return decodeURIComponent(match[1]) || fallback;
+  } catch {
+    return match[1] || fallback;
+  }
+}
+
 function LessonRecapContent() {
   const params = useParams<{ unitId: string }>();
   const searchParams = useSearchParams();
-  const unitId = params?.unitId ?? "";
+  const routeUnitId = params?.unitId ?? "";
+  const unitId = useSyncExternalStore(
+    subscribeLocationPathname,
+    () => getLocationLessonUnitId(routeUnitId),
+    () => routeUnitId
+  );
   const fromEssays = searchParams.get("from") === "essays";
   const rawLessonParam = searchParams.get("lesson");
 

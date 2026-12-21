@@ -174,7 +174,7 @@ export default function WeakSpotsPage() {
   );
 
   const handleStartDrill = () => {
-    const target = drillableWeakSpots.map((w) => w.item.id);
+    const target = Array.from(new Set(drillableWeakSpots.map((w) => w.item.id)));
     if (target.length === 0) return;
     setDrillSession({
       itemIds: target,

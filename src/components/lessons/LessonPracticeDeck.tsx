@@ -1582,13 +1582,33 @@ export function LessonPracticeDeck({
                       </p>
                     )}
                     {evalError && (
-                      <div className="flex items-center justify-between gap-2.5 rounded-xl border border-[var(--nook-danger)]/35 bg-[var(--nook-danger-soft)] px-3.5 py-2.5 text-xs text-[var(--nook-danger)]">
-                        <span>{evalError}</span>
+                      <div className="flex items-center justify-between gap-2.5 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-surface-2)] px-3.5 py-2.5 text-xs text-[var(--nook-ink-muted)]">
+                        <div className="flex min-w-0 items-center gap-2">
+                          <svg
+                            width="14"
+                            height="14"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="1.9"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            className="shrink-0 opacity-80"
+                            aria-hidden="true"
+                          >
+                            <line x1="2" y1="2" x2="22" y2="22" />
+                            <path d="M8.5 16.5a5 5 0 0 1 7 0" />
+                            <path d="M5 12.859a10 10 0 0 1 5.17-2.69" />
+                            <path d="M19 12.859a10 10 0 0 0-2.007-1.523" />
+                            <line x1="12" y1="20" x2="12.01" y2="20" />
+                          </svg>
+                          <span>{evalError}</span>
+                        </div>
                         <button
                           type="button"
                           disabled={evaluating}
                           onClick={() => void checkTypedCard()}
-                          className="shrink-0 font-semibold underline decoration-dotted underline-offset-2 hover:opacity-80 disabled:opacity-50"
+                          className="shrink-0 rounded-lg border border-[var(--nook-border)] bg-[var(--nook-surface)] px-2.5 py-1 font-medium text-[var(--nook-ink)] transition-opacity hover:opacity-85 disabled:opacity-50"
                         >
                           {evaluating ? t.common.checking : t.common.retry}
                         </button>

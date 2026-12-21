@@ -217,6 +217,8 @@ export interface WeakSpotMemory {
   entryCount: number;
   rightStreak: number;
   enteredAt?: string | null;
+  /** Canonical grammar concept IDs missed on the latest wrong attempt (AI-graded cards). */
+  mistakeTags?: string[];
 }
 
 export interface ReviewState {

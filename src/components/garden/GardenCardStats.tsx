@@ -408,7 +408,10 @@ export function GardenCardStats() {
   }, [isAdmin, textbookItems, aiAllowed, state.reviewStates, effectiveTextbookLangFilter, studiedLanguages, nowMs, isPt]);
 
   const stageHorizons = useMemo(() => {
-    if (effectiveTextbookLangFilter === "NONE") {
+    if (
+      effectiveTextbookLangFilter === "NONE" ||
+      (studiedLanguages.length > 1 && effectiveTextbookLangFilter !== "ALL")
+    ) {
       return { sprint: null, vocab: null };
     }
     const defiItemStatus = buildDefiItemStatusMap(

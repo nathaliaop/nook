@@ -62,6 +62,15 @@ import {
   mapKoreaderCardToStudyItem,
 } from "@/lib/koreader-study";
 import {
+  partitionOfflineHeldDrafts,
+  readOfflineAiDrafts,
+  removeOfflineAiDraft,
+  upsertOfflineAiDraft,
+  writeOfflineAiDrafts,
+  type OfflineAiDraftMap,
+} from "@/lib/offline-drafts";
+import { isQuickModeExcludedType } from "@/lib/study-prefs";
+import {
   applyStudyStreamLock,
   areStudyStreamLocksEqual,
   filterUnlockedSavedItems,
@@ -69,7 +78,6 @@ import {
 } from "@/lib/saved-for-later";
 import { isHydratedGraceYesterdayUndo, useNook } from "@/context/NookProvider";
 import { useAsk } from "@/context/AskProvider";
-import { localizeSyncError } from "@/i18n/localize";
 import { useMessages } from "@/i18n/useMessages";
 import {
   getLocalizedDailyPhrase,
@@ -399,6 +407,8 @@ export function StudyStream() {
     listenSnoozedUntil,
     snoozeListenOneHour,
     resumeListen,
+    quickMode,
+    setQuickMode,
     focusUnitId,
     setFocusUnitId,
     setDayCompleteVisible,
@@ -426,9 +436,6 @@ export function StudyStream() {
     getLessonKaiwaAudioUrl,
     cloudUser,
     cloudSyncReady,
-    syncStatus,
-    syncError,
-    pendingOfflineCount,
     isAdmin,
     aiAllowed,
     aiStatusLoaded,
@@ -459,8 +466,11 @@ export function StudyStream() {
   const [editMeaning, setEditMeaning] = useState("");
   const cardMenuRef = useRef<HTMLDivElement | null>(null);
   const [lastSavedUndoId, setLastSavedUndoId] = useState<string | null>(null);
-  const [speakSnoozeToastOpen, setSpeakSnoozeToastOpen] = useState(false);
-  const [listenSnoozeToastOpen, setListenSnoozeToastOpen] = useState(false);
+  const offlineDraftScopeKey = cloudUser?.id ?? "local";
+  const [isOnline, setIsOnline] = useState<boolean>(true);
+  const [offlineDrafts, setOfflineDrafts] = useState<OfflineAiDraftMap>({});
+  const [offlineDraftsHydrated, setOfflineDraftsHydrated] = useState(false);
+  const [parkedDraftIds, setParkedDraftIds] = useState<Set<string>>(() => new Set());
   const todayKey = resolveEffectiveStudyDate(state.dailyEffort, new Date(nowMs));
   const skippedUntilMap = skippedStudyCards;
   const skippedLoaded = hydrated;
@@ -573,8 +583,56 @@ export function StudyStream() {
     modelAnswerKana?: string;
     accentHint?: string;
     minorSlips?: MinorSlip[];
+    mistakeTags?: string[];
   } | null>(null);
   const [evalError, setEvalError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const syncOnline = () => {
+      const online = typeof navigator === "undefined" ? true : navigator.onLine !== false;
+      setIsOnline(online);
+      if (online) {
+        setParkedDraftIds((prev) => (prev.size > 0 ? new Set() : prev));
+        setEvalError(null);
+      }
+    };
+    queueMicrotask(syncOnline);
+    const onOnline = () => {
+      setIsOnline(true);
+      setParkedDraftIds((prev) => (prev.size > 0 ? new Set() : prev));
+      setEvalError(null);
+    };
+    const onOffline = () => {
+      setIsOnline(false);
+    };
+    window.addEventListener("online", onOnline);
+    window.addEventListener("offline", onOffline);
+    return () => {
+      window.removeEventListener("online", onOnline);
+      window.removeEventListener("offline", onOffline);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    const loaded = readOfflineAiDrafts(undefined, offlineDraftScopeKey);
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (cancelled) return;
+      setOfflineDrafts(loaded);
+      setParkedDraftIds(new Set());
+      setOfflineDraftsHydrated(true);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [hydrated, offlineDraftScopeKey]);
+
+  useEffect(() => {
+    if (!hydrated || !offlineDraftsHydrated) return;
+    writeOfflineAiDrafts(offlineDrafts, undefined, offlineDraftScopeKey);
+  }, [hydrated, offlineDraftsHydrated, offlineDrafts, offlineDraftScopeKey]);
   const [particleHint, setParticleHint] = useState<JpParticleTypingHint | null>(null);
   const [evaluating, setEvaluating] = useState(false);
   const [shownFurigana, setShownFurigana] = useState<Record<number, boolean>>({});
@@ -674,7 +732,13 @@ export function StudyStream() {
     ]
   );
   const skippedIdSet = useMemo(() => new Set(skippedIds), [skippedIds]);
-  const visibleSavedItems = useMemo(
+  const streamCardStorageKey = `${langFilter}:${focusUnitId ?? "all"}:stream`;
+  const savedCardStorageKey = `${langFilter}:${focusUnitId ?? "all"}:saved`;
+  const persistedStreamPinnedId = state.settings.pinnedStudyCards?.[streamCardStorageKey] ?? null;
+  const persistedSavedPinnedId = state.settings.pinnedStudyCards?.[savedCardStorageKey] ?? null;
+  const activeQuickMode = quickMode && !focusUnitId;
+
+  const baseVisibleSavedItems = useMemo(
     () =>
       savedItems.filter((item) => {
         if (skippedIdSet.has(item.id)) return false;
@@ -684,6 +748,31 @@ export function StudyStream() {
         return true;
       }),
     [savedItems, skippedIdSet, canSpeak, canListen, aiAllowed]
+  );
+  const quickModeHiddenSavedCount = useMemo(
+    () =>
+      activeQuickMode
+        ? baseVisibleSavedItems.filter((item) => isQuickModeExcludedType(item.exerciseType)).length
+        : 0,
+    [activeQuickMode, baseVisibleSavedItems]
+  );
+  const quickFilteredSavedItems = useMemo(
+    () =>
+      activeQuickMode
+        ? baseVisibleSavedItems.filter((item) => !isQuickModeExcludedType(item.exerciseType))
+        : baseVisibleSavedItems,
+    [activeQuickMode, baseVisibleSavedItems]
+  );
+  const { visibleItems: visibleSavedItems, heldDraftItems: heldDraftSavedItems } = useMemo(
+    () =>
+      partitionOfflineHeldDrafts({
+        items: quickFilteredSavedItems,
+        drafts: offlineDrafts,
+        isOnline,
+        parkedDraftIds,
+        activePinnedItemId: persistedSavedPinnedId,
+      }),
+    [quickFilteredSavedItems, offlineDrafts, isOnline, parkedDraftIds, persistedSavedPinnedId]
   );
   const speakSnoozedActive = !canSpeak && speakSnoozedUntil !== null;
   const listenSnoozedActive = !canListen && listenSnoozedUntil !== null;
@@ -816,11 +905,41 @@ export function StudyStream() {
     });
   }, [streamStructureKey, studyQueue]);
 
-  const regularQueue = useMemo(() => {
+  const unfilteredRegularQueue = useMemo(() => {
     return sessionQueueOrder.key !== streamStructureKey || sessionQueueOrder.ids.length === 0
       ? studyQueue
       : stabilizeStudyQueueOrder(studyQueue, sessionQueueOrder.ids);
   }, [studyQueue, sessionQueueOrder, streamStructureKey]);
+  const quickModeHiddenRegularCount = useMemo(
+    () =>
+      activeQuickMode
+        ? unfilteredRegularQueue.filter((item) => isQuickModeExcludedType(item.exerciseType))
+            .length +
+          waitingLearnAheadQueue.filter((item) => isQuickModeExcludedType(item.exerciseType))
+            .length
+        : 0,
+    [activeQuickMode, unfilteredRegularQueue, waitingLearnAheadQueue]
+  );
+  const quickFilteredRegularQueue = useMemo(
+    () =>
+      activeQuickMode
+        ? unfilteredRegularQueue.filter((item) => !isQuickModeExcludedType(item.exerciseType))
+        : unfilteredRegularQueue,
+    [activeQuickMode, unfilteredRegularQueue]
+  );
+  const { visibleItems: regularQueue, heldDraftItems: heldDraftRegularItems } = useMemo(
+    () =>
+      partitionOfflineHeldDrafts({
+        items: quickFilteredRegularQueue,
+        drafts: offlineDrafts,
+        isOnline,
+        parkedDraftIds,
+        activePinnedItemId: persistedStreamPinnedId,
+      }),
+    [quickFilteredRegularQueue, offlineDrafts, isOnline, parkedDraftIds, persistedStreamPinnedId]
+  );
+  const quickModeHiddenCount = quickModeHiddenRegularCount + quickModeHiddenSavedCount;
+  const heldDraftCount = heldDraftRegularItems.length + heldDraftSavedItems.length;
   const activeQueue = effectiveSavedMode ? visibleSavedItems : regularQueue;
   const queuePhaseCounts = useMemo(() => {
     let due = 0;
@@ -839,13 +958,14 @@ export function StudyStream() {
     }
     if (regularQueue.length > 0) {
       for (const item of waitingLearnAheadQueue) {
+        if (activeQuickMode && isQuickModeExcludedType(item.exerciseType)) continue;
         if (!regularIds.has(item.id)) {
           due += 1;
         }
       }
     }
     return { due, newCards, total: due + newCards };
-  }, [regularQueue, waitingLearnAheadQueue, state.reviewStates]);
+  }, [regularQueue, waitingLearnAheadQueue, state.reviewStates, activeQuickMode]);
 
   const studiedBkbKanji = useMemo(
     () => getStudiedBkbKanjiSet(state.unitStates, allItems),
@@ -855,9 +975,8 @@ export function StudyStream() {
     () => getMasteredJapaneseWords(state.reviewStates, allItems),
     [state.reviewStates, allItems]
   );
-  const streamCardStorageKey = `${langFilter}:${focusUnitId ?? "all"}:stream`;
   const studyCardStorageKey = effectiveSavedMode
-    ? `${langFilter}:${focusUnitId ?? "all"}:saved`
+    ? savedCardStorageKey
     : streamCardStorageKey;
 
   const persistedPinnedId = state.settings.pinnedStudyCards?.[studyCardStorageKey] ?? null;
@@ -1210,8 +1329,6 @@ export function StudyStream() {
       setDismissedPin(null);
       setPendingAdvance(null);
       setToastMsg(null);
-      setSpeakSnoozeToastOpen(false);
-      setListenSnoozeToastOpen(false);
       setKaiwaAudio(null);
       setSessionQueueOrder({ key: "", ids: [] });
       setSavedMode(false);
@@ -1282,6 +1399,13 @@ export function StudyStream() {
     setEditModalOpen(false);
   }
 
+  const activeOfflineDraftText =
+    currentItem &&
+    isAiOnlyExerciseType(currentItem.exerciseType) &&
+    Object.hasOwn(offlineDrafts, currentItem.id)
+      ? offlineDrafts[currentItem.id]?.text ?? ""
+      : "";
+
   const prevPromptRef = useRef<{ itemId: string | null; promptKey: string | null }>({
     itemId: currentItemId,
     promptKey: currentPromptKey,
@@ -1297,7 +1421,7 @@ export function StudyStream() {
     }
     const savedDraft =
       currentItem && isTypedInputCard(currentItem) && !sameItemVariantChanged
-        ? readStudyInputDraft(currentPromptKey)
+        ? readStudyInputDraft(currentPromptKey) || activeOfflineDraftText
         : "";
     if (!promptChanged && !savedDraft) return;
     if (promptChanged) {
@@ -1323,6 +1447,7 @@ export function StudyStream() {
       cancelled = true;
     };
   }, [
+    activeOfflineDraftText,
     cancelRomajiCaretRaf,
     cardStep,
     clearAnswerLimitWarning,
@@ -1331,15 +1456,26 @@ export function StudyStream() {
     currentPromptKey,
   ]);
 
+  const clearOfflineDraftForItem = useCallback((itemId: string) => {
+    setOfflineDrafts((prev) => removeOfflineAiDraft(prev, itemId));
+    setParkedDraftIds((prev) => {
+      if (!prev.has(itemId)) return prev;
+      const next = new Set(prev);
+      next.delete(itemId);
+      return next;
+    });
+  }, []);
+
   const currentReviewState =
     currentItem && Object.hasOwn(state.reviewStates, currentItem.id)
       ? state.reviewStates[currentItem.id]
       : undefined;
 
   const handleGrade = useCallback(
-    (isRight: boolean, customMsg?: string) => {
+    (isRight: boolean, customMsg?: string, mistakeTags?: string[]) => {
       if (!currentItem || pendingAdvance) return;
       clearStudyInputDraft(currentItem.id);
+      clearOfflineDraftForItem(currentItem.id);
       captureSessionQueueOrder();
       clearThread(getStudyThreadKey(currentItem.id, liveVariantSlot));
       setPendingUndoItemId(null);
@@ -1368,6 +1504,8 @@ export function StudyStream() {
         !focusUnitId &&
         regularQueue.length <= 1 &&
         waitingLearnAheadQueue.length === 0 &&
+        quickModeHiddenRegularCount === 0 &&
+        heldDraftRegularItems.length === 0 &&
         !snoozedAudioPending.afterGradeCurrent &&
         !gradingLastCardBackfills;
       const finishingSavedToday =
@@ -1377,6 +1515,8 @@ export function StudyStream() {
         visibleSavedItems.length <= 1 &&
         regularQueue.length === 0 &&
         waitingLearnAheadQueue.length === 0 &&
+        quickModeHiddenCount === 0 &&
+        heldDraftCount === 0 &&
         !hasSnoozedSavedAudioCurrent &&
         !snoozedAudioPending.afterSavedGradeCurrentIds.has(currentItem.id) &&
         !gradingSavedCardBackfillIds.has(currentItem.id);
@@ -1417,6 +1557,7 @@ export function StudyStream() {
         ...(prevCounterProgress ? { prevCounterProgress } : {}),
         ...(lockedSkippedIds ? { lockedSkippedIds } : {}),
         ...(prevStreamLock ? { prevStreamLock } : {}),
+        ...(!isRight && mistakeTags?.length ? { mistakeTags } : {}),
       });
 
       if (effectiveSavedMode) {
@@ -1463,6 +1604,7 @@ export function StudyStream() {
       aiStatusLoaded,
       awaitingKoreaderCards,
       captureSessionQueueOrder,
+      clearOfflineDraftForItem,
       clearThread,
       cloudSyncReady,
       collectLockedSkippedUpsert,
@@ -1475,6 +1617,8 @@ export function StudyStream() {
       gradingLastCardBackfillsOther,
       gradingSavedCardBackfillIds,
       gradingSavedCardBackfillOtherIds,
+      heldDraftCount,
+      heldDraftRegularItems.length,
       langFilter,
       liveVariantSlot,
       locale,
@@ -1483,6 +1627,8 @@ export function StudyStream() {
       otherLangHasSavedPending,
       otherLanguageQueue.length,
       pendingAdvance,
+      quickModeHiddenCount,
+      quickModeHiddenRegularCount,
       recordRep,
       regularQueue.length,
       snoozedAudioPending.afterGradeCurrent,
@@ -1495,6 +1641,49 @@ export function StudyStream() {
       waitingLearnAheadQueue.length,
     ]
   );
+
+  const handleSaveOfflineDraft = useCallback(() => {
+    if (!currentItem || !isAiOnlyExerciseType(currentItem.exerciseType)) return;
+    const finalInput =
+      currentItem.language === "JP" ? finalizeJapaneseRomaji(textInput) : textInput;
+    if (!finalInput.trim()) return;
+    stopAllAudio();
+    evalAbortRef.current?.abort();
+    evalAbortRef.current = null;
+    setEvaluating(false);
+    setEvalError(null);
+    setCardMenuOpen(false);
+    setPendingAdvance(null);
+    setToastMsg(null);
+    clearStudyInputDraft(currentItem.id);
+    const liveToday = resolveEffectiveStudyDate(state.dailyEffort, new Date());
+    setOfflineDrafts((prev) =>
+      upsertOfflineAiDraft(prev, {
+        itemId: currentItem.id,
+        text: finalInput,
+        variantSlot: liveVariantSlot,
+        savedAt: new Date().toISOString(),
+        studyDate: liveToday,
+      })
+    );
+    setParkedDraftIds((prev) => {
+      const next = new Set(prev);
+      next.add(currentItem.id);
+      return next;
+    });
+    if (effectiveSavedMode && visibleSavedItems.length <= 1) {
+      setSavedMode(false);
+    }
+    advance(false);
+  }, [
+    advance,
+    currentItem,
+    effectiveSavedMode,
+    liveVariantSlot,
+    state.dailyEffort,
+    textInput,
+    visibleSavedItems.length,
+  ]);
 
   const handleSaveCurrentForLater = useCallback(() => {
     if (!currentItem) return;
@@ -1513,6 +1702,8 @@ export function StudyStream() {
       !focusUnitId &&
       regularQueue.length <= 1 &&
       waitingLearnAheadQueue.length === 0 &&
+      quickModeHiddenRegularCount === 0 &&
+      heldDraftRegularItems.length === 0 &&
       !hasRegularSnoozedCurrent;
     const lockScope: LanguageFilter | null = finishingRegularToday
       ? allLanguagesRegularClear
@@ -1550,10 +1741,12 @@ export function StudyStream() {
     effectiveSavedMode,
     focusUnitId,
     hasRegularSnoozedCurrent,
+    heldDraftRegularItems.length,
     langFilter,
     liveVariantSlot,
     lockStreamOnFinish,
     mutateSkippedStudyCards,
+    quickModeHiddenRegularCount,
     regularQueue.length,
     saveForLater,
     state.dailyEffort,
@@ -1563,6 +1756,7 @@ export function StudyStream() {
   const handleSkipCurrent = useCallback(() => {
     if (!currentItem) return;
     stopAllAudio();
+    clearOfflineDraftForItem(currentItem.id);
     clearThread(getStudyThreadKey(currentItem.id, liveVariantSlot));
     setCardMenuOpen(false);
     setPendingAdvance(null);
@@ -1578,6 +1772,8 @@ export function StudyStream() {
       !focusUnitId &&
       regularQueue.length <= 1 &&
       waitingLearnAheadQueue.length === 0 &&
+      quickModeHiddenRegularCount === 0 &&
+      heldDraftRegularItems.length === 0 &&
       !hasRegularSnoozedCurrent;
     const finishingSavedToday =
       readyToFinishStream &&
@@ -1586,6 +1782,8 @@ export function StudyStream() {
       visibleSavedItems.length <= 1 &&
       regularQueue.length === 0 &&
       waitingLearnAheadQueue.length === 0 &&
+      quickModeHiddenCount === 0 &&
+      heldDraftCount === 0 &&
       snoozedCurrentSpeakTotal === 0 &&
       snoozedCurrentListenTotal === 0;
     const lockScope: LanguageFilter | null = finishingRegularToday
@@ -1631,6 +1829,7 @@ export function StudyStream() {
     allLanguagesClear,
     allLanguagesRegularClear,
     awaitingKoreaderCards,
+    clearOfflineDraftForItem,
     clearThread,
     cloudSyncReady,
     collectLockedSkippedUpsert,
@@ -1638,10 +1837,14 @@ export function StudyStream() {
     effectiveSavedMode,
     focusUnitId,
     hasRegularSnoozedCurrent,
+    heldDraftCount,
+    heldDraftRegularItems.length,
     langFilter,
     liveVariantSlot,
     lockStreamOnFinish,
     mutateSkippedStudyCards,
+    quickModeHiddenCount,
+    quickModeHiddenRegularCount,
     regularQueue.length,
     snoozedCurrentListenTotal,
     snoozedCurrentSpeakTotal,
@@ -1713,6 +1916,8 @@ export function StudyStream() {
       !focusUnitId &&
       regularQueue.length <= 1 &&
       waitingLearnAheadQueue.length === 0 &&
+      quickModeHiddenRegularCount === 0 &&
+      heldDraftRegularItems.length === 0 &&
       !hasRegularSnoozedCurrent &&
       !deletingLastCardBackfills;
     const finishingSavedToday =
@@ -1722,6 +1927,8 @@ export function StudyStream() {
       visibleSavedItems.length <= 1 &&
       regularQueue.length === 0 &&
       waitingLearnAheadQueue.length === 0 &&
+      quickModeHiddenCount === 0 &&
+      heldDraftCount === 0 &&
       snoozedCurrentSpeakTotal === 0 &&
       snoozedCurrentListenTotal === 0 &&
       !deletingSavedCardBackfillIds.has(deletedId);
@@ -1751,6 +1958,7 @@ export function StudyStream() {
     const liveToday = resolveEffectiveStudyDate(state.dailyEffort, liveNow);
 
     clearStudyInputDraft(deletedId);
+    clearOfflineDraftForItem(deletedId);
     clearThread(getStudyThreadKey(deletedId, liveVariantSlot));
     setPendingUndoItemId(null);
     setLastSkippedUndo(null);
@@ -1775,6 +1983,7 @@ export function StudyStream() {
     allLanguagesClear,
     allLanguagesRegularClear,
     awaitingKoreaderCards,
+    clearOfflineDraftForItem,
     clearThread,
     cloudSyncReady,
     collectLockedSkippedUpsert,
@@ -1787,11 +1996,15 @@ export function StudyStream() {
     effectiveSavedMode,
     focusUnitId,
     hasRegularSnoozedCurrent,
+    heldDraftCount,
+    heldDraftRegularItems.length,
     isAdmin,
     langFilter,
     liveVariantSlot,
     lockStreamOnFinish,
     mutateSkippedStudyCards,
+    quickModeHiddenCount,
+    quickModeHiddenRegularCount,
     regularQueue.length,
     savedForLaterIds,
     snoozedCurrentListenTotal,
@@ -2056,8 +2269,9 @@ export function StudyStream() {
       handleGrade(isRight);
       return;
     }
-    handleGrade(Boolean(evalResult?.passed));
-  }, [currentItem, evalResult?.passed, handleGrade, selectedNuance]);
+    const passed = Boolean(evalResult?.passed);
+    handleGrade(passed, undefined, passed ? undefined : evalResult?.mistakeTags);
+  }, [currentItem, evalResult?.mistakeTags, evalResult?.passed, handleGrade, selectedNuance]);
 
   const handleClozeInputKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.nativeEvent.isComposing || e.keyCode === 229 || e.repeat || e.key !== "Enter") return;
@@ -2500,11 +2714,8 @@ export function StudyStream() {
         return;
       }
       if (typeof navigator !== "undefined" && !navigator.onLine) {
-        setEvalError(
-          locale === "pt"
-            ? "Erro de rede ao verificar sua resposta. Toque em Tentar novamente."
-            : "Network error while checking your answer. Tap Retry."
-        );
+        setIsOnline(false);
+        setEvalError(null);
         return;
       }
       evalAbortRef.current?.abort();
@@ -2537,6 +2748,7 @@ export function StudyStream() {
           modelAnswer?: string;
           modelAnswerKana?: string;
           minorSlips?: MinorSlip[];
+          mistakeTags?: string[];
           error?: string;
         };
         if (controller.signal.aborted || evalAbortRef.current !== controller) return;
@@ -2545,8 +2757,8 @@ export function StudyStream() {
             typeof data.error === "string" && data.error.trim()
               ? data.error.trim()
               : locale === "pt"
-                ? "A verificação por IA não conseguiu responder agora. Toque em Tentar novamente."
-                : "AI check couldn’t reach the server right now. Tap Retry."
+                ? "Não foi possível corrigir agora."
+                : "Couldn't check right now."
           );
           return;
         }
@@ -2556,6 +2768,9 @@ export function StudyStream() {
           feedback: typeof data.feedback === "string" ? data.feedback : explanation,
           modelAnswer: typeof data.modelAnswer === "string" ? data.modelAnswer : sampleAnswer,
           minorSlips: Array.isArray(data.minorSlips) ? data.minorSlips : undefined,
+          mistakeTags: Array.isArray(data.mistakeTags)
+            ? data.mistakeTags.filter((tag): tag is string => typeof tag === "string")
+            : undefined,
           modelAnswerKana:
             typeof data.modelAnswerKana === "string" && data.modelAnswerKana.trim()
               ? data.modelAnswerKana.trim()
@@ -2567,8 +2782,8 @@ export function StudyStream() {
         if (controller.signal.aborted || evalAbortRef.current !== controller) return;
         setEvalError(
           locale === "pt"
-            ? "Erro de rede ao verificar sua resposta. Toque em Tentar novamente."
-            : "Network error while checking your answer. Tap Retry."
+            ? "Não foi possível corrigir agora."
+            : "Couldn't check right now."
         );
       } finally {
         if (evalAbortRef.current === controller) {
@@ -2592,6 +2807,8 @@ export function StudyStream() {
     skippedLoaded &&
     allLanguagesClear &&
     !hasSnoozedPending &&
+    quickModeHiddenCount === 0 &&
+    heldDraftCount === 0 &&
     hasUnlockedUnits &&
     !focusUnitId &&
     !effectiveSavedMode &&
@@ -2671,39 +2888,6 @@ export function StudyStream() {
       queueEmpty: queueGenuinelyEmpty,
     });
 
-  const syncWarningPill =
-    cloudUser &&
-    (syncStatus === "error" || (syncStatus === "offline" && pendingOfflineCount > 0)) ? (
-      <Link
-        href="/settings"
-        title={
-          localizeSyncError(syncError, locale === "pt") ||
-          (locale === "pt"
-            ? "Há alterações pendentes para sincronizar"
-            : "Some changes are waiting to sync")
-        }
-        className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-1 font-mono text-[11px] font-medium whitespace-nowrap transition-opacity hover:opacity-85 sm:px-2.5 ${
-          syncStatus === "error"
-            ? "border-[var(--nook-danger-border)] bg-[var(--nook-danger-soft)] text-[var(--nook-danger)]"
-            : "border-[var(--nook-warn-border)] bg-[var(--nook-warn-soft)] text-[var(--nook-warn)]"
-        }`}
-      >
-        <span
-          aria-hidden="true"
-          className={`h-1.5 w-1.5 rounded-full ${
-            syncStatus === "error" ? "bg-[var(--nook-danger)]" : "bg-[var(--nook-warn)]"
-          }`}
-        />
-        <span>
-          {syncStatus === "offline"
-            ? `${t.settings.offline} (${pendingOfflineCount})`
-            : pendingOfflineCount > 0
-              ? `${t.settings.syncIssue} (${pendingOfflineCount})`
-              : t.settings.syncIssue}
-        </span>
-      </Link>
-    ) : null;
-
   if (isDayCompleteScreen) {
     return (
       <DayCompleteCard
@@ -2727,7 +2911,6 @@ export function StudyStream() {
         }}
         canUndo={Boolean(activeDeletedUndo || activeSavedActionUndo || activeSkippedUndo || lastRepUndo)}
         onUndo={handleUndo}
-        syncWarning={syncWarningPill}
       />
     );
   }
@@ -2805,7 +2988,6 @@ export function StudyStream() {
     setCursor(0);
     setCardStep((s) => s + 1);
     resetLocalCard();
-    setSpeakSnoozeToastOpen(true);
   };
 
   const handleCantListenNow = () => {
@@ -2825,8 +3007,236 @@ export function StudyStream() {
     setCursor(0);
     setCardStep((s) => s + 1);
     resetLocalCard();
-    setListenSnoozeToastOpen(true);
   };
+
+  const handleOpenSavedQueue = () => {
+    stopAllAudio();
+    setPendingAdvance(null);
+    setToastMsg(null);
+    setSavedMode(true);
+    setCursor(0);
+    resetLocalCard();
+  };
+
+  const handleResumeFullQueue = () => {
+    stopAllAudio();
+    setPendingAdvance(null);
+    setToastMsg(null);
+    if (quickModeHiddenCount > 0) setQuickMode(false);
+    if (snoozedCurrentSpeakTotal > 0) resumeSpeak();
+    if (snoozedCurrentListenTotal > 0) resumeListen();
+    setCursor(0);
+    resetLocalCard();
+  };
+
+  const handleCheckParkedDrafts = () => {
+    stopAllAudio();
+    setPendingAdvance(null);
+    setToastMsg(null);
+    setParkedDraftIds(new Set());
+    setEvalError(null);
+    setCursor(0);
+    resetLocalCard();
+  };
+
+  const handleStartTomorrowFromEndCard = () => {
+    setLastSkippedUndo(null);
+    setLastDeletedUndo(null);
+    setLastSavedActionUndo(null);
+    startTomorrowEarly({ queueEmpty: queueGenuinelyEmpty });
+  };
+
+  const endOfQueueCard = (() => {
+    const allActivePlants = getActiveGardenPlants(state.gardenActive, studiedLanguages);
+    const caughtUpPlants =
+      langFilter === "ALL"
+        ? allActivePlants
+        : allActivePlants.filter((p) => p.language === langFilter);
+    const displayedPlants = caughtUpPlants.length > 0 ? caughtUpPlants : allActivePlants;
+
+    const isPt = locale === "pt";
+    const pausedSpeak = snoozedCurrentSpeakTotal > 0;
+    const pausedListen = snoozedCurrentListenTotal > 0;
+    const pausedAudioCount = snoozedCurrentSpeakTotal + snoozedCurrentListenTotal;
+    const hasQuickHidden = quickModeHiddenCount > 0;
+    const hasPausedAudio = pausedAudioCount > 0;
+    const hasSavedWaiting = visibleSavedItems.length > 0;
+    const hasOfflineDrafts = heldDraftCount > 0;
+
+    const joinClauses = (items: string[]): string => {
+      if (items.length <= 1) return items[0] ?? "";
+      if (items.length === 2) {
+        return isPt ? `${items[0]} e ${items[1]}` : `${items[0]} and ${items[1]}`;
+      }
+      return `${items.slice(0, -1).join(", ")}${isPt ? " e " : ", and "}${items[items.length - 1]}`;
+    };
+
+    let eyebrow = dailyDone
+      ? isPt
+        ? "Concluído hoje"
+        : "Done for today"
+      : isPt
+        ? "Tudo em dia"
+        : "All caught up";
+    let headline = t.study.allCaughtUpTitle;
+    let subtitle = isPt
+      ? "Todos os cartões pendentes e os novos de hoje estão concluídos por agora."
+      : "Every due card and today’s new cards are done for now.";
+    let primaryKind: "resume_full" | "open_saved" | "check_drafts" | "start_tomorrow" | null = null;
+    let primaryLabel = "";
+    let secondaryKind: "open_saved" | null = null;
+    let secondaryLabel = "";
+
+    if (hasQuickHidden) {
+      const totalWaiting = quickModeHiddenCount + pausedAudioCount;
+      eyebrow = isPt ? "Cartões rápidos em dia" : "Quick cards clear";
+      headline = isPt
+        ? `${totalWaiting} ${totalWaiting === 1 ? "cartão aguardando" : "cartões aguardando"}`
+        : `${totalWaiting} ${totalWaiting === 1 ? "card" : "cards"} waiting`;
+      const waitingParts: string[] = [
+        isPt
+          ? `${quickModeHiddenCount} ${quickModeHiddenCount === 1 ? "cartão de escrita e produção" : "cartões de escrita e produção"}`
+          : `${quickModeHiddenCount} writing and production ${quickModeHiddenCount === 1 ? "card" : "cards"}`,
+      ];
+      if (pausedSpeak && pausedListen) {
+        waitingParts.push(
+          isPt
+            ? `${pausedAudioCount} de fala e escuta pausados`
+            : `${pausedAudioCount} paused Speak and Listen ${pausedAudioCount === 1 ? "card" : "cards"}`
+        );
+      } else if (pausedSpeak) {
+        waitingParts.push(
+          isPt
+            ? `${snoozedCurrentSpeakTotal} de fala pausado${snoozedCurrentSpeakTotal === 1 ? "" : "s"}`
+            : `${snoozedCurrentSpeakTotal} paused Speak ${snoozedCurrentSpeakTotal === 1 ? "card" : "cards"}`
+        );
+      } else if (pausedListen) {
+        waitingParts.push(
+          isPt
+            ? `${snoozedCurrentListenTotal} de escuta pausado${snoozedCurrentListenTotal === 1 ? "" : "s"}`
+            : `${snoozedCurrentListenTotal} paused Listen ${snoozedCurrentListenTotal === 1 ? "card" : "cards"}`
+        );
+      }
+      const baseLine = isPt
+        ? `${joinClauses(waitingParts)} aguardam quando você estiver pronto.`
+        : `${joinClauses(waitingParts)} are waiting whenever you’re ready.`;
+      const extras: string[] = [];
+      if (hasSavedWaiting) {
+        extras.push(
+          isPt
+            ? `Você também tem ${visibleSavedItems.length} ${visibleSavedItems.length === 1 ? "cartão salvo" : "cartões salvos"} para depois.`
+            : `You also have ${visibleSavedItems.length} ${visibleSavedItems.length === 1 ? "card" : "cards"} saved for later.`
+        );
+      }
+      if (hasOfflineDrafts) {
+        extras.push(
+          isPt
+            ? `${heldDraftCount} ${heldDraftCount === 1 ? "rascunho volta" : "rascunhos voltam"} quando estiver online.`
+            : `${heldDraftCount} saved ${heldDraftCount === 1 ? "draft returns" : "drafts return"} when online.`
+        );
+      }
+      subtitle = [baseLine, ...extras].join(" ");
+      primaryKind = "resume_full";
+      primaryLabel = isPt ? "Mostrar fila completa" : "Show full queue";
+      if (hasSavedWaiting) {
+        secondaryKind = "open_saved";
+        secondaryLabel = isPt ? "Estudar salvos" : "Study saved cards";
+      }
+    } else if (hasPausedAudio) {
+      eyebrow = isPt ? "Todo o resto em dia" : "All else clear";
+      headline =
+        pausedSpeak && pausedListen
+          ? isPt
+            ? "Cartões de fala e escuta pausados"
+            : "Speak and Listen cards paused"
+          : pausedSpeak
+            ? isPt
+              ? "Cartões de fala pausados"
+              : "Speak cards paused"
+            : isPt
+              ? "Cartões de escuta pausados"
+              : "Listen cards paused";
+      const baseLine = isPt
+        ? `${pausedAudioCount} ${pausedAudioCount === 1 ? "cartão restante volta" : "cartões restantes voltam"} automaticamente em 1 hora, ou você pode retomar agora.`
+        : `${pausedAudioCount} remaining ${pausedAudioCount === 1 ? "card will return" : "cards will return"} automatically in 1 hour, or you can resume now.`;
+      const extras: string[] = [];
+      if (hasSavedWaiting) {
+        extras.push(
+          isPt
+            ? `Você também tem ${visibleSavedItems.length} ${visibleSavedItems.length === 1 ? "cartão salvo" : "cartões salvos"} para depois.`
+            : `You also have ${visibleSavedItems.length} ${visibleSavedItems.length === 1 ? "card" : "cards"} saved for later.`
+        );
+      }
+      if (hasOfflineDrafts) {
+        extras.push(
+          isPt
+            ? `${heldDraftCount} ${heldDraftCount === 1 ? "rascunho volta" : "rascunhos voltam"} quando estiver online.`
+            : `${heldDraftCount} saved ${heldDraftCount === 1 ? "draft returns" : "drafts return"} when online.`
+        );
+      }
+      subtitle = [baseLine, ...extras].join(" ");
+      primaryKind = "resume_full";
+      primaryLabel =
+        pausedSpeak && pausedListen
+          ? isPt
+            ? "Mostrar fila completa"
+            : "Show full queue"
+          : pausedSpeak
+            ? isPt
+              ? "Retomar fala agora"
+              : "Resume Speak now"
+            : isPt
+              ? "Retomar escuta agora"
+              : "Resume Listen now";
+      if (hasSavedWaiting) {
+        secondaryKind = "open_saved";
+        secondaryLabel = isPt ? "Estudar salvos" : "Study saved cards";
+      }
+    } else if (hasSavedWaiting) {
+      eyebrow = isPt ? "Fila principal em dia" : "Main queue clear";
+      headline = isPt
+        ? `${visibleSavedItems.length} ${visibleSavedItems.length === 1 ? "cartão salvo" : "cartões salvos"} para depois`
+        : `${visibleSavedItems.length} ${visibleSavedItems.length === 1 ? "card" : "cards"} saved for later`;
+      const baseLine = isPt
+        ? "Os outros cartões estão em dia. Quando quiser, revise o que você salvou."
+        : "All other cards are caught up. Knock out what you saved whenever you’re ready.";
+      subtitle = hasOfflineDrafts
+        ? `${baseLine} ${
+            isPt
+              ? `${heldDraftCount} ${heldDraftCount === 1 ? "rascunho volta" : "rascunhos voltam"} quando estiver online.`
+              : `${heldDraftCount} saved ${heldDraftCount === 1 ? "draft returns" : "drafts return"} when online.`
+          }`
+        : baseLine;
+      primaryKind = "open_saved";
+      primaryLabel = isPt ? "Estudar salvos" : "Study saved cards";
+    } else if (hasOfflineDrafts) {
+      eyebrow = isPt ? "Aguardando conexão" : "Waiting for connection";
+      headline = isPt
+        ? `${heldDraftCount} ${heldDraftCount === 1 ? "rascunho aguardando" : "rascunhos aguardando"}`
+        : `${heldDraftCount} ${heldDraftCount === 1 ? "draft" : "drafts"} waiting`;
+      subtitle = isPt
+        ? "Todo o resto está em dia. Seus rascunhos salvos voltam automaticamente quando você estiver online."
+        : "Everything else is caught up. Your saved drafts will return automatically when you're back online.";
+      if (isOnline) {
+        primaryKind = "check_drafts";
+        primaryLabel = isPt ? "Corrigir rascunhos" : "Check drafts";
+      }
+    } else if (canStartTomorrow) {
+      primaryKind = "start_tomorrow";
+      primaryLabel = isPt ? "Começar amanhã" : "Start tomorrow early";
+    }
+
+    return {
+      displayedPlants,
+      eyebrow,
+      headline,
+      subtitle,
+      primaryKind,
+      primaryLabel,
+      secondaryKind,
+      secondaryLabel,
+    };
+  })();
 
   return (
     <section className="space-y-5">
@@ -2997,8 +3407,6 @@ export function StudyStream() {
               </button>
             );
           })()}
-
-          {syncWarningPill}
         </div>
 
         <div className="flex items-center justify-end gap-2 shrink-0">
@@ -3190,44 +3598,6 @@ export function StudyStream() {
         </div>
       )}
 
-      {/* Quiet inline Speak snooze banner */}
-      {speakSnoozeToastOpen && !canSpeak && (
-        <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-surface)] px-3.5 py-2 text-xs">
-          <span className="text-[var(--nook-ink-muted)]">
-            {locale === "pt"
-              ? "Cartões de fala pausados por 1 hora. Eles voltam automaticamente."
-              : "Speak cards paused for 1 hour. They will return automatically."}
-          </span>
-          <button
-            type="button"
-            onClick={() => setSpeakSnoozeToastOpen(false)}
-            aria-label={t.common.close}
-            className="shrink-0 px-1 text-[var(--nook-ink-subtle)] hover:text-[var(--nook-ink)]"
-          >
-            ×
-          </button>
-        </div>
-      )}
-
-      {/* Quiet inline Listen snooze banner */}
-      {listenSnoozeToastOpen && !canListen && (
-        <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-surface)] px-3.5 py-2 text-xs">
-          <span className="text-[var(--nook-ink-muted)]">
-            {locale === "pt"
-              ? "Cartões de escuta pausados por 1 hora. Eles voltam automaticamente."
-              : "Listen cards paused for 1 hour. They will return automatically."}
-          </span>
-          <button
-            type="button"
-            onClick={() => setListenSnoozeToastOpen(false)}
-            aria-label={t.common.close}
-            className="shrink-0 px-1 text-[var(--nook-ink-subtle)] hover:text-[var(--nook-ink)]"
-          >
-            ×
-          </button>
-        </div>
-      )}
-
       {/* Bar-free Primary Study Card */}
       {!currentItem ? (
         <div className="space-y-4 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-8 text-center sm:p-10">
@@ -3382,282 +3752,127 @@ export function StudyStream() {
                 {locale === "pt" ? "Abrir Lições" : "Open Lessons"}
               </Link>
             </div>
-          ) : visibleSavedItems.length > 0 ? (() => {
-            const allActivePlants = getActiveGardenPlants(state.gardenActive, studiedLanguages);
-            const caughtUpPlants =
-              langFilter === "ALL"
-                ? allActivePlants
-                : allActivePlants.filter((p) => p.language === langFilter);
-            const displayedPlants = caughtUpPlants.length > 0 ? caughtUpPlants : allActivePlants;
-            return (
-              <div className="space-y-5 py-1">
-                <div className="space-y-1.5">
-                  <div className="text-xs font-medium text-[var(--nook-accent)]">
-                    {dailyDone
-                      ? locale === "pt"
-                        ? "Concluído hoje"
-                        : "Done for today"
-                      : locale === "pt"
-                        ? "Tudo em dia"
-                        : "All caught up"}
-                  </div>
-                  <h3 className="text-lg font-semibold text-[var(--nook-ink)]">
-                    {locale === "pt"
-                      ? `${visibleSavedItems.length} ${visibleSavedItems.length === 1 ? "cartão salvo" : "cartões salvos"} para depois`
-                      : `${visibleSavedItems.length} ${visibleSavedItems.length === 1 ? "card" : "cards"} saved for later`}
-                  </h3>
-                  <p className="mx-auto max-w-sm text-xs leading-relaxed text-[var(--nook-ink-muted)]">
-                    {locale === "pt"
-                      ? "Os outros cartões estão em dia. Quando quiser, revise o que você salvou."
-                      : "All other cards are caught up. Knock out what you saved whenever you’re ready."}
-                  </p>
+          ) : (
+            <div className="space-y-5 py-1">
+              <div className="space-y-1.5">
+                <div className="text-xs font-medium text-[var(--nook-accent)]">
+                  {endOfQueueCard.eyebrow}
                 </div>
-
-                {displayedPlants.length > 0 && (
-                  <div className="flex items-center justify-center gap-6 py-1">
-                    {displayedPlants.map((plant) => {
-                      const isBloomedPlant = plant.stage === MAX_PLANT_STAGE;
-                      const growth = todayPlantGrowths?.[plant.language];
-                      const fromStage =
-                        typeof growth?.fromStage === "number" && Number.isFinite(growth.fromStage)
-                          ? clampPlantStage(growth.fromStage)
-                          : null;
-                      const didGrow =
-                        !isBloomedPlant && fromStage !== null && fromStage < plant.stage;
-                      const speciesName = getLocalizedSpeciesName(plant.speciesId, locale, 1);
-                      const stageLabel = getLocalizedStageLabel(plant.stage, locale);
-                      return (
-                        <div key={plant.language} className="flex flex-col items-center gap-1">
-                          <div className="flex h-20 w-20 items-center justify-center">
-                            {isBloomedPlant ? (
-                              <SpecimenSvg
-                                speciesId={plant.speciesId}
-                                tier={1}
-                                className="h-20 w-20"
-                              />
-                            ) : (
-                              <StageBotanicalSvg stage={plant.stage} className="h-20 w-20" />
-                            )}
-                          </div>
-                          <div className="text-xs font-medium text-[var(--nook-ink)]">
-                            {speciesName}
-                          </div>
-                          <div
-                            className={`text-[11px] ${
-                              isBloomedPlant || didGrow
-                                ? "font-medium text-[var(--nook-accent)]"
-                                : "text-[var(--nook-ink-muted)]"
-                            }`}
-                          >
-                            {isBloomedPlant
-                              ? `${plant.language} / ${t.study.celebration.fullBloom}`
-                              : didGrow && fromStage !== null
-                                ? `${plant.language} / ${getLocalizedStageLabel(fromStage, locale)} → ${stageLabel}`
-                                : `${plant.language} / ${stageLabel}`}
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-
-                <div className="flex items-center justify-center pt-1">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      stopAllAudio();
-                      setPendingAdvance(null);
-                      setToastMsg(null);
-                      setSavedMode(true);
-                      setCursor(0);
-                      resetLocalCard();
-                    }}
-                    className="inline-flex items-center rounded-xl bg-[var(--nook-accent)] px-4 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] transition-opacity hover:opacity-90"
-                  >
-                    {locale === "pt"
-                      ? `Estudar salvos (${visibleSavedItems.length})`
-                      : `Study saved cards (${visibleSavedItems.length})`}
-                  </button>
-                </div>
+                <h3 className="text-lg font-semibold text-[var(--nook-ink)]">
+                  {endOfQueueCard.headline}
+                </h3>
+                <p className="mx-auto max-w-sm text-xs leading-relaxed text-[var(--nook-ink-muted)]">
+                  {endOfQueueCard.subtitle}
+                </p>
               </div>
-            );
-          })() : snoozedCurrentSpeakTotal > 0 || snoozedCurrentListenTotal > 0 ? (() => {
-            const pausedSpeak = snoozedCurrentSpeakTotal > 0;
-            const pausedListen = snoozedCurrentListenTotal > 0;
-            const pausedCount = snoozedCurrentSpeakTotal + snoozedCurrentListenTotal;
-            const pausedTitle =
-              pausedSpeak && pausedListen
-                ? locale === "pt"
-                  ? "Cartões de fala e escuta pausados"
-                  : "Speak and Listen cards paused"
-                : pausedSpeak
-                  ? locale === "pt"
-                    ? "Cartões de fala pausados"
-                    : "Speak cards paused"
-                  : locale === "pt"
-                    ? "Cartões de escuta pausados"
-                    : "Listen cards paused";
-            const pausedSubtitle =
-              locale === "pt"
-                ? `${pausedCount} ${pausedCount === 1 ? "cartão restante volta" : "cartões restantes voltam"} automaticamente em 1 hora, ou você pode retomar agora.`
-                : `${pausedCount} remaining ${pausedCount === 1 ? "card will return" : "cards will return"} automatically in 1 hour, or you can resume now.`;
-            return (
-              <div className="space-y-4 py-1">
-                <div className="space-y-1.5">
-                  <div className="text-xs font-medium text-[var(--nook-accent)]">
-                    {locale === "pt" ? "Pausado por 1 hora" : "Paused for 1 hour"}
-                  </div>
-                  <h3 className="text-lg font-semibold text-[var(--nook-ink)]">
-                    {pausedTitle}
-                  </h3>
-                  <p className="mx-auto max-w-sm text-xs leading-relaxed text-[var(--nook-ink-muted)]">
-                    {pausedSubtitle}
-                  </p>
+
+              {endOfQueueCard.displayedPlants.length > 0 && (
+                <div className="flex items-center justify-center gap-6 py-1">
+                  {endOfQueueCard.displayedPlants.map((plant) => {
+                    const isBloomedPlant = plant.stage === MAX_PLANT_STAGE;
+                    const growth = todayPlantGrowths?.[plant.language];
+                    const fromStage =
+                      typeof growth?.fromStage === "number" && Number.isFinite(growth.fromStage)
+                        ? clampPlantStage(growth.fromStage)
+                        : null;
+                    const didGrow =
+                      !isBloomedPlant && fromStage !== null && fromStage < plant.stage;
+                    const speciesName = getLocalizedSpeciesName(plant.speciesId, locale, 1);
+                    const stageLabel = getLocalizedStageLabel(plant.stage, locale);
+                    return (
+                      <div key={plant.language} className="flex flex-col items-center gap-1">
+                        <div className="flex h-20 w-20 items-center justify-center">
+                          {isBloomedPlant ? (
+                            <SpecimenSvg
+                              speciesId={plant.speciesId}
+                              tier={1}
+                              className="h-20 w-20"
+                            />
+                          ) : (
+                            <StageBotanicalSvg stage={plant.stage} className="h-20 w-20" />
+                          )}
+                        </div>
+                        <div className="text-xs font-medium text-[var(--nook-ink)]">
+                          {speciesName}
+                        </div>
+                        <div
+                          className={`text-[11px] ${
+                            isBloomedPlant || didGrow
+                              ? "font-medium text-[var(--nook-accent)]"
+                              : "text-[var(--nook-ink-muted)]"
+                          }`}
+                        >
+                          {isBloomedPlant
+                            ? `${plant.language} / ${t.study.celebration.fullBloom}`
+                            : didGrow && fromStage !== null
+                              ? `${plant.language} / ${getLocalizedStageLabel(fromStage, locale)} → ${stageLabel}`
+                              : `${plant.language} / ${stageLabel}`}
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
+              )}
+
+              {(endOfQueueCard.primaryKind || endOfQueueCard.secondaryKind) && (
                 <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
-                  {pausedSpeak && (
+                  {endOfQueueCard.primaryKind && (
                     <button
                       type="button"
                       onClick={() => {
-                        setSpeakSnoozeToastOpen(false);
-                        resumeSpeak();
+                        if (endOfQueueCard.primaryKind === "resume_full") {
+                          handleResumeFullQueue();
+                        } else if (endOfQueueCard.primaryKind === "open_saved") {
+                          handleOpenSavedQueue();
+                        } else if (endOfQueueCard.primaryKind === "check_drafts") {
+                          handleCheckParkedDrafts();
+                        } else if (endOfQueueCard.primaryKind === "start_tomorrow") {
+                          handleStartTomorrowFromEndCard();
+                        }
                       }}
                       className="inline-flex items-center rounded-xl bg-[var(--nook-accent)] px-4 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] transition-opacity hover:opacity-90"
                     >
-                      {locale === "pt" ? "Retomar fala agora" : "Resume Speak now"}
+                      {endOfQueueCard.primaryLabel}
                     </button>
                   )}
-                  {pausedListen && (
+                  {endOfQueueCard.secondaryKind === "open_saved" && (
                     <button
                       type="button"
-                      onClick={() => {
-                        setListenSnoozeToastOpen(false);
-                        resumeListen();
-                      }}
-                      className="inline-flex items-center rounded-xl bg-[var(--nook-accent)] px-4 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] transition-opacity hover:opacity-90"
+                      onClick={handleOpenSavedQueue}
+                      className="inline-flex items-center rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-4 py-2 text-xs font-medium text-[var(--nook-ink-muted)] transition-colors hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-ink)]"
                     >
-                      {locale === "pt" ? "Retomar escuta agora" : "Resume Listen now"}
+                      {endOfQueueCard.secondaryLabel}
                     </button>
                   )}
                 </div>
-              </div>
-            );
-          })() : (() => {
-            const allActivePlants = getActiveGardenPlants(state.gardenActive, studiedLanguages);
-            const caughtUpPlants =
-              langFilter === "ALL"
-                ? allActivePlants
-                : allActivePlants.filter((p) => p.language === langFilter);
-            const displayedPlants = caughtUpPlants.length > 0 ? caughtUpPlants : allActivePlants;
-            return (
-              <div className="space-y-5 py-1">
-                <div className="space-y-1.5">
-                  <div className="text-xs font-medium text-[var(--nook-accent)]">
-                    {dailyDone
-                      ? locale === "pt"
-                        ? "Concluído hoje"
-                        : "Done for today"
-                      : locale === "pt"
-                        ? "Tudo em dia"
-                        : "All caught up"}
-                  </div>
-                  <h3 className="text-lg font-semibold text-[var(--nook-ink)]">
-                    {t.study.allCaughtUpTitle}
-                  </h3>
-                  <p className="mx-auto max-w-sm text-xs leading-relaxed text-[var(--nook-ink-muted)]">
-                    {locale === "pt"
-                      ? "Todos os cartões pendentes e os novos de hoje estão concluídos por agora."
-                      : "Every due card and today’s new cards are done for now."}
-                  </p>
-                </div>
-
-                {displayedPlants.length > 0 && (
-                  <div className="flex items-center justify-center gap-6 py-1">
-                    {displayedPlants.map((plant) => {
-                      const isBloomedPlant = plant.stage === MAX_PLANT_STAGE;
-                      const growth = todayPlantGrowths?.[plant.language];
-                      const fromStage =
-                        typeof growth?.fromStage === "number" && Number.isFinite(growth.fromStage)
-                          ? clampPlantStage(growth.fromStage)
-                          : null;
-                      const didGrow =
-                        !isBloomedPlant && fromStage !== null && fromStage < plant.stage;
-                      const speciesName = getLocalizedSpeciesName(plant.speciesId, locale, 1);
-                      const stageLabel = getLocalizedStageLabel(plant.stage, locale);
-                      return (
-                        <div key={plant.language} className="flex flex-col items-center gap-1">
-                          <div className="flex h-20 w-20 items-center justify-center">
-                            {isBloomedPlant ? (
-                              <SpecimenSvg
-                                speciesId={plant.speciesId}
-                                tier={1}
-                                className="h-20 w-20"
-                              />
-                            ) : (
-                              <StageBotanicalSvg stage={plant.stage} className="h-20 w-20" />
-                            )}
-                          </div>
-                          <div className="text-xs font-medium text-[var(--nook-ink)]">
-                            {speciesName}
-                          </div>
-                          <div
-                            className={`text-[11px] ${
-                              isBloomedPlant || didGrow
-                                ? "font-medium text-[var(--nook-accent)]"
-                                : "text-[var(--nook-ink-muted)]"
-                            }`}
-                          >
-                            {isBloomedPlant
-                              ? `${plant.language} / ${t.study.celebration.fullBloom}`
-                              : didGrow && fromStage !== null
-                                ? `${plant.language} / ${getLocalizedStageLabel(fromStage, locale)} → ${stageLabel}`
-                                : `${plant.language} / ${stageLabel}`}
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-
-                {canStartTomorrow && (
-                  <div className="flex items-center justify-center pt-1">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setLastSkippedUndo(null);
-                        setLastDeletedUndo(null);
-                        setLastSavedActionUndo(null);
-                        startTomorrowEarly({ queueEmpty: queueGenuinelyEmpty });
-                      }}
-                      className="inline-flex items-center rounded-xl bg-[var(--nook-accent)] px-4 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] transition-opacity hover:opacity-90"
-                    >
-                      {locale === "pt" ? "Começar amanhã" : "Start tomorrow early"}
-                    </button>
-                  </div>
-                )}
-              </div>
-            );
-          })()}
+              )}
+            </div>
+          )}
         </div>
       ) : (
         <div className="relative space-y-6 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-5 sm:p-7">
           {/* Card Metadata Line */}
           <div className="flex items-center justify-between gap-2">
-            <div className="flex min-w-0 flex-wrap items-center gap-2">
-              <span className="rounded-md border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-2 py-0.5 text-xs font-medium text-[var(--nook-accent)]">
+            <div className="flex min-w-0 flex-1 flex-nowrap items-center gap-2">
+              <span className="shrink-0 rounded-md border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-2 py-0.5 text-xs font-medium text-[var(--nook-accent)]">
                 {isCounterCloze
                   ? t.exerciseTypes.cloze
                   : t.exerciseTypes[currentItem.exerciseType]}
               </span>
-              {isKoreaderStudyItem(currentItem) && currentItem.koreaderMeta ? (
-                <span className="truncate rounded-md px-1.5 py-0.5 text-xs text-[var(--nook-ink-muted)]">
-                  {(() => {
-                    const base = currentItem.koreaderMeta.bcp47.toLowerCase().split("-")[0];
-                    const langCode = base === "ja" ? "JP" : base.toUpperCase();
-                    return `${langCode} / KOReader`;
-                  })()}
-                </span>
-              ) : isReaderVocabStudyItem(currentItem) ? (
+              {isKoreaderStudyItem(currentItem) && currentItem.koreaderMeta ? (() => {
+                const base = currentItem.koreaderMeta.bcp47.toLowerCase().split("-")[0];
+                const langCode = base === "ja" ? "JP" : base.toUpperCase();
+                const bookTitle = currentItem.koreaderMeta.book?.trim() || "KOReader";
+                const originLabel = `${langCode} / ${bookTitle}`;
+                return (
+                  <span
+                    title={originLabel}
+                    className="min-w-0 truncate rounded-md px-1.5 py-0.5 text-xs text-[var(--nook-ink-muted)]"
+                  >
+                    {originLabel}
+                  </span>
+                );
+              })() : isReaderVocabStudyItem(currentItem) ? (
                 <span className="truncate rounded-md px-1.5 py-0.5 text-xs text-[var(--nook-ink-muted)]">
                   {currentItem.language} / {locale === "pt" ? "Externo" : "External"}
                 </span>
@@ -4720,21 +4935,32 @@ export function StudyStream() {
                         language={currentItem.language}
                       />
                     ) : (
-                      <textarea
-                        rows={4}
-                        readOnly={revealed || evaluating}
-                        maxLength={AI_INPUT_LIMITS.exerciseAnswerChars}
-                        autoComplete="off"
-                        autoCorrect="off"
-                        autoCapitalize="none"
-                        spellCheck={false}
-                        value={textInput}
-                        onChange={handleTypedInputChange}
-                        onPaste={answerLimitWarning.handlePaste}
-                        onKeyDown={answerLimitWarning.handleKeyDown}
-                        placeholder={isProduce ? producePlaceholder : placeholder}
-                        className="min-h-[120px] w-full rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-4 text-base leading-relaxed text-[var(--nook-ink)] placeholder:text-[var(--nook-ink-subtle)] focus:border-[var(--nook-accent-border)] focus:outline-none"
-                      />
+                      <div className="space-y-1.5">
+                        {!revealed &&
+                          isOnline &&
+                          Object.hasOwn(offlineDrafts, currentItem.id) && (
+                            <p className="text-xs font-medium text-[var(--nook-accent)]">
+                              {locale === "pt"
+                                ? "Salvo offline. Edite ou corrija agora."
+                                : "Saved while offline. Edit or check now."}
+                            </p>
+                          )}
+                        <textarea
+                          rows={4}
+                          readOnly={revealed || evaluating}
+                          maxLength={AI_INPUT_LIMITS.exerciseAnswerChars}
+                          autoComplete="off"
+                          autoCorrect="off"
+                          autoCapitalize="none"
+                          spellCheck={false}
+                          value={textInput}
+                          onChange={handleTypedInputChange}
+                          onPaste={answerLimitWarning.handlePaste}
+                          onKeyDown={answerLimitWarning.handleKeyDown}
+                          placeholder={isProduce ? producePlaceholder : placeholder}
+                          className="min-h-[120px] w-full rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-4 text-base leading-relaxed text-[var(--nook-ink)] placeholder:text-[var(--nook-ink-subtle)] focus:border-[var(--nook-accent-border)] focus:outline-none"
+                        />
+                      </div>
                     )}
                     {!revealed && answerLimitWarning.reason && (
                       <p className={INPUT_LIMIT_WARNING_CLASS}>
@@ -4746,15 +4972,39 @@ export function StudyStream() {
                       </p>
                     )}
                     {evalError && (
-                      <div className="flex items-center justify-between gap-2.5 rounded-xl border border-[var(--nook-danger)]/35 bg-[var(--nook-danger-soft)] px-3.5 py-2.5 text-xs text-[var(--nook-danger)]">
-                        <span>{evalError}</span>
+                      <div className="flex items-center justify-between gap-2.5 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-surface-2)] px-3.5 py-2.5 text-xs text-[var(--nook-ink-muted)]">
+                        <div className="flex min-w-0 items-center gap-2">
+                          <svg
+                            width="14"
+                            height="14"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="1.9"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            className="shrink-0 opacity-80"
+                            aria-hidden="true"
+                          >
+                            <line x1="2" y1="2" x2="22" y2="22" />
+                            <path d="M8.5 16.5a5 5 0 0 1 7 0" />
+                            <path d="M5 12.859a10 10 0 0 1 5.17-2.69" />
+                            <path d="M19 12.859a10 10 0 0 0-2.007-1.523" />
+                            <line x1="12" y1="20" x2="12.01" y2="20" />
+                          </svg>
+                          <span>{evalError}</span>
+                        </div>
                         <button
                           type="button"
                           disabled={evaluating}
                           onClick={() => void checkClozeOrProduction()}
-                          className="shrink-0 font-semibold underline decoration-dotted underline-offset-2 hover:opacity-80 disabled:opacity-50"
+                          className="shrink-0 rounded-lg border border-[var(--nook-border)] bg-[var(--nook-surface)] px-2.5 py-1 font-medium text-[var(--nook-ink)] transition-opacity hover:opacity-85 disabled:opacity-50"
                         >
-                          {evaluating ? t.common.checking : t.common.retry}
+                          {evaluating
+                            ? t.common.checking
+                            : locale === "pt"
+                              ? "Tentar"
+                              : t.common.retry}
                         </button>
                       </div>
                     )}
@@ -4777,14 +5027,44 @@ export function StudyStream() {
               {/* Footer Actions (non-Kanji, non-Speak) */}
               {(revealed ||
                 (currentItem.exerciseType !== "nuance" &&
-                  currentItem.exerciseType !== "listen")) && (
-                <div className="flex items-center justify-end gap-3 border-t border-[var(--nook-border)] pt-3">
+                  currentItem.exerciseType !== "listen")) && (() => {
+                const isAiGradedCard = isAiOnlyExerciseType(currentItem.exerciseType);
+                const showSaveOfflineDraft = !revealed && isAiGradedCard && (!isOnline || Boolean(evalError));
+                return (
+                <div
+                  className={`flex items-center gap-3 border-t border-[var(--nook-border)] pt-3 ${
+                    showSaveOfflineDraft ? "justify-between" : "justify-end"
+                  }`}
+                >
                   {!revealed ? (() => {
                     const isSelfRevealCard =
                       !isCounterCloze &&
                       (currentItem.exerciseType === "vocab" ||
                         currentItem.exerciseType === "kanji_read" ||
                         currentItem.exerciseType === "reading");
+                    if (showSaveOfflineDraft) {
+                      return (
+                        <>
+                          <span className="text-xs text-[var(--nook-ink-muted)]">
+                            {!isOnline
+                              ? locale === "pt"
+                                ? "Offline. O rascunho volta online."
+                                : "Offline. Draft returns when online."
+                              : locale === "pt"
+                                ? "Volta quando estiver online"
+                                : "Returns when back online"}
+                          </span>
+                          <button
+                            type="button"
+                            disabled={evaluating || !textInput.trim()}
+                            onClick={handleSaveOfflineDraft}
+                            className="inline-flex shrink-0 items-center rounded-xl border border-[var(--nook-warn-border)] bg-[var(--nook-warn-soft)] px-4 py-2 text-xs font-semibold text-[var(--nook-warn)] transition-opacity hover:opacity-90 disabled:opacity-50"
+                          >
+                            <span>{locale === "pt" ? "Salvar rascunho" : "Save draft"}</span>
+                          </button>
+                        </>
+                      );
+                    }
                     return (
                       <button
                         type="button"
@@ -4839,7 +5119,8 @@ export function StudyStream() {
                     </button>
                   )}
                 </div>
-              )}
+                );
+              })()}
             </>
           )}
 

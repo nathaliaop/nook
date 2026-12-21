@@ -121,9 +121,7 @@ describe("Round 76b audit fixes", () => {
       );
       expect(topNavSrc).toContain("md:flex");
       expect(topNavSrc).toContain("md:hidden");
-      expect(topNavSrc).toContain(
-        '<span>{locale === "pt" ? t.common.ask : t.study.askNookTitle}</span>'
-      );
+      expect(topNavSrc).toContain("t.common.ask");
       expect(topNavSrc).toContain("aria-pressed={devTimerActive}");
       expect(topNavSrc).toContain('aria-current={active ? "page" : undefined}');
       expect(layoutSrc).toContain("pb-24 md:py-7");

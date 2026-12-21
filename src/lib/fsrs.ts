@@ -8,6 +8,7 @@ import {
   getUnlockedDefiLessonIndices,
   isDefiUnitId,
 } from "./defi-lessons";
+import { sanitizeGrammarMistakeTags } from "./grammar-concept-links";
 import type {
   CurriculumUnit,
   Language,
@@ -419,6 +420,7 @@ export function sanitizeWeakSpotMemory(raw: unknown): WeakSpotMemory | undefined
   const rightStreak = toNonNegInt(obj.rightStreak);
   const enteredAt =
     typeof obj.enteredAt === "string" && obj.enteredAt.trim() ? obj.enteredAt.trim() : null;
+  const mistakeTags = sanitizeGrammarMistakeTags(obj.mistakeTags);
   return {
     active: obj.active === true,
     recurring: obj.recurring === true,
@@ -426,6 +428,7 @@ export function sanitizeWeakSpotMemory(raw: unknown): WeakSpotMemory | undefined
     entryCount,
     rightStreak,
     enteredAt,
+    ...(mistakeTags.length > 0 ? { mistakeTags } : {}),
   };
 }
 
@@ -456,7 +459,8 @@ export function updateWeakSpotMemory(
   legacyLapseCount: number,
   legacyLastMissedAt: string | null,
   isRight: boolean,
-  nowIso: string
+  nowIso: string,
+  mistakeTags?: string[]
 ): WeakSpotMemory {
   const cleanExisting = sanitizeWeakSpotMemory(existing);
   const current: WeakSpotMemory = cleanExisting
@@ -494,6 +498,10 @@ export function updateWeakSpotMemory(
     }
     const nextMissCount =
       !nextActive && nextStreak >= WEAK_SPOT_CLEAR_RIGHTS ? 0 : current.missCount;
+    const keepTags =
+      (nextActive || nextRecurring) && current.mistakeTags && current.mistakeTags.length > 0
+        ? current.mistakeTags
+        : undefined;
 
     return {
       active: nextActive,
@@ -502,16 +510,23 @@ export function updateWeakSpotMemory(
       entryCount: nextEntryCount,
       rightStreak: nextStreak,
       enteredAt: current.enteredAt ?? null,
+      ...(keepTags ? { mistakeTags: keepTags } : {}),
     };
   }
 
-  // Maintenance Wrong
+  // Maintenance Wrong: refresh mistakeTags strictly to what was missed on this latest attempt
+  const cleanNextTags = sanitizeGrammarMistakeTags(mistakeTags);
+  const nextTagsField = cleanNextTags.length > 0 ? { mistakeTags: cleanNextTags } : {};
+
   if (current.active) {
     return {
-      ...current,
-      rightStreak: 0,
+      active: current.active,
+      recurring: current.recurring,
       missCount: 0,
+      entryCount: current.entryCount,
+      rightStreak: 0,
       enteredAt: nowIso,
+      ...nextTagsField,
     };
   }
 
@@ -525,13 +540,18 @@ export function updateWeakSpotMemory(
       entryCount: nextEntryCount,
       rightStreak: 0,
       enteredAt: nowIso,
+      ...nextTagsField,
     };
   }
 
   return {
-    ...current,
+    active: current.active,
+    recurring: current.recurring,
     missCount: nextMissCount,
+    entryCount: current.entryCount,
     rightStreak: 0,
+    enteredAt: current.enteredAt ?? null,
+    ...nextTagsField,
   };
 }
 
@@ -556,6 +576,7 @@ export function gradeBinaryReview(
     effectiveStudyDate?: string;
     timeZone?: string;
     capMaxIntervalDays?: number;
+    mistakeTags?: string[];
   }
 ): ReviewState {
   const now = options?.now ?? new Date();
@@ -635,7 +656,8 @@ export function gradeBinaryReview(
           base.lapseCount,
           base.lastMissedAt,
           isRight,
-          nowIso
+          nowIso,
+          options?.mistakeTags
         )
       : base.weakSpot;
 
