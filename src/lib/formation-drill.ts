@@ -450,10 +450,8 @@ export function collectJapaneseInlineRubyIndex(preparedParts: string[]): JpInlin
   if (!nonEmptyParts.some((p) => p.includes("["))) return { runsByPlain, subRunsByPlain };
 
   const readingMap = buildJpFullReadingMap(nonEmptyParts, true);
-  const joined = joinInlineRubyPartsSafely(nonEmptyParts, readingMap);
-  const expectedPlain = joined.replace(JP_INLINE_RUBY_STRIP_RE, "$1");
-  const hasValidMap = readingMap.plainText === expectedPlain;
-  const plainText = hasValidMap ? readingMap.plainText : expectedPlain;
+  const plainText = nonEmptyParts.map((p) => p.replace(JP_INLINE_RUBY_STRIP_RE, "$1")).join("");
+  const hasValidMap = readingMap.plainText === plainText;
 
   const sideAt = (pStart: number, pEnd: number): { left: JpContextSide; right: JpContextSide } => {
     const leftPlain = plainText.slice(0, pStart);
@@ -470,31 +468,102 @@ export function collectJapaneseInlineRubyIndex(preparedParts: string[]): JpInlin
     };
   };
 
-  JP_INLINE_RUBY_RUN_RE.lastIndex = 0;
-  let rawCursor = 0;
+  type RunPiece = { plain: string; raw: string; isAnnotated: boolean; start: number; end: number };
+  const mergedRuns: Array<{ start: number; end: number; pieces: RunPiece[] }> = [];
   let plainCursor = 0;
-  let m: RegExpExecArray | null;
-  while ((m = JP_INLINE_RUBY_RUN_RE.exec(joined)) !== null) {
-    if (m.index > rawCursor) {
-      plainCursor += joined
-        .slice(rawCursor, m.index)
-        .replace(JP_INLINE_RUBY_STRIP_RE, "$1").length;
-    }
-    const rawRun = m[0];
-    const plainRun = rawRun.replace(JP_INLINE_RUBY_STRIP_RE, "$1");
-    const runPlainStart = plainCursor;
-    const runPlainEnd = plainCursor + plainRun.length;
-    rawCursor = m.index + rawRun.length;
-    plainCursor = runPlainEnd;
 
-    const annotated = rawRun.includes("[") ? rawRun : null;
-    const { left, right } = sideAt(runPlainStart, runPlainEnd);
+  for (const part of nonEmptyParts) {
+    JP_INLINE_RUBY_RUN_RE.lastIndex = 0;
+    let rawCursor = 0;
+    let m: RegExpExecArray | null;
+    while ((m = JP_INLINE_RUBY_RUN_RE.exec(part)) !== null) {
+      if (m.index > rawCursor) {
+        plainCursor += part
+          .slice(rawCursor, m.index)
+          .replace(JP_INLINE_RUBY_STRIP_RE, "$1").length;
+      }
+      const rawRun = m[0];
+      const runPlainStart = plainCursor;
+      const runPieces: RunPiece[] = [];
+      JP_INLINE_RUBY_PIECE_RE.lastIndex = 0;
+      let piecePos = runPlainStart;
+      let pm: RegExpExecArray | null;
+      while ((pm = JP_INLINE_RUBY_PIECE_RE.exec(rawRun)) !== null) {
+        const plain = pm[1];
+        const furi = pm[2];
+        const pEnd = piecePos + plain.length;
+        if (furi !== undefined) {
+          runPieces.push({
+            plain,
+            raw: `${plain}[${furi}]`,
+            isAnnotated: true,
+            start: piecePos,
+            end: pEnd,
+          });
+        } else {
+          runPieces.push({
+            plain,
+            raw: plain,
+            isAnnotated: false,
+            start: piecePos,
+            end: pEnd,
+          });
+        }
+        piecePos = pEnd;
+      }
+      const runPlainEnd = piecePos;
+      rawCursor = m.index + rawRun.length;
+      plainCursor = runPlainEnd;
+
+      const prevRun = mergedRuns[mergedRuns.length - 1];
+      if (prevRun && prevRun.end === runPlainStart) {
+        prevRun.pieces.push(...runPieces);
+        prevRun.end = runPlainEnd;
+      } else {
+        mergedRuns.push({ start: runPlainStart, end: runPlainEnd, pieces: runPieces });
+      }
+    }
+    if (rawCursor < part.length) {
+      plainCursor += part.slice(rawCursor).replace(JP_INLINE_RUBY_STRIP_RE, "$1").length;
+    }
+  }
+
+  const serializePieces = (slicePieces: RunPiece[]): string => {
+    let out = "";
+    for (let k = 0; k < slicePieces.length; k += 1) {
+      const p = slicePieces[k];
+      if (!p.isAnnotated && k + 1 < slicePieces.length && slicePieces[k + 1].isAnnotated) {
+        let resolved = "";
+        if (hasValidMap) {
+          const rStart = readingMap.readingStartAt[p.start];
+          const rEnd = readingMap.readingEndAt[p.end];
+          if (rStart !== undefined && rEnd !== undefined && rEnd > rStart) {
+            const candRead = readingMap.fullReading.slice(rStart, rEnd);
+            if (candRead && !JP_KANJI_EXT_RE.test(candRead)) {
+              resolved = candRead;
+            }
+          }
+        }
+        out += resolved ? `${p.plain}[${resolved}]` : `${p.plain} `;
+      } else {
+        out += p.raw;
+      }
+    }
+    return out;
+  };
+
+  for (const run of mergedRuns) {
+    const pieces = run.pieces;
+    const plainRun = pieces.map((p) => p.plain).join("");
+    const hasAnnotated = pieces.some((p) => p.isAnnotated);
+    const annotated = hasAnnotated ? serializePieces(pieces) : null;
+    const { left, right } = sideAt(run.start, run.end);
     const occ: JpInlineRubyOccurrence = {
       annotated,
       left,
       right,
       isSubRun: false,
-      plainStart: runPlainStart,
+      plainStart: run.start,
     };
     const list = runsByPlain.get(plainRun);
     if (list) {
@@ -503,51 +572,32 @@ export function collectJapaneseInlineRubyIndex(preparedParts: string[]): JpInlin
       runsByPlain.set(plainRun, [occ]);
     }
 
-    if (annotated) {
-      const pieces: Array<{ plain: string; raw: string; isAnnotated: boolean }> = [];
-      JP_INLINE_RUBY_PIECE_RE.lastIndex = 0;
-      let pm: RegExpExecArray | null;
-      while ((pm = JP_INLINE_RUBY_PIECE_RE.exec(rawRun)) !== null) {
-        const plain = pm[1];
-        const furi = pm[2];
-        if (furi !== undefined) {
-          pieces.push({ plain, raw: `${plain}[${furi}]`, isAnnotated: true });
-        } else {
-          pieces.push({ plain, raw: plain, isAnnotated: false });
-        }
-      }
-      // Extract only intra-run contiguous annotated sub-runs so separate runs (e.g. 開[ひら]いた店[みせ])
-      // are never stitched across clause boundaries into unrelated compounds like 開店.
-      if (pieces.length >= 2 && pieces.length <= 16) {
-        const piecePlainOffsets: number[] = [runPlainStart];
-        for (const p of pieces) {
-          piecePlainOffsets.push(piecePlainOffsets[piecePlainOffsets.length - 1] + p.plain.length);
-        }
-        for (let i = 0; i < pieces.length; i += 1) {
-          if (!pieces[i].isAnnotated) continue;
-          let subPlain = "";
-          let subAnnotated = "";
-          for (let j = i; j < pieces.length; j += 1) {
-            if (!pieces[j].isAnnotated) break;
-            subPlain += pieces[j].plain;
-            subAnnotated += pieces[j].raw;
-            if (i === 0 && j === pieces.length - 1) continue;
-            const subStart = piecePlainOffsets[i];
-            const subEnd = piecePlainOffsets[j + 1];
-            const { left: subLeft, right: subRight } = sideAt(subStart, subEnd);
-            const subOcc: JpInlineRubyOccurrence = {
-              annotated: subAnnotated,
-              left: subLeft,
-              right: subRight,
-              isSubRun: true,
-              plainStart: subStart,
-            };
-            const subList = subRunsByPlain.get(subPlain);
-            if (subList) {
-              subList.push(subOcc);
-            } else {
-              subRunsByPlain.set(subPlain, [subOcc]);
-            }
+    // Extract only intra-run contiguous sub-runs containing at least one annotated piece so
+    // separate runs (e.g. 開[ひら]いた店[みせ]) are never stitched across clause boundaries.
+    if (hasAnnotated && pieces.length >= 2 && pieces.length <= 16) {
+      for (let i = 0; i < pieces.length; i += 1) {
+        let subPlain = "";
+        let sliceHasAnnotated = false;
+        for (let j = i; j < pieces.length; j += 1) {
+          subPlain += pieces[j].plain;
+          if (pieces[j].isAnnotated) sliceHasAnnotated = true;
+          if (!sliceHasAnnotated) continue;
+          if (i === 0 && j === pieces.length - 1) continue;
+          const subStart = pieces[i].start;
+          const subEnd = pieces[j].end;
+          const { left: subLeft, right: subRight } = sideAt(subStart, subEnd);
+          const subOcc: JpInlineRubyOccurrence = {
+            annotated: serializePieces(pieces.slice(i, j + 1)),
+            left: subLeft,
+            right: subRight,
+            isSubRun: true,
+            plainStart: subStart,
+          };
+          const subList = subRunsByPlain.get(subPlain);
+          if (subList) {
+            subList.push(subOcc);
+          } else {
+            subRunsByPlain.set(subPlain, [subOcc]);
           }
         }
       }
@@ -2490,7 +2540,7 @@ export function checkClozeAnswer(params: {
         /(?:^|\s)(?:(?:[dlmstn]')?(?:ayant|étant)\s+|(?:[dlmstn]')?\p{L}+ant(?=$|\s+(?:pas|plus|jamais|rien|personne)(?:$|[^\p{L}])))/iu.test(
           exp
         ) ||
-        /^en\s+(?:ne\s+)?(?:(?:me|te|se|nous|vous|le|la|les|lui|leur|y|en)\s+|[dlmstn]')*(?!avant\b|pendant\b|devant\b|maintenant\b|autant\b)\p{L}+ant(?=$|\s)/iu.test(
+        /^(?:tout\s+)?en\s+(?:ne\s+)?(?:(?:me|te|se|nous|vous|le|la|les|lui|leur|y|en)\s+|[dlmstn]')*(?!avant\b|pendant\b|devant\b|maintenant\b|autant\b)\p{L}+ant(?=$|\s)/iu.test(
           exp
         )
     );
@@ -2530,23 +2580,34 @@ export function checkClozeAnswer(params: {
     );
     const beforeClauseTrimmed = beforeClauseForSubj.trim();
     const beforeHasCliticObj =
-      /(?:^|[^\p{L}])(?:me|te|lui|nous|vous|leur|le|la|les)\s+|(?:^|[^\p{L}])(?:m|t|l)'/iu.test(
+      /(?:^|[^\p{L}])(?:(?:je|tu|il|elle|on|nous|vous|ils|elles|qui)(?:\s+(?:ne|n'(?=\p{L})|vais|vas|va|allons|allez|vont|allais|allait|peux|peut|pouvons|pouvez|peuvent|pouvais|pouvait|pourrais|pourrait|dois|doit|devons|devez|doivent|devais|devait|devrais|devrait|veux|veut|voulons|voulez|veulent|voulais|voulait|voudrais|voudrait|(?:ai|as|a|avons|avez|ont)\s+(?:pu|dû|voulu)|pas|plus|jamais))*\s+|j'(?:allais|ai\s+(?:pu|dû|voulu))(?:\s+(?:pas|plus|jamais))*\s+)(?:(?:me|te|lui|nous|vous|leur|le|la|les)\s+|(?:m|t|l)')/iu.test(
         beforeClauseTrimmed
       );
-    const beforeEndsWithInfPrep =
+    const beforeEndsWithAnyInfPrep =
       /(?:^|[^\p{L}])(?:de|d'|à|pour|sans)(?:\s+ne\s+(?:pas|plus|jamais|rien))?$/iu.test(
         beforeClauseTrimmed
       );
+    const beforeEndsWithObjControlPrep =
+      /(?:^|[^\p{L}])(?:de|d'|à)(?:\s+ne\s+(?:pas|plus|jamais|rien))?$/iu.test(
+        beforeClauseTrimmed
+      ) &&
+      !/(?:^|[^\p{L}])(?:avant|afin|au\s+lieu|loin|près|faute)\s+(?:de|d')(?:\s+ne\s+(?:pas|plus|jamais|rien))?$/iu.test(
+        beforeClauseTrimmed
+      );
+    const beforeEndsWithSubjectControlPromettre =
+      /(?:^|[^\p{L}])prom\p{L}*(?:\s+(?:pas|plus|jamais|rien))?\s+(?:de|d')(?:\s+ne\s+(?:pas|plus|jamais|rien))?$/iu.test(
+        beforeClauseTrimmed
+      );
     const beforeGovernsObjInf =
-      (beforeEndsWithInfPrep &&
-        (beforeHasCliticObj ||
-          /(?:^|[^\p{L}])(?:à|au|aux)\s+\p{L}+(?:[\s'-]\p{L}+){0,2}\s+(?:de|à)(?:\s+ne\s+(?:pas|plus|jamais|rien))?$/iu.test(
+      (beforeEndsWithObjControlPrep &&
+        ((beforeHasCliticObj && !beforeEndsWithSubjectControlPromettre) ||
+          /(?:^|[^\p{L}])(?:demand\p{L}*|di[st]\p{L}*|conseill\p{L}*|ordonn\p{L}*|propos\p{L}*|permet\p{L}*|permis|interdi\p{L}*|sugg[éeè]r\p{L}*|command\p{L}*|recommand\p{L}*|impos\p{L}*|enseign\p{L}*)\s+(?:à|au|aux)\s+\p{L}+(?:[\s'-]\p{L}+){0,2}\s+(?:de|d'|à)(?:\s+ne\s+(?:pas|plus|jamais|rien))?$/iu.test(
             beforeClauseTrimmed
           ) ||
-          /(?:^|[^\p{L}])(?:pri\p{L}*|convain\p{L}*|persuad\p{L}*|empêch\p{L}*|suppli\p{L}*|forc\p{L}*|oblig\p{L}*|invit\p{L}*|encourag\p{L}*|aid\p{L}*|autoris\p{L}*|incit\p{L}*|pouss\p{L}*|amen\p{L}*)\s+\p{L}+(?:[\s'-]\p{L}+){0,2}\s+(?:de|à)(?:\s+ne\s+(?:pas|plus|jamais|rien))?$/iu.test(
+          /(?:^|[^\p{L}])(?:pri\p{L}*|convain\p{L}*|persuad\p{L}*|empêch\p{L}*|suppli\p{L}*|for[cç]\p{L}*|oblig\p{L}*|invit\p{L}*|encourag\p{L}*|aid\p{L}*|autoris\p{L}*|incit\p{L}*|pouss\p{L}*|am[eè]n\p{L}*)\s+\p{L}+(?:[\s'-]\p{L}+){0,2}\s+(?:de|d'|à)(?:\s+ne\s+(?:pas|plus|jamais|rien))?$/iu.test(
             beforeClauseTrimmed
           ))) ||
-      (!beforeEndsWithInfPrep &&
+      (!beforeEndsWithAnyInfPrep &&
         ((beforeHasCliticObj &&
           /(?:^|[^\p{L}])(?:laiss\p{L}*|fais\p{L}*|fait\p{L}*|fer\p{L}*|fass\p{L}*|voi\p{L}*|voy\p{L}*|verr\p{L}*|vue?s?|entend\p{L}*|regard\p{L}*|écout\p{L}*|sen[st]\p{L}*|sent\p{L}*)(?:\s+(?:ne\s+)?(?:pas|plus|jamais|rien))?$/iu.test(
             beforeClauseTrimmed
@@ -2554,14 +2615,18 @@ export function checkClozeAnswer(params: {
           /(?:^|[^\p{L}])(?:laiss\p{L}*|fais\p{L}*|fait\p{L}*|fer\p{L}*|fass\p{L}*|voi\p{L}*|voy\p{L}*|verr\p{L}*|vue?s?|entend\p{L}*|regard\p{L}*|écout\p{L}*|sen[st]\p{L}*|sent\p{L}*)\s+\p{L}+(?:[\s'-]\p{L}+){0,2}(?:\s+(?:ne\s+)?(?:pas|plus|jamais|rien))?$/iu.test(
             beforeClauseTrimmed
           )));
+    const beforeClauseForSubjMatch = beforeClauseForSubj.replace(
+      /((?:^|[^\p{L}])(?:(?:je|tu)(?:\s+(?:ne|n'(?=\p{L})|vais|vas|allais|peux|pouvais|pourrais|dois|devais|devrais|veux|voulais|voudrais|ai\s+(?:pu|dû|voulu)|as\s+(?:pu|dû|voulu)|pas|plus|jamais))*|j'(?:allais|ai\s+(?:pu|dû|voulu))(?:\s+(?:pas|plus|jamais))*))\s+(?:nous|vous)(?=\s+\p{L})/giu,
+      "$1 "
+    );
     const beforeSubjMatches = Array.from(
-      beforeClauseForSubj.matchAll(
+      beforeClauseForSubjMatch.matchAll(
         /(?:^|[^\p{L}])(je|tu|il|elle|on|nous|vous|ils|elles|ça|cela|qui)(?=$|[^\p{L}])|(?:^|[^\p{L}])(j)'/giu
       )
     ).filter((m) => {
       const tok = (m[1] ?? m[2] ?? "").toLowerCase();
       if (tok !== "ça" && tok !== "cela") return true;
-      return !/\p{L}/u.test(beforeClauseForSubj.slice(0, m.index ?? 0));
+      return !/\p{L}/u.test(beforeClauseForSubjMatch.slice(0, m.index ?? 0));
     });
     const lastBeforeSubj = (
       beforeSubjMatches[beforeSubjMatches.length - 1]?.[1] ??

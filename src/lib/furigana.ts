@@ -2801,21 +2801,20 @@ export function annotateJapaneseParts(
       if (nextPiece && nextPiece.kind === "anchor") {
         let anchorIdx = hiraSegFuri.indexOf(nextPiece.reading, fPos + 1);
         while (anchorIdx !== -1 && anchorIdx <= maxEnd) {
-          current.push([
-            `${piece.start}:${piece.end}`,
-            seg.furigana!.slice(fPos, anchorIdx),
-          ]);
-          search(pieceIdx + 1, anchorIdx);
-          current.pop();
-          if (ambiguous) return;
+          const gapFuri = seg.furigana!.slice(fPos, anchorIdx);
+          if (!(fPos > 0 && /^[っん]/.test(gapFuri))) {
+            current.push([`${piece.start}:${piece.end}`, gapFuri]);
+            search(pieceIdx + 1, anchorIdx);
+            current.pop();
+            if (ambiguous) return;
+          }
           anchorIdx = hiraSegFuri.indexOf(nextPiece.reading, anchorIdx + 1);
         }
       } else {
         for (let endPos = fPos + 1; endPos <= maxEnd; endPos += 1) {
-          current.push([
-            `${piece.start}:${piece.end}`,
-            seg.furigana!.slice(fPos, endPos),
-          ]);
+          const gapFuri = seg.furigana!.slice(fPos, endPos);
+          if (fPos > 0 && /^[っん]/.test(gapFuri)) continue;
+          current.push([`${piece.start}:${piece.end}`, gapFuri]);
           search(pieceIdx + 1, endPos);
           current.pop();
           if (ambiguous) return;
@@ -2866,12 +2865,31 @@ export function annotateJapaneseParts(
         }
       }
     }
+    const NUMERAL_EQUIV_GROUPS: Record<string, string[][]> = {
+      四: [["よん", "よ", "し"]],
+      七: [["しち", "なな"]],
+      九: [["く", "きゅう"]],
+      十: [["じゅっ", "じっ"]],
+      何: [["なん", "なに"]],
+    };
     const resolveSideBaseReadings = (sidePlain: string, explicitReading: string | null): string[] => {
       if (!sidePlain) return [""];
       const out = new Set<string>();
-      if (explicitReading !== null) out.add(katakanaToHiragana(explicitReading));
+      const hiraExplicit = explicitReading !== null ? katakanaToHiragana(explicitReading) : null;
+      if (hiraExplicit !== null) out.add(hiraExplicit);
       if (!INLINE_KANJI_CHAR_RE.test(sidePlain) && !sidePlain.includes("々")) {
         out.add(katakanaToHiragana(sidePlain));
+        return Array.from(out);
+      }
+      if (sidePlain.length === 1 && Object.hasOwn(NUMERAL_EQUIV_GROUPS, sidePlain)) {
+        for (const group of NUMERAL_EQUIV_GROUPS[sidePlain]) {
+          if (hiraExplicit === null || group.includes(hiraExplicit)) {
+            for (const r of group) out.add(r);
+          }
+        }
+        return Array.from(out);
+      }
+      if (sidePlain.length === 1 && /^[一二三五六八]$/.test(sidePlain)) {
         return Array.from(out);
       }
       const sideSegs = annotatePlainJapaneseText(sidePlain, studiedKanji, true);
@@ -2881,29 +2899,28 @@ export function annotateJapaneseParts(
       if (allCovered) {
         out.add(katakanaToHiragana(sideSegs.map((s) => s.furigana ?? s.text).join("")));
       }
-      if (sidePlain.length === 1) {
-        const NUMERAL_SIDE_READINGS: Record<string, string[]> = {
-          一: ["いち", "いっ", "ひと"],
-          二: ["に", "ふた"],
-          三: ["さん", "みっ", "み"],
-          四: ["よん", "よ", "し"],
-          五: ["ご", "いつ"],
-          六: ["ろく", "ろっ", "むい", "む"],
-          七: ["しち", "なな", "なの"],
-          八: ["はち", "はっ", "よう", "や"],
-          九: ["く", "きゅう", "ここの"],
-          十: ["じゅう", "じゅっ", "じっ", "とお"],
-          何: ["なん", "なに"],
-        };
-        for (const r of NUMERAL_SIDE_READINGS[sidePlain] ?? []) {
-          out.add(r);
-        }
-      }
       return Array.from(out);
     };
-    const leftSideCands = resolveSideBaseReadings(plainText.slice(segStart, sliceStart), leftReading);
-    const rightSideCands = resolveSideBaseReadings(plainText.slice(sliceEnd, segEnd), rightReading);
+    const leftPlain = plainText.slice(segStart, sliceStart);
+    const rightPlain = plainText.slice(sliceEnd, segEnd);
+    const leftSideCands = resolveSideBaseReadings(leftPlain, leftReading);
+    const rightSideCands = resolveSideBaseReadings(rightPlain, rightReading);
     if (leftSideCands.length > 0 && rightSideCands.length > 0) {
+      const hiraExplicitLeft = leftReading !== null ? katakanaToHiragana(leftReading) : null;
+      const DAKUTEN_TO_BASE: Record<string, string> = {
+        が: "か", ぎ: "き", ぐ: "く", げ: "け", ご: "こ",
+        ざ: "さ", じ: "し", ず: "す", ぜ: "せ", ぞ: "そ",
+        だ: "た", ぢ: "ち", づ: "つ", で: "て", ど: "と",
+        ば: "は", び: "ひ", ぶ: "ふ", べ: "へ", ぼ: "ほ",
+      };
+      let sliceBaseHira: string | null | undefined;
+      const getSliceBaseHira = (): string | null => {
+        if (sliceBaseHira !== undefined) return sliceBaseHira;
+        const sSegs = annotatePlainJapaneseText(sliceText, studiedKanji, true);
+        sliceBaseHira =
+          sSegs.length === 1 && sSegs[0].furigana ? katakanaToHiragana(sSegs[0].furigana) : null;
+        return sliceBaseHira;
+      };
       const uniqueRem = new Set<string>();
       for (const hiraLeft of leftSideCands) {
         if (!hiraSegFuri.startsWith(hiraLeft)) continue;
@@ -2915,6 +2932,29 @@ export function annotateJapaneseParts(
             seg.furigana.length - hiraRight.length
           );
           if (hiraLeft.length > 0 && /^[っん]/.test(remFuri)) continue;
+          if (hiraExplicitLeft !== null && hiraLeft !== hiraExplicitLeft) {
+            const hiraRem = katakanaToHiragana(remFuri);
+            if (
+              hiraExplicitLeft.endsWith("っ") &&
+              /^[がぎぐげござじずぜぞだぢづでどばびぶべぼ]/.test(hiraRem)
+            ) {
+              continue;
+            }
+            if (
+              hiraLeft.endsWith("っ") &&
+              !hiraExplicitLeft.endsWith("っ") &&
+              /^[ぱぴぷぺぽ]/.test(hiraRem)
+            ) {
+              continue;
+            }
+            if ((sliceText === "人" && hiraRem === "り") || (sliceText === "日" && hiraRem === "か")) {
+              continue;
+            }
+            if (leftPlain.length === 1 && Object.hasOwn(DAKUTEN_TO_BASE, hiraRem[0] ?? "")) {
+              const unvoiced = `${DAKUTEN_TO_BASE[hiraRem[0]]}${hiraRem.slice(1)}`;
+              if (getSliceBaseHira() === unvoiced) continue;
+            }
+          }
           uniqueRem.add(remFuri);
         }
       }

@@ -449,13 +449,30 @@ function expandOptionalJpBracketForms(
   return forms;
 }
 
+function extractJpReadingVariants(raw: string | undefined): string[] {
+  if (!raw) return [];
+  const cleaned = raw.replace(/[（(][^）)]*[）)]/g, "").trim();
+  if (!cleaned) return [];
+  const parts = cleaned
+    .split(/[\/／]/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+  const seen = new Set<string>();
+  for (const part of parts) {
+    for (const v of normalizeJpKanaVariants(part)) {
+      if (v) seen.add(v);
+    }
+  }
+  return Array.from(seen);
+}
+
 function addSingleJpTermToIndex(
   index: CurriculumVocabIndex,
   word: string | undefined,
   reading?: string
 ): void {
   const normWord = normalizeJpTerm(word);
-  const readingVariants = normalizeJpKanaVariants(
+  const readingVariants = extractJpReadingVariants(
     reading || (DEDUP_KANJI_REGEX.test(normWord) ? "" : word)
   );
   if (normWord) {
@@ -614,7 +631,7 @@ function isSingleJpWordInCurriculumIndex(
   index: CurriculumVocabIndex
 ): boolean {
   const normWord = normalizeJpTerm(word);
-  const readingVariants = normalizeJpKanaVariants(
+  const readingVariants = extractJpReadingVariants(
     reading || (DEDUP_KANJI_REGEX.test(normWord) ? "" : word)
   );
   if (!normWord) return false;

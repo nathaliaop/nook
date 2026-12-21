@@ -1574,7 +1574,13 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
             setWeeklyDocSyncEligible(next.weeklyDocSyncEligible);
             setAiStatusLoaded(true);
             try {
-              if (cloudUserRef.current?.id === expectedUserId) {
+              if (
+                cloudUserRef.current?.id === expectedUserId &&
+                !(
+                  storageClearedExternallyRef.current &&
+                  (readCachedCloudUser()?.id ?? null) !== expectedUserId
+                )
+              ) {
                 window.localStorage.setItem("nook_ai_status_cache_v1", JSON.stringify(next));
               }
             } catch {
@@ -1980,10 +1986,13 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         for (let attempt = 0; attempt < MAX_PULL_ATTEMPTS; attempt += 1) {
           let needsRetry = false;
           await enqueueCloudWork(async () => {
+            const isExternalSignOut = () =>
+              storageClearedExternallyRef.current && readCachedCloudUser()?.id !== user.id;
             if (
               cloudUserRef.current?.id !== user.id ||
               restoringBackupRef.current ||
-              restoreFailedRef.current
+              restoreFailedRef.current ||
+              isExternalSignOut()
             ) {
               return;
             }
@@ -2005,7 +2014,9 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
             try {
               // First push any queued offline mutations before pulling latest cloud state
               const remainingCount = await flushOfflineQueue(client, user.id);
-              if (remainingCount < 0 || cloudUserRef.current?.id !== user.id) return;
+              if (remainingCount < 0 || cloudUserRef.current?.id !== user.id || isExternalSignOut()) {
+                return;
+              }
               if (remainingCount > 0) {
                 setSyncStatus("error");
                 setSyncError("Some changes remain queued offline for retry");
@@ -2023,7 +2034,8 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
               const isPullAborted = () =>
                 cloudUserRef.current?.id !== user.id ||
                 restoringBackupRef.current ||
-                restoreEpochRef.current !== pullRestoreEpoch;
+                restoreEpochRef.current !== pullRestoreEpoch ||
+                isExternalSignOut();
               pullStarted = true;
               const res = await loadOrBootstrapCloudState(
                 client,
@@ -2036,7 +2048,9 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
                 }
               );
               if (isPullAborted()) {
-                writeLocalPinnedStudyCards(stateRef.current.settings.pinnedStudyCards);
+                if (!isExternalSignOut()) {
+                  writeLocalPinnedStudyCards(stateRef.current.settings.pinnedStudyCards);
+                }
                 return;
               }
             if (res.catalogUnits.length > 0) setRemoteUnits(res.catalogUnits);
@@ -2102,7 +2116,9 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
                   for (const enqId of enqueuedMigIds) {
                     await removeOfflineMutation(enqId).catch(() => {});
                   }
-                  writeLocalPinnedStudyCards(stateRef.current.settings.pinnedStudyCards);
+                  if (!isExternalSignOut()) {
+                    writeLocalPinnedStudyCards(stateRef.current.settings.pinnedStudyCards);
+                  }
                   return;
                 }
                 try {
@@ -2116,7 +2132,9 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
                   for (const enqId of enqueuedMigIds) {
                     await removeOfflineMutation(enqId).catch(() => {});
                   }
-                  writeLocalPinnedStudyCards(stateRef.current.settings.pinnedStudyCards);
+                  if (!isExternalSignOut()) {
+                    writeLocalPinnedStudyCards(stateRef.current.settings.pinnedStudyCards);
+                  }
                   return;
                 }
               }
@@ -2141,7 +2159,9 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
               }
               const queuedNow = await safeListOfflineMutations();
               if (isPullAborted()) {
-                writeLocalPinnedStudyCards(stateRef.current.settings.pinnedStudyCards);
+                if (!isExternalSignOut()) {
+                  writeLocalPinnedStudyCards(stateRef.current.settings.pinnedStudyCards);
+                }
                 return;
               }
               setPendingOfflineCount(
@@ -2157,13 +2177,17 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
                   .map((m) => m.reading)
               : [];
             if (isPullAborted()) {
-              writeLocalPinnedStudyCards(stateRef.current.settings.pinnedStudyCards);
+              if (!isExternalSignOut()) {
+                writeLocalPinnedStudyCards(stateRef.current.settings.pinnedStudyCards);
+              }
               return;
             }
             // If a local rep/undo/backup/setting mutation occurred while the pull was in flight,
             // skip applying the pre-mutation snapshot and re-pull after the queued mutation flushes.
             if (localMutationEpochRef.current !== pullEpoch) {
-              writeLocalPinnedStudyCards(stateRef.current.settings.pinnedStudyCards);
+              if (!isExternalSignOut()) {
+                writeLocalPinnedStudyCards(stateRef.current.settings.pinnedStudyCards);
+              }
               if (migrationStillPending) {
                 const isOffline = typeof navigator !== "undefined" && !navigator.onLine;
                 setSyncStatus(isOffline ? "offline" : "error");
@@ -2393,10 +2417,10 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
               setSyncStatus("synced");
             }
           } catch (err) {
-            if (pullStarted) {
+            if (pullStarted && !isExternalSignOut()) {
               writeLocalPinnedStudyCards(stateRef.current.settings.pinnedStudyCards);
             }
-            if (cloudUserRef.current?.id !== user.id) return;
+            if (cloudUserRef.current?.id !== user.id || isExternalSignOut()) return;
             const isOffline = typeof navigator !== "undefined" && !navigator.onLine;
             setSyncStatus(isOffline ? "offline" : "error");
             setSyncError(
@@ -3121,6 +3145,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           setKoreaderCardsLoaded(false);
         }
         writeCachedCloudUser(info);
+        storageClearedExternallyRef.current = false;
         setCloudUser(info);
         cloudUserRef.current = info;
         if (switchedAccount) {
@@ -3236,8 +3261,9 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     }
     if (
       storageClearedExternallyRef.current &&
-      cloudUserRef.current !== null &&
-      readCachedCloudUser()?.id !== cloudUserRef.current.id
+      ((cloudUserRef.current !== null &&
+        readCachedCloudUser()?.id !== cloudUserRef.current.id) ||
+        (cloudUserRef.current === null && readCachedCloudUser() !== null))
     ) {
       return;
     }
@@ -3278,6 +3304,10 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           stateRef.current = syncedState;
           setState(syncedState);
         }
+        return;
+      }
+      if ((readCachedCloudUser()?.id ?? null) !== (cloudUserRef.current?.id ?? null)) {
+        storageClearedExternallyRef.current = true;
         return;
       }
       storageClearedExternallyRef.current = false;
@@ -3329,11 +3359,19 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         // Ignore malformed cross-tab storage event
       }
     };
+    const onCloudUserStorage = (event: StorageEvent) => {
+      if (event.key !== LAST_CLOUD_USER_KEY) return;
+      if ((readCachedCloudUser()?.id ?? null) !== (cloudUserRef.current?.id ?? null)) {
+        tabLocalStorageStaleRef.current = true;
+        storageClearedExternallyRef.current = true;
+      }
+    };
     const onPageHide = () => {
       if (
         storageClearedExternallyRef.current &&
-        cloudUserRef.current !== null &&
-        readCachedCloudUser()?.id !== cloudUserRef.current.id
+        ((cloudUserRef.current !== null &&
+          readCachedCloudUser()?.id !== cloudUserRef.current.id) ||
+          (cloudUserRef.current === null && readCachedCloudUser() !== null))
       ) {
         return;
       }
@@ -3347,9 +3385,11 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       lastLocalSyncStateRef.current = stateRef.current;
     };
     window.addEventListener("storage", onStorage);
+    window.addEventListener("storage", onCloudUserStorage);
     window.addEventListener("pagehide", onPageHide);
     return () => {
       window.removeEventListener("storage", onStorage);
+      window.removeEventListener("storage", onCloudUserStorage);
       window.removeEventListener("pagehide", onPageHide);
     };
   }, [hydrated]);
@@ -3501,23 +3541,27 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
 
   // Automatically maintain a rolling 7-day daily backup snapshot in IndexedDB
   useEffect(() => {
+    const snapshotUserId = cloudUser?.id ?? null;
     if (
       !hydrated ||
       signingOutRef.current ||
       restoringBackupRef.current ||
       restoreFailedRef.current ||
       !cloudSyncReady ||
-      syncStatus === "syncing"
+      syncStatus === "syncing" ||
+      (storageClearedExternallyRef.current &&
+        (readCachedCloudUser()?.id ?? null) !== snapshotUserId)
     ) {
       return;
     }
-    const snapshotUserId = cloudUser?.id ?? null;
     const timer = window.setTimeout(() => {
       if (
         signingOutRef.current ||
         restoringBackupRef.current ||
         restoreFailedRef.current ||
-        (cloudUserRef.current?.id ?? null) !== snapshotUserId
+        (cloudUserRef.current?.id ?? null) !== snapshotUserId ||
+        (storageClearedExternallyRef.current &&
+          (readCachedCloudUser()?.id ?? null) !== snapshotUserId)
       ) {
         return;
       }
@@ -3642,6 +3686,12 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       skipReadingPersistStateRef.current = null;
       if (skipped === readingProgress) return;
     }
+    if (
+      storageClearedExternallyRef.current &&
+      (readCachedCloudUser()?.id ?? null) !== (cloudUserRef.current?.id ?? null)
+    ) {
+      return;
+    }
     writeReadingProgress(readingProgress);
   }, [readingProgress, hydrated]);
 
@@ -3654,6 +3704,12 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       skipCustomReadingsPersistStateRef.current = null;
       if (skipped === customReadings) return;
     }
+    if (
+      storageClearedExternallyRef.current &&
+      (readCachedCloudUser()?.id ?? null) !== (cloudUserRef.current?.id ?? null)
+    ) {
+      return;
+    }
     writeCustomReadings(customReadings);
   }, [customReadings, hydrated]);
 
@@ -3665,6 +3721,12 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       const skipped = skipCustomVideosPersistStateRef.current;
       skipCustomVideosPersistStateRef.current = null;
       if (skipped === customVideos) return;
+    }
+    if (
+      storageClearedExternallyRef.current &&
+      (readCachedCloudUser()?.id ?? null) !== (cloudUserRef.current?.id ?? null)
+    ) {
+      return;
     }
     writeCustomWatchVideos(customVideos);
   }, [customVideos, hydrated]);
@@ -3869,7 +3931,14 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           setKoreaderCards(cards);
           setKoreaderCardsLoaded(true);
           try {
-            window.localStorage.setItem(KOREADER_CARDS_CACHE_KEY, JSON.stringify(cards));
+            if (
+              !(
+                storageClearedExternallyRef.current &&
+                (readCachedCloudUser()?.id ?? null) !== expectedUserId
+              )
+            ) {
+              window.localStorage.setItem(KOREADER_CARDS_CACHE_KEY, JSON.stringify(cards));
+            }
           } catch {
             // Ignore storage write errors
           }
@@ -5705,6 +5774,12 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           }
           return { stopped: false, runningSince, startMs };
         }
+        if (
+          storageClearedExternallyRef.current &&
+          (readCachedCloudUser()?.id ?? null) !== (cloudUserRef.current?.id ?? null)
+        ) {
+          return { stopped: true, runningSince, startMs };
+        }
         const parsed = JSON.parse(raw) as {
           settings?: {
             devTimerStartedAt?: string | null;
@@ -5800,8 +5875,9 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       if (
         typeof window !== "undefined" &&
         storageClearedExternallyRef.current &&
-        cloudUserRef.current !== null &&
-        readCachedCloudUser()?.id !== cloudUserRef.current.id
+        ((cloudUserRef.current !== null &&
+          readCachedCloudUser()?.id !== cloudUserRef.current.id) ||
+          (cloudUserRef.current === null && readCachedCloudUser() !== null))
       ) {
         lastLocalSyncStateRef.current = nextState;
         skipNextLocalPersistRef.current = true;
@@ -5922,8 +5998,9 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       }
       if (
         storageClearedExternallyRef.current &&
-        cloudUserRef.current !== null &&
-        readCachedCloudUser()?.id !== cloudUserRef.current.id
+        ((cloudUserRef.current !== null &&
+          readCachedCloudUser()?.id !== cloudUserRef.current.id) ||
+          (cloudUserRef.current === null && readCachedCloudUser() !== null))
       ) {
         return;
       }
@@ -7491,6 +7568,12 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       if (expectedUserId !== undefined && (cloudUserRef.current?.id ?? null) !== expectedUserId) {
         return;
       }
+      if (
+        storageClearedExternallyRef.current &&
+        (readCachedCloudUser()?.id ?? null) !== (cloudUserRef.current?.id ?? null)
+      ) {
+        return;
+      }
       const prev = stateRef.current;
       const runningSince = prev.settings.devTimerStartedAt;
       if (!runningSince || devAutoPausedRef.current) return;
@@ -7591,6 +7674,12 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       if (expectedUserId !== undefined && (cloudUserRef.current?.id ?? null) !== expectedUserId) {
         return;
       }
+      if (
+        storageClearedExternallyRef.current &&
+        (readCachedCloudUser()?.id ?? null) !== (cloudUserRef.current?.id ?? null)
+      ) {
+        return;
+      }
       const prev = stateRef.current;
       const runningSince = prev.settings.devTimerStartedAt;
       if (!runningSince || !devAutoPausedRef.current) return;
@@ -7667,6 +7756,12 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   const heartbeatDevTimer = useCallback(
     (expectedUserId?: string | null) => {
       if (expectedUserId !== undefined && (cloudUserRef.current?.id ?? null) !== expectedUserId) {
+        return;
+      }
+      if (
+        storageClearedExternallyRef.current &&
+        (readCachedCloudUser()?.id ?? null) !== (cloudUserRef.current?.id ?? null)
+      ) {
         return;
       }
       const prev = stateRef.current;
@@ -7757,6 +7852,12 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   const expireDevTimerIfStale = useCallback(
     (expectedUserId?: string | null, options?: { force?: boolean; awayStartedAtMs?: number }) => {
       if (expectedUserId !== undefined && (cloudUserRef.current?.id ?? null) !== expectedUserId) {
+        return;
+      }
+      if (
+        storageClearedExternallyRef.current &&
+        (readCachedCloudUser()?.id ?? null) !== (cloudUserRef.current?.id ?? null)
+      ) {
         return;
       }
       const prev = stateRef.current;

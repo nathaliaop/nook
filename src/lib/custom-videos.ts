@@ -129,9 +129,9 @@ const FR_SOFT_KEYWORD_RE =
 const FR_MAIS_KEYWORD_RE = /(?:^|[^\p{L}])mais(?=$|[^\p{L}])/giu;
 const FR_COMMENT_WORD_RE = /(?:^|[^\p{L}])(comment)(?=$|[^\p{L}])/giu;
 const EN_BEFORE_COMMENT_RE =
-  /(?:^|[^\p{L}])(?:a|the|my|your|his|her|our|their|this|that|each|every|one|any|no|new|good|great|nice|best|first|last|top|live|quick|leave|write|post|read|add|make|please|and|to|don['’]t|do|can|could|should|will|would|just|always|never|japanese|english|video|food|youtube)\s+$/iu;
+  /(?:(?:^|[^\p{L}])(?:a|the|my|your|his|her|our|their|this|that|each|every|one|any|no|new|good|great|nice|best|first|last|top|live|quick|leave|write|post|read|add|make|please|and|to|don['’]t|do|can|could|should|will|would|just|always|never|japanese|english|video|food|youtube)|\x26)\s+$/iu;
 const EN_AFTER_COMMENT_RE =
-  /^\s+(?:section|below|on\s+(?:this|that|these|those|the|a|an|my|your|his|her|our|their|it|me|us|them|him|you|what|how|why|whether|being|tokyo|japan|osaka|kyoto)|about|from|for|to|here|down|box|thread|area|of|in|with|under|reply)(?=$|[^\p{L}])/iu;
+  /^\s+(?:section|below|on\s+(?:this|that|these|those|the|a|an|my|your|his|her|our|their|it|me|us|them|him|you|what|how|why|whether|being|tokyo|japan|osaka|kyoto)|about|from|for|to|here|down|box|thread|area|of|in|with|under|reply|your|what|which|who|where|when|if|and\s+(?:subscribe|like|share|follow))(?=$|[^\p{L}])|^\s*\x26/iu;
 const FR_BEFORE_FINAL_COMMENT_RE =
   /(?:^|[^\p{L}])(?:voici|voil[àa]|savoir|sai[st]|savez|savons|savent|comprendre|comprends?|expliquer|dire|di[st]|voir|voi[st]|montrer|apprendre|pas|plus|jamais|mais|et|ou|ni)\s+$/iu;
 const FR_POUR_WORD_RE = /(?:^|[^\p{L}])(pour)(?=$|[^\p{L}])/giu;
@@ -163,7 +163,7 @@ function countContextualFrKeyword(
     if (
       ignoreNonFrenchFinal &&
       before.trim().length > 0 &&
-      /^\s*[.!]*$/.test(after) &&
+      /^\s*(?:[.!]*$|[,|\u2014\u2013\-/:;])/.test(after) &&
       !FR_BEFORE_FINAL_COMMENT_RE.test(before)
     ) {
       continue;
@@ -173,10 +173,10 @@ function countContextualFrKeyword(
   return count;
 }
 
-function scoreTextLanguage(text: string): { jp: number; fr: number } {
-  if (!text.trim()) return { jp: 0, fr: 0 };
+function scoreTextLanguage(text: string): { jp: number; frBase: number; frDiacritics: number } {
+  if (!text.trim()) return { jp: 0, frBase: 0, frDiacritics: 0 };
   if (JP_SCRIPT_RE.test(text)) {
-    return { jp: 100, fr: 0 };
+    return { jp: 100, frBase: 0, frDiacritics: 0 };
   }
 
   const isPtText = PT_ONLY_MARKER_RE.test(text);
@@ -199,12 +199,13 @@ function scoreTextLanguage(text: string): { jp: number; fr: number } {
   const frSharedDiacritics = isPtText
     ? 0
     : (text.match(FR_SHARED_DIACRITIC_RE) ?? []).length;
-  const frDiacritics = Math.min(3, frOnlyDiacritics + frSharedDiacritics);
+  const frDiacritics = frOnlyDiacritics + frSharedDiacritics;
   const frElisions = (text.match(FR_ELISION_RE) ?? []).length;
 
   return {
     jp: jpStrong * 3 + jpSoft * 2,
-    fr: frStrong * 3 + frSoft + frDiacritics + frElisions * 2,
+    frBase: frStrong * 3 + frSoft + frElisions * 2,
+    frDiacritics,
   };
 }
 
@@ -226,17 +227,26 @@ export function inferWatchVideoLanguage(signals: {
   const transcript = signals.transcript?.trim() ?? "";
   if (transcript.length > 0) {
     const tScore = scoreTextLanguage(transcript);
-    if (tScore.jp > tScore.fr) return "JP";
-    if (tScore.fr > tScore.jp) return "FR";
+    const tFr = tScore.frBase + Math.min(3, tScore.frDiacritics);
+    if (tScore.jp > tFr) return "JP";
+    if (tFr > tScore.jp) return "FR";
   }
 
-  const metaText = [signals.title ?? "", signals.authorName ?? ""]
-    .filter(Boolean)
-    .join(" ");
-  const mScore = scoreTextLanguage(metaText);
-  if (mScore.jp === 0 && mScore.fr === 0) return null;
-  if (mScore.jp > mScore.fr) return "JP";
-  if (mScore.fr > mScore.jp) return "FR";
+  const titleText = signals.title?.trim() ?? "";
+  const authorText = signals.authorName?.trim() ?? "";
+  if (JP_SCRIPT_RE.test(titleText) || JP_SCRIPT_RE.test(authorText)) {
+    return "JP";
+  }
+  const titleScore = scoreTextLanguage(titleText);
+  const authorScore = scoreTextLanguage(authorText);
+  const totalJp = titleScore.jp + authorScore.jp;
+  const totalFr =
+    titleScore.frBase +
+    authorScore.frBase +
+    Math.min(3, titleScore.frDiacritics + authorScore.frDiacritics);
+  if (totalJp === 0 && totalFr === 0) return null;
+  if (totalJp > totalFr) return "JP";
+  if (totalFr > totalJp) return "FR";
   return null;
 }
 
