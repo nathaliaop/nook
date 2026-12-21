@@ -841,5 +841,12 @@ describe("Homophone vocab headwords show kanji with furigana", () => {
     expect(fmt("普段は洋服を着ます。")).toContain("普段[ふだん]");
     expect(fmt("良くないです")).toContain("良[よ]くないです");
     expect(fmt("この字は細かすぎます。")).toContain("細[こま]かすぎます");
+    expect(fmt("横断歩道で通りを渡ってください。")).toBe("横断歩道[おうだんほどう]で通[とお]りを渡[わた]ってください。");
+    expect(fmt("青信号になってから横断歩道を渡ります。")).toContain("青信号[あおしんごう]");
+    expect(fmt("赤信号の前で車が止まりました。")).toContain("赤信号[あかしんごう]");
+    expect(fmt("受付で申込書を渡しました。")).toContain("申込書[もうしこみしょ]");
+    expect(fmt("明日の会議には全員が出席します。")).toContain("全員[ぜんいん]");
+    expect(fmt("毎朝七時半に家を出ます。")).toContain("七時半[しちじはん]");
+    expect(fmt("九時前に駅に着く予定です。")).toContain("九時前[くじまえ]");
   });
 });
