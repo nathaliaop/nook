@@ -94,7 +94,7 @@ export function mapKoreaderCardToStudyItem(
     meaning: primaryMeaning,
     contextSentence: displayExample,
     exampleSentence: displayExample,
-    exampleEnglish: card.book?.trim() ?? "",
+    exampleEnglish: "",
   };
 
   return {

@@ -27,7 +27,7 @@ import { AI_INPUT_LIMITS } from "@/lib/ai/input-limits";
 import { getDeskStoryThreadKey, getDeskTabThreadKey } from "@/lib/ask-threads";
 import { RubyText } from "@/components/study/RubyText";
 import type { ExtractedArticleLanguage } from "@/lib/article-extract";
-import { localizeClientError } from "@/lib/audio/recorder";
+import { isOfflineOrNetworkMessage, localizeClientError } from "@/lib/audio/recorder";
 import {
   buildPastedReadingItem,
   localizeReadingSubtitle,
@@ -1493,11 +1493,40 @@ export function ReadShelfPanel() {
               </div>
             </div>
           )}
-          {composerError && (
-            <div className="rounded-xl border border-[var(--nook-danger)]/35 bg-[var(--nook-danger-soft)] px-3.5 py-2.5 text-xs text-[var(--nook-danger)]">
-              {composerError}
-            </div>
-          )}
+          {composerError && (() => {
+            const isOfflineNotice = isOfflineOrNetworkMessage(composerError);
+            return (
+              <div
+                className={
+                  isOfflineNotice
+                    ? "flex items-center gap-2 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-surface-2)] px-3.5 py-2.5 text-xs text-[var(--nook-ink-muted)]"
+                    : "rounded-xl border border-[var(--nook-danger)]/35 bg-[var(--nook-danger-soft)] px-3.5 py-2.5 text-xs text-[var(--nook-danger)]"
+                }
+              >
+                {isOfflineNotice && (
+                  <svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.9"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className="shrink-0 opacity-80"
+                    aria-hidden="true"
+                  >
+                    <line x1="2" y1="2" x2="22" y2="22" />
+                    <path d="M8.5 16.5a5 5 0 0 1 7 0" />
+                    <path d="M5 12.859a10 10 0 0 1 5.17-2.69" />
+                    <path d="M19 12.859a10 10 0 0 0-2.007-1.523" />
+                    <line x1="12" y1="20" x2="12.01" y2="20" />
+                  </svg>
+                )}
+                <span>{composerError}</span>
+              </div>
+            );
+          })()}
         </div>
       )}
 

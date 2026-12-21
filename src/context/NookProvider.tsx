@@ -111,6 +111,7 @@ import {
 import {
   LISTEN_SNOOZE_MS,
   readStudyTogglePrefs,
+  resolveQuickModeActive,
   SPEAK_SNOOZE_MS,
   writeStudyTogglePrefs,
 } from "@/lib/study-prefs";
@@ -796,6 +797,9 @@ interface NookContextValue {
   listenSnoozedUntil: number | null;
   snoozeListenOneHour: () => void;
   resumeListen: () => void;
+  quickMode: boolean;
+  toggleQuickMode: () => void;
+  setQuickMode: (active: boolean) => void;
   focusUnitId: string | null;
   setFocusUnitId: (unitId: string | null) => void;
   dayCompleteVisible: boolean;
@@ -853,6 +857,7 @@ interface NookContextValue {
       prevCounterProgress?: CounterClozeProgress;
       lockedSkippedIds?: string[];
       prevStreamLock?: { prev: StudyStreamLockState | undefined };
+      mistakeTags?: string[];
     }
   ) => { unitGraduated?: string };
   lastRepUndo: {
@@ -1072,6 +1077,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   const [speakSnoozedUntil, setSpeakSnoozedUntil] = useState<number | null>(null);
   const [canListen, setCanListenState] = useState(true);
   const [listenSnoozedUntil, setListenSnoozedUntil] = useState<number | null>(null);
+  const [quickModeDate, setQuickModeDate] = useState<string | null>(null);
   const [focusUnitId, setFocusUnitId] = useState<string | null>(null);
   const [dayCompleteVisible, setDayCompleteVisible] = useState(false);
   const [pendingSpecialBlooms, setPendingSpecialBlooms] = useState<GardenBloomEvent[]>([]);
@@ -1262,6 +1268,22 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   const resumeListen = useCallback(() => {
     setCanListenState(true);
     setListenSnoozedUntil(null);
+  }, []);
+
+  const currentEffectiveStudyDate = resolveEffectiveStudyDate(
+    state.dailyEffort,
+    clientNow
+  );
+  const quickMode = resolveQuickModeActive(quickModeDate, currentEffectiveStudyDate);
+
+  const setQuickMode = useCallback((active: boolean) => {
+    const studyDate = resolveEffectiveStudyDate(stateRef.current.dailyEffort, new Date());
+    setQuickModeDate(active ? studyDate : null);
+  }, []);
+
+  const toggleQuickMode = useCallback(() => {
+    const studyDate = resolveEffectiveStudyDate(stateRef.current.dailyEffort, new Date());
+    setQuickModeDate((prev) => (resolveQuickModeActive(prev, studyDate) ? null : studyDate));
   }, []);
 
   const isAdminRef = useRef(isAdmin);
@@ -2742,6 +2764,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       setSpeakSnoozedUntil(savedPrefs.speakSnoozedUntil);
       setCanListenState(savedPrefs.canListen);
       setListenSnoozedUntil(savedPrefs.listenSnoozedUntil);
+      setQuickModeDate(savedPrefs.quickModeDate ?? null);
 
       const today = todayIsoDate(liveNow);
       const yesterday = previousIsoDate(liveNow);
@@ -3734,7 +3757,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     restoreCompletedVersion,
   ]);
 
-  // Persist Study session toggles (Can speak, Speak snooze, Can listen, Listen snooze) across refreshes
+  // Persist Study session toggles (Can speak, Speak snooze, Can listen, Listen snooze, Quick mode) across refreshes
   useEffect(() => {
     if (!hydrated) return;
     writeStudyTogglePrefs({
@@ -3742,8 +3765,9 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       canListen,
       speakSnoozedUntil,
       listenSnoozedUntil,
+      quickModeDate,
     });
-  }, [canSpeak, canListen, speakSnoozedUntil, listenSnoozedUntil, hydrated]);
+  }, [canSpeak, canListen, speakSnoozedUntil, listenSnoozedUntil, quickModeDate, hydrated]);
 
   // Automatically turn Speak cards back on when the 1-hour snooze expires
   useEffect(() => {
@@ -4735,6 +4759,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       prevCounterProgress?: CounterClozeProgress;
       lockedSkippedIds?: string[];
       prevStreamLock?: { prev: StudyStreamLockState | undefined };
+      mistakeTags?: string[];
     }
   ) => {
     const prev = stateRef.current;
@@ -4777,6 +4802,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       now,
       effectiveStudyDate,
       capMaxIntervalDays: options?.capMaxIntervalDays,
+      mistakeTags: options?.mistakeTags,
     });
 
     let nextReviewStates = { ...prev.reviewStates, [item.id]: nextRev };
@@ -9617,6 +9643,9 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         listenSnoozedUntil,
         snoozeListenOneHour,
         resumeListen,
+        quickMode,
+        toggleQuickMode,
+        setQuickMode,
         focusUnitId,
         setFocusUnitId,
         dayCompleteVisible,

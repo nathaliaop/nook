@@ -43,6 +43,26 @@ const BUNDLED_READER_VOCAB_PT_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     askHint:
       "Documento de escritório = 報告書 (ほうこくしょ, ou 週報 しゅうほう para relatório semanal). Trabalho escolar, redação universitária ou texto de pesquisa = レポート.",
   },
+  "read-vocab-fr-1797856000000-libraire-librairie": {
+    prompt:
+      "Você quer dizer que o livreiro (a pessoa) anunciou uma troca de livros para sábado. Qual frase está correta?",
+    optionExplanations: [
+      "La librairie é a livraria (o lugar), não a pessoa que trabalha lá, e por ser feminino também entra em conflito com il.",
+      "Le libraire (ou la libraire) é o livreiro ou a livreira (a pessoa), combinando com o pronome il (ou elle para la libraire).",
+    ],
+    askHint:
+      "Pessoa = le/la libraire (livreiro ou livreira). Loja = la librairie (livraria). Biblioteca = la bibliothèque.",
+  },
+  "read-vocab-fr-1797856060000-allaient-aillent": {
+    prompt:
+      "Você está relatando uma fala no passado: seus amigos disseram que iam reduzir as compras online. Qual frase usa a forma certa de aller?",
+    optionExplanations: [
+      "Aillent é o presente do subjuntivo de aller. Uma afirmação relatada depois de ont dit que usa indicativo, não subjuntivo.",
+      "Depois de um verbo de relato no passado como ont dit que, o futur proche (allons réduire) passa para aller no imparfait (allaient) + infinitivo.",
+    ],
+    askHint:
+      "Fala relatada (ont dit que) pede imparfait do indicativo: allaient. Desejo, pedido ou obrigação (veulent que, il faut que) pede subjuntivo: aillent.",
+  },
 };
 
 let vocabPtTuples: Record<string, VocabPtTuple> = {};

@@ -53,6 +53,8 @@ export function TopNav() {
     toggleTheme,
     toggleDevTimer,
     devAutoPaused,
+    quickMode,
+    toggleQuickMode,
     aiAllowed,
     isAdmin,
     cloudUser,
@@ -259,12 +261,33 @@ export function TopNav() {
   return (
     <>
       <header className="sticky top-0 z-30 border-b border-[var(--nook-border)] bg-[var(--nook-bg)]/95 pt-[env(safe-area-inset-top)] backdrop-blur">
-        <div className="mx-auto flex h-14 max-w-3xl items-center justify-between gap-1 px-2.5 sm:gap-2 sm:px-4">
-          {/* Left: Clean wordmark */}
-          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
+        <div className="mx-auto flex h-14 max-w-3xl items-center justify-between gap-1.5 px-3 max-[359px]:px-2 sm:gap-2 sm:px-4">
+          {/* Left: Clean wordmark + quiet Trip mode status badge */}
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             <Link href="/" className="select-none text-base font-semibold tracking-tight text-[var(--nook-ink)]">
               nook
             </Link>
+            {tripActive && (
+              <Link
+                href="/settings"
+                aria-label={locale === "pt" ? "Modo viagem ativo" : "Trip mode active"}
+                title={locale === "pt" ? "Modo viagem ativo" : "Trip mode active"}
+                className="flex h-6 w-6 items-center justify-center rounded-md text-[var(--nook-warn)] opacity-90 transition-opacity hover:opacity-100"
+              >
+                <svg
+                  className="h-[15px] w-[15px]"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.9"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z" />
+                </svg>
+              </Link>
+            )}
           </div>
 
           {/* Center (Desktop >= 768px): 4 calm nav tabs */}
@@ -292,30 +315,8 @@ export function TopNav() {
             })}
           </nav>
 
-          {/* Right: Trip airplane + Global Ask button + SVG Info (About) + Moon/Sun + Gear (Settings) */}
-          <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
-            {tripActive && (
-              <Link
-                href="/settings"
-                aria-label={locale === "pt" ? "Modo viagem ativo" : "Trip mode active"}
-                title={locale === "pt" ? "Modo viagem ativo" : "Trip mode active"}
-                className="flex h-7 w-7 items-center justify-center rounded-lg text-[var(--nook-warn)] transition-colors hover:bg-[var(--nook-surface)] sm:h-8 sm:w-8"
-              >
-                <svg
-                  className="h-[17px] w-[17px]"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.9"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z" />
-                </svg>
-              </Link>
-            )}
-
+          {/* Right: Session modes (Dev, Quick) | Divider | Ask + About + Theme + Settings */}
+          <div className="flex shrink-0 items-center gap-1 max-[359px]:gap-0.5 sm:gap-1.5">
             {isAdmin && (
               <button
                 type="button"
@@ -348,7 +349,7 @@ export function TopNav() {
                       ? "Contar tempo dev"
                       : "Track dev time"
                 }
-                className={`flex h-7 w-7 items-center justify-center rounded-lg border transition-colors sm:h-8 sm:w-8 ${
+                className={`flex h-8 w-8 max-[359px]:h-7 max-[359px]:w-7 items-center justify-center rounded-lg border transition-colors ${
                   devTimerActive
                     ? isDark
                       ? `border-slate-400/35 bg-slate-400/15 text-slate-300 hover:bg-slate-400/20 ${
@@ -376,6 +377,54 @@ export function TopNav() {
               </button>
             )}
 
+            <button
+              type="button"
+              data-quick-mode-toggle="1"
+              onClick={toggleQuickMode}
+              aria-pressed={quickMode}
+              aria-label={
+                quickMode
+                  ? locale === "pt"
+                    ? "Modo rápido ativo, toque para desligar"
+                    : "Quick mode active, tap to turn off"
+                  : locale === "pt"
+                    ? "Ativar modo rápido"
+                    : "Turn on Quick mode"
+              }
+              title={
+                quickMode
+                  ? locale === "pt"
+                    ? "Modo rápido ativo (toque para ver todos os cartões)"
+                    : "Quick mode active (tap to show all cards)"
+                  : locale === "pt"
+                    ? "Modo rápido (somente cartões rápidos)"
+                    : "Quick mode (quick cards only)"
+              }
+              className={`flex h-8 w-8 max-[359px]:h-7 max-[359px]:w-7 items-center justify-center rounded-lg border transition-colors ${
+                quickMode
+                  ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-accent)] hover:opacity-90"
+                  : "border-transparent text-[var(--nook-ink-muted)] hover:bg-[var(--nook-surface)] hover:text-[var(--nook-ink)]"
+              }`}
+            >
+              <svg
+                className="h-[16px] w-[16px]"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+              </svg>
+            </button>
+
+            <span
+              aria-hidden="true"
+              className="mx-0.5 h-4 w-px shrink-0 bg-[var(--nook-border)] sm:mx-1"
+            />
+
             {aiAllowed && (
               <button
                 type="button"
@@ -383,7 +432,7 @@ export function TopNav() {
                 aria-expanded={askOpen}
                 aria-label={t.study.askNookTitle}
                 title={t.study.askNookTitle}
-                className={`relative mr-0.5 inline-flex h-7 items-center justify-center gap-1.5 rounded-lg border px-2 text-xs font-semibold transition-all sm:h-8 sm:px-2.5 ${
+                className={`relative inline-flex h-8 max-[359px]:h-7 items-center justify-center gap-1.5 rounded-lg border px-2.5 max-[359px]:px-2 text-xs font-semibold transition-all ${
                   askOpen
                     ? "border-[var(--nook-accent)] bg-[var(--nook-accent)] text-[var(--nook-accent-ink)]"
                     : "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-accent)] hover:opacity-90"
@@ -401,7 +450,14 @@ export function TopNav() {
                 >
                   <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
                 </svg>
-                <span>{locale === "pt" ? t.common.ask : t.study.askNookTitle}</span>
+                {locale === "pt" ? (
+                  <>
+                    <span className="max-[359px]:hidden">{t.common.ask}</span>
+                    <span className="hidden max-[359px]:inline">IA</span>
+                  </>
+                ) : (
+                  <span>{t.common.ask}</span>
+                )}
               </button>
             )}
 
@@ -410,7 +466,7 @@ export function TopNav() {
               aria-current={pathname === "/about" ? "page" : undefined}
               aria-label={t.nav.about}
               title={t.nav.about}
-              className={`flex h-7 w-7 items-center justify-center rounded-lg border transition-colors sm:h-8 sm:w-8 ${
+              className={`flex h-8 w-8 max-[359px]:h-7 max-[359px]:w-7 items-center justify-center rounded-lg border transition-colors ${
                 pathname === "/about"
                   ? "border-[var(--nook-border)] bg-[var(--nook-surface)] text-[var(--nook-accent)]"
                   : "border-transparent text-[var(--nook-ink-muted)] hover:bg-[var(--nook-surface)] hover:text-[var(--nook-ink)]"
@@ -428,7 +484,7 @@ export function TopNav() {
               onClick={toggleTheme}
               aria-label={t.nav.toggleTheme}
               title={t.nav.toggleTheme}
-              className="flex h-7 w-7 items-center justify-center rounded-lg text-[var(--nook-ink-muted)] transition-colors hover:bg-[var(--nook-surface)] hover:text-[var(--nook-ink)] sm:h-8 sm:w-8"
+              className="flex h-8 w-8 max-[359px]:h-7 max-[359px]:w-7 items-center justify-center rounded-lg text-[var(--nook-ink-muted)] transition-colors hover:bg-[var(--nook-surface)] hover:text-[var(--nook-ink)]"
             >
               {isDark ? (
                 <svg aria-hidden="true" className="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
@@ -459,7 +515,7 @@ export function TopNav() {
                     : `${t.nav.settings} (AI credits low)`
                   : t.nav.settings
               }
-              className={`relative flex h-7 w-7 items-center justify-center rounded-lg border transition-colors sm:h-8 sm:w-8 ${
+              className={`relative flex h-8 w-8 max-[359px]:h-7 max-[359px]:w-7 items-center justify-center rounded-lg border transition-colors ${
                 pathname === "/settings"
                   ? "border-[var(--nook-border)] bg-[var(--nook-surface)] text-[var(--nook-accent)]"
                   : "border-transparent text-[var(--nook-ink-muted)] hover:bg-[var(--nook-surface)] hover:text-[var(--nook-ink)]"

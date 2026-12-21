@@ -103,6 +103,19 @@ export function localizeClientError(
   return raw || fallbackMsg;
 }
 
+const OFFLINE_OR_NETWORK_MESSAGE_RE =
+  /connection error|network error|no internet|offline|failed to fetch|couldn['’]t check right now|couldn['’]t reach|temporarily unavailable|request timed out|sem conexão|erro de conexão|erro de rede|não foi possível (?:corrigir|verificar) agora|temporariamente indisponível|demorou demais/i;
+
+/**
+ * Returns true when an error message represents an offline/network/reachability issue
+ * (styled in calm neutral gray matching AskDrawer, rather than alarming red).
+ */
+export function isOfflineOrNetworkMessage(message: string | null | undefined): boolean {
+  if (!message) return false;
+  if (typeof navigator !== "undefined" && navigator.onLine === false) return true;
+  return OFFLINE_OR_NETWORK_MESSAGE_RE.test(message);
+}
+
 export interface VoiceRecordingHandle {
   stop: () => Promise<{ base64Wav: string; durationSec: number }>;
   cancel: () => void;

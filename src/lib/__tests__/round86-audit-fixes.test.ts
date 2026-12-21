@@ -192,11 +192,9 @@ describe("Round 86 audit fixes and user feature updates", () => {
       expect(kanji).not.toContain("onClick={(e) => e.stopPropagation()}");
     });
 
-    it("keeps Ask nook label in English and Perguntar in PT on TopNav", () => {
+    it("keeps concise Ask / Perguntar label on TopNav with Dev timer toggle", () => {
       const topNav = readSrc("src/components/TopNav.tsx");
-      expect(topNav).toContain(
-        '<span>{locale === "pt" ? t.common.ask : t.study.askNookTitle}</span>'
-      );
+      expect(topNav).toContain("t.common.ask");
       expect(topNav).toContain("devAutoPaused");
       expect(topNav).toContain('data-dev-timer-toggle="1"');
     });

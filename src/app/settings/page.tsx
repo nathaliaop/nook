@@ -127,7 +127,6 @@ export default function SettingsPage() {
     syncStatus,
     syncError,
     isRestoreBlocked,
-    pendingOfflineCount,
     signOutCloud,
   } = useNook();
   const { t } = useMessages();
@@ -1113,13 +1112,9 @@ export default function SettingsPage() {
                   {syncStatus === "syncing"
                     ? t.settings.syncing
                     : syncStatus === "offline"
-                      ? pendingOfflineCount > 0
-                        ? `${t.settings.offline} (${pendingOfflineCount})`
-                        : t.settings.offline
+                      ? t.settings.offline
                       : syncStatus === "error"
-                        ? pendingOfflineCount > 0
-                          ? `${t.settings.syncIssue} (${pendingOfflineCount})`
-                          : t.settings.syncIssue
+                        ? t.settings.syncIssue
                         : t.settings.synced}
                 </span>
               )}

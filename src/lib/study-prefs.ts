@@ -1,3 +1,5 @@
+import type { ExerciseType } from "@/types/nook";
+
 export const STUDY_PREFS_STORAGE_KEY = "nook_study_prefs_v3";
 const LEGACY_STUDY_PREFS_STORAGE_KEY = "nook_study_prefs_v2";
 export const SPEAK_SNOOZE_MS = 60 * 60 * 1000;
@@ -10,6 +12,8 @@ export interface StudyTogglePrefs {
   speakSnoozedUntil: number | null;
   /** Epoch ms when a 1-hour Listen snooze expires, or null when not snoozed. */
   listenSnoozedUntil: number | null;
+  /** Effective study date (YYYY-MM-DD) when Quick mode was enabled; resets automatically on the next study day. */
+  quickModeDate?: string | null;
 }
 
 export const DEFAULT_STUDY_TOGGLE_PREFS: StudyTogglePrefs = {
@@ -18,6 +22,24 @@ export const DEFAULT_STUDY_TOGGLE_PREFS: StudyTogglePrefs = {
   speakSnoozedUntil: null,
   listenSnoozedUntil: null,
 };
+
+/**
+ * Quick mode keeps vocab, kanji_read, reading, nuance, listen, speak, and cloze,
+ * filtering out only heavy writing/production exercises (produce, transform, kanji Write).
+ */
+export function isQuickModeExcludedType(type: ExerciseType): boolean {
+  return type === "produce" || type === "transform" || type === "kanji";
+}
+
+export function resolveQuickModeActive(
+  quickModeDate: string | null | undefined,
+  effectiveStudyDate: string
+): boolean {
+  if (typeof quickModeDate !== "string") return false;
+  const trimmed = quickModeDate.trim();
+  if (!trimmed) return false;
+  return trimmed === effectiveStudyDate;
+}
 
 export interface ResolvedSpeakState {
   canSpeak: boolean;
@@ -148,11 +170,17 @@ export function readStudyTogglePrefs(
       { canListen: rawCanListen, listenSnoozedUntil: rawListenSnooze },
       nowMs
     );
+    const rawQuickModeDate =
+      typeof parsed.quickModeDate === "string" &&
+      /^\d{4}-\d{2}-\d{2}$/.test(parsed.quickModeDate.trim())
+        ? parsed.quickModeDate.trim()
+        : null;
     return {
       canSpeak: resolvedSpeak.canSpeak,
       canListen: resolvedListen.canListen,
       speakSnoozedUntil: resolvedSpeak.speakSnoozedUntil,
       listenSnoozedUntil: resolvedListen.listenSnoozedUntil,
+      ...(rawQuickModeDate ? { quickModeDate: rawQuickModeDate } : {}),
     };
   } catch {
     return { ...DEFAULT_STUDY_TOGGLE_PREFS };

@@ -12,12 +12,24 @@ export function PwaRegistrar() {
     let registration: ServiceWorkerRegistration | null = null;
     let lastUpdateCheck = 0;
 
+    const warmOfflineShell = (reg: ServiceWorkerRegistration) => {
+      if (typeof navigator !== "undefined" && navigator.onLine === false) return;
+      try {
+        reg.active?.postMessage({ type: "WARM_OFFLINE_SHELL" });
+      } catch {
+        // Ignore SW messaging errors
+      }
+    };
+
     const register = () => {
       void navigator.serviceWorker
         .register("/sw.js", { scope: "/" })
         .then((reg) => {
           registration = reg;
           lastUpdateCheck = Date.now();
+          if (reg.active) {
+            warmOfflineShell(reg);
+          }
         })
         .catch(() => {
           // Ignore registration errors in private browsing or restricted WebViews

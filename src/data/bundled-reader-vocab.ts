@@ -93,4 +93,105 @@ export const BUNDLED_READER_VOCAB_ITEMS: StudyItem[] = [
       ],
     },
   },
+  {
+    id: "read-vocab-fr-1797856000000-libraire-librairie",
+    unitId: READER_VOCAB_UNIT_ID,
+    language: "FR",
+    exerciseType: "nuance",
+    isQuickEligible: true,
+    sourceRef: "Stories",
+    payload: {
+      prompt:
+        "You want to say that the bookseller (the person) announced a book swap for Saturday. Which sentence is right?",
+      options: [
+        {
+          text: "La librairie a annoncé qu'il allait organiser un échange de livres samedi.",
+          correct: false,
+          explanation:
+            "La librairie is the bookshop (the place), not the person who runs it, and it is feminine so it also clashes with il.",
+        },
+        {
+          text: "Le libraire a annoncé qu'il allait organiser un échange de livres samedi.",
+          correct: true,
+          explanation:
+            "Le libraire (or la libraire) is the bookseller (the person). It pairs with the matching subject pronoun il (or elle for la libraire).",
+        },
+      ],
+      askHint:
+        "Person = le/la libraire (bookseller). Shop = la librairie (bookshop). Library = la bibliothèque.",
+      variants: [
+        {
+          prompt:
+            "You want to tell a friend that you bought a novel at the neighborhood bookshop. Which sentence is right?",
+          options: [
+            {
+              text: "J'ai acheté ce roman dans le libraire du quartier.",
+              correct: false,
+              explanation:
+                "Le libraire is the bookseller (a person), so you cannot buy a book inside le libraire. Use chez le libraire for the person or dans la librairie for the shop.",
+            },
+            {
+              text: "J'ai acheté ce roman dans la librairie du quartier.",
+              correct: true,
+              explanation:
+                "La librairie is the bookshop (the place where books are sold), so dans la librairie du quartier is natural.",
+            },
+          ],
+          askHint:
+            "Bookshop (place) = la librairie. Bookseller (person) = le/la libraire (use chez le libraire when referring to the person).",
+        },
+      ],
+    },
+  },
+  {
+    id: "read-vocab-fr-1797856060000-allaient-aillent",
+    unitId: READER_VOCAB_UNIT_ID,
+    language: "FR",
+    exerciseType: "nuance",
+    isQuickEligible: true,
+    sourceRef: "Stories",
+    payload: {
+      prompt:
+        "You are reporting a past statement: your friends told you they were going to cut back on online shopping. Which sentence uses the right form of aller?",
+      options: [
+        {
+          text: "Mes amis m'ont dit qu'ils aillent réduire leurs achats en ligne cette année-là.",
+          correct: false,
+          explanation:
+            "Aillent is the present subjunctive of aller. A factual statement after ont dit que takes the indicative, not the subjunctive.",
+        },
+        {
+          text: "Mes amis m'ont dit qu'ils allaient réduire leurs achats en ligne cette année-là.",
+          correct: true,
+          explanation:
+            "After a past reporting verb like ont dit que, futur proche (allons réduire) shifts to aller in the imparfait (allaient) + infinitive.",
+        },
+      ],
+      askHint:
+        "Reported statement (ont dit que) takes imparfait indicative: allaient. Wish, demand, or necessity (veulent que, il faut que) takes subjunctive: aillent.",
+      variants: [
+        {
+          prompt:
+            "You want to say that the teacher wants the students to go to the library before noon. Which sentence uses the right form of aller?",
+          options: [
+            {
+              text: "Le professeur veut que les élèves allaient à la bibliothèque avant midi.",
+              correct: false,
+              explanation:
+                "Allaient is the imparfait indicative. Verbs of wishing or demanding like vouloir que require the subjunctive.",
+            },
+            {
+              text: "Le professeur veut que les élèves aillent à la bibliothèque avant midi.",
+              correct: true,
+              explanation:
+                "Vouloir que triggers the subjunctive, so aller takes its third-person plural subjunctive form aillent.",
+            },
+          ],
+          askHint:
+            "Vouloir que / demander que / il faut que trigger the subjunctive: qu'ils aillent. Past reported speech (ont dit que) shifts futur proche to imparfait: qu'ils allaient.",
+        },
+      ],
+    },
+  },
 ];
+

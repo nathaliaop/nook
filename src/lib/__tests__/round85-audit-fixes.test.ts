@@ -194,9 +194,7 @@ describe("Round 85 audit fixes and Both-language Desk/Nav updates", () => {
   describe("UI updates: TopNav, Settings, Garden Roots, Desk Chat & Essays", () => {
     it("TopNav removes the language switcher and keeps the Ask label visible on mobile", () => {
       const topNav = readSrc("src/components/TopNav.tsx");
-      expect(topNav).toContain(
-        '<span>{locale === "pt" ? t.common.ask : t.study.askNookTitle}</span>'
-      );
+      expect(topNav).toContain("t.common.ask");
       expect(topNav).not.toContain("setLangFilter");
       expect(topNav).not.toContain("showAllLang");
     });
