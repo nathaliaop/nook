@@ -174,6 +174,22 @@ describe("Audio-first Listening exercises", () => {
         "JP"
       )
     ).toBe("毎日三十分歩きます。");
+
+    // Keeps kanji when pure kana would introduce a false particle sequence like には/では
+    expect(resolveVocabSpeechText("中に入る", "なかにはいる", "JP")).toBe("中に入る");
+    expect(resolveVocabSpeechText("外で走る", "そとではしる", "JP")).toBe("外で走る");
+    expect(
+      resolveVocabExampleSpeechText(
+        "雨が降ってきたので中に入ることができる。",
+        "中に入る",
+        "なかにはいる",
+        "JP"
+      )
+    ).toBe("雨が降ってきたので中に入ることができる。");
+
+    // Genuine compound particles like 今では still use kana reading
+    expect(resolveVocabSpeechText("今では", "いまでは", "JP")).toBe("いまでは");
+    expect(resolveVocabSpeechText("気に入る", "きにいる", "JP")).toBe("きにいる");
   });
 
   it("ranks female browser TTS voices ahead of male voices at each quality tier", async () => {

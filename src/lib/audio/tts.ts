@@ -312,6 +312,24 @@ export function speakText(
 
 const PURE_JP_KANA_RE = /^[\u3040-\u309f\u30a0-\u30ffー〜～・\s、。！？?!「」『』]+$/;
 const HAS_KANJI_RE = /[\u4e00-\u9fff]/;
+const FALSE_KANA_PARTICLE_SEQ_RE = /[にでとをがもへ][はへ]/g;
+
+/**
+ * Detect when flattening a kanji phrase to pure kana introduces a new compound
+ * particle sequence like には / では (for example 中に入る -> なかにはいる, which
+ * Japanese TTS misreads as 中にはいる "naka ni wa iru" instead of "naka ni hairu").
+ */
+function createsFalseKanaParticleBoundary(word: string, cleanReading: string): boolean {
+  const plainWord = word
+    .replace(/([\u4e00-\u9faf\u3005\u30f5\u30f6]+)\[[^\]]*\]/g, "$1")
+    .replace(/[\[\]]/g, "")
+    .trim();
+  if (!HAS_KANJI_RE.test(plainWord)) return false;
+  const readingHits = cleanReading.match(FALSE_KANA_PARTICLE_SEQ_RE)?.length ?? 0;
+  if (readingHits === 0) return false;
+  const wordHits = plainWord.match(FALSE_KANA_PARTICLE_SEQ_RE)?.length ?? 0;
+  return readingHits > wordHits;
+}
 
 function cleanJpReadingForSpeech(reading: string | undefined, keepSlashes: boolean): string | null {
   if (!reading) return null;
@@ -334,7 +352,9 @@ function cleanJpReadingForSpeech(reading: string | undefined, keepSlashes: boole
 /**
  * Resolve the safest string to pass to TTS for a Vocab card.
  * For Japanese, prefer the kana reading when available so homographs like
- * 十分 (じゅうぶん "enough" vs じゅっぷん "10 minutes") are pronounced accurately.
+ * 十分 (じゅうぶん "enough" vs じゅっぷん "10 minutes") are pronounced accurately,
+ * except when pure kana introduces a false particle sequence like には in
+ * 中に入る (なかにはいる -> misread as 中にはいる "naka ni wa iru").
  */
 export function resolveVocabSpeechText(
   word: string,
@@ -344,6 +364,9 @@ export function resolveVocabSpeechText(
   if (language !== "JP") return word;
   const wordHasMultipleTerms = /[\/／・]|(?:\s+と\s+)/.test(word);
   const cleanReading = cleanJpReadingForSpeech(reading, wordHasMultipleTerms);
+  if (cleanReading && !wordHasMultipleTerms && createsFalseKanaParticleBoundary(word, cleanReading)) {
+    return word.trim();
+  }
   return cleanReading ?? word;
 }
 
@@ -364,7 +387,9 @@ export function resolveVocabExampleSpeechText(
     return exampleSentence;
   }
   const cleanReading = cleanJpReadingForSpeech(reading, false);
-  if (!cleanReading) return exampleSentence;
+  if (!cleanReading || createsFalseKanaParticleBoundary(cleanWord, cleanReading)) {
+    return exampleSentence;
+  }
 
   const escaped = cleanWord.replace(/[.*+?^${}()|[\]\\]/g, (ch) => `\\${ch}`);
   const re = new RegExp(
