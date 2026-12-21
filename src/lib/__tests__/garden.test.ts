@@ -20,6 +20,7 @@ import {
   getDailySeedSpeciesByLanguage,
   getExerciseEffortPoints,
   getLanguageWateringMultiplier,
+  getNextAlternatingLanguage,
   getMilestoneSpecies,
   getSpeciesByLanguage,
   getStudiedLanguages,
@@ -89,13 +90,13 @@ describe("Living Garden effort, 7-stage growth, 18-species catalog & 4-tier cond
     expect(getExerciseEffortPoints("produce")).toBe(3);
     expect(getExerciseEffortPoints("short_read")).toBe(15);
     expect(getExerciseEffortPoints("watch_video")).toBe(15);
-    expect(getExerciseEffortPoints("voice_chat")).toBe(25);
+    expect(getExerciseEffortPoints("voice_chat")).toBe(35);
     expect(getExerciseEffortPoints("essay")).toBe(40);
     expect(DAILY_EFFORT_TARGET).toBe(60);
     expect(PLANT_STAGE_EFFORT).toBe(120);
     expect(SHORT_READ_EFFORT_POINTS).toBe(15);
     expect(WATCH_VIDEO_EFFORT_POINTS).toBe(15);
-    expect(VOICE_CHAT_EFFORT_POINTS).toBe(25);
+    expect(VOICE_CHAT_EFFORT_POINTS).toBe(35);
     expect(ESSAY_EFFORT_POINTS).toBe(40);
   });
 
@@ -163,12 +164,12 @@ describe("Living Garden effort, 7-stage growth, 18-species catalog & 4-tier cond
     const rChat = applyStudyEffort(rWatch.dailyEffort, rWatch.gardenActive, "voice_chat", date, {
       language: "JP",
     });
-    expect(rChat.gardenActive.effortInStage).toBe(55);
+    expect(rChat.gardenActive.effortInStage).toBe(65);
     const rEssay = applyStudyEffort(rChat.dailyEffort, rChat.gardenActive, "essay", date, {
       language: "JP",
     });
     expect(rEssay.dailyEffort.effortPoints).toBe(0);
-    expect(rEssay.gardenActive.effortInStage).toBe(95);
+    expect(rEssay.gardenActive.effortInStage).toBe(105);
   });
 
   it("evolves specimens across 4 tiers (1-2, 3-5, 6-11, 12+) and ALWAYS shows exact total counts", () => {
@@ -302,7 +303,7 @@ describe("Living Garden effort, 7-stage growth, 18-species catalog & 4-tier cond
   });
 
   it("maps distinct milestone species for lessons, essays, and weekly chats and aligns Monday week start", () => {
-    expect(WEEKLY_CHAT_GOAL).toBe(2);
+    expect(WEEKLY_CHAT_GOAL).toBe(1);
     expect(getMilestoneSpecies("JP", "lesson")).toBe("bamboo");
     expect(getMilestoneSpecies("JP", "backlog")).toBe("ginkgo");
     expect(getMilestoneSpecies("JP", "essay")).toBe("moss");
@@ -545,9 +546,9 @@ describe("Living Garden effort, 7-stage growth, 18-species catalog & 4-tier cond
     expect(ESSAY_BLOOM_MIN_SCORE).toBe(80);
     expect(ESSAY_BLOOM_GOAL).toBe(3);
     expect(CHAT_BLOOM_GOAL).toBe(15);
-    expect(WEEKLY_CHAT_GOAL).toBe(2);
-    expect(VOICE_CHAT_EFFORT_POINTS).toBe(25);
-    expect(getExerciseEffortPoints("voice_chat")).toBe(25);
+    expect(WEEKLY_CHAT_GOAL).toBe(1);
+    expect(VOICE_CHAT_EFFORT_POINTS).toBe(35);
+    expect(getExerciseEffortPoints("voice_chat")).toBe(35);
 
     const dailyJp = getDailySeedSpeciesByLanguage("JP");
     const dailyFr = getDailySeedSpeciesByLanguage("FR");
@@ -642,6 +643,42 @@ describe("Living Garden effort, 7-stage growth, 18-species catalog & 4-tier cond
         "2026-12-15"
       )
     ).toBe(2);
+
+    // Alternating language helper picks opposite of latest completed essay/chat
+    expect(getNextAlternatingLanguage([], "essay")).toBe("JP");
+    expect(getNextAlternatingLanguage([], "chat")).toBe("JP");
+    expect(
+      getNextAlternatingLanguage(
+        [
+          {
+            language: "JP",
+            prompt: "Weekend plans",
+            essayText: "週末に映画を見ました。",
+            createdAt: "2026-12-14T10:00:00Z",
+          },
+          shortChat("FR", "2026-12-15T10:00:00Z"),
+        ],
+        "essay"
+      )
+    ).toBe("FR");
+    expect(
+      getNextAlternatingLanguage(
+        [
+          fullChat("JP", "2026-12-14T15:00:00Z"),
+          fullChat("FR", "2026-12-15T15:00:00Z"),
+        ],
+        "chat"
+      )
+    ).toBe("JP");
+    expect(
+      getNextAlternatingLanguage(
+        [
+          fullChat("FR", "2026-12-14T15:00:00Z"),
+          fullChat("JP", "2026-12-15T15:00:00Z"),
+        ],
+        "chat"
+      )
+    ).toBe("FR");
   });
 
   it("counts weekly readings and videos within the current Monday-Sunday ISO week", () => {

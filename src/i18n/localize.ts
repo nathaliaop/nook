@@ -63,6 +63,32 @@ const BUNDLED_READER_VOCAB_PT_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     askHint:
       "Fala relatada (ont dit que) pede imparfait do indicativo: allaient. Desejo, pedido ou obrigação (veulent que, il faut que) pede subjuntivo: aillent.",
   },
+  "read-vocab-jp-1797866100000-kippu-chiketto": {
+    prompt:
+      "Você está em uma estação da JR e quer perguntar onde comprar uma passagem comum de trem. Qual frase soa mais natural?",
+    optionExplanations: [
+      "チケット é usado principalmente para entretenimento e eventos (shows, cinema, museus) e passagens aéreas. No Shinkansen pode aparecer para reservas digitais ou QR codes no app, mas 切符 continua sendo a palavra padrão do dia a dia para passagens de trem.",
+      "切符 (きっぷ) é usado para transporte terrestre como trens, ônibus e metrô. Por isso as estações da JR identificam seus guichês e máquinas como きっぷうりば.",
+    ],
+    askHint:
+      "Transporte terrestre (trens, ônibus, metrô) = 切符 (きっぷ, como em きっぷうりば na JR). Shows, cinema, museus, voos (e reservas digitais/QR do Shinkansen) = チケット.",
+  },
+  "read-vocab-jp-1797866200000-spell-chiketto": {
+    cue: "Escreva a palavra em katakana para “ingresso / bilhete” (show, cinema, museu, voo)",
+    baseVerb: "ingresso (katakana)",
+    explanation:
+      "チケット usa チ + ケ + ッ pequeno + ト (não ティケット nem チケト).",
+    askHint:
+      "Pegadinha de katakana: チ (chi) + ケ (ke) + ッ pequeno + ト (to) = チケット.",
+  },
+  "read-vocab-jp-1797866260000-spell-ryokou": {
+    cue: "Escreva “viagem” em hiragana",
+    baseVerb: "viagem (hiragana)",
+    explanation:
+      "りょこう tem ょ pequeno (りょ) e vogal longa こう (não りょこ nem りょうこう).",
+    askHint:
+      "Pegadinha de hiragana: りょ (curto) + こう (vogal longa com う) = りょこう.",
+  },
 };
 
 let vocabPtTuples: Record<string, VocabPtTuple> = {};

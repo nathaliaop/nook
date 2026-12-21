@@ -22,6 +22,7 @@ import {
   buildUnlockedChatGrammarTopics,
   isUnitUnlocked,
 } from "@/lib/curriculum-context";
+import { getNextAlternatingLanguage } from "@/lib/garden";
 import {
   isOfflineOrNetworkMessage,
   isVoiceRecordingSupported,
@@ -1707,13 +1708,18 @@ export function ChatPracticePanel({
         : [cards[2] ?? cards[0], cards[3] ?? cards[1]].filter(Boolean);
     const jpPair = pickPair(jpCards);
     const frPair = pickPair(frCards);
-    const mixed: Array<ChatTopic & { language: Language; tag?: string | null }> = [];
-    for (let idx = 0; idx < 2; idx++) {
-      if (jpPair[idx]) mixed.push(jpPair[idx]);
-      if (frPair[idx]) mixed.push(frPair[idx]);
-    }
-    return mixed;
-  }, [completedTopicTitlesByLang, isBothMode, language, topicBatch, unlockedGrammarByLang]);
+    const primaryLang = getNextAlternatingLanguage(state.compositions, "chat");
+    const firstPair = primaryLang === "FR" ? frPair : jpPair;
+    const secondPair = primaryLang === "FR" ? jpPair : frPair;
+    return [...firstPair, ...secondPair];
+  }, [
+    completedTopicTitlesByLang,
+    isBothMode,
+    language,
+    state.compositions,
+    topicBatch,
+    unlockedGrammarByLang,
+  ]);
 
   useEffect(() => {
     threadEndRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });

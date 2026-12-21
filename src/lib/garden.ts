@@ -516,8 +516,8 @@ export function pluralizeUnit(noun: string, count: number): string {
 export const SHORT_READ_EFFORT_POINTS = 15;
 /** Watching a Desk Watch video awards +15 pts (up to 2×/week). */
 export const WATCH_VIDEO_EFFORT_POINTS = 15;
-/** Completing a Desk Voice Chat awards +25 pts (up to 2×/week). */
-export const VOICE_CHAT_EFFORT_POINTS = 25;
+/** Completing a Desk Voice Chat awards +35 pts (up to 1×/week). */
+export const VOICE_CHAT_EFFORT_POINTS = 35;
 /** Completing a Desk Essay awards +40 pts. */
 export const ESSAY_EFFORT_POINTS = 40;
 
@@ -1157,7 +1157,7 @@ export function getActiveGardenPlants(
 
 export const WEEKLY_READ_GOAL = 2;
 export const WEEKLY_WATCH_GOAL = 2;
-export const WEEKLY_CHAT_GOAL = 2;
+export const WEEKLY_CHAT_GOAL = 1;
 export const MIN_COMPLETED_CHAT_TURNS = 4;
 export const ESSAY_BLOOM_MIN_SCORE = 80;
 export const ESSAY_BLOOM_GOAL = 3;
@@ -1182,6 +1182,38 @@ export function isCompletedChatEntry(entry: {
 
 export function isEssayEntry(entry: { prompt: string }): boolean {
   return !entry.prompt.startsWith("[Chat] ");
+}
+
+/**
+ * Returns the opposite language of the most recent completed essay or chat so
+ * Both-languages learners automatically alternate JP <-> FR without tracking it manually.
+ * Defaults to "JP" when no matching history exists yet.
+ */
+export function getNextAlternatingLanguage(
+  compositions: Array<{
+    language: Language;
+    prompt: string;
+    essayText: string;
+    createdAt: string;
+  }>,
+  kind: "essay" | "chat"
+): Language {
+  let latestTs = -Infinity;
+  let latestLang: Language | null = null;
+  for (const entry of compositions) {
+    const matches =
+      kind === "essay" ? isEssayEntry(entry) : isCompletedChatEntry(entry);
+    if (!matches) continue;
+    const ts = Date.parse(entry.createdAt);
+    const sortKey = Number.isFinite(ts) ? ts : 0;
+    if (sortKey >= latestTs) {
+      latestTs = sortKey;
+      latestLang = entry.language;
+    }
+  }
+  if (latestLang === "JP") return "FR";
+  if (latestLang === "FR") return "JP";
+  return "JP";
 }
 
 export function startOfIsoWeekIsoDate(todayIso: string): string {

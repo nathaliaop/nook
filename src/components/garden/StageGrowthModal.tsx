@@ -255,8 +255,10 @@ function StageGrowthModalInner({ suppressed = false }: { suppressed?: boolean })
       onClick={handleClose}
     >
       <div
-        className={`relative w-full space-y-4 rounded-2xl border border-[var(--nook-accent-border)] bg-[var(--nook-surface)] px-6 py-6 text-center shadow-2xl ${
-          grewPlants.length > 1 ? "max-w-sm" : "max-w-[300px]"
+        className={`relative w-full space-y-4 sm:space-y-5 rounded-2xl border border-[var(--nook-accent-border)] bg-[var(--nook-surface)] px-6 py-6 sm:px-8 sm:py-8 text-center shadow-2xl ${
+          grewPlants.length > 1
+            ? "max-w-sm sm:max-w-[520px]"
+            : "max-w-[300px] sm:max-w-[440px]"
         }`}
         onClick={(e) => e.stopPropagation()}
       >
@@ -275,18 +277,18 @@ function StageGrowthModalInner({ suppressed = false }: { suppressed?: boolean })
           </div>
           <h2
             id="stage-growth-title"
-            className="text-base font-semibold leading-snug text-[var(--nook-ink)]"
+            className="text-base sm:text-lg font-semibold leading-snug text-[var(--nook-ink)]"
           >
             {headline}
           </h2>
-          <p className="mx-auto max-w-[240px] text-xs leading-relaxed text-[var(--nook-ink-muted)]">
+          <p className="mx-auto max-w-[240px] sm:max-w-[340px] text-xs sm:text-sm leading-relaxed text-[var(--nook-ink-muted)]">
             {subtitle}
           </p>
         </div>
 
         <div
           className={`flex items-start justify-center ${
-            grewPlants.length > 1 ? "gap-5" : ""
+            grewPlants.length > 1 ? "gap-5 sm:gap-6" : ""
           }`}
         >
           {grewPlants.map((plant) => {
@@ -298,7 +300,7 @@ function StageGrowthModalInner({ suppressed = false }: { suppressed?: boolean })
                 key={plant.language}
                 className="flex flex-1 flex-col items-center gap-3"
               >
-                <div className="relative flex h-28 w-28 items-center justify-center">
+                <div className="relative flex h-28 w-28 sm:h-[152px] sm:w-[152px] items-center justify-center">
                   {/* Soft breathing sage halo */}
                   <div
                     aria-hidden="true"
@@ -319,31 +321,33 @@ function StageGrowthModalInner({ suppressed = false }: { suppressed?: boolean })
                     }`}
                   />
 
-                  {/* Before stage -> fades gently out */}
+                  {/* Before stage -> fades gently out without puffing up */}
                   <div
-                    className={`absolute inset-0 flex items-center justify-center transition-all duration-[1100ms] ease-out ${
-                      grown
-                        ? "scale-105 -translate-y-1 opacity-0"
-                        : "scale-100 translate-y-0 opacity-100"
+                    className={`absolute inset-0 flex origin-bottom items-center justify-center transition-opacity duration-[1100ms] ease-out ${
+                      grown ? "opacity-0" : "opacity-100"
                     }`}
                   >
-                    <StageBotanicalSvg stage={plant.fromStage} className="h-20 w-20" />
+                    <StageBotanicalSvg
+                      stage={plant.fromStage}
+                      className="h-20 w-20 sm:h-[116px] sm:w-[116px]"
+                    />
                   </div>
 
-                  {/* After stage -> loops unfold cleanly */}
+                  {/* After stage -> unfolds gently upward from soil line without shrinking */}
                   <div
-                    className={`absolute inset-0 flex items-center justify-center transition-all duration-[1400ms] ease-out delay-200 ${
-                      grown
-                        ? "scale-100 translate-y-0 opacity-100"
-                        : "scale-75 translate-y-2 opacity-0"
+                    className={`absolute inset-0 flex origin-bottom items-center justify-center transition-all duration-[1400ms] ease-out delay-200 ${
+                      grown ? "scale-100 opacity-100" : "scale-95 opacity-0"
                     }`}
                   >
-                    <StageBotanicalSvg stage={plant.toStage} className="h-20 w-20" />
+                    <StageBotanicalSvg
+                      stage={plant.toStage}
+                      className="h-20 w-20 sm:h-[116px] sm:w-[116px]"
+                    />
                   </div>
                 </div>
 
                 {/* 6-segment Garden stage bar */}
-                <div className="w-full max-w-[168px] space-y-1.5">
+                <div className="w-full max-w-[168px] sm:max-w-[210px] space-y-1.5">
                   <div className="grid grid-cols-6 gap-1">
                     {Array.from({ length: MAX_PLANT_STAGE }, (_, idx) => {
                       const stageNum = idx + 1;

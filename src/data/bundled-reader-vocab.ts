@@ -193,5 +193,96 @@ export const BUNDLED_READER_VOCAB_ITEMS: StudyItem[] = [
       ],
     },
   },
+  {
+    id: "read-vocab-jp-1797866100000-kippu-chiketto",
+    unitId: READER_VOCAB_UNIT_ID,
+    language: "JP",
+    exerciseType: "nuance",
+    isQuickEligible: true,
+    sourceRef: "Stories",
+    payload: {
+      prompt:
+        "You’re at a JR station and want to ask where to buy a regular train ticket. Which sentence sounds more natural?",
+      options: [
+        {
+          text: "すみません、電車のチケットはどこで買えますか。",
+          correct: false,
+          explanation:
+            "チケット is mainly used for entertainment, events (concerts, movies, museums), and plane flights. For Shinkansen it can refer to digital reservations or app QR codes, but 切符 remains the standard everyday word for train tickets.",
+        },
+        {
+          text: "すみません、電車の切符はどこで買えますか。",
+          correct: true,
+          explanation:
+            "切符 (きっぷ) is used for land transportation like trains, buses, and subways. That is why JR stations label their ticket machines and counters きっぷうりば.",
+        },
+      ],
+      askHint:
+        "Land transport (trains, buses, subways) = 切符 (きっぷ, as in JR's きっぷうりば). Concerts, movies, museums, flights (and digital/QR Shinkansen reservations) = チケット.",
+      variants: [
+        {
+          prompt:
+            "You’re telling a friend that you bought two concert tickets for Saturday. Which word fits naturally?",
+          options: [
+            {
+              text: "土曜日のコンサートの切符を二枚買いました。",
+              correct: false,
+              explanation:
+                "切符 is used for land transportation like trains, buses, and subways, so it sounds unnatural for a concert.",
+            },
+            {
+              text: "土曜日のコンサートのチケットを二枚買いました。",
+              correct: true,
+              explanation:
+                "チケット is the standard word for entertainment and events, such as concerts, movies, and museums, as well as plane flights.",
+            },
+          ],
+          askHint:
+            "Entertainment, events (concerts, movies, museums), and flights = チケット. Everyday trains, buses, and subways = 切符 (きっぷ).",
+        },
+      ],
+    },
+  },
+  {
+    id: "read-vocab-jp-1797866200000-spell-chiketto",
+    unitId: READER_VOCAB_UNIT_ID,
+    language: "JP",
+    exerciseType: "cloze",
+    isQuickEligible: true,
+    sourceRef: "Stories",
+    payload: {
+      cue: "Spell the katakana loanword for “ticket” (concert, movie, museum, flight)",
+      before: "土曜日のコンサートの",
+      baseVerb: "ticket (katakana)",
+      after: "を二枚買いました。",
+      acceptedAnswers: ["チケット"],
+      answerDisplay: "チケット",
+      explanation:
+        "チケット uses チ + ケ + small ッ + ト (not ティケット or チケト).",
+      askHint:
+        "Katakana spelling trap: チ (chi) + ケ (ke) + small ッ + ト (to) = チケット.",
+    },
+  },
+  {
+    id: "read-vocab-jp-1797866260000-spell-ryokou",
+    unitId: READER_VOCAB_UNIT_ID,
+    language: "JP",
+    exerciseType: "cloze",
+    isQuickEligible: true,
+    sourceRef: "Stories",
+    payload: {
+      cue: "Spell “trip / travel” in hiragana",
+      before: "来月、北海道へ",
+      baseVerb: "trip / travel (hiragana)",
+      after: "に行きます。",
+      acceptedAnswers: ["りょこう"],
+      answerDisplay: "りょこう",
+      explanation:
+        "りょこう has small ょ (りょ) and a long vowel こう (not りょこ or りょうこう).",
+      askHint:
+        "Hiragana spelling trap: りょ (short) + こう (long vowel with う) = りょこう.",
+    },
+  },
 ];
+
 

@@ -24,9 +24,9 @@ export function StageBotanicalSvg({
   if (stage === 0) {
     return (
       <svg className={className} viewBox="0 0 80 80" fill="none" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M22 60h36" stroke={LINE} strokeWidth="1.5" />
-        <path d="M40 52c-4 0-6 3-6 6h12c0-3-2-6-6-6z" stroke={ACCENT} strokeWidth="1.5" fill={SOFT} />
-        <path d="M34 64c4 1 8 1 12 0" stroke={MUTED} strokeWidth="1.2" opacity="0.6" />
+        <path d="M22 66h36" stroke={LINE} strokeWidth="1.5" />
+        <path d="M40 58c-4 0-6 3-6 6h12c0-3-2-6-6-6z" stroke={ACCENT} strokeWidth="1.5" fill={SOFT} />
+        <path d="M34 70c4 1 8 1 12 0" stroke={MUTED} strokeWidth="1.2" opacity="0.6" />
       </svg>
     );
   }
@@ -35,10 +35,10 @@ export function StageBotanicalSvg({
   if (stage === 1) {
     return (
       <svg className={className} viewBox="0 0 80 80" fill="none" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M22 64h36" stroke={LINE} strokeWidth="1.5" />
-        <path d="M40 64V50" stroke={INK} strokeWidth="1.5" />
-        <path d="M40 53c-6-1-9-4-9-8 5 0 8 3 9 8z" stroke={ACCENT} strokeWidth="1.5" fill={SOFT} />
-        <path d="M40 51c6-1 9-4 9-8-5 0-8 3-9 8z" stroke={ACCENT} strokeWidth="1.5" fill={SOFT} />
+        <path d="M22 66h36" stroke={LINE} strokeWidth="1.5" />
+        <path d="M40 66V52" stroke={INK} strokeWidth="1.5" />
+        <path d="M40 55c-6-1-9-4-9-8 5 0 8 3 9 8z" stroke={ACCENT} strokeWidth="1.5" fill={SOFT} />
+        <path d="M40 53c6-1 9-4 9-8-5 0-8 3-9 8z" stroke={ACCENT} strokeWidth="1.5" fill={SOFT} />
       </svg>
     );
   }
