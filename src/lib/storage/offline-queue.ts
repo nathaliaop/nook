@@ -54,7 +54,7 @@ type OfflineMutationPayload =
       deletedItemDelta?: { add?: string; remove?: string };
       replaceStudyCalendarDate?: string;
       studyCalendarDelta?: StudyCalendarSyncDelta;
-      koreaderSettingsField?: "koreaderSync" | "orchard" | "gardenScaleVersion" | "gardenWaitingQueue" | "devTimerStartedAt";
+      koreaderSettingsField?: "koreaderSync" | "orchard" | "gardenScaleVersion" | "gardenWaitingQueue" | "devTimerStartedAt" | "dailyPlantGrowth";
       replaceOrchard?: boolean;
       replaceStudyStreamLock?: boolean;
     }

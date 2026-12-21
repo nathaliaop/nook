@@ -89,6 +89,36 @@ const BUNDLED_READER_VOCAB_PT_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     askHint:
       "Pegadinha de hiragana: りょ (curto) + こう (vogal longa com う) = りょこう.",
   },
+  "read-vocab-fr-1797872800000-sans-avec-corps": {
+    prompt:
+      "Você quer dizer que nunca chega de mãos vazias na casa de amigos. Qual frase soa natural em francês?",
+    optionExplanations: [
+      "O francês omite avec quando uma parte do corpo descreve postura, estado ou modo de fazer algo. Colocar avec faz as mãos parecerem um acessório externo.",
+      "Em francês, partes do corpo que descrevem o modo da ação vêm sem avec: rentrer les mains vides, marcher les pieds nus, dormir les yeux ouverts, écouter la bouche bée.",
+    ],
+    askHint:
+      "Sem avec antes de partes do corpo que descrevem postura ou modo: les mains vides, les pieds nus, les yeux ouverts, la bouche bée.",
+  },
+  "read-vocab-fr-1797872860000-sentir-bon-direct": {
+    prompt:
+      "Você quer dizer que este bolo de pera cheira muito bem a canela. Qual frase soa natural em francês?",
+    optionExplanations: [
+      "Cuidado com o falso decalque do português (cheira a). Em francês, sentir bon pede objeto direto com artigo definido, sem à nem de.",
+      "Em francês, usa-se sentir bon + le/la/les + substantivo direto: sentir bon la cannelle, sentir bon le café, sentir bon le pain chaud, sentir bon les vacances.",
+    ],
+    askHint:
+      "Estrutura: sentir bon + le/la/les + substantivo (sem à e sem de). Exemplos: sentir bon la cannelle, ça sent bon le café, ça sent bon les vacances.",
+  },
+  "read-vocab-fr-1797872920000-tasse-verre": {
+    prompt:
+      "Você está em um restaurante e quer pedir uma taça de vinho tinto. Qual frase está correta em francês?",
+    optionExplanations: [
+      "Falso cognato com taça em português. Em francês, une tasse significa xícara (para bebidas quentes como café ou chá), nunca taça de vinho.",
+      "Un verre serve tanto para copo quanto para taça de vinho: un verre d'eau, un verre de vin rouge (e une coupe para champanhe).",
+    ],
+    askHint:
+      "Falso cognato: une tasse = xícara (chá, café, chocolate quente), não taça. Copo ou taça de vinho = un verre (un verre d'eau, un verre de vin).",
+  },
 };
 
 let vocabPtTuples: Record<string, VocabPtTuple> = {};

@@ -283,6 +283,156 @@ export const BUNDLED_READER_VOCAB_ITEMS: StudyItem[] = [
         "Hiragana spelling trap: りょ (short) + こう (long vowel with う) = りょこう.",
     },
   },
+  {
+    id: "read-vocab-fr-1797872800000-sans-avec-corps",
+    unitId: READER_VOCAB_UNIT_ID,
+    language: "FR",
+    exerciseType: "nuance",
+    isQuickEligible: true,
+    sourceRef: "Stories",
+    payload: {
+      prompt:
+        "You want to say you never arrive at a friend’s house empty-handed. Which sentence sounds natural in French?",
+      options: [
+        {
+          text: "Je n'arrive jamais avec les mains vides chez des amis.",
+          correct: false,
+          explanation:
+            "French drops avec when a body part describes posture, condition, or manner. Adding avec makes your own hands sound like external accessories.",
+        },
+        {
+          text: "Je n'arrive jamais les mains vides chez des amis.",
+          correct: true,
+          explanation:
+            "French omits avec before a body part describing how you do an action: rentrer les mains vides, marcher les pieds nus, dormir les yeux ouverts, écouter la bouche bée.",
+        },
+      ],
+      askHint:
+        "Drop avec before body parts describing posture or manner: les mains vides, les pieds nus, les yeux ouverts, la bouche bée.",
+      variants: [
+        {
+          prompt:
+            "You want to say she loves walking barefoot on the beach. Which sentence sounds natural in French?",
+          options: [
+            {
+              text: "Elle adore marcher avec les pieds nus sur le sable.",
+              correct: false,
+              explanation:
+                "Do not add avec before a body part describing manner or state in French.",
+            },
+            {
+              text: "Elle adore marcher les pieds nus sur le sable.",
+              correct: true,
+              explanation:
+                "French uses the body part directly without avec: marcher les pieds nus, rentrer les mains vides, dormir les yeux ouverts.",
+            },
+          ],
+          askHint:
+            "No avec before body-part manner phrases: marcher les pieds nus, rentrer les mains vides, écouter la bouche bée.",
+        },
+      ],
+    },
+  },
+  {
+    id: "read-vocab-fr-1797872860000-sentir-bon-direct",
+    unitId: READER_VOCAB_UNIT_ID,
+    language: "FR",
+    exerciseType: "nuance",
+    isQuickEligible: true,
+    sourceRef: "Stories",
+    payload: {
+      prompt:
+        "You want to say that this pear cake smells wonderful like cinnamon. Which sentence is natural in French?",
+      options: [
+        {
+          text: "Ce gâteau aux poires sent bon à la cannelle.",
+          correct: false,
+          explanation:
+            "Watch the Portuguese (cheira a) and English (smells of) trap. In French, sentir bon takes a direct noun with the definite article, with no à or de.",
+        },
+        {
+          text: "Ce gâteau aux poires sent bon la cannelle.",
+          correct: true,
+          explanation:
+            "French uses sentir bon + le/la/les + noun directly: sentir bon la cannelle, sentir bon le café, sentir bon le pain chaud, sentir bon les vacances.",
+        },
+      ],
+      askHint:
+        "Pattern: sentir bon + le/la/les + noun (no à, no de). Examples: sentir bon la cannelle, ça sent bon le café, ça sent bon les vacances.",
+      variants: [
+        {
+          prompt:
+            "You step into a bakery and want to say it smells wonderful like warm bread. Which sentence is right?",
+          options: [
+            {
+              text: "Dans cette boulangerie, ça sent bon de pain chaud.",
+              correct: false,
+              explanation:
+                "Omit de and use the definite article directly after sentir bon.",
+            },
+            {
+              text: "Dans cette boulangerie, ça sent bon le pain chaud.",
+              correct: true,
+              explanation:
+                "Use ça sent bon + le/la/les + noun directly, without à or de: ça sent bon le pain chaud, ça sent bon la cannelle.",
+            },
+          ],
+          askHint:
+            "Direct definite article after sentir bon (no à or de): ça sent bon le pain chaud, ça sent bon la pluie.",
+        },
+      ],
+    },
+  },
+  {
+    id: "read-vocab-fr-1797872920000-tasse-verre",
+    unitId: READER_VOCAB_UNIT_ID,
+    language: "FR",
+    exerciseType: "nuance",
+    isQuickEligible: true,
+    sourceRef: "Stories",
+    payload: {
+      prompt:
+        "You’re at a restaurant and want to order a glass of red wine. Which sentence is right in French?",
+      options: [
+        {
+          text: "Je vais prendre une tasse de vin rouge, s'il vous plaît.",
+          correct: false,
+          explanation:
+            "False friend with Portuguese taça. In French, une tasse is a cup with a handle for hot drinks like coffee or tea, never a wine glass.",
+        },
+        {
+          text: "Je vais prendre un verre de vin rouge, s'il vous plaît.",
+          correct: true,
+          explanation:
+            "Un verre covers both an everyday drinking glass and a stemmed wine glass: un verre d'eau, un verre de vin rouge (and une coupe for champagne).",
+        },
+      ],
+      askHint:
+        "False friend: une tasse = cup for hot drinks (Portuguese xícara, not taça). Glass or wine glass = un verre (un verre d'eau, un verre de vin).",
+      variants: [
+        {
+          prompt:
+            "You want to offer your friend a cup of hot tea. Which sentence sounds natural in French?",
+          options: [
+            {
+              text: "Tu veux un verre de thé chaud ?",
+              correct: false,
+              explanation:
+                "Un verre is a drinking glass (for water, juice, or wine). For hot tea or coffee in a cup, French uses une tasse.",
+            },
+            {
+              text: "Tu veux une tasse de thé chaud ?",
+              correct: true,
+              explanation:
+                "Une tasse is a cup for hot drinks like tea, coffee, or hot chocolate (equivalent to Portuguese xícara, not taça).",
+            },
+          ],
+          askHint:
+            "Hot drinks in a cup (xícara) = une tasse (une tasse de thé, une tasse de café). Drinking glass or wine glass (copo / taça) = un verre.",
+        },
+      ],
+    },
+  },
 ];
 
 

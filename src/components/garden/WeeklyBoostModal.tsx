@@ -1,17 +1,25 @@
 "use client";
 
-import { useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useNook } from "@/context/NookProvider";
 import { StageBotanicalSvg } from "@/components/garden/BotanicalSvg";
-import { getLocalizedSpeciesName } from "@/i18n/pt-garden";
+import {
+  getLocalizedSpeciesName,
+  getLocalizedStageLabel,
+} from "@/i18n/pt-garden";
 import {
   clampPlantStage,
   getActiveGardenPlants,
   MAX_PLANT_STAGE,
+  mergeSeenStageGrowths,
+  parseSeenStageGrowths,
+  PLANT_STAGE_EFFORT,
 } from "@/lib/garden";
 
-function CareIcon({ kind }: { kind: "read" | "watch" | "chat" }) {
+const STAGE_GROWTH_SEEN_KEY = "nook_stage_growth_seen_v1";
+
+function CareIcon({ kind }: { kind: "read" | "watch" | "chat" | "essay" }) {
   if (kind === "read") {
     return (
       <svg
@@ -47,6 +55,23 @@ function CareIcon({ kind }: { kind: "read" | "watch" | "chat" }) {
       </svg>
     );
   }
+  if (kind === "essay") {
+    return (
+      <svg
+        className="h-3.5 w-3.5 shrink-0"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z" />
+        <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12" />
+      </svg>
+    );
+  }
   return (
     <svg
       className="h-3.5 w-3.5 shrink-0"
@@ -74,10 +99,12 @@ export function WeeklyBoostModal({ suppressed = false }: { suppressed?: boolean 
     pendingSpecialBlooms,
     pendingWeeklyBoost,
     dismissWeeklyBoost,
+    markStageGrowthSeen,
   } = useNook();
 
   const locale = state.settings.uiLocale ?? "en";
   const isPt = locale === "pt";
+  const studyDate = state.dailyEffort.studyDate || "";
 
   const activePlants = getActiveGardenPlants(state.gardenActive, studiedLanguages);
   const boostedPlantAtFullBloom = Boolean(
@@ -96,6 +123,48 @@ export function WeeklyBoostModal({ suppressed = false }: { suppressed?: boolean 
     pendingSpecialBlooms.length === 0 &&
     !suppressed;
 
+  const fromStage = pendingWeeklyBoost
+    ? clampPlantStage(pendingWeeklyBoost.fromStage ?? pendingWeeklyBoost.stage)
+    : 0;
+  const toStage = pendingWeeklyBoost ? clampPlantStage(pendingWeeklyBoost.stage) : 0;
+  const crossedStage = toStage > fromStage;
+  const boostSig = pendingWeeklyBoost
+    ? `${pendingWeeklyBoost.kind}:${pendingWeeklyBoost.language}:${pendingWeeklyBoost.speciesId}:${fromStage}->${toStage}:${pendingWeeklyBoost.effortInStage ?? 0}`
+    : "";
+
+  const [unfoldedSig, setUnfoldedSig] = useState<string | null>(null);
+  const grown = isVisible && (!crossedStage || unfoldedSig === boostSig);
+
+  const handleClose = useCallback(() => {
+    if (pendingWeeklyBoost && crossedStage && studyDate) {
+      const entry = {
+        language: pendingWeeklyBoost.language,
+        speciesId: pendingWeeklyBoost.speciesId,
+        fromStage,
+        toStage,
+      };
+      try {
+        const rawStored = window.localStorage.getItem(STAGE_GROWTH_SEEN_KEY);
+        const liveSeen = parseSeenStageGrowths(rawStored, studyDate);
+        const nextSeen = mergeSeenStageGrowths(liveSeen, studyDate, [entry]);
+        window.localStorage.setItem(STAGE_GROWTH_SEEN_KEY, JSON.stringify(nextSeen));
+      } catch {
+        // Ignore storage errors
+      }
+      markStageGrowthSeen([entry], studyDate);
+    }
+    setUnfoldedSig(null);
+    dismissWeeklyBoost();
+  }, [
+    crossedStage,
+    dismissWeeklyBoost,
+    fromStage,
+    markStageGrowthSeen,
+    pendingWeeklyBoost,
+    studyDate,
+    toStage,
+  ]);
+
   useEffect(() => {
     if (!shouldDismissStale) return;
     let cancelled = false;
@@ -110,21 +179,51 @@ export function WeeklyBoostModal({ suppressed = false }: { suppressed?: boolean 
   }, [dismissWeeklyBoost, shouldDismissStale]);
 
   useEffect(() => {
+    if (!isVisible || !crossedStage || !boostSig) return;
+    const prefersReducedMotion =
+      typeof window !== "undefined" &&
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (prefersReducedMotion) {
+      const immediate = window.setTimeout(() => setUnfoldedSig(boostSig), 0);
+      return () => window.clearTimeout(immediate);
+    }
+    let holdTimer: number | null = null;
+    let resetTimer: number | null = null;
+    const scheduleUnfold = (delayMs: number) => {
+      holdTimer = window.setTimeout(() => {
+        setUnfoldedSig(boostSig);
+        resetTimer = window.setTimeout(() => {
+          setUnfoldedSig(null);
+          scheduleUnfold(1900);
+        }, 3800);
+      }, delayMs);
+    };
+    scheduleUnfold(850);
+    return () => {
+      if (holdTimer !== null) window.clearTimeout(holdTimer);
+      if (resetTimer !== null) window.clearTimeout(resetTimer);
+    };
+  }, [boostSig, crossedStage, isVisible]);
+
+  useEffect(() => {
     if (!isVisible) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         e.preventDefault();
-        dismissWeeklyBoost();
+        handleClose();
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [dismissWeeklyBoost, isVisible]);
+  }, [handleClose, isVisible]);
 
   if (!isVisible || !pendingWeeklyBoost) return null;
 
-  const { kind, language, speciesId, stage } = pendingWeeklyBoost;
+  const { kind, language, speciesId, effortInStage = 0 } = pendingWeeklyBoost;
   const speciesName = getLocalizedSpeciesName(speciesId, locale, 1);
+  const fromLabel = getLocalizedStageLabel(fromStage, locale);
+  const toLabel = getLocalizedStageLabel(toStage, locale);
 
   const careLabel =
     kind === "read"
@@ -135,9 +234,13 @@ export function WeeklyBoostModal({ suppressed = false }: { suppressed?: boolean 
         ? isPt
           ? "Ar fresco"
           : "Fresh air"
-        : isPt
-          ? "Poda"
-          : "Pruning";
+        : kind === "essay"
+          ? isPt
+            ? "Adubo"
+            : "Compost"
+          : isPt
+            ? "Poda"
+            : "Pruning";
 
   const langWordEn = language === "JP" ? "Japanese" : "French";
   const langWordPt = language === "JP" ? "japonês" : "francês";
@@ -151,59 +254,157 @@ export function WeeklyBoostModal({ suppressed = false }: { suppressed?: boolean 
         ? isPt
           ? `O vídeo deu ar fresco para sua planta de ${langWordPt}.`
           : `Watching gave your ${langWordEn} plant fresh air.`
-        : isPt
-          ? `A conversa deu uma poda fresca para sua planta de ${langWordPt}.`
-          : `Speaking gave your ${langWordEn} plant a fresh trim.`;
+        : kind === "essay"
+          ? isPt
+            ? `A redação nutriu sua planta de ${langWordPt}.`
+            : `Writing nourished your ${langWordEn} plant.`
+          : isPt
+            ? `A conversa deu uma poda fresca para sua planta de ${langWordPt}.`
+            : `Speaking gave your ${langWordEn} plant a fresh trim.`;
+
+  const stageFillPct = Math.max(
+    0,
+    Math.min(100, Math.round((effortInStage / PLANT_STAGE_EFFORT) * 100))
+  );
 
   return (
     <div
       role="dialog"
       aria-modal="true"
       aria-labelledby="weekly-boost-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px]"
-      onClick={dismissWeeklyBoost}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-[3px]"
+      onClick={handleClose}
     >
       <div
-        className="relative w-full max-w-[272px] space-y-3.5 rounded-2xl border border-[var(--nook-accent-border)] bg-[var(--nook-surface)] p-5 text-center shadow-2xl"
+        className="relative w-full max-w-[300px] sm:max-w-[440px] space-y-4 sm:space-y-5 rounded-2xl border border-[var(--nook-accent-border)] bg-[var(--nook-surface)] px-6 py-6 sm:px-8 sm:py-8 text-center shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <button
           type="button"
-          onClick={dismissWeeklyBoost}
+          onClick={handleClose}
           aria-label={isPt ? "Fechar" : "Close"}
-          className="absolute right-3 top-3 flex h-7 w-7 items-center justify-center rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] text-sm leading-none text-[var(--nook-ink-muted)] transition-colors hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-ink)]"
+          className="absolute right-3.5 top-3.5 flex h-7 w-7 items-center justify-center rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] text-sm leading-none text-[var(--nook-ink-muted)] transition-colors hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-ink)]"
         >
           ×
         </button>
 
-        <div className="inline-flex items-center justify-center gap-1.5 pt-0.5 text-xs font-medium text-[var(--nook-accent)]">
-          <CareIcon kind={kind} />
-          <span>{careLabel}</span>
-        </div>
-
-        <div className="mx-auto flex h-[68px] w-[68px] items-center justify-center rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-bg)]">
-          <StageBotanicalSvg
-            stage={clampPlantStage(stage)}
-            className="h-12 w-12"
-          />
-        </div>
-
-        <div className="space-y-1">
+        <div className="space-y-1 pt-0.5">
+          <div className="inline-flex items-center justify-center gap-1.5 text-xs font-medium text-[var(--nook-accent)]">
+            <CareIcon kind={kind} />
+            <span>{careLabel}</span>
+          </div>
           <h2
             id="weekly-boost-title"
-            className="text-[15px] font-semibold text-[var(--nook-ink)]"
+            className="text-base sm:text-lg font-semibold leading-snug text-[var(--nook-ink)]"
           >
             {isPt ? `${speciesName} cresceu` : `${speciesName} grew`}
           </h2>
-          <p className="mx-auto max-w-[215px] text-xs leading-relaxed text-[var(--nook-ink-muted)]">
+          <p className="mx-auto max-w-[240px] sm:max-w-[340px] text-xs sm:text-sm leading-relaxed text-[var(--nook-ink-muted)]">
             {subtitle}
           </p>
+        </div>
+
+        <div className="flex flex-col items-center gap-3">
+          <div className="relative flex h-28 w-28 sm:h-[152px] sm:w-[152px] items-center justify-center">
+            <div
+              aria-hidden="true"
+              className={`pointer-events-none absolute inset-1 rounded-full transition-all duration-[1400ms] ease-out ${
+                grown ? "nook-halo-breathe opacity-100" : "scale-90 opacity-30"
+              }`}
+              style={{
+                background:
+                  "radial-gradient(circle, rgba(134,184,154,0.24) 0%, rgba(134,184,154,0) 70%)",
+              }}
+            />
+            <div
+              aria-hidden="true"
+              className={`pointer-events-none absolute inset-2.5 rounded-full border bg-[var(--nook-bg)]/65 transition-colors duration-[1400ms] ${
+                grown
+                  ? "border-[var(--nook-accent-border)]"
+                  : "border-[var(--nook-border)]"
+              }`}
+            />
+
+            {crossedStage ? (
+              <>
+                <div
+                  className={`absolute inset-0 flex origin-bottom items-center justify-center transition-opacity duration-[1100ms] ease-out ${
+                    grown ? "opacity-0" : "opacity-100"
+                  }`}
+                >
+                  <StageBotanicalSvg
+                    stage={fromStage}
+                    className="h-20 w-20 sm:h-[116px] sm:w-[116px]"
+                  />
+                </div>
+                <div
+                  className={`absolute inset-0 flex origin-bottom items-center justify-center transition-all duration-[1400ms] ease-out delay-200 ${
+                    grown ? "scale-100 opacity-100" : "scale-95 opacity-0"
+                  }`}
+                >
+                  <StageBotanicalSvg
+                    stage={toStage}
+                    className="h-20 w-20 sm:h-[116px] sm:w-[116px]"
+                  />
+                </div>
+              </>
+            ) : (
+              <div className="relative flex items-center justify-center">
+                <StageBotanicalSvg
+                  stage={toStage}
+                  className="h-20 w-20 sm:h-[116px] sm:w-[116px]"
+                />
+              </div>
+            )}
+          </div>
+
+          <div className="w-full max-w-[168px] sm:max-w-[210px] space-y-1.5">
+            <div className="grid grid-cols-6 gap-1">
+              {Array.from({ length: MAX_PLANT_STAGE }, (_, idx) => {
+                const stageNum = idx + 1;
+                const wasFilled = crossedStage
+                  ? stageNum <= fromStage
+                  : stageNum <= toStage;
+                const newlyFilled =
+                  crossedStage && stageNum > fromStage && stageNum <= toStage;
+                const isActivePartial = !crossedStage && stageNum === toStage + 1;
+                return (
+                  <div
+                    key={stageNum}
+                    className="h-1.5 overflow-hidden rounded-full bg-[var(--nook-border)]"
+                  >
+                    {isActivePartial ? (
+                      <div
+                        className="h-full rounded-full bg-[var(--nook-accent)]/65 transition-all duration-700 ease-out"
+                        style={{ width: `${stageFillPct}%` }}
+                      />
+                    ) : (
+                      <div
+                        className={`h-full rounded-full bg-[var(--nook-accent)] ${
+                          wasFilled
+                            ? "w-full"
+                            : newlyFilled
+                              ? `transition-all duration-[1400ms] ease-out delay-300 ${
+                                  grown ? "w-full" : "w-0"
+                                }`
+                              : "w-0"
+                        }`}
+                      />
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+            <div className="text-[11.5px] font-medium text-[var(--nook-accent)]">
+              {crossedStage ? `${fromLabel} → ${toLabel}` : toLabel}
+            </div>
+          </div>
         </div>
 
         <div className="pt-0.5">
           <Link
             href="/garden"
-            onClick={dismissWeeklyBoost}
+            onClick={handleClose}
             className="block w-full rounded-xl bg-[var(--nook-accent)] px-4 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] transition-opacity hover:opacity-90"
           >
             {isPt ? "Ver no Jardim" : "View in Garden"}

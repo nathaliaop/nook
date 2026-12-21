@@ -69,7 +69,9 @@ import {
   clampPlantStage,
   GARDEN_SCALE_VERSION,
   isBotanicalSpeciesId,
+  mergeDailyPlantGrowthRecords,
   migrateGardenScaleToV2,
+  sanitizeDailyPlantGrowth,
   sanitizeGardenWaitingQueue,
 } from "@/lib/garden";
 import {
@@ -1033,6 +1035,25 @@ export async function loadOrBootstrapCloudState(
             return null;
           }
           return localState.settings.devTimerStartedAt ?? null;
+        })(),
+        dailyPlantGrowth: (() => {
+          if ("koreader_sync_settings" in settingsRes.data) {
+            const rawKs = settingsRes.data.koreader_sync_settings;
+            const cloudGrowth =
+              rawKs &&
+              typeof rawKs === "object" &&
+              !Array.isArray(rawKs) &&
+              "_dailyPlantGrowth" in rawKs
+                ? sanitizeDailyPlantGrowth(
+                    (rawKs as { _dailyPlantGrowth?: unknown })._dailyPlantGrowth
+                  )
+                : undefined;
+            return mergeDailyPlantGrowthRecords(
+              localState.settings.dailyPlantGrowth,
+              cloudGrowth
+            );
+          }
+          return sanitizeDailyPlantGrowth(localState.settings.dailyPlantGrowth);
         })(),
         autoGuidedKanji: Boolean(settingsRes.data.auto_guided_kanji),
         autoPlayAudio:
@@ -2043,7 +2064,7 @@ export async function upsertUserSettings(
     replaceStudyCalendarDate?: string;
     studyCalendarDelta?: StudyCalendarSyncDelta;
     studyCalendarMutationId?: string;
-    koreaderSettingsField?: "koreaderSync" | "orchard" | "gardenScaleVersion" | "gardenWaitingQueue" | "devTimerStartedAt";
+    koreaderSettingsField?: "koreaderSync" | "orchard" | "gardenScaleVersion" | "gardenWaitingQueue" | "devTimerStartedAt" | "dailyPlantGrowth";
     replaceOrchard?: boolean;
     replaceStudyStreamLock?: boolean;
   }
@@ -2057,6 +2078,7 @@ export async function upsertUserSettings(
       const base = sanitizeKoreaderSyncSettings(settings.koreaderSync);
       const orchard = settings.orchard ? sanitizeOrchardState(settings.orchard) : null;
       const waitingQueue = sanitizeGardenWaitingQueue(settings.gardenWaitingQueue);
+      const dailyPlantGrowth = sanitizeDailyPlantGrowth(settings.dailyPlantGrowth);
       const scaleVer =
         typeof settings.gardenScaleVersion === "number" &&
         Number.isFinite(settings.gardenScaleVersion) &&
@@ -2074,6 +2096,7 @@ export async function upsertUserSettings(
         ...(settings.devTimerStartedAt
           ? { _devTimerStartedAt: settings.devTimerStartedAt }
           : {}),
+        ...(dailyPlantGrowth ? { _dailyPlantGrowth: dailyPlantGrowth } : {}),
       };
     })(),
     auto_guided_kanji: settings.autoGuidedKanji,
@@ -2390,6 +2413,22 @@ export async function upsertUserSettings(
             options.koreaderSettingsField === "devTimerStartedAt"
               ? settings.devTimerStartedAt ?? null
               : cloudDevTimer;
+          const cloudDailyPlantGrowth =
+            rawCloudKs &&
+            typeof rawCloudKs === "object" &&
+            !Array.isArray(rawCloudKs) &&
+            "_dailyPlantGrowth" in rawCloudKs
+              ? sanitizeDailyPlantGrowth(
+                  (rawCloudKs as { _dailyPlantGrowth?: unknown })._dailyPlantGrowth
+                )
+              : undefined;
+          const nextDailyPlantGrowth =
+            options.koreaderSettingsField === "dailyPlantGrowth"
+              ? mergeDailyPlantGrowthRecords(
+                  cloudDailyPlantGrowth,
+                  settings.dailyPlantGrowth
+                )
+              : cloudDailyPlantGrowth;
           partialRow.koreader_sync_settings = {
             ...nextBase,
             ...(nextOrchard &&
@@ -2399,6 +2438,7 @@ export async function upsertUserSettings(
             ...(nextScaleVer !== undefined ? { _gardenScaleVersion: nextScaleVer } : {}),
             ...(nextWaitingQueue ? { _gardenWaitingQueue: nextWaitingQueue } : {}),
             ...(nextDevTimer ? { _devTimerStartedAt: nextDevTimer } : {}),
+            ...(nextDailyPlantGrowth ? { _dailyPlantGrowth: nextDailyPlantGrowth } : {}),
           };
         }
       }
@@ -3725,6 +3765,14 @@ export async function fetchCloudBackupPayload(
           const v = (rawKs as { _devTimerStartedAt?: unknown })._devTimerStartedAt;
           if (typeof v === "string" && Number.isFinite(Date.parse(v))) {
             out.devTimerStartedAt = v;
+          }
+        }
+        if ("_dailyPlantGrowth" in rawKs) {
+          const g = sanitizeDailyPlantGrowth(
+            (rawKs as { _dailyPlantGrowth?: unknown })._dailyPlantGrowth
+          );
+          if (g) {
+            out.dailyPlantGrowth = g;
           }
         }
       }

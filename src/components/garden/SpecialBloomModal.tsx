@@ -41,14 +41,14 @@ export function SpecialBloomModal() {
       onClick={dismissSpecialBloom}
     >
       <div
-        className="w-full max-w-xs space-y-3.5 rounded-2xl border border-[var(--nook-accent-border)] bg-[var(--nook-surface)] p-5 text-center shadow-2xl"
+        className="w-full max-w-xs sm:max-w-[400px] space-y-3.5 sm:space-y-4 rounded-2xl border border-[var(--nook-accent-border)] bg-[var(--nook-surface)] p-5 sm:p-7 text-center shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="text-xs font-medium text-[var(--nook-accent)]">
           {isPt ? "Nova na sua Estufa" : "New in your Greenhouse"}
         </div>
 
-        <div className="relative mx-auto flex h-28 w-28 items-center justify-center">
+        <div className="relative mx-auto flex h-28 w-28 sm:h-[144px] sm:w-[144px] items-center justify-center">
           <div
             aria-hidden="true"
             className="nook-halo-breathe pointer-events-none absolute inset-0 rounded-full"
@@ -84,7 +84,7 @@ export function SpecialBloomModal() {
             <SpecimenSvg
               speciesId={bloom.speciesId}
               tier={1}
-              className="h-16 w-16"
+              className="h-16 w-16 sm:h-24 sm:w-24"
             />
           </div>
         </div>
@@ -92,11 +92,11 @@ export function SpecialBloomModal() {
         <div className="space-y-1">
           <h2
             id="special-bloom-title"
-            className="text-base font-semibold text-[var(--nook-ink)]"
+            className="text-base sm:text-lg font-semibold text-[var(--nook-ink)]"
           >
             {speciesName}
           </h2>
-          <p className="text-xs leading-relaxed text-[var(--nook-ink-muted)]">
+          <p className="text-xs sm:text-sm leading-relaxed text-[var(--nook-ink-muted)]">
             {reasonText}
           </p>
         </div>

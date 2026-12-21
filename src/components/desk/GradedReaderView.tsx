@@ -157,6 +157,70 @@ function writeStoredWordLookup(cacheKey: string, entry: WordDefinitionEntry): vo
   }
 }
 
+function findStoredWordLevel(
+  language: Language,
+  word: string,
+  baseWord?: string,
+  reading?: string,
+  memoryCache?: Map<string, WordDefinitionEntry>
+): string | undefined {
+  const targets = new Set<string>();
+  const normWord = normalizeVocabKey(word);
+  if (normWord) targets.add(normWord);
+  if (baseWord) {
+    const normBase = normalizeVocabKey(baseWord);
+    if (normBase) targets.add(normBase);
+  }
+  if (targets.size === 0) return undefined;
+
+  const langPrefix = `${language}:`;
+  const matchesEntry = (
+    cacheKey: string,
+    rec: { word?: unknown; baseWord?: unknown; reading?: unknown; level?: unknown }
+  ): string | undefined => {
+    if (!cacheKey.startsWith(langPrefix)) return undefined;
+    if (typeof rec.level !== "string" || !rec.level.trim()) return undefined;
+    const recWord = typeof rec.word === "string" ? normalizeVocabKey(rec.word) : "";
+    const recBase = typeof rec.baseWord === "string" ? normalizeVocabKey(rec.baseWord) : "";
+    if (!targets.has(recWord) && !targets.has(recBase)) return undefined;
+    if (
+      language === "JP" &&
+      reading &&
+      typeof rec.reading === "string" &&
+      rec.reading.trim() &&
+      !jpReadingMatchesFurigana(rec.reading, reading)
+    ) {
+      return undefined;
+    }
+    return rec.level.trim();
+  };
+
+  if (memoryCache) {
+    for (const [k, v] of memoryCache.entries()) {
+      const hit = matchesEntry(k, v);
+      if (hit) return hit;
+    }
+  }
+
+  if (typeof window === "undefined") return undefined;
+  try {
+    const raw = window.localStorage.getItem(READING_LOOKUP_CACHE_KEY);
+    if (!raw) return undefined;
+    const parsed = JSON.parse(raw) as unknown;
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return undefined;
+    const entries = Object.entries(parsed as Record<string, unknown>);
+    for (let i = entries.length - 1; i >= 0; i -= 1) {
+      const [k, val] = entries[i];
+      if (!val || typeof val !== "object" || Array.isArray(val)) continue;
+      const hit = matchesEntry(k, val as Record<string, unknown>);
+      if (hit) return hit;
+    }
+  } catch {
+    // Ignore storage read errors
+  }
+  return undefined;
+}
+
 function normalizeVocabKey(text: string): string {
   return text
     .trim()
@@ -1267,7 +1331,18 @@ export function GradedReaderView({
     }
     setSelectionAction(null);
     const { top, left } = computePopoverPos(el);
-    setActivePopover({ key, entry, top, left, contextSentence });
+    const resolvedLevel =
+      entry.level ??
+      findStoredWordLevel(
+        reading.language,
+        entry.word,
+        entry.baseWord,
+        entry.reading,
+        wordLookupCacheRef.current
+      );
+    const resolvedEntry =
+      resolvedLevel && !entry.level ? { ...entry, level: resolvedLevel } : entry;
+    setActivePopover({ key, entry: resolvedEntry, top, left, contextSentence });
   };
 
   const handleLookupWord = async (
@@ -2224,18 +2299,19 @@ export function GradedReaderView({
                 (() => {
                   const studyWord =
                     activePopover.entry.baseWord || activePopover.entry.word;
+                  const inCurriculum = isWordInCurriculumIndex(
+                    studyWord,
+                    activePopover.entry.reading,
+                    reading.language,
+                    SEED_CURRICULUM_VOCAB_INDEX
+                  );
                   const canAdd =
                     isEligibleVocabHighlight(activePopover.entry.word) &&
                     isEligibleVocabHighlight(studyWord) &&
                     !isGrammarPatternVocabWord(studyWord, reading.language) &&
-                    !isWordInCurriculumIndex(
-                      studyWord,
-                      activePopover.entry.reading,
-                      reading.language,
-                      SEED_CURRICULUM_VOCAB_INDEX
-                    );
+                    !inCurriculum;
                   const levelTag = activePopover.entry.level;
-                  if (!canAdd && !levelTag) return null;
+                  if (!canAdd && !inCurriculum && !levelTag) return null;
 
                   const levelBadge = levelTag ? (
                     <span className="shrink-0 rounded-[5px] border border-[var(--nook-border)] bg-[var(--nook-bg)] px-1.5 py-0.5 font-mono text-[10.5px] font-semibold leading-tight text-[var(--nook-ink-muted)]">
@@ -2244,6 +2320,16 @@ export function GradedReaderView({
                   ) : null;
 
                   if (!canAdd) {
+                    if (inCurriculum) {
+                      return (
+                        <div className="mt-2 flex items-center justify-between gap-2 border-t border-[var(--nook-border)] pt-2 text-[11px] text-[var(--nook-ink-subtle)]">
+                          <span>
+                            {locale === "pt" ? "Nas lições ✓" : "In lessons ✓"}
+                          </span>
+                          {levelBadge}
+                        </div>
+                      );
+                    }
                     return (
                       <div className="mt-2 flex items-center justify-end border-t border-[var(--nook-border)] pt-2">
                         {levelBadge}

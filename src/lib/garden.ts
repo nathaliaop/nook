@@ -723,6 +723,132 @@ export function sanitizeGardenWaitingQueue(raw: unknown): GardenWaitingQueue | u
   return Object.keys(out).length > 0 ? out : undefined;
 }
 
+export interface DailyPlantGrowthRecord {
+  date: string;
+  growths: Partial<Record<Language, { fromStage: number; toStage: number }>>;
+  seen?: Partial<Record<Language, { speciesId: BotanicalSpeciesId; toStage: number }>>;
+}
+
+export function sanitizeDailyPlantGrowth(raw: unknown): DailyPlantGrowthRecord | undefined {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return undefined;
+  const obj = raw as Record<string, unknown>;
+  const date =
+    typeof obj.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(obj.date.trim())
+      ? obj.date.trim()
+      : "";
+  if (!date) return undefined;
+
+  const growths: DailyPlantGrowthRecord["growths"] = {};
+  if (obj.growths && typeof obj.growths === "object" && !Array.isArray(obj.growths)) {
+    const rawGrowths = obj.growths as Record<string, unknown>;
+    for (const lang of ["JP", "FR"] as const) {
+      const entry = rawGrowths[lang];
+      if (!entry || typeof entry !== "object" || Array.isArray(entry)) continue;
+      const e = entry as { fromStage?: unknown; toStage?: unknown };
+      if (
+        typeof e.fromStage === "number" &&
+        Number.isFinite(e.fromStage) &&
+        typeof e.toStage === "number" &&
+        Number.isFinite(e.toStage)
+      ) {
+        const fromStage = clampPlantStage(e.fromStage);
+        const toStage = clampPlantStage(e.toStage);
+        if (toStage > fromStage) {
+          growths[lang] = { fromStage, toStage };
+        }
+      }
+    }
+  }
+
+  const seen: NonNullable<DailyPlantGrowthRecord["seen"]> = {};
+  if (obj.seen && typeof obj.seen === "object" && !Array.isArray(obj.seen)) {
+    const rawSeen = obj.seen as Record<string, unknown>;
+    for (const lang of ["JP", "FR"] as const) {
+      const entry = rawSeen[lang];
+      if (!entry || typeof entry !== "object" || Array.isArray(entry)) continue;
+      const e = entry as { speciesId?: unknown; toStage?: unknown };
+      if (
+        typeof e.speciesId === "string" &&
+        isBotanicalSpeciesId(e.speciesId) &&
+        BOTANICAL_SPECIES[e.speciesId].language === lang &&
+        typeof e.toStage === "number" &&
+        Number.isFinite(e.toStage)
+      ) {
+        seen[lang] = {
+          speciesId: e.speciesId,
+          toStage: clampPlantStage(e.toStage),
+        };
+      }
+    }
+  }
+
+  const hasGrowths = Object.keys(growths).length > 0;
+  const hasSeen = Object.keys(seen).length > 0;
+  if (!hasGrowths && !hasSeen) return undefined;
+  return {
+    date,
+    growths,
+    ...(hasSeen ? { seen } : {}),
+  };
+}
+
+/**
+ * Merge two daily plant growth records across devices:
+ * - Newer ISO study date wins.
+ * - On the same date, union JP/FR growths (keeping min fromStage and max toStage)
+ *   and union seen modal stages (keeping max toStage for the same species).
+ */
+export function mergeDailyPlantGrowthRecords(
+  a: DailyPlantGrowthRecord | undefined,
+  b: DailyPlantGrowthRecord | undefined
+): DailyPlantGrowthRecord | undefined {
+  const cleanA = sanitizeDailyPlantGrowth(a);
+  const cleanB = sanitizeDailyPlantGrowth(b);
+  if (!cleanA) return cleanB;
+  if (!cleanB) return cleanA;
+  if (cleanA.date > cleanB.date) return cleanA;
+  if (cleanB.date > cleanA.date) return cleanB;
+
+  const growths: DailyPlantGrowthRecord["growths"] = {};
+  for (const lang of ["JP", "FR"] as const) {
+    const ga = cleanA.growths[lang];
+    const gb = cleanB.growths[lang];
+    if (ga && gb) {
+      growths[lang] = {
+        fromStage: Math.min(ga.fromStage, gb.fromStage),
+        toStage: Math.max(ga.toStage, gb.toStage),
+      };
+    } else if (ga) {
+      growths[lang] = ga;
+    } else if (gb) {
+      growths[lang] = gb;
+    }
+  }
+
+  const seen: NonNullable<DailyPlantGrowthRecord["seen"]> = {};
+  for (const lang of ["JP", "FR"] as const) {
+    const sa = cleanA.seen?.[lang];
+    const sb = cleanB.seen?.[lang];
+    if (sa && sb) {
+      seen[lang] =
+        sa.speciesId === sb.speciesId
+          ? { speciesId: sa.speciesId, toStage: Math.max(sa.toStage, sb.toStage) }
+          : sb;
+    } else if (sa) {
+      seen[lang] = sa;
+    } else if (sb) {
+      seen[lang] = sb;
+    }
+  }
+
+  const hasSeen = Object.keys(seen).length > 0;
+  return {
+    date: cleanA.date,
+    growths,
+    ...(hasSeen ? { seen } : {}),
+  };
+}
+
 export function isDailyStudyBloom(bloom: GardenBloomEvent): boolean {
   if (MILESTONE_ONLY_SPECIES.has(bloom.speciesId)) return false;
   const r = (bloom.reason ?? "").trim();
