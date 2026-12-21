@@ -2073,6 +2073,24 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     askHint:
       "Lembre-se da concordância verbal: plusieurs / certains → verbo no plural, chacun → verbo no singular.",
   },
+  "defi33-nuance-3": {
+    prompt:
+      "Qual frase contrasta corretamente espérer que (présent de l’indicatif) com souhaiter que (subjonctif présent)?",
+    optionExplanations: [
+      "Correto! espérer que projeta uma expectativa confiante e pede indicatif présent (vas), enquanto souhaiter que expressa um desejo e pede subjonctif présent (puisses).",
+      "Os dois modos estão invertidos: espérer que pede indicatif présent (vas, nunca subjonctif ailles), enquanto souhaiter que exige subjonctif présent (puisses).",
+      "Ao contrário do português “espero que você vá bem” (subjuntivo), em francês espérer que pede indicatif présent (tu vas bien), e não subjonctif (ailles).",
+    ],
+    askHint:
+      "Armadilha clássica para falantes de português: espérer que pede SEMPRE indicatif (présent ou futur), enquanto vouloir que e souhaiter que pedem subjonctif.",
+  },
+  "defi33-cloze-3": {
+    cue: "Escolha o modo correto no presente (indicatif ou subjonctif)",
+    explanation:
+      "Em francês, espérer que trata a esperança como expectativa confiante e pede indicatif présent (tu vas bien), nunca subjonctif (ailles).",
+    askHint:
+      "espérer que + indicatif (présent ou futur), diferente de vouloir que ou souhaiter que (+ subjonctif).",
+  },
   "defi34-cloze-1": {
     cue: "Conjugue commencer no plus-que-parfait (il) para indicar uma ação anterior no passado",
     explanation:

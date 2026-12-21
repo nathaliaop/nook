@@ -713,6 +713,60 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
       askHint: "Remember verb agreement: plusieurs / certains → plural verb, chacun → singular verb.",
     },
   },
+  {
+    id: "defi33-nuance-3",
+    unitId: "defi-3-3",
+    language: "FR",
+    exerciseType: "nuance",
+    isQuickEligible: true,
+    sourceRef: "Défi 3 U3 - Nuance",
+    payload: {
+      prompt:
+        "Which sentence correctly contrasts espérer que (présent de l’indicatif) with souhaiter que (subjonctif présent)?",
+      options: [
+        {
+          text: "J’espère que tu vas bien aujourd’hui, et je souhaite que tu puisses te reposer ce soir.",
+          correct: true,
+          explanation:
+            "Correct! espérer que treats hope as a confident expectation and takes the indicatif présent (vas), while souhaiter que expresses a wish and triggers the subjonctif présent (puisses).",
+        },
+        {
+          text: "J’espère que tu ailles bien aujourd’hui, et je souhaite que tu peux te reposer ce soir.",
+          correct: false,
+          explanation:
+            "Both moods are flipped: espérer que takes the indicatif présent (vas, never subjonctif ailles), while souhaiter que requires the subjonctif présent (puisses).",
+        },
+        {
+          text: "J’espère que tu ailles bien aujourd’hui, et je souhaite que tu puisses te reposer ce soir.",
+          correct: false,
+          explanation:
+            "Unlike Portuguese or Spanish esperar que, French espérer que takes the indicatif présent (tu vas bien), not the subjonctif (ailles).",
+        },
+      ],
+      askHint:
+        "Classic French trap: espérer que takes the indicatif (présent or futur), whereas vouloir que and souhaiter que take the subjonctif.",
+    },
+  },
+  {
+    id: "defi33-cloze-3",
+    unitId: "defi-3-3",
+    language: "FR",
+    exerciseType: "cloze",
+    isQuickEligible: false,
+    sourceRef: "Défi 3 U3 - Cloze",
+    payload: {
+      cue: "Choose the right present mood (indicatif or subjonctif)",
+      before: "J’espère que tu",
+      baseVerb: "aller",
+      after: "bien aujourd’hui, malgré toute cette pluie.",
+      acceptedAnswers: ["vas"],
+      answerDisplay: "vas",
+      explanation:
+        "espérer que treats hope as a confident projection and takes the indicatif présent (tu vas bien), never the subjonctif (ailles).",
+      askHint:
+        "espérer que + indicatif (présent or futur), unlike vouloir que or souhaiter que (+ subjonctif).",
+    },
+  },
 
   // ==================== Défi 3 U4 (Bêtes de scène) ====================
   {
