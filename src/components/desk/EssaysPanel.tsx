@@ -22,6 +22,7 @@ import {
   getStudiedBkbKanjiSet,
   type MasteredJapaneseWords,
 } from "@/lib/furigana";
+import { getNextAlternatingLanguage } from "@/lib/garden";
 import {
   buildUnlockedCurriculumProfile,
   selectUnlockedGrammarNudges,
@@ -252,7 +253,7 @@ export function EssaysPanel() {
     }
   };
   const [essayEngaged, setEssayEngaged] = useState(false);
-  const [selectedEssayLang, setSelectedEssayLang] = useState<Language>("JP");
+  const [selectedEssayLang, setSelectedEssayLang] = useState<Language | null>(null);
   const [promptIdxByLang, setPromptIdxByLang] = useState<Record<Language, number>>({ JP: 0, FR: 0 });
   const [drafts, setDrafts] = useState<Record<Language, string>>({ JP: "", FR: "" });
   const draftsRef = useRef<Record<Language, string>>(drafts);
@@ -389,8 +390,12 @@ export function EssaysPanel() {
       } catch {
         // Ignore malformed session data or storage errors
       }
-      if (!restoredSessionLang && nextDrafts.FR.trim() && !nextDrafts.JP.trim()) {
-        setSelectedEssayLang("FR");
+      if (!restoredSessionLang) {
+        if (nextDrafts.FR.trim() && !nextDrafts.JP.trim()) {
+          setSelectedEssayLang("FR");
+        } else if (nextDrafts.JP.trim() && !nextDrafts.FR.trim()) {
+          setSelectedEssayLang("JP");
+        }
       }
       setDraftsLoaded(true);
     });
@@ -402,7 +407,13 @@ export function EssaysPanel() {
   }, []);
 
   const isBothMode = langFilter === "ALL";
-  const activeLang: Language = isBothMode ? selectedEssayLang : langFilter;
+  const recommendedEssayLang = useMemo(
+    () => getNextAlternatingLanguage(state.compositions, "essay"),
+    [state.compositions]
+  );
+  const activeLang: Language = isBothMode
+    ? (selectedEssayLang ?? recommendedEssayLang)
+    : langFilter;
   const essayLimitWarning = useInputLimitWarning(AI_INPUT_LIMITS.essayChars);
   const clearEssayLimitWarning = essayLimitWarning.clear;
   const notifyEssayLimitLength = essayLimitWarning.notifyValueLength;
@@ -811,6 +822,7 @@ export function EssaysPanel() {
       if (!savedComp) {
         return;
       }
+      setSelectedEssayLang(submitLang);
       setLatestResult({
         language: submitLang,
         essayText: submittedText,

@@ -2616,7 +2616,12 @@ export function StudyStream() {
         currentItem.exerciseType === "transform" ||
         currentItem.exerciseType === "produce";
 
-      if (e.code === "Space" && isTapReveal && !revealed && !isFocusedInteractive) {
+      if (
+        (e.code === "Space" || (e.key === "Enter" && !e.isComposing && !e.repeat)) &&
+        isTapReveal &&
+        !revealed &&
+        !isFocusedInteractive
+      ) {
         e.preventDefault();
         setRevealed(true);
         return;
@@ -3456,12 +3461,12 @@ export function StudyStream() {
                 <circle cx="10" cy="18" r="2" fill="currentColor" />
               </svg>
             );
-            const boltIcon = (filled: boolean) => (
+            const boltIcon = (
               <svg
                 width="12"
                 height="12"
                 viewBox="0 0 24 24"
-                fill={filled ? "currentColor" : "none"}
+                fill="none"
                 stroke="currentColor"
                 strokeWidth="2.1"
                 strokeLinecap="round"
@@ -3512,7 +3517,7 @@ export function StudyStream() {
                       : "border-[var(--nook-border)] bg-[var(--nook-surface)] text-[var(--nook-ink-muted)] hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-ink)]"
                   }`}
                 >
-                  {boltIcon(activeQuickMode)}
+                  {boltIcon}
                 </button>
               );
             }
@@ -3524,8 +3529,8 @@ export function StudyStream() {
                   : "Study mode: Quick mode (Skip Write, Produce, and Transform)"
                 : activeStudyMode === "online"
                   ? isPt
-                    ? "Modo de estudo: Online primeiro (Produção e Reescrita antes de ficar offline)"
-                    : "Study mode: Online cards first (Produce and Transform first before going offline)"
+                    ? "Modo de estudo: Online primeiro (Puxar cartões avaliados online, Produção e Reescrita, antes de ficar offline)"
+                    : "Study mode: Online cards first (Pull online-graded cards, Produce and Transform, first before going offline)"
                   : isPt
                     ? "Modo de estudo: Normal"
                     : "Study mode: Normal";
@@ -3540,8 +3545,8 @@ export function StudyStream() {
                 id: "normal",
                 label: "Normal",
                 description: isPt
-                  ? "Todos os tipos na ordem padrão"
-                  : "All card types in default weave",
+                  ? "Todos os tipos de cartão"
+                  : "All card types",
                 icon: slidersIcon,
               },
               {
@@ -3550,14 +3555,14 @@ export function StudyStream() {
                 description: isPt
                   ? "Pular Escrita, Produção e Reescrita"
                   : "Skip Write, Produce, and Transform",
-                icon: boltIcon(activeStudyMode === "quick"),
+                icon: boltIcon,
               },
               {
                 id: "online",
                 label: isPt ? "Online primeiro" : "Online cards first",
                 description: isPt
-                  ? "Produção e Reescrita antes de ficar offline"
-                  : "Produce and Transform first before going offline",
+                  ? "Puxar cartões avaliados online (Produção e Reescrita) antes de ficar offline"
+                  : "Pull online-graded cards (Produce and Transform) first before going offline",
                 icon: wifiIcon,
               },
             ];
@@ -3580,7 +3585,7 @@ export function StudyStream() {
                   }`}
                 >
                   {activeStudyMode === "quick"
-                    ? boltIcon(true)
+                    ? boltIcon
                     : activeStudyMode === "online"
                       ? wifiIcon
                       : slidersIcon}

@@ -12,7 +12,7 @@ import {
   DEV_AWAY_TIMEOUT_SECONDS,
 } from "@/lib/study-calendar";
 import { detectCustomChatLanguage } from "@/components/essays/ChatPracticePanel";
-import type { NookStoreState, NuancePayload } from "@/types/nook";
+import type { ClozePayload, NookStoreState, NuancePayload } from "@/types/nook";
 
 const root = join(__dirname, "..", "..", "..");
 const readSrc = (rel: string) => readFileSync(join(root, rel), "utf8");
@@ -111,6 +111,168 @@ describe("Round 86 audit fixes and user feature updates", () => {
       expect(rows[0].front).toContain("weekly status report");
       expect(rows[0].meaning).toBe("今週の報告書を提出します。");
       expect(rows[0].canEdit).toBe(false);
+    });
+
+    it("includes the kippu-chiketto nuance card with primary + variant, PT-BR overlay, and furigana", () => {
+      const item = BUNDLED_READER_VOCAB_ITEMS.find(
+        (i) => i.id === "read-vocab-jp-1797866100000-kippu-chiketto"
+      );
+      expect(item).toBeDefined();
+      expect(item?.exerciseType).toBe("nuance");
+      expect(item?.language).toBe("JP");
+      expect(item?.isQuickEligible).toBe(true);
+      const payload = item!.payload as NuancePayload;
+      expect(payload.options).toHaveLength(2);
+      expect(payload.options.find((o) => o.correct)?.text).toBe(
+        "すみません、電車の切符はどこで買えますか。"
+      );
+      expect(payload.variants).toHaveLength(1);
+      expect(payload.variants?.[0].options.find((o) => o.correct)?.text).toBe(
+        "土曜日のコンサートのチケットを二枚買いました。"
+      );
+
+      const ptItem = localizeStudyItem(item!, "pt");
+      const ptPayload = ptItem.payload as NuancePayload;
+      expect(ptPayload.prompt).toContain("estação da JR");
+      expect(ptPayload.options[0].explanation).toContain("entretenimento");
+      expect(ptPayload.options[1].explanation).toContain("きっぷうりば");
+      expect(ptPayload.askHint).toContain("Transporte terrestre");
+
+      const rows = buildUnifiedSavedWords({
+        allItems: [item!],
+        koreaderCards: [],
+        koreaderSyncSettings: undefined,
+        reviewStates: {},
+        langFilter: "ALL",
+        isAdmin: false,
+        isPt: false,
+      });
+      expect(rows).toHaveLength(1);
+      expect(rows[0].source).toBe("stories");
+      expect(rows[0].front).toContain("JR station");
+      expect(rows[0].meaning).toBe("すみません、電車の切符はどこで買えますか。");
+      expect(rows[0].canEdit).toBe(false);
+
+      const trainSegs = annotateJapaneseText(
+        "すみません、電車の切符はどこで買えますか。",
+        new Set(),
+        true
+      );
+      expect(trainSegs.find((s) => s.text === "電車")?.furigana).toBe("でんしゃ");
+      expect(trainSegs.find((s) => s.text === "切符")?.furigana).toBe("きっぷ");
+      expect(trainSegs.find((s) => s.text === "買")?.furigana).toBe("か");
+
+      const concertSegs = annotateJapaneseText(
+        "土曜日のコンサートのチケットを二枚買いました。",
+        new Set(),
+        true
+      );
+      expect(concertSegs.find((s) => s.text === "土曜日")?.furigana).toBe("どようび");
+      expect(concertSegs.find((s) => s.text === "二枚")?.furigana).toBe("にまい");
+    });
+
+    it("includes external JP spelling cloze cards (チケット and りょこう) with strict grading and PT-BR overlays", () => {
+      const chiketto = BUNDLED_READER_VOCAB_ITEMS.find(
+        (i) => i.id === "read-vocab-jp-1797866200000-spell-chiketto"
+      );
+      const ryokou = BUNDLED_READER_VOCAB_ITEMS.find(
+        (i) => i.id === "read-vocab-jp-1797866260000-spell-ryokou"
+      );
+      expect(chiketto).toBeDefined();
+      expect(ryokou).toBeDefined();
+
+      for (const item of [chiketto!, ryokou!]) {
+        expect(item.exerciseType).toBe("cloze");
+        expect(item.language).toBe("JP");
+        expect(item.isQuickEligible).toBe(true);
+      }
+
+      const cPayload = chiketto!.payload as ClozePayload;
+      const rPayload = ryokou!.payload as ClozePayload;
+      expect(cPayload.acceptedAnswers).toEqual(["チケット"]);
+      expect(rPayload.acceptedAnswers).toEqual(["りょこう"]);
+      expect(rPayload.cue).not.toContain("旅行");
+      expect(rPayload.baseVerb).not.toContain("旅行");
+
+      expect(
+        checkClozeAnswer({
+          userInput: "チケット",
+          acceptedAnswers: cPayload.acceptedAnswers,
+          before: cPayload.before,
+          after: cPayload.after,
+          language: "JP",
+        }).passed
+      ).toBe(true);
+      expect(
+        checkClozeAnswer({
+          userInput: "ティケット",
+          acceptedAnswers: cPayload.acceptedAnswers,
+          before: cPayload.before,
+          after: cPayload.after,
+          language: "JP",
+        }).passed
+      ).toBe(false);
+      expect(
+        checkClozeAnswer({
+          userInput: "チケト",
+          acceptedAnswers: cPayload.acceptedAnswers,
+          before: cPayload.before,
+          after: cPayload.after,
+          language: "JP",
+        }).passed
+      ).toBe(false);
+
+      expect(
+        checkClozeAnswer({
+          userInput: "りょこう",
+          acceptedAnswers: rPayload.acceptedAnswers,
+          before: rPayload.before,
+          after: rPayload.after,
+          language: "JP",
+        }).passed
+      ).toBe(true);
+      expect(
+        checkClozeAnswer({
+          userInput: "りょこ",
+          acceptedAnswers: rPayload.acceptedAnswers,
+          before: rPayload.before,
+          after: rPayload.after,
+          language: "JP",
+        }).passed
+      ).toBe(false);
+      expect(
+        checkClozeAnswer({
+          userInput: "りょうこう",
+          acceptedAnswers: rPayload.acceptedAnswers,
+          before: rPayload.before,
+          after: rPayload.after,
+          language: "JP",
+        }).passed
+      ).toBe(false);
+
+      const ptC = localizeStudyItem(chiketto!, "pt").payload as ClozePayload;
+      const ptR = localizeStudyItem(ryokou!, "pt").payload as ClozePayload;
+      expect(ptC.cue).toContain("katakana");
+      expect(ptC.explanation).toContain("ッ pequeno");
+      expect(ptR.cue).toContain("hiragana");
+      expect(ptR.explanation).toContain("vogal longa");
+
+      const rows = buildUnifiedSavedWords({
+        allItems: [chiketto!, ryokou!],
+        koreaderCards: [],
+        koreaderSyncSettings: undefined,
+        reviewStates: {},
+        langFilter: "ALL",
+        isAdmin: false,
+        isPt: false,
+      });
+      expect(rows).toHaveLength(2);
+      expect(rows.every((r) => r.source === "stories")).toBe(true);
+      expect(rows.map((r) => r.meaning)).toEqual(["チケット", "りょこう"]);
+
+      const tripSegs = annotateJapaneseText("来月、北海道へ", new Set(), true);
+      expect(tripSegs.find((s) => s.text === "来月")?.furigana).toBe("らいげつ");
+      expect(tripSegs.find((s) => s.text === "北海道")?.furigana).toBe("ほっかいどう");
     });
   });
 

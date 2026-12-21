@@ -315,8 +315,8 @@ export default function AboutPage() {
           <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2.5">
             <span className="text-xs text-[var(--nook-ink-muted)]">
               {locale === "pt"
-                ? "Conversa por voz (até 2× / semana)"
-                : "Voice chat (up to 2× / week)"}
+                ? "Conversa por voz (1× / semana)"
+                : "Voice chat (1× / week)"}
             </span>
             <span className="shrink-0 whitespace-nowrap font-mono text-xs font-medium text-[var(--nook-accent)]">
               +{VOICE_CHAT_EFFORT_POINTS} pts
@@ -642,9 +642,15 @@ export default function AboutPage() {
         </h3>
         <div className="grid grid-cols-1 gap-x-6 gap-y-2 text-xs text-[var(--nook-ink-muted)] sm:grid-cols-2">
           <div className="flex items-center gap-2">
-            <kbd className="rounded border border-[var(--nook-border)] bg-[var(--nook-bg)] px-1.5 py-0.5 font-mono text-[11px] text-[var(--nook-ink)]">
-              {locale === "pt" ? "Espaço" : "Space"}
-            </kbd>
+            <span className="inline-flex items-center gap-1">
+              <kbd className="rounded border border-[var(--nook-border)] bg-[var(--nook-bg)] px-1.5 py-0.5 font-mono text-[11px] text-[var(--nook-ink)]">
+                {locale === "pt" ? "Espaço" : "Space"}
+              </kbd>
+              <span>/</span>
+              <kbd className="rounded border border-[var(--nook-border)] bg-[var(--nook-bg)] px-1.5 py-0.5 font-mono text-[11px] text-[var(--nook-ink)]">
+                Enter
+              </kbd>
+            </span>
             <span>{locale === "pt" ? "Revelar cartão" : "Reveal card"}</span>
           </div>
           <div className="flex items-center gap-2">
@@ -666,14 +672,16 @@ export default function AboutPage() {
             <span>{locale === "pt" ? "Continuar" : "Continue"}</span>
           </div>
           <div className="flex items-center gap-2">
-            <kbd className="rounded border border-[var(--nook-border)] bg-[var(--nook-bg)] px-1.5 py-0.5 font-mono text-[11px] text-[var(--nook-ink)]">
-              Z
-            </kbd>
-            <span>
-              {locale === "pt"
-                ? "Desfazer último cartão (ou ⌘/Ctrl+Z)"
-                : "Undo last card (or ⌘/Ctrl+Z)"}
+            <span className="inline-flex items-center gap-1">
+              <kbd className="rounded border border-[var(--nook-border)] bg-[var(--nook-bg)] px-1.5 py-0.5 font-mono text-[11px] text-[var(--nook-ink)]">
+                Z
+              </kbd>
+              <span>/</span>
+              <kbd className="rounded border border-[var(--nook-border)] bg-[var(--nook-bg)] px-1.5 py-0.5 font-mono text-[11px] text-[var(--nook-ink)]">
+                ⌘/Ctrl+Z
+              </kbd>
             </span>
+            <span>{locale === "pt" ? "Desfazer último cartão" : "Undo last card"}</span>
           </div>
         </div>
       </section>

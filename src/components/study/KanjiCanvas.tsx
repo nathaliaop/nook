@@ -551,7 +551,7 @@ export function KanjiCanvas({
           const isRight = displayResult === "right";
           return (
             <div
-              className={`flex w-full items-center gap-2 rounded-xl border px-3 py-2 text-xs ${
+              className={`flex w-full items-center justify-center gap-2 rounded-xl border px-3 py-2 text-xs ${
                 isRight
                   ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
                   : "border-[var(--nook-warn-border)] bg-[var(--nook-warn-soft)] text-[var(--nook-warn)]"
