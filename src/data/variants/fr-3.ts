@@ -781,6 +781,86 @@ export const FR_VARIANTS_3: ExerciseVariantsRegistry = {
     ],
   },
 
+  "defi33-nuance-3": {
+    exerciseType: "nuance",
+    variants: [
+      {
+        prompt:
+          "Which sentence correctly contrasts espérer que (présent de l’indicatif) with vouloir que (subjonctif présent)?",
+        options: [
+          {
+            text: "J’espère qu’il soit prêt pour le cours, parce que je veux qu’il vienne avec nous.",
+            correct: false,
+            explanation:
+              "espérer que takes the indicatif présent (est), not the subjonctif (soit).",
+          },
+          {
+            text: "J’espère qu’il est prêt pour le cours, parce que je veux qu’il vienne avec nous.",
+            correct: true,
+            explanation:
+              "Correct! espérer que takes the indicatif présent (est), while vouloir que expresses a demand and takes the subjonctif présent (vienne).",
+          },
+          {
+            text: "J’espère qu’il est prêt pour le cours, parce que je veux qu’il vient avec nous.",
+            correct: false,
+            explanation:
+              "vouloir que triggers the subjonctif présent (vienne), not the indicatif (vient).",
+          },
+        ],
+      },
+      {
+        prompt:
+          "Which sentence correctly contrasts espérer que (présent de l’indicatif) with souhaiter que (subjonctif présent)?",
+        options: [
+          {
+            text: "J’espère que vous ayez le temps de lire ce texte, et je souhaite que nous faisons un résumé ensemble.",
+            correct: false,
+            explanation:
+              "Both moods are reversed: espérer que takes the indicatif présent (avez) and souhaiter que takes the subjonctif présent (fassions).",
+          },
+          {
+            text: "J’espère que vous avez le temps de lire ce texte, et je souhaite que nous faisons un résumé ensemble.",
+            correct: false,
+            explanation:
+              "After souhaiter que with a different subject, use the subjonctif présent (fassions) instead of the indicatif (faisons).",
+          },
+          {
+            text: "J’espère que vous avez le temps de lire ce texte, et je souhaite que nous fassions un résumé ensemble.",
+            correct: true,
+            explanation:
+              "Correct! espérer que takes the indicatif présent (avez), while souhaiter que triggers the subjonctif présent (fassions).",
+          },
+        ],
+      },
+    ],
+  },
+
+  "defi33-cloze-3": {
+    exerciseType: "cloze",
+    variants: [
+      {
+        cue: "Choose the right present mood (indicatif or subjonctif)",
+        before: "J’espère que vous",
+        baseVerb: "avoir",
+        after: "tout ce qu’il vous faut dans votre bureau.",
+        acceptedAnswers: ["avez"],
+        answerDisplay: "avez",
+        explanation:
+          "After espérer que, use the indicatif présent (vous avez), not the subjonctif (vous ayez).",
+      },
+      {
+        cue: "Choose the right present mood (indicatif or subjonctif)",
+        before: "J’espère qu’elle",
+        baseVerb: "être",
+        after: "satisfaite de sa nouvelle classe de français.",
+        acceptedAnswers: ["est"],
+        answerDisplay: "est",
+        explanation:
+          "Even though Portuguese uses subjunctive here, French espérer que requires the indicatif présent (elle est), not the subjonctif (elle soit).",
+      },
+    ],
+  },
+
   "defi34-nuance-1": {
     exerciseType: "nuance",
     variants: [
