@@ -520,10 +520,10 @@ export function LessonPracticeDeck({
       defaultHint,
       quickPrompts: isPt
         ? revealed
-          ? ["Explique este cartão", "Dê outro exemplo natural", "Qual erro comum evitar?"]
+          ? ["Explique este cartão", "Me dê outros exemplos"]
           : ["Me dê uma dica sem revelar a resposta", "Explique o padrão gramatical", "Como usar em outra frase?"]
         : revealed
-          ? ["Explain this card", "Give another natural example", "Common mistake to avoid?"]
+          ? ["Explain this card", "Give me other examples"]
           : ["Give me a hint without spoiling it", "Explain the grammar pattern", "How is this used in context?"],
     });
     return () => setPageContext(null);
