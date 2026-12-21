@@ -565,6 +565,7 @@ export function StudyStream() {
     incrementCursor: boolean;
     frozenItem?: StudyItem;
     frozenCounterStep?: ReturnType<typeof getCounterClozeStep> | null;
+    frozenVariantSlot?: number;
   } | null>(null);
   const [kaiwaAudio, setKaiwaAudio] = useState<{ unitId: string; url: string } | null>(null);
 
@@ -929,11 +930,18 @@ export function StudyStream() {
     // Re-read progress whenever cardStep or synced reviewState advances
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentItem?.id, cardStep, state.reviewStates]);
+  const effectiveVariantSlot =
+    pendingAdvance?.frozenItem && pendingAdvance.frozenItem.id === rawCurrentItem?.id
+      ? (pendingAdvance.frozenVariantSlot ?? liveVariantSlot)
+      : liveVariantSlot;
   const counterClozeStep =
     pendingAdvance?.frozenItem && pendingAdvance.frozenItem.id === currentItem?.id
       ? (pendingAdvance.frozenCounterStep ?? null)
       : liveCounterClozeStep;
   const isCounterCloze = Boolean(counterClozeStep);
+  const currentPromptKey = currentItem
+    ? `${currentItem.id}:${effectiveVariantSlot}:${counterClozeStep ? `${counterClozeStep.stepNumber}:${counterClozeStep.num}` : ""}`
+    : null;
   const focusUnit = focusUnitId ? unitMap.get(focusUnitId) : null;
 
   useEffect(() => {
@@ -1084,7 +1092,7 @@ export function StudyStream() {
         : undefined;
     setPageContext({
       label: `${t.nav.study}: ${unitCode} (${shortHead})`,
-      threadKey: getStudyThreadKey(currentItem.id, liveVariantSlot),
+      threadKey: getStudyThreadKey(currentItem.id, effectiveVariantSlot),
       contextText: JSON.stringify({
         unit: koreaderMeta
           ? `${koreaderMeta.bcp47.toUpperCase()} Kindle${koreaderMeta.book ? ` (${koreaderMeta.book})` : ""}`
@@ -1116,9 +1124,9 @@ export function StudyStream() {
     currentItem,
     currentOverrideFront,
     currentOverrideMeaning,
+    effectiveVariantSlot,
     evalResult,
     isCounterCloze,
-    liveVariantSlot,
     locale,
     revealed,
     revealedUserAnswer,
@@ -1142,7 +1150,7 @@ export function StudyStream() {
       evalAbortRef.current = null;
       cancelRomajiCaretRaf();
     };
-  }, [cancelRomajiCaretRaf, currentItem?.id, cardStep]);
+  }, [cancelRomajiCaretRaf, currentPromptKey, cardStep]);
 
   const clearAnswerLimitWarning = answerLimitWarning.clear;
   const resetLocalCard = useCallback(() => {
@@ -1236,9 +1244,9 @@ export function StudyStream() {
   }, [pendingAdvance, toastMsg]);
 
   const currentItemId = currentItem?.id ?? null;
-  const [trackedItemId, setTrackedItemId] = useState<string | null>(currentItemId);
-  if (trackedItemId !== currentItemId) {
-    setTrackedItemId(currentItemId);
+  const [trackedPromptKey, setTrackedPromptKey] = useState<string | null>(currentPromptKey);
+  if (trackedPromptKey !== currentPromptKey) {
+    setTrackedPromptKey(currentPromptKey);
     if (pendingAdvance) {
       setPendingAdvance(null);
       setToastMsg(null);
@@ -1256,16 +1264,25 @@ export function StudyStream() {
     setEditModalOpen(false);
   }
 
-  const prevItemIdRef = useRef<string | null>(currentItemId);
+  const prevPromptRef = useRef<{ itemId: string | null; promptKey: string | null }>({
+    itemId: currentItemId,
+    promptKey: currentPromptKey,
+  });
   useEffect(() => {
-    const itemChanged = prevItemIdRef.current !== currentItemId;
-    prevItemIdRef.current = currentItemId;
+    const prev = prevPromptRef.current;
+    const promptChanged = prev.promptKey !== currentPromptKey;
+    const sameItemVariantChanged =
+      promptChanged && prev.itemId !== null && prev.itemId === currentItemId;
+    prevPromptRef.current = { itemId: currentItemId, promptKey: currentPromptKey };
+    if (sameItemVariantChanged && currentItem) {
+      clearStudyInputDraft(currentItem.id);
+    }
     const savedDraft =
-      currentItem && isTypedInputCard(currentItem)
+      currentItem && isTypedInputCard(currentItem) && !sameItemVariantChanged
         ? readStudyInputDraft(currentItem.id)
         : "";
-    if (!itemChanged && !savedDraft) return;
-    if (itemChanged) {
+    if (!promptChanged && !savedDraft) return;
+    if (promptChanged) {
       evalAbortRef.current?.abort();
       evalAbortRef.current = null;
       cancelRomajiCaretRaf();
@@ -1275,19 +1292,19 @@ export function StudyStream() {
     let cancelled = false;
     queueMicrotask(() => {
       if (cancelled) return;
-      if (itemChanged) {
+      if (promptChanged) {
         clearAnswerLimitWarning();
         if (savedDraft) {
           setTextInput(savedDraft);
         }
       } else if (savedDraft) {
-        setTextInput((prev) => (prev === "" ? savedDraft : prev));
+        setTextInput((prevText) => (prevText === "" ? savedDraft : prevText));
       }
     });
     return () => {
       cancelled = true;
     };
-  }, [cancelRomajiCaretRaf, clearAnswerLimitWarning, currentItem, currentItemId]);
+  }, [cancelRomajiCaretRaf, clearAnswerLimitWarning, currentItem, currentItemId, currentPromptKey]);
 
   const currentReviewState =
     currentItem && Object.hasOwn(state.reviewStates, currentItem.id)
@@ -1410,6 +1427,7 @@ export function StudyStream() {
           incrementCursor: true,
           frozenItem: currentItem,
           frozenCounterStep: counterClozeStep,
+          frozenVariantSlot: liveVariantSlot,
         });
       } else {
         advance(false);
