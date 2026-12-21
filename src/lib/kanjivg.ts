@@ -512,7 +512,14 @@ export function validateKanjiFreestyle(
     const uSamplesList = alignedUserStrokes.map((pts) =>
       pts.length >= 2 ? resamplePolyline(pts, 6) : null
     );
-    const pairs: Array<{ u: number; r: number; drift: number; isReversed: boolean }> = [];
+    const pairs: Array<{
+      u: number;
+      r: number;
+      drift: number;
+      maxDrift: number;
+      absCos: number;
+      isReversed: boolean;
+    }> = [];
     for (let u = 0; u < uSamplesList.length; u++) {
       const uSamples = uSamplesList[u];
       if (!uSamples) continue;
@@ -520,23 +527,69 @@ export function validateKanjiFreestyle(
         const rSamples = rSamplesList[r];
         let fwd = 0;
         let rev = 0;
+        let maxFwd = 0;
+        let maxRev = 0;
         for (let k = 0; k < rSamples.length; k++) {
-          fwd += dist(uSamples[k], rSamples[k]);
-          rev += dist(uSamples[rSamples.length - 1 - k], rSamples[k]);
+          const df = dist(uSamples[k], rSamples[k]);
+          const dr = dist(uSamples[rSamples.length - 1 - k], rSamples[k]);
+          fwd += df;
+          rev += dr;
+          if (df > maxFwd) maxFwd = df;
+          if (dr > maxRev) maxRev = dr;
         }
-        const drift = Math.min(fwd, rev) / rSamples.length;
+        const isReversed = rev + 0.05 < fwd;
+        const drift = (isReversed ? rev : fwd) / rSamples.length;
+        const maxDrift = isReversed ? maxRev : maxFwd;
         if (drift <= 0.3) {
-          pairs.push({ u, r, drift, isReversed: rev + 0.05 < fwd });
+          const refPts = refStrokes[r];
+          const refChord = dist(refPts[0], refPts[refPts.length - 1]);
+          const uPts = alignedUserStrokes[u];
+          const absCos =
+            refChord > 0.1
+              ? Math.abs(directionCosine(uPts[0], uPts[uPts.length - 1], refPts[0], refPts[refPts.length - 1]))
+              : 1;
+          pairs.push({ u, r, drift, maxDrift, absCos, isReversed });
         }
       }
     }
     pairs.sort((a, b) => a.drift - b.drift);
-    const userToRef = new Map<number, { r: number; isReversed: boolean }>();
+    const userToRef = new Map<number, { r: number; isReversed: boolean; drift: number }>();
     const usedRefs = new Set<number>();
+    let matchedDriftSum = 0;
+    let tightMatchCount = 0;
     for (const pair of pairs) {
       if (userToRef.has(pair.u) || usedRefs.has(pair.r)) continue;
-      userToRef.set(pair.u, { r: pair.r, isReversed: pair.isReversed });
+      userToRef.set(pair.u, { r: pair.r, isReversed: pair.isReversed, drift: pair.drift });
       usedRefs.add(pair.r);
+      matchedDriftSum += pair.drift;
+      if (pair.drift <= 0.16 && pair.maxDrift <= 0.25 && pair.absCos >= 0.45) {
+        tightMatchCount += 1;
+      }
+    }
+
+    const isClose =
+      failedIndices.length <= 3 &&
+      (failedIndices.length < refStrokes.length || refStrokes.length <= 3);
+    const matchedCount = userToRef.size;
+    const avgMatchedDrift = matchedCount > 0 ? matchedDriftSum / matchedCount : 1;
+    const minTightMatches = Math.ceil(refStrokes.length * 0.65);
+    const isGrossMismatch =
+      (!isClose && (tightMatchCount < minTightMatches || avgMatchedDrift > 0.17)) ||
+      (failedIndices.length === refStrokes.length && tightMatchCount === 0);
+
+    if (isGrossMismatch) {
+      return {
+        passed: false,
+        failedStrokeIndex: failedIndices[0],
+        reason: "Mismatch: Doesn’t match the target character.",
+        reasonPt: "Diferente: Não bateu com o caractere esperado.",
+        diagnosis: {
+          isClose: false,
+          wrongUserStrokeIndices: [],
+          missingGhostStrokeIndices: [],
+          expectedGhostStrokeIndices: [],
+        },
+      };
     }
 
     let reason = "Order: Stroke order didn’t match.";
@@ -613,9 +666,6 @@ export function validateKanjiFreestyle(
       reasonPt = `Formato: Traço ${failedIndices[0] + 1} não bateu com o formato ou posição esperados.`;
     }
 
-    const isClose =
-      failedIndices.length <= 3 &&
-      (failedIndices.length < refStrokes.length || refStrokes.length <= 3);
     return {
       passed: false,
       failedStrokeIndex: failedIndices[0],

@@ -185,6 +185,47 @@ describe("KanjiVG Freestyle validation & Guided invariant", () => {
     expect(res.reason).toBe("Count: Expected 9, drew 7.");
   });
 
+  it("diagnoses same-stroke-count wrong kanji as Mismatch while preserving Order and Direction", () => {
+    // Draw 10-stroke 降 when asked for 10-stroke 通 -> Mismatch (not a misleading Order swap)
+    const drewFuru = KANJI_GEOMETRIES["降"].strokes.map((s) =>
+      s.points.map((p) => ({ x: p.x * CANVAS, y: p.y * CANVAS }))
+    );
+    const mismatchRes = validateKanjiFreestyle("通", drewFuru, CANVAS);
+    expect(mismatchRes.passed).toBe(false);
+    expect(mismatchRes.reason).toBe("Mismatch: Doesn’t match the target character.");
+    expect(mismatchRes.reasonPt).toBe("Diferente: Não bateu com o caractere esperado.");
+    expect(mismatchRes.diagnosis?.isClose).toBe(false);
+
+    // Draw 通 with its radicals swapped (shinnyu strokes 7..9 drawn before inner strokes 0..6) -> Order
+    const canonicalToo = KANJI_GEOMETRIES["通"].strokes.map((s) =>
+      s.points.map((p) => ({ x: p.x * CANVAS, y: p.y * CANVAS }))
+    );
+    const swappedToo = [...canonicalToo.slice(7), ...canonicalToo.slice(0, 7)];
+    const orderRes = validateKanjiFreestyle("通", swappedToo, CANVAS);
+    expect(orderRes.passed).toBe(false);
+    expect(orderRes.reason).toMatch(/^Order:/);
+    expect(orderRes.reasonPt).toMatch(/^Ordem:/);
+
+    // Draw 一 backwards -> Direction, whereas a vertical stroke for 一 -> Mismatch
+    const canonicalIchi = KANJI_GEOMETRIES["一"].strokes.map((s) =>
+      s.points.map((p) => ({ x: p.x * CANVAS, y: p.y * CANVAS }))
+    );
+    const reversedIchi = [[...canonicalIchi[0]].reverse()];
+    const dirRes = validateKanjiFreestyle("一", reversedIchi, CANVAS);
+    expect(dirRes.passed).toBe(false);
+    expect(dirRes.reason).toMatch(/^Direction:/);
+    expect(dirRes.reasonPt).toMatch(/^Direção:/);
+
+    const verticalLine = [[
+      { x: CANVAS * 0.5, y: CANVAS * 0.1 },
+      { x: CANVAS * 0.5, y: CANVAS * 0.9 },
+    ]];
+    const verticalMismatch = validateKanjiFreestyle("一", verticalLine, CANVAS);
+    expect(verticalMismatch.passed).toBe(false);
+    expect(verticalMismatch.reason).toBe("Mismatch: Doesn’t match the target character.");
+    expect(verticalMismatch.reasonPt).toBe("Diferente: Não bateu com o caractere esperado.");
+  });
+
   it("places Guided stroke labels with zero bounding-box overlaps across all KanjiVG characters", () => {
     const charsWithOverlap: string[] = [];
     for (const [ch, geom] of Object.entries(KANJI_GEOMETRIES)) {
