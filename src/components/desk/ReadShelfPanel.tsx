@@ -63,9 +63,11 @@ export function ReadShelfPanel() {
     addCustomReading,
     deleteCustomReading,
     aiAllowed,
+    isAdmin,
     aiStatusLoaded,
     cloudUser,
   } = useNook();
+  const canAccessTadoku = aiAllowed || isAdmin;
   const { setPageContext, clearThread } = useAsk();
   const { t, locale } = useMessages();
   const isPt = locale === "pt";
@@ -287,10 +289,10 @@ export function ReadShelfPanel() {
 
   const openTadokuBook = useMemo(
     () =>
-      openReadingId
+      canAccessTadoku && openReadingId
         ? TADOKU_BOOKS.find((b) => b.id === openReadingId) ?? null
         : null,
-    [openReadingId]
+    [canAccessTadoku, openReadingId]
   );
 
   const openReadingIdRef = useRef<string | null>(openReadingId);
@@ -330,18 +332,19 @@ export function ReadShelfPanel() {
         completedSet.has(item.id)
     ).length;
     const tadokuCount =
-      langFilter === "ALL" || langFilter === "JP"
+      canAccessTadoku && (langFilter === "ALL" || langFilter === "JP")
         ? TADOKU_BOOKS.filter((b) => completedSet.has(b.id)).length
         : 0;
     return nativeCount + tadokuCount;
-  }, [allReadings, completedSet, langFilter]);
+  }, [allReadings, canAccessTadoku, completedSet, langFilter]);
 
   const visibleTadokuBooks = useMemo(() => {
+    if (!canAccessTadoku) return [];
     if (langFilter !== "ALL" && langFilter !== "JP") return [];
     return TADOKU_BOOKS.filter((book) =>
       shelfTab === "read" ? completedSet.has(book.id) : !completedSet.has(book.id)
     );
-  }, [completedSet, langFilter, shelfTab]);
+  }, [canAccessTadoku, completedSet, langFilter, shelfTab]);
 
   const { inProgressItems, libraryItems } = useMemo(() => {
     const byLang = allReadings.filter(

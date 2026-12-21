@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { extractYoutubeVideoId, inferWatchVideoLanguage } from "@/lib/custom-videos";
+import { requireAllowedAiUser } from "@/lib/supabase/ai-auth";
 import {
   fetchWatchPageCaptionTracks,
   isSupadataConfigured,
@@ -8,8 +9,9 @@ import {
 import type { Language } from "@/types/nook";
 
 /**
- * Lightweight, SSRF-safe YouTube oEmbed + optional public caption availability
- * lookup used by Desk -> Watch when adding a custom YouTube link.
+ * Lightweight, SSRF-safe YouTube oEmbed + optional caption availability lookup
+ * used by Desk -> Watch when adding a custom YouTube link.
+ * Caption availability checks are gated to signed-in AI/admin allowlist accounts.
  * Never calls Supadata during preview so pasting a link stays completely free.
  */
 export async function GET(req: NextRequest) {
@@ -19,7 +21,8 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "Invalid YouTube video ID" }, { status: 400 });
   }
 
-  const checkCaptions = req.nextUrl.searchParams.get("checkCaptions") === "1";
+  const wantsCaptionCheck = req.nextUrl.searchParams.get("checkCaptions") === "1";
+  const checkCaptions = wantsCaptionCheck ? (await requireAllowedAiUser()).allowed : false;
   const langParam = req.nextUrl.searchParams.get("language");
   const language: Language | undefined =
     langParam === "JP" ? "JP" : langParam === "FR" ? "FR" : undefined;

@@ -143,6 +143,8 @@ export async function POST(req: Request) {
     rawBody !== null &&
     "uiLocale" in rawBody &&
     (rawBody as { uiLocale?: unknown }).uiLocale === "pt";
+  const auth = await requireAllowedAiUser(rawIsPt ? "pt" : "en");
+  if (!auth.allowed) return auth.response;
   const parsed = schema.safeParse(rawBody);
   if (!parsed.success) {
     return NextResponse.json(
@@ -170,16 +172,14 @@ export async function POST(req: Request) {
   if (cleanContext) {
     aiAttempted = true;
     try {
-      const auth = await requireAllowedAiUser(uiLocale);
-      if (auth.allowed) {
-        const isSingleWord = !isSelection && !phraseMode;
-        if (isSingleWord) {
-          const def = await defineWordInContext({
-            language,
-            word: cleanWord,
-            sentence: cleanContext,
-            uiLocale,
-          });
+      const isSingleWord = !isSelection && !phraseMode;
+      if (isSingleWord) {
+        const def = await defineWordInContext({
+          language,
+          word: cleanWord,
+          sentence: cleanContext,
+          uiLocale,
+        });
           const cleanedMeaning = normalizeCardDefinition(def.meaning ?? "");
           if (cleanedMeaning && !PLACEHOLDER_MEANINGS.has(cleanedMeaning.toLowerCase())) {
             return NextResponse.json({
@@ -206,7 +206,6 @@ export async function POST(req: Request) {
             });
           }
         }
-      }
     } catch {
       // Fall through to free providers
     }
@@ -230,21 +229,18 @@ export async function POST(req: Request) {
     // Highlighted JP phrase/sentence (or PT): OpenRouter fast model (~$0.0001)
     if (!aiAttempted) {
       try {
-        const auth = await requireAllowedAiUser(uiLocale);
-        if (auth.allowed) {
-          const aiTranslation = await translateHighlightSelection({
-            text: cleanWord,
-            language: "JP",
-            contextSentence: cleanContext,
-            uiLocale,
+        const aiTranslation = await translateHighlightSelection({
+          text: cleanWord,
+          language: "JP",
+          contextSentence: cleanContext,
+          uiLocale,
+        });
+        const cleanedTranslation = aiTranslation ? normalizeCardDefinition(aiTranslation) : "";
+        if (cleanedTranslation) {
+          return NextResponse.json({
+            word: cleanWord,
+            meaning: cleanedTranslation,
           });
-          const cleanedTranslation = aiTranslation ? normalizeCardDefinition(aiTranslation) : "";
-          if (cleanedTranslation) {
-            return NextResponse.json({
-              word: cleanWord,
-              meaning: cleanedTranslation,
-            });
-          }
         }
       } catch {
         // Fall through to free providers
@@ -284,18 +280,15 @@ export async function POST(req: Request) {
 
     if (!aiAttempted) {
       try {
-        const auth = await requireAllowedAiUser(uiLocale);
-        if (auth.allowed) {
-          const aiTranslation = await translateHighlightSelection({
-            text: cleanWord,
-            language: "FR",
-            contextSentence: cleanContext,
-            uiLocale,
-          });
-          const cleanedTranslation = aiTranslation ? normalizeCardDefinition(aiTranslation) : "";
-          if (cleanedTranslation) {
-            return NextResponse.json({ word: cleanWord, meaning: cleanedTranslation });
-          }
+        const aiTranslation = await translateHighlightSelection({
+          text: cleanWord,
+          language: "FR",
+          contextSentence: cleanContext,
+          uiLocale,
+        });
+        const cleanedTranslation = aiTranslation ? normalizeCardDefinition(aiTranslation) : "";
+        if (cleanedTranslation) {
+          return NextResponse.json({ word: cleanWord, meaning: cleanedTranslation });
         }
       } catch {
         // Fall through to 404

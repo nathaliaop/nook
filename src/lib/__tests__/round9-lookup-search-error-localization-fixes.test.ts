@@ -9,7 +9,17 @@ import {
 import { buildReadingWordLookup } from "@/lib/reading-helpers";
 
 vi.mock("@/lib/supabase/ai-auth", () => ({
-  requireAllowedAiUser: vi.fn().mockResolvedValue({ allowed: false }),
+  requireAllowedAiUser: vi.fn().mockResolvedValue({
+    allowed: true,
+    email: "test@example.com",
+    userId: "user-1",
+    isAdmin: false,
+  }),
+}));
+
+vi.mock("@/lib/ai/openrouter", () => ({
+  defineWordInContext: vi.fn().mockResolvedValue({ meaning: "" }),
+  translateHighlightSelection: vi.fn().mockResolvedValue(null),
 }));
 
 describe("Round 9 Batch C: lookupMyMemory hardening, definition normalization, NFC lesson search, and non-audio client errors", () => {

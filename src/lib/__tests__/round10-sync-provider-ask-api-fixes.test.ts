@@ -26,9 +26,19 @@ vi.mock("@/lib/supabase/ai-auth", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/supabase/ai-auth")>();
   return {
     ...actual,
-    requireAllowedAiUser: vi.fn().mockResolvedValue({ allowed: false }),
+    requireAllowedAiUser: vi.fn().mockResolvedValue({
+      allowed: true,
+      email: "test@example.com",
+      userId: "user-1",
+      isAdmin: false,
+    }),
   };
 });
+
+vi.mock("@/lib/ai/openrouter", () => ({
+  defineWordInContext: vi.fn().mockResolvedValue({ meaning: "" }),
+  translateHighlightSelection: vi.fn().mockResolvedValue(null),
+}));
 
 const sendFailureAlertMock = vi.fn().mockResolvedValue({ ok: true });
 vi.mock("@/lib/backup-email", async (importOriginal) => {
