@@ -60,6 +60,7 @@ import {
   isBotanicalSpeciesId,
   isCompletedChatEntry,
   MAX_PLANT_STAGE,
+  mergeDailyPlantGrowthRecords,
   migrateGardenScaleToV2,
   sanitizeGardenWaitingQueue,
   shouldAwardCompositionMilestoneBloom,
@@ -67,6 +68,7 @@ import {
   WEEKLY_CHAT_GOAL,
   WEEKLY_READ_GOAL,
   WEEKLY_WATCH_GOAL,
+  type StageGrowthEntry,
 } from "@/lib/garden";
 import {
   isBirthdayToday,
@@ -772,10 +774,12 @@ export function buildDefaultState(
 }
 
 export interface PendingWeeklyGardenBoost {
-  kind: "read" | "watch" | "chat";
+  kind: "read" | "watch" | "chat" | "essay";
   language: Language;
   speciesId: BotanicalSpeciesId;
+  fromStage: number;
   stage: number;
+  effortInStage: number;
 }
 
 interface NookContextValue {
@@ -812,6 +816,7 @@ interface NookContextValue {
   pendingWeeklyBoost: PendingWeeklyGardenBoost | null;
   dismissWeeklyBoost: () => void;
   todayPlantGrowths: DailyPlantGrowths;
+  markStageGrowthSeen: (entries: StageGrowthEntry[], studyDate: string) => void;
   dismissDayCompleteAndPlant: (
     choice?: BotanicalSpeciesId,
     secondaryChoice?: BotanicalSpeciesId
@@ -1095,19 +1100,25 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   }, []);
   const maybeEnqueueWeeklyBoost = useCallback(
     (
-      kind: "read" | "watch" | "chat",
+      kind: "read" | "watch" | "chat" | "essay",
       language: Language,
+      prevGardenActive: GardenActiveState,
       nextGardenActive: GardenActiveState
     ) => {
       const plant = getActiveGardenPlants(nextGardenActive, [language]).find(
         (p) => p.language === language
       );
       if (!plant || plant.stage >= MAX_PLANT_STAGE) return;
+      const prevPlant = getActiveGardenPlants(prevGardenActive, [language]).find(
+        (p) => p.language === language
+      );
       setPendingWeeklyBoost({
         kind,
         language,
         speciesId: plant.speciesId,
+        fromStage: prevPlant ? prevPlant.stage : plant.stage,
         stage: plant.stage,
+        effortInStage: plant.effortInStage ?? 0,
       });
     },
     []
@@ -1181,6 +1192,8 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     growths: DailyPlantGrowths;
   } | null>(null);
 
+  const persistCloudMutationsRef = useRef<((mutations: OfflineMutation[]) => void) | null>(null);
+
   const recordDailyPlantGrowths = useCallback(
     (
       prevGardenActive: GardenActiveState,
@@ -1202,8 +1215,14 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       }
       if (grew.length === 0) return null;
       const prevRec = dailyPlantGrowthRef.current;
-      const baseGrowths: DailyPlantGrowths =
-        prevRec.date === studyDate ? { ...prevRec.growths } : {};
+      const cloudBase =
+        stateRef.current.settings.dailyPlantGrowth?.date === studyDate
+          ? stateRef.current.settings.dailyPlantGrowth.growths
+          : {};
+      const baseGrowths: DailyPlantGrowths = {
+        ...cloudBase,
+        ...(prevRec.date === studyDate ? prevRec.growths : {}),
+      };
       for (const g of grew) {
         const existing = baseGrowths[g.language];
         baseGrowths[g.language] = {
@@ -1220,6 +1239,30 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         } catch {
           // Ignore storage write errors
         }
+      }
+      const prevState = stateRef.current;
+      const mergedCloudGrowth = mergeDailyPlantGrowthRecords(
+        prevState.settings.dailyPlantGrowth,
+        nextRec
+      );
+      if (mergedCloudGrowth) {
+        const nextSettings: UserSettings = {
+          ...prevState.settings,
+          dailyPlantGrowth: mergedCloudGrowth,
+        };
+        const nextState: NookStoreState = { ...prevState, settings: nextSettings };
+        stateRef.current = nextState;
+        setState(nextState);
+        persistCloudMutationsRef.current?.([
+          {
+            id: createUuid(),
+            createdAt: new Date().toISOString(),
+            kind: "upsert_settings",
+            settings: nextSettings,
+            columns: ["koreader_sync_settings"],
+            koreaderSettingsField: "dailyPlantGrowth",
+          },
+        ]);
       }
       return prevRec;
     },
@@ -2044,6 +2087,51 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       });
     },
     [enqueueCloudWork, flushOfflineQueue, isExternalAccountMismatch, safeListOfflineMutations]
+  );
+
+  useEffect(() => {
+    persistCloudMutationsRef.current = persistCloudMutations;
+  }, [persistCloudMutations]);
+
+  const markStageGrowthSeen = useCallback(
+    (entries: StageGrowthEntry[], studyDate: string) => {
+      if (!studyDate || entries.length === 0) return;
+      const prevState = stateRef.current;
+      const seenPatch: Partial<Record<Language, { speciesId: BotanicalSpeciesId; toStage: number }>> = {};
+      for (const entry of entries) {
+        seenPatch[entry.language] = {
+          speciesId: entry.speciesId,
+          toStage: clampPlantStage(entry.toStage),
+        };
+      }
+      const merged = mergeDailyPlantGrowthRecords(prevState.settings.dailyPlantGrowth, {
+        date: studyDate,
+        growths:
+          dailyPlantGrowthRef.current.date === studyDate
+            ? dailyPlantGrowthRef.current.growths
+            : {},
+        seen: seenPatch,
+      });
+      if (!merged) return;
+      const nextSettings: UserSettings = {
+        ...prevState.settings,
+        dailyPlantGrowth: merged,
+      };
+      const nextState: NookStoreState = { ...prevState, settings: nextSettings };
+      stateRef.current = nextState;
+      setState(nextState);
+      persistCloudMutations([
+        {
+          id: createUuid(),
+          createdAt: new Date().toISOString(),
+          kind: "upsert_settings",
+          settings: nextSettings,
+          columns: ["koreader_sync_settings"],
+          koreaderSettingsField: "dailyPlantGrowth",
+        },
+      ]);
+    },
+    [persistCloudMutations]
   );
 
   const syncDownForUser = useCallback(
@@ -8260,7 +8348,9 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       setClientNow(now);
       if (isChat) {
         recordWeeklyActivityAwarded(chatWeekStart, `chat:${comp.id}`);
-        maybeEnqueueWeeklyBoost("chat", entry.language, compEffortRes.gardenActive);
+        maybeEnqueueWeeklyBoost("chat", entry.language, prev.gardenActive, compEffortRes.gardenActive);
+      } else {
+        maybeEnqueueWeeklyBoost("essay", entry.language, prev.gardenActive, compEffortRes.gardenActive);
       }
     }
     if (bloom) {
@@ -8522,7 +8612,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       setState(nextState);
       recordDailyPlantGrowths(prevState.gardenActive, effortRes.gardenActive, today);
       setClientNow(now);
-      maybeEnqueueWeeklyBoost("watch", language, effortRes.gardenActive);
+      maybeEnqueueWeeklyBoost("watch", language, prevState.gardenActive, effortRes.gardenActive);
 
       persistCloudMutations([
         {
@@ -8712,7 +8802,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       setState(nextState);
       recordDailyPlantGrowths(prevState.gardenActive, effortRes.gardenActive, today);
       setClientNow(now);
-      maybeEnqueueWeeklyBoost("read", rewardLanguage, effortRes.gardenActive);
+      maybeEnqueueWeeklyBoost("read", rewardLanguage, prevState.gardenActive, effortRes.gardenActive);
 
       persistCloudMutations([
         {
@@ -8883,7 +8973,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       setState(nextState);
       recordDailyPlantGrowths(prevState.gardenActive, effortRes.gardenActive, today);
       setClientNow(now);
-      maybeEnqueueWeeklyBoost("read", language, effortRes.gardenActive);
+      maybeEnqueueWeeklyBoost("read", language, prevState.gardenActive, effortRes.gardenActive);
 
       persistCloudMutations([
         {
@@ -9035,7 +9125,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       setState(nextState);
       recordDailyPlantGrowths(prevState.gardenActive, effortRes.gardenActive, today);
       setClientNow(now);
-      maybeEnqueueWeeklyBoost("read", reading.language, effortRes.gardenActive);
+      maybeEnqueueWeeklyBoost("read", reading.language, prevState.gardenActive, effortRes.gardenActive);
 
       persistCloudMutations([
         {
@@ -9684,7 +9774,13 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         pendingWeeklyBoost,
         dismissWeeklyBoost,
         todayPlantGrowths:
-          dailyPlantGrowthRecord.date === todayKey ? dailyPlantGrowthRecord.growths : {},
+          mergeDailyPlantGrowthRecords(
+            dailyPlantGrowthRecord.date === todayKey ? dailyPlantGrowthRecord : undefined,
+            state.settings.dailyPlantGrowth?.date === todayKey
+              ? state.settings.dailyPlantGrowth
+              : undefined
+          )?.growths ?? {},
+        markStageGrowthSeen,
         dismissDayCompleteAndPlant,
         markDailyQueueComplete,
         revertDailyQueueComplete,

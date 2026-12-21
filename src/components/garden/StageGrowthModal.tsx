@@ -34,6 +34,7 @@ function StageGrowthModalInner({ suppressed = false }: { suppressed?: boolean })
     hydrated,
     dayCompleteVisible,
     todayPlantGrowths,
+    markStageGrowthSeen,
     pendingSpecialBlooms,
     pendingWeeklyBoost,
   } = useNook();
@@ -114,8 +115,33 @@ function StageGrowthModalInner({ suppressed = false }: { suppressed?: boolean })
         });
       }
     }
-    return filterUnseenStageGrowths(allToday, effectiveSeenRecord);
-  }, [activePlants, todayPlantGrowths, effectiveSeenRecord]);
+    const cloudSeen =
+      state.settings.dailyPlantGrowth?.date === studyDate
+        ? state.settings.dailyPlantGrowth.seen
+        : undefined;
+    let combinedSeen = effectiveSeenRecord;
+    if (cloudSeen) {
+      const mergedStages = { ...effectiveSeenRecord.stages };
+      for (const lang of ["JP", "FR"] as const) {
+        const cs = cloudSeen[lang];
+        if (!cs) continue;
+        const local = mergedStages[lang];
+        if (local && local.speciesId === cs.speciesId) {
+          mergedStages[lang] = {
+            speciesId: cs.speciesId,
+            toStage: clampPlantStage(Math.max(local.toStage, cs.toStage)),
+          };
+        } else {
+          mergedStages[lang] = {
+            speciesId: cs.speciesId,
+            toStage: clampPlantStage(cs.toStage),
+          };
+        }
+      }
+      combinedSeen = { date: studyDate, stages: mergedStages };
+    }
+    return filterUnseenStageGrowths(allToday, combinedSeen);
+  }, [activePlants, todayPlantGrowths, effectiveSeenRecord, state.settings.dailyPlantGrowth, studyDate]);
 
   const growthSignature = useMemo(() => {
     if (grewPlants.length === 0) return "";
@@ -180,6 +206,7 @@ function StageGrowthModalInner({ suppressed = false }: { suppressed?: boolean })
       // Ignore storage write errors
     }
     setDismissedState({ record: nextSeen, persistedToStorage });
+    markStageGrowthSeen(grewPlants, studyDate);
   };
 
   const handleCloseRef = useRef(handleClose);

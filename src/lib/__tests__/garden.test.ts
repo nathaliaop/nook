@@ -26,8 +26,10 @@ import {
   getStudiedLanguages,
   isCompletedChatEntry,
   MAX_PLANT_STAGE,
+  mergeDailyPlantGrowthRecords,
   mergeSeenStageGrowths,
   migrateGardenScaleToV2,
+  sanitizeDailyPlantGrowth,
   MILESTONE_ONLY_SPECIES,
   parseSeenStageGrowths,
   pickLanguageMatchedSeeds,
@@ -1076,5 +1078,53 @@ describe("Living Garden effort, 7-stage growth, 18-species catalog & 4-tier cond
     expect(filterUnseenStageGrowths([maple1to3, sunflower4to5], seenAfterBoth)).toEqual([
       { ...maple1to3, fromStage: 2 },
     ]);
+  });
+
+  it("sanitizes and merges cross-device dailyPlantGrowth records without losing either language or seen state", () => {
+    const dev1 = {
+      date: "2026-12-21",
+      growths: { JP: { fromStage: 1, toStage: 2 } },
+      seen: { JP: { speciesId: "camellia" as const, toStage: 2 } },
+    };
+    const dev2 = {
+      date: "2026-12-21",
+      growths: { FR: { fromStage: 2, toStage: 3 } },
+    };
+    const merged = mergeDailyPlantGrowthRecords(dev1, dev2);
+    expect(merged).toEqual({
+      date: "2026-12-21",
+      growths: {
+        JP: { fromStage: 1, toStage: 2 },
+        FR: { fromStage: 2, toStage: 3 },
+      },
+      seen: { JP: { speciesId: "camellia", toStage: 2 } },
+    });
+
+    // Multi-stage jump across devices keeps min fromStage and max toStage
+    const multiJump = mergeDailyPlantGrowthRecords(merged, {
+      date: "2026-12-21",
+      growths: { JP: { fromStage: 2, toStage: 3 } },
+      seen: { JP: { speciesId: "camellia", toStage: 3 } },
+    });
+    expect(multiJump?.growths.JP).toEqual({ fromStage: 1, toStage: 3 });
+    expect(multiJump?.seen?.JP).toEqual({ speciesId: "camellia", toStage: 3 });
+
+    // Newer study date replaces stale date
+    const nextDay = mergeDailyPlantGrowthRecords(merged, {
+      date: "2026-12-22",
+      growths: { FR: { fromStage: 3, toStage: 4 } },
+    });
+    expect(nextDay).toEqual({
+      date: "2026-12-22",
+      growths: { FR: { fromStage: 3, toStage: 4 } },
+    });
+
+    // Rejects invalid/non-growing entries
+    expect(
+      sanitizeDailyPlantGrowth({
+        date: "2026-12-21",
+        growths: { JP: { fromStage: 3, toStage: 2 } },
+      })
+    ).toBeUndefined();
   });
 });

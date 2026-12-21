@@ -481,6 +481,12 @@ export interface UserSettings {
   gardenScaleVersion?: number;
   /** Temporary per-language queue of plants waiting on the Potting Bench while the oldest plant grows first. */
   gardenWaitingQueue?: Partial<Record<Language, Array<{ speciesId: BotanicalSpeciesId; plantedAt?: string }>>>;
+  /** Same-day plant stage growths and dismissed growth-modal state, synced across devices so DayCompleteCard and StageGrowthModal stay consistent. */
+  dailyPlantGrowth?: {
+    date: string;
+    growths: Partial<Record<Language, { fromStage: number; toStage: number }>>;
+    seen?: Partial<Record<Language, { speciesId: BotanicalSpeciesId; toStage: number }>>;
+  };
   autoGuidedKanji: boolean;
   /** When false (default), Study stays quiet until you tap Listen once in a session. */
   autoPlayAudio?: boolean;
