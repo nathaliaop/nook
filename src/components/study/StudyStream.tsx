@@ -5390,7 +5390,7 @@ export function StudyStream() {
                 const showSaveOfflineDraft = !revealed && isAiGradedCard && (!isOnline || Boolean(evalError));
                 return (
                 <div
-                  className={`flex items-center gap-3 border-t border-[var(--nook-border)] pt-3 ${
+                  className={`flex items-center gap-3 pt-1 ${
                     showSaveOfflineDraft ? "justify-between" : "justify-end"
                   }`}
                 >

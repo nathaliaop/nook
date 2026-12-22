@@ -870,7 +870,7 @@ export function SpeakCard({
       {/* Footer actions (only when graded; zero Wrong/Right self-grade fallback).
           Stays reachable after a locked first grade even if a practice retry ends without a result. */}
       {(result || gradedPassed !== null) && !listening && !checking && (
-        <div className="flex items-center justify-end gap-3 border-t border-[var(--nook-border)] pt-3">
+        <div className="flex items-center justify-end gap-3 pt-1">
           <button
             type="button"
             onClick={() => onGrade(gradedPassed ?? result?.passed ?? false)}

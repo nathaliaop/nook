@@ -1631,7 +1631,7 @@ export function LessonPracticeDeck({
               })()}
 
               {/* Action Footer */}
-              <div className="flex flex-wrap items-center justify-end gap-3 border-t border-[var(--nook-border)] pt-4">
+              <div className="flex flex-wrap items-center justify-end gap-3 pt-1">
                 <div className="flex items-center gap-2.5">
                   {!revealed ? (
                     currentItem.exerciseType === "cloze" ||
