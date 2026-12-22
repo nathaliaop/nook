@@ -611,7 +611,7 @@ export function LessonPracticeDeck({
       setTextInput(finalInput);
       answerLimitWarning.notifyValueLength(finalInput.length);
     }
-    if (!finalInput.trim()) return;
+    const isBlank = !finalInput.trim();
 
     if (currentItem.exerciseType === "cloze") {
       const p = currentItem.payload as Partial<ClozePayload> | undefined;
@@ -623,6 +623,17 @@ export function LessonPracticeDeck({
       const after = typeof p?.after === "string" ? p.after : "";
       const baseVerb = typeof p?.baseVerb === "string" ? p.baseVerb : "";
       const explanation = typeof p?.explanation === "string" ? p.explanation : "";
+      if (isBlank) {
+        setParticleHint(null);
+        setEvalError(null);
+        setEvalResult({
+          passed: false,
+          feedback: explanation,
+        });
+        answerLimitWarning.clear();
+        setRevealed(true);
+        return;
+      }
       const match = checkClozeAnswer({
         userInput: finalInput,
         acceptedAnswers,
@@ -664,6 +675,17 @@ export function LessonPracticeDeck({
       const requiredKeywords = Array.isArray(p?.requiredKeywords)
         ? p.requiredKeywords.filter((k): k is string => typeof k === "string")
         : undefined;
+      if (isBlank) {
+        setEvalError(null);
+        setEvalResult({
+          passed: false,
+          feedback: explanation,
+          modelAnswer: sampleAnswer,
+        });
+        answerLimitWarning.clear();
+        setRevealed(true);
+        return;
+      }
       if (
         sampleAnswer &&
         matchesSampleAnswerExactly({
@@ -1498,7 +1520,7 @@ export function LessonPracticeDeck({
                     : null;
                 const resolvedModelAnswer = evalResult?.modelAnswer ?? sampleAnswer;
                 const wrongInlineDiff = (() => {
-                  if (!revealed || !evalResult || evalResult.passed) return null;
+                  if (!revealed || !evalResult || evalResult.passed || !textInput.trim()) return null;
                   const isJp = currentItem.language === "JP";
                   const diffTarget =
                     isJp && !/[\u3400-\u9fff\uf900-\ufaff々〆]/.test(textInput)
@@ -1555,7 +1577,7 @@ export function LessonPracticeDeck({
                         language={currentItem.language}
                         minHeightClass="min-h-[100px]"
                       />
-                    ) : (
+                    ) : revealed && !textInput.trim() ? null : (
                       <textarea
                         rows={3}
                         maxLength={AI_INPUT_LIMITS.exerciseAnswerChars}
@@ -1639,7 +1661,7 @@ export function LessonPracticeDeck({
                     currentItem.exerciseType === "produce" ? (
                       <button
                         type="button"
-                        disabled={evaluating || !textInput.trim()}
+                        disabled={evaluating}
                         onClick={() => void checkTypedCard()}
                         className="rounded-xl bg-[var(--nook-accent)] px-5 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] disabled:opacity-40"
                       >
