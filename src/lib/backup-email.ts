@@ -233,7 +233,7 @@ export function buildBackupEmailHtml(params: {
     [isPt ? "Cartões estudados" : "Studied cards", fmt(summary.studiedCards)],
     [isPt ? "Florações no jardim" : "Garden blooms", fmt(summary.gardenBlooms)],
     [isPt ? "Redações" : "Essays", fmt(summary.essays)],
-    [isPt ? "Monólogos" : "Monologues", fmt(summary.voiceChats)],
+    [isPt ? "Fala" : "Speaking", fmt(summary.voiceChats)],
     [isPt ? "Leituras" : "Readings", fmt(summary.reads)],
     [isPt ? "Vídeos" : "Videos", fmt(summary.watches)],
   ];
@@ -369,8 +369,8 @@ export async function sendBackupEmailViaResend(params: {
     : `nook backup: ${dateLabel}`;
 
   const text = isPt
-    ? `Seu backup de progresso do nook (${dateLabel}) está em anexo.\n\nLições estudadas: ${summary.studiedLessons}\nCartões estudados: ${summary.studiedCards}\nFlorações no jardim: ${summary.gardenBlooms}\nRedações: ${summary.essays}\nMonólogos: ${summary.voiceChats}\nLeituras: ${summary.reads}\nVídeos: ${summary.watches}\n\nPara restaurar quando quiser, abra nook -> Configurações -> Backup -> Restaurar.`
-    : `Your nook progress backup (${dateLabel}) is attached.\n\nStudied lessons: ${summary.studiedLessons}\nStudied cards: ${summary.studiedCards}\nGarden blooms: ${summary.gardenBlooms}\nEssays: ${summary.essays}\nMonologues: ${summary.voiceChats}\nReadings: ${summary.reads}\nVideos: ${summary.watches}\n\nTo restore anytime, open nook -> Settings -> Backup -> Restore.`;
+    ? `Seu backup de progresso do nook (${dateLabel}) está em anexo.\n\nLições estudadas: ${summary.studiedLessons}\nCartões estudados: ${summary.studiedCards}\nFlorações no jardim: ${summary.gardenBlooms}\nRedações: ${summary.essays}\nFala: ${summary.voiceChats}\nLeituras: ${summary.reads}\nVídeos: ${summary.watches}\n\nPara restaurar quando quiser, abra nook -> Configurações -> Backup -> Restaurar.`
+    : `Your nook progress backup (${dateLabel}) is attached.\n\nStudied lessons: ${summary.studiedLessons}\nStudied cards: ${summary.studiedCards}\nGarden blooms: ${summary.gardenBlooms}\nEssays: ${summary.essays}\nSpeaking: ${summary.voiceChats}\nReadings: ${summary.reads}\nVideos: ${summary.watches}\n\nTo restore anytime, open nook -> Settings -> Backup -> Restore.`;
 
   const html = buildBackupEmailHtml({
     isPt,

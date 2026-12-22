@@ -259,7 +259,7 @@ export function WeeklyBoostModal({ suppressed = false }: { suppressed?: boolean 
             ? `A redação nutriu sua planta de ${langWordPt}.`
             : `Writing nourished your ${langWordEn} plant.`
           : isPt
-            ? `A conversa deu uma poda fresca para sua planta de ${langWordPt}.`
+            ? `A prática de fala deu uma poda fresca para sua planta de ${langWordPt}.`
             : `Speaking gave your ${langWordEn} plant a fresh trim.`;
 
   const stageFillPct = Math.max(

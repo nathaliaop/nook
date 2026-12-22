@@ -109,7 +109,7 @@ function getFeatureLabel(id: AiCreditFeatureId, isPt: boolean): string {
     case "essay":
       return isPt ? "Redações" : "Essays";
     case "chat":
-      return isPt ? "Monólogos" : "Monologues";
+      return isPt ? "Fala" : "Speaking";
     case "reading":
       return isPt ? "Histórias personalizadas com IA" : "Custom AI Stories";
     case "watch":
