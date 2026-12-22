@@ -2753,10 +2753,28 @@ export function StudyStream() {
       setTextInput(finalInput);
       answerLimitWarning.notifyValueLength(finalInput.length);
     }
-    if (!finalInput.trim()) return;
+    const isBlank = !finalInput.trim();
 
     if (counterClozeStep) {
       const answerLabel = `${counterClozeStep.displayKanji} (${counterClozeStep.reading})`;
+      if (isBlank) {
+        setParticleHint(null);
+        setEvalError(null);
+        setEvalResult({
+          passed: false,
+          feedback:
+            locale === "pt"
+              ? `Esperado: ${answerLabel}`
+              : `Expected: ${answerLabel}`,
+          modelAnswer: answerLabel,
+        });
+        clearAnswerLimitWarning();
+        setRevealed(true);
+        if (audioAutoPlayActive) {
+          speakText(counterClozeStep.reading, "JP");
+        }
+        return;
+      }
       const match = checkClozeAnswer({
         userInput: finalInput,
         acceptedAnswers: counterClozeStep.acceptedAnswers,
@@ -2800,6 +2818,17 @@ export function StudyStream() {
       const after = typeof p?.after === "string" ? p.after : "";
       const baseVerb = typeof p?.baseVerb === "string" ? p.baseVerb : "";
       const explanation = typeof p?.explanation === "string" ? p.explanation : "";
+      if (isBlank) {
+        setParticleHint(null);
+        setEvalError(null);
+        setEvalResult({
+          passed: false,
+          feedback: explanation,
+        });
+        clearAnswerLimitWarning();
+        setRevealed(true);
+        return;
+      }
       const match = checkClozeAnswer({
         userInput: finalInput,
         acceptedAnswers,
@@ -2841,6 +2870,17 @@ export function StudyStream() {
         ? p.requiredKeywords.filter((kw): kw is string => typeof kw === "string")
         : [];
       const explanation = typeof p?.explanation === "string" ? p.explanation : "";
+      if (isBlank) {
+        setEvalError(null);
+        setEvalResult({
+          passed: false,
+          feedback: explanation,
+          modelAnswer: sampleAnswer,
+        });
+        clearAnswerLimitWarning();
+        setRevealed(true);
+        return;
+      }
       if (
         sampleAnswer &&
         matchesSampleAnswerExactly({
@@ -5240,7 +5280,7 @@ export function StudyStream() {
                     : null;
                 const resolvedModelAnswer = evalResult?.modelAnswer ?? sampleAnswer;
                 const wrongInlineDiff = (() => {
-                  if (!revealed || !evalResult || evalResult.passed) return null;
+                  if (!revealed || !evalResult || evalResult.passed || !textInput.trim()) return null;
                   const isJp = currentItem.language === "JP";
                   const diffTarget =
                     isJp && !/[\u3400-\u9fff\uf900-\ufaff々〆]/.test(textInput)
@@ -5292,7 +5332,7 @@ export function StudyStream() {
                         ops={wrongInlineDiff}
                         language={currentItem.language}
                       />
-                    ) : (
+                    ) : revealed && !textInput.trim() ? null : (
                       <div className="space-y-1.5">
                         {!revealed &&
                           isOnline &&
@@ -5387,7 +5427,11 @@ export function StudyStream() {
                 (currentItem.exerciseType !== "nuance" &&
                   currentItem.exerciseType !== "listen")) && (() => {
                 const isAiGradedCard = isAiOnlyExerciseType(currentItem.exerciseType);
-                const showSaveOfflineDraft = !revealed && isAiGradedCard && (!isOnline || Boolean(evalError));
+                const showSaveOfflineDraft =
+                  !revealed &&
+                  isAiGradedCard &&
+                  (!isOnline || Boolean(evalError)) &&
+                  textInput.trim().length > 0;
                 return (
                 <div
                   className={`flex items-center gap-3 pt-1 ${
@@ -5426,7 +5470,7 @@ export function StudyStream() {
                     return (
                       <button
                         type="button"
-                        disabled={evaluating || (!isSelfRevealCard && !textInput.trim())}
+                        disabled={evaluating}
                         onClick={() =>
                           isSelfRevealCard ? setRevealed(true) : checkClozeOrProduction()
                         }
