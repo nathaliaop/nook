@@ -247,11 +247,14 @@ describe("Typography style guard: avoid em dashes, semicolons, middle dots, and 
     expect(violations).toEqual([]);
   });
 
-  it("normalizes semicolon-separated card definitions to commas", () => {
+  it("normalizes semicolon-separated card definitions to commas while preserving line breaks", () => {
     expect(normalizeCardDefinition("prohibition; ban")).toBe("prohibition, ban");
     expect(normalizeCardDefinition("to forbid ; to prohibit；to ban")).toBe(
       "to forbid, to prohibit, to ban"
     );
     expect(normalizeCardDefinition("already, clean")).toBe("already, clean");
+    expect(
+      normalizeCardDefinition("to grow old; to age\n(literally, to take years and make them yours)")
+    ).toBe("to grow old, to age\n(literally, to take years and make them yours)");
   });
 });
