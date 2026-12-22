@@ -312,13 +312,9 @@ export function KanjiCanvas({
       setDisplayResult("right");
       setCompareOpen(false);
       setFeedback(
-        usedGuidedOnFirstGrade
-          ? locale === "pt"
-            ? "Guia: Traços certinhos. Como o guia estava ativo, este cartão voltará em breve."
-            : "Guided match: Strokes verified. Counts as review since Guided was on."
-          : locale === "pt"
-            ? "Correto: Ordem e direção certinhas."
-            : "Match: Stroke order and direction verified."
+        locale === "pt"
+          ? "Correto: Ordem e direção certinhas."
+          : "Match: Stroke order and direction verified."
       );
     } else {
       if (isFirstGrade) setGradedResult("wrong");
