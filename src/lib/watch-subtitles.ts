@@ -404,3 +404,22 @@ export function writeSharedWordLookupCache(
     // Ignore localStorage quota errors
   }
 }
+
+const DUBBED_AUTO_TRANSCRIBE_CHANNEL_RE =
+  /\b(?:ted[-\s]?ed|tedx?|kurzgesagt)\b/i;
+
+/**
+ * Known dubbed / translated channels (like TED-Ed) often have uploaded target-language
+ * captions translated from the English script rather than matching the dubbed audio verbatim.
+ * Native-language channels (like "1 jour, 1 question" or French/Japanese creators) already
+ * match via 1-credit native caption fetches.
+ */
+export function shouldAutoTranscribeWatchVideo(
+  channel?: string | null,
+  title?: string | null
+): boolean {
+  if (channel && DUBBED_AUTO_TRANSCRIBE_CHANNEL_RE.test(channel)) return true;
+  if (title && /\bted[-\s]?ed\b/i.test(title)) return true;
+  return false;
+}
+

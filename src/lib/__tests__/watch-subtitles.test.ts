@@ -5,6 +5,7 @@ import {
   findActiveCueIndex,
   findActiveWordIndex,
   formatSubtitleTimestamp,
+  shouldAutoTranscribeWatchVideo,
   splitSubtitleCueTokens,
 } from "@/lib/watch-subtitles";
 import {
@@ -250,5 +251,12 @@ describe("Watch interactive subtitles (Round 1)", () => {
     expect(findMatchingStudyItem(items, "JP", "傘", undefined, "かさ")?.id).toBe("mnn-29-v1");
     // JP word with different reading does not false-match
     expect(findMatchingStudyItem(items, "JP", "傘", undefined, "あめ")).toBeNull();
+  });
+
+  it("auto-transcribes dubbed channels like TED-Ed while fetching native channels directly", () => {
+    expect(shouldAutoTranscribeWatchVideo("TED-Ed", "Comment les animaux voient-ils dans l'obscurité ?")).toBe(true);
+    expect(shouldAutoTranscribeWatchVideo("Kurzgesagt – In a Nutshell", "La science")).toBe(true);
+    expect(shouldAutoTranscribeWatchVideo("1 jour, 1 question", "À quoi ça sert de dormir ?")).toBe(false);
+    expect(shouldAutoTranscribeWatchVideo("InnerFrench", "Comprendre le français")).toBe(false);
   });
 });
