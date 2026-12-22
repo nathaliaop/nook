@@ -227,6 +227,14 @@ function ActiveBloomModalInner({
       setSnoozedOrchardSignature(null);
     };
 
+    const harvestCounts = new Map<OrchardSpeciesId, number>();
+    for (const h of state.settings.orchard?.harvests ?? []) {
+      harvestCounts.set(h.speciesId, (harvestCounts.get(h.speciesId) ?? 0) + 1);
+    }
+    for (const ready of readyOrchardPlants) {
+      harvestCounts.set(ready.speciesId, (harvestCounts.get(ready.speciesId) ?? 0) + 1);
+    }
+
     const renderFruitRow = (
       label: string,
       choices: ReturnType<typeof getOrchardSpeciesByLanguage>,
@@ -238,17 +246,29 @@ function ActiveBloomModalInner({
         <div className="grid grid-cols-2 gap-2.5">
           {choices.map((species) => {
             const active = selected === species.id;
+            const count = harvestCounts.get(species.id) ?? 0;
             return (
               <button
                 key={species.id}
                 type="button"
                 onClick={() => onSelect(species.id)}
-                className={`flex flex-col items-center gap-1 rounded-xl border p-2.5 text-center transition-colors ${
+                className={`relative flex flex-col items-center gap-1 rounded-xl border p-2.5 text-center transition-colors ${
                   active
                     ? "border-[var(--nook-accent)] bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
                     : "border-[var(--nook-border)] bg-[var(--nook-bg)] text-[var(--nook-ink-muted)] hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-ink)]"
                 }`}
               >
+                <span
+                  className={`absolute right-1.5 top-1.5 rounded-md px-1.5 py-0.5 text-[10px] font-medium leading-none ${
+                    count === 0
+                      ? "bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
+                      : active
+                        ? "bg-[var(--nook-accent)]/15 text-[var(--nook-accent)]"
+                        : "bg-[var(--nook-surface-2)] text-[var(--nook-ink-muted)]"
+                  }`}
+                >
+                  {count === 0 ? (isPt ? "Novo" : "New") : `×${count}`}
+                </span>
                 <OrchardPotSvg speciesId={species.id} stage={4} className="h-10 w-10" />
                 <span className="line-clamp-2 text-[11px] font-medium leading-tight">
                   {getFruitName(species.id)}
