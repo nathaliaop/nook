@@ -997,7 +997,7 @@ export function WatchShelfPanel() {
                     ? `Este vídeo já está em ${t.desk.archive}.`
                     : `This video is already in ${t.desk.archive}.`
                   : isPt
-                    ? "Este vídeo já está em Assistir."
+                    ? "Este vídeo já está em Vídeos."
                     : "This video is already in Watch."}
               </p>
             </div>

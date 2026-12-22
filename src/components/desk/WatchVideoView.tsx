@@ -552,7 +552,7 @@ export function WatchVideoView({
             >
               {isWatched
                 ? isPt
-                  ? "Mover para Assistir"
+                  ? "Mover para Vídeos"
                   : "Move back to Watch"
                 : isPt
                   ? "Marcar como assistido"
