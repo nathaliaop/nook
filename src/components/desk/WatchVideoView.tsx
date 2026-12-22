@@ -1093,16 +1093,6 @@ export function WatchVideoView({
     [closeLookupPopup, sendYoutubeCommand]
   );
 
-  const handleStepCue = useCallback(
-    (delta: -1 | 1) => {
-      if (cues.length === 0) return;
-      const baseIdx = activeCueIndex >= 0 ? activeCueIndex : 0;
-      const targetIdx = Math.max(0, Math.min(cues.length - 1, baseIdx + delta));
-      handleSeekToCue(cues[targetIdx]);
-    },
-    [activeCueIndex, cues, handleSeekToCue]
-  );
-
   const handleTogglePlay = useCallback(() => {
     if (isPlaying) {
       pausedByPopupRef.current = false;
@@ -1261,64 +1251,20 @@ export function WatchVideoView({
           {inFullscreen && (
             <div className="pointer-events-auto absolute right-3 top-3 z-20 flex items-center gap-1.5">
               {cues.length > 0 && (
-                <>
-                  <button
-                    type="button"
-                    disabled={activeCueIndex <= 0}
-                    onClick={() => handleStepCue(-1)}
-                    aria-label={isPt ? "Linha anterior" : "Previous line"}
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-black/65 text-white backdrop-blur-xs transition-opacity hover:bg-black/80 disabled:opacity-40"
-                  >
-                    <svg
-                      className="h-3.5 w-3.5"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      aria-hidden="true"
-                    >
-                      <polygon points="19 20 9 12 19 4 19 20" />
-                      <line x1="5" y1="19" x2="5" y2="5" />
-                    </svg>
-                  </button>
-                  <button
-                    type="button"
-                    disabled={activeCueIndex >= cues.length - 1}
-                    onClick={() => handleStepCue(1)}
-                    aria-label={isPt ? "Próxima linha" : "Next line"}
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-black/65 text-white backdrop-blur-xs transition-opacity hover:bg-black/80 disabled:opacity-40"
-                  >
-                    <svg
-                      className="h-3.5 w-3.5"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      aria-hidden="true"
-                    >
-                      <polygon points="5 4 15 12 5 20 5 4" />
-                      <line x1="19" y1="5" x2="19" y2="19" />
-                    </svg>
-                  </button>
-                  <button
-                    type="button"
-                    aria-pressed={highlightEnabled}
-                    aria-label={isPt ? "Destacar palavra falada" : "Highlight spoken word"}
-                    title={isPt ? "Destacar palavra falada" : "Highlight spoken word"}
-                    onClick={handleToggleHighlight}
-                    className={`inline-flex h-8 w-8 items-center justify-center rounded-full backdrop-blur-xs transition-colors ${
-                      highlightEnabled
-                        ? "bg-[#86B89A]/25 text-[#9AD1B0]"
-                        : "bg-black/65 text-white/80 hover:text-white"
-                    }`}
-                  >
-                    <WordHighlightIcon enabled={highlightEnabled} />
-                  </button>
-                </>
+                <button
+                  type="button"
+                  aria-pressed={highlightEnabled}
+                  aria-label={isPt ? "Destacar palavra falada" : "Highlight spoken word"}
+                  title={isPt ? "Destacar palavra falada" : "Highlight spoken word"}
+                  onClick={handleToggleHighlight}
+                  className={`inline-flex h-8 w-8 items-center justify-center rounded-full backdrop-blur-xs transition-colors ${
+                    highlightEnabled
+                      ? "bg-[#86B89A]/25 text-[#9AD1B0]"
+                      : "bg-black/65 text-white/80 hover:text-white"
+                  }`}
+                >
+                  <WordHighlightIcon enabled={highlightEnabled} />
+                </button>
               )}
               <button
                 type="button"
@@ -1425,14 +1371,8 @@ export function WatchVideoView({
 
             <WatchSubtitleControls
               isPt={isPt}
-              playing={isPlaying}
-              canStepPrev={cues.length > 0 && activeCueIndex > 0}
-              canStepNext={cues.length > 0 && activeCueIndex < cues.length - 1}
               highlightEnabled={highlightEnabled}
               isFullscreen={inFullscreen}
-              onPrevLine={() => handleStepCue(-1)}
-              onTogglePlay={handleTogglePlay}
-              onNextLine={() => handleStepCue(1)}
               onToggleHighlight={handleToggleHighlight}
               onToggleFullscreen={handleToggleFullscreen}
             />

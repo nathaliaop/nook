@@ -162,14 +162,8 @@ export function WatchSubtitleLine({
 
 interface WatchSubtitleControlsProps {
   isPt: boolean;
-  playing: boolean;
-  canStepPrev: boolean;
-  canStepNext: boolean;
   highlightEnabled: boolean;
   isFullscreen: boolean;
-  onPrevLine: () => void;
-  onTogglePlay: () => void;
-  onNextLine: () => void;
   onToggleHighlight: () => void;
   onToggleFullscreen: () => void;
 }
@@ -210,154 +204,69 @@ export function WordHighlightIcon({ enabled }: { enabled: boolean }) {
 
 export function WatchSubtitleControls({
   isPt,
-  playing,
-  canStepPrev,
-  canStepNext,
   highlightEnabled,
   isFullscreen,
-  onPrevLine,
-  onTogglePlay,
-  onNextLine,
   onToggleHighlight,
   onToggleFullscreen,
 }: WatchSubtitleControlsProps) {
   const highlightLabel = isPt ? "Destacar palavra falada" : "Highlight spoken word";
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2">
-      <div className="flex items-center gap-1.5">
-        <button
-          type="button"
-          disabled={!canStepPrev}
-          onClick={onPrevLine}
-          title={isPt ? "Linha anterior" : "Previous line"}
-          aria-label={isPt ? "Linha anterior" : "Previous line"}
-          className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] text-xs text-[var(--nook-ink)] transition-colors hover:border-[var(--nook-border-strong)] disabled:opacity-40"
-        >
-          <svg
-            className="h-3.5 w-3.5"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <polygon points="19 20 9 12 19 4 19 20" />
-            <line x1="5" y1="19" x2="5" y2="5" />
-          </svg>
-        </button>
+    <div className="flex items-center justify-end gap-1.5">
+      <button
+        type="button"
+        aria-pressed={highlightEnabled}
+        aria-label={highlightLabel}
+        title={highlightLabel}
+        onClick={onToggleHighlight}
+        className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border transition-colors ${
+          highlightEnabled
+            ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
+            : "border-[var(--nook-border)] bg-[var(--nook-bg)] text-[var(--nook-ink-muted)] hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-ink)]"
+        }`}
+      >
+        <WordHighlightIcon enabled={highlightEnabled} />
+      </button>
 
-        <button
-          type="button"
-          onClick={onTogglePlay}
-          title={playing ? (isPt ? "Pausar" : "Pause") : isPt ? "Reproduzir" : "Play"}
-          aria-label={playing ? (isPt ? "Pausar" : "Pause") : isPt ? "Reproduzir" : "Play"}
-          className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] text-xs text-[var(--nook-ink)] transition-colors hover:border-[var(--nook-border-strong)]"
+      <button
+        type="button"
+        onClick={onToggleFullscreen}
+        title={
+          isFullscreen
+            ? isPt
+              ? "Sair da tela cheia"
+              : "Exit fullscreen"
+            : isPt
+              ? "Tela cheia com legendas"
+              : "Fullscreen with subtitles"
+        }
+        aria-label={
+          isFullscreen
+            ? isPt
+              ? "Sair da tela cheia"
+              : "Exit fullscreen"
+            : isPt
+              ? "Tela cheia com legendas"
+              : "Fullscreen with subtitles"
+        }
+        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] text-xs text-[var(--nook-ink)] transition-colors hover:border-[var(--nook-accent-border)] hover:text-[var(--nook-accent)]"
+      >
+        <svg
+          className="h-3.5 w-3.5"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
         >
-          {playing ? (
-            <svg
-              className="h-3.5 w-3.5"
-              viewBox="0 0 24 24"
-              fill="currentColor"
-              aria-hidden="true"
-            >
-              <rect x="6" y="4" width="4" height="16" rx="1" />
-              <rect x="14" y="4" width="4" height="16" rx="1" />
-            </svg>
-          ) : (
-            <svg
-              className="h-3.5 w-3.5"
-              viewBox="0 0 24 24"
-              fill="currentColor"
-              aria-hidden="true"
-            >
-              <polygon points="6 4 20 12 6 20 6 4" />
-            </svg>
-          )}
-        </button>
-
-        <button
-          type="button"
-          disabled={!canStepNext}
-          onClick={onNextLine}
-          title={isPt ? "Próxima linha" : "Next line"}
-          aria-label={isPt ? "Próxima linha" : "Next line"}
-          className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] text-xs text-[var(--nook-ink)] transition-colors hover:border-[var(--nook-border-strong)] disabled:opacity-40"
-        >
-          <svg
-            className="h-3.5 w-3.5"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <polygon points="5 4 15 12 5 20 5 4" />
-            <line x1="19" y1="5" x2="19" y2="19" />
-          </svg>
-        </button>
-      </div>
-
-      <div className="flex items-center gap-1.5">
-        <button
-          type="button"
-          aria-pressed={highlightEnabled}
-          aria-label={highlightLabel}
-          title={highlightLabel}
-          onClick={onToggleHighlight}
-          className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border transition-colors ${
-            highlightEnabled
-              ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
-              : "border-[var(--nook-border)] bg-[var(--nook-bg)] text-[var(--nook-ink-muted)] hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-ink)]"
-          }`}
-        >
-          <WordHighlightIcon enabled={highlightEnabled} />
-        </button>
-
-        <button
-          type="button"
-          onClick={onToggleFullscreen}
-          title={
-            isFullscreen
-              ? isPt
-                ? "Sair da tela cheia"
-                : "Exit fullscreen"
-              : isPt
-                ? "Tela cheia com legendas"
-                : "Fullscreen with subtitles"
-          }
-          aria-label={
-            isFullscreen
-              ? isPt
-                ? "Sair da tela cheia"
-                : "Exit fullscreen"
-              : isPt
-                ? "Tela cheia com legendas"
-                : "Fullscreen with subtitles"
-          }
-          className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] text-xs text-[var(--nook-ink)] transition-colors hover:border-[var(--nook-accent-border)] hover:text-[var(--nook-accent)]"
-        >
-          <svg
-            className="h-3.5 w-3.5"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <polyline points="15 3 21 3 21 9" />
-            <polyline points="9 21 3 21 3 15" />
-            <line x1="21" y1="3" x2="14" y2="10" />
-            <line x1="3" y1="21" x2="10" y2="14" />
-          </svg>
-        </button>
-      </div>
+          <polyline points="15 3 21 3 21 9" />
+          <polyline points="9 21 3 21 3 15" />
+          <line x1="21" y1="3" x2="14" y2="10" />
+          <line x1="3" y1="21" x2="10" y2="14" />
+        </svg>
+      </button>
     </div>
   );
 }
