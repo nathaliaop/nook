@@ -433,6 +433,102 @@ export const BUNDLED_READER_VOCAB_ITEMS: StudyItem[] = [
       ],
     },
   },
+  {
+    id: "read-vocab-fr-1797872980000-tout-sans-article",
+    unitId: READER_VOCAB_UNIT_ID,
+    language: "FR",
+    exerciseType: "nuance",
+    isQuickEligible: true,
+    sourceRef: "Stories",
+    payload: {
+      prompt:
+        "You want to say that any problem must be reported immediately to reception. Which sentence expresses “any problem” in French?",
+      options: [
+        {
+          text: "Tout le problème doit être signalé immédiatement à l'accueil.",
+          correct: false,
+          explanation:
+            "With the article le, tout le problème means “the whole problem” (one specific problem in its entirety), not “any problem”.",
+        },
+        {
+          text: "Tout problème doit être signalé immédiatement à l'accueil.",
+          correct: true,
+          explanation:
+            "When tout or toute sits right before a singular noun with no article (no le or un), it means “any” or “every kind of”: tout problème (any problem), toute personne (anyone), à tout moment (at any time).",
+        },
+      ],
+      askHint:
+        "tout/toute + singular noun (no article) = “any” or “every kind of” (tout problème, toute question). Adding le/la changes it to “the whole / entire” (tout le problème).",
+      variants: [
+        {
+          prompt:
+            "You want to say that any question is welcome at the end of the talk. Which sentence is right in French?",
+          options: [
+            {
+              text: "Toute la question est la bienvenue à la fin de la présentation.",
+              correct: false,
+              explanation:
+                "Toute la question means “the whole question” (one specific question), not “any question”.",
+            },
+            {
+              text: "Toute question est la bienvenue à la fin de la présentation.",
+              correct: true,
+              explanation:
+                "Dropping the article after toute gives the meaning “any” or “every kind of”: toute question (any question), toute personne (any person), en toute liberté (in complete freedom).",
+            },
+          ],
+          askHint:
+            "No article after tout/toute = “any / every kind of” (toute question, tout problème). With la/le = “the entire / whole” (toute la question).",
+        },
+      ],
+    },
+  },
+  {
+    id: "read-vocab-fr-1797873040000-tout-sans-article-cloze",
+    unitId: READER_VOCAB_UNIT_ID,
+    language: "FR",
+    exerciseType: "cloze",
+    isQuickEligible: true,
+    sourceRef: "Stories",
+    payload: {
+      cue: "Say “any mail” (tout + singular noun, no article)",
+      before: "Safran s’endort profondément, son ruban bleu enfin débarrassé de ",
+      baseVerb: "tout + courrier",
+      after: ".",
+      acceptedAnswers: ["tout courrier"],
+      answerDisplay: "tout courrier",
+      explanation:
+        "Place tout directly before a singular noun with no le or un to mean “any” or “every kind of”: débarrassé de tout courrier (cleared of any mail), tout retard (any delay), tout problème (any problem).",
+      askHint:
+        "Drop the article after tout/toute to mean “any / every kind of”: débarrassé de tout courrier (no le or un).",
+      variants: [
+        {
+          cue: "Say “any delay” (tout + singular noun, no article)",
+          before: "Merci de nous prévenir de ",
+          baseVerb: "tout + retard",
+          after: " avant le départ.",
+          acceptedAnswers: ["tout retard"],
+          answerDisplay: "tout retard",
+          explanation:
+            "Place tout directly before a singular noun with no le or un to mean “any” or “every kind of”: tout retard (any delay), tout courrier (any mail), à tout moment (at any time).",
+          askHint:
+            "Drop the article after tout/toute to mean “any / every kind of”: tout retard (not tout le retard, which means “the entire delay”).",
+        },
+        {
+          cue: "Say “any person / anyone” (toute + feminine singular noun, no article)",
+          before: "",
+          baseVerb: "tout + personne",
+          after: " souhaitant participer doit s'inscrire avant vendredi.",
+          acceptedAnswers: ["Toute personne", "toute personne"],
+          answerDisplay: "Toute personne",
+          explanation:
+            "With a feminine singular noun and no article, toute means “any” or “every”: toute personne (any person / anyone), toute question (any question).",
+          askHint:
+            "Feminine singular noun with no article after toute = “any / every”: Toute personne (no la or une).",
+        },
+      ],
+    },
+  },
 ];
 
 

@@ -83,7 +83,7 @@ interface ActiveWordPopover {
 }
 
 interface SelectionAction {
-  sentenceKey: string;
+  sentenceKey?: string;
   text: string;
   reading?: string;
   contextSentence: string;
@@ -1317,13 +1317,19 @@ export function GradedReaderView({
     return { top, left };
   };
 
+  const hasActiveTextSelection = () => {
+    if (typeof window === "undefined") return false;
+    const sel = window.getSelection();
+    return Boolean(sel && !sel.isCollapsed && sel.toString().trim().length > 0);
+  };
+
   const handleSelectWord = (
     key: string,
     entry: WordDefinitionEntry,
     contextSentence: string,
     el: HTMLElement
   ) => {
-    if (suppressNextClickRef.current) return;
+    if (suppressNextClickRef.current || hasActiveTextSelection()) return;
     cancelPendingLookup();
     if (activePopover?.key === key) {
       setActivePopover(null);
@@ -1353,7 +1359,7 @@ export function GradedReaderView({
     el: HTMLElement,
     cacheScope?: string
   ) => {
-    if (suppressNextClickRef.current) return;
+    if (suppressNextClickRef.current || hasActiveTextSelection()) return;
     cancelPendingLookup();
     if (activePopover?.key === key) {
       setActivePopover(null);
@@ -1484,7 +1490,8 @@ export function GradedReaderView({
     }
   };
 
-  // Nook-native long-press sentence highlight (replaces OS selection popups on story text)
+  // Nook-native long-press sentence highlight for touch devices (replaces OS selection popups on mobile).
+  // Desktop mouse pointers use native click-and-drag selection handled in handleStoryPointerUp.
   const handleSentencePointerDown = (
     sentenceKey: string,
     sentencePlain: string,
@@ -1492,13 +1499,13 @@ export function GradedReaderView({
     el: HTMLElement,
     e: React.PointerEvent<HTMLElement>
   ) => {
-    if (e.button !== 0 && e.pointerType === "mouse") return;
+    if (e.pointerType === "mouse") return;
     cancelLongPress();
     clearLongPressListeners();
     suppressNextClickRef.current = false;
     const startX = e.clientX;
     const startY = e.clientY;
-      const timer = window.setTimeout(() => {
+    const timer = window.setTimeout(() => {
       longPressRef.current = null;
       suppressNextClickRef.current = true;
       clearLongPressListeners();
@@ -1565,6 +1572,58 @@ export function GradedReaderView({
     if (dx > 10 || dy > 10) {
       cancelLongPress();
     }
+  };
+
+  const handleStoryPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType !== "mouse" || typeof window === "undefined") return;
+    const container = storyContainerRef.current;
+    if (!container) return;
+    const sel = window.getSelection();
+    if (!sel || sel.isCollapsed || sel.rangeCount === 0) return;
+
+    const range = sel.getRangeAt(0);
+    if (!container.contains(range.commonAncestorContainer)) return;
+
+    const selectedText = sel.toString().replace(/\s+/g, " ").trim();
+    const minChars = reading.language === "JP" ? 1 : 2;
+    if (selectedText.length < minChars) return;
+
+    const rect = range.getBoundingClientRect();
+    if (rect.width === 0 && rect.height === 0) return;
+
+    const box = container.getBoundingClientRect();
+    const top = Math.max(8, rect.bottom - box.top + 8);
+    const rawLeft = rect.left - box.left;
+    const maxLeft = Math.max(8, box.width - 252);
+    const left = Math.max(8, Math.min(rawLeft, maxLeft));
+
+    const anchorNode = range.startContainer;
+    const anchorEl =
+      anchorNode.nodeType === Node.ELEMENT_NODE
+        ? (anchorNode as HTMLElement)
+        : anchorNode.parentElement;
+    const sentenceEl = anchorEl?.closest<HTMLElement>("[data-nook-sentence]");
+    const contextSentence =
+      sentenceEl?.dataset.nookSentenceText?.trim() || selectedText;
+
+    clearLongPressListeners();
+    suppressNextClickRef.current = true;
+    const suppressTimer = window.setTimeout(() => {
+      suppressNextClickRef.current = false;
+    }, 120);
+    longPressCleanupRef.current = () => {
+      window.clearTimeout(suppressTimer);
+    };
+
+    cancelPendingLookup();
+    setActivePopover(null);
+    setCopiedSelection(false);
+    setSelectionAction({
+      text: selectedText.slice(0, 420),
+      contextSentence: contextSentence.slice(0, 420),
+      top,
+      left,
+    });
   };
 
   const handleCopySelection = (sel: SelectionAction) => {
@@ -2026,12 +2085,17 @@ export function GradedReaderView({
 
         </header>
 
-        {/* Story paragraphs + tap-for-definition + nook-native long-press sentence highlight */}
+        {/* Story paragraphs + tap-for-definition + mobile long-press / desktop drag highlight */}
         <div
           ref={storyContainerRef}
           style={{ WebkitTouchCallout: "none" }}
-          onContextMenu={(e) => e.preventDefault()}
-          className="relative select-none space-y-5"
+          onContextMenu={(e) => {
+            if (typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches) {
+              e.preventDefault();
+            }
+          }}
+          onPointerUp={handleStoryPointerUp}
+          className="relative select-none [@media(hover:hover)_and_(pointer:fine)]:select-text space-y-5"
         >
           {chapter.paragraphs.map((para, pIdx) => {
             const isActiveAudioPara = activeAudioParagraphIdx === pIdx;
@@ -2112,6 +2176,7 @@ export function GradedReaderView({
                         {sIdx > 0 && reading.language === "FR" ? " " : null}
                         <span
                           data-nook-sentence
+                          data-nook-sentence-text={sent.plain}
                           onPointerDown={(e) =>
                             handleSentencePointerDown(
                               sentenceKey,

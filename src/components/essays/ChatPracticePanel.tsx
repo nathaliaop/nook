@@ -6,6 +6,7 @@ import { AiInviteNotice } from "@/components/essays/AiInviteNotice";
 import { RubyText } from "@/components/study/RubyText";
 import { useAsk } from "@/context/AskProvider";
 import { useNook } from "@/context/NookProvider";
+import { resolveChatStoryArc } from "@/data/chat-story-prompts";
 import { useMessages } from "@/i18n/useMessages";
 import {
   formatInputLimitWarning,
@@ -455,16 +456,24 @@ export function ChatPracticePanel({
   const { setPageContext } = useAsk();
   const { state, saveChatDraft, cloudUser } = useNook();
   const isBothMode = languageFilter === "ALL";
-  const [selectedLang, setSelectedLang] = useState<Language>(
-    languageFilter === "FR" ? "FR" : "JP"
+  const defaultAlternatingLang = useMemo(
+    () => getNextAlternatingLanguage(state.compositions, "chat"),
+    [state.compositions]
   );
+  const [selectedLangOverride, setSelectedLangOverride] = useState<Language | null>(null);
+  const selectedLang: Language =
+    selectedLangOverride ?? (languageFilter === "FR" ? "FR" : defaultAlternatingLang);
+  const setSelectedLang = (next: Language) => setSelectedLangOverride(next);
   const language: Language = isBothMode ? selectedLang : languageFilter;
   const unlockedBoundary = unlockedBoundaries[language];
   const cloudUserIdRef = useRef<string | null>(cloudUser?.id ?? null);
   useEffect(() => {
     cloudUserIdRef.current = cloudUser?.id ?? null;
   }, [cloudUser?.id]);
-  const [topicBatch, setTopicBatch] = useState(0);
+  const [promptIdxByLang, setPromptIdxByLang] = useState<Record<Language, number>>({
+    JP: 0,
+    FR: 0,
+  });
   const [activeTopic, setActiveTopic] = useState<string | null>(null);
   useEffect(() => {
     dispatchDeskActivity(activeTopic ? "chat" : null);
@@ -472,7 +481,6 @@ export function ChatPracticePanel({
   }, [activeTopic]);
   const [activeGrammar, setActiveGrammar] = useState<string | undefined>(undefined);
   const [activeCategory, setActiveCategory] = useState<TopicCategory | "custom">("favorites");
-  const [customTopic, setCustomTopic] = useState("");
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [pronunciationNotes, setPronunciationNotes] = useState<string[]>([]);
   const [userTurnCount, setUserTurnCount] = useState(0);
@@ -494,7 +502,6 @@ export function ChatPracticePanel({
   const [activeGloss, setActiveGloss] = useState<WordGloss | null>(null);
   const [showTypeFallback, setShowTypeFallback] = useState(false);
   const [typedInput, setTypedInput] = useState("");
-  const topicLimitWarning = useInputLimitWarning(AI_INPUT_LIMITS.chatTopicChars);
   const replyLimitWarning = useInputLimitWarning(AI_INPUT_LIMITS.chatMessageChars);
   const clearReplyLimitWarning = replyLimitWarning.clear;
   const [error, setError] = useState<string | null>(null);
@@ -1622,102 +1629,72 @@ export function ChatPracticePanel({
     units,
   ]);
 
-  const resolveCustomTopicTarget = (topicText: string): { language: Language; targetGrammar?: string } => {
-    const targetLang: Language = isBothMode ? detectCustomChatLanguage(topicText, language) : language;
-    return {
-      language: targetLang,
-      targetGrammar: unlockedGrammarByLang[targetLang][0]?.targetGrammar,
+
+  // Single-prompt pool for the active language: unlocked lesson grammar topics first
+  // (preferring uncompleted ones), followed by everyday topics paired with an unlocked grammar target.
+  const currentChatPrompt = useMemo(() => {
+    const baseTopics = language === "JP" ? JP_CHAT_TOPICS : FR_CHAT_TOPICS;
+    const completed = completedTopicTitlesByLang[language];
+    const grammarSource = unlockedGrammarByLang[language];
+
+    const isTopicCompleted = (topic: ChatTopic) =>
+      completed.has(topic.title.trim().toLowerCase()) ||
+      (topic.titlePt ? completed.has(topic.titlePt.trim().toLowerCase()) : false);
+
+    const sortUncompletedFirst = (pool: ChatTopic[]) => {
+      const fresh = pool.filter((t) => !isTopicCompleted(t));
+      const done = pool.filter((t) => isTopicCompleted(t));
+      return [...fresh, ...done];
     };
-  };
 
-  // Automatically compose a fresh 4-card mix:
-  // - Single-language mode: 2 favorites + 1 unlocked lesson grammar + 1 stretch topic.
-  // - Both-language mode: 2 JP + 2 FR cards (alternating favorites/grammar and favorites/stretch across refreshes).
-  const visibleTopics = useMemo(() => {
-    const pick = <T,>(arr: T[], idx: number): T | undefined =>
-      arr.length > 0 ? arr[((idx % arr.length) + arr.length) % arr.length] : undefined;
+    const grammarPool = sortUncompletedFirst(grammarSource).map((t) => ({
+      ...t,
+      language,
+      tag: shortGrammarTag(t.targetGrammar),
+    }));
 
-    const composeForLanguage = (
-      targetLang: Language,
-      batchIdx: number
-    ): Array<ChatTopic & { language: Language; tag?: string | null }> => {
-      const baseTopics = targetLang === "JP" ? JP_CHAT_TOPICS : FR_CHAT_TOPICS;
-      const completed = completedTopicTitlesByLang[targetLang];
-      const grammarSource = unlockedGrammarByLang[targetLang];
+    const allGrammarTargets = Array.from(
+      new Set(
+        grammarSource
+          .map((t) => t.targetGrammar)
+          .filter((g): g is string => Boolean(g))
+      )
+    );
 
-      const isTopicCompleted = (topic: ChatTopic) =>
-        completed.has(topic.title.trim().toLowerCase()) ||
-        (topic.titlePt ? completed.has(topic.titlePt.trim().toLowerCase()) : false);
-
-      const preferUncompleted = (pool: ChatTopic[]) => {
-        const fresh = pool.filter((t) => !isTopicCompleted(t));
-        return fresh.length > 0 ? fresh : pool;
+    const extraTopics = sortUncompletedFirst(
+      baseTopics.filter((t) => t.category !== "grammar")
+    ).map((t, i) => {
+      const pairedGrammar =
+        allGrammarTargets.length > 0
+          ? allGrammarTargets[i % allGrammarTargets.length]
+          : undefined;
+      return {
+        ...t,
+        language,
+        targetGrammar: pairedGrammar,
+        tag: t.category === "challenge" ? "Stretch" : shortGrammarTag(pairedGrammar),
       };
+    });
 
-      const favorites = preferUncompleted(baseTopics.filter((t) => t.category === "favorites"));
-      const challenges = preferUncompleted(baseTopics.filter((t) => t.category === "challenge"));
-      const grammarPool = preferUncompleted(grammarSource);
+    const pool = [...grammarPool, ...extraTopics];
+    const idx = promptIdxByLang[language] ?? 0;
+    const chosen =
+      pool.length > 0
+        ? pool[((idx % pool.length) + pool.length) % pool.length]
+        : null;
+    if (!chosen) return null;
 
-      const fav1 = pick(favorites, batchIdx * 2);
-      const fav2 = pick(favorites, batchIdx * 2 + 1);
-      const gram1 = pick(grammarPool, batchIdx);
-      const stretch1 = pick(challenges, batchIdx);
+    const story = resolveChatStoryArc({
+      language,
+      unitIds: chosen.unitIds,
+      seedKey: `${language}:${chosen.title}:${chosen.targetGrammar ?? ""}`,
+    });
 
-      const allGrammarTargets = Array.from(
-        new Set(
-          grammarSource
-            .map((t) => t.targetGrammar)
-            .filter((g): g is string => Boolean(g))
-        )
-      );
-      const secondaryGrammars = allGrammarTargets.filter((g) => g !== gram1?.targetGrammar);
-      const extraPool = secondaryGrammars.length > 0 ? secondaryGrammars : allGrammarTargets;
-      const pickExtraGrammar = (offset: number) => pick(extraPool, batchIdx * 3 + offset);
-
-      const out: Array<ChatTopic & { language: Language; tag?: string | null }> = [];
-      if (fav1) {
-        const g = pickExtraGrammar(0);
-        out.push({ ...fav1, language: targetLang, targetGrammar: g, tag: shortGrammarTag(g) });
-      }
-      if (gram1) {
-        out.push({ ...gram1, language: targetLang, tag: shortGrammarTag(gram1.targetGrammar) });
-      }
-      if (fav2 && fav2.title !== fav1?.title) {
-        const g = pickExtraGrammar(1);
-        out.push({ ...fav2, language: targetLang, targetGrammar: g, tag: shortGrammarTag(g) });
-      }
-      if (stretch1) {
-        const g = pickExtraGrammar(2);
-        out.push({ ...stretch1, language: targetLang, targetGrammar: g, tag: "Stretch" });
-      }
-      return out;
-    };
-
-    if (!isBothMode) {
-      return composeForLanguage(language, topicBatch);
-    }
-
-    const halfBatch = Math.floor(topicBatch / 2);
-    const jpCards = composeForLanguage("JP", halfBatch);
-    const frCards = composeForLanguage("FR", halfBatch);
-    const pickPair = (
-      cards: Array<ChatTopic & { language: Language; tag?: string | null }>
-    ) =>
-      topicBatch % 2 === 0
-        ? [cards[0], cards[1]].filter(Boolean)
-        : [cards[2] ?? cards[0], cards[3] ?? cards[1]].filter(Boolean);
-    const jpPair = pickPair(jpCards);
-    const frPair = pickPair(frCards);
-    const primaryLang = getNextAlternatingLanguage(state.compositions, "chat");
-    const firstPair = primaryLang === "FR" ? frPair : jpPair;
-    const secondPair = primaryLang === "FR" ? jpPair : frPair;
-    return [...firstPair, ...secondPair];
+    return { ...chosen, story };
   }, [
     completedTopicTitlesByLang,
-    isBothMode,
     language,
-    state.compositions,
-    topicBatch,
+    promptIdxByLang,
     unlockedGrammarByLang,
   ]);
 
@@ -2396,135 +2373,146 @@ export function ChatPracticePanel({
     );
   }
 
-  // Topic selection view (before starting a chat)
+  // Single-prompt lobby view (before starting a chat)
   if (!activeTopic) {
+    const prompt = currentChatPrompt;
+    const sceneTitle = prompt
+      ? isPt
+        ? prompt.story.sceneTitlePt
+        : prompt.story.sceneTitle
+      : "";
+    const grammarHeading = prompt ? stripGrammarTagPrefix(prompt.targetGrammar) : null;
+    const cardTitle = grammarHeading ?? sceneTitle;
+    const showSceneLine = Boolean(grammarHeading) && sceneTitle.trim().length > 0;
+    const beats = prompt
+      ? isPt
+        ? prompt.story.beatsPt
+        : prompt.story.beats
+      : [];
+
     return (
       <div className="space-y-4 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-5 sm:p-6">
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-          <span className="text-[var(--nook-ink-muted)]">{t.desk.pickTopic}</span>
+        <div
+          className={`flex items-center gap-2 ${
+            isBothMode ? "justify-between" : "justify-end"
+          }`}
+        >
+          {isBothMode && (
+            <div
+              role="group"
+              aria-label={isPt ? "Idioma da conversa" : "Conversation language"}
+              className="inline-flex items-center rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] p-0.5 text-xs font-medium"
+            >
+              {(["JP", "FR"] as const).map((lang) => {
+                const active = language === lang;
+                return (
+                  <button
+                    key={lang}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => {
+                      if (language === lang) return;
+                      setSelectedLang(lang);
+                    }}
+                    className={`rounded-md px-2.5 py-0.5 transition-colors ${
+                      active
+                        ? "bg-[var(--nook-accent-soft)] font-semibold text-[var(--nook-accent)]"
+                        : "text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
+                    }`}
+                  >
+                    {lang}
+                  </button>
+                );
+              })}
+            </div>
+          )}
 
           <button
             type="button"
-            onClick={() => setTopicBatch((b) => b + 1)}
+            onClick={() =>
+              setPromptIdxByLang((prev) => ({
+                ...prev,
+                [language]: (prev[language] ?? 0) + 1,
+              }))
+            }
             className="text-xs text-[var(--nook-ink-muted)] underline decoration-dotted underline-offset-2 transition-colors hover:text-[var(--nook-ink)]"
           >
-            {t.desk.refreshTopics}
+            {t.desk.anotherPrompt}
           </button>
         </div>
 
-        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-          {visibleTopics.map((topic) => {
-            const displayTitle = isPt && topic.titlePt ? topic.titlePt : topic.title;
-            const displaySubtitle = isPt && topic.subtitlePt ? topic.subtitlePt : topic.subtitle;
-            const grammarHeading = stripGrammarTagPrefix(topic.targetGrammar);
-            const cardTitle = grammarHeading ?? displayTitle;
-            const showTopicLine = Boolean(grammarHeading) && topic.category !== "grammar";
-            return (
+        {prompt && (
+          <>
+            <div className="space-y-1.5 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-4">
+              <div className="flex items-start justify-between gap-2">
+                <div className="text-sm font-semibold leading-snug text-[var(--nook-ink)]">
+                  {cardTitle}
+                </div>
+                {prompt.tag && (
+                  <span className="shrink-0 font-mono text-[11px] font-medium text-[var(--nook-accent)]">
+                    {prompt.tag === "Stretch" ? t.desk.stretchTag : prompt.tag}
+                  </span>
+                )}
+              </div>
+              {showSceneLine && (
+                <p className="text-xs leading-relaxed text-[var(--nook-ink-muted)]">
+                  {sceneTitle}
+                </p>
+              )}
+            </div>
+
+            {beats.length > 0 && (
+              <div className="space-y-2.5">
+                <div className="text-xs font-medium text-[var(--nook-ink-muted)]">
+                  {isPt ? "Continue a história" : "Continue the story"}
+                </div>
+                <ul className="space-y-2 text-xs leading-relaxed text-[var(--nook-ink)] sm:text-[13px]">
+                  {beats.map((beat, idx) => (
+                    <li key={idx} className="flex items-start gap-2.5">
+                      <span
+                        aria-hidden="true"
+                        className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--nook-accent)]/75"
+                      />
+                      <span>{beat}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            <div className="pt-1">
               <button
-                key={`${topic.language}-${topic.title}`}
                 type="button"
                 disabled={!aiAllowed || sending}
                 onClick={() =>
                   void startConversation({
-                    title: displayTitle,
-                    category: topic.category,
-                    targetGrammar: topic.targetGrammar,
-                    language: topic.language,
+                    title: sceneTitle || cardTitle,
+                    category: prompt.category,
+                    targetGrammar: prompt.targetGrammar,
+                    language: prompt.language,
                   })
                 }
-                className="space-y-1.5 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-3.5 text-left transition-colors hover:border-[var(--nook-border-strong)] hover:bg-[var(--nook-surface-2)] disabled:opacity-50"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--nook-accent)] px-4 py-2.5 text-xs font-semibold text-[var(--nook-accent-ink)] transition-opacity hover:opacity-90 disabled:opacity-50"
               >
-                <div className="flex items-start justify-between gap-2">
-                  <div className="text-xs font-semibold leading-snug text-[var(--nook-ink)]">
-                    {cardTitle}
-                  </div>
-                  {topic.tag && (
-                    <span className="shrink-0 font-mono text-[10px] font-medium text-[var(--nook-accent)]">
-                      {topic.tag === "Stretch" ? t.desk.stretchTag : topic.tag}
-                    </span>
-                  )}
-                </div>
-                {showTopicLine && (
-                  <div className="text-[11px] font-medium text-[var(--nook-ink-muted)]">
-                    {displayTitle}
-                  </div>
-                )}
-                <div className="text-[11px] leading-relaxed text-[var(--nook-ink-subtle)]">
-                  {displaySubtitle}
-                </div>
+                <svg
+                  className="h-3.5 w-3.5"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+                  <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+                  <line x1="12" x2="12" y1="19" y2="22" />
+                </svg>
+                <span>{isPt ? "Começar conversa" : "Start conversation"}</span>
               </button>
-            );
-          })}
-        </div>
-
-        <div className="space-y-1.5 border-t border-[var(--nook-border)] pt-4">
-          <div className="flex flex-col gap-2 sm:flex-row">
-            <input
-              type="text"
-              maxLength={AI_INPUT_LIMITS.chatTopicChars}
-              value={customTopic}
-              onChange={(e) => {
-                const next = e.target.value.slice(0, AI_INPUT_LIMITS.chatTopicChars);
-                setCustomTopic(next);
-                topicLimitWarning.notifyValueLength(next.length);
-              }}
-              onPaste={topicLimitWarning.handlePaste}
-              onKeyDown={(e) => {
-                if (e.nativeEvent.isComposing || e.keyCode === 229) return;
-                if (e.key === "Enter" && customTopic.trim()) {
-                  e.preventDefault();
-                  if (!aiAllowed || sending) return;
-                  const target = resolveCustomTopicTarget(customTopic);
-                  void startConversation({
-                    title: customTopic,
-                    category: "custom",
-                    targetGrammar: target.targetGrammar,
-                    language: target.language,
-                  }).then((ok) => {
-                    if (ok) {
-                      setCustomTopic("");
-                      topicLimitWarning.clear();
-                    }
-                  });
-                  return;
-                }
-                topicLimitWarning.handleKeyDown(e);
-              }}
-              placeholder={t.desk.customTopicPlaceholder}
-              className="min-w-0 flex-1 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2 text-xs text-[var(--nook-ink)] placeholder:text-[var(--nook-ink-subtle)] focus:border-[var(--nook-accent-border)] focus:outline-none"
-            />
-            <button
-              type="button"
-              disabled={!aiAllowed || !customTopic.trim() || sending}
-              onClick={() => {
-                const target = resolveCustomTopicTarget(customTopic);
-                void startConversation({
-                  title: customTopic,
-                  category: "custom",
-                  targetGrammar: target.targetGrammar,
-                  language: target.language,
-                }).then((ok) => {
-                  if (ok) {
-                    setCustomTopic("");
-                    topicLimitWarning.clear();
-                  }
-                });
-              }}
-              className="shrink-0 self-end rounded-xl bg-[var(--nook-accent)] px-4 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] disabled:opacity-40 sm:self-auto"
-            >
-              {t.desk.start}
-            </button>
-          </div>
-          {topicLimitWarning.reason && (
-            <p className={INPUT_LIMIT_WARNING_CLASS}>
-              {formatInputLimitWarning({
-                reason: topicLimitWarning.reason,
-                maxChars: AI_INPUT_LIMITS.chatTopicChars,
-                isPt,
-              })}
-            </p>
-          )}
-        </div>
+            </div>
+          </>
+        )}
 
         {error && (() => {
           const isOfflineNotice = isOfflineOrNetworkMessage(error);

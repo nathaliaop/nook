@@ -282,10 +282,10 @@ function StageGrowthModalInner({ suppressed = false }: { suppressed?: boolean })
       onClick={handleClose}
     >
       <div
-        className={`relative w-full space-y-4 sm:space-y-5 rounded-2xl border border-[var(--nook-accent-border)] bg-[var(--nook-surface)] px-6 py-6 sm:px-8 sm:py-8 text-center shadow-2xl ${
+        className={`relative w-full space-y-4 rounded-2xl border border-[var(--nook-accent-border)] bg-[var(--nook-surface)] px-6 py-6 sm:px-7 sm:py-7 text-center shadow-2xl ${
           grewPlants.length > 1
-            ? "max-w-sm sm:max-w-[520px]"
-            : "max-w-[300px] sm:max-w-[440px]"
+            ? "max-w-sm sm:max-w-[460px]"
+            : "max-w-[300px] sm:max-w-[376px]"
         }`}
         onClick={(e) => e.stopPropagation()}
       >
@@ -308,7 +308,7 @@ function StageGrowthModalInner({ suppressed = false }: { suppressed?: boolean })
           >
             {headline}
           </h2>
-          <p className="mx-auto max-w-[240px] sm:max-w-[340px] text-xs sm:text-sm leading-relaxed text-[var(--nook-ink-muted)]">
+          <p className="mx-auto max-w-[240px] sm:max-w-[300px] text-xs sm:text-sm leading-relaxed text-[var(--nook-ink-muted)]">
             {subtitle}
           </p>
         </div>
@@ -327,7 +327,7 @@ function StageGrowthModalInner({ suppressed = false }: { suppressed?: boolean })
                 key={plant.language}
                 className="flex flex-1 flex-col items-center gap-3"
               >
-                <div className="relative flex h-28 w-28 sm:h-[152px] sm:w-[152px] items-center justify-center">
+                <div className="relative flex h-28 w-28 sm:h-[132px] sm:w-[132px] items-center justify-center">
                   {/* Soft breathing sage halo */}
                   <div
                     aria-hidden="true"
@@ -356,7 +356,7 @@ function StageGrowthModalInner({ suppressed = false }: { suppressed?: boolean })
                   >
                     <StageBotanicalSvg
                       stage={plant.fromStage}
-                      className="h-20 w-20 sm:h-[116px] sm:w-[116px]"
+                      className="h-20 w-20 sm:h-24 sm:w-24"
                     />
                   </div>
 
@@ -368,13 +368,13 @@ function StageGrowthModalInner({ suppressed = false }: { suppressed?: boolean })
                   >
                     <StageBotanicalSvg
                       stage={plant.toStage}
-                      className="h-20 w-20 sm:h-[116px] sm:w-[116px]"
+                      className="h-20 w-20 sm:h-24 sm:w-24"
                     />
                   </div>
                 </div>
 
                 {/* 6-segment Garden stage bar */}
-                <div className="w-full max-w-[168px] sm:max-w-[210px] space-y-1.5">
+                <div className="w-full max-w-[168px] sm:max-w-[192px] space-y-1.5">
                   <div className="grid grid-cols-6 gap-1">
                     {Array.from({ length: MAX_PLANT_STAGE }, (_, idx) => {
                       const stageNum = idx + 1;
