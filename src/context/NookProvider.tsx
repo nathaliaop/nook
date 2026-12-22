@@ -28,7 +28,6 @@ import {
   buildStudyQueueDetailed,
   canStartTomorrowEarly,
   createInitialReviewState,
-  DAILY_NEW_CARDS_CAP,
   DAY_GRACE_CUTOFF_HOUR_BRT,
   getBrasiliaHour,
   getDefiSubLessonMasteryStats,
@@ -198,10 +197,13 @@ import {
   sanitizeStudyLanguages,
 } from "@/lib/language-settings";
 import {
-  DAILY_KOREADER_NEW_CARDS_CAP,
+  CLASS_NOTES_WEAVE_EVERY_N_CARDS,
+  computeAutoAdjustedDailyNewBudgets,
+  isClassNotesStudyItem,
   isKoreaderStudyItem,
   isReaderVocabStudyItem,
   koreaderCardMatchesCoreLanguage,
+  partitionClassNotesStudyItems,
   partitionKoreaderStudyItems,
   partitionReaderVocabStudyItems,
   READER_VOCAB_UNIT_ID,
@@ -276,28 +278,40 @@ const PER_USER_LOCAL_STORAGE_KEYS = [
   "nook_ask_logs_cloud_synced_v1",
 ] as const;
 
+export type DailyNewCardKind = "regular" | "classNotes" | "koreader";
+
+export interface DailyNewCardsTracker {
+  date: string;
+  regular: number;
+  classNotes?: number;
+  koreader: number;
+}
+
 export function reconcileDailyNewCardsAfterUndo(params: {
-  current: { date: string; regular: number; koreader: number };
+  current: DailyNewCardsTracker;
   restoredActiveDate: string;
   revertedCalendar?: UserSettings["studyCalendar"];
-  incrementedNewCard?: { date: string; kind: "regular" | "koreader" } | null;
-}): { date: string; regular: number; koreader: number } | null {
+  incrementedNewCard?: { date: string; kind: DailyNewCardKind } | null;
+}): DailyNewCardsTracker | null {
   const { current, restoredActiveDate, revertedCalendar, incrementedNewCard } = params;
   if (current.date !== restoredActiveDate) {
     const dayNew =
       revertedCalendar && Object.hasOwn(revertedCalendar, restoredActiveDate)
         ? revertedCalendar[restoredActiveDate]?.newCards
         : undefined;
+    const restoredNotes = Math.max(0, Math.floor(dayNew?.classNotes ?? 0));
     return {
       date: restoredActiveDate,
       regular: Math.max(0, Math.floor(dayNew?.regular ?? 0)),
+      ...(restoredNotes > 0 ? { classNotes: restoredNotes } : {}),
       koreader: Math.max(0, Math.floor(dayNew?.koreader ?? 0)),
     };
   }
   if (incrementedNewCard && current.date === incrementedNewCard.date) {
+    const prevVal = current[incrementedNewCard.kind] ?? 0;
     return {
       ...current,
-      [incrementedNewCard.kind]: Math.max(0, current[incrementedNewCard.kind] - 1),
+      [incrementedNewCard.kind]: Math.max(0, prevVal - 1),
     };
   }
   return null;
@@ -619,7 +633,9 @@ function seedInactiveWeakSpotsForMaintenance(
   let nextReviews: Record<string, ReviewState> | null = null;
   const updated: ReviewState[] = [];
   for (const item of items) {
-    if (isKoreaderStudyItem(item) || isReaderVocabStudyItem(item)) continue;
+    if (isKoreaderStudyItem(item) || isReaderVocabStudyItem(item) || isClassNotesStudyItem(item)) {
+      continue;
+    }
     const rev = Object.hasOwn(reviewStates, item.id) ? reviewStates[item.id] : undefined;
     if (!rev || rev.weakSpot !== undefined || rev.lapseCount <= 0) continue;
     const prevUnit = Object.hasOwn(prevUnitStates, item.unitId)
@@ -1164,27 +1180,21 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   const syncDownInFlightTokensRef = useRef<Map<symbol, string>>(new Map());
   const repUndoRef = useRef<RepUndoSnapshot | null>(null);
   const lastQueueCompletedDateRef = useRef<string | null>(null);
-  const [dailyNewCards, setDailyNewCards] = useState<{
-    date: string;
-    regular: number;
-    koreader: number;
-  }>({
+  const [dailyNewCards, setDailyNewCards] = useState<DailyNewCardsTracker>({
     date: "",
     regular: 0,
+    classNotes: 0,
     koreader: 0,
   });
-  const dailyNewCardsRef = useRef<{
-    date: string;
-    regular: number;
-    koreader: number;
-  }>({
+  const dailyNewCardsRef = useRef<DailyNewCardsTracker>({
     date: "",
     regular: 0,
+    classNotes: 0,
     koreader: 0,
   });
   const lastIncrementedNewCardRef = useRef<{
     date: string;
-    kind: "regular" | "koreader";
+    kind: DailyNewCardKind;
   } | null>(null);
   const dailyPlantGrowthRef = useRef<{
     date: string;
@@ -2500,9 +2510,10 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
               if (!res.bootstrappedNewAccount && res.statePatch.settings !== undefined) {
                 const activeDate = resolveEffectiveStudyDate(syncedEffort, new Date());
                 const dayRec = syncedCal?.[activeDate];
-                const authoritativeNew = {
+                const authoritativeNew: DailyNewCardsTracker = {
                   date: activeDate,
                   regular: Math.max(0, Math.floor(dayRec?.newCards?.regular ?? 0)),
+                  classNotes: Math.max(0, Math.floor(dayRec?.newCards?.classNotes ?? 0)),
                   koreader: Math.max(0, Math.floor(dayRec?.newCards?.koreader ?? 0)),
                 };
                 dailyNewCardsRef.current = authoritativeNew;
@@ -2887,12 +2898,14 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           const parsed = JSON.parse(rawNewCards) as {
             date?: string;
             regular?: number;
+            classNotes?: number;
             koreader?: number;
           };
           if (isCurrentLocalDate(parsed?.date)) {
-            const hydratedNewCards = {
+            const hydratedNewCards: DailyNewCardsTracker = {
               date: parsed.date,
               regular: Math.max(0, Number(parsed.regular) || 0),
+              classNotes: Math.max(0, Number(parsed.classNotes) || 0),
               koreader: Math.max(0, Number(parsed.koreader) || 0),
             };
             dailyNewCardsRef.current = hydratedNewCards;
@@ -2909,7 +2922,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           const parsedUndo = JSON.parse(rawLastUndo) as {
             date?: string;
             snapshot?: RepUndoSnapshot;
-            incrementedNewCard?: { date: string; kind: "regular" | "koreader" } | null;
+            incrementedNewCard?: { date: string; kind: DailyNewCardKind } | null;
             prevPlantGrowth?: { date: string; growths: DailyPlantGrowths } | null;
           };
           const inGraceYesterdayUndo = isHydratedGraceYesterdayUndo({
@@ -4267,15 +4280,34 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     const effectiveToday = todayKey;
     const usedRegularNew =
       dailyNewCards.date === effectiveToday ? dailyNewCards.regular : 0;
+    const usedClassNotesNew =
+      dailyNewCards.date === effectiveToday ? (dailyNewCards.classNotes ?? 0) : 0;
     const usedKoreaderNew =
       dailyNewCards.date === effectiveToday ? dailyNewCards.koreader : 0;
     const tripModeActive = Boolean(state.settings.tripModeStartedAt);
-    const remainingRegularNew = tripModeActive
-      ? 0
-      : Math.max(0, DAILY_NEW_CARDS_CAP - usedRegularNew);
-    const remainingKoreaderNew = tripModeActive
-      ? 0
-      : Math.max(0, DAILY_KOREADER_NEW_CARDS_CAP - usedKoreaderNew);
+    const totalRemainingNew = computeAutoAdjustedDailyNewBudgets({
+      used: {
+        regular: usedRegularNew,
+        classNotes: usedClassNotesNew,
+        koreader: usedKoreaderNew,
+      },
+      availableClassNotesNew: 0,
+      availableExternalNew: 0,
+      tripModeActive,
+    }).totalRemaining;
+
+    const getUsedDeltaForItem = (
+      item: StudyItem | undefined,
+      isKoreaderSaved = false
+    ): { regular?: number; classNotes?: number; koreader?: number } => {
+      if (isKoreaderSaved || isKoreaderStudyItem(item) || isReaderVocabStudyItem(item)) {
+        return { koreader: 1 };
+      }
+      if (isClassNotesStudyItem(item)) {
+        return { classNotes: 1 };
+      }
+      return { regular: 1 };
+    };
 
     const hiddenIds = new Set<string>(savedForLaterIds);
     for (const id of Object.keys(skippedStudyCards)) {
@@ -4291,20 +4323,18 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           getStudyStreamLockTimestamp(activeStreamLock, effectiveToday, coreLanguage)
       : undefined;
 
-    const textbookItems = allItems.filter((item) => !isReaderVocabStudyItem(item));
+    const textbookItems = allItems.filter(
+      (item) => !isReaderVocabStudyItem(item) && !isClassNotesStudyItem(item)
+    );
 
     const buildForFilter = (
       targetFilter: LanguageFilter,
       excludeItemId?: string,
-      budgetDelta?: { regular?: number; koreader?: number },
+      usedDelta?: { regular?: number; classNotes?: number; koreader?: number },
       audioOverride?: { canSpeak: boolean; canListen: boolean }
     ): { queue: StudyItem[]; waitingLearnAhead: StudyItem[] } => {
-      const scopedRemainingRegularNew = tripModeActive
-        ? 0
-        : Math.max(0, remainingRegularNew + (budgetDelta?.regular ?? 0));
-      const scopedRemainingKoreaderNew = tripModeActive
-        ? 0
-        : Math.max(0, remainingKoreaderNew + (budgetDelta?.koreader ?? 0));
+      const effectiveCanSpeak = audioOverride ? audioOverride.canSpeak : canSpeak;
+      const effectiveCanListen = audioOverride ? audioOverride.canListen : canListen;
       const scopedTextbookItems = excludeItemId
         ? textbookItems.filter((item) => item.id !== excludeItemId)
         : textbookItems;
@@ -4314,35 +4344,47 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       const scopedKoreaderCards = excludeItemId
         ? activeKoreaderCards.filter((card) => card.external_id !== excludeItemId)
         : activeKoreaderCards;
-      const textbookResult = buildStudyQueueDetailed({
-        units,
-        unitStates: state.unitStates,
-        items: scopedTextbookItems,
-        reviewStates: state.reviewStates,
-        langFilter: targetFilter,
-        canSpeak: audioOverride ? audioOverride.canSpeak : canSpeak,
-        canListen: audioOverride ? audioOverride.canListen : canListen,
-        aiEnabled: aiAllowed,
-        focusUnitId,
-        defiUnlockedLessons: state.settings.defiUnlockedLessons,
-        defiSprintLessons: state.settings.defiSprintLessons,
-        defiVocabPrepLessons: state.settings.defiVocabPrepLessons,
-        maxNewCards: focusUnitId ? undefined : scopedRemainingRegularNew,
-        effectiveStudyDate: effectiveToday,
-        now: clientNow,
-        getLockedAtMs: focusUnitId ? undefined : getLockedAtMs,
-        promoteLearnAhead: false,
-      });
 
       if (focusUnitId) {
+        const focusResult = buildStudyQueueDetailed({
+          units,
+          unitStates: state.unitStates,
+          items: scopedTextbookItems,
+          reviewStates: state.reviewStates,
+          langFilter: targetFilter,
+          canSpeak: effectiveCanSpeak,
+          canListen: effectiveCanListen,
+          aiEnabled: aiAllowed,
+          focusUnitId,
+          defiUnlockedLessons: state.settings.defiUnlockedLessons,
+          defiSprintLessons: state.settings.defiSprintLessons,
+          defiVocabPrepLessons: state.settings.defiVocabPrepLessons,
+          maxNewCards: undefined,
+          effectiveStudyDate: effectiveToday,
+          now: clientNow,
+          getLockedAtMs: undefined,
+          promoteLearnAhead: false,
+        });
         return resolveActiveStudyQueue(
-          textbookResult.queue,
-          textbookResult.waitingLearnAhead,
+          focusResult.queue,
+          focusResult.waitingLearnAhead,
           hiddenIds
         );
       }
 
-      const koreaderBuckets = isAdmin
+      const rawClassNotes = partitionClassNotesStudyItems({
+        items: scopedAllItems,
+        langFilter: targetFilter,
+        reviewStates: state.reviewStates,
+        now: clientNow,
+        effectiveStudyDate: effectiveToday,
+        canSpeak: effectiveCanSpeak,
+        canListen: effectiveCanListen,
+        aiEnabled: aiAllowed,
+        getLockedAtMs,
+      });
+
+      const rawKoreader = isAdmin
         ? partitionKoreaderStudyItems({
             cards: scopedKoreaderCards,
             koreaderSync: state.settings.koreaderSync,
@@ -4351,47 +4393,77 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
             now: clientNow,
             effectiveStudyDate: effectiveToday,
             uiLocale,
-            maxNewCards: scopedRemainingKoreaderNew,
             getLockedAtMs,
           })
         : { due: [], newItems: [], learnAhead: [] };
 
-      const readerBuckets = partitionReaderVocabStudyItems({
+      const rawReader = partitionReaderVocabStudyItems({
         items: scopedAllItems,
         langFilter: targetFilter,
         reviewStates: state.reviewStates,
         now: clientNow,
         effectiveStudyDate: effectiveToday,
-        maxNewCards: scopedRemainingKoreaderNew,
         getLockedAtMs,
       });
 
-      const readingDue = [...koreaderBuckets.due, ...readerBuckets.due];
-      // Interleave Reader and Kindle new cards under the shared daily reading quota
-      const readingNew: StudyItem[] = [];
-      const maxLen = Math.max(readerBuckets.newItems.length, koreaderBuckets.newItems.length);
-      for (let i = 0; i < maxLen && readingNew.length < scopedRemainingKoreaderNew; i += 1) {
-        if (i < readerBuckets.newItems.length && readingNew.length < scopedRemainingKoreaderNew) {
-          readingNew.push(readerBuckets.newItems[i]);
-        }
-        if (i < koreaderBuckets.newItems.length && readingNew.length < scopedRemainingKoreaderNew) {
-          readingNew.push(koreaderBuckets.newItems[i]);
-        }
-      }
-      const readingLearnAhead = [...koreaderBuckets.learnAhead, ...readerBuckets.learnAhead];
-
-      if (readingDue.length === 0 && readingNew.length === 0 && readingLearnAhead.length === 0) {
-        return resolveActiveStudyQueue(
-          textbookResult.queue,
-          textbookResult.waitingLearnAhead,
-          hiddenIds
-        );
+      // Interleave Reader and Kindle unseen cards under the shared External/KOReader bucket
+      const rawReadingNew: StudyItem[] = [];
+      const maxExtLen = Math.max(rawReader.newItems.length, rawKoreader.newItems.length);
+      for (let i = 0; i < maxExtLen; i += 1) {
+        if (i < rawReader.newItems.length) rawReadingNew.push(rawReader.newItems[i]);
+        if (i < rawKoreader.newItems.length) rawReadingNew.push(rawKoreader.newItems[i]);
       }
 
-      const combined = sprinkleKoreaderItems(textbookResult.queue, [...readingDue, ...readingNew]);
+      const budgets = computeAutoAdjustedDailyNewBudgets({
+        used: {
+          regular: usedRegularNew + (usedDelta?.regular ?? 0),
+          classNotes: usedClassNotesNew + (usedDelta?.classNotes ?? 0),
+          koreader: usedKoreaderNew + (usedDelta?.koreader ?? 0),
+        },
+        availableClassNotesNew: rawClassNotes.newItems.length,
+        availableExternalNew: rawReadingNew.length,
+        tripModeActive,
+      });
+
+      const textbookResult = buildStudyQueueDetailed({
+        units,
+        unitStates: state.unitStates,
+        items: scopedTextbookItems,
+        reviewStates: state.reviewStates,
+        langFilter: targetFilter,
+        canSpeak: effectiveCanSpeak,
+        canListen: effectiveCanListen,
+        aiEnabled: aiAllowed,
+        focusUnitId,
+        defiUnlockedLessons: state.settings.defiUnlockedLessons,
+        defiSprintLessons: state.settings.defiSprintLessons,
+        defiVocabPrepLessons: state.settings.defiVocabPrepLessons,
+        maxNewCards: budgets.regular,
+        effectiveStudyDate: effectiveToday,
+        now: clientNow,
+        getLockedAtMs,
+        promoteLearnAhead: false,
+      });
+
+      const classNotesNew = rawClassNotes.newItems.slice(0, budgets.classNotes);
+      const readingNew = rawReadingNew.slice(0, budgets.koreader);
+      const readingDue = [...rawKoreader.due, ...rawReader.due];
+      const sideLearnAhead = [
+        ...rawClassNotes.learnAhead,
+        ...rawKoreader.learnAhead,
+        ...rawReader.learnAhead,
+      ];
+
+      const withClassNotes = sprinkleKoreaderItems(
+        textbookResult.queue,
+        [...rawClassNotes.due, ...classNotesNew],
+        CLASS_NOTES_WEAVE_EVERY_N_CARDS
+      );
+      const combined = sprinkleKoreaderItems(withClassNotes, [...readingDue, ...readingNew]);
+
       const combinedLearnAhead =
-        textbookResult.waitingLearnAhead.length > 0 && readingLearnAhead.length > 0
-          ? [...textbookResult.waitingLearnAhead, ...readingLearnAhead].sort((a, b) => {
+        textbookResult.waitingLearnAhead.length > 0 && sideLearnAhead.length > 0
+          ? [...textbookResult.waitingLearnAhead, ...sideLearnAhead].sort((a, b) => {
               const dueA = Object.hasOwn(state.reviewStates, a.id)
                 ? state.reviewStates[a.id]?.fsrsCard?.due
                 : undefined;
@@ -4404,7 +4476,17 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
             })
           : textbookResult.waitingLearnAhead.length > 0
             ? textbookResult.waitingLearnAhead
-            : readingLearnAhead;
+            : sideLearnAhead.sort((a, b) => {
+                const dueA = Object.hasOwn(state.reviewStates, a.id)
+                  ? state.reviewStates[a.id]?.fsrsCard?.due
+                  : undefined;
+                const dueB = Object.hasOwn(state.reviewStates, b.id)
+                  ? state.reviewStates[b.id]?.fsrsCard?.due
+                  : undefined;
+                const msA = dueA ? new Date(dueA).getTime() : Number.POSITIVE_INFINITY;
+                const msB = dueB ? new Date(dueB).getTime() : Number.POSITIVE_INFINITY;
+                return msA - msB;
+              });
       return resolveActiveStudyQueue(combined, combinedLearnAhead, hiddenIds);
     };
 
@@ -4458,14 +4540,8 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         ? state.reviewStates[soleItem.id]
         : undefined;
       if (!isNewStudyItem(soleRev)) return false;
-      const usesReadingPool = isKoreaderStudyItem(soleItem) || isReaderVocabStudyItem(soleItem);
-      const remainingPool = usesReadingPool ? remainingKoreaderNew : remainingRegularNew;
-      if (remainingPool <= 1) return false;
-      const afterGrade = buildForFilter(
-        langFilter,
-        soleItem.id,
-        usesReadingPool ? { koreader: -1 } : { regular: -1 }
-      );
+      if (totalRemainingNew <= 1) return false;
+      const afterGrade = buildForFilter(langFilter, soleItem.id, getUsedDeltaForItem(soleItem));
       return afterGrade.queue.length > 0 || afterGrade.waitingLearnAhead.length > 0;
     })();
     const backfillsOnSavedGradeIds = new Set<string>();
@@ -4479,15 +4555,11 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           isAdmin && activeKoreaderCards.some((card) => card.external_id === savedId);
         const savedItem = allItems.find((item) => item.id === savedId);
         if (!isKoreaderSaved && !savedItem) continue;
-        const usesReadingPool =
-          isKoreaderSaved ||
-          (savedItem ? isKoreaderStudyItem(savedItem) || isReaderVocabStudyItem(savedItem) : false);
-        const remainingPool = usesReadingPool ? remainingKoreaderNew : remainingRegularNew;
-        if (remainingPool <= 1) continue;
+        if (totalRemainingNew <= 1) continue;
         const afterGrade = buildForFilter(
           langFilter,
           savedId,
-          usesReadingPool ? { koreader: -1 } : { regular: -1 }
+          getUsedDeltaForItem(savedItem, isKoreaderSaved)
         );
         if (afterGrade.queue.length > 0 || afterGrade.waitingLearnAhead.length > 0) {
           backfillsOnSavedGradeIds.add(savedId);
@@ -4496,18 +4568,18 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     }
     const buildOtherQueue = (
       excludeItemId?: string,
-      budgetDelta?: { regular?: number; koreader?: number },
+      usedDelta?: { regular?: number; classNotes?: number; koreader?: number },
       audioOverride?: { canSpeak: boolean; canListen: boolean }
     ): StudyItem[] => {
       if (focusUnitId || activeStudyLanguages !== "BOTH" || langFilter === "ALL") return [];
       const coreOther = buildForFilter(
         langFilter === "JP" ? "FR" : "JP",
         excludeItemId,
-        budgetDelta,
+        usedDelta,
         audioOverride
       ).queue;
       if (!isAdmin || !state.settings.showAllLang) return coreOther;
-      const allResult = buildForFilter("ALL", excludeItemId, budgetDelta, audioOverride);
+      const allResult = buildForFilter("ALL", excludeItemId, usedDelta, audioOverride);
       const isNonCore = (item: StudyItem) =>
         isKoreaderStudyItem(item) &&
         koreaderCardMatchesCoreLanguage(item.koreaderMeta?.bcp47 ?? "") === null;
@@ -4571,13 +4643,8 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         ? state.reviewStates[soleItem.id]
         : undefined;
       if (!isNewStudyItem(soleRev)) return false;
-      const usesReadingPool = isKoreaderStudyItem(soleItem) || isReaderVocabStudyItem(soleItem);
-      const remainingPool = usesReadingPool ? remainingKoreaderNew : remainingRegularNew;
-      if (remainingPool <= 1) return false;
-      return (
-        buildOtherQueue(soleItem.id, usesReadingPool ? { koreader: -1 } : { regular: -1 }).length >
-        0
-      );
+      if (totalRemainingNew <= 1) return false;
+      return buildOtherQueue(soleItem.id, getUsedDeltaForItem(soleItem)).length > 0;
     })();
     const backfillsOtherOnSavedGradeIds = new Set<string>();
     if (
@@ -4597,13 +4664,9 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           isAdmin && activeKoreaderCards.some((card) => card.external_id === savedId);
         const savedItem = allItems.find((item) => item.id === savedId);
         if (!isKoreaderSaved && !savedItem) continue;
-        const usesReadingPool =
-          isKoreaderSaved ||
-          (savedItem ? isKoreaderStudyItem(savedItem) || isReaderVocabStudyItem(savedItem) : false);
-        const remainingPool = usesReadingPool ? remainingKoreaderNew : remainingRegularNew;
-        if (remainingPool <= 1) continue;
+        if (totalRemainingNew <= 1) continue;
         if (
-          buildOtherQueue(savedId, usesReadingPool ? { koreader: -1 } : { regular: -1 }).length > 0
+          buildOtherQueue(savedId, getUsedDeltaForItem(savedItem, isKoreaderSaved)).length > 0
         ) {
           backfillsOtherOnSavedGradeIds.add(savedId);
         }
@@ -4644,17 +4707,13 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         const soleRev = Object.hasOwn(state.reviewStates, soleItem.id)
           ? state.reviewStates[soleItem.id]
           : undefined;
-        const soleBudgetDelta = isNewStudyItem(soleRev)
-          ? isKoreaderStudyItem(soleItem) || isReaderVocabStudyItem(soleItem)
-            ? { koreader: -1 }
-            : { regular: -1 }
-          : undefined;
+        const soleUsedDelta = isNewStudyItem(soleRev) ? getUsedDeltaForItem(soleItem) : undefined;
         snoozedAfterGradeCurrent = hasSnoozedAudioItems(
-          buildForFilter(langFilter, soleItem.id, soleBudgetDelta, snoozeAudioOverride)
+          buildForFilter(langFilter, soleItem.id, soleUsedDelta, snoozeAudioOverride)
         );
         if (checkOtherSnoozed) {
           snoozedAfterGradeOther = hasSnoozedAudioItems(
-            buildForFilter(otherLang, soleItem.id, soleBudgetDelta, snoozeAudioOverride)
+            buildForFilter(otherLang, soleItem.id, soleUsedDelta, snoozeAudioOverride)
           );
         }
       } else {
@@ -4669,19 +4728,12 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
             const savedRev = Object.hasOwn(state.reviewStates, savedId)
               ? state.reviewStates[savedId]
               : undefined;
-            const usesReadingPool =
-              isKoreaderSaved ||
-              (savedItem
-                ? isKoreaderStudyItem(savedItem) || isReaderVocabStudyItem(savedItem)
-                : false);
-            const savedBudgetDelta = isNewStudyItem(savedRev)
-              ? usesReadingPool
-                ? { koreader: -1 }
-                : { regular: -1 }
+            const savedUsedDelta = isNewStudyItem(savedRev)
+              ? getUsedDeltaForItem(savedItem, isKoreaderSaved)
               : undefined;
             if (
               hasSnoozedAudioItems(
-                buildForFilter(langFilter, savedId, savedBudgetDelta, snoozeAudioOverride)
+                buildForFilter(langFilter, savedId, savedUsedDelta, snoozeAudioOverride)
               )
             ) {
               snoozedAfterSavedGradeCurrentIds.add(savedId);
@@ -4689,7 +4741,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
             if (
               checkOtherSnoozed &&
               hasSnoozedAudioItems(
-                buildForFilter(otherLang, savedId, savedBudgetDelta, snoozeAudioOverride)
+                buildForFilter(otherLang, savedId, savedUsedDelta, snoozeAudioOverride)
               )
             ) {
               snoozedAfterSavedGradeOtherIds.add(savedId);
@@ -4887,13 +4939,15 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     const nowIso = now.toISOString();
     const isKoreader = isKoreaderStudyItem(item);
     const isReadingPool = isKoreader || isReaderVocabStudyItem(item);
-    const rawUnitStatus = isReadingPool
+    const isClassNotes = isClassNotesStudyItem(item);
+    const isIndependentPool = isReadingPool || isClassNotes;
+    const rawUnitStatus = isIndependentPool
       ? "maintenance"
       : Object.hasOwn(prev.unitStates, item.unitId)
         ? prev.unitStates[item.unitId]
         : "locked";
     const defiSub =
-      !isReadingPool && isDefiUnitId(item.unitId)
+      !isIndependentPool && isDefiUnitId(item.unitId)
         ? findDefiSubLessonForItem(
             item.unitId,
             item.id,
@@ -4915,7 +4969,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       ? prev.reviewStates[item.id]
       : undefined;
     const nextRev = gradeBinaryReview(existingRev, item.id, isRight, {
-      isBacklogTrickle: !isReadingPool && effectiveStatus === "maintenance",
+      isBacklogTrickle: !isIndependentPool && effectiveStatus === "maintenance",
       unitStatus: effectiveStatus,
       now,
       effectiveStudyDate,
@@ -5174,15 +5228,19 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       today
     );
     const wasNewCard = isNewStudyItem(existingRev);
-    const newCardKind: "regular" | "koreader" = isReadingPool ? "koreader" : "regular";
-    const baseNewCards =
+    const newCardKind: DailyNewCardKind = isReadingPool
+      ? "koreader"
+      : isClassNotes
+        ? "classNotes"
+        : "regular";
+    const baseNewCards: DailyNewCardsTracker =
       dailyNewCardsRef.current.date === today
         ? dailyNewCardsRef.current
-        : { date: today, regular: 0, koreader: 0 };
-    const nextNewCards = wasNewCard
+        : { date: today, regular: 0, classNotes: 0, koreader: 0 };
+    const nextNewCards: DailyNewCardsTracker = wasNewCard
       ? {
           ...baseNewCards,
-          [newCardKind]: baseNewCards[newCardKind] + 1,
+          [newCardKind]: (baseNewCards[newCardKind] ?? 0) + 1,
         }
       : baseNewCards;
     if (wasNewCard) {
@@ -5220,7 +5278,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       isRight,
       createdAtMs: now.getTime(),
       prevReviewState: existingRev,
-      prevUnitStatus: isReadingPool ? undefined : rawUnitStatus,
+      prevUnitStatus: isIndependentPool ? undefined : rawUnitStatus,
       prevDailyEffort: prev.dailyEffort,
       prevGardenActive: prev.gardenActive,
       prevGardenBlooms: prev.gardenBlooms,
@@ -5251,7 +5309,11 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         language: calendarLanguage,
         dailyGoalReached: effortMatchesToday ? effortRes.dailyEffort.dailyStageAwarded : false,
         ...(unitGraduated ? { graduatedUnitId: item.unitId } : {}),
-        newCards: { regular: nextNewCards.regular, koreader: nextNewCards.koreader },
+        newCards: {
+          regular: nextNewCards.regular,
+          ...(nextNewCards.classNotes ? { classNotes: nextNewCards.classNotes } : {}),
+          koreader: nextNewCards.koreader,
+        },
       }),
     };
     if (cleanedSavedForLater) {
@@ -9465,13 +9527,14 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
 
       const restoreActiveDate = resolveEffectiveStudyDate(restored.dailyEffort, restoreNow);
       const restoredDayNew = restored.settings.studyCalendar?.[restoreActiveDate]?.newCards;
-      const nextDailyNew = restoredDayNew
+      const nextDailyNew: DailyNewCardsTracker = restoredDayNew
         ? {
             date: restoreActiveDate,
             regular: Math.max(0, Math.floor(restoredDayNew.regular ?? 0)),
+            classNotes: Math.max(0, Math.floor(restoredDayNew.classNotes ?? 0)),
             koreader: Math.max(0, Math.floor(restoredDayNew.koreader ?? 0)),
           }
-        : { date: restoreActiveDate, regular: 0, koreader: 0 };
+        : { date: restoreActiveDate, regular: 0, classNotes: 0, koreader: 0 };
       dailyNewCardsRef.current = nextDailyNew;
       setDailyNewCards(nextDailyNew);
       dailyPlantGrowthRef.current = { date: "", growths: {} };

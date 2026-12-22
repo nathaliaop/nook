@@ -1,6 +1,7 @@
 import { buildDefiItemStatusMap } from "@/lib/defi-lessons";
 import { sanitizeDeskDrafts } from "@/lib/desk-drafts";
 import {
+  isClassNotesStudyItem,
   isKoreaderStudyItem,
   isReaderVocabStudyItem,
   koreaderCardMatchesCoreLanguage,
@@ -486,7 +487,11 @@ export function filterUnlockedSavedItems(params: {
     const item = itemById.get(id);
     if (!item) continue;
     if (!studyItemMatchesLangFilter(item, params.langFilter)) continue;
-    if (isKoreaderStudyItem(item) || isReaderVocabStudyItem(item)) {
+    if (
+      isKoreaderStudyItem(item) ||
+      isReaderVocabStudyItem(item) ||
+      isClassNotesStudyItem(item)
+    ) {
       out.push(item);
       continue;
     }

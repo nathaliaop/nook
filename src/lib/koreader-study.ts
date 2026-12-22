@@ -1,7 +1,11 @@
 import {
   hydrateCard,
+  isAiOnlyExerciseType,
   isCardDueNow,
+  isClassNotesStudyItem,
   isLearnAheadCandidate,
+  isNewStudyItem,
+  isStudyStreamExcludedType,
   resolveCardEvaluationNowMs,
   studyDateForTimestamp,
 } from "@/lib/fsrs";
@@ -19,12 +23,20 @@ import type {
   VocabPayload,
 } from "@/types/nook";
 
+export { isClassNotesStudyItem };
+
 export const KOREADER_UNIT_ID = "koreader";
 export const READER_VOCAB_UNIT_ID = "reader-vocab";
 /** 1 Kindle / Reader card per 10 textbook cycles (30 textbook cards). */
 export const KOREADER_WEAVE_EVERY_N_CARDS = 30;
+/** 1 Class Notes card gently woven per 8 textbook cards. */
+export const CLASS_NOTES_WEAVE_EVERY_N_CARDS = 8;
 /** Daily cap on newly introduced KOReader + Reader vocab cards (due reviews remain uncapped). */
 export const DAILY_KOREADER_NEW_CARDS_CAP = 2;
+/** Daily cap on newly introduced Class Notes (`doc-*`) cards (due reviews remain uncapped). */
+export const DAILY_CLASS_NOTES_NEW_CARDS_CAP = 3;
+/** Combined daily new-card ceiling (22 textbook + 3 Class Notes + 2 External/KOReader, auto-adjusting). */
+export const DAILY_TOTAL_NEW_CARDS_CAP = 27;
 
 export interface KoreaderClientCard {
   id: string;
@@ -59,6 +71,69 @@ export function isReaderVocabStudyItem(item: StudyItem | null | undefined): bool
       (item.unitId === READER_VOCAB_UNIT_ID ||
         (typeof item.id === "string" && item.id.startsWith("read-vocab-")))
   );
+}
+
+export interface DailyNewCardUsage {
+  regular: number;
+  classNotes: number;
+  koreader: number;
+}
+
+export interface DailyNewCardBudgets {
+  regular: number;
+  classNotes: number;
+  koreader: number;
+  totalRemaining: number;
+}
+
+/**
+ * Compute remaining daily new-card budgets across the 3 buckets:
+ * 22 textbook + 3 Class Notes + 2 External/KOReader = 27 total.
+ * Whenever Class Notes or External/KOReader has fewer unseen cards than its slice,
+ * those unused slots automatically roll into the textbook (Sprint / Vocab / Maintenance) pool.
+ */
+export function computeAutoAdjustedDailyNewBudgets(params: {
+  used: DailyNewCardUsage;
+  availableClassNotesNew: number;
+  availableExternalNew: number;
+  tripModeActive?: boolean;
+  totalCap?: number;
+  classNotesCap?: number;
+  externalCap?: number;
+}): DailyNewCardBudgets {
+  if (params.tripModeActive) {
+    return { regular: 0, classNotes: 0, koreader: 0, totalRemaining: 0 };
+  }
+  const totalCap = Math.max(0, Math.floor(params.totalCap ?? DAILY_TOTAL_NEW_CARDS_CAP));
+  const classNotesCap = Math.max(
+    0,
+    Math.floor(params.classNotesCap ?? DAILY_CLASS_NOTES_NEW_CARDS_CAP)
+  );
+  const externalCap = Math.max(
+    0,
+    Math.floor(params.externalCap ?? DAILY_KOREADER_NEW_CARDS_CAP)
+  );
+
+  const usedReg = Math.max(0, Math.floor(params.used.regular));
+  const usedNotes = Math.max(0, Math.floor(params.used.classNotes));
+  const usedExt = Math.max(0, Math.floor(params.used.koreader));
+
+  const totalRemaining = Math.max(0, totalCap - (usedReg + usedNotes + usedExt));
+  const remainingNotesTarget = Math.max(0, classNotesCap - usedNotes);
+  const remainingExtTarget = Math.max(0, externalCap - usedExt);
+
+  const availNotes = Math.max(0, Math.floor(params.availableClassNotesNew));
+  const availExt = Math.max(0, Math.floor(params.availableExternalNew));
+
+  const classNotes = Math.min(remainingNotesTarget, totalRemaining, availNotes);
+  const koreader = Math.min(
+    remainingExtTarget,
+    Math.max(0, totalRemaining - classNotes),
+    availExt
+  );
+  const regular = Math.max(0, totalRemaining - classNotes - koreader);
+
+  return { regular, classNotes, koreader, totalRemaining };
 }
 
 /**
@@ -269,6 +344,95 @@ export function partitionReaderVocabStudyItems(params: {
   return {
     due: dueItems.map(({ item }) => item),
     newItems: cappedUnseen.map(({ item }) => item),
+    learnAhead: learnAheadItems.map(({ item }) => item),
+  };
+}
+
+/**
+ * Partition Class Notes (`doc-*`) into due / unseen-new / learn-ahead buckets
+ * so they follow normal FSRS on their own 3/day daily slice without Sprint/Vocab Prep gating.
+ * Unseen cards interleave JP and FR so both languages surface steadily.
+ */
+export function partitionClassNotesStudyItems(params: {
+  items: StudyItem[];
+  langFilter: LanguageFilter;
+  reviewStates: Record<string, ReviewState>;
+  now: Date;
+  effectiveStudyDate?: string;
+  canSpeak?: boolean;
+  canListen?: boolean;
+  aiEnabled?: boolean;
+  maxNewCards?: number;
+  getLockedAtMs?: (language: Language | null) => number | null;
+}): { due: StudyItem[]; newItems: StudyItem[]; learnAhead: StudyItem[] } {
+  const today = params.effectiveStudyDate ?? studyDateForTimestamp(params.now);
+  const nowMs = params.now.getTime();
+  const canSpeak = params.canSpeak ?? true;
+  const canListen = params.canListen ?? true;
+  const aiEnabled = params.aiEnabled ?? true;
+
+  const dueItems: Array<{ item: StudyItem; sortMs: number }> = [];
+  const unseenJp: StudyItem[] = [];
+  const unseenFr: StudyItem[] = [];
+  const learnAheadItems: Array<{ item: StudyItem; sortMs: number }> = [];
+
+  for (const item of params.items) {
+    if (!isClassNotesStudyItem(item)) continue;
+    if (isStudyStreamExcludedType(item.exerciseType)) continue;
+    if (!aiEnabled && isAiOnlyExerciseType(item.exerciseType)) continue;
+    if (!canSpeak && item.exerciseType === "speak") continue;
+    if (!canListen && item.exerciseType === "listen") continue;
+    if (params.langFilter !== "ALL" && item.language !== params.langFilter) continue;
+
+    const rev = Object.hasOwn(params.reviewStates, item.id)
+      ? params.reviewStates[item.id]
+      : undefined;
+    if (rev?.deferredUntil && rev.deferredUntil > today) continue;
+
+    const isNew = isNewStudyItem(rev);
+    let hydratedDueMs: number | null = null;
+    if (rev?.fsrsCard) {
+      const hydrated = hydrateCard(rev.fsrsCard);
+      hydratedDueMs = hydrated.due.getTime();
+      const evalNowMs =
+        !isNew && params.getLockedAtMs
+          ? resolveCardEvaluationNowMs(rev, hydrated, nowMs, params.getLockedAtMs(item.language))
+          : nowMs;
+      if (!isCardDueNow(hydrated, evalNowMs, today)) {
+        if (!isNew && isLearnAheadCandidate(rev, hydrated, evalNowMs)) {
+          learnAheadItems.push({ item, sortMs: hydratedDueMs });
+        }
+        continue;
+      }
+    }
+
+    if (isNew) {
+      if (item.language === "JP") unseenJp.push(item);
+      else unseenFr.push(item);
+    } else {
+      dueItems.push({ item, sortMs: hydratedDueMs ?? 0 });
+    }
+  }
+
+  dueItems.sort((a, b) => a.sortMs - b.sortMs);
+  learnAheadItems.sort((a, b) => a.sortMs - b.sortMs);
+
+  // Interleave JP and FR unseen Class Notes so both languages surface cleanly in the daily slice
+  const interleavedUnseen: StudyItem[] = [];
+  const maxLen = Math.max(unseenJp.length, unseenFr.length);
+  for (let i = 0; i < maxLen; i += 1) {
+    if (i < unseenJp.length) interleavedUnseen.push(unseenJp[i]);
+    if (i < unseenFr.length) interleavedUnseen.push(unseenFr[i]);
+  }
+
+  const cappedUnseen =
+    params.maxNewCards !== undefined
+      ? interleavedUnseen.slice(0, Math.max(0, Math.floor(params.maxNewCards)))
+      : interleavedUnseen;
+
+  return {
+    due: dueItems.map(({ item }) => item),
+    newItems: cappedUnseen,
     learnAhead: learnAheadItems.map(({ item }) => item),
   };
 }
