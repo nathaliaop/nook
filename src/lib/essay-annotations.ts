@@ -11,6 +11,7 @@ const VALID_CATEGORIES = new Set<EssayCorrectionCategory>([
   "spelling",
   "agreement",
   "grammar",
+  "vocabulary",
   "naturalness",
   "kanji",
 ]);
@@ -114,6 +115,8 @@ export function getEssayCategoryLabel(
         return "Concordância";
       case "grammar":
         return "Gramática";
+      case "vocabulary":
+        return "Vocabulário";
       case "naturalness":
         return "Naturalidade";
       case "kanji":
@@ -129,6 +132,8 @@ export function getEssayCategoryLabel(
       return "Agreement";
     case "grammar":
       return "Grammar";
+    case "vocabulary":
+      return "Vocabulary";
     case "naturalness":
       return "Naturalness";
     case "kanji":

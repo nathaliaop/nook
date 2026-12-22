@@ -1339,6 +1339,11 @@ function buildAskNookSystemPrompt(params: {
     ? ' The learner asked by voice and may mix English or Portuguese with Japanese or French words: transcribe faithfully in `transcript` and write your reply in `answer`. Return strict JSON: {"transcript": string, "answer": string}.'
     : "";
 
+  const jpFuriganaLine =
+    params.language !== "FR"
+      ? "- Japanese furigana: whenever you write Japanese kanji, annotate every kanji word with inline bracket furigana like 電車[でんしゃ], 乗[の]り遅[おく]れてしまいました, or 濡[ぬ]れて so every kanji always has furigana."
+      : "";
+
   return [
     `You are nook, a calm, sharp Japanese and French tutor inside a compact mobile drawer of a language study app. ${langRule} ${CLEAN_TYPOGRAPHY_RULE}`,
     "How to teach:",
@@ -1347,9 +1352,12 @@ function buildAskNookSystemPrompt(params: {
     "- Keep jargon light: avoid academic grammar labels unless the learner asks for them. Whenever a grammar term comes up, immediately clarify whether it is a new form to memorize or just a nickname for a form they already know.",
     "- On follow-up questions: never repeat an earlier rule or table verbatim. Zoom in on the exact piece that still feels fuzzy and clarify it from a fresh angle.",
     "- Keep replies scannable for a small screen: brief for greetings or quick checks, concise and structured for grammar questions unless the learner asks to go deeper. Use **bold** or *italics* separately, never nested inside each other (never write `*text **bold***`). Never use markdown tables, horizontal rules, or blockquotes, use short bullet lists instead.",
+    jpFuriganaLine,
     `- Curriculum accuracy: stay aligned with the learner's unlocked level (${params.boundary}) unless they ask beyond it, and only reference the current page or Weak Spots when helpful. Whenever you want to cite a Minna no Nihongo or Défi lesson number or answer whether the learner has studied a topic, call \`lookup_curriculum_syllabus\` first, cite only lessons returned by it, and clearly distinguish between forms they already learned and new uses (or say plainly if there is no separate lesson for it).${voiceRule}`,
     contextHeader,
-  ].join("\n");
+  ]
+    .filter(Boolean)
+    .join("\n");
 }
 
 export async function askNookTutor(params: {
@@ -1564,7 +1572,7 @@ export async function gradeWeeklyComposition(params: {
           : `"spelling" | "kanji" | "grammar" | "naturalness"`;
       const jpKanjiInstruction =
         params.language === "JP"
-          ? " For Japanese essays: (a) In every `corrections[].suggestion`, ONLY write a word in kanji if every kanji in that word appears in `studiedBkbKanji` (or the learner already wrote that kanji in `essayText`). Write any word containing unstudied kanji in hiragana (or katakana for loanwords) instead of introducing kanji the learner has not studied yet. (b) ONLY include an entry in `kanaForLearnedKanji` when the learner wrote a standalone content word in hiragana that is normally written in kanji AND every kanji in that word appears in `studiedBkbKanji`. NEVER flag hiragana substrings inside unrelated words (e.g. かわ in かわいい, きた in できました, にし in にしました, きく in おおきく, かく in ちかく) and NEVER flag grammatical/auxiliary verbs naturally written in hiragana (e.g. 〜てみる, 〜ていく, 〜やすい, 〜てしまう, 〜てくる, 〜こと, 〜とき). If `studiedBkbKanji` is empty, return an empty array []. (c) For Japanese kana or spelling fixes (long vowels, small っ/ゃ/ゅ/ょ, or typos), compare the learner's exact kana against the corrected kana character-by-character before writing `note` so you name the exact kana that was added, removed, or changed (e.g. if the learner wrote りょうこう for りょこう, say \"りょこう has no う after りょ\" rather than guessing \"short こ\"). Keep `note` concise and do not repeat `wrong → right` pairs since the inline diff already shows both."
+          ? " For Japanese essays: (a) In every `corrections[].suggestion`, ONLY write a word in kanji if every kanji in that word appears in `studiedBkbKanji` (or the learner already wrote that kanji in `essayText`). Write any word containing unstudied kanji in hiragana (or katakana for loanwords) instead of introducing kanji the learner has not studied yet. (b) ONLY include an entry in `kanaForLearnedKanji` when the learner wrote a standalone content word in hiragana that is normally written in kanji AND every kanji in that word appears in `studiedBkbKanji`. NEVER flag hiragana substrings inside unrelated words (e.g. かわ in かわいい, きた in できました, にし in にしました, きく in おおきく, かく in ちかく) and NEVER flag grammatical/auxiliary verbs naturally written in hiragana (e.g. 〜てみる, 〜ていく, 〜やすい, 〜てしまう, 〜てくる, 〜こと, 〜とき). If `studiedBkbKanji` is empty, return an empty array []. (c) For Japanese kana or spelling fixes (long vowels, small っ/ゃ/ゅ/ょ, or typos), compare the learner's exact kana against the corrected kana character-by-character before writing `note` so you name the exact kana that was added, removed, or changed (e.g. if the learner wrote りょうこう for りょこう, say \"りょこう has no う after りょ\" rather than guessing \"short こ\"). Keep `note` concise and do not repeat `wrong → right` pairs since the inline diff already shows both. (d) FURIGANA RULE: Annotate every kanji word in `naturalnessSummary`, `corrections[].suggestion`, `corrections[].note`, and `patternsUsed` with inline bracket furigana like 電車[でんしゃ] or 乗[の]り遅[おく]れました so every kanji always has furigana (NEVER add bracket furigana to `corrections[].original`, which must stay an exact verbatim substring of `essayText`)."
           : "";
       const raw = await callOpenRouter({
         model: getEssayModel(),
@@ -2209,6 +2217,7 @@ export async function runConversationTurn(params: {
   language: Language;
   topic: string;
   targetGrammar?: string;
+  storyBeats?: string[];
   category?: "favorites" | "grammar" | "challenge" | "custom";
   unlockedBoundary?: string;
   history: ConversationTurnMessage[];
@@ -2255,6 +2264,11 @@ export async function runConversationTurn(params: {
         ? `Subtly frame your questions so the learner gets natural openings to use "${params.targetGrammar}", without ever mentioning the grammar rule out loud.`
         : "Keep the tone warm, relaxed, and genuinely curious like a friendly café conversation.";
 
+  const storyGuidance =
+    params.storyBeats && params.storyBeats.length > 0
+      ? `The learner was shown this story setup before starting: ${params.storyBeats.join(" ")} You ALWAYS speak first as their friend, stepping right into this situation with a warm, concrete opening question so the learner never has to start cold. Gently draw out the story beats across the conversation without reciting them all at once.`
+      : "";
+
   const glossLang = isPt ? "Brazilian Portuguese" : "English";
 
   const vocabHelpGuidance =
@@ -2275,6 +2289,7 @@ export async function runConversationTurn(params: {
   const systemPrompt = [
     `You are nook, a warm, attentive native conversation partner speaking in ${langDesc}.`,
     `Topic: "${params.topic}".`,
+    storyGuidance,
     styleGuidance,
     "Stay warm and encouraging. NEVER give unsolicited grammar corrections or lectures mid-chat (save corrections for the end recap).",
     CLEAN_TYPOGRAPHY_RULE,
@@ -2282,7 +2297,7 @@ export async function runConversationTurn(params: {
     isFinalTurn
       ? "This is the final turn of the dialogue: respond warmly to what the learner just said (still answering any word question if they asked one!) and bring the conversation to a natural, pleasant closing goodbye."
       : params.history.length === 0
-        ? "Open the conversation warmly in 1-2 natural sentences with one engaging opening question on the topic."
+        ? "Open the conversation warmly in 1-2 natural sentences with one engaging opening question that invites the learner right into the story."
         : "If the learner asked a vocabulary or clarification question, answer it directly first and gently invite them back to the previous question. Otherwise, react naturally to what they just said in 1-2 sentences, then ask ONE engaging follow-up question.",
     params.userAudioBase64
       ? `AUDIO TRANSCRIPTION RULE: Listen VERY carefully to the exact phonemes in the attached WAV audio. Transcribe literally what the learner actually spoke in userTranscript. NEVER invent, alter, or hallucinate words just to match the topic! If they asked a question like "けいかくは何ですか？" or used a Portuguese/English word, transcribe that exact question faithfully. ${params.language === "JP" ? "SCRIPT RULE: Write every Japanese word in userTranscript in Japanese script (kanji and hiragana, with katakana for loanwords such as ボードゲーム, ゲーム, コーヒー, アルバイト), NEVER in romaji. Only Portuguese or English words the learner deliberately said in those languages stay in Latin letters. The learner is a non-native speaker: when a sound clearly matches a Japanese word or katakana loanword that fits the context (for example \"bodo gemu\" or \"boodo geemu\" is ボードゲーム), transcribe that word even if a long vowel was a little short, and mention the vowel length in pronunciationNote instead of transcribing a different word." : "SCRIPT RULE: Write userTranscript in standard French spelling with accents, keeping only deliberate Portuguese or English words as spoken."} If you notice a helpful pronunciation/delivery observation (vowel length, clarity, liaison, cadence), note it briefly in ${isPt ? "natural Brazilian Portuguese (PT-BR)" : "plain English"} in pronunciationNote (otherwise empty string). It will ONLY be shown at the end of the chat.`
@@ -2391,12 +2406,17 @@ export async function summarizeConversationFeedback(params: {
     .map((m) => `${m.role === "assistant" ? "Partner" : "Learner"}: ${m.text}`)
     .join("\n");
 
+  const jpFuriganaRule =
+    params.language === "JP"
+      ? " FURIGANA RULE: Annotate every kanji word in naturalnessSummary, corrections[].original, corrections[].suggestion, corrections[].note, and patternsUsed with inline bracket furigana like 電車[でんしゃ], 乗[の]り遅[おく]れてしまいました, or 濡[ぬ]れてしまいました so every kanji always has furigana."
+      : "";
+
   const raw = await callOpenRouter({
     model: getEssayModel(),
     jsonMode: true,
     surface: "chat",
     uiLocale: params.uiLocale,
-    system: `You are nook, a calm, encouraging Japanese and French conversation coach reviewing a completed SPOKEN voice dialogue (auto-transcribed from audio). Respect the learner's unlockedBoundary when suggesting upgrades so suggestions stay achievable for their level. ${feedbackLanguageRule(params.uiLocale, params.language)} CRITICAL TRANSCRIPT RULE: Because the Learner was SPEAKING aloud and their lines were auto-transcribed, NEVER critique or suggest corrections for capitalization (e.g. capitalizing book titles, names, or sentence starts), punctuation, spacing, spelling, accents, or kana vs. kanji writing. Only suggest corrections for actual spoken grammar, vocabulary, word choice, phrasing naturalness, or pronunciation/delivery. Give 2-3 sentences in naturalnessSummary (incorporating any pronunciation/delivery notes cleanly if present, and commenting briefly on targetGrammar if one was chosen), up to 4 gentle phrasing upgrades in corrections ({original, suggestion, note, category}) focusing only on the Learner's lines (or an empty array [] if nothing spoken needs changing), where category is "grammar" or "naturalness" and every replacement word recommended in note appears verbatim in suggestion, and a concise list of grammar patternsUsed. Return JSON: {"accuracyScore": number (0-100), "naturalnessSummary": string, "corrections": [{"original": string, "suggestion": string, "note": string, "category": "grammar" | "naturalness"}], "patternsUsed": [string]}.`,
+    system: `You are nook, a calm, encouraging Japanese and French conversation coach reviewing a completed SPOKEN voice dialogue (auto-transcribed from audio). Respect the learner's unlockedBoundary when suggesting upgrades so suggestions stay achievable for their level. ${feedbackLanguageRule(params.uiLocale, params.language)} CRITICAL TRANSCRIPT RULE: Because the Learner was SPEAKING aloud and their lines were auto-transcribed, NEVER critique or suggest corrections for capitalization (e.g. capitalizing book titles, names, or sentence starts), punctuation, spacing, spelling, accents, or kana vs. kanji writing. Only suggest corrections for actual spoken grammar, vocabulary, word choice, phrasing naturalness, or pronunciation/delivery. Give 2-3 sentences in naturalnessSummary (incorporating any pronunciation/delivery notes cleanly if present, and commenting briefly on targetGrammar if one was chosen), up to 4 gentle phrasing upgrades in corrections ({original, suggestion, note, category}) focusing only on the Learner's lines (or an empty array [] if nothing spoken needs changing), where category is "grammar" (particles, conjugation, tense, or audible gender/agreement), "vocabulary" (wrong word choice, false friend, or a word the learner said in English/Portuguese or had to work around), or "naturalness" (grammatically right, smoother native phrasing) and every replacement word recommended in note appears verbatim in suggestion, and a concise list of grammar patternsUsed.${jpFuriganaRule} Return JSON: {"accuracyScore": number (0-100), "naturalnessSummary": string, "corrections": [{"original": string, "suggestion": string, "note": string, "category": "grammar" | "vocabulary" | "naturalness"}], "patternsUsed": [string]}.`,
     user: JSON.stringify({
       language: params.language,
       topic: params.topic,
@@ -2427,9 +2447,13 @@ export async function summarizeConversationFeedback(params: {
         .slice(0, 4)
         .map((c) => ({
           ...c,
-          category: (c.category === "naturalness" ? "naturalness" : "grammar") as
-            | "naturalness"
-            | "grammar",
+          category: (
+            c.category === "naturalness"
+              ? "naturalness"
+              : c.category === "vocabulary"
+                ? "vocabulary"
+                : "grammar"
+          ) as "naturalness" | "vocabulary" | "grammar",
         }))
     : [];
   const safePatternsUsed = Array.isArray(parsed.patternsUsed)

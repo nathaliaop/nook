@@ -69,6 +69,7 @@ describe("labels", () => {
     expect(getEssayCategoryLabel("accent", "en")).toBe("Accent");
     expect(getEssayCategoryLabel("spelling", "en")).toBe("Spelling");
     expect(getEssayCategoryLabel("grammar", "en")).toBe("Grammar");
+    expect(getEssayCategoryLabel("vocabulary", "en")).toBe("Vocabulary");
     expect(getEssayCategoryLabel("naturalness", "en")).toBe("Naturalness");
     expect(getEssayCategoryLabel("kanji", "en")).toBe("Kanji");
 
@@ -77,6 +78,7 @@ describe("labels", () => {
     expect(getEssayCategoryLabel("agreement", "en")).toBe("Agreement");
     expect(getEssayCategoryLabel("agreement", "pt")).toBe("Concordância");
     expect(getEssayCategoryLabel("grammar", "pt")).toBe("Gramática");
+    expect(getEssayCategoryLabel("vocabulary", "pt")).toBe("Vocabulário");
     expect(getEssayCategoryLabel("naturalness", "pt")).toBe("Naturalidade");
     expect(getEssayCategoryLabel("kanji", "pt")).toBe("Kanji");
 
