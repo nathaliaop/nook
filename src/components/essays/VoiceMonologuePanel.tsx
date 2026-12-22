@@ -9,12 +9,6 @@ import { useAsk } from "@/context/AskProvider";
 import { useNook } from "@/context/NookProvider";
 import { useMessages } from "@/i18n/useMessages";
 import {
-  formatInputLimitWarning,
-  INPUT_LIMIT_WARNING_CLASS,
-  useInputLimitWarning,
-} from "@/hooks/useInputLimitWarning";
-import { AI_INPUT_LIMITS } from "@/lib/ai/input-limits";
-import {
   getDeskChatLobbyThreadKey,
   getDeskChatTopicThreadKey,
 } from "@/lib/ask-threads";
@@ -26,16 +20,13 @@ import {
   type VoiceRecordingHandle,
 } from "@/lib/audio/recorder";
 import { isTtsSupported, speakText, stopSpeaking } from "@/lib/audio/tts";
-import { buildUnlockedChatGrammarTopics } from "@/lib/curriculum-context";
 import { getNextAlternatingLanguage, SPEAK_PROMPT_PREFIX } from "@/lib/garden";
 import {
-  buildCustomTopicSteps,
   buildSpeakSessionSteps,
   getSpeakTierMeta,
   resolveSpeakTier,
   SPEAK_TOPICS,
   type SpeakStepPrompt,
-  type SpeakTopic,
 } from "@/lib/speak-prompts";
 import { normalizeCardDefinition } from "@/lib/typography";
 import { findMatchingStudyItem } from "@/lib/watch-subtitles";
@@ -73,10 +64,30 @@ function formatSeconds(sec: number): string {
   return `${m}:${String(s).padStart(2, "0")}`;
 }
 
-function shortGrammarTag(targetGrammar?: string): string | null {
-  if (!targetGrammar) return null;
-  const part = targetGrammar.split(":")[0]?.trim();
-  return part || null;
+function SpeakAudioIcon({ playing }: { playing: boolean }) {
+  if (playing) {
+    return (
+      <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <rect x="6" y="6" width="12" height="12" rx="2" />
+      </svg>
+    );
+  }
+  return (
+    <svg
+      className="h-4 w-4"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+      <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+      <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+    </svg>
+  );
 }
 
 function mergeMonologueBatchResults(
@@ -197,13 +208,10 @@ export function VoiceMonologuePanel({
   );
   const language: Language = languageFilter === "ALL" ? selectedLang : languageFilter;
 
-  const [mode, setMode] = useState<"prompt" | "free">("prompt");
   const [promptIdxByLang, setPromptIdxByLang] = useState<Record<Language, number>>({
     JP: 0,
     FR: 0,
   });
-  const [customTopic, setCustomTopic] = useState("");
-  const customTopicWarning = useInputLimitWarning(AI_INPUT_LIMITS.chatTopicChars);
 
   // Auto-leveled speaking tier from highest studied Défi / MNN curriculum unit
   const speakTier = useMemo(
@@ -275,62 +283,21 @@ export function VoiceMonologuePanel({
     return map;
   }, [units]);
 
-  // Real-life / DELF topics lightly paired with optional grammar nudges from unlocked units
-  const promptDeck = useMemo<SpeakTopic[]>(() => {
-    const unlocked = buildUnlockedChatGrammarTopics({
-      units,
-      unitStates,
-      language,
-      maxCount: 6,
-      locale,
-      defiUnlockedLessons: state.settings.defiUnlockedLessons,
-      defiSprintLessons: state.settings.defiSprintLessons,
-      defiVocabPrepLessons: state.settings.defiVocabPrepLessons,
-    });
-    return SPEAK_TOPICS[language].map((topic, idx) => {
-      const nudge = unlocked.length > 0 ? unlocked[idx % unlocked.length] : null;
-      return nudge?.targetGrammar
-        ? { ...topic, targetGrammar: nudge.targetGrammar }
-        : topic;
-    });
-  }, [
-    language,
-    locale,
-    state.settings.defiSprintLessons,
-    state.settings.defiUnlockedLessons,
-    state.settings.defiVocabPrepLessons,
-    unitStates,
-    units,
-  ]);
-
+  const promptDeck = SPEAK_TOPICS[language];
   const activeIndex =
     promptDeck.length > 0 ? promptIdxByLang[language] % promptDeck.length : 0;
   const currentTopic = promptDeck[activeIndex] ?? SPEAK_TOPICS[language][0];
+  const resolvedTitle = isPt ? currentTopic.titlePt : currentTopic.title;
 
-  const resolvedTitle =
-    mode === "free"
-      ? customTopic.trim() ||
-        (isPt ? "Tema livre" : "Free topic")
-      : isPt
-        ? currentTopic.titlePt
-        : currentTopic.title;
-
-  const sessionSteps = useMemo<SpeakStepPrompt[]>(() => {
-    if (mode === "free") {
-      const label =
-        customTopic.trim() ||
-        (language === "FR" ? "votre sujet du jour" : "今日[きょう]のテーマ");
-      return buildCustomTopicSteps(label, language, speakTier);
-    }
-    return buildSpeakSessionSteps(currentTopic, language, speakTier);
-  }, [currentTopic, customTopic, language, mode, speakTier]);
+  const sessionSteps = useMemo<SpeakStepPrompt[]>(
+    () => buildSpeakSessionSteps(currentTopic, language, speakTier),
+    [currentTopic, language, speakTier]
+  );
 
   const clampedStepIdx = Math.min(activeStepIdx, Math.max(0, sessionSteps.length - 1));
   const currentStep = sessionSteps[clampedStepIdx] ?? sessionSteps[0];
   const isLastStep = clampedStepIdx >= sessionSteps.length - 1;
-
-  const resolvedUsefulWords = mode === "free" ? [] : (currentTopic.usefulWords ?? []);
-  const resolvedGrammar = mode === "free" ? undefined : currentTopic.targetGrammar;
+  const resolvedUsefulWords = currentTopic.usefulWords ?? [];
 
   // Register Ask Nook context
   useEffect(() => {
@@ -338,7 +305,7 @@ export function VoiceMonologuePanel({
       setPageContext({
         label: `${t.nav.desk}: ${t.desk.chat}`,
         threadKey: getDeskChatLobbyThreadKey(language),
-        contextText: `Desk -> Voice Monologue (${language}, ${tierMeta.badge}). Topic: "${resolvedTitle}". Current prompt: "${currentStep.speechText}".${resolvedGrammar ? ` Target grammar: ${resolvedGrammar}.` : ""}`,
+        contextText: `Desk -> Voice Monologue (${language}, ${tierMeta.badge}). Topic: "${resolvedTitle}". Current prompt: "${currentStep.speechText}".`,
         language,
         quickPrompts: isPt
           ? [
@@ -383,7 +350,6 @@ export function VoiceMonologuePanel({
     currentStep.speechText,
     isPt,
     language,
-    resolvedGrammar,
     resolvedTitle,
     result,
     setPageContext,
@@ -464,7 +430,6 @@ export function VoiceMonologuePanel({
         body: JSON.stringify({
           language,
           topic: topicLabel,
-          targetGrammar: resolvedGrammar,
           unlockedBoundary: unlockedBoundaries[language],
           clips: clips.map((c) => ({
             prompt: c.prompt,
@@ -501,7 +466,7 @@ export function VoiceMonologuePanel({
         suggestedVocab: Array.isArray(data.suggestedVocab) ? data.suggestedVocab : [],
       };
     },
-    [isPt, language, locale, resolvedGrammar, unlockedBoundaries]
+    [isPt, language, locale, unlockedBoundaries]
   );
 
   const submitSessionClips = useCallback(
@@ -919,14 +884,28 @@ export function VoiceMonologuePanel({
                 {isTtsSupported() && (
                   <button
                     type="button"
+                    aria-label={
+                      speakingTtsKey === "natural"
+                        ? isPt
+                          ? "Parar áudio"
+                          : "Stop audio"
+                        : t.common.listen
+                    }
+                    title={
+                      speakingTtsKey === "natural"
+                        ? isPt
+                          ? "Parar áudio"
+                          : "Stop audio"
+                        : t.common.listen
+                    }
                     onClick={() => handleToggleTts("natural", result.naturalVersion!)}
-                    className="inline-flex items-center gap-1 rounded-lg border border-[var(--nook-border)] bg-[var(--nook-surface)] px-2.5 py-1 text-[11px] font-medium text-[var(--nook-ink-muted)] transition-colors hover:border-[var(--nook-accent-border)] hover:text-[var(--nook-accent)]"
+                    className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border transition-colors ${
+                      speakingTtsKey === "natural"
+                        ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
+                        : "border-[var(--nook-border)] bg-[var(--nook-surface)] text-[var(--nook-ink-muted)] hover:border-[var(--nook-accent-border)] hover:text-[var(--nook-accent)]"
+                    }`}
                   >
-                    {speakingTtsKey === "natural"
-                      ? isPt
-                        ? "Parar"
-                        : "Stop"
-                      : t.common.listen}
+                    <SpeakAudioIcon playing={speakingTtsKey === "natural"} />
                   </button>
                 )}
               </div>
@@ -1015,7 +994,6 @@ export function VoiceMonologuePanel({
   }
 
   // ==================== STEPPED PROMPT AND RECORD VIEW ====================
-  const grammarBadge = shortGrammarTag(resolvedGrammar);
   const { minSec, maxSec, barMaxSec } = currentStep.goal;
   const inTargetZone = recordSeconds >= minSec && recordSeconds <= maxSec;
   const overTargetZone = recordSeconds > maxSec;
@@ -1034,82 +1012,54 @@ export function VoiceMonologuePanel({
         />
       )}
 
-      <div className="space-y-4 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-4 sm:p-5">
-        {/* Top bar: mode toggle + language toggle (Both mode) + Next topic */}
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="inline-flex rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-0.5 text-xs">
-            <button
-              type="button"
-              disabled={sessionLocked}
-              onClick={() => setMode("prompt")}
-              className={`rounded-lg px-2.5 py-1 font-medium transition-colors disabled:opacity-50 ${
-                mode === "prompt"
-                  ? "bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
-                  : "text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
-              }`}
-            >
-              {isPt ? "Tema guiado" : "Guided prompt"}
-            </button>
-            <button
-              type="button"
-              disabled={sessionLocked}
-              onClick={() => setMode("free")}
-              className={`rounded-lg px-2.5 py-1 font-medium transition-colors disabled:opacity-50 ${
-                mode === "free"
-                  ? "bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
-                  : "text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
-              }`}
-            >
-              {isPt ? "Tema livre" : "Free topic"}
-            </button>
-          </div>
-
-          <div className="flex items-center gap-2">
-            {isBothMode && (
-              <div className="inline-flex rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-0.5 text-xs">
-                {(["FR", "JP"] as const).map((lang) => (
-                  <button
-                    key={lang}
-                    type="button"
-                    disabled={sessionLocked}
-                    onClick={() => setSelectedLang(lang)}
-                    className={`rounded-lg px-2.5 py-1 font-medium transition-colors disabled:opacity-50 ${
-                      language === lang
-                        ? "bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
-                        : "text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
-                    }`}
-                  >
-                    {lang}
-                  </button>
-                ))}
-              </div>
-            )}
-
-            {mode === "prompt" && promptDeck.length > 1 && (
-              <button
-                type="button"
-                disabled={sessionLocked}
-                onClick={handleCyclePrompt}
-                className="rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2.5 py-1.5 text-xs font-medium text-[var(--nook-ink-muted)] transition-colors hover:border-[var(--nook-accent-border)] hover:text-[var(--nook-ink)] disabled:opacity-40"
-              >
-                {isPt ? "Outro tema" : "Next topic"}
-              </button>
-            )}
-          </div>
-        </div>
-
-        {/* Theme title + auto-detected tier badge + 3-step progress indicator */}
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-2">
+      <div className="space-y-3.5 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-4 sm:p-5">
+        {/* Single-row top bar: FR/JP toggle (or tier badge in single-language mode) on left, Next topic on right */}
+        <div className="flex items-center justify-between gap-2">
+          {isBothMode ? (
+            <div className="inline-flex rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-0.5 text-xs">
+              {(["FR", "JP"] as const).map((lang) => (
+                <button
+                  key={lang}
+                  type="button"
+                  disabled={sessionLocked}
+                  onClick={() => setSelectedLang(lang)}
+                  className={`rounded-lg px-2.5 py-1 font-medium transition-colors disabled:opacity-50 ${
+                    language === lang
+                      ? "bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
+                      : "text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
+                  }`}
+                >
+                  {lang}
+                </button>
+              ))}
+            </div>
+          ) : (
             <span className="rounded-md border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-2 py-0.5 text-[11px] font-semibold text-[var(--nook-accent)]">
               {tierMeta.badge}
             </span>
-            {grammarBadge && mode === "prompt" && (
-              <span className="rounded-full border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--nook-ink-muted)]">
-                {grammarBadge}
-              </span>
-            )}
-          </div>
+          )}
+
+          {promptDeck.length > 1 && (
+            <button
+              type="button"
+              disabled={sessionLocked}
+              onClick={handleCyclePrompt}
+              className="rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2.5 py-1.5 text-xs font-medium text-[var(--nook-ink-muted)] transition-colors hover:border-[var(--nook-accent-border)] hover:text-[var(--nook-ink)] disabled:opacity-40"
+            >
+              {isPt ? "Outro tema" : "Next topic"}
+            </button>
+          )}
+        </div>
+
+        {/* Tier pill + 3-step progress indicator */}
+        <div className="flex items-center justify-between gap-2">
+          {isBothMode ? (
+            <span className="rounded-md border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-2 py-0.5 text-[11px] font-semibold text-[var(--nook-accent)]">
+              {tierMeta.badge}
+            </span>
+          ) : (
+            <span />
+          )}
 
           <div
             className="flex items-center gap-1.5"
@@ -1130,58 +1080,13 @@ export function VoiceMonologuePanel({
           </div>
         </div>
 
-        {mode === "free" ? (
-          <div className="space-y-2">
-            <label className="block text-xs font-medium text-[var(--nook-ink)]">
-              {isPt
-                ? "Sobre o que você quer falar hoje? (opcional)"
-                : "What do you want to talk about today? (optional)"}
-            </label>
-            <input
-              type="text"
-              maxLength={AI_INPUT_LIMITS.chatTopicChars}
-              value={customTopic}
-              disabled={sessionLocked}
-              onChange={(e) => {
-                const next = e.target.value.slice(0, AI_INPUT_LIMITS.chatTopicChars);
-                setCustomTopic(next);
-                customTopicWarning.notifyValueLength(next.length);
-              }}
-              onPaste={customTopicWarning.handlePaste}
-              onKeyDown={customTopicWarning.handleKeyDown}
-              placeholder={
-                isPt
-                  ? "Ex.: o que fiz esta semana, um vídeo que assisti, planos de viagem..."
-                  : "e.g. my week so far, a video I watched, weekend plans..."
-              }
-              className="w-full rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2.5 text-xs text-[var(--nook-ink)] placeholder:text-[var(--nook-ink-subtle)] focus:border-[var(--nook-accent-border)] focus:outline-none disabled:opacity-50"
-            />
-            {customTopicWarning.reason && (
-              <p className={INPUT_LIMIT_WARNING_CLASS}>
-                {formatInputLimitWarning({
-                  reason: customTopicWarning.reason,
-                  maxChars: AI_INPUT_LIMITS.chatTopicChars,
-                  isPt,
-                })}
-              </p>
-            )}
-          </div>
-        ) : (
-          <div className="space-y-1">
-            <h3 className="text-base font-semibold text-[var(--nook-ink)]">
-              {language === "JP" && !isPt ? (
-                <RubyText text={resolvedTitle} studiedKanji={studiedKanji} showAll />
-              ) : (
-                resolvedTitle
-              )}
-            </h3>
-            {currentTopic.targetGrammar && (
-              <p className="text-xs text-[var(--nook-ink-muted)]">
-                {currentTopic.targetGrammar}
-              </p>
-            )}
-          </div>
-        )}
+        <h3 className="text-base font-semibold text-[var(--nook-ink)]">
+          {language === "JP" && !isPt ? (
+            <RubyText text={resolvedTitle} studiedKanji={studiedKanji} showAll />
+          ) : (
+            resolvedTitle
+          )}
+        </h3>
 
         {/* Active pre-cached theme prompt card (instant transition + auto-play TTS) */}
         <div className="space-y-2 rounded-xl border border-[var(--nook-accent-border)] bg-[var(--nook-bg)] p-3.5">
@@ -1192,16 +1097,30 @@ export function VoiceMonologuePanel({
             {isTtsSupported() && (
               <button
                 type="button"
+                aria-label={
+                  speakingTtsKey === `step-${clampedStepIdx}`
+                    ? isPt
+                      ? "Parar áudio"
+                      : "Stop audio"
+                    : t.common.listen
+                }
+                title={
+                  speakingTtsKey === `step-${clampedStepIdx}`
+                    ? isPt
+                      ? "Parar áudio"
+                      : "Stop audio"
+                    : t.common.listen
+                }
                 onClick={() =>
                   handleToggleTts(`step-${clampedStepIdx}`, currentStep.speechText)
                 }
-                className="inline-flex items-center gap-1 rounded-lg border border-[var(--nook-border)] bg-[var(--nook-surface)] px-2.5 py-1 text-[11px] font-medium text-[var(--nook-ink-muted)] transition-colors hover:border-[var(--nook-accent-border)] hover:text-[var(--nook-accent)]"
+                className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border transition-colors ${
+                  speakingTtsKey === `step-${clampedStepIdx}`
+                    ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
+                    : "border-[var(--nook-border)] bg-[var(--nook-surface)] text-[var(--nook-ink-muted)] hover:border-[var(--nook-accent-border)] hover:text-[var(--nook-accent)]"
+                }`}
               >
-                {speakingTtsKey === `step-${clampedStepIdx}`
-                  ? isPt
-                    ? "Parar"
-                    : "Stop"
-                  : t.common.listen}
+                <SpeakAudioIcon playing={speakingTtsKey === `step-${clampedStepIdx}`} />
               </button>
             )}
           </div>
