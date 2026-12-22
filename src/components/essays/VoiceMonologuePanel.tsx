@@ -89,6 +89,24 @@ function SpeakAudioIcon({ playing }: { playing: boolean }) {
   );
 }
 
+function RedoIcon() {
+  return (
+    <svg
+      className="h-4 w-4"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+      <path d="M3 3v5h5" />
+    </svg>
+  );
+}
+
 function mergeMonologueBatchResults(
   first: VoiceMonologueGradingResult,
   second: VoiceMonologueGradingResult
@@ -222,7 +240,7 @@ export function VoiceMonologuePanel({
   // Stepped session state
   const [activeStepIdx, setActiveStepIdx] = useState(0);
   const [recordedClips, setRecordedClips] = useState<RecordedStepClip[]>([]);
-  const [recState, setRecState] = useState<"idle" | "recording" | "paused">("idle");
+  const [recState, setRecState] = useState<"idle" | "recording">("idle");
   const [startingMic, setStartingMic] = useState(false);
   const [stoppingClip, setStoppingClip] = useState(false);
   const [recordSeconds, setRecordSeconds] = useState(0);
@@ -622,21 +640,6 @@ export function VoiceMonologuePanel({
     submitting,
   ]);
 
-  const handleFinishEarly = useCallback(async () => {
-    if (submitting || stoppingClip || recordedClips.length === 0) return;
-    stopSpeaking();
-    setSpeakingTtsKey(null);
-    if (recorderRef.current) {
-      clearMainTimer();
-      recorderRef.current.cancel();
-      recorderRef.current = null;
-      setRecState("idle");
-      secondsRef.current = 0;
-      setRecordSeconds(0);
-    }
-    await submitSessionClips(recordedClips);
-  }, [clearMainTimer, recordedClips, stoppingClip, submitSessionClips, submitting]);
-
   const startTicking = useCallback(
     (hardMaxSec: number) => {
       clearMainTimer();
@@ -652,25 +655,11 @@ export function VoiceMonologuePanel({
     [clearMainTimer, handleNextOrFinish]
   );
 
-  const handleStartOrTogglePause = useCallback(async () => {
-    if (!aiAllowed || submitting || startingMic || stoppingClip) return;
+  const handleStartRecording = useCallback(async () => {
+    if (!aiAllowed || submitting || startingMic || stoppingClip || recState !== "idle") return;
     setError(null);
     stopSpeaking();
     setSpeakingTtsKey(null);
-
-    if (recState === "recording") {
-      recorderRef.current?.pause();
-      clearMainTimer();
-      setRecState("paused");
-      return;
-    }
-
-    if (recState === "paused") {
-      recorderRef.current?.resume();
-      setRecState("recording");
-      startTicking(currentStep.goal.hardMaxSec);
-      return;
-    }
 
     if (!isVoiceRecordingSupported()) {
       setError(
@@ -1173,26 +1162,15 @@ export function VoiceMonologuePanel({
 
         {/* Completed step chips */}
         {recordedClips.length > 0 && (
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-1.5">
-              {recordedClips.map((clip, idx) => (
-                <span
-                  key={clip.audioUrl}
-                  className="rounded-full border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-2.5 py-0.5 text-[11px] font-medium tabular-nums text-[var(--nook-accent)]"
-                >
-                  {`✓ #${idx + 1} (${formatSeconds(clip.durationSec)})`}
-                </span>
-              ))}
-            </div>
-            {recState === "idle" && !submitting && !stoppingClip && (
-              <button
-                type="button"
-                onClick={() => void handleFinishEarly()}
-                className="text-[11.5px] font-medium text-[var(--nook-ink-muted)] underline underline-offset-2 hover:text-[var(--nook-ink)]"
+          <div className="flex flex-wrap items-center gap-1.5">
+            {recordedClips.map((clip, idx) => (
+              <span
+                key={clip.audioUrl}
+                className="rounded-full border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-2.5 py-0.5 text-[11px] font-medium tabular-nums text-[var(--nook-accent)]"
               >
-                {isPt ? "Corrigir agora" : "Finish now"}
-              </button>
-            )}
+                {`✓ #${idx + 1} (${formatSeconds(clip.durationSec)})`}
+              </span>
+            ))}
           </div>
         )}
 
@@ -1203,7 +1181,7 @@ export function VoiceMonologuePanel({
               <div className="flex flex-wrap items-baseline gap-2">
                 <div
                   className={`text-xl font-bold tabular-nums tracking-tight ${
-                    recState === "paused" || nearHardCap
+                    nearHardCap
                       ? "text-[var(--nook-warn)]"
                       : reachedGoal
                         ? "text-[var(--nook-accent)]"
@@ -1224,12 +1202,6 @@ export function VoiceMonologuePanel({
                 >
                   {isPt ? `Meta: ${goalRangeLabel}` : `Goal: ${goalRangeLabel}`}
                 </span>
-
-                {recState === "paused" && (
-                  <span className="text-xs font-medium text-[var(--nook-warn)]">
-                    {isPt ? "pausado" : "paused"}
-                  </span>
-                )}
               </div>
 
               {submitting && (
@@ -1241,37 +1213,22 @@ export function VoiceMonologuePanel({
               )}
             </div>
 
-            <button
-              type="button"
-              disabled={!aiAllowed || submitting || startingMic || stoppingClip}
-              onClick={() => void handleStartOrTogglePause()}
-              aria-label={
-                recState === "recording"
-                  ? isPt
-                    ? "Pausar gravação"
-                    : "Pause recording"
-                  : recState === "paused"
-                    ? isPt
-                      ? "Retomar gravação"
-                      : "Resume recording"
-                    : isPt
-                      ? "Começar a gravar"
-                      : "Start recording"
-              }
-              className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full shadow-sm transition-all active:scale-95 disabled:opacity-40 ${
-                recState === "recording"
-                  ? "bg-[var(--nook-danger)] text-white ring-4 ring-[var(--nook-danger)]/25"
-                  : recState === "paused"
-                    ? "bg-[var(--nook-warn)] text-[var(--nook-accent-ink)]"
-                    : "bg-[var(--nook-accent)] text-[var(--nook-accent-ink)] hover:opacity-95"
-              }`}
-            >
-              {recState === "recording" ? (
-                <svg className="h-5 w-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                  <rect x="6" y="5" width="4" height="14" rx="1" />
-                  <rect x="14" y="5" width="4" height="14" rx="1" />
-                </svg>
-              ) : (
+            {recState === "recording" ? (
+              <div
+                role="status"
+                aria-label={isPt ? "Gravando" : "Recording"}
+                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[var(--nook-danger)] text-white shadow-sm ring-4 ring-[var(--nook-danger)]/25"
+              >
+                <span className="h-3 w-3 animate-pulse rounded-full bg-white" aria-hidden="true" />
+              </div>
+            ) : (
+              <button
+                type="button"
+                disabled={!aiAllowed || submitting || startingMic || stoppingClip}
+                onClick={() => void handleStartRecording()}
+                aria-label={isPt ? "Começar a gravar" : "Start recording"}
+                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[var(--nook-accent)] text-[var(--nook-accent-ink)] shadow-sm transition-all hover:opacity-95 active:scale-95 disabled:opacity-40"
+              >
                 <svg
                   className="h-5 w-5"
                   viewBox="0 0 24 24"
@@ -1286,8 +1243,8 @@ export function VoiceMonologuePanel({
                   <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
                   <line x1="12" y1="19" x2="12" y2="22" />
                 </svg>
-              )}
-            </button>
+              </button>
+            )}
           </div>
 
           {/* Visual target-zone track */}
@@ -1318,14 +1275,16 @@ export function VoiceMonologuePanel({
           </div>
 
           {(recState !== "idle" || stoppingClip || submitting) && (
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--nook-border)] pt-3">
+            <div className="flex items-center justify-between gap-2 border-t border-[var(--nook-border)] pt-3">
               <button
                 type="button"
                 disabled={submitting || stoppingClip}
                 onClick={handleRedoCurrentStep}
-                className="rounded-xl border border-[var(--nook-border)] bg-[var(--nook-surface)] px-3 py-1.5 text-xs font-medium text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)] disabled:opacity-40"
+                aria-label={isPt ? "Regravar" : "Redo"}
+                title={isPt ? "Regravar" : "Redo"}
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--nook-border)] bg-[var(--nook-surface)] text-[var(--nook-ink-muted)] transition-colors hover:border-[var(--nook-accent-border)] hover:text-[var(--nook-ink)] disabled:opacity-40"
               >
-                {isPt ? "Regravar" : "Redo"}
+                <RedoIcon />
               </button>
               <button
                 type="button"
@@ -1346,8 +1305,8 @@ export function VoiceMonologuePanel({
                         ? "Finalizar e corrigir"
                         : "Finish and get feedback"
                       : isPt
-                        ? "Próxima pergunta"
-                        : "Next prompt"}
+                        ? "Finalizar e avançar"
+                        : "Finish and next"}
               </button>
             </div>
           )}
