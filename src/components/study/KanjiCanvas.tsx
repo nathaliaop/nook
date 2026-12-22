@@ -379,10 +379,7 @@ export function KanjiCanvas({
       </div>
 
       <div className="flex flex-col items-center gap-2.5">
-        <div
-          className="relative aspect-square overflow-hidden rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-bg)]"
-          style={{ width: "min(100%, 420px, max(190px, calc(100dvh - 375px)))" }}
-        >
+        <div className="nook-kanji-canvas-box relative aspect-square overflow-hidden rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-bg)]">
           <canvas
             ref={canvasRef}
             width={CANVAS_SIZE}
