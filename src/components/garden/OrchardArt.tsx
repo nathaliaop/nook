@@ -272,6 +272,17 @@ export function OrchardPotSvg({
   );
 }
 
+const ORCHARD_FRUIT_CENTERS: Record<OrchardSpeciesId, { cx: number; cy: number }> = {
+  jabuticaba: { cx: 24.0, cy: 29.0 },
+  maracuja: { cx: 28.5, cy: 27.0 },
+  caju: { cx: 28.0, cy: 28.0 },
+  pitanga: { cx: 28.0, cy: 27.5 },
+  blackberry: { cx: 29.3, cy: 29.1 },
+  apple: { cx: 28.0, cy: 26.8 },
+  pear: { cx: 28.0, cy: 27.0 },
+  strawberry: { cx: 28.0, cy: 28.0 },
+};
+
 /**
  * Greenhouse specimen icon for harvested Orchard fruits across Tiers 1..4.
  */
@@ -285,6 +296,10 @@ export function OrchardSpecimenSvg({
   className?: string;
 }) {
   const tone = TONE_HEX[ORCHARD_SPECIES[speciesId].accentTone];
+  const { cx, cy } = ORCHARD_FRUIT_CENTERS[speciesId];
+  const placeFruit = (targetX: number, targetY: number, scale: number) =>
+    `translate(${targetX}, ${targetY}) scale(${scale}) translate(${-cx}, ${-cy})`;
+
   return (
     <svg
       viewBox="0 0 48 48"
@@ -338,22 +353,22 @@ export function OrchardSpecimenSvg({
         />
       )}
 
-      {/* Main fruit cluster centered cleanly */}
+      {/* Main fruit cluster centered cleanly around each species center */}
       <g
         transform={
           tier === 1
-            ? "translate(-3, -2) scale(1.1)"
+            ? placeFruit(24, 24, 1.65)
             : tier === 2
-              ? "translate(-3, -4) scale(1.05)"
-              : "translate(-1, 0) scale(1)"
+              ? placeFruit(27.5, 24.5, 1.15)
+              : placeFruit(29.5, 27.5, 1.05)
         }
       >
-        {renderFruitCluster(speciesId, 1.05, true)}
+        {renderFruitCluster(speciesId, 1, true)}
       </g>
 
       {/* Tier 2 & 4 secondary companion fruit */}
       {(tier === 2 || tier === 4) && (
-        <g transform="translate(-12, -2) scale(0.75)">
+        <g transform={tier === 2 ? placeFruit(18, 26.5, 0.88) : placeFruit(17.5, 26.5, 0.85)}>
           {renderFruitCluster(speciesId, 1, true)}
         </g>
       )}
