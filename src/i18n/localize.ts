@@ -212,6 +212,27 @@ const BUNDLED_READER_VOCAB_PT_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     askHint:
       "Falso cognato com “com efeito” no sentido de resultado: en effet = de fato / é que, sempre trazendo prova ou justificativa do que acabou de ser dito. Para resultado ou consequência, use donc ou par conséquent.",
   },
+  "read-vocab-fr-1797873700000-reglement-regulation": {
+    prompt:
+      "Você está escrevendo ao prefeito sobre uma norma oficial da cidade sobre barulho. Qual frase em francês usa a palavra certa (evitando o falso cognato « régulation »)?",
+    optionExplanations: [
+      "Armadilha de falso cognato! Em francês, la régulation significa o processo contínuo de equilibrar ou controlar um sistema (como o trânsito ou a temperatura), não uma lei ou norma escrita.",
+      "Un règlement (ou la réglementation) é um regulamento oficial, norma ou conjunto de regras de uma autoridade. Use une règle para regra geral (les règles de tri) e reserve la régulation para controle de fluxo ou equilíbrio de um sistema (la régulation du trafic).",
+    ],
+    askHint:
+      "Falso cognato com “regulation” do inglês: un règlement / la réglementation = regulamento ou norma oficial escrita. une règle = regra geral. la régulation = processo contínuo de regular ou equilibrar um sistema (la régulation du trafic, la régulation thermique).",
+  },
+  "read-vocab-fr-1797873760000-en-dehors-de": {
+    prompt:
+      "Você quer dizer “fora do bairro” (ligando diretamente a um substantivo). Qual frase está correta em francês?",
+    optionExplanations: [
+      "dehors é um advérbio que fica sozinho (“lá fora / do lado de fora”, como em Il fait froid dehors) e não pode se ligar diretamente a um substantivo.",
+      "Mesmo com du, dehors não funciona como preposição antes de um substantivo. O francês exige a locução completa en dehors de.",
+      "Use en dehors de (+ substantivo) sempre que houver um limite físico, de tempo ou figurado (en dehors du quartier, en dehors des heures de bureau). Use dehors sozinho apenas como advérbio (Les enfants jouent dehors).",
+    ],
+    askHint:
+      "dehors = advérbio sozinho (Il fait froid dehors, Les enfants jouent dehors). en dehors de (+ substantivo) = preposição para limite físico, de tempo ou figurado (en dehors du quartier, en dehors des heures d'ouverture).",
+  },
 };
 
 let vocabPtTuples: Record<string, VocabPtTuple> = {};

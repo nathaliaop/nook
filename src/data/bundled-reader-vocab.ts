@@ -839,6 +839,113 @@ export const BUNDLED_READER_VOCAB_ITEMS: StudyItem[] = [
       ],
     },
   },
+  {
+    id: "read-vocab-fr-1797873700000-reglement-regulation",
+    unitId: READER_VOCAB_UNIT_ID,
+    language: "FR",
+    exerciseType: "nuance",
+    isQuickEligible: true,
+    sourceRef: "Stories",
+    payload: {
+      prompt:
+        "You are writing to the mayor about an official city bylaw on noise. Which French sentence uses the right word (avoiding the false friend « régulation »)?",
+      options: [
+        {
+          text: "Il faut renforcer la régulation municipale sur le bruit.",
+          correct: false,
+          explanation:
+            "False friend trap! In French, la régulation means the ongoing process of balancing or managing a system (like traffic flow or temperature), not a written law or bylaw.",
+        },
+        {
+          text: "Il faut renforcer le règlement municipal sur le bruit.",
+          correct: true,
+          explanation:
+            "Un règlement (or la réglementation) is an official regulation, bylaw, or set of written rules from an authority. Use une règle for a general rule (les règles de tri), and reserve la régulation for balancing a system (la régulation du trafic).",
+        },
+      ],
+      askHint:
+        "False friend with English “regulation”: un règlement / la réglementation = official written bylaw or rules (regulamento / regulamentação). une règle = general rule. la régulation = ongoing process of regulating or balancing a system (la régulation du trafic, la régulation thermique).",
+      variants: [
+        {
+          prompt:
+            "Which sentence uses « la régulation » naturally in French (as an ongoing balancing process, not a written rule)?",
+          options: [
+            {
+              text: "Les visiteurs doivent respecter la régulation du parc.",
+              correct: false,
+              explanation:
+                "A set of park rules to follow is le règlement du parc (or les règles du parc), not la régulation.",
+            },
+            {
+              text: "La ville investit dans la régulation du trafic automobile.",
+              correct: true,
+              explanation:
+                "Here la régulation describes the ongoing management and balancing of traffic flow, which is its natural French meaning.",
+            },
+          ],
+          askHint:
+            "Written rules you follow = un règlement / une règle. System flow or balance control = la régulation (du trafic, thermique, émotionnelle).",
+        },
+      ],
+    },
+  },
+  {
+    id: "read-vocab-fr-1797873760000-en-dehors-de",
+    unitId: READER_VOCAB_UNIT_ID,
+    language: "FR",
+    exerciseType: "nuance",
+    isQuickEligible: true,
+    sourceRef: "Stories",
+    payload: {
+      prompt:
+        "You want to say “outside the neighborhood” (linking directly to a noun). Which sentence is grammatical in French?",
+      options: [
+        {
+          text: "Ce parc se trouve dehors le quartier.",
+          correct: false,
+          explanation:
+            "dehors is a standalone adverb (“outdoors / outside”, as in Il fait froid dehors) and cannot attach directly to a noun.",
+        },
+        {
+          text: "Ce parc se trouve dehors du quartier.",
+          correct: false,
+          explanation:
+            "Even with du, dehors cannot act as a preposition before a noun. French requires the full prepositional phrase en dehors de.",
+        },
+        {
+          text: "Ce parc se trouve en dehors du quartier.",
+          correct: true,
+          explanation:
+            "Use en dehors de (+ noun) whenever you specify a physical or figurative boundary (en dehors du quartier, en dehors des heures de bureau). Use plain dehors only on its own as an adverb (Les enfants jouent dehors).",
+        },
+      ],
+      askHint:
+        "dehors = standalone adverb (Il fait froid dehors, Les enfants jouent dehors). en dehors de (+ noun) = preposition for any physical, time, or figurative boundary (en dehors du quartier, en dehors des heures d'ouverture).",
+      variants: [
+        {
+          prompt:
+            "Remember that plain « dehors » only stands alone, while « en dehors de » links to a noun. Which sentence correctly says “outside opening hours”?",
+          options: [
+            {
+              text: "Le bureau est fermé dehors des heures d'ouverture.",
+              correct: false,
+              explanation:
+                "Before a noun (les heures d'ouverture), French requires en dehors de (en dehors des heures d'ouverture), never plain dehors.",
+            },
+            {
+              text: "Le bureau est fermé en dehors des heures d'ouverture.",
+              correct: true,
+              explanation:
+                "en dehors de works for time boundaries as well as places: en dehors des heures d'ouverture (outside opening hours).",
+            },
+          ],
+          askHint:
+            "No noun after it -> dehors (Il attend dehors). Noun after it -> en dehors de + du/de la/des (en dehors de la ville, en dehors des horaires).",
+        },
+      ],
+    },
+  },
 ];
+
 
 
