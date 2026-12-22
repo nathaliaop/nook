@@ -2273,7 +2273,6 @@ export function AskDrawer() {
                 rows={1}
                 maxLength={AI_INPUT_LIMITS.askQuestionChars}
                 value={draft}
-                disabled={busy}
                 onChange={(e) => {
                   const next = e.target.value.slice(0, AI_INPUT_LIMITS.askQuestionChars);
                   setDraft(next);
@@ -2291,7 +2290,7 @@ export function AskDrawer() {
                       e.metaKey || e.ctrlKey || (!isTouchDevice && !e.shiftKey);
                     if (shouldSend) {
                       e.preventDefault();
-                      if (draft.trim() || quotedText) {
+                      if (!busy && (draft.trim() || quotedText)) {
                         handleSubmit();
                       }
                       return;

@@ -57,7 +57,7 @@ export function TopNav() {
     isAdmin,
     cloudUser,
   } = useNook();
-  const { askOpen, toggleAsk } = useAsk();
+  const { askOpen, toggleAsk, hasUnreadBackgroundAnswer } = useAsk();
   const { t, locale } = useMessages();
   const [lastLessonPath, setLastLessonPath] = useState<string | null>(null);
   const prevCloudUserIdRef = useRef<string | null>(cloudUser?.id ?? null);
@@ -403,6 +403,12 @@ export function TopNav() {
                   </>
                 ) : (
                   <span>{t.common.ask}</span>
+                )}
+                {!askOpen && hasUnreadBackgroundAnswer && (
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-[var(--nook-accent)] ring-2 ring-[var(--nook-bg)]"
+                  />
                 )}
               </button>
             )}

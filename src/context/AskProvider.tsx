@@ -136,6 +136,7 @@ function buildAskError(err: unknown, isPt: boolean): AskErrorState {
 interface AskContextValue {
   askOpen: boolean;
   canAsk: boolean;
+  hasUnreadBackgroundAnswer: boolean;
   openAsk: (prefill?: string | { quote?: string; draft?: string }) => void;
   closeAsk: () => void;
   toggleAsk: () => void;
@@ -313,6 +314,9 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
   const lastFailedByKeyRef = useRef<Record<string, FailedAskRequest | null>>(lastFailedByKey);
   const [activeLogIdByKey, setActiveLogIdByKey] = useState<Record<string, string>>({});
   const activeLogIdByKeyRef = useRef<Record<string, string>>(activeLogIdByKey);
+  const [hasUnreadBackgroundAnswer, setHasUnreadBackgroundAnswer] = useState(false);
+  const unreadBackgroundLogIdRef = useRef<string | null>(null);
+  const askOpenRef = useRef(false);
   const [openedLogSnapshots, setOpenedLogSnapshots] = useState<Record<string, AskLogEntry>>({});
   const openedLogSnapshotByKeyRef = useRef<Record<string, AskLogEntry>>({});
   const inFlightByKeyRef = useRef<Set<string>>(new Set());
@@ -552,6 +556,8 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
       lastAskLogsSyncMsRef.current = 0;
       olderLogsEpochRef.current += 1;
       loadingOlderLogsRef.current = false;
+      unreadBackgroundLogIdRef.current = null;
+      setHasUnreadBackgroundAnswer(false);
       const switchedFromSignedInUser = prevUserId !== null;
       skipInitialBackfillRef.current =
         switchedFromSignedInUser || (userId !== null && hasAskLogsSyncedForUser(userId));
@@ -864,19 +870,24 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
     (
       requestKey: string,
       nextMessages: AskMessage[],
-      meta: { language: Language | "ALL"; contextLabel: string }
-    ) => {
+      meta: {
+        language: Language | "ALL";
+        contextLabel: string;
+        overrideLogId?: string;
+        skipActiveThreadBind?: boolean;
+      }
+    ): string | null => {
       const cleanMessages = nextMessages
         .filter((m) => !m.transcribing && m.text.trim().length > 0)
         .map((m) => ({ id: m.id, role: m.role, text: m.text }));
       const firstUser = cleanMessages.find((m) => m.role === "user");
       const hasAssistant = cleanMessages.some((m) => m.role === "assistant");
-      if (!firstUser || !hasAssistant) return;
+      if (!firstUser || !hasAssistant) return null;
 
-      const existingId = activeLogIdByKeyRef.current[requestKey];
+      const existingId = meta.overrideLogId ?? activeLogIdByKeyRef.current[requestKey];
       const logId =
         existingId ?? `ask-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-      if (!existingId) {
+      if (!existingId && !meta.skipActiveThreadBind) {
         activeLogIdByKeyRef.current = { ...activeLogIdByKeyRef.current, [requestKey]: logId };
         setActiveLogIdByKey(activeLogIdByKeyRef.current);
       }
@@ -920,6 +931,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
           trackAskCloudWrite(userId, "upsert", () => upsertAskLogRow(client, userId, savedEntry));
         }
       }
+      return logId;
     },
     [cloudUser?.id, commitAskLogs, locale, trackAskCloudWrite]
   );
@@ -1096,6 +1108,19 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
         if (!prev[activeThreadKey] || lastFailedByKeyRef.current[activeThreadKey]) return prev;
         return { ...prev, [activeThreadKey]: null };
       });
+      const unreadLogId = unreadBackgroundLogIdRef.current;
+      unreadBackgroundLogIdRef.current = null;
+      setHasUnreadBackgroundAnswer(false);
+
+      const hasPrefill =
+        (typeof prefill === "string" && prefill.trim().length > 0) ||
+        Boolean(
+          prefill &&
+            typeof prefill === "object" &&
+            ((typeof prefill.quote === "string" && prefill.quote.trim().length > 0) ||
+              (typeof prefill.draft === "string" && prefill.draft.trim().length > 0))
+        );
+
       if (typeof prefill === "string" && prefill.trim()) {
         setDraft(prefill.trim().slice(0, AI_INPUT_LIMITS.askQuestionChars));
       } else if (prefill && typeof prefill === "object") {
@@ -1109,20 +1134,29 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
         } else if (typeof prefill.draft === "string" && prefill.draft.trim()) {
           setDraft(prefill.draft.trim().slice(0, AI_INPUT_LIMITS.askQuestionChars));
         }
+      } else if (
+        !hasPrefill &&
+        unreadLogId &&
+        askLogsRef.current.some((l) => l.id === unreadLogId)
+      ) {
+        openLogEntry(unreadLogId);
       }
       setOpenForPath(pathname);
     },
-    [activeThreadKey, aiAllowed, pathname]
+    [activeThreadKey, aiAllowed, openLogEntry, pathname]
   );
 
   const closeAsk = useCallback(() => {
     setQuotedText(null);
     lastOpenThreadKeyRef.current = null;
-    clearThread(activeThreadKey);
+    if (!inFlightByKeyRef.current.has(activeThreadKey)) {
+      clearThread(activeThreadKey);
+    }
     setOpenForPath(null);
   }, [activeThreadKey, clearThread]);
 
   React.useEffect(() => {
+    askOpenRef.current = askOpen;
     if (askOpen) {
       lastOpenThreadKeyRef.current = activeThreadKey;
       return;
@@ -1130,10 +1164,11 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
     const staleKey = lastOpenThreadKeyRef.current;
     if (!staleKey) return;
     lastOpenThreadKeyRef.current = null;
+    if (inFlightByKeyRef.current.has(staleKey)) return;
     threadGenRef.current[staleKey] = (threadGenRef.current[staleKey] ?? 0) + 1;
     inFlightByKeyRef.current.delete(staleKey);
     queueMicrotask(() => {
-      if (lastOpenThreadKeyRef.current !== staleKey) {
+      if (lastOpenThreadKeyRef.current !== staleKey && !inFlightByKeyRef.current.has(staleKey)) {
         clearThread(staleKey);
       }
     });
@@ -1260,6 +1295,9 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
           throw new TypeError("offline");
         }
 
+        const capturedUserId = activeAskUserIdRef.current;
+        const capturedLogId = activeLogIdByKeyRef.current[requestKey];
+
         const res = await fetch("/api/ai/ask", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -1278,8 +1316,10 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
           }),
         });
         const data = (await res.json().catch(() => ({}))) as { answer?: string; error?: string };
-        if ((threadGenRef.current[requestKey] ?? 0) !== requestGen) return;
+        if (activeAskUserIdRef.current !== capturedUserId) return;
+        const stillActive = (threadGenRef.current[requestKey] ?? 0) === requestGen;
         if (!res.ok) {
+          if (!stillActive) return;
           throw new Error(
             data.error ??
               (isPt
@@ -1297,17 +1337,34 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
               : "I couldn’t put together a reply just now. Try asking another way."),
         };
         const nextThreadMessages = [...currentMessages, userMsg, assistantMsg];
-        const nextThreads = appendMessageToThread(
-          threadsByKeyRef.current,
-          requestKey,
-          assistantMsg
-        );
-        threadsByKeyRef.current = nextThreads;
-        setThreadsByKey(nextThreads);
-        persistThreadToLog(requestKey, nextThreadMessages, {
-          language: effectiveLang,
-          contextLabel,
-        });
+        if (stillActive) {
+          const nextThreads = appendMessageToThread(
+            threadsByKeyRef.current,
+            requestKey,
+            assistantMsg
+          );
+          threadsByKeyRef.current = nextThreads;
+          setThreadsByKey(nextThreads);
+          const savedId = persistThreadToLog(requestKey, nextThreadMessages, {
+            language: effectiveLang,
+            contextLabel,
+          });
+          if (savedId && !askOpenRef.current) {
+            unreadBackgroundLogIdRef.current = savedId;
+            setHasUnreadBackgroundAnswer(true);
+          }
+        } else {
+          const savedId = persistThreadToLog(requestKey, nextThreadMessages, {
+            language: effectiveLang,
+            contextLabel,
+            overrideLogId: capturedLogId,
+            skipActiveThreadBind: true,
+          });
+          if (savedId && !askOpenRef.current) {
+            unreadBackgroundLogIdRef.current = savedId;
+            setHasUnreadBackgroundAnswer(true);
+          }
+        }
       } catch (err) {
         if ((threadGenRef.current[requestKey] ?? 0) !== requestGen) return;
         lastFailedByKeyRef.current = {
@@ -1407,6 +1464,9 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
           throw new TypeError("offline");
         }
 
+        const capturedUserId = activeAskUserIdRef.current;
+        const capturedLogId = activeLogIdByKeyRef.current[requestKey];
+
         const res = await fetch("/api/ai/ask", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -1430,8 +1490,10 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
           answer?: string;
           error?: string;
         };
-        if ((threadGenRef.current[requestKey] ?? 0) !== requestGen) return;
+        if (activeAskUserIdRef.current !== capturedUserId) return;
+        const stillActive = (threadGenRef.current[requestKey] ?? 0) === requestGen;
         if (!res.ok) {
+          if (!stillActive) return;
           throw new Error(
             data.error ??
               (isPt
@@ -1463,22 +1525,39 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
         };
         const nextThreadMessages = [...currentMessages, resolvedUserMsg, assistantMsg];
 
-        const withTranscript = updateMessageInThread(
-          threadsByKeyRef.current,
-          requestKey,
-          placeholderId,
-          {
-            text: displayTranscript,
-            transcribing: false,
+        if (stillActive) {
+          const withTranscript = updateMessageInThread(
+            threadsByKeyRef.current,
+            requestKey,
+            placeholderId,
+            {
+              text: displayTranscript,
+              transcribing: false,
+            }
+          );
+          const nextThreads = appendMessageToThread(withTranscript, requestKey, assistantMsg);
+          threadsByKeyRef.current = nextThreads;
+          setThreadsByKey(nextThreads);
+          const savedId = persistThreadToLog(requestKey, nextThreadMessages, {
+            language: effectiveLang,
+            contextLabel,
+          });
+          if (savedId && !askOpenRef.current) {
+            unreadBackgroundLogIdRef.current = savedId;
+            setHasUnreadBackgroundAnswer(true);
           }
-        );
-        const nextThreads = appendMessageToThread(withTranscript, requestKey, assistantMsg);
-        threadsByKeyRef.current = nextThreads;
-        setThreadsByKey(nextThreads);
-        persistThreadToLog(requestKey, nextThreadMessages, {
-          language: effectiveLang,
-          contextLabel,
-        });
+        } else {
+          const savedId = persistThreadToLog(requestKey, nextThreadMessages, {
+            language: effectiveLang,
+            contextLabel,
+            overrideLogId: capturedLogId,
+            skipActiveThreadBind: true,
+          });
+          if (savedId && !askOpenRef.current) {
+            unreadBackgroundLogIdRef.current = savedId;
+            setHasUnreadBackgroundAnswer(true);
+          }
+        }
       } catch (err) {
         if ((threadGenRef.current[requestKey] ?? 0) !== requestGen) return;
         const nextThreads = removeMessageFromThread(
@@ -1576,6 +1655,9 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
         throw new TypeError("offline");
       }
 
+      const capturedUserId = activeAskUserIdRef.current;
+      const capturedLogId = activeLogIdByKeyRef.current[requestKey];
+
       const res = await fetch("/api/ai/ask", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -1594,8 +1676,10 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
         }),
       });
       const data = (await res.json().catch(() => ({}))) as { answer?: string; error?: string };
-      if ((threadGenRef.current[requestKey] ?? 0) !== requestGen) return;
+      if (activeAskUserIdRef.current !== capturedUserId) return;
+      const stillActive = (threadGenRef.current[requestKey] ?? 0) === requestGen;
       if (!res.ok) {
+        if (!stillActive) return;
         throw new Error(
           data.error ??
             (isPt
@@ -1612,21 +1696,38 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
             ? "Não consegui formular uma resposta agora. Tente perguntar de outro jeito."
             : "I couldn’t put together a reply just now. Try asking another way."),
       };
-      setErrorByKey((prev) => ({ ...prev, [requestKey]: null }));
-      lastFailedByKeyRef.current = { ...lastFailedByKeyRef.current, [requestKey]: null };
-      setLastFailedByKey(lastFailedByKeyRef.current);
       const nextThreadMessages = [...failed.baseMessages, failed.userMsg, assistantMsg];
-      const nextThreads = appendMessageToThread(
-        threadsByKeyRef.current,
-        requestKey,
-        assistantMsg
-      );
-      threadsByKeyRef.current = nextThreads;
-      setThreadsByKey(nextThreads);
-      persistThreadToLog(requestKey, nextThreadMessages, {
-        language: effectiveLang,
-        contextLabel,
-      });
+      if (stillActive) {
+        setErrorByKey((prev) => ({ ...prev, [requestKey]: null }));
+        lastFailedByKeyRef.current = { ...lastFailedByKeyRef.current, [requestKey]: null };
+        setLastFailedByKey(lastFailedByKeyRef.current);
+        const nextThreads = appendMessageToThread(
+          threadsByKeyRef.current,
+          requestKey,
+          assistantMsg
+        );
+        threadsByKeyRef.current = nextThreads;
+        setThreadsByKey(nextThreads);
+        const savedId = persistThreadToLog(requestKey, nextThreadMessages, {
+          language: effectiveLang,
+          contextLabel,
+        });
+        if (savedId && !askOpenRef.current) {
+          unreadBackgroundLogIdRef.current = savedId;
+          setHasUnreadBackgroundAnswer(true);
+        }
+      } else {
+        const savedId = persistThreadToLog(requestKey, nextThreadMessages, {
+          language: effectiveLang,
+          contextLabel,
+          overrideLogId: capturedLogId,
+          skipActiveThreadBind: true,
+        });
+        if (savedId && !askOpenRef.current) {
+          unreadBackgroundLogIdRef.current = savedId;
+          setHasUnreadBackgroundAnswer(true);
+        }
+      }
     } catch (err) {
       if ((threadGenRef.current[requestKey] ?? 0) !== requestGen) return;
       lastFailedByKeyRef.current = { ...lastFailedByKeyRef.current, [requestKey]: failed };
@@ -1663,6 +1764,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
     () => ({
       askOpen,
       canAsk: aiAllowed,
+      hasUnreadBackgroundAnswer,
       openAsk,
       closeAsk,
       toggleAsk,
@@ -1695,6 +1797,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
     [
       askOpen,
       aiAllowed,
+      hasUnreadBackgroundAnswer,
       openAsk,
       closeAsk,
       toggleAsk,
