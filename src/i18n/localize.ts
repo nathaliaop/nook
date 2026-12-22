@@ -202,6 +202,16 @@ const BUNDLED_READER_VOCAB_PT_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     askHint:
       "Literalmente “erro de toque/batida” no teclado (de frapper, bater nas teclas). Diferente de une faute d'orthographe (erro de ortografia) e une faute de grammaire (erro de gramática).",
   },
+  "read-vocab-fr-1797873640000-en-effet-consequence": {
+    prompt:
+      "« En effet » introduz uma justificativa ou prova do que você acabou de dizer (não um resultado). Qual frase usa « en effet » corretamente?",
+    optionExplanations: [
+      "Armadilha de falso cognato! En effet nunca introduz um resultado ou consequência (“como efeito / portanto”). Aqui o piquenique cancelado é consequência da chuva, então o francês usa donc ou par conséquent (não en effet).",
+      "En effet introduz uma justificativa, prova ou confirmação do que você acabou de dizer (como “de fato” ou “é que”). Nunca use para consequência ou resultado (para isso, use donc ou par conséquent).",
+    ],
+    askHint:
+      "Falso cognato com “com efeito” no sentido de resultado: en effet = de fato / é que, sempre trazendo prova ou justificativa do que acabou de ser dito. Para resultado ou consequência, use donc ou par conséquent.",
+  },
 };
 
 let vocabPtTuples: Record<string, VocabPtTuple> = {};

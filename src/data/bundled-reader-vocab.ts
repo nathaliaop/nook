@@ -789,6 +789,56 @@ export const BUNDLED_READER_VOCAB_ITEMS: StudyItem[] = [
         "Literally a “keystroke mistake” (from frapper, to strike a key). Distinct from une faute d'orthographe (a spelling mistake) and une faute de grammaire (a grammar mistake).",
     },
   },
+  {
+    id: "read-vocab-fr-1797873640000-en-effet-consequence",
+    unitId: READER_VOCAB_UNIT_ID,
+    language: "FR",
+    exerciseType: "nuance",
+    isQuickEligible: true,
+    sourceRef: "Stories",
+    payload: {
+      prompt:
+        "« En effet » introduces a reason or proof for what you just said (not a result). Which sentence uses « en effet » correctly?",
+      options: [
+        {
+          text: "Il a plu toute la journée. En effet, le pique-nique a été annulé.",
+          correct: false,
+          explanation:
+            "False friend trap! En effet never introduces a result or consequence (“as a result / therefore”). Here the canceled picnic is a consequence of the rain, so French uses donc or par conséquent (not en effet).",
+        },
+        {
+          text: "Les résultats sont positifs. En effet, la consommation de lait a augmenté.",
+          correct: true,
+          explanation:
+            "En effet introduces a reason, proof, or confirmation for what you just said (like “indeed / in fact”, Portuguese de fato or é que). Never use it for a consequence (use donc or par conséquent for results).",
+        },
+      ],
+      askHint:
+        "False friend with Portuguese “com efeito” (result): en effet = indeed / in fact (de fato, é que) introducing proof or a reason for the previous sentence. For a result or consequence, use donc or par conséquent.",
+      variants: [
+        {
+          prompt:
+            "Remember that « en effet » introduces a reason or proof for the previous claim, never a consequence. Which sentence uses it correctly?",
+          options: [
+            {
+              text: "J'ai pris un gros déjeuner. En effet, je n'ai pas faim ce soir.",
+              correct: false,
+              explanation:
+                "Not being hungry is a result of eating a big lunch, so use donc or par conséquent here (not en effet).",
+            },
+            {
+              text: "Je n'ai pas faim ce soir. En effet, j'ai pris un gros déjeuner.",
+              correct: true,
+              explanation:
+                "Here en effet introduces the reason explaining the previous claim (de fato / é que): claim first, then en effet + proof or reason.",
+            },
+          ],
+          askHint:
+            "Order matters: claim first, then en effet + reason/proof (de fato, é que). Cause first, then donc / par conséquent + result.",
+        },
+      ],
+    },
+  },
 ];
 
 
