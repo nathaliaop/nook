@@ -289,7 +289,7 @@ describe("Round 87 audit fixes & user requests", () => {
       expect(canvasSrc).toContain('if (isFirstGrade) setGradedResult(usedGuidedOnFirstGrade ? "wrong" : "right");');
       expect(canvasSrc).toContain("Match: Stroke order and direction verified.");
       expect(canvasSrc).toContain("Guided: Marked for review.");
-      expect(canvasSrc).toContain("Guia: Marcado para revisão.");
+      expect(canvasSrc).toContain("Guiado: Marcado para revisão.");
     });
 
     it("guards Cloze and global Enter shortcuts against touch pointer devices and wires mistakeHint", () => {

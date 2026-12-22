@@ -324,8 +324,8 @@ export function KanjiCanvas({
         locale === "pt"
           ? (res.reasonPt ??
               (autoGuided
-                ? "A ordem dos traços não bateu. Siga o guia ou tente de novo."
-                : "A ordem dos traços não bateu. Tente de novo ou ative o guia."))
+                ? "A ordem dos traços não bateu. Siga o modelo ou tente de novo."
+                : "A ordem dos traços não bateu. Tente de novo ou ative o modo Guiado."))
           : (res.reason ?? "Stroke order didn’t match.")
       );
       activePointerIdRef.current = null;
@@ -485,7 +485,7 @@ export function KanjiCanvas({
 
                   <div className="rounded-xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-2.5 text-center">
                     <div className="mb-1 text-[10px] font-medium text-[var(--nook-ink-muted)]">
-                      {locale === "pt" ? "Guia" : "Guided target"}
+                      {locale === "pt" ? "Modelo" : "Guided target"}
                     </div>
                     <svg
                       viewBox={`0 0 ${CANVAS_SIZE} ${CANVAS_SIZE}`}
@@ -603,10 +603,10 @@ export function KanjiCanvas({
             >
               {mode === "guided"
                 ? locale === "pt"
-                  ? "Guia ativo"
+                  ? "Guiado ativo"
                   : "Guided on"
                 : locale === "pt"
-                  ? "Guia"
+                  ? "Guiado"
                   : "Guided"}
             </button>
           )}
@@ -658,7 +658,7 @@ export function KanjiCanvas({
                     setDisplayResult("wrong");
                     setFeedback(
                       locale === "pt"
-                        ? "Guia: Marcado para revisão. Trace para praticar ou toque em Continuar."
+                        ? "Guiado: Marcado para revisão. Trace para praticar ou toque em Continuar."
                         : "Guided: Marked for review. Trace to practice or tap Continue."
                     );
                     return;
