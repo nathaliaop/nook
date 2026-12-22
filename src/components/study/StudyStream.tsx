@@ -78,6 +78,7 @@ import {
   applyStudyStreamLock,
   areStudyStreamLocksEqual,
   filterUnlockedSavedItems,
+  getStudyModePinnedSlotKey,
   studyItemMatchesLangFilter,
 } from "@/lib/saved-for-later";
 import { isHydratedGraceYesterdayUndo, useNook } from "@/context/NookProvider";
@@ -762,10 +763,6 @@ export function StudyStream() {
     ]
   );
   const skippedIdSet = useMemo(() => new Set(skippedIds), [skippedIds]);
-  const streamCardStorageKey = `${langFilter}:${focusUnitId ?? "all"}:stream`;
-  const savedCardStorageKey = `${langFilter}:${focusUnitId ?? "all"}:saved`;
-  const persistedStreamPinnedId = state.settings.pinnedStudyCards?.[streamCardStorageKey] ?? null;
-  const persistedSavedPinnedId = state.settings.pinnedStudyCards?.[savedCardStorageKey] ?? null;
   const activeQuickMode = quickMode && !focusUnitId;
   const activeOnlineFirst = onlineFirstMode && aiAllowed && !focusUnitId && !activeQuickMode;
   const activeStudyMode: "normal" | "quick" | "online" = activeQuickMode
@@ -773,6 +770,18 @@ export function StudyStream() {
     : activeOnlineFirst
       ? "online"
       : "normal";
+  const baseStreamCardStorageKey = `${langFilter}:${focusUnitId ?? "all"}:stream`;
+  const baseSavedCardStorageKey = `${langFilter}:${focusUnitId ?? "all"}:saved`;
+  const streamCardStorageKey = getStudyModePinnedSlotKey(
+    baseStreamCardStorageKey,
+    activeStudyMode
+  );
+  const savedCardStorageKey = getStudyModePinnedSlotKey(
+    baseSavedCardStorageKey,
+    activeStudyMode
+  );
+  const persistedStreamPinnedId = state.settings.pinnedStudyCards?.[streamCardStorageKey] ?? null;
+  const persistedSavedPinnedId = state.settings.pinnedStudyCards?.[savedCardStorageKey] ?? null;
 
   const baseVisibleSavedItems = useMemo(
     () =>
@@ -1419,6 +1428,16 @@ export function StudyStream() {
     (nextMode: "normal" | "quick" | "online") => {
       setStudyModeMenuOpen(false);
       if (nextMode === activeStudyMode) return;
+
+      const baseSlot = effectiveSavedMode
+        ? baseSavedCardStorageKey
+        : baseStreamCardStorageKey;
+      const nextSlot = getStudyModePinnedSlotKey(baseSlot, nextMode);
+
+      if (activeStudyMode === "normal" && currentItem) {
+        setPinnedStudyCard(baseSlot, currentItem.id, nextCardItemId);
+      }
+
       setQuickMode(nextMode === "quick");
       setOnlineFirstMode(nextMode === "online");
       if (pendingAdvance) return;
@@ -1426,40 +1445,53 @@ export function StudyStream() {
       const currentExcludedByQuick =
         nextMode === "quick" &&
         Boolean(currentItem && isQuickModeExcludedType(currentItem.exerciseType));
+      const hasAnyOnlineFirstCandidate =
+        nextMode === "online" &&
+        activeQueue.some((item) => isOnlineFirstCardType(item.exerciseType));
       const currentNotOnlineForOnlineFirst =
         nextMode === "online" &&
+        hasAnyOnlineFirstCandidate &&
         Boolean(currentItem && !isOnlineFirstCardType(currentItem.exerciseType));
-      const untouchedCard = !revealed && !evaluating && textInput.trim().length === 0;
 
-      if (currentExcludedByQuick || currentNotOnlineForOnlineFirst || untouchedCard) {
-        stopAllAudio();
-        setToastMsg(null);
-        setPendingUndoItemId(null);
-        if (persistedPinnedId || persistedNextPinnedId) {
-          setDismissedPin({
-            slot: studyCardStorageKey,
-            id: persistedPinnedId ?? "",
-            nextId: persistedNextPinnedId,
-          });
-        }
-        setCursor(0);
-        setCardStep((s) => s + 1);
-        resetLocalCard();
+      if (
+        nextMode !== "normal" &&
+        currentItem &&
+        !currentExcludedByQuick &&
+        !currentNotOnlineForOnlineFirst
+      ) {
+        setPinnedStudyCard(nextSlot, currentItem.id);
+        setDismissedPin(null);
+        return;
       }
+
+      const targetPinnedId = state.settings.pinnedStudyCards?.[nextSlot] ?? null;
+      if (nextMode === "normal" && currentItem && targetPinnedId === currentItem.id) {
+        setDismissedPin(null);
+        return;
+      }
+
+      stopAllAudio();
+      setToastMsg(null);
+      setPendingUndoItemId(null);
+      setDismissedPin(null);
+      setCursor(0);
+      setCardStep((s) => s + 1);
+      resetLocalCard();
     },
     [
+      activeQueue,
       activeStudyMode,
+      baseSavedCardStorageKey,
+      baseStreamCardStorageKey,
       currentItem,
-      evaluating,
+      effectiveSavedMode,
+      nextCardItemId,
       pendingAdvance,
-      persistedNextPinnedId,
-      persistedPinnedId,
       resetLocalCard,
-      revealed,
       setOnlineFirstMode,
+      setPinnedStudyCard,
       setQuickMode,
-      studyCardStorageKey,
-      textInput,
+      state.settings.pinnedStudyCards,
     ]
   );
 
