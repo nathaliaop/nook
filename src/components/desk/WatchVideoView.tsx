@@ -1247,17 +1247,17 @@ export function WatchVideoView({
             referrerPolicy="strict-origin-when-cross-origin"
           />
 
-          {/* Subtle top-right controls inside Nook fullscreen */}
+          {/* Subtle top-left (highlight) and top-right (exit fullscreen) controls inside Nook fullscreen */}
           {inFullscreen && (
-            <div className="pointer-events-auto absolute right-3 top-3 z-20 flex items-center gap-1.5">
-              {cues.length > 0 && (
+            <div className="pointer-events-none absolute inset-x-3 top-3 z-20 flex items-center justify-between gap-2">
+              {cues.length > 0 ? (
                 <button
                   type="button"
                   aria-pressed={highlightEnabled}
                   aria-label={isPt ? "Destacar palavra falada" : "Highlight spoken word"}
                   title={isPt ? "Destacar palavra falada" : "Highlight spoken word"}
                   onClick={handleToggleHighlight}
-                  className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border backdrop-blur-xs transition-colors ${
+                  className={`pointer-events-auto inline-flex h-8 w-8 items-center justify-center rounded-lg border backdrop-blur-xs transition-colors ${
                     highlightEnabled
                       ? "border-[#86B89A]/50 bg-black/75 text-[#86B89A]"
                       : "border-white/15 bg-black/70 text-white/75 hover:border-white/30 hover:text-white"
@@ -1265,13 +1265,15 @@ export function WatchVideoView({
                 >
                   <WordHighlightIcon enabled={highlightEnabled} />
                 </button>
+              ) : (
+                <div />
               )}
               <button
                 type="button"
                 onClick={handleToggleFullscreen}
                 aria-label={isPt ? "Sair da tela cheia" : "Exit fullscreen"}
                 title={isPt ? "Sair da tela cheia" : "Exit fullscreen"}
-                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/15 bg-black/70 text-white/90 backdrop-blur-xs transition-colors hover:border-[#86B89A]/50 hover:text-[#86B89A]"
+                className="pointer-events-auto inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/15 bg-black/70 text-white/90 backdrop-blur-xs transition-colors hover:border-[#86B89A]/50 hover:text-[#86B89A]"
               >
                 <svg
                   className="h-3.5 w-3.5"

@@ -212,7 +212,7 @@ export function WatchSubtitleControls({
   const highlightLabel = isPt ? "Destacar palavra falada" : "Highlight spoken word";
 
   return (
-    <div className="flex items-center justify-end gap-1.5">
+    <div className="flex items-center justify-between gap-2">
       <button
         type="button"
         aria-pressed={highlightEnabled}
