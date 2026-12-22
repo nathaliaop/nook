@@ -781,6 +781,9 @@ export function WatchVideoView({
 
   const handleToggleFullscreen = useCallback(() => {
     closeLookupPopup(false);
+    if (document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur();
+    }
     if (inFullscreen) {
       void exitFullscreen();
     } else {
@@ -798,7 +801,12 @@ export function WatchVideoView({
       const activeEl = doc.fullscreenElement ?? doc.webkitFullscreenElement ?? null;
       const active = Boolean(activeEl && activeEl === playerWrapRef.current);
       setIsNativeFullscreen(active);
-      if (!active) {
+      if (active) {
+        playerWrapRef.current?.focus({ preventScroll: true });
+      } else {
+        if (document.activeElement instanceof HTMLElement) {
+          document.activeElement.blur();
+        }
         try {
           screen.orientation?.unlock?.();
         } catch {
@@ -970,6 +978,40 @@ export function WatchVideoView({
     }
   }, [closeLookupPopup, isPlaying, sendYoutubeCommand]);
 
+  // Allow Spacebar on desktop to toggle video play/pause anywhere on the Watch view
+  // (including right after clicking Fullscreen, Highlight, or a subtitle line).
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.code !== "Space" && e.key !== " ") return;
+      if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+
+      const target = e.target as HTMLElement | null;
+      if (target) {
+        const tag = target.tagName;
+        if (
+          tag === "INPUT" ||
+          tag === "TEXTAREA" ||
+          tag === "SELECT" ||
+          target.isContentEditable
+        ) {
+          return;
+        }
+        if (target.closest('[role="dialog"], a[href]')) {
+          return;
+        }
+      }
+
+      e.preventDefault();
+      if (document.activeElement instanceof HTMLElement && document.activeElement !== playerWrapRef.current) {
+        document.activeElement.blur();
+      }
+      handleTogglePlay();
+    };
+
+    window.addEventListener("keydown", onKeyDown, true);
+    return () => window.removeEventListener("keydown", onKeyDown, true);
+  }, [handleTogglePlay]);
+
   const handleToggleHighlight = useCallback(() => {
     setHighlightEnabled((prev) => {
       const next = !prev;
@@ -1053,12 +1095,13 @@ export function WatchVideoView({
         {/* Embedded 16:9 YouTube player (also the Nook fullscreen wrapper) */}
         <div
           ref={playerWrapRef}
+          tabIndex={-1}
           className={
             pseudoFullscreen
-              ? "fixed inset-0 z-50 flex h-dvh w-screen items-center justify-center bg-black"
+              ? "fixed inset-0 z-50 flex h-dvh w-screen items-center justify-center bg-black outline-none"
               : isNativeFullscreen
-                ? "relative flex h-full w-full items-center justify-center bg-black"
-                : "relative aspect-video w-full bg-black"
+                ? "relative flex h-full w-full items-center justify-center bg-black outline-none"
+                : "relative aspect-video w-full bg-black outline-none"
           }
         >
           <iframe
