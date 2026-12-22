@@ -98,6 +98,11 @@ describe("JP Counter Cloze progression", () => {
     expect(ji7?.hintPt).toBe("7 horas (relógio)");
     expect(jikan7?.hintEn).toBe("7 hours (duration)");
     expect(jikan7?.hintPt).toBe("7 horas (duração)");
+
+    // Calendar day (日) uses "day N" / "dia N" without mentioning "month"/"mês"
+    const nichi8 = findStepByNum(nichiId, "8");
+    expect(nichi8?.hintEn).toBe("day 8");
+    expect(nichi8?.hintPt).toBe("dia 8");
   });
 
   it("caps FSRS due interval to 1 day when capMaxIntervalDays is passed while cycling", () => {

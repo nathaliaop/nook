@@ -520,8 +520,8 @@ const NICHI_GUIDE: JpCounterGuide = {
   clozePrompt: {
     before: "試験は",
     after: "です。",
-    objectEn: "day of the month",
-    objectPt: "dia do mês",
+    objectEn: "day",
+    objectPt: "dia",
   },
   forms: [
     { num: "1", reading: "ついたち", irregular: true },
@@ -879,10 +879,10 @@ const COUNTER_HINT_OVERRIDES: Record<
       MONTH_NAMES_PT[num] ? `${MONTH_NAMES_PT[num]} (mês ${num})` : `mês ${num}`,
   },
   日: {
-    questionEn: "which day of the month",
-    questionPt: "qual dia do mês",
-    formatNumEn: (num) => `${formatEnglishOrdinal(num)} of the month`,
-    formatNumPt: (num) => `dia ${num} do mês`,
+    questionEn: "which day",
+    questionPt: "qual dia",
+    formatNumEn: (num) => `day ${num}`,
+    formatNumPt: (num) => `dia ${num}`,
   },
   匹: { singularEn: "cat", singularPt: "gato" },
   軒: { singularEn: "shop", singularPt: "loja", questionPt: "quantas (lojas)" },
