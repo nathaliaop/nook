@@ -119,6 +119,24 @@ const BUNDLED_READER_VOCAB_PT_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     askHint:
       "Falso cognato: une tasse = xícara (chá, café, chocolate quente), não taça. Copo ou taça de vinho = un verre (un verre d'eau, un verre de vin).",
   },
+  "read-vocab-fr-1797872980000-tout-sans-article": {
+    prompt:
+      "Você quer dizer que qualquer problema deve ser informado imediatamente na recepção. Qual frase expressa “qualquer problema” em francês?",
+    optionExplanations: [
+      "Com o artigo le, tout le problème significa “o problema inteiro” (um problema específico por completo), não “qualquer problema”.",
+      "Quando tout ou toute vem direto antes de um substantivo no singular sem artigo (sem le nem un), significa “qualquer” ou “todo tipo de”: tout problème (qualquer problema), toute personne (qualquer pessoa), à tout moment (a qualquer momento).",
+    ],
+    askHint:
+      "tout/toute + substantivo singular (sem artigo) = “qualquer” ou “todo tipo de” (tout problème, toute question). Com le/la, vira “inteiro / todo o” (tout le problème).",
+  },
+  "read-vocab-fr-1797873040000-tout-sans-article-cloze": {
+    cue: "Diga “qualquer correspondência” (tout + substantivo singular, sem artigo)",
+    baseVerb: "tout + courrier",
+    explanation:
+      "Coloque tout direto antes de um substantivo no singular sem le nem un para dizer “qualquer” ou “todo tipo de”: débarrassé de tout courrier (livre de qualquer correspondência), tout retard (qualquer atraso), tout problème (qualquer problema).",
+    askHint:
+      "Sem artigo depois de tout/toute significa “qualquer / todo tipo de”: débarrassé de tout courrier (sem le nem un).",
+  },
 };
 
 let vocabPtTuples: Record<string, VocabPtTuple> = {};

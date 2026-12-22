@@ -41,14 +41,14 @@ export function SpecialBloomModal() {
       onClick={dismissSpecialBloom}
     >
       <div
-        className="w-full max-w-xs sm:max-w-[400px] space-y-3.5 sm:space-y-4 rounded-2xl border border-[var(--nook-accent-border)] bg-[var(--nook-surface)] p-5 sm:p-7 text-center shadow-2xl"
+        className="w-full max-w-xs sm:max-w-[360px] space-y-3.5 sm:space-y-4 rounded-2xl border border-[var(--nook-accent-border)] bg-[var(--nook-surface)] p-5 sm:p-6 text-center shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="text-xs font-medium text-[var(--nook-accent)]">
           {isPt ? "Nova na sua Estufa" : "New in your Greenhouse"}
         </div>
 
-        <div className="relative mx-auto flex h-28 w-28 sm:h-[144px] sm:w-[144px] items-center justify-center">
+        <div className="relative mx-auto flex h-28 w-28 sm:h-[128px] sm:w-[128px] items-center justify-center">
           <div
             aria-hidden="true"
             className="nook-halo-breathe pointer-events-none absolute inset-0 rounded-full"
@@ -84,7 +84,7 @@ export function SpecialBloomModal() {
             <SpecimenSvg
               speciesId={bloom.speciesId}
               tier={1}
-              className="h-16 w-16 sm:h-24 sm:w-24"
+              className="h-16 w-16 sm:h-20 sm:w-20"
             />
           </div>
         </div>

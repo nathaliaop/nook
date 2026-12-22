@@ -1112,11 +1112,13 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       const prevPlant = getActiveGardenPlants(prevGardenActive, [language]).find(
         (p) => p.language === language
       );
+      const prevStage = prevPlant ? prevPlant.stage : plant.stage;
+      if (plant.stage <= prevStage) return;
       setPendingWeeklyBoost({
         kind,
         language,
         speciesId: plant.speciesId,
-        fromStage: prevPlant ? prevPlant.stage : plant.stage,
+        fromStage: prevStage,
         stage: plant.stage,
         effortInStage: plant.effortInStage ?? 0,
       });
