@@ -697,6 +697,10 @@ export function isStudyStreamExcludedType(type: StudyItem["exerciseType"]): bool
   return type === "reading";
 }
 
+export function isClassNotesStudyItem(item: StudyItem | null | undefined): boolean {
+  return Boolean(item && typeof item.id === "string" && item.id.startsWith("doc-"));
+}
+
 export function getUnitMasteryStats(
   unitId: string,
   allItems: StudyItem[],
@@ -719,6 +723,7 @@ export function getUnitMasteryStats(
   const unitItems = allItems.filter(
     (i) =>
       i.unitId === unitId &&
+      !isClassNotesStudyItem(i) &&
       !isStudyStreamExcludedType(i.exerciseType) &&
       (!vocabOnly || i.exerciseType === "vocab") &&
       (aiEnabled || !isAiOnlyExerciseType(i.exerciseType)) &&
@@ -758,7 +763,7 @@ export function getDefiSubLessonMasteryStats(
   options?: { aiEnabled?: boolean }
 ): { mastered: number; total: number; isComplete: boolean } {
   const aiEnabled = options?.aiEnabled ?? true;
-  const unitItems = allItems.filter((i) => i.unitId === unitId);
+  const unitItems = allItems.filter((i) => i.unitId === unitId && !isClassNotesStudyItem(i));
   const sub = getDefiSubLessons(unitId, unitItems).find((s) => s.index === lessonIndex);
   if (!sub) return { mastered: 0, total: 0, isComplete: false };
   const subIdSet = new Set(sub.itemIds);
@@ -792,7 +797,7 @@ export function isMaintenanceLessonMastered(
   }
 ): boolean {
   const aiEnabled = options?.aiEnabled ?? true;
-  const unitItems = allItems.filter((i) => i.unitId === unitId);
+  const unitItems = allItems.filter((i) => i.unitId === unitId && !isClassNotesStudyItem(i));
   let pool = unitItems;
   if (typeof options?.defiLessonIndex === "number") {
     const sub = getDefiSubLessons(unitId, unitItems).find(
@@ -1618,9 +1623,11 @@ export function computeCardLifecycleStats(params: {
     if (params.langFilter !== "ALL" && item.language !== params.langFilter) continue;
     if (!aiEnabled && isAiOnlyExerciseType(item.exerciseType)) continue;
 
-    const status =
-      defiStatusMap.get(item.id) ??
-      (Object.hasOwn(params.unitStates, item.unitId) ? params.unitStates[item.unitId] : "locked");
+    const isClassNotes = isClassNotesStudyItem(item);
+    const status = isClassNotes
+      ? "maintenance"
+      : defiStatusMap.get(item.id) ??
+        (Object.hasOwn(params.unitStates, item.unitId) ? params.unitStates[item.unitId] : "locked");
     if (status === "locked") continue;
     if (status === "vocab_prep" && item.exerciseType !== "vocab") continue;
 

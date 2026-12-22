@@ -308,13 +308,17 @@ export function sanitizeStudyCalendarLog(raw: unknown): StudyCalendarLog {
       ? sumTimeByDevice(normalizeTimeByDevice({ timeSeconds: rawTimeSeconds, timeByDevice }))
       : rawTimeSeconds;
 
-    let newCards: { regular?: number; koreader?: number } | undefined;
+    let newCards: { regular?: number; classNotes?: number; koreader?: number } | undefined;
     if (obj.newCards && typeof obj.newCards === "object" && !Array.isArray(obj.newCards)) {
       const nc = obj.newCards as Record<string, unknown>;
-      const cleanNc: { regular?: number; koreader?: number } = {};
+      const cleanNc: { regular?: number; classNotes?: number; koreader?: number } = {};
       if (typeof nc.regular === "number" && Number.isFinite(nc.regular)) {
         const rounded = Math.round(nc.regular);
         if (rounded > 0) cleanNc.regular = rounded;
+      }
+      if (typeof nc.classNotes === "number" && Number.isFinite(nc.classNotes)) {
+        const rounded = Math.round(nc.classNotes);
+        if (rounded > 0) cleanNc.classNotes = rounded;
       }
       if (typeof nc.koreader === "number" && Number.isFinite(nc.koreader)) {
         const rounded = Math.round(nc.koreader);
@@ -440,10 +444,12 @@ export function mergeStudyCalendarLogs(
     const graduatedUnitIds = gradSet.size > 0 ? Array.from(gradSet) : undefined;
     const activities = actMap.size > 0 ? Array.from(actMap.values()) : undefined;
 
-    const mergedNewCards: { regular?: number; koreader?: number } = {};
+    const mergedNewCards: { regular?: number; classNotes?: number; koreader?: number } = {};
     const maxReg = Math.max(a.newCards?.regular ?? 0, b.newCards?.regular ?? 0);
+    const maxNotes = Math.max(a.newCards?.classNotes ?? 0, b.newCards?.classNotes ?? 0);
     const maxKo = Math.max(a.newCards?.koreader ?? 0, b.newCards?.koreader ?? 0);
     if (maxReg > 0) mergedNewCards.regular = maxReg;
+    if (maxNotes > 0) mergedNewCards.classNotes = maxNotes;
     if (maxKo > 0) mergedNewCards.koreader = maxKo;
 
     const maxDevSeconds = Math.max(a.devSeconds ?? 0, b.devSeconds ?? 0);
@@ -608,7 +614,7 @@ export function recordStudyCalendarEffort(
     language?: Language;
     dailyGoalReached?: boolean;
     graduatedUnitId?: string;
-    newCards?: { regular?: number; koreader?: number };
+    newCards?: { regular?: number; classNotes?: number; koreader?: number };
   }
 ): StudyCalendarLog {
   if (!parseDateKey(dateKey)) return log ?? {};
@@ -618,12 +624,23 @@ export function recordStudyCalendarEffort(
   const gradSet = new Set<string>(prev?.graduatedUnitIds ?? []);
   if (params.graduatedUnitId) gradSet.add(params.graduatedUnitId);
 
-  const nextNewCards: { regular?: number; koreader?: number } = { ...(prev?.newCards ?? {}) };
+  const nextNewCards: { regular?: number; classNotes?: number; koreader?: number } = {
+    ...(prev?.newCards ?? {}),
+  };
   if (params.newCards) {
     if (typeof params.newCards.regular === "number" && Number.isFinite(params.newCards.regular)) {
       const rounded = Math.round(params.newCards.regular);
       if (rounded > 0) {
         nextNewCards.regular = Math.max(nextNewCards.regular ?? 0, rounded);
+      }
+    }
+    if (
+      typeof params.newCards.classNotes === "number" &&
+      Number.isFinite(params.newCards.classNotes)
+    ) {
+      const rounded = Math.round(params.newCards.classNotes);
+      if (rounded > 0) {
+        nextNewCards.classNotes = Math.max(nextNewCards.classNotes ?? 0, rounded);
       }
     }
     if (
@@ -737,7 +754,10 @@ export function removeStudyCalendarActivity(
 
   const next = { ...log };
   const hasNewCards = Boolean(
-    prev.newCards && ((prev.newCards.regular ?? 0) > 0 || (prev.newCards.koreader ?? 0) > 0)
+    prev.newCards &&
+      ((prev.newCards.regular ?? 0) > 0 ||
+        (prev.newCards.classNotes ?? 0) > 0 ||
+        (prev.newCards.koreader ?? 0) > 0)
   );
   const hasTimeByDevice = Boolean(
     prev.timeByDevice && Object.keys(prev.timeByDevice).length > 0
@@ -785,7 +805,7 @@ export function applyStudyCalendarDelta(
     revertRep?: {
       effortDelta: number;
       cardsDelta: number;
-      newCardKind?: "regular" | "koreader";
+      newCardKind?: "regular" | "classNotes" | "koreader";
     };
   }
 ): StudyCalendarLog {

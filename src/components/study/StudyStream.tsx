@@ -56,6 +56,7 @@ import {
   sanitizeKoreaderSyncSettings,
 } from "@/lib/language-settings";
 import {
+  isClassNotesStudyItem,
   isKoreaderStudyItem,
   isReaderVocabStudyItem,
   koreaderCardMatchesCoreLanguage,
@@ -3111,7 +3112,9 @@ export function StudyStream() {
         )
       : null;
   const unitStatus = currentItem
-    ? isKoreaderStudyItem(currentItem) || isReaderVocabStudyItem(currentItem)
+    ? isKoreaderStudyItem(currentItem) ||
+      isReaderVocabStudyItem(currentItem) ||
+      isClassNotesStudyItem(currentItem)
       ? "maintenance"
       : defiSubLesson
         ? getDefiSubLessonStatus(

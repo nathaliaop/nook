@@ -434,7 +434,7 @@ export interface StudyCalendarDayRecord {
   /** Per-device breakdown of active study seconds so multi-device sync merges additively without double-counting. */
   timeByDevice?: Record<string, Partial<Record<StudyTimeCategory, number>>>;
   /** Daily new cards introduced today (regular + koreader/reader pool, synced across devices). */
-  newCards?: { regular?: number; koreader?: number };
+  newCards?: { regular?: number; classNotes?: number; koreader?: number };
   /** True when Trip mode was active for at least 1 hour on this study day. */
   tripDay?: boolean;
   /** Admin-only manually tracked dev/building seconds on this study day (separate from study time). */

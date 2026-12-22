@@ -31,7 +31,7 @@ export interface StudyCalendarSyncDelta {
   revertRep?: {
     effortDelta: number;
     cardsDelta: number;
-    newCardKind?: "regular" | "koreader";
+    newCardKind?: "regular" | "classNotes" | "koreader";
   };
 }
 
