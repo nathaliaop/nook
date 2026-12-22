@@ -340,6 +340,7 @@ export type EssayCorrectionCategory =
   | "spelling"
   | "agreement"
   | "grammar"
+  | "vocabulary"
   | "naturalness"
   | "kanji";
 
