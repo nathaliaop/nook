@@ -1220,21 +1220,9 @@ export function WatchVideoView({
 
         <div className="space-y-4 p-4 sm:p-5">
           {/* Interactive timed subtitles (Android portrait bar + shared controls + scrollable lines list) */}
-          {captionsStatus === "loading" && cues.length === 0 && (
-            <div className="flex items-center gap-2 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2.5 text-xs text-[var(--nook-ink-muted)]">
-              <span
-                className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-[var(--nook-accent)]"
-                aria-hidden="true"
-              />
-              <span>
-                {isPt ? "Carregando legendas sincronizadas..." : "Loading synced subtitles..."}
-              </span>
-            </div>
-          )}
-
-          {cues.length > 0 && (
-            <div className="space-y-2.5">
-              {/* Mobile portrait: subtitle bar directly below the video */}
+          <div className="space-y-2.5">
+            {/* Mobile portrait: subtitle bar directly below the video */}
+            {cues.length > 0 && (
               <div className="sm:hidden">
                 <WatchSubtitleLine
                   cue={activeCue}
@@ -1255,71 +1243,104 @@ export function WatchVideoView({
                   onWordClick={handleMobileWordClick}
                 />
               </div>
+            )}
 
-              <WatchSubtitleControls
-                isPt={isPt}
-                playing={isPlaying}
-                canStepPrev={cues.length > 0 && activeCueIndex > 0}
-                canStepNext={cues.length > 0 && activeCueIndex < cues.length - 1}
-                highlightEnabled={highlightEnabled}
-                isFullscreen={inFullscreen}
-                onPrevLine={() => handleStepCue(-1)}
-                onTogglePlay={handleTogglePlay}
-                onNextLine={() => handleStepCue(1)}
-                onToggleHighlight={handleToggleHighlight}
-                onToggleFullscreen={handleToggleFullscreen}
-              />
+            <WatchSubtitleControls
+              isPt={isPt}
+              playing={isPlaying}
+              canStepPrev={cues.length > 0 && activeCueIndex > 0}
+              canStepNext={cues.length > 0 && activeCueIndex < cues.length - 1}
+              highlightEnabled={highlightEnabled}
+              isFullscreen={inFullscreen}
+              onPrevLine={() => handleStepCue(-1)}
+              onTogglePlay={handleTogglePlay}
+              onNextLine={() => handleStepCue(1)}
+              onToggleHighlight={handleToggleHighlight}
+              onToggleFullscreen={handleToggleFullscreen}
+            />
 
-              <WatchSubtitleLinesList
-                cues={cues}
-                activeCueIndex={activeCueIndex}
-                language={video.language}
-                studiedKanji={studiedKanji}
-                masteredWords={masteredWords}
-                onSelectCue={(cue) => handleSeekToCue(cue)}
-              />
+            {captionsStatus === "loading" && cues.length === 0 && (
+              <div className="flex items-center gap-2 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2.5 text-xs text-[var(--nook-ink-muted)]">
+                <span
+                  className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-[var(--nook-accent)]"
+                  aria-hidden="true"
+                />
+                <span>
+                  {shouldAutoTranscribeWatchVideo(video.channel, video.title)
+                    ? isPt
+                      ? "Transcrevendo áudio pela primeira vez (fica em cache depois)..."
+                      : "Transcribing audio for the first time (cached after)..."
+                    : isPt
+                      ? "Carregando legendas sincronizadas..."
+                      : "Loading synced subtitles..."}
+                </span>
+              </div>
+            )}
 
-              {aiAllowed && trackKind !== "generated" && (
-                <div className="flex flex-wrap items-center justify-end gap-x-2 gap-y-1 px-0.5 text-[11.5px] text-[var(--nook-ink-subtle)]">
-                  <span>
-                    {isPt ? "Legenda não bate?" : "Captions don't match?"}
-                  </span>
-                  <button
-                    type="button"
-                    disabled={transcribing}
-                    onClick={handleTranscribeAudio}
-                    className="font-medium text-[var(--nook-accent)] underline underline-offset-2 transition-opacity hover:opacity-80 disabled:cursor-wait disabled:no-underline disabled:opacity-55"
-                  >
-                    {transcribing
-                      ? isPt
-                        ? "Transcrevendo..."
-                        : "Transcribing..."
-                      : isPt
-                        ? "Transcrever áudio"
-                        : "Transcribe audio"}
-                  </button>
-                  {transcribeError && (
-                    <span className="w-full text-right text-[11px] text-[var(--nook-danger)]">
-                      {transcribeError}
+            {captionsStatus === "unavailable" && cues.length === 0 && aiAllowed && (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2.5 text-xs text-[var(--nook-ink-muted)]">
+                <span>
+                  {isPt
+                    ? "Não foi possível carregar as legendas agora."
+                    : "Could not load synced subtitles right now."}
+                </span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    void fetchCaptions(
+                      shouldAutoTranscribeWatchVideo(video.channel, video.title)
+                        ? "generate"
+                        : "auto",
+                      false
+                    )
+                  }
+                  className="font-medium text-[var(--nook-accent)] underline underline-offset-2 hover:opacity-80"
+                >
+                  {isPt ? "Tentar novamente" : "Try again"}
+                </button>
+              </div>
+            )}
+
+            {cues.length > 0 && (
+              <>
+                <WatchSubtitleLinesList
+                  cues={cues}
+                  activeCueIndex={activeCueIndex}
+                  language={video.language}
+                  studiedKanji={studiedKanji}
+                  masteredWords={masteredWords}
+                  onSelectCue={(cue) => handleSeekToCue(cue)}
+                />
+
+                {aiAllowed && trackKind !== "generated" && (
+                  <div className="flex flex-wrap items-center justify-end gap-x-2 gap-y-1 px-0.5 text-[11.5px] text-[var(--nook-ink-subtle)]">
+                    <span>
+                      {isPt ? "Legenda não bate?" : "Captions don't match?"}
                     </span>
-                  )}
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* Fullscreen shortcut when captions are unavailable so learners still have fullscreen */}
-          {cues.length === 0 && captionsStatus !== "loading" && (
-            <div className="flex justify-end">
-              <button
-                type="button"
-                onClick={handleToggleFullscreen}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2.5 py-1 text-[11px] font-medium text-[var(--nook-ink-muted)] transition-colors hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-ink)]"
-              >
-                <span>{isPt ? "Tela cheia" : "Fullscreen"}</span>
-              </button>
-            </div>
-          )}
+                    <button
+                      type="button"
+                      disabled={transcribing}
+                      onClick={handleTranscribeAudio}
+                      className="font-medium text-[var(--nook-accent)] underline underline-offset-2 transition-opacity hover:opacity-80 disabled:cursor-wait disabled:no-underline disabled:opacity-55"
+                    >
+                      {transcribing
+                        ? isPt
+                          ? "Transcrevendo..."
+                          : "Transcribing..."
+                        : isPt
+                          ? "Transcrever áudio"
+                          : "Transcribe audio"}
+                    </button>
+                    {transcribeError && (
+                      <span className="w-full text-right text-[11px] text-[var(--nook-danger)]">
+                        {transcribeError}
+                      </span>
+                    )}
+                  </div>
+                )}
+              </>
+            )}
+          </div>
 
           {/* Mobile portrait word lookup bottom sheet (outside fullscreen) */}
           {!inFullscreen && lookupDisplayMode === "mobile" && (

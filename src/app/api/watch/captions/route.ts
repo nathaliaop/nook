@@ -13,6 +13,8 @@ import {
 } from "@/lib/youtube-captions";
 import type { Language } from "@/types/nook";
 
+export const maxDuration = 60;
+
 const payloadSchema = z.object({
   youtubeId: z.string().trim().min(1).max(200),
   language: z.enum(["JP", "FR"]),
