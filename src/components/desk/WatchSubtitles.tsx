@@ -174,6 +174,40 @@ interface WatchSubtitleControlsProps {
   onToggleFullscreen: () => void;
 }
 
+export function WordHighlightIcon({ enabled }: { enabled: boolean }) {
+  return (
+    <svg
+      className="h-4 w-4"
+      viewBox="0 0 24 24"
+      fill="none"
+      aria-hidden="true"
+    >
+      <path
+        d="M7.5 14.5 12 4.5l4.5 10"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M9.2 11.2h5.6"
+        stroke="currentColor"
+        strokeWidth="1.9"
+        strokeLinecap="round"
+      />
+      <rect
+        x="4"
+        y="17.5"
+        width="16"
+        height="3.2"
+        rx="1.6"
+        fill="currentColor"
+        opacity={enabled ? 1 : 0.32}
+      />
+    </svg>
+  );
+}
+
 export function WatchSubtitleControls({
   isPt,
   playing,
@@ -187,6 +221,8 @@ export function WatchSubtitleControls({
   onToggleHighlight,
   onToggleFullscreen,
 }: WatchSubtitleControlsProps) {
+  const highlightLabel = isPt ? "Destacar palavra falada" : "Highlight spoken word";
+
   return (
     <div className="flex flex-wrap items-center justify-between gap-2">
       <div className="flex items-center gap-1.5">
@@ -309,14 +345,16 @@ export function WatchSubtitleControls({
       <button
         type="button"
         aria-pressed={highlightEnabled}
+        aria-label={highlightLabel}
+        title={highlightLabel}
         onClick={onToggleHighlight}
-        className={`rounded-lg border px-2.5 py-1 text-[11px] font-medium transition-colors ${
+        className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border transition-colors ${
           highlightEnabled
             ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
-            : "border-[var(--nook-border)] bg-[var(--nook-bg)] text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
+            : "border-[var(--nook-border)] bg-[var(--nook-bg)] text-[var(--nook-ink-muted)] hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-ink)]"
         }`}
       >
-        {isPt ? "Destacar palavra" : "Word highlight"}
+        <WordHighlightIcon enabled={highlightEnabled} />
       </button>
     </div>
   );

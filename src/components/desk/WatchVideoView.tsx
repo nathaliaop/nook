@@ -44,6 +44,7 @@ import {
   WatchSubtitleControls,
   WatchSubtitleLine,
   WatchSubtitleLinesList,
+  WordHighlightIcon,
   type WatchSubtitleWordEvent,
 } from "./WatchSubtitles";
 import {
@@ -149,6 +150,9 @@ export function WatchVideoView({
   const [captionsStatus, setCaptionsStatus] = useState<
     "idle" | "loading" | "ready" | "unavailable"
   >("idle");
+  const [trackKind, setTrackKind] = useState<CaptionTrackKind>("unknown");
+  const [transcribing, setTranscribing] = useState(false);
+  const [transcribeError, setTranscribeError] = useState<string | null>(null);
   const [highlightEnabled, setHighlightEnabled] = useState<boolean>(() =>
     loadWatchHighlightEnabled()
   );
@@ -234,7 +238,11 @@ export function WatchVideoView({
   const fetchCaptions = useCallback(
     async (mode: "auto" | "generate", hasExistingCues: boolean) => {
       if (!aiAllowed) return;
-      if (!hasExistingCues) {
+      const isManualTranscribe = mode === "generate" && hasExistingCues;
+      if (isManualTranscribe) {
+        setTranscribing(true);
+        setTranscribeError(null);
+      } else if (!hasExistingCues) {
         setCaptionsStatus("loading");
       }
       try {
@@ -256,11 +264,14 @@ export function WatchVideoView({
           trackKind?: CaptionTrackKind;
           languageCode?: string | null;
           furiganaReady?: boolean;
+          error?: string;
         } | null;
         if (res.ok && data?.status === "ready" && Array.isArray(data.cues) && data.cues.length > 0) {
           const nextTrackKind: CaptionTrackKind = data.trackKind ?? "unknown";
           setCues(data.cues);
+          setTrackKind(nextTrackKind);
           setCaptionsStatus("ready");
+          setTranscribeError(null);
           saveCachedWatchCaptions(video.youtubeId, video.language, {
             cues: data.cues,
             source: data.source ?? "cache",
@@ -269,20 +280,46 @@ export function WatchVideoView({
             furiganaReady: Boolean(data.furiganaReady),
             cachedAt: new Date().toISOString(),
           });
+        } else if (isManualTranscribe) {
+          setTranscribeError(
+            (typeof data?.error === "string" && data.error.trim()) ||
+              (isPt
+                ? "Não foi possível transcrever agora."
+                : "Could not transcribe right now.")
+          );
         } else if (!hasExistingCues) {
           setCaptionsStatus("unavailable");
         }
       } catch {
-        if (mountedRef.current && !hasExistingCues) {
+        if (!mountedRef.current) return;
+        if (isManualTranscribe) {
+          setTranscribeError(
+            isPt
+              ? "Não foi possível transcrever agora."
+              : "Could not transcribe right now."
+          );
+        } else if (!hasExistingCues) {
           setCaptionsStatus("unavailable");
+        }
+      } finally {
+        if (mountedRef.current && isManualTranscribe) {
+          setTranscribing(false);
         }
       }
     },
-    [aiAllowed, locale, video.language, video.youtubeId]
+    [aiAllowed, isPt, locale, video.language, video.youtubeId]
   );
+
+  const handleTranscribeAudio = useCallback(() => {
+    if (transcribing) return;
+    void fetchCaptions("generate", true);
+  }, [fetchCaptions, transcribing]);
 
   useEffect(() => {
     setCues([]);
+    setTrackKind("unknown");
+    setTranscribing(false);
+    setTranscribeError(null);
     setCurrentTimeSec(0);
     setIsPlaying(false);
     clockRef.current = { baseSec: 0, basePerfMs: performance.now() };
@@ -292,6 +329,7 @@ export function WatchVideoView({
     const hasCached = Boolean(cached && cached.cues.length > 0);
     if (hasCached && cached && (!preferTranscribe || cached.trackKind === "generated")) {
       setCues(cached.cues);
+      setTrackKind(cached.trackKind);
       setCaptionsStatus("ready");
       return;
     }
@@ -299,6 +337,7 @@ export function WatchVideoView({
     if (!aiAllowed) {
       if (hasCached && cached) {
         setCues(cached.cues);
+        setTrackKind(cached.trackKind);
         setCaptionsStatus("ready");
         return;
       }
@@ -308,6 +347,7 @@ export function WatchVideoView({
 
     if (hasCached && cached) {
       setCues(cached.cues);
+      setTrackKind(cached.trackKind);
       setCaptionsStatus("ready");
     }
     void fetchCaptions(preferTranscribe ? "generate" : "auto", hasCached);
@@ -1089,14 +1129,16 @@ export function WatchVideoView({
                   <button
                     type="button"
                     aria-pressed={highlightEnabled}
+                    aria-label={isPt ? "Destacar palavra falada" : "Highlight spoken word"}
+                    title={isPt ? "Destacar palavra falada" : "Highlight spoken word"}
                     onClick={handleToggleHighlight}
-                    className={`rounded-full px-2.5 py-1.5 text-[11px] font-medium backdrop-blur-xs transition-colors ${
+                    className={`inline-flex h-8 w-8 items-center justify-center rounded-full backdrop-blur-xs transition-colors ${
                       highlightEnabled
                         ? "bg-[#86B89A]/25 text-[#9AD1B0]"
                         : "bg-black/65 text-white/80 hover:text-white"
                     }`}
                   >
-                    {isPt ? "Destaque" : "Highlight"}
+                    <WordHighlightIcon enabled={highlightEnabled} />
                   </button>
                 </>
               )}
@@ -1236,6 +1278,33 @@ export function WatchVideoView({
                 masteredWords={masteredWords}
                 onSelectCue={(cue) => handleSeekToCue(cue)}
               />
+
+              {aiAllowed && trackKind !== "generated" && (
+                <div className="flex flex-wrap items-center justify-end gap-x-2 gap-y-1 px-0.5 text-[11.5px] text-[var(--nook-ink-subtle)]">
+                  <span>
+                    {isPt ? "Legenda não bate?" : "Captions don't match?"}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={transcribing}
+                    onClick={handleTranscribeAudio}
+                    className="font-medium text-[var(--nook-accent)] underline underline-offset-2 transition-opacity hover:opacity-80 disabled:cursor-wait disabled:no-underline disabled:opacity-55"
+                  >
+                    {transcribing
+                      ? isPt
+                        ? "Transcrevendo..."
+                        : "Transcribing..."
+                      : isPt
+                        ? "Transcrever áudio"
+                        : "Transcribe audio"}
+                  </button>
+                  {transcribeError && (
+                    <span className="w-full text-right text-[11px] text-[var(--nook-danger)]">
+                      {transcribeError}
+                    </span>
+                  )}
+                </div>
+              )}
             </div>
           )}
 
