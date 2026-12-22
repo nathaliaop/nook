@@ -239,10 +239,21 @@ async function blobToBase64Wav(
           ? 8000
           : 16000;
     const wavBytes = encodeMonoPcm16Wav(mono, decoded.sampleRate, targetRate);
+    // Chrome's MediaRecorder WebM blobs omit duration headers (causing <audio> scrubbers
+    // to jump to 100% immediately). Return a 16 kHz WAV Blob with exact duration metadata
+    // for crisp, seekable in-session playback while keeping upload base64 compact.
+    const playbackWavBytes =
+      targetRate >= 16000
+        ? wavBytes
+        : encodeMonoPcm16Wav(mono, decoded.sampleRate, 16000);
+    const playbackBuffer = playbackWavBytes.buffer.slice(
+      playbackWavBytes.byteOffset,
+      playbackWavBytes.byteOffset + playbackWavBytes.byteLength
+    ) as ArrayBuffer;
     return {
       base64Wav: uint8ToBase64(wavBytes),
       durationSec: decoded.duration,
-      audioBlob: blob,
+      audioBlob: new Blob([playbackBuffer], { type: "audio/wav" }),
     };
   } finally {
     await ctx.close().catch(() => {});
