@@ -15,6 +15,7 @@ import {
   filterUnlockedSavedItems,
   getActiveSavedForLaterIds,
   getActiveSkippedStudyCards,
+  getStudyModePinnedSlotKey,
   getStudyStreamLockTimestamp,
   mergeStudyStreamLocks,
   parseSavedForLaterIds,
@@ -107,6 +108,21 @@ describe("Saved for later queue helpers", () => {
 
     expect(sanitizePinnedStudyCards({ "": "x", ok: "card-1", bad: 123 })).toEqual({
       ok: "card-1",
+    });
+
+    expect(getStudyModePinnedSlotKey("ALL:all:stream", "normal")).toBe("ALL:all:stream");
+    expect(getStudyModePinnedSlotKey("ALL:all:stream", "quick")).toBe("ALL:all:stream:quick");
+    expect(getStudyModePinnedSlotKey("ALL:all:stream", "online")).toBe("ALL:all:stream:online");
+    expect(
+      decodeSavedForLaterFromDb(
+        encodeSavedForLaterForDb(undefined, {
+          "ALL:all:stream": "write-card-1",
+          "ALL:all:stream:quick": "vocab-card-2",
+        })
+      ).pinnedStudyCards
+    ).toEqual({
+      "ALL:all:stream": "write-card-1",
+      "ALL:all:stream:quick": "vocab-card-2",
     });
   });
 

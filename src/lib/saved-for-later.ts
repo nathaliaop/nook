@@ -71,6 +71,13 @@ export function getSecondPinnedStudySlotKey(slot: string): string {
   return `${slot}#2`;
 }
 
+export function getStudyModePinnedSlotKey(
+  baseSlot: string,
+  mode: "normal" | "quick" | "online"
+): string {
+  return mode === "normal" ? baseSlot : `${baseSlot}:${mode}`;
+}
+
 export function sanitizePinnedStudyCards(raw: unknown): Record<string, string> | undefined {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return undefined;
   const out: Record<string, string> = {};
