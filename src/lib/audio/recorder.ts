@@ -208,7 +208,8 @@ function uint8ToBase64(bytes: Uint8Array): string {
 }
 
 async function blobToBase64Wav(
-  blob: Blob
+  blob: Blob,
+  forcedTargetSampleRate?: number
 ): Promise<{ base64Wav: string; durationSec: number; audioBlob: Blob }> {
   const arrayBuffer = await blob.arrayBuffer();
   const AudioCtx =
@@ -229,9 +230,14 @@ async function blobToBase64Wav(
         mono[i] += data[i] / channelCount;
       }
     }
-    // Use 8 kHz for recordings longer than 75s so up to 3-minute DELF monologues stay
-    // safely under serverless body limits (~3.8 MB base64 at 180s).
-    const targetRate = decoded.duration > 75 ? 8000 : 16000;
+    // Use 8 kHz for recordings longer than 75s (or when explicitly requested for multi-step
+    // Speak sessions) so up to 3-minute DELF monologues stay safely under serverless limits.
+    const targetRate =
+      typeof forcedTargetSampleRate === "number" && forcedTargetSampleRate > 0
+        ? forcedTargetSampleRate
+        : decoded.duration > 75
+          ? 8000
+          : 16000;
     const wavBytes = encodeMonoPcm16Wav(mono, decoded.sampleRate, targetRate);
     return {
       base64Wav: uint8ToBase64(wavBytes),
@@ -245,6 +251,7 @@ async function blobToBase64Wav(
 
 export async function startVoiceRecording(options?: {
   onError?: (err: Error) => void;
+  targetSampleRate?: number;
 }): Promise<VoiceRecordingHandle> {
   if (!isVoiceRecordingSupported()) {
     throw new Error("Microphone recording is not supported in this browser.");
@@ -385,7 +392,7 @@ export async function startVoiceRecording(options?: {
               reject(new Error("No audio captured. Try speaking a little longer."));
               return;
             }
-            const encoded = await blobToBase64Wav(blob);
+            const encoded = await blobToBase64Wav(blob, options?.targetSampleRate);
             if (cancelled) {
               reject(new Error("Recording cancelled."));
               return;
