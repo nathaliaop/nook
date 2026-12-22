@@ -46,6 +46,14 @@ import {
   type WordDefinitionEntry,
 } from "@/lib/reading-helpers";
 import {
+  buildReadChapterCacheKey,
+  FR_TAPPABLE_WORD_RE,
+  loadCachedReadChapterGlosses,
+  matchPreprocessedReadGloss,
+  prewarmReadChapterGlosses,
+  type ReadWordGloss,
+} from "@/lib/read-glosses";
+import {
   getReadingSourceBadgeClass,
   getReadingSourceKind,
   getReadingSourceLabel,
@@ -246,9 +254,6 @@ interface HighlightSpan {
 
 const PHRASE_GLOW_CLASS =
   "rounded-none bg-[var(--nook-accent)]/22 py-0.5 text-[var(--nook-ink)] transition-colors";
-
-const FR_TAPPABLE_WORD_RE =
-  /(?<![A-Za-zÀ-ÖØ-öø-ÿŒœÆæ])((?:aujourd|quelqu|presqu|entr)['’][A-Za-zÀ-ÖØ-öø-ÿŒœÆæ]+|jusqu['’](?:à|au|aux)(?![A-Za-zÀ-ÖØ-öø-ÿŒœÆæ])|(?:lorsqu|puisqu|quoiqu|jusqu)(?=['’][A-Za-zÀ-ÖØ-öø-ÿŒœÆæ])|[A-Za-zÀ-ÖØ-öø-ÿŒœÆæ]{2,}(?:-[A-Za-zÀ-ÖØ-öø-ÿŒœÆæ]+)*(?![A-Za-zÀ-ÖØ-öø-ÿŒœÆæ]|['’][A-Za-zÀ-ÖØ-öø-ÿŒœÆæ])|[A-Za-zÀ-ÖØ-öø-ÿŒœÆæ]+(?:-[A-Za-zÀ-ÖØ-öø-ÿŒœÆæ]+)+(?![A-Za-zÀ-ÖØ-öø-ÿŒœÆæ]|['’][A-Za-zÀ-ÖØ-öø-ÿŒœÆæ]))/gi;
 
 function overlapsHighlight(
   segStart: number,
@@ -723,6 +728,7 @@ export function GradedReaderView({
     toggleReadingChapterCompleted,
     addCustomVocabItem,
     removeCustomVocabItem,
+    aiAllowed,
     isAdmin,
   } = useNook();
   const { t, locale } = useMessages();
@@ -883,6 +889,109 @@ export function GradedReaderView({
       uiLocale: locale,
     });
   }, [allItems, chapter.glossary, locale, ptChapter?.glossaryMeanings, ptReadingReady, reading.language]);
+
+  const currentChapterGlossKey = useMemo(
+    () => buildReadChapterCacheKey(reading.id, chapterIdx, reading.language),
+    [chapterIdx, reading.id, reading.language]
+  );
+
+  const [chapterGlossState, setChapterGlossState] = useState<{
+    cacheKey: string;
+    glosses: ReadWordGloss[];
+  }>(() => ({
+    cacheKey: currentChapterGlossKey,
+    glosses: loadCachedReadChapterGlosses(currentChapterGlossKey) ?? [],
+  }));
+
+  const activeChapterGlosses = useMemo(() => {
+    if (chapterGlossState.cacheKey === currentChapterGlossKey) {
+      return chapterGlossState.glosses;
+    }
+    return loadCachedReadChapterGlosses(currentChapterGlossKey) ?? [];
+  }, [chapterGlossState, currentChapterGlossKey]);
+
+  const preprocessedGlossMap = useMemo(() => {
+    const map = new Map<string, ReadWordGloss>();
+    for (const g of activeChapterGlosses) {
+      const k = g.word.trim().toLowerCase();
+      if (k && !map.has(k)) {
+        map.set(k, g);
+      }
+    }
+    return map;
+  }, [activeChapterGlosses]);
+
+  // Silently pre-warm current chapter glosses (if not yet cached) and then the next chapter
+  // so every word tap across Desk -> Read resolves in 0ms.
+  useEffect(() => {
+    let cancelled = false;
+    const localHit = loadCachedReadChapterGlosses(currentChapterGlossKey);
+    if (localHit && localHit.length > 0) {
+      queueMicrotask(() => {
+        if (!cancelled) {
+          setChapterGlossState({ cacheKey: currentChapterGlossKey, glosses: localHit });
+        }
+      });
+    }
+    if (!aiAllowed) return () => { cancelled = true; };
+
+    void (async () => {
+      if (!localHit || localHit.length === 0) {
+        const fetched = await prewarmReadChapterGlosses({
+          readingId: reading.id,
+          chapterIndex: chapterIdx,
+          language: reading.language,
+          paragraphs: chapter.paragraphs,
+          existingLookup: wordLookup,
+          locale,
+        });
+        if (!cancelled && fetched && fetched.length > 0) {
+          setChapterGlossState({ cacheKey: currentChapterGlossKey, glosses: fetched });
+        }
+      }
+
+      if (cancelled) return;
+      const nextIdx = chapterIdx + 1;
+      if (nextIdx < totalChapters) {
+        const nextChapter = reading.chapters[nextIdx];
+        if (nextChapter && nextChapter.paragraphs.length > 0) {
+          const nextPtChapter = ptOverlay?.chapters?.[nextIdx];
+          const nextLookup = buildReadingWordLookup({
+            language: reading.language,
+            glossary: nextChapter.glossary,
+            allItems,
+            ptGlossaryMeanings: nextPtChapter?.glossaryMeanings,
+            uiLocale: locale,
+          });
+          await prewarmReadChapterGlosses({
+            readingId: reading.id,
+            chapterIndex: nextIdx,
+            language: reading.language,
+            paragraphs: nextChapter.paragraphs,
+            existingLookup: nextLookup,
+            locale,
+          });
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    aiAllowed,
+    allItems,
+    chapter.paragraphs,
+    chapterIdx,
+    currentChapterGlossKey,
+    locale,
+    ptOverlay?.chapters,
+    reading.chapters,
+    reading.id,
+    reading.language,
+    totalChapters,
+    wordLookup,
+  ]);
 
   const chapterMp3Url = useMemo(() => {
     if (reading.origin === "custom") return null;
@@ -1375,6 +1484,21 @@ export function GradedReaderView({
     if (cached) {
       wordLookupCacheRef.current.set(cacheKey, cached);
       setActivePopover({ key, entry: cached, top, left, contextSentence });
+      return;
+    }
+
+    const preHit = matchPreprocessedReadGloss({
+      glossMap: preprocessedGlossMap,
+      word,
+      language: reading.language,
+      locale,
+      readingHint,
+      cacheScope,
+      cacheKey,
+    });
+    if (preHit) {
+      wordLookupCacheRef.current.set(cacheKey, preHit);
+      setActivePopover({ key, entry: preHit, top, left, contextSentence });
       return;
     }
 
