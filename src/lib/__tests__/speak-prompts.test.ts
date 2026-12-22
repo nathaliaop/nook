@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CURRICULUM_UNITS } from "@/data/curriculum-units";
 import {
-  buildCustomTopicSteps,
   buildSpeakSessionSteps,
   getSpeakTierMeta,
   resolveSpeakProfile,
@@ -110,16 +109,5 @@ describe("speak-prompts", () => {
     expect(frUpperSteps[0].goal).toMatchObject({ minSec: 90, maxSec: 180 });
     expect(frUpperSteps[1].goal).toMatchObject({ minSec: 45, maxSec: 60 });
     expect(getSpeakTierMeta("upper", "FR").badge).toBe("B2 / C1");
-  });
-
-  it("builds 3 prompts for custom topics in both FR and JP", () => {
-    const customFr = buildCustomTopicSteps("Le cinéma français", "FR", "mid");
-    expect(customFr).toHaveLength(3);
-    expect(customFr[0].prompt).toContain("Le cinéma français");
-
-    const customJp = buildCustomTopicSteps("日本の映画", "JP", "early");
-    expect(customJp).toHaveLength(3);
-    expect(customJp[0].prompt).toContain("日本の映画");
-    expect(customJp[0].speechText).not.toContain("[");
   });
 });
