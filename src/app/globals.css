@@ -241,3 +241,63 @@ button.nook-glossary-word {
     animation: none;
   }
 }
+
+.nook-audio-range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 28px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.nook-audio-range:focus-visible {
+  outline: 2px solid var(--nook-accent);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+.nook-audio-range::-webkit-slider-runnable-track {
+  height: 5px;
+  border-radius: 999px;
+  background: linear-gradient(
+    to right,
+    var(--nook-accent) 0%,
+    var(--nook-accent) var(--nook-audio-pct, 0%),
+    var(--nook-border-strong) var(--nook-audio-pct, 0%),
+    var(--nook-border-strong) 100%
+  );
+}
+
+.nook-audio-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 13px;
+  height: 13px;
+  margin-top: -4px;
+  border-radius: 999px;
+  background: var(--nook-accent);
+  border: 2px solid var(--nook-surface);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.28);
+}
+
+.nook-audio-range::-moz-range-track {
+  height: 5px;
+  border-radius: 999px;
+  background: var(--nook-border-strong);
+}
+
+.nook-audio-range::-moz-range-progress {
+  height: 5px;
+  border-radius: 999px;
+  background: var(--nook-accent);
+}
+
+.nook-audio-range::-moz-range-thumb {
+  width: 13px;
+  height: 13px;
+  border-radius: 999px;
+  background: var(--nook-accent);
+  border: 2px solid var(--nook-surface);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.28);
+}
+
