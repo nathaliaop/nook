@@ -30,8 +30,16 @@ import {
   toWatchCompletedId,
 } from "@/lib/custom-videos";
 import { DESK_CLOSE_ITEM_EVENT, saveLastDeskPath } from "@/lib/session-nav";
+import {
+  loadCachedWatchCaptions,
+  saveCachedWatchCaptions,
+  shouldAutoTranscribeWatchVideo,
+} from "@/lib/watch-subtitles";
+import type { SubtitleCue } from "@/lib/youtube-captions";
 import type { Language } from "@/types/nook";
 import { WatchVideoView, type WatchQuizGenStatus } from "./WatchVideoView";
+
+const prewarmedWatchCaptionKeys = new Set<string>();
 
 type CaptionCheckState = "idle" | "checking" | "ready" | "warning";
 
@@ -89,6 +97,8 @@ interface BackgroundQuizRequest {
 
 export function WatchShelfPanel() {
   const {
+    hydrated,
+    cloudSyncReady,
     langFilter,
     readingProgress,
     customVideos,
@@ -265,6 +275,103 @@ export function WatchShelfPanel() {
     (videoId: string) => watchedSet.has(toWatchCompletedId(videoId)),
     [watchedSet]
   );
+
+  // Quietly pre-warm captions for unwatched videos one at a time while on the Watch shelf
+  // so opening any unwatched video loads synced subtitles immediately from cache.
+  useEffect(() => {
+    if (!hydrated || !urlSynced || !aiAllowed || openVideoId) return;
+    if (cloudUser && !cloudSyncReady) return;
+
+    const unwatchedQueue = allVideos.filter((v) => !isVideoWatched(v.id));
+    if (unwatchedQueue.length === 0) return;
+
+    const controller = new AbortController();
+    let cancelled = false;
+
+    void (async () => {
+      for (const video of unwatchedQueue) {
+        if (cancelled || controller.signal.aborted) break;
+        const preferTranscribe = shouldAutoTranscribeWatchVideo(video.channel, video.title);
+        const mode: "auto" | "generate" = preferTranscribe ? "generate" : "auto";
+        const warmKey = `${video.language}:${video.youtubeId}:${mode}`;
+        if (prewarmedWatchCaptionKeys.has(warmKey)) continue;
+
+        const localCached = loadCachedWatchCaptions(video.youtubeId, video.language);
+        if (
+          localCached &&
+          localCached.cues.length > 0 &&
+          (!preferTranscribe || localCached.trackKind === "generated")
+        ) {
+          prewarmedWatchCaptionKeys.add(warmKey);
+          continue;
+        }
+
+        prewarmedWatchCaptionKeys.add(warmKey);
+        try {
+          const res = await fetch("/api/watch/captions", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            signal: controller.signal,
+            body: JSON.stringify({
+              youtubeId: video.youtubeId,
+              language: video.language,
+              mode,
+              uiLocale: locale,
+            }),
+          });
+          if (cancelled || controller.signal.aborted) break;
+          if (res.status === 401 || res.status === 402 || res.status === 429) {
+            break;
+          }
+          if (!res.ok) continue;
+
+          const data = (await res.json().catch(() => null)) as {
+            status?: string;
+            cues?: SubtitleCue[];
+            source?: "cache" | "youtube" | "supadata";
+            trackKind?: "asr" | "manual" | "generated" | "unknown";
+            languageCode?: string | null;
+            furiganaReady?: boolean;
+            transcribePausedLowCredits?: boolean;
+          } | null;
+
+          if (data?.status === "ready" && Array.isArray(data.cues) && data.cues.length > 0) {
+            saveCachedWatchCaptions(video.youtubeId, video.language, {
+              cues: data.cues,
+              source: data.source ?? "cache",
+              trackKind: data.trackKind ?? "unknown",
+              languageCode: data.languageCode ?? null,
+              furiganaReady: Boolean(data.furiganaReady),
+              cachedAt: new Date().toISOString(),
+            });
+          }
+          if (data?.transcribePausedLowCredits) {
+            break;
+          }
+        } catch {
+          if (cancelled || controller.signal.aborted) {
+            prewarmedWatchCaptionKeys.delete(warmKey);
+            break;
+          }
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
+  }, [
+    aiAllowed,
+    allVideos,
+    cloudSyncReady,
+    cloudUser,
+    hydrated,
+    isVideoWatched,
+    locale,
+    openVideoId,
+    urlSynced,
+  ]);
 
   const activeLookupKey =
     addOpen && parsedPreviewId && !duplicateVideo
