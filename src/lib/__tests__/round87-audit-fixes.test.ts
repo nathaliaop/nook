@@ -286,7 +286,8 @@ describe("Round 87 audit fixes & user requests", () => {
     it("shows feedback in Guided KanjiCanvas instead of skipping directly to the next card", () => {
       const canvasSrc = readSrc("src/components/study/KanjiCanvas.tsx");
       expect(canvasSrc).toContain('const usedGuidedOnFirstGrade = isFirstGrade && mode === "guided";');
-      expect(canvasSrc).toContain("Guided match: Strokes verified.");
+      expect(canvasSrc).toContain('if (isFirstGrade) setGradedResult(usedGuidedOnFirstGrade ? "wrong" : "right");');
+      expect(canvasSrc).toContain("Match: Stroke order and direction verified.");
       expect(canvasSrc).toContain("Guided: Marked for review.");
       expect(canvasSrc).toContain("Guia: Marcado para revisão.");
     });
