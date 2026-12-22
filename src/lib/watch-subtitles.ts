@@ -494,3 +494,100 @@ export function shouldAutoTranscribeWatchVideo(
   return false;
 }
 
+const WATCH_RESUME_STORAGE_KEY = "nook_watch_resume_v1";
+const MAX_WATCH_RESUME_ENTRIES = 60;
+const WATCH_RESUME_MIN_SEC = 5;
+const WATCH_RESUME_END_MARGIN_SEC = 10;
+const WATCH_RESUME_REWIND_SEC = 2;
+
+interface WatchResumeEntry {
+  timeSec: number;
+  durationSec?: number;
+  updatedAt: number;
+}
+
+function readWatchResumeStore(): Record<string, WatchResumeEntry> {
+  if (typeof window === "undefined") return {};
+  try {
+    const raw = window.localStorage.getItem(WATCH_RESUME_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as unknown;
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
+    return { ...(parsed as Record<string, WatchResumeEntry>) };
+  } catch {
+    return {};
+  }
+}
+
+function writeWatchResumeStore(store: Record<string, WatchResumeEntry>): void {
+  if (typeof window === "undefined") return;
+  try {
+    const entries = Object.entries(store);
+    if (entries.length > MAX_WATCH_RESUME_ENTRIES) {
+      entries.sort((a, b) => (a[1]?.updatedAt ?? 0) - (b[1]?.updatedAt ?? 0));
+      const trimmed = Object.fromEntries(entries.slice(entries.length - MAX_WATCH_RESUME_ENTRIES));
+      window.localStorage.setItem(WATCH_RESUME_STORAGE_KEY, JSON.stringify(trimmed));
+      return;
+    }
+    window.localStorage.setItem(WATCH_RESUME_STORAGE_KEY, JSON.stringify(store));
+  } catch {
+    // Ignore localStorage quota errors
+  }
+}
+
+export function computeWatchResumeStartSec(
+  timeSec: number,
+  durationSec?: number
+): number {
+  if (!Number.isFinite(timeSec) || timeSec < WATCH_RESUME_MIN_SEC) return 0;
+  if (
+    typeof durationSec === "number" &&
+    Number.isFinite(durationSec) &&
+    durationSec > WATCH_RESUME_END_MARGIN_SEC &&
+    timeSec >= durationSec - WATCH_RESUME_END_MARGIN_SEC
+  ) {
+    return 0;
+  }
+  return Math.max(0, Math.floor(timeSec - WATCH_RESUME_REWIND_SEC));
+}
+
+export function loadWatchResumeSeconds(youtubeId: string): number {
+  if (!youtubeId) return 0;
+  const store = readWatchResumeStore();
+  const entry = store[youtubeId];
+  if (!entry || typeof entry.timeSec !== "number") return 0;
+  return computeWatchResumeStartSec(entry.timeSec, entry.durationSec);
+}
+
+export function saveWatchResumeSeconds(
+  youtubeId: string,
+  timeSec: number,
+  durationSec?: number
+): void {
+  if (!youtubeId || !Number.isFinite(timeSec)) return;
+  const store = readWatchResumeStore();
+  const resumeStart = computeWatchResumeStartSec(timeSec, durationSec);
+  if (resumeStart <= 0) {
+    if (youtubeId in store) {
+      delete store[youtubeId];
+      writeWatchResumeStore(store);
+    }
+    return;
+  }
+  store[youtubeId] = {
+    timeSec: Math.floor(timeSec),
+    ...(typeof durationSec === "number" && Number.isFinite(durationSec) && durationSec > 0
+      ? { durationSec: Math.round(durationSec) }
+      : {}),
+    updatedAt: Date.now(),
+  };
+  writeWatchResumeStore(store);
+}
+
+export function clearWatchResumeSeconds(youtubeId: string): void {
+  if (!youtubeId) return;
+  const store = readWatchResumeStore();
+  if (!(youtubeId in store)) return;
+  delete store[youtubeId];
+  writeWatchResumeStore(store);
+}

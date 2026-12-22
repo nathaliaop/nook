@@ -285,4 +285,13 @@ describe("Watch interactive subtitles (Round 1)", () => {
     );
     expect(jpWords.find((w) => w.word === "動物")?.readingHint).toBe("どうぶつ");
   });
+
+  it("computes midway video resume timestamps with 5s start guard, 10s end guard, and 2s rewind", async () => {
+    const { computeWatchResumeStartSec } = await import("@/lib/watch-subtitles");
+    expect(computeWatchResumeStartSec(3, 180)).toBe(0);
+    expect(computeWatchResumeStartSec(5, 180)).toBe(3);
+    expect(computeWatchResumeStartSec(75.8, 180)).toBe(73);
+    expect(computeWatchResumeStartSec(170, 180)).toBe(0);
+    expect(computeWatchResumeStartSec(175, 180)).toBe(0);
+  });
 });

@@ -28,13 +28,16 @@ import {
 } from "@/lib/reading-helpers";
 import { normalizeCardDefinition } from "@/lib/typography";
 import {
+  clearWatchResumeSeconds,
   findActiveCueIndex,
   findMatchingStudyItem,
   loadCachedWatchCaptions,
   loadWatchHighlightEnabled,
+  loadWatchResumeSeconds,
   readSharedWordLookupCache,
   saveCachedWatchCaptions,
   saveWatchHighlightEnabled,
+  saveWatchResumeSeconds,
   shouldAutoTranscribeWatchVideo,
   writeSharedWordLookupCache,
   type WatchWordGloss,
@@ -206,14 +209,30 @@ export function WatchVideoView({
     subtitle.trim().toLowerCase() !== video.title.trim().toLowerCase() &&
     subtitle.trim().toLowerCase() !== video.channel.trim().toLowerCase();
 
+  const isWatchedRef = useRef(isWatched);
+  useEffect(() => {
+    isWatchedRef.current = isWatched;
+    if (isWatched) {
+      clearWatchResumeSeconds(video.youtubeId);
+    }
+  }, [isWatched, video.youtubeId]);
+
+  const durationRef = useRef<number>(0);
+  const lastResumeSaveMsRef = useRef<number>(0);
+  const initialStartSeconds = useMemo(
+    () => (isWatchedRef.current ? 0 : loadWatchResumeSeconds(video.youtubeId)),
+    [video.youtubeId]
+  );
+
   const embedUrl = useMemo(
     () =>
       getYoutubeEmbedUrl(video.youtubeId, {
+        startSeconds: initialStartSeconds > 0 ? initialStartSeconds : undefined,
         enableJsApi: true,
         disableCaptions: true,
         disableFullscreen: true,
       }),
-    [video.youtubeId]
+    [initialStartSeconds, video.youtubeId]
   );
   const watchUrl = useMemo(
     () => getYoutubeWatchUrl(video.youtubeId),
@@ -352,9 +371,9 @@ export function WatchVideoView({
     setTrackKind("unknown");
     setTranscribing(false);
     setTranscribeError(null);
-    setCurrentTimeSec(0);
+    setCurrentTimeSec(initialStartSeconds);
     setIsPlaying(false);
-    clockRef.current = { baseSec: 0, basePerfMs: performance.now() };
+    clockRef.current = { baseSec: initialStartSeconds, basePerfMs: performance.now() };
 
     const preferTranscribe = shouldAutoTranscribeWatchVideo(video.channel, video.title);
     const cached = loadCachedWatchCaptions(video.youtubeId, video.language);
@@ -393,13 +412,24 @@ export function WatchVideoView({
       setCaptionsStatus("ready");
     }
     void fetchCaptions(preferTranscribe ? "generate" : "auto", hasCached);
-  }, [aiAllowed, fetchCaptions, video.channel, video.language, video.title, video.youtubeId]);
+  }, [aiAllowed, fetchCaptions, initialStartSeconds, video.channel, video.language, video.title, video.youtubeId]);
 
   // Forward exact YouTube play/pause state to ActiveStudyTimeTracker & sync subtitle currentTime
   useEffect(() => {
     dispatchWatchPlayback(false);
+    durationRef.current = 0;
+    lastResumeSaveMsRef.current = 0;
     let handshakeConfirmed = false;
+    let hasStartedPlayback = false;
+    let hasPlaybackSample = false;
     let attempts = 0;
+
+    const persistCurrentPosition = () => {
+      if (isWatchedRef.current || !hasPlaybackSample) return;
+      const nowSec = clockRef.current.baseSec;
+      const dur = durationRef.current > 0 ? durationRef.current : undefined;
+      saveWatchResumeSeconds(video.youtubeId, nowSec, dur);
+    };
 
     const retryId = window.setInterval(() => {
       if (handshakeConfirmed || attempts >= 10) {
@@ -416,7 +446,7 @@ export function WatchVideoView({
       try {
         const payload = JSON.parse(event.data) as {
           event?: string;
-          info?: number | { playerState?: number; currentTime?: number };
+          info?: number | { playerState?: number; currentTime?: number; duration?: number };
         };
         if (payload.event) {
           handshakeConfirmed = true;
@@ -428,20 +458,49 @@ export function WatchVideoView({
         } else if (
           payload.event === "infoDelivery" &&
           payload.info &&
+          typeof payload.info === "object" &&
+          typeof payload.info.playerState === "number"
+        ) {
+          playerState = payload.info.playerState;
+        }
+        if (playerState === 1) {
+          hasStartedPlayback = true;
+        }
+
+        if (
+          payload.event === "infoDelivery" &&
+          payload.info &&
           typeof payload.info === "object"
         ) {
-          if (typeof payload.info.playerState === "number") {
-            playerState = payload.info.playerState;
+          if (
+            typeof payload.info.duration === "number" &&
+            Number.isFinite(payload.info.duration) &&
+            payload.info.duration > 0
+          ) {
+            durationRef.current = payload.info.duration;
           }
           if (
             typeof payload.info.currentTime === "number" &&
             Number.isFinite(payload.info.currentTime)
           ) {
-            clockRef.current = {
-              baseSec: payload.info.currentTime,
-              basePerfMs: performance.now(),
-            };
-            setCurrentTimeSec(payload.info.currentTime);
+            const isPrePlayZeroTick =
+              !hasStartedPlayback && initialStartSeconds > 0 && payload.info.currentTime < 1;
+            if (!isPrePlayZeroTick) {
+              clockRef.current = {
+                baseSec: payload.info.currentTime,
+                basePerfMs: performance.now(),
+              };
+              setCurrentTimeSec(payload.info.currentTime);
+              if (hasStartedPlayback) {
+                hasPlaybackSample = true;
+                const nowMs = Date.now();
+                if (!isWatchedRef.current && nowMs - lastResumeSaveMsRef.current >= 4_000) {
+                  lastResumeSaveMsRef.current = nowMs;
+                  const dur = durationRef.current > 0 ? durationRef.current : undefined;
+                  saveWatchResumeSeconds(video.youtubeId, payload.info.currentTime, dur);
+                }
+              }
+            }
           }
         }
         if (playerState !== null) {
@@ -450,19 +509,35 @@ export function WatchVideoView({
           isPlayingRef.current = playingNow;
           setIsPlaying(playingNow);
           dispatchWatchPlayback(playingNow);
+          if (playerState === 0) {
+            clearWatchResumeSeconds(video.youtubeId);
+          } else if (playerState === 2) {
+            persistCurrentPosition();
+          }
         }
       } catch {
         // Ignore non-JSON messages
       }
     };
 
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "hidden") {
+        persistCurrentPosition();
+      }
+    };
+
     window.addEventListener("message", handleMessage);
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    window.addEventListener("pagehide", persistCurrentPosition);
     return () => {
+      persistCurrentPosition();
       window.clearInterval(retryId);
       window.removeEventListener("message", handleMessage);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      window.removeEventListener("pagehide", persistCurrentPosition);
       dispatchWatchPlayback(false);
     };
-  }, [subscribeYoutubeEvents, video.youtubeId]);
+  }, [initialStartSeconds, subscribeYoutubeEvents, video.youtubeId]);
 
   // Smooth local clock interpolation between YouTube infoDelivery ticks (~250ms)
   useEffect(() => {
