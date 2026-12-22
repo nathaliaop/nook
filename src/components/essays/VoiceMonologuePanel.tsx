@@ -994,12 +994,12 @@ export function VoiceMonologuePanel({
   }
 
   // ==================== STEPPED PROMPT AND RECORD VIEW ====================
-  const { minSec, maxSec, barMaxSec } = currentStep.goal;
-  const inTargetZone = recordSeconds >= minSec && recordSeconds <= maxSec;
-  const overTargetZone = recordSeconds > maxSec;
-  const fillPct = Math.min(100, (recordSeconds / barMaxSec) * 100);
-  const zoneLeftPct = (minSec / barMaxSec) * 100;
-  const zoneWidthPct = ((maxSec - minSec) / barMaxSec) * 100;
+  const { minSec, maxSec, hardMaxSec } = currentStep.goal;
+  const reachedGoal = recordSeconds >= minSec;
+  const nearHardCap = recordSeconds >= Math.max(0, hardMaxSec - 10);
+  const fillPct = Math.min(100, (recordSeconds / hardMaxSec) * 100);
+  const zoneLeftPct = (minSec / hardMaxSec) * 100;
+  const zoneWidthPct = ((maxSec - minSec) / hardMaxSec) * 100;
   const goalRangeLabel = `${formatSeconds(minSec)} - ${formatSeconds(maxSec)}`;
   const sessionLocked = recState !== "idle" || recordedClips.length > 0 || submitting || stoppingClip;
 
@@ -1201,9 +1201,9 @@ export function VoiceMonologuePanel({
               <div className="flex flex-wrap items-baseline gap-2">
                 <div
                   className={`text-xl font-bold tabular-nums tracking-tight ${
-                    recState === "paused"
+                    recState === "paused" || nearHardCap
                       ? "text-[var(--nook-warn)]"
-                      : inTargetZone
+                      : reachedGoal
                         ? "text-[var(--nook-accent)]"
                         : recState === "recording"
                           ? "text-[var(--nook-danger)]"
@@ -1215,11 +1215,9 @@ export function VoiceMonologuePanel({
 
                 <span
                   className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold tabular-nums transition-colors ${
-                    inTargetZone
+                    reachedGoal
                       ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
-                      : overTargetZone
-                        ? "border-[var(--nook-warn)]/40 bg-[var(--nook-warn)]/10 text-[var(--nook-warn)]"
-                        : "border-[var(--nook-border)] bg-[var(--nook-surface)] text-[var(--nook-ink-muted)]"
+                      : "border-[var(--nook-border)] bg-[var(--nook-surface)] text-[var(--nook-ink-muted)]"
                   }`}
                 >
                   {isPt ? `Meta: ${goalRangeLabel}` : `Goal: ${goalRangeLabel}`}
@@ -1301,10 +1299,10 @@ export function VoiceMonologuePanel({
               <div
                 aria-hidden="true"
                 className={`absolute inset-y-0 left-0 rounded-full transition-[width,background-color] duration-300 ${
-                  inTargetZone
-                    ? "bg-[var(--nook-accent)]"
-                    : overTargetZone
-                      ? "bg-[var(--nook-warn)]"
+                  nearHardCap
+                    ? "bg-[var(--nook-warn)]"
+                    : reachedGoal
+                      ? "bg-[var(--nook-accent)]"
                       : "bg-[var(--nook-ink-muted)]"
                 }`}
                 style={{ width: `${fillPct}%` }}
@@ -1313,7 +1311,7 @@ export function VoiceMonologuePanel({
             <div className="flex items-center justify-between font-mono text-[10px] tabular-nums text-[var(--nook-ink-subtle)]">
               <span>0:00</span>
               <span className="font-semibold text-[var(--nook-accent)]">{goalRangeLabel}</span>
-              <span>{formatSeconds(barMaxSec)}</span>
+              <span>{formatSeconds(hardMaxSec)}</span>
             </div>
           </div>
 
