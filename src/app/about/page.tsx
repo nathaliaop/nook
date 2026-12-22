@@ -564,16 +564,23 @@ export default function AboutPage() {
         </ul>
       </section>
 
-      {/* Essay scoring weights */}
+      {/* Essays and Voice Chat */}
       <section className="space-y-3 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] px-5 py-4">
-        <h2 className="text-sm font-medium text-[var(--nook-ink)]">
-          {locale === "pt" ? "Pontuação das redações" : "Essay scoring"}
-        </h2>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-sm font-medium text-[var(--nook-ink)]">
+            {locale === "pt" ? "Redações e Conversa por voz" : "Essays and Voice Chat"}
+          </h2>
+          <span className="text-xs text-[var(--nook-ink-subtle)]">
+            {locale === "pt"
+              ? "No modo Todos, os idiomas alternam entre japonês e francês a cada sessão concluída"
+              : "In All mode, languages alternate between Japanese and French after each completed session"}
+          </span>
+        </div>
 
-        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
           <div className="space-y-2 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-3.5">
             <div className="text-xs font-semibold text-[var(--nook-ink)]">
-              {t.common.japanese}
+              {locale === "pt" ? "Redações em japonês" : "Japanese essays"}
             </div>
             <div className="space-y-1.5 text-xs">
               <div className="flex items-center justify-between gap-3">
@@ -597,7 +604,7 @@ export default function AboutPage() {
 
           <div className="space-y-2 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-3.5">
             <div className="text-xs font-semibold text-[var(--nook-ink)]">
-              {t.common.french}
+              {locale === "pt" ? "Redações em francês" : "French essays"}
             </div>
             <div className="space-y-1.5 text-xs">
               <div className="flex items-center justify-between gap-3">
@@ -629,6 +636,29 @@ export default function AboutPage() {
                   {locale === "pt" ? "Acentos" : "Accents"}
                 </span>
                 <span className="font-mono font-medium text-[var(--nook-ink)]">10%</span>
+              </div>
+            </div>
+          </div>
+
+          <div className="space-y-2 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-3.5">
+            <div className="text-xs font-semibold text-[var(--nook-ink)]">
+              {locale === "pt" ? "Conversa por voz (JP e FR)" : "Voice chat (JP and FR)"}
+            </div>
+            <div className="space-y-1.5 text-xs">
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-[var(--nook-ink-muted)]">
+                  {locale === "pt" ? "Gramática" : "Grammar"}
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-[var(--nook-ink-muted)]">
+                  {locale === "pt" ? "Vocabulário" : "Vocabulary"}
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-[var(--nook-ink-muted)]">
+                  {locale === "pt" ? "Naturalidade" : "Naturalness"}
+                </span>
               </div>
             </div>
           </div>
