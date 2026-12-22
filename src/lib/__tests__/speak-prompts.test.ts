@@ -3,6 +3,7 @@ import { CURRICULUM_UNITS } from "@/data/curriculum-units";
 import {
   buildSpeakSessionSteps,
   getSpeakTierMeta,
+  pickNextUncompletedSpeakTopicIndex,
   resolveSpeakProfile,
   resolveSpeakTier,
   SPEAK_TOPICS,
@@ -109,5 +110,33 @@ describe("speak-prompts", () => {
     expect(frUpperSteps[0].goal).toMatchObject({ minSec: 90, maxSec: 180 });
     expect(frUpperSteps[1].goal).toMatchObject({ minSec: 45, maxSec: 60 });
     expect(getSpeakTierMeta("upper", "FR").badge).toBe("B2 / C1");
+  });
+
+  it("picks the next uncompleted topic across EN and PT titles and wraps when all are done", () => {
+    const frTopics = SPEAK_TOPICS.FR;
+    expect(pickNextUncompletedSpeakTopicIndex(frTopics, "FR", [])).toBe(0);
+    expect(
+      pickNextUncompletedSpeakTopicIndex(frTopics, "FR", [
+        { language: "FR", prompt: `[Speak] ${frTopics[0].title}` },
+      ])
+    ).toBe(1);
+    expect(
+      pickNextUncompletedSpeakTopicIndex(frTopics, "FR", [
+        { language: "FR", prompt: `[Speak] ${frTopics[0].title}` },
+        { language: "FR", prompt: `[Speak] ${frTopics[1].titlePt}` },
+      ])
+    ).toBe(2);
+    // Completing every topic wraps around cleanly
+    const allCompleted = frTopics.map((t) => ({
+      language: "FR" as const,
+      prompt: `[Speak] ${t.title}`,
+    }));
+    expect(pickNextUncompletedSpeakTopicIndex(frTopics, "FR", allCompleted)).toBe(0);
+    expect(
+      pickNextUncompletedSpeakTopicIndex(frTopics, "FR", [
+        ...allCompleted,
+        { language: "FR", prompt: `[Speak] ${frTopics[0].title}` },
+      ])
+    ).toBe(1);
   });
 });

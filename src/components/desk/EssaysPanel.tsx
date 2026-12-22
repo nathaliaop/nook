@@ -14,7 +14,6 @@ import {
 import { isOfflineOrNetworkMessage, localizeClientError } from "@/lib/audio/recorder";
 import { AiInviteNotice } from "@/components/essays/AiInviteNotice";
 import { AnnotatedEssayText } from "@/components/essays/AnnotatedEssayText";
-import { CHAT_PROMPT_PREFIX } from "@/components/essays/ChatPracticePanel";
 import { GradingFeedback } from "@/components/essays/GradingFeedback";
 import { RubyText } from "@/components/study/RubyText";
 import {
@@ -22,7 +21,7 @@ import {
   getStudiedBkbKanjiSet,
   type MasteredJapaneseWords,
 } from "@/lib/furigana";
-import { getNextAlternatingLanguage } from "@/lib/garden";
+import { getNextAlternatingLanguage, isEssayEntry } from "@/lib/garden";
 import {
   buildUnlockedCurriculumProfile,
   selectUnlockedGrammarNudges,
@@ -604,13 +603,6 @@ export function EssaysPanel() {
     });
   }, [draftsLoaded, hydrated, activeLang, activePromptTexts, completedPrompts]);
 
-  const handleAnotherPrompt = () => {
-    setPromptIdxByLang((prev) => ({
-      ...prev,
-      [activeLang]: pickUncompletedPromptIdx(prev[activeLang] + 1, activePromptTexts, completedPrompts),
-    }));
-  };
-
   const safePromptIdx = Number.isInteger(promptIdx) && promptIdx >= 0 ? promptIdx : 0;
   const promptSlot =
     activeLang === "JP"
@@ -647,9 +639,7 @@ export function EssaysPanel() {
   }, [isActivelyWritingEssay]);
 
   const visibleArchive = state.compositions.filter(
-    (c) =>
-      !c.prompt.startsWith(CHAT_PROMPT_PREFIX) &&
-      (langFilter === "ALL" || c.language === langFilter)
+    (c) => isEssayEntry(c) && (langFilter === "ALL" || c.language === langFilter)
   );
   const nudgeSummary = currentNudges
     .map((n) => `${isPt && n.labelPt ? n.labelPt : n.label} (${n.unitCode})`)
@@ -902,46 +892,6 @@ export function EssaysPanel() {
 
       {tab === "write" ? (
         <div className="space-y-5 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-5 sm:p-6">
-          <div className={`flex items-center gap-2 ${isBothMode ? "justify-between" : "justify-end"}`}>
-            {isBothMode && (
-              <div
-                role="group"
-                aria-label={isPt ? "Idioma da redação" : "Essay language"}
-                className="inline-flex items-center rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] p-0.5 text-xs font-medium"
-              >
-                {(["JP", "FR"] as const).map((lang) => {
-                  const active = activeLang === lang;
-                  return (
-                    <button
-                      key={lang}
-                      type="button"
-                      aria-pressed={active}
-                      onClick={() => {
-                        if (activeLang === lang) return;
-                        setSelectedEssayLang(lang);
-                        essayLimitWarning.clear();
-                      }}
-                      className={`rounded-md px-2.5 py-0.5 transition-colors ${
-                        active
-                          ? "bg-[var(--nook-accent-soft)] font-semibold text-[var(--nook-accent)]"
-                          : "text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
-                      }`}
-                    >
-                      {lang}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-            <button
-              type="button"
-              onClick={handleAnotherPrompt}
-              className="text-xs text-[var(--nook-ink-muted)] underline decoration-dotted underline-offset-2 hover:text-[var(--nook-ink)]"
-            >
-              {t.desk.anotherPrompt}
-            </button>
-          </div>
-
           {activeLang === "JP" ? (
             <InteractiveJpPrompt
               key={promptIdx}
