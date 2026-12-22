@@ -78,7 +78,7 @@ export function DeskWorkspace({ initialTab = "read" }: { initialTab?: DeskTab })
         <div
           role="tablist"
           aria-label={t.nav.desk}
-          className="grid w-full grid-cols-4 gap-1 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-1 text-xs font-medium"
+          className="flex w-full items-center gap-0.5 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-1 text-xs font-medium sm:grid sm:grid-cols-4 sm:gap-1"
         >
           {deskTabs.map((tab) => {
             const active = activeTab === tab.key;
@@ -89,7 +89,7 @@ export function DeskWorkspace({ initialTab = "read" }: { initialTab?: DeskTab })
                 aria-selected={active}
                 type="button"
                 onClick={() => handleSelectTab(tab.key)}
-                className={`flex min-w-0 items-center justify-center gap-1 rounded-xl px-1.5 py-2.5 transition-colors sm:gap-2 sm:px-3 ${
+                className={`flex min-w-0 flex-1 items-center justify-center gap-1 rounded-xl px-1.5 py-2.5 transition-colors sm:flex-none sm:gap-2 sm:px-3 ${
                   active
                     ? "bg-[var(--nook-accent-soft)] font-semibold text-[var(--nook-accent)]"
                     : "text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
