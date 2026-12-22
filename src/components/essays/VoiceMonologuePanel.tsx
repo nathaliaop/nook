@@ -28,6 +28,15 @@ import {
 import { isTtsSupported, speakText, stopSpeaking } from "@/lib/audio/tts";
 import { buildUnlockedChatGrammarTopics } from "@/lib/curriculum-context";
 import { getNextAlternatingLanguage, SPEAK_PROMPT_PREFIX } from "@/lib/garden";
+import {
+  buildCustomTopicSteps,
+  buildSpeakSessionSteps,
+  getSpeakTierMeta,
+  resolveSpeakTier,
+  SPEAK_TOPICS,
+  type SpeakStepPrompt,
+  type SpeakTopic,
+} from "@/lib/speak-prompts";
 import { normalizeCardDefinition } from "@/lib/typography";
 import { findMatchingStudyItem } from "@/lib/watch-subtitles";
 import type {
@@ -43,434 +52,24 @@ import type {
   UnitStatus,
 } from "@/types/nook";
 
-const MAX_MONOLOGUE_SECONDS = 180;
-const MAX_FOLLOWUP_SECONDS = 90;
+const MAX_SINGLE_REQUEST_BASE64_CHARS = 3_900_000;
 
 interface MonologueApiPayload extends Partial<VoiceMonologueGradingResult> {
   error?: string;
 }
 
-interface MonologueTopic {
-  id: string;
-  title: string;
-  titlePt: string;
-  subtitle: string;
-  subtitlePt: string;
-  targetGrammar?: string;
-  unitIds?: string[];
-  beats?: string[];
-  beatsPt?: string[];
-  usefulWords?: Array<{ term: string; meaning: string; meaningPt: string }>;
+interface RecordedStepClip {
+  stepIndex: number;
+  prompt: string;
+  base64Wav: string;
+  durationSec: number;
+  audioUrl: string;
 }
 
-const DELF_AND_MONOLOGUE_PROMPTS: Record<Language, MonologueTopic[]> = {
-  FR: [
-    {
-      id: "fr-pub-enfants",
-      title: "La publicité et les enfants",
-      titlePt: "A publicidade e as crianças",
-      subtitle: "",
-      subtitlePt: "",
-      beats: [
-        "Say whether advertising only has negative effects on children.",
-        "Give one concrete example and contrast two viewpoints with a connector.",
-        "Conclude with what parents or schools should do.",
-      ],
-      beatsPt: [
-        "Diga se a publicidade tem só efeitos negativos sobre as crianças.",
-        "Dê um exemplo concreto e contraste dois pontos de vista com um conector.",
-        "Conclua dizendo o que pais ou escolas deveriam fazer.",
-      ],
-      usefulWords: [
-        { term: "je tiens à souligner", meaning: "I want to emphasize", meaningPt: "faço questão de destacar" },
-        { term: "en revanche", meaning: "on the other hand", meaningPt: "por outro lado" },
-        { term: "en effet", meaning: "indeed, in fact", meaningPt: "de fato" },
-        { term: "pourtant", meaning: "however, yet", meaningPt: "porém" },
-      ],
-    },
-    {
-      id: "fr-teletravail",
-      title: "Le télétravail au quotidien",
-      titlePt: "O trabalho remoto no dia a dia",
-      subtitle: "",
-      subtitlePt: "",
-      beats: [
-        "Explain what works well about working from home.",
-        "Mention one real downside (isolation, boundaries, or teamwork).",
-        "Say what ideal rhythm you would recommend and why.",
-      ],
-      beatsPt: [
-        "Explique o que funciona bem no trabalho remoto.",
-        "Mencione uma desvantagem real (isolamento, limites ou trabalho em equipe).",
-        "Diga qual ritmo ideal você recomendaria e por quê.",
-      ],
-      usefulWords: [
-        { term: "d'un côté ... de l'autre", meaning: "on one hand ... on the other", meaningPt: "por um lado ... por outro" },
-        { term: "prendre du recul", meaning: "to step back", meaningPt: "dar um passo atrás" },
-        { term: "à mon avis", meaning: "in my opinion", meaningPt: "na minha opinião" },
-        { term: "il faut que", meaning: "it is necessary that", meaningPt: "é preciso que" },
-      ],
-    },
-    {
-      id: "fr-ecrans-reseaux",
-      title: "Les écrans et l'attention",
-      titlePt: "As telas e a nossa atenção",
-      subtitle: "",
-      subtitlePt: "",
-      beats: [
-        "Describe how phones or short videos change how we focus or relax.",
-        "Mention one habit that helps you disconnect without giving up technology.",
-        "Give your opinion on whether digital detoxes really work.",
-      ],
-      beatsPt: [
-        "Descreva como o celular ou vídeos curtos mudam nosso foco ou descanso.",
-        "Mencione um hábito que ajuda você a desconectar sem abrir mão da tecnologia.",
-        "Dê sua opinião sobre se pausas digitais realmente funcionam.",
-      ],
-      usefulWords: [
-        { term: "avoir tendance à", meaning: "to tend to", meaningPt: "ter tendência a" },
-        { term: "se déconnecter", meaning: "to unplug", meaningPt: "desconectar-se" },
-        { term: "malgré tout", meaning: "despite everything", meaningPt: "apesar de tudo" },
-      ],
-    },
-    {
-      id: "fr-voyager-seul",
-      title: "Voyager seul ou en groupe",
-      titlePt: "Viajar sozinho ou em grupo",
-      subtitle: "",
-      subtitlePt: "",
-      beats: [
-        "Compare the freedom of solo travel with sharing a trip with friends or family.",
-        "Mention a destination or type of trip where one works better than the other.",
-        "Explain which one suits you best right now and why.",
-      ],
-      beatsPt: [
-        "Compare a liberdade de viajar sozinho com viajar com amigos ou família.",
-        "Cite um destino ou tipo de viagem em que um funciona melhor que o outro.",
-        "Explique qual combina mais com você hoje e por quê.",
-      ],
-      usefulWords: [
-        { term: "à son propre rythme", meaning: "at one's own pace", meaningPt: "no próprio ritmo" },
-        { term: "faire des compromis", meaning: "to compromise", meaningPt: "fazer concessões" },
-        { term: "tandis que", meaning: "whereas", meaningPt: "enquanto que" },
-      ],
-    },
-    {
-      id: "fr-ville-nature",
-      title: "Vivre en grande ville ou près de la nature",
-      titlePt: "Morar em cidade grande ou perto da natureza",
-      subtitle: "",
-      subtitlePt: "",
-      beats: [
-        "Explain what attracts people to big cities (culture, convenience, opportunities).",
-        "Contrast that with the appeal of a quieter town or countryside.",
-        "Describe what your ideal balance would look like.",
-      ],
-      beatsPt: [
-        "Explique o que atrai as pessoas para as cidades grandes (cultura, praticidade, oportunidades).",
-        "Contraste isso com o apelo de uma cidade menor ou mais perto da natureza.",
-        "Descreva como seria o seu equilíbrio ideal.",
-      ],
-      usefulWords: [
-        { term: "la qualité de vie", meaning: "quality of life", meaningPt: "qualidade de vida" },
-        { term: "être entouré de", meaning: "to be surrounded by", meaningPt: "estar cercado de" },
-        { term: "au bout du compte", meaning: "in the end", meaningPt: "no fim das contas" },
-      ],
-    },
-    {
-      id: "fr-ia-travail",
-      title: "L'intelligence artificielle dans nos métiers",
-      titlePt: "A inteligência artificial no trabalho",
-      subtitle: "",
-      subtitlePt: "",
-      beats: [
-        "Give one concrete example of how AI genuinely saves time or helps people.",
-        "Mention one concern you think deserves more attention.",
-        "Conclude with how people should adapt to these tools.",
-      ],
-      beatsPt: [
-        "Dê um exemplo concreto de como a IA realmente economiza tempo ou ajuda.",
-        "Mencione uma preocupação que merece mais atenção.",
-        "Conclua dizendo como as pessoas deveriam se adaptar a essas ferramentas.",
-      ],
-      usefulWords: [
-        { term: "gagner du temps", meaning: "to save time", meaningPt: "ganhar tempo" },
-        { term: "rester vigilant", meaning: "to stay careful", meaningPt: "continuar atento" },
-        { term: "d'autant plus que", meaning: "especially since", meaningPt: "ainda mais porque" },
-      ],
-    },
-    {
-      id: "fr-livres-videos",
-      title: "Apprendre avec des livres ou des vidéos",
-      titlePt: "Aprender com livros ou com vídeos",
-      subtitle: "",
-      subtitlePt: "",
-      beats: [
-        "Compare reading books or articles with watching videos and podcasts.",
-        "Share which format helps you remember things better and why.",
-        "Explain how combining both works in your own routine.",
-      ],
-      beatsPt: [
-        "Compare ler livros ou artigos com assistir a vídeos e podcasts.",
-        "Conte qual formato ajuda você a memorizar melhor e por quê.",
-        "Explique como combinar os dois funciona na sua rotina.",
-      ],
-      usefulWords: [
-        { term: "retenir", meaning: "to retain, remember", meaningPt: "reter, memorizar" },
-        { term: "se compléter", meaning: "to complement each other", meaningPt: "complementar-se" },
-        { term: "selon le moment", meaning: "depending on the moment", meaningPt: "conforme o momento" },
-      ],
-    },
-    {
-      id: "fr-commerces-ligne",
-      title: "Achats en ligne ou petits commerces de quartier",
-      titlePt: "Compras online ou comércios de bairro",
-      subtitle: "",
-      subtitlePt: "",
-      beats: [
-        "Explain why online shopping has become so convenient.",
-        "Describe what a neighborhood loses when small shops disappear.",
-        "Say how you personally decide between the two.",
-      ],
-      beatsPt: [
-        "Explique por que comprar online ficou tão prático.",
-        "Descreva o que um bairro perde quando as lojinhas desaparecem.",
-        "Conte como você decide entre os dois no dia a dia.",
-      ],
-      usefulWords: [
-        { term: "le commerce de proximité", meaning: "local neighborhood shop", meaningPt: "comércio de bairro" },
-        { term: "pratique", meaning: "convenient", meaningPt: "prático" },
-        { term: "cependant", meaning: "however", meaningPt: "no entanto" },
-      ],
-    },
-    {
-      id: "fr-langues-culture",
-      title: "Pourquoi apprendre une langue étrangère aujourd'hui",
-      titlePt: "Por que aprender um idioma estrangeiro hoje",
-      subtitle: "",
-      subtitlePt: "",
-      beats: [
-        "Respond to people who say instant translation apps make learning languages unnecessary.",
-        "Share what learning a language gives you beyond pure translation.",
-        "Mention one small moment when understanding another language felt rewarding.",
-      ],
-      beatsPt: [
-        "Responda a quem diz que tradutores automáticos tornam aprender idiomas desnecessário.",
-        "Conte o que aprender um idioma traz além da tradução literal.",
-        "Cite um pequeno momento em que entender outro idioma foi gratificante.",
-      ],
-      usefulWords: [
-        { term: "au-delà de", meaning: "beyond", meaningPt: "além de" },
-        { term: "saisir les nuances", meaning: "to catch nuances", meaningPt: "captar as nuances" },
-        { term: "valoir la peine", meaning: "to be worth the effort", meaningPt: "valer a pena" },
-      ],
-    },
-    {
-      id: "fr-journal-semaine",
-      title: "Mon journal vocal de la semaine",
-      titlePt: "Meu diário de voz da semana",
-      subtitle: "",
-      subtitlePt: "",
-      beats: [
-        "Share one highlight or small moment from your week.",
-        "Talk about something you watched, read, or learned recently.",
-        "Mention one thing you are looking forward to next week.",
-      ],
-      beatsPt: [
-        "Conte um destaque ou pequeno momento da sua semana.",
-        "Fale sobre algo que você assistiu, leu ou aprendeu recentemente.",
-        "Mencione uma coisa que você quer fazer na semana que vem.",
-      ],
-      usefulWords: [
-        { term: "récemment", meaning: "recently", meaningPt: "recentemente" },
-        { term: "du coup", meaning: "so, as a result", meaningPt: "então, por isso" },
-        { term: "ce qui m'a marqué", meaning: "what stood out to me", meaningPt: "o que me marcou" },
-      ],
-    },
-  ],
-  JP: [
-    {
-      id: "jp-weekly-diary",
-      title: "今週[こんしゅう]のボイス日記[にっき]",
-      titlePt: "Diário de voz da semana",
-      subtitle: "",
-      subtitlePt: "",
-      beats: [
-        "Share one thing that happened this week.",
-        "Describe how you felt or what surprised you.",
-        "Mention one plan you have for the weekend or next week.",
-      ],
-      beatsPt: [
-        "Conte uma coisa que aconteceu nesta semana.",
-        "Descreva como você se sentiu ou o que chamou sua atenção.",
-        "Mencione um plano para o fim de semana ou a semana que vem.",
-      ],
-      usefulWords: [
-        { term: "最近[さいきん]", meaning: "recently", meaningPt: "recentemente" },
-        { term: "それで", meaning: "so, because of that", meaningPt: "então, por isso" },
-        { term: "〜と思[おも]います", meaning: "I think that...", meaningPt: "eu acho que..." },
-      ],
-    },
-    {
-      id: "jp-work-rest",
-      title: "理想[りそう]の休日[きゅうじつ]の過[す]ごし方[かた]",
-      titlePt: "Como passar um dia de folga ideal",
-      subtitle: "",
-      subtitlePt: "",
-      beats: [
-        "Say whether you prefer staying home or going out on days off.",
-        "Give two concrete examples of what helps you recharge.",
-        "Explain what happens when you get too busy to rest.",
-      ],
-      beatsPt: [
-        "Diga se você prefere ficar em casa ou sair nos dias de folga.",
-        "Dê dois exemplos concretos do que ajuda você a recarregar as energias.",
-        "Explique o que acontece quando a rotina fica corrida demais.",
-      ],
-      usefulWords: [
-        { term: "たとえば", meaning: "for example", meaningPt: "por exemplo" },
-        { term: "〜ほうが好[す]き", meaning: "prefer doing...", meaningPt: "prefiro..." },
-        { term: "リラックスする", meaning: "to relax", meaningPt: "relaxar" },
-      ],
-    },
-    {
-      id: "jp-morning-night",
-      title: "朝型[あさがた]と夜型[よるがた]",
-      titlePt: "Pessoa diurna ou noturna",
-      subtitle: "",
-      subtitlePt: "",
-      beats: [
-        "Say whether you are more of a morning person or a night owl.",
-        "Describe what your typical morning or evening routine looks like.",
-        "Mention one habit you would like to change or keep.",
-      ],
-      beatsPt: [
-        "Diga se você funciona melhor de manhã ou à noite.",
-        "Descreva como costuma ser sua rotina matinal ou noturna.",
-        "Mencione um hábito que você gostaria de mudar ou manter.",
-      ],
-      usefulWords: [
-        { term: "習慣[しゅうかん]", meaning: "habit", meaningPt: "hábito" },
-        { term: "集中[しゅうちゅう]できる", meaning: "can focus", meaningPt: "consigo focar" },
-        { term: "なるべく", meaning: "as much as possible", meaningPt: "o máximo possível" },
-      ],
-    },
-    {
-      id: "jp-solo-travel",
-      title: "一人旅[ひとりたび]とグループ旅行[りょこう]",
-      titlePt: "Viajar sozinho ou em grupo",
-      subtitle: "",
-      subtitlePt: "",
-      beats: [
-        "Compare traveling alone with traveling with friends or family.",
-        "Mention a place in Japan or abroad you want to visit.",
-        "Say what you enjoy most about trips (food, walking, museums, nature).",
-      ],
-      beatsPt: [
-        "Compare viajar sozinho com viajar com amigos ou família.",
-        "Cite um lugar no Japão ou fora que você quer visitar.",
-        "Diga o que você mais gosta em viagens (comida, caminhar, museus, natureza).",
-      ],
-      usefulWords: [
-        { term: "自由[じゆう]に", meaning: "freely", meaningPt: "livremente" },
-        { term: "〜てみたい", meaning: "want to try doing", meaningPt: "quero experimentar" },
-        { term: "思[おも]い出[で]", meaning: "memory", meaningPt: "lembrança" },
-      ],
-    },
-    {
-      id: "jp-smartphone-habits",
-      title: "スマホとの付[つ]き合[あ]い方[かた]",
-      titlePt: "Como lidar com o celular",
-      subtitle: "",
-      subtitlePt: "",
-      beats: [
-        "Talk about what you use your smartphone for the most each day.",
-        "Mention one downside of checking your phone too often.",
-        "Explain one simple rule that helps you use it mindfully.",
-      ],
-      beatsPt: [
-        "Fale para o que você mais usa o celular todos os dias.",
-        "Mencione uma desvantagem de olhar o celular o tempo todo.",
-        "Explique uma regra simples para usar o celular com equilíbrio.",
-      ],
-      usefulWords: [
-        { term: "便利[べんり]だけど", meaning: "convenient, but...", meaningPt: "prático, mas..." },
-        { term: "つい〜てしまう", meaning: "end up doing without meaning to", meaningPt: "acabo fazendo sem querer" },
-        { term: "気[き]をつける", meaning: "to be careful", meaningPt: "tomar cuidado" },
-      ],
-    },
-    {
-      id: "jp-food-cooking",
-      title: "自炊[じすい]と外食[がいしょく]",
-      titlePt: "Cozinhar em casa ou comer fora",
-      subtitle: "",
-      subtitlePt: "",
-      beats: [
-        "Compare cooking at home with eating out or ordering delivery.",
-        "Mention one dish you enjoy making or eating.",
-        "Say how your food habits change on busy weekdays vs weekends.",
-      ],
-      beatsPt: [
-        "Compare cozinhar em casa com comer fora ou pedir delivery.",
-        "Cite um prato que você gosta de fazer ou comer.",
-        "Diga como seus hábitos mudam entre dias corridos e fins de semana.",
-      ],
-      usefulWords: [
-        { term: "時間[じかん]がないとき", meaning: "when there is no time", meaningPt: "quando falta tempo" },
-        { term: "健康[けんこう]のために", meaning: "for one's health", meaningPt: "pela saúde" },
-        { term: "たまには", meaning: "once in a while", meaningPt: "de vez em quando" },
-      ],
-    },
-    {
-      id: "jp-learning-languages",
-      title: "外国語[がいこくご]を勉強[べんきょう]する楽[たの]しさ",
-      titlePt: "O prazer de estudar idiomas",
-      subtitle: "",
-      subtitlePt: "",
-      beats: [
-        "Share what motivates you to keep studying Japanese or French.",
-        "Mention what feels hardest and what feels most rewarding.",
-        "Describe one thing you want to be able to do in the language.",
-      ],
-      beatsPt: [
-        "Conte o que motiva você a continuar estudando japonês ou francês.",
-        "Mencione o que parece mais difícil e o que dá mais satisfação.",
-        "Descreva uma coisa que você quer conseguir fazer no idioma.",
-      ],
-      usefulWords: [
-        { term: "続[つづ]ける", meaning: "to keep going", meaningPt: "continuar" },
-        { term: "難[むずか]しいけれど", meaning: "difficult, yet...", meaningPt: "difícil, porém..." },
-        { term: "〜ようになりたい", meaning: "want to become able to", meaningPt: "quero conseguir" },
-      ],
-    },
-    {
-      id: "jp-recent-watch-read",
-      title: "最近[さいきん]見[み]た動画[どうが]や本[ほん]",
-      titlePt: "Um vídeo ou livro recente",
-      subtitle: "",
-      subtitlePt: "",
-      beats: [
-        "Summarize a video, show, or story you watched or read recently.",
-        "Explain one part you found interesting or memorable.",
-        "Say whether you would recommend it to a friend and why.",
-      ],
-      beatsPt: [
-        "Resuma um vídeo, série ou história que você viu ou leu recentemente.",
-        "Explique uma parte que você achou interessante ou marcante.",
-        "Diga se você recomendaria para um amigo e por quê.",
-      ],
-      usefulWords: [
-        { term: "印象[いんしょう]に残[のこ]る", meaning: "leave an impression", meaningPt: "marcar, ficar na memória" },
-        { term: "おすすめ", meaning: "recommendation", meaningPt: "recomendação" },
-        { term: "とくに", meaning: "especially", meaningPt: "especialmente" },
-      ],
-    },
-  ],
-};
-
 function formatSeconds(sec: number): string {
-  const m = Math.floor(sec / 60);
-  const s = sec % 60;
+  const safe = Math.max(0, Math.round(sec));
+  const m = Math.floor(safe / 60);
+  const s = safe % 60;
   return `${m}:${String(s).padStart(2, "0")}`;
 }
 
@@ -478,6 +77,70 @@ function shortGrammarTag(targetGrammar?: string): string | null {
   if (!targetGrammar) return null;
   const part = targetGrammar.split(":")[0]?.trim();
   return part || null;
+}
+
+function mergeMonologueBatchResults(
+  first: VoiceMonologueGradingResult,
+  second: VoiceMonologueGradingResult
+): VoiceMonologueGradingResult {
+  const transcript = [first.transcript.trim(), second.transcript.trim()]
+    .filter(Boolean)
+    .join("\n\n");
+  const accuracyScore = Math.round(
+    (first.grading.accuracyScore + second.grading.accuracyScore) / 2
+  );
+  const naturalnessSummary = [
+    first.grading.naturalnessSummary.trim(),
+    second.grading.naturalnessSummary.trim(),
+  ]
+    .filter(Boolean)
+    .join(" ");
+  const pronunciationNote =
+    [first.pronunciationNote?.trim(), second.pronunciationNote?.trim()]
+      .filter(Boolean)
+      .join(" ") || undefined;
+  const naturalVersion =
+    [first.naturalVersion?.trim(), second.naturalVersion?.trim()]
+      .filter(Boolean)
+      .join("\n\n") || undefined;
+
+  const patternsSeen = new Set<string>();
+  const patternsUsed: string[] = [];
+  for (const p of [...first.grading.patternsUsed, ...second.grading.patternsUsed]) {
+    const key = p.toLowerCase();
+    if (!patternsSeen.has(key)) {
+      patternsSeen.add(key);
+      patternsUsed.push(p);
+    }
+  }
+
+  const vocabSeen = new Set<string>();
+  const suggestedVocab: MonologueVocabSuggestion[] = [];
+  for (const v of [...first.suggestedVocab, ...second.suggestedVocab]) {
+    const key = v.word.toLowerCase();
+    if (!vocabSeen.has(key)) {
+      vocabSeen.add(key);
+      suggestedVocab.push(v);
+    }
+  }
+
+  return {
+    transcript,
+    grading: {
+      accuracyScore,
+      naturalnessSummary,
+      corrections: [
+        ...first.grading.corrections,
+        ...second.grading.corrections,
+      ].slice(0, 10),
+      patternsUsed: patternsUsed.slice(0, 8),
+      kanjiUsed: [],
+      kanaForLearnedKanji: [],
+    },
+    pronunciationNote,
+    naturalVersion,
+    suggestedVocab: suggestedVocab.slice(0, 6),
+  };
 }
 
 interface VoiceMonologuePanelProps {
@@ -542,35 +205,30 @@ export function VoiceMonologuePanel({
   const [customTopic, setCustomTopic] = useState("");
   const customTopicWarning = useInputLimitWarning(AI_INPUT_LIMITS.chatTopicChars);
 
-  // Recorder state (main monologue)
+  // Auto-leveled speaking tier from highest studied Défi / MNN curriculum unit
+  const speakTier = useMemo(
+    () => resolveSpeakTier(language, units, unitStates),
+    [language, units, unitStates]
+  );
+  const tierMeta = useMemo(
+    () => getSpeakTierMeta(speakTier, language),
+    [speakTier, language]
+  );
+
+  // Stepped session state
+  const [activeStepIdx, setActiveStepIdx] = useState(0);
+  const [recordedClips, setRecordedClips] = useState<RecordedStepClip[]>([]);
   const [recState, setRecState] = useState<"idle" | "recording" | "paused">("idle");
   const [startingMic, setStartingMic] = useState(false);
+  const [stoppingClip, setStoppingClip] = useState(false);
   const [recordSeconds, setRecordSeconds] = useState(0);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [lastSubmission, setLastSubmission] = useState<{
-    base64Wav: string;
-    durationSec: number;
-  } | null>(null);
-  const [audioUrl, setAudioUrl] = useState<string | null>(null);
+  const [lastSubmittedClips, setLastSubmittedClips] = useState<RecordedStepClip[] | null>(null);
   const [result, setResult] = useState<VoiceMonologueGradingResult | null>(null);
   const [activePromptTitle, setActivePromptTitle] = useState<string>("");
   const [savedVocabMap, setSavedVocabMap] = useState<Record<string, string>>({});
-  const [showFollowUpTranslation, setShowFollowUpTranslation] = useState(false);
   const [speakingTtsKey, setSpeakingTtsKey] = useState<string | null>(null);
-
-  // Optional 1-shot follow-up recorder state
-  const [fuRecState, setFuRecState] = useState<"idle" | "recording" | "paused">("idle");
-  const [fuStartingMic, setFuStartingMic] = useState(false);
-  const [fuSeconds, setFuSeconds] = useState(0);
-  const [fuSubmitting, setFuSubmitting] = useState(false);
-  const [fuError, setFuError] = useState<string | null>(null);
-  const [fuLastSubmission, setFuLastSubmission] = useState<{
-    base64Wav: string;
-    durationSec: number;
-  } | null>(null);
-  const [fuAudioUrl, setFuAudioUrl] = useState<string | null>(null);
-  const [fuResult, setFuResult] = useState<VoiceMonologueGradingResult | null>(null);
 
   const cloudUserIdRef = useRef<string | null>(cloudUser?.id ?? null);
   useEffect(() => {
@@ -580,36 +238,36 @@ export function VoiceMonologuePanel({
   const recorderRef = useRef<VoiceRecordingHandle | null>(null);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const secondsRef = useRef(0);
-  const fuRecorderRef = useRef<VoiceRecordingHandle | null>(null);
-  const fuTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const fuSecondsRef = useRef(0);
   const abortRef = useRef<AbortController | null>(null);
-  const fuAbortRef = useRef<AbortController | null>(null);
   const mountedRef = useRef(true);
-  const audioUrlRef = useRef<string | null>(null);
-  const fuAudioUrlRef = useRef<string | null>(null);
+  const clipAudioUrlsRef = useRef<string[]>([]);
+
+  const revokeAllClipUrls = useCallback(() => {
+    for (const url of clipAudioUrlsRef.current) {
+      URL.revokeObjectURL(url);
+    }
+    clipAudioUrlsRef.current = [];
+  }, []);
 
   useEffect(() => {
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
       abortRef.current?.abort();
-      fuAbortRef.current?.abort();
       if (timerRef.current) clearInterval(timerRef.current);
-      if (fuTimerRef.current) clearInterval(fuTimerRef.current);
       recorderRef.current?.cancel();
-      fuRecorderRef.current?.cancel();
       stopSpeaking();
-      if (audioUrlRef.current) URL.revokeObjectURL(audioUrlRef.current);
-      if (fuAudioUrlRef.current) URL.revokeObjectURL(fuAudioUrlRef.current);
+      revokeAllClipUrls();
       dispatchDeskActivity(null);
     };
-  }, []);
+  }, [revokeAllClipUrls]);
 
   useEffect(() => {
-    dispatchDeskActivity(recState !== "idle" || Boolean(result) ? "chat" : null);
+    dispatchDeskActivity(
+      recState !== "idle" || recordedClips.length > 0 || Boolean(result) ? "chat" : null
+    );
     return () => dispatchDeskActivity(null);
-  }, [recState, result]);
+  }, [recState, recordedClips.length, result]);
 
   const unitCodeMap = useMemo(() => {
     const map = new Map<string, string>();
@@ -617,9 +275,8 @@ export function VoiceMonologuePanel({
     return map;
   }, [units]);
 
-  // Real-life / DELF-style monologue topics lightly paired with optional grammar nudges
-  // from unlocked curriculum units so topics stay engaging without repeating textbook plots.
-  const promptDeck = useMemo<MonologueTopic[]>(() => {
+  // Real-life / DELF topics lightly paired with optional grammar nudges from unlocked units
+  const promptDeck = useMemo<SpeakTopic[]>(() => {
     const unlocked = buildUnlockedChatGrammarTopics({
       units,
       unitStates,
@@ -630,7 +287,7 @@ export function VoiceMonologuePanel({
       defiSprintLessons: state.settings.defiSprintLessons,
       defiVocabPrepLessons: state.settings.defiVocabPrepLessons,
     });
-    return DELF_AND_MONOLOGUE_PROMPTS[language].map((topic, idx) => {
+    return SPEAK_TOPICS[language].map((topic, idx) => {
       const nudge = unlocked.length > 0 ? unlocked[idx % unlocked.length] : null;
       return nudge?.targetGrammar
         ? { ...topic, targetGrammar: nudge.targetGrammar }
@@ -646,34 +303,34 @@ export function VoiceMonologuePanel({
     units,
   ]);
 
-  const activeIndex = promptDeck.length > 0 ? promptIdxByLang[language] % promptDeck.length : 0;
-  const currentPrompt = promptDeck[activeIndex] ?? DELF_AND_MONOLOGUE_PROMPTS[language][0];
+  const activeIndex =
+    promptDeck.length > 0 ? promptIdxByLang[language] % promptDeck.length : 0;
+  const currentTopic = promptDeck[activeIndex] ?? SPEAK_TOPICS[language][0];
 
   const resolvedTitle =
     mode === "free"
       ? customTopic.trim() ||
-        (isPt
-          ? "Diário de voz livre (1 a 3 min)"
-          : "Free voice diary (1 to 3 min)")
+        (isPt ? "Tema livre" : "Free topic")
       : isPt
-        ? currentPrompt.titlePt
-        : currentPrompt.title;
+        ? currentTopic.titlePt
+        : currentTopic.title;
 
-  const resolvedBeats =
-    mode === "free"
-      ? isPt
-        ? [
-            "Fale livremente por 45 segundos a 3 minutos sobre o tema escolhido.",
-            "Pause quando precisar pensar e retome sem pressa.",
-          ]
-        : [
-            "Speak freely for 45 seconds to 3 minutes on your chosen topic.",
-            "Pause whenever you need a moment to organize your next point.",
-          ]
-      : (isPt ? currentPrompt.beatsPt : currentPrompt.beats) ?? [];
+  const sessionSteps = useMemo<SpeakStepPrompt[]>(() => {
+    if (mode === "free") {
+      const label =
+        customTopic.trim() ||
+        (language === "FR" ? "votre sujet du jour" : "今日[きょう]のテーマ");
+      return buildCustomTopicSteps(label, language, speakTier);
+    }
+    return buildSpeakSessionSteps(currentTopic, language, speakTier);
+  }, [currentTopic, customTopic, language, mode, speakTier]);
 
-  const resolvedUsefulWords = mode === "free" ? [] : (currentPrompt.usefulWords ?? []);
-  const resolvedGrammar = mode === "free" ? undefined : currentPrompt.targetGrammar;
+  const clampedStepIdx = Math.min(activeStepIdx, Math.max(0, sessionSteps.length - 1));
+  const currentStep = sessionSteps[clampedStepIdx] ?? sessionSteps[0];
+  const isLastStep = clampedStepIdx >= sessionSteps.length - 1;
+
+  const resolvedUsefulWords = mode === "free" ? [] : (currentTopic.usefulWords ?? []);
+  const resolvedGrammar = mode === "free" ? undefined : currentTopic.targetGrammar;
 
   // Register Ask Nook context
   useEffect(() => {
@@ -681,7 +338,7 @@ export function VoiceMonologuePanel({
       setPageContext({
         label: `${t.nav.desk}: ${t.desk.chat}`,
         threadKey: getDeskChatLobbyThreadKey(language),
-        contextText: `Desk -> Voice Monologue (${language}). Topic: "${resolvedTitle}".${resolvedGrammar ? ` Target grammar: ${resolvedGrammar}.` : ""}`,
+        contextText: `Desk -> Voice Monologue (${language}, ${tierMeta.badge}). Topic: "${resolvedTitle}". Current prompt: "${currentStep.speechText}".${resolvedGrammar ? ` Target grammar: ${resolvedGrammar}.` : ""}`,
         language,
         quickPrompts: isPt
           ? [
@@ -702,7 +359,7 @@ export function VoiceMonologuePanel({
       label: `${t.desk.chat}: ${activePromptTitle || resolvedTitle}`,
       threadKey: getDeskChatTopicThreadKey(language, activePromptTitle || resolvedTitle),
       contextText: [
-        `Desk -> Voice Monologue (${language})`,
+        `Desk -> Voice Monologue (${language}, ${tierMeta.badge})`,
         `Topic: ${activePromptTitle || resolvedTitle}`,
         `Transcript: ${result.transcript.slice(0, 1200)}`,
         `Feedback: ${result.grading.naturalnessSummary.slice(0, 400)}`,
@@ -711,17 +368,29 @@ export function VoiceMonologuePanel({
       quickPrompts: isPt
         ? [
             "Explique uma das correções do meu monólogo",
-            "Como responder à pergunta de acompanhamento?",
             "Como deixar minha fala ainda mais natural?",
+            "Me dê exemplos extras das palavras sugeridas",
           ]
         : [
             "Explain one of the corrections in my monologue",
-            "How could I answer the examiner follow-up question?",
             "How can I make my spoken phrasing sound more natural?",
+            "Give me extra examples of the suggested words",
           ],
     });
     return () => setPageContext(null);
-  }, [activePromptTitle, isPt, language, resolvedGrammar, resolvedTitle, result, setPageContext, t.desk.chat, t.nav.desk]);
+  }, [
+    activePromptTitle,
+    currentStep.speechText,
+    isPt,
+    language,
+    resolvedGrammar,
+    resolvedTitle,
+    result,
+    setPageContext,
+    t.desk.chat,
+    t.nav.desk,
+    tierMeta.badge,
+  ]);
 
   const clearMainTimer = useCallback(() => {
     if (timerRef.current) {
@@ -730,54 +399,114 @@ export function VoiceMonologuePanel({
     }
   }, []);
 
-  const clearFuTimer = useCallback(() => {
-    if (fuTimerRef.current) {
-      clearInterval(fuTimerRef.current);
-      fuTimerRef.current = null;
-    }
-  }, []);
-
   const resetAll = useCallback(() => {
     abortRef.current?.abort();
-    fuAbortRef.current?.abort();
     clearMainTimer();
-    clearFuTimer();
     recorderRef.current?.cancel();
     recorderRef.current = null;
-    fuRecorderRef.current?.cancel();
-    fuRecorderRef.current = null;
     stopSpeaking();
     setSpeakingTtsKey(null);
-    if (audioUrlRef.current) {
-      URL.revokeObjectURL(audioUrlRef.current);
-      audioUrlRef.current = null;
-    }
-    if (fuAudioUrlRef.current) {
-      URL.revokeObjectURL(fuAudioUrlRef.current);
-      fuAudioUrlRef.current = null;
-    }
+    revokeAllClipUrls();
     secondsRef.current = 0;
-    fuSecondsRef.current = 0;
+    setActiveStepIdx(0);
+    setRecordedClips([]);
     setRecState("idle");
+    setStoppingClip(false);
     setRecordSeconds(0);
     setSubmitting(false);
     setError(null);
-    setLastSubmission(null);
-    setAudioUrl(null);
+    setLastSubmittedClips(null);
     setResult(null);
     setSavedVocabMap({});
-    setShowFollowUpTranslation(false);
-    setFuRecState("idle");
-    setFuSeconds(0);
-    setFuSubmitting(false);
-    setFuError(null);
-    setFuLastSubmission(null);
-    setFuAudioUrl(null);
-    setFuResult(null);
-  }, [clearFuTimer, clearMainTimer]);
+  }, [clearMainTimer, revokeAllClipUrls]);
 
-  const submitMonologueAudio = useCallback(
-    async (base64Wav: string, durationSec: number) => {
+  const playPromptTts = useCallback(
+    (key: string, text: string) => {
+      if (!isTtsSupported() || !text.trim()) return;
+      stopSpeaking();
+      setSpeakingTtsKey(key);
+      const started = speakText(text, language, {
+        onEnd: () => {
+          if (mountedRef.current) {
+            setSpeakingTtsKey((prev) => (prev === key ? null : prev));
+          }
+        },
+      });
+      if (!started) {
+        setSpeakingTtsKey(null);
+      }
+    },
+    [language]
+  );
+
+  const handleToggleTts = useCallback(
+    (key: string, text: string) => {
+      if (speakingTtsKey === key) {
+        stopSpeaking();
+        setSpeakingTtsKey(null);
+        return;
+      }
+      playPromptTts(key, text);
+    },
+    [playPromptTts, speakingTtsKey]
+  );
+
+  const postGradeBatch = useCallback(
+    async (
+      clips: RecordedStepClip[],
+      topicLabel: string,
+      controller: AbortController
+    ): Promise<VoiceMonologueGradingResult> => {
+      const res = await fetch("/api/ai/grade-monologue", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
+        body: JSON.stringify({
+          language,
+          topic: topicLabel,
+          targetGrammar: resolvedGrammar,
+          unlockedBoundary: unlockedBoundaries[language],
+          clips: clips.map((c) => ({
+            prompt: c.prompt,
+            audioBase64Wav: c.base64Wav,
+            durationSec: c.durationSec,
+          })),
+          uiLocale: locale,
+        }),
+      });
+      const rawText = await res.text();
+      let data: MonologueApiPayload = {};
+      try {
+        const parsed = JSON.parse(rawText) as unknown;
+        if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+          data = parsed as MonologueApiPayload;
+        }
+      } catch {
+        data = {};
+      }
+      if (!res.ok || !data.transcript || !data.grading) {
+        throw new Error(
+          typeof data.error === "string" && data.error.trim()
+            ? data.error.trim()
+            : isPt
+              ? "Não foi possível avaliar seu monólogo agora. Tente novamente."
+              : "Unable to evaluate your monologue right now. Please try again."
+        );
+      }
+      return {
+        transcript: data.transcript,
+        grading: data.grading,
+        pronunciationNote: data.pronunciationNote,
+        naturalVersion: data.naturalVersion,
+        suggestedVocab: Array.isArray(data.suggestedVocab) ? data.suggestedVocab : [],
+      };
+    },
+    [isPt, language, locale, resolvedGrammar, unlockedBoundaries]
+  );
+
+  const submitSessionClips = useCallback(
+    async (clips: RecordedStepClip[]) => {
+      if (clips.length === 0) return;
       if (typeof navigator !== "undefined" && !navigator.onLine) {
         setError(
           localizeClientError(new TypeError("offline"), locale, {
@@ -787,65 +516,39 @@ export function VoiceMonologuePanel({
         );
         return;
       }
+
       abortRef.current?.abort();
       const controller = new AbortController();
       abortRef.current = controller;
       setSubmitting(true);
       setError(null);
+      setLastSubmittedClips(clips);
 
-      const topicLabel = resolvedTitle;
       const expectedUserId = cloudUserIdRef.current;
+      const topicLabel = resolvedTitle.slice(0, 120);
 
       try {
-        const res = await fetch("/api/ai/grade-monologue", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          signal: controller.signal,
-          body: JSON.stringify({
-            language,
-            topic: topicLabel,
-            targetGrammar: resolvedGrammar,
-            storyBeats: resolvedBeats,
-            unlockedBoundary: unlockedBoundaries[language],
-            audioBase64Wav: base64Wav,
-            durationSec,
-            uiLocale: locale,
-          }),
-        });
-        if (controller.signal.aborted || !mountedRef.current) return;
-        const rawText = await res.text();
-        if (controller.signal.aborted || !mountedRef.current) return;
-        let data: MonologueApiPayload = {};
-        try {
-          const parsed = JSON.parse(rawText) as unknown;
-          if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
-            data = parsed as typeof data;
-          }
-        } catch {
-          data = {};
-        }
-        if (!res.ok || !data.transcript || !data.grading) {
-          throw new Error(
-            typeof data.error === "string" && data.error.trim()
-              ? data.error.trim()
-              : isPt
-                ? "Não foi possível avaliar seu monólogo agora. Tente novamente."
-                : "Unable to evaluate your monologue right now. Please try again."
-          );
+        const totalChars = clips.reduce((sum, c) => sum + c.base64Wav.length, 0);
+        let finalResult: VoiceMonologueGradingResult;
+
+        if (totalChars <= MAX_SINGLE_REQUEST_BASE64_CHARS || clips.length === 1) {
+          finalResult = await postGradeBatch(clips, topicLabel, controller);
+        } else {
+          // Safeguard for long B2/C1 sessions so no single serverless request exceeds body limits
+          const firstBatch = clips.slice(0, 1);
+          const secondBatch = clips.slice(1);
+          const [firstRes, secondRes] = await Promise.all([
+            postGradeBatch(firstBatch, topicLabel, controller),
+            postGradeBatch(secondBatch, topicLabel, controller),
+          ]);
+          finalResult = mergeMonologueBatchResults(firstRes, secondRes);
         }
 
-        const finalResult: VoiceMonologueGradingResult = {
-          transcript: data.transcript,
-          grading: data.grading,
-          pronunciationNote: data.pronunciationNote,
-          naturalVersion: data.naturalVersion,
-          suggestedVocab: Array.isArray(data.suggestedVocab) ? data.suggestedVocab : [],
-          followUpQuestion: data.followUpQuestion,
-          followUpQuestionTranslation: data.followUpQuestionTranslation,
-        };
+        if (controller.signal.aborted || !mountedRef.current) return;
+
         setActivePromptTitle(topicLabel);
         setResult(finalResult);
-        setLastSubmission(null);
+        setLastSubmittedClips(null);
 
         onSaveCompletedMonologue(
           {
@@ -860,8 +563,8 @@ export function VoiceMonologuePanel({
         if (controller.signal.aborted || !mountedRef.current) return;
         setError(
           localizeClientError(err, locale, {
-            en: "Could not grade your monologue right now. Tap Retry to try again.",
-            pt: "Não foi possível corrigir seu monólogo agora. Toque em Tentar novamente.",
+            en: "Could not grade your session right now. Tap Retry to try again.",
+            pt: "Não foi possível corrigir sua sessão agora. Toque em Tentar novamente.",
           })
         );
       } finally {
@@ -871,104 +574,162 @@ export function VoiceMonologuePanel({
         }
       }
     },
-    [
-      isPt,
-      language,
-      locale,
-      onSaveCompletedMonologue,
-      resolvedBeats,
-      resolvedGrammar,
-      resolvedTitle,
-      unlockedBoundaries,
-    ]
+    [language, locale, onSaveCompletedMonologue, postGradeBatch, resolvedTitle]
   );
 
-  const handleStopAndSubmit = useCallback(async () => {
+  const captureCurrentRecording = useCallback(async (): Promise<RecordedStepClip | null> => {
     const handle = recorderRef.current;
-    if (!handle) return;
+    if (!handle) return null;
     clearMainTimer();
     recorderRef.current = null;
     setRecState("idle");
-    setSubmitting(true);
-    setError(null);
-
+    setStoppingClip(true);
     try {
       const { base64Wav, durationSec, audioBlob } = await handle.stop();
-      if (!mountedRef.current) return;
-      if (audioUrlRef.current) URL.revokeObjectURL(audioUrlRef.current);
+      if (!mountedRef.current) return null;
       const url = URL.createObjectURL(audioBlob);
-      audioUrlRef.current = url;
-      setAudioUrl(url);
-      setLastSubmission({ base64Wav, durationSec });
-      await submitMonologueAudio(base64Wav, durationSec);
+      clipAudioUrlsRef.current.push(url);
+      const clip: RecordedStepClip = {
+        stepIndex: clampedStepIdx,
+        prompt: currentStep.speechText,
+        base64Wav,
+        durationSec: Math.max(1, durationSec || secondsRef.current),
+        audioUrl: url,
+      };
+      secondsRef.current = 0;
+      setRecordSeconds(0);
+      return clip;
     } catch (err) {
-      if (!mountedRef.current) return;
-      setSubmitting(false);
-      setError(
-        localizeClientError(
-          err,
-          locale,
-          {
-            en: "Could not process your recording. Please try again.",
-            pt: "Não foi possível processar sua gravação. Tente novamente.",
-          },
-          { isRecorder: true }
-        )
-      );
+      if (mountedRef.current) {
+        setError(
+          localizeClientError(
+            err,
+            locale,
+            {
+              en: "Could not process your recording. Please try again.",
+              pt: "Não foi possível processar sua gravação. Tente novamente.",
+            },
+            { isRecorder: true }
+          )
+        );
+      }
+      return null;
+    } finally {
+      if (mountedRef.current) {
+        setStoppingClip(false);
+      }
     }
-  }, [clearMainTimer, locale, submitMonologueAudio]);
+  }, [clampedStepIdx, clearMainTimer, currentStep.speechText, locale]);
 
-  const handleStartOrTogglePause = async () => {
-    if (!aiAllowed || submitting || startingMic) return;
+  const handleNextOrFinish = useCallback(async () => {
+    if (submitting || stoppingClip) return;
+    setError(null);
+    stopSpeaking();
+    setSpeakingTtsKey(null);
 
-    if (recState === "recording" && recorderRef.current) {
-      recorderRef.current.pause();
+    const clip = await captureCurrentRecording();
+    if (!clip || !mountedRef.current) return;
+
+    const nextClips = [...recordedClips, clip];
+    setRecordedClips(nextClips);
+
+    if (!isLastStep) {
+      const nextIdx = clampedStepIdx + 1;
+      const nextStep = sessionSteps[nextIdx];
+      setActiveStepIdx(nextIdx);
+      if (nextStep) {
+        playPromptTts(`step-${nextIdx}`, nextStep.speechText);
+      }
+    } else {
+      await submitSessionClips(nextClips);
+    }
+  }, [
+    captureCurrentRecording,
+    clampedStepIdx,
+    isLastStep,
+    playPromptTts,
+    recordedClips,
+    sessionSteps,
+    stoppingClip,
+    submitSessionClips,
+    submitting,
+  ]);
+
+  const handleFinishEarly = useCallback(async () => {
+    if (submitting || stoppingClip || recordedClips.length === 0) return;
+    stopSpeaking();
+    setSpeakingTtsKey(null);
+    if (recorderRef.current) {
+      clearMainTimer();
+      recorderRef.current.cancel();
+      recorderRef.current = null;
+      setRecState("idle");
+      secondsRef.current = 0;
+      setRecordSeconds(0);
+    }
+    await submitSessionClips(recordedClips);
+  }, [clearMainTimer, recordedClips, stoppingClip, submitSessionClips, submitting]);
+
+  const startTicking = useCallback(
+    (hardMaxSec: number) => {
+      clearMainTimer();
+      timerRef.current = setInterval(() => {
+        secondsRef.current += 1;
+        setRecordSeconds(secondsRef.current);
+        if (secondsRef.current >= hardMaxSec) {
+          clearMainTimer();
+          void handleNextOrFinish();
+        }
+      }, 1000);
+    },
+    [clearMainTimer, handleNextOrFinish]
+  );
+
+  const handleStartOrTogglePause = useCallback(async () => {
+    if (!aiAllowed || submitting || startingMic || stoppingClip) return;
+    setError(null);
+    stopSpeaking();
+    setSpeakingTtsKey(null);
+
+    if (recState === "recording") {
+      recorderRef.current?.pause();
       clearMainTimer();
       setRecState("paused");
       return;
     }
 
-    if (recState === "paused" && recorderRef.current) {
-      recorderRef.current.resume();
+    if (recState === "paused") {
+      recorderRef.current?.resume();
       setRecState("recording");
-      clearMainTimer();
-      timerRef.current = setInterval(() => {
-        secondsRef.current += 1;
-        setRecordSeconds(secondsRef.current);
-        if (secondsRef.current >= MAX_MONOLOGUE_SECONDS) {
-          void handleStopAndSubmit();
-        }
-      }, 1000);
+      startTicking(currentStep.goal.hardMaxSec);
       return;
     }
 
     if (!isVoiceRecordingSupported()) {
       setError(
         isPt
-          ? "A gravação pelo microfone não é suportada neste navegador."
-          : "Microphone recording is not supported in this browser."
+          ? "A gravação de voz não é suportada neste navegador."
+          : "Voice recording is not supported in this browser."
       );
       return;
     }
 
     setStartingMic(true);
-    setError(null);
-    stopSpeaking();
-    setSpeakingTtsKey(null);
     try {
       const handle = await startVoiceRecording({
+        targetSampleRate: 8000,
         onError: (err) => {
-          clearMainTimer();
-          if (recorderRef.current === handle) recorderRef.current = null;
           if (!mountedRef.current) return;
+          clearMainTimer();
+          recorderRef.current = null;
           setRecState("idle");
           setError(
             localizeClientError(
               err,
               locale,
               {
-                en: "Recording failed. Please check microphone permissions.",
-                pt: "Falha na gravação. Verifique as permissões do microfone.",
+                en: "Recording interrupted. Please try again.",
+                pt: "Gravação interrompida. Tente novamente.",
               },
               { isRecorder: true }
             )
@@ -983,13 +744,7 @@ export function VoiceMonologuePanel({
       secondsRef.current = 0;
       setRecordSeconds(0);
       setRecState("recording");
-      timerRef.current = setInterval(() => {
-        secondsRef.current += 1;
-        setRecordSeconds(secondsRef.current);
-        if (secondsRef.current >= MAX_MONOLOGUE_SECONDS) {
-          void handleStopAndSubmit();
-        }
-      }, 1000);
+      startTicking(currentStep.goal.hardMaxSec);
     } catch (err) {
       if (!mountedRef.current) return;
       setError(
@@ -997,8 +752,8 @@ export function VoiceMonologuePanel({
           err,
           locale,
           {
-            en: "Could not start the microphone. Check permissions and try again.",
-            pt: "Não foi possível ativar o microfone. Verifique as permissões e tente novamente.",
+            en: "Could not access microphone. Check browser permissions.",
+            pt: "Não foi possível acessar o microfone. Verifique as permissões.",
           },
           { isRecorder: true }
         )
@@ -1006,9 +761,20 @@ export function VoiceMonologuePanel({
     } finally {
       if (mountedRef.current) setStartingMic(false);
     }
-  };
+  }, [
+    aiAllowed,
+    clearMainTimer,
+    currentStep.goal.hardMaxSec,
+    isPt,
+    locale,
+    recState,
+    startingMic,
+    startTicking,
+    stoppingClip,
+    submitting,
+  ]);
 
-  const handleRestartRecording = () => {
+  const handleRedoCurrentStep = useCallback(() => {
     clearMainTimer();
     recorderRef.current?.cancel();
     recorderRef.current = null;
@@ -1016,260 +782,73 @@ export function VoiceMonologuePanel({
     setRecordSeconds(0);
     setRecState("idle");
     setError(null);
-  };
-
-  // Optional 1-shot examiner follow-up
-  const submitFollowUpAudio = useCallback(
-    async (base64Wav: string, durationSec: number) => {
-      if (!result?.followUpQuestion) return;
-      fuAbortRef.current?.abort();
-      const controller = new AbortController();
-      fuAbortRef.current = controller;
-      setFuSubmitting(true);
-      setFuError(null);
-
-      try {
-        const res = await fetch("/api/ai/grade-monologue", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          signal: controller.signal,
-          body: JSON.stringify({
-            language,
-            topic: activePromptTitle || resolvedTitle,
-            unlockedBoundary: unlockedBoundaries[language],
-            audioBase64Wav: base64Wav,
-            durationSec,
-            followUpQuestion: result.followUpQuestion,
-            priorTranscript: result.transcript,
-            uiLocale: locale,
-          }),
-        });
-        if (controller.signal.aborted || !mountedRef.current) return;
-        const rawText = await res.text();
-        if (controller.signal.aborted || !mountedRef.current) return;
-        let data: MonologueApiPayload = {};
-        try {
-          const parsed = JSON.parse(rawText) as unknown;
-          if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
-            data = parsed as typeof data;
-          }
-        } catch {
-          data = {};
-        }
-        if (!res.ok || !data.transcript || !data.grading) {
-          throw new Error(
-            typeof data.error === "string" && data.error.trim()
-              ? data.error.trim()
-              : isPt
-                ? "Não foi possível avaliar sua resposta agora."
-                : "Could not evaluate your follow-up reply right now."
-          );
-        }
-        setFuResult({
-          transcript: data.transcript,
-          grading: data.grading,
-          pronunciationNote: data.pronunciationNote,
-          naturalVersion: data.naturalVersion,
-          suggestedVocab: Array.isArray(data.suggestedVocab) ? data.suggestedVocab : [],
-        });
-        setFuLastSubmission(null);
-      } catch (err) {
-        if (controller.signal.aborted || !mountedRef.current) return;
-        setFuError(
-          localizeClientError(err, locale, {
-            en: "Could not grade your follow-up reply right now.",
-            pt: "Não foi possível corrigir sua resposta agora.",
-          })
-        );
-      } finally {
-        if (fuAbortRef.current === controller) fuAbortRef.current = null;
-        if (mountedRef.current && !controller.signal.aborted) {
-          setFuSubmitting(false);
-        }
-      }
-    },
-    [activePromptTitle, isPt, language, locale, resolvedTitle, result, unlockedBoundaries]
-  );
-
-  const handleStopFollowUp = useCallback(async () => {
-    const handle = fuRecorderRef.current;
-    if (!handle) return;
-    clearFuTimer();
-    fuRecorderRef.current = null;
-    setFuRecState("idle");
-    setFuSubmitting(true);
-    setFuError(null);
-    try {
-      const { base64Wav, durationSec, audioBlob } = await handle.stop();
-      if (!mountedRef.current) return;
-      if (fuAudioUrlRef.current) URL.revokeObjectURL(fuAudioUrlRef.current);
-      const url = URL.createObjectURL(audioBlob);
-      fuAudioUrlRef.current = url;
-      setFuAudioUrl(url);
-      setFuLastSubmission({ base64Wav, durationSec });
-      await submitFollowUpAudio(base64Wav, durationSec);
-    } catch (err) {
-      if (!mountedRef.current) return;
-      setFuSubmitting(false);
-      setFuError(
-        localizeClientError(
-          err,
-          locale,
-          {
-            en: "Could not process your follow-up recording.",
-            pt: "Não foi possível processar a gravação da resposta.",
-          },
-          { isRecorder: true }
-        )
-      );
-    }
-  }, [clearFuTimer, locale, submitFollowUpAudio]);
-
-  const handleToggleFollowUpMic = async () => {
-    if (!aiAllowed || fuSubmitting || fuStartingMic) return;
-    if (fuRecState === "recording") {
-      await handleStopFollowUp();
-      return;
-    }
-    if (!isVoiceRecordingSupported()) {
-      setFuError(
-        isPt
-          ? "A gravação pelo microfone não é suportada neste navegador."
-          : "Microphone recording is not supported in this browser."
-      );
-      return;
-    }
-    setFuStartingMic(true);
-    setFuError(null);
-    stopSpeaking();
-    setSpeakingTtsKey(null);
-    try {
-      const handle = await startVoiceRecording({
-        onError: (err) => {
-          clearFuTimer();
-          if (fuRecorderRef.current === handle) fuRecorderRef.current = null;
-          if (!mountedRef.current) return;
-          setFuRecState("idle");
-          setFuError(
-            localizeClientError(
-              err,
-              locale,
-              {
-                en: "Recording failed. Please check microphone permissions.",
-                pt: "Falha na gravação. Verifique as permissões do microfone.",
-              },
-              { isRecorder: true }
-            )
-          );
-        },
-      });
-      if (!mountedRef.current) {
-        handle.cancel();
-        return;
-      }
-      fuRecorderRef.current = handle;
-      fuSecondsRef.current = 0;
-      setFuSeconds(0);
-      setFuRecState("recording");
-      fuTimerRef.current = setInterval(() => {
-        fuSecondsRef.current += 1;
-        setFuSeconds(fuSecondsRef.current);
-        if (fuSecondsRef.current >= MAX_FOLLOWUP_SECONDS) {
-          void handleStopFollowUp();
-        }
-      }, 1000);
-    } catch (err) {
-      if (!mountedRef.current) return;
-      setFuError(
-        localizeClientError(
-          err,
-          locale,
-          {
-            en: "Could not start the microphone.",
-            pt: "Não foi possível ativar o microfone.",
-          },
-          { isRecorder: true }
-        )
-      );
-    } finally {
-      if (mountedRef.current) setFuStartingMic(false);
-    }
-  };
-
-  const handlePlayTts = (key: string, text: string) => {
-    if (!isTtsSupported() || !text.trim()) return;
-    if (speakingTtsKey === key) {
-      stopSpeaking();
-      setSpeakingTtsKey(null);
-      return;
-    }
-    stopSpeaking();
-    speakText(text, language, {
-      onStart: () => setSpeakingTtsKey(key),
-      onEnd: () => setSpeakingTtsKey(null),
-    });
-  };
-
-  const handleToggleSaveVocab = (item: MonologueVocabSuggestion) => {
-    const key = item.word.toLowerCase();
-    const existingId = savedVocabMap[key];
-    if (existingId) {
-      removeCustomVocabItem(existingId);
-      setSavedVocabMap((prev) => {
-        const next = { ...prev };
-        delete next[key];
-        return next;
-      });
-      return;
-    }
-    const created = addCustomVocabItem({
-      language,
-      word: item.word,
-      reading: item.reading,
-      meaning: normalizeCardDefinition(item.meaning),
-      contextSentence: item.exampleSentence || result?.transcript.slice(0, 180) || "",
-      sourceTitle: activePromptTitle || resolvedTitle,
-    });
-    setSavedVocabMap((prev) => ({ ...prev, [key]: created.id }));
-  };
+  }, [clearMainTimer]);
 
   const handleCyclePrompt = () => {
-    if (promptDeck.length <= 1) return;
+    if (recState !== "idle" || submitting || stoppingClip) return;
+    resetAll();
     setPromptIdxByLang((prev) => ({
       ...prev,
-      [language]: (prev[language] + 1) % promptDeck.length,
+      [language]: (prev[language] + 1) % Math.max(1, promptDeck.length),
     }));
   };
 
-  // ==================== FEEDBACK VIEW ====================
-  if (result) {
-    const allSuggestedVocab = [
-      ...result.suggestedVocab,
-      ...(fuResult?.suggestedVocab ?? []),
-    ].filter((v, idx, arr) => arr.findIndex((x) => x.word.toLowerCase() === v.word.toLowerCase()) === idx);
+  const handleToggleSaveVocab = useCallback(
+    (vocab: MonologueVocabSuggestion) => {
+      const key = vocab.word.toLowerCase();
+      const existingSavedId = savedVocabMap[key];
+      if (existingSavedId) {
+        removeCustomVocabItem(existingSavedId);
+        setSavedVocabMap((prev) => {
+          const next = { ...prev };
+          delete next[key];
+          return next;
+        });
+        return;
+      }
+      const created = addCustomVocabItem({
+        language,
+        word: vocab.word,
+        reading: language === "JP" ? (vocab.reading ?? "") : "",
+        meaning: normalizeCardDefinition(vocab.meaning),
+        contextSentence: vocab.exampleSentence ?? result?.transcript.slice(0, 200) ?? "",
+        sourceTitle: activePromptTitle || resolvedTitle,
+      });
+      setSavedVocabMap((prev) => ({ ...prev, [key]: created.id }));
+    },
+    [
+      activePromptTitle,
+      addCustomVocabItem,
+      language,
+      removeCustomVocabItem,
+      resolvedTitle,
+      result?.transcript,
+      savedVocabMap,
+    ]
+  );
 
+  // ==================== GRADED FEEDBACK VIEW ====================
+  if (result) {
     return (
       <div className="space-y-4">
         <div className="space-y-4 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-4 sm:p-5">
-          {/* Header */}
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--nook-border)] pb-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="rounded-full border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--nook-accent)]">
-                  {language}
+              <div className="flex items-center gap-2">
+                <span className="text-[11px] font-medium uppercase tracking-wide text-[var(--nook-accent)]">
+                  {isPt ? "Monólogo concluído" : "Monologue complete"}
                 </span>
-                {recordSeconds > 0 && (
-                  <span className="text-[11px] text-[var(--nook-ink-muted)] tabular-nums">
-                    {formatSeconds(recordSeconds)}
-                  </span>
-                )}
-                <span className="text-[11px] text-[var(--nook-ink-subtle)]">
-                  {isPt ? "Salvo no Arquivo" : "Saved to Archive"}
+                <span className="rounded-md border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--nook-accent)]">
+                  {tierMeta.badge}
                 </span>
               </div>
-              <h3 className="mt-1 text-sm font-semibold text-[var(--nook-ink)]">
-                {language === "JP" ? (
-                  <RubyText text={activePromptTitle || resolvedTitle} studiedKanji={studiedKanji} showAll />
+              <h3 className="mt-0.5 text-sm font-semibold text-[var(--nook-ink)]">
+                {language === "JP" && !isPt ? (
+                  <RubyText
+                    text={activePromptTitle || resolvedTitle}
+                    studiedKanji={studiedKanji}
+                    showAll
+                  />
                 ) : (
                   activePromptTitle || resolvedTitle
                 )}
@@ -1284,15 +863,26 @@ export function VoiceMonologuePanel({
             </button>
           </div>
 
-          {/* Purely in-session playback */}
-          {audioUrl && (
-            <div className="space-y-1.5 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-3">
+          {/* Purely in-session playback of recorded clips */}
+          {recordedClips.length > 0 && (
+            <div className="space-y-2 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-3">
               <div className="text-[11px] font-medium text-[var(--nook-ink-muted)]">
                 {isPt
-                  ? "Sua gravação (reprodução apenas nesta sessão)"
-                  : "Your recording (in-session playback only)"}
+                  ? "Suas gravações (reprodução apenas nesta sessão)"
+                  : "Your recordings (in-session playback only)"}
               </div>
-              <audio controls src={audioUrl} className="h-9 w-full" preload="metadata" />
+              <div className="space-y-2">
+                {recordedClips.map((clip, idx) => (
+                  <div key={clip.audioUrl} className="space-y-1">
+                    {recordedClips.length > 1 && (
+                      <div className="text-[11px] text-[var(--nook-ink-subtle)]">
+                        {`#${idx + 1} (${formatSeconds(clip.durationSec)})`}
+                      </div>
+                    )}
+                    <audio controls src={clip.audioUrl} className="h-8 w-full" preload="metadata" />
+                  </div>
+                ))}
+              </div>
             </div>
           )}
 
@@ -1309,7 +899,7 @@ export function VoiceMonologuePanel({
             framed
           />
 
-          {/* Pronunciation & spoken delivery */}
+          {/* Pronunciation and spoken delivery */}
           {result.pronunciationNote && (
             <div className="rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2.5 text-xs leading-relaxed text-[var(--nook-ink-muted)]">
               <span className="font-semibold text-[var(--nook-ink)]">
@@ -1329,7 +919,7 @@ export function VoiceMonologuePanel({
                 {isTtsSupported() && (
                   <button
                     type="button"
-                    onClick={() => handlePlayTts("natural", result.naturalVersion!)}
+                    onClick={() => handleToggleTts("natural", result.naturalVersion!)}
                     className="inline-flex items-center gap-1 rounded-lg border border-[var(--nook-border)] bg-[var(--nook-surface)] px-2.5 py-1 text-[11px] font-medium text-[var(--nook-ink-muted)] transition-colors hover:border-[var(--nook-accent-border)] hover:text-[var(--nook-accent)]"
                   >
                     {speakingTtsKey === "natural"
@@ -1341,7 +931,7 @@ export function VoiceMonologuePanel({
                 )}
               </div>
               <p
-                className={`text-xs text-[var(--nook-ink)] ${
+                className={`whitespace-pre-line text-xs text-[var(--nook-ink)] ${
                   language === "JP" ? "leading-[2]" : "leading-relaxed"
                 }`}
               >
@@ -1355,13 +945,13 @@ export function VoiceMonologuePanel({
           )}
 
           {/* 1-tap Save to Study vocabulary */}
-          {allSuggestedVocab.length > 0 && (
+          {result.suggestedVocab.length > 0 && (
             <div className="space-y-2">
               <div className="text-xs font-medium text-[var(--nook-ink)]">
                 {isPt ? "Vocabulário útil para salvar no Estudar" : "Useful words to save to Study"}
               </div>
               <div className="flex flex-wrap gap-2">
-                {allSuggestedVocab.map((v) => {
+                {result.suggestedVocab.map((v) => {
                   const key = v.word.toLowerCase();
                   const justSavedId = savedVocabMap[key];
                   const matchedExisting = !justSavedId
@@ -1397,11 +987,18 @@ export function VoiceMonologuePanel({
                           : "border-[var(--nook-border)] bg-[var(--nook-bg)] text-[var(--nook-ink)] hover:border-[var(--nook-accent-border)]"
                       }`}
                     >
-                      <span className="font-semibold">
-                        {justSavedId ? "✓" : "+"} {v.word}
-                      </span>
+                      <span className="font-semibold">{v.word}</span>
                       <span className="text-[11px] text-[var(--nook-ink-muted)]">
-                        {justSavedId ? (isPt ? "Salvo (Desfazer)" : "Saved (Undo)") : v.meaning}
+                        {v.meaning}
+                      </span>
+                      <span className="ml-1 text-[11px] font-medium text-[var(--nook-accent)]">
+                        {justSavedId
+                          ? isPt
+                            ? "Salvo ✓"
+                            : "Saved ✓"
+                          : isPt
+                            ? "+ Salvar"
+                            : "+ Save"}
                       </span>
                     </button>
                   );
@@ -1410,178 +1007,23 @@ export function VoiceMonologuePanel({
             </div>
           )}
 
-          {/* Structured feedback card (reusing GradingFeedback) */}
+          {/* Detailed score and pattern summary */}
           {renderFeedback(language, result.grading, result.transcript)}
-
-          {/* Optional 1-shot DELF-style examiner follow-up */}
-          {result.followUpQuestion && (
-            <div className="space-y-3 rounded-2xl border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] p-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--nook-accent)]">
-                  {isPt
-                    ? "Pergunta opcional do examinador (estilo DELF)"
-                    : "Optional examiner follow-up (DELF style)"}
-                </span>
-                {isTtsSupported() && (
-                  <button
-                    type="button"
-                    onClick={() => handlePlayTts("followup", result.followUpQuestion!)}
-                    className="rounded-lg border border-[var(--nook-accent-border)] bg-[var(--nook-surface)] px-2.5 py-1 text-[11px] font-medium text-[var(--nook-accent)]"
-                  >
-                    {speakingTtsKey === "followup"
-                      ? isPt
-                        ? "Parar"
-                        : "Stop"
-                      : t.common.listen}
-                  </button>
-                )}
-              </div>
-
-              <p
-                className={`text-sm font-medium text-[var(--nook-ink)] ${
-                  language === "JP" ? "leading-[2]" : "leading-relaxed"
-                }`}
-              >
-                {language === "JP" ? (
-                  <RubyText text={result.followUpQuestion} studiedKanji={studiedKanji} showAll />
-                ) : (
-                  `« ${result.followUpQuestion} »`
-                )}
-              </p>
-
-              {result.followUpQuestionTranslation && (
-                <div>
-                  <button
-                    type="button"
-                    onClick={() => setShowFollowUpTranslation((v) => !v)}
-                    className="text-[11px] text-[var(--nook-ink-muted)] underline decoration-dotted underline-offset-2 hover:text-[var(--nook-ink)]"
-                  >
-                    {showFollowUpTranslation
-                      ? isPt
-                        ? "Ocultar tradução"
-                        : "Hide translation"
-                      : isPt
-                        ? "Mostrar tradução"
-                        : "Show translation"}
-                  </button>
-                  {showFollowUpTranslation && (
-                    <p className="mt-1 text-xs text-[var(--nook-ink-muted)]">
-                      {result.followUpQuestionTranslation}
-                    </p>
-                  )}
-                </div>
-              )}
-
-              {!fuResult ? (
-                <div className="space-y-2 pt-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <button
-                      type="button"
-                      disabled={!aiAllowed || fuSubmitting || fuStartingMic}
-                      onClick={() => void handleToggleFollowUpMic()}
-                      className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold transition-colors disabled:opacity-40 ${
-                        fuRecState === "recording"
-                          ? "bg-[var(--nook-danger)] text-white"
-                          : "bg-[var(--nook-accent)] text-[var(--nook-accent-ink)]"
-                      }`}
-                    >
-                      <svg
-                        className="h-3.5 w-3.5"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        aria-hidden="true"
-                      >
-                        <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
-                        <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
-                        <line x1="12" y1="19" x2="12" y2="22" />
-                      </svg>
-                      {fuSubmitting
-                        ? isPt
-                          ? "Avaliando resposta..."
-                          : "Grading reply..."
-                        : fuRecState === "recording"
-                          ? isPt
-                            ? `Parar e enviar (${formatSeconds(fuSeconds)})`
-                            : `Stop and submit (${formatSeconds(fuSeconds)})`
-                          : isPt
-                            ? "Gravar resposta curta (30 a 60s)"
-                            : "Record a quick reply (30 to 60s)"}
-                    </button>
-                    {fuRecState === "recording" && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          clearFuTimer();
-                          fuRecorderRef.current?.cancel();
-                          fuRecorderRef.current = null;
-                          setFuRecState("idle");
-                          setFuSeconds(0);
-                        }}
-                        className="rounded-xl border border-[var(--nook-border)] bg-[var(--nook-surface)] px-3 py-2 text-xs text-[var(--nook-ink-muted)]"
-                      >
-                        {isPt ? "Cancelar" : "Cancel"}
-                      </button>
-                    )}
-                  </div>
-                  {fuError && (
-                    <div className="flex items-center justify-between gap-2 rounded-xl border border-[var(--nook-danger)]/35 bg-[var(--nook-surface)] px-3 py-2 text-xs text-[var(--nook-danger)]">
-                      <span>{fuError}</span>
-                      {fuLastSubmission && (
-                        <button
-                          type="button"
-                          disabled={fuSubmitting}
-                          onClick={() =>
-                            void submitFollowUpAudio(
-                              fuLastSubmission.base64Wav,
-                              fuLastSubmission.durationSec
-                            )
-                          }
-                          className="shrink-0 font-semibold underline"
-                        >
-                          {t.common.retry}
-                        </button>
-                      )}
-                    </div>
-                  )}
-                </div>
-              ) : (
-                <div className="space-y-3 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-3.5">
-                  {fuAudioUrl && (
-                    <audio controls src={fuAudioUrl} className="h-8 w-full" preload="metadata" />
-                  )}
-                  <AnnotatedEssayText
-                    essayText={fuResult.transcript}
-                    corrections={fuResult.grading.corrections}
-                    language={language}
-                    heading={isPt ? "Sua resposta" : "Your follow-up reply"}
-                    framed
-                  />
-                  <p className="text-xs leading-relaxed text-[var(--nook-ink-muted)]">
-                    {fuResult.grading.naturalnessSummary}
-                  </p>
-                  {fuResult.pronunciationNote && (
-                    <p className="text-xs text-[var(--nook-ink-muted)]">
-                      <span className="font-semibold text-[var(--nook-ink)]">
-                        {isPt ? "Pronúncia:" : "Delivery:"}
-                      </span>{" "}
-                      {fuResult.pronunciationNote}
-                    </p>
-                  )}
-                </div>
-              )}
-            </div>
-          )}
         </div>
       </div>
     );
   }
 
-  // ==================== PROMPT & RECORD VIEW ====================
+  // ==================== STEPPED PROMPT AND RECORD VIEW ====================
   const grammarBadge = shortGrammarTag(resolvedGrammar);
+  const { minSec, maxSec, barMaxSec } = currentStep.goal;
+  const inTargetZone = recordSeconds >= minSec && recordSeconds <= maxSec;
+  const overTargetZone = recordSeconds > maxSec;
+  const fillPct = Math.min(100, (recordSeconds / barMaxSec) * 100);
+  const zoneLeftPct = (minSec / barMaxSec) * 100;
+  const zoneWidthPct = ((maxSec - minSec) / barMaxSec) * 100;
+  const goalRangeLabel = `${formatSeconds(minSec)} - ${formatSeconds(maxSec)}`;
+  const sessionLocked = recState !== "idle" || recordedClips.length > 0 || submitting || stoppingClip;
 
   return (
     <div className="space-y-4">
@@ -1593,12 +1035,12 @@ export function VoiceMonologuePanel({
       )}
 
       <div className="space-y-4 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-4 sm:p-5">
-        {/* Top bar: mode toggle + language toggle (Both mode) + Next prompt */}
+        {/* Top bar: mode toggle + language toggle (Both mode) + Next topic */}
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="inline-flex rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-0.5 text-xs">
             <button
               type="button"
-              disabled={recState !== "idle" || submitting}
+              disabled={sessionLocked}
               onClick={() => setMode("prompt")}
               className={`rounded-lg px-2.5 py-1 font-medium transition-colors disabled:opacity-50 ${
                 mode === "prompt"
@@ -1610,7 +1052,7 @@ export function VoiceMonologuePanel({
             </button>
             <button
               type="button"
-              disabled={recState !== "idle" || submitting}
+              disabled={sessionLocked}
               onClick={() => setMode("free")}
               className={`rounded-lg px-2.5 py-1 font-medium transition-colors disabled:opacity-50 ${
                 mode === "free"
@@ -1629,7 +1071,7 @@ export function VoiceMonologuePanel({
                   <button
                     key={lang}
                     type="button"
-                    disabled={recState !== "idle" || submitting}
+                    disabled={sessionLocked}
                     onClick={() => setSelectedLang(lang)}
                     className={`rounded-lg px-2.5 py-1 font-medium transition-colors disabled:opacity-50 ${
                       language === lang
@@ -1646,17 +1088,48 @@ export function VoiceMonologuePanel({
             {mode === "prompt" && promptDeck.length > 1 && (
               <button
                 type="button"
-                disabled={recState !== "idle" || submitting}
+                disabled={sessionLocked}
                 onClick={handleCyclePrompt}
                 className="rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2.5 py-1.5 text-xs font-medium text-[var(--nook-ink-muted)] transition-colors hover:border-[var(--nook-accent-border)] hover:text-[var(--nook-ink)] disabled:opacity-40"
               >
-                {isPt ? "Outro tema" : "Next prompt"}
+                {isPt ? "Outro tema" : "Next topic"}
               </button>
             )}
           </div>
         </div>
 
-        {/* Prompt content */}
+        {/* Theme title + auto-detected tier badge + 3-step progress indicator */}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="rounded-md border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-2 py-0.5 text-[11px] font-semibold text-[var(--nook-accent)]">
+              {tierMeta.badge}
+            </span>
+            {grammarBadge && mode === "prompt" && (
+              <span className="rounded-full border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--nook-ink-muted)]">
+                {grammarBadge}
+              </span>
+            )}
+          </div>
+
+          <div
+            className="flex items-center gap-1.5"
+            aria-label={`${clampedStepIdx + 1} / ${sessionSteps.length}`}
+          >
+            {sessionSteps.map((s, idx) => (
+              <span
+                key={s.stepIndex}
+                className={`h-1.5 w-6 rounded-full transition-colors ${
+                  idx < clampedStepIdx
+                    ? "bg-[var(--nook-accent)]"
+                    : idx === clampedStepIdx
+                      ? "bg-[var(--nook-accent)]/55"
+                      : "bg-[var(--nook-border)]"
+                }`}
+              />
+            ))}
+          </div>
+        </div>
+
         {mode === "free" ? (
           <div className="space-y-2">
             <label className="block text-xs font-medium text-[var(--nook-ink)]">
@@ -1668,7 +1141,7 @@ export function VoiceMonologuePanel({
               type="text"
               maxLength={AI_INPUT_LIMITS.chatTopicChars}
               value={customTopic}
-              disabled={recState !== "idle" || submitting}
+              disabled={sessionLocked}
               onChange={(e) => {
                 const next = e.target.value.slice(0, AI_INPUT_LIMITS.chatTopicChars);
                 setCustomTopic(next);
@@ -1694,113 +1167,164 @@ export function VoiceMonologuePanel({
             )}
           </div>
         ) : (
-          <div className="space-y-3">
-            <div className="space-y-1">
-              {grammarBadge && (
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="rounded-full border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--nook-accent)]">
-                    {grammarBadge}
-                  </span>
-                </div>
+          <div className="space-y-1">
+            <h3 className="text-base font-semibold text-[var(--nook-ink)]">
+              {language === "JP" && !isPt ? (
+                <RubyText text={resolvedTitle} studiedKanji={studiedKanji} showAll />
+              ) : (
+                resolvedTitle
               )}
-              <h3 className="text-base font-semibold text-[var(--nook-ink)]">
-                {language === "JP" && !isPt ? (
-                  <RubyText text={resolvedTitle} studiedKanji={studiedKanji} showAll />
-                ) : (
-                  resolvedTitle
-                )}
-              </h3>
-              {currentPrompt.targetGrammar && (
-                <p className="text-xs text-[var(--nook-ink-muted)]">
-                  {currentPrompt.targetGrammar}
-                </p>
-              )}
-            </div>
-
-            {resolvedBeats.length > 0 && (
-              <ul className="space-y-1.5 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-3 text-xs leading-relaxed text-[var(--nook-ink)]">
-                {resolvedBeats.map((beat, idx) => (
-                  <li key={idx} className="flex items-start gap-2">
-                    <span
-                      aria-hidden="true"
-                      className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--nook-accent)]"
-                    />
-                    <span>{beat}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
-
-            {resolvedUsefulWords.length > 0 && (
-              <div className="flex flex-wrap gap-1.5">
-                {resolvedUsefulWords.map((w, idx) => (
-                  <div
-                    key={idx}
-                    className="inline-flex items-baseline gap-1.5 rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2.5 py-1 text-xs"
-                  >
-                    <span
-                      className={`font-medium text-[var(--nook-ink)] ${
-                        language === "JP" ? "leading-[2]" : ""
-                      }`}
-                    >
-                      {language === "JP" ? (
-                        <RubyText text={w.term} studiedKanji={studiedKanji} showAll />
-                      ) : (
-                        w.term
-                      )}
-                    </span>
-                    <span className="text-[11px] text-[var(--nook-ink-muted)]">
-                      {isPt ? w.meaningPt : w.meaning}
-                    </span>
-                  </div>
-                ))}
-              </div>
+            </h3>
+            {currentTopic.targetGrammar && (
+              <p className="text-xs text-[var(--nook-ink-muted)]">
+                {currentTopic.targetGrammar}
+              </p>
             )}
           </div>
         )}
 
-        {/* Uninterrupted voice recorder dock */}
+        {/* Active pre-cached theme prompt card (instant transition + auto-play TTS) */}
+        <div className="space-y-2 rounded-xl border border-[var(--nook-accent-border)] bg-[var(--nook-bg)] p-3.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-semibold uppercase tracking-wide text-[var(--nook-accent)]">
+              {isPt ? currentStep.kickerPt : currentStep.kickerEn}
+            </span>
+            {isTtsSupported() && (
+              <button
+                type="button"
+                onClick={() =>
+                  handleToggleTts(`step-${clampedStepIdx}`, currentStep.speechText)
+                }
+                className="inline-flex items-center gap-1 rounded-lg border border-[var(--nook-border)] bg-[var(--nook-surface)] px-2.5 py-1 text-[11px] font-medium text-[var(--nook-ink-muted)] transition-colors hover:border-[var(--nook-accent-border)] hover:text-[var(--nook-accent)]"
+              >
+                {speakingTtsKey === `step-${clampedStepIdx}`
+                  ? isPt
+                    ? "Parar"
+                    : "Stop"
+                  : t.common.listen}
+              </button>
+            )}
+          </div>
+
+          <p
+            className={`text-sm font-medium text-[var(--nook-ink)] ${
+              language === "JP" ? "leading-[2]" : "leading-relaxed"
+            }`}
+          >
+            {language === "JP" ? (
+              <RubyText text={currentStep.prompt} studiedKanji={studiedKanji} showAll />
+            ) : (
+              currentStep.prompt
+            )}
+          </p>
+
+          <p className="text-xs leading-relaxed text-[var(--nook-ink-muted)]">
+            {isPt ? currentStep.translationPt : currentStep.translationEn}
+          </p>
+        </div>
+
+        {/* Useful phrases shown inline */}
+        {resolvedUsefulWords.length > 0 && (
+          <div className="flex flex-wrap gap-1.5">
+            {resolvedUsefulWords.map((w, idx) => (
+              <div
+                key={idx}
+                className="inline-flex items-baseline gap-1.5 rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2.5 py-1 text-xs"
+              >
+                <span
+                  className={`font-medium text-[var(--nook-ink)] ${
+                    language === "JP" ? "leading-[2]" : ""
+                  }`}
+                >
+                  {language === "JP" ? (
+                    <RubyText text={w.term} studiedKanji={studiedKanji} showAll />
+                  ) : (
+                    w.term
+                  )}
+                </span>
+                <span className="text-[11px] text-[var(--nook-ink-muted)]">
+                  {isPt ? w.meaningPt : w.meaning}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* Completed step chips */}
+        {recordedClips.length > 0 && (
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {recordedClips.map((clip, idx) => (
+                <span
+                  key={clip.audioUrl}
+                  className="rounded-full border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-2.5 py-0.5 text-[11px] font-medium tabular-nums text-[var(--nook-accent)]"
+                >
+                  {`✓ #${idx + 1} (${formatSeconds(clip.durationSec)})`}
+                </span>
+              ))}
+            </div>
+            {recState === "idle" && !submitting && !stoppingClip && (
+              <button
+                type="button"
+                onClick={() => void handleFinishEarly()}
+                className="text-[11.5px] font-medium text-[var(--nook-ink-muted)] underline underline-offset-2 hover:text-[var(--nook-ink)]"
+              >
+                {isPt ? "Corrigir agora" : "Finish now"}
+              </button>
+            )}
+          </div>
+        )}
+
+        {/* Quiet voice recorder dock with live target-time band */}
         <div className="space-y-3 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-4">
           <div className="flex items-center justify-between gap-3">
-            <div className="min-w-0 flex-1">
-              <div
-                className={`text-xl font-bold tabular-nums tracking-tight ${
-                  recState === "recording"
-                    ? "text-[var(--nook-danger)]"
-                    : recState === "paused"
+            <div className="min-w-0 flex-1 space-y-1">
+              <div className="flex flex-wrap items-baseline gap-2">
+                <div
+                  className={`text-xl font-bold tabular-nums tracking-tight ${
+                    recState === "paused"
                       ? "text-[var(--nook-warn)]"
-                      : "text-[var(--nook-ink)]"
-                }`}
-              >
-                {formatSeconds(recordSeconds)}
+                      : inTargetZone
+                        ? "text-[var(--nook-accent)]"
+                        : recState === "recording"
+                          ? "text-[var(--nook-danger)]"
+                          : "text-[var(--nook-ink)]"
+                  }`}
+                >
+                  {formatSeconds(recordSeconds)}
+                </div>
+
+                <span
+                  className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold tabular-nums transition-colors ${
+                    inTargetZone
+                      ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
+                      : overTargetZone
+                        ? "border-[var(--nook-warn)]/40 bg-[var(--nook-warn)]/10 text-[var(--nook-warn)]"
+                        : "border-[var(--nook-border)] bg-[var(--nook-surface)] text-[var(--nook-ink-muted)]"
+                  }`}
+                >
+                  {isPt ? `Meta: ${goalRangeLabel}` : `Goal: ${goalRangeLabel}`}
+                </span>
+
                 {recState === "paused" && (
-                  <span className="ml-2 text-xs font-medium text-[var(--nook-warn)]">
+                  <span className="text-xs font-medium text-[var(--nook-warn)]">
                     {isPt ? "pausado" : "paused"}
                   </span>
                 )}
               </div>
-              <p className="mt-0.5 text-[11.5px] text-[var(--nook-ink-subtle)]">
-                {submitting
-                  ? isPt
+
+              {submitting && (
+                <p className="text-[11.5px] text-[var(--nook-ink-subtle)]">
+                  {isPt
                     ? "Transcrevendo e preparando suas correções..."
-                    : "Transcribing and preparing your feedback..."
-                  : recState === "recording"
-                    ? isPt
-                      ? "Fale sem pressa. Pause quando quiser pensar."
-                      : "Speak freely. Pause anytime to gather your thoughts."
-                    : recState === "paused"
-                      ? isPt
-                        ? "Toque no microfone para continuar ou envie agora."
-                        : "Tap the mic to keep going or submit now."
-                      : isPt
-                        ? "Gravação única de 45s a 3 min. Só a transcrição é salva."
-                        : "One recording from 45s to 3 min. Only the transcript is saved."}
-              </p>
+                    : "Transcribing and preparing your feedback..."}
+                </p>
+              )}
             </div>
 
             <button
               type="button"
-              disabled={!aiAllowed || submitting || startingMic}
+              disabled={!aiAllowed || submitting || startingMic || stoppingClip}
               onClick={() => void handleStartOrTogglePause()}
               aria-label={
                 recState === "recording"
@@ -1847,23 +1371,60 @@ export function VoiceMonologuePanel({
             </button>
           </div>
 
+          {/* Visual target-zone track */}
+          <div className="space-y-1">
+            <div className="relative h-2 w-full overflow-hidden rounded-full bg-[var(--nook-border)]/70">
+              <div
+                aria-hidden="true"
+                className="absolute inset-y-0 border-x border-[var(--nook-accent)]/55 bg-[var(--nook-accent)]/20"
+                style={{ left: `${zoneLeftPct}%`, width: `${zoneWidthPct}%` }}
+              />
+              <div
+                aria-hidden="true"
+                className={`absolute inset-y-0 left-0 rounded-full transition-[width,background-color] duration-300 ${
+                  inTargetZone
+                    ? "bg-[var(--nook-accent)]"
+                    : overTargetZone
+                      ? "bg-[var(--nook-warn)]"
+                      : "bg-[var(--nook-ink-muted)]"
+                }`}
+                style={{ width: `${fillPct}%` }}
+              />
+            </div>
+            <div className="flex items-center justify-between font-mono text-[10px] tabular-nums text-[var(--nook-ink-subtle)]">
+              <span>0:00</span>
+              <span className="font-semibold text-[var(--nook-accent)]">{goalRangeLabel}</span>
+              <span>{formatSeconds(barMaxSec)}</span>
+            </div>
+          </div>
+
           {recState !== "idle" && (
             <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--nook-border)] pt-3">
               <button
                 type="button"
-                disabled={submitting}
-                onClick={handleRestartRecording}
+                disabled={submitting || stoppingClip}
+                onClick={handleRedoCurrentStep}
                 className="rounded-xl border border-[var(--nook-border)] bg-[var(--nook-surface)] px-3 py-1.5 text-xs font-medium text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)] disabled:opacity-40"
               >
-                {isPt ? "Recomeçar" : "Restart"}
+                {isPt ? "Regravar" : "Redo"}
               </button>
               <button
                 type="button"
-                disabled={submitting || recordSeconds < 2}
-                onClick={() => void handleStopAndSubmit()}
+                disabled={submitting || stoppingClip || recordSeconds < 2}
+                onClick={() => void handleNextOrFinish()}
                 className="rounded-xl bg-[var(--nook-accent)] px-4 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] transition-opacity hover:opacity-95 disabled:opacity-40"
               >
-                {isPt ? "Finalizar e corrigir" : "Finish and get feedback"}
+                {stoppingClip
+                  ? isPt
+                    ? "Salvando trecho..."
+                    : "Saving clip..."
+                  : isLastStep
+                    ? isPt
+                      ? "Finalizar e corrigir"
+                      : "Finish and get feedback"
+                    : isPt
+                      ? "Próxima pergunta"
+                      : "Next prompt"}
               </button>
             </div>
           )}
@@ -1877,16 +1438,14 @@ export function VoiceMonologuePanel({
               }`}
             >
               <span>{error}</span>
-              {lastSubmission && aiAllowed && (
+              {lastSubmittedClips && aiAllowed && (
                 <button
                   type="button"
                   disabled={submitting}
-                  onClick={() =>
-                    void submitMonologueAudio(lastSubmission.base64Wav, lastSubmission.durationSec)
-                  }
-                  className="shrink-0 font-semibold underline decoration-dotted underline-offset-2"
+                  onClick={() => void submitSessionClips(lastSubmittedClips)}
+                  className="shrink-0 rounded-lg border border-current/25 px-2.5 py-1 text-[11px] font-medium hover:opacity-80 disabled:opacity-40"
                 >
-                  {submitting ? t.common.checking : t.common.retry}
+                  {isPt ? "Tentar novamente" : "Retry"}
                 </button>
               )}
             </div>
