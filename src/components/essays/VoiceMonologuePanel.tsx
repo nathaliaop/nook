@@ -24,6 +24,7 @@ import { isTtsSupported, speakText, stopSpeaking } from "@/lib/audio/tts";
 import { getNextAlternatingLanguage, SPEAK_PROMPT_PREFIX } from "@/lib/garden";
 import {
   buildSpeakSessionSteps,
+  pickNextUncompletedSpeakTopicIndex,
   resolveSpeakProfile,
   SPEAK_TOPICS,
   type SpeakStepPrompt,
@@ -187,20 +188,29 @@ export function VoiceMonologuePanel({
   const { setPageContext } = useAsk();
   const { state, cloudUser } = useNook();
 
-  const isBothMode = languageFilter === "ALL";
   const defaultBothLang = useMemo(
     () => getNextAlternatingLanguage(state.compositions, "chat"),
     [state.compositions]
   );
-  const [selectedLang, setSelectedLang] = useState<Language>(
-    languageFilter === "ALL" ? defaultBothLang : languageFilter
+  const recommendedLang: Language =
+    languageFilter === "ALL" ? defaultBothLang : languageFilter;
+  const recommendedTopicIndex = useMemo(
+    () =>
+      pickNextUncompletedSpeakTopicIndex(
+        SPEAK_TOPICS[recommendedLang],
+        recommendedLang,
+        state.compositions,
+        SPEAK_PROMPT_PREFIX
+      ),
+    [recommendedLang, state.compositions]
   );
-  const language: Language = languageFilter === "ALL" ? selectedLang : languageFilter;
 
-  const [promptIdxByLang, setPromptIdxByLang] = useState<Record<Language, number>>({
-    JP: 0,
-    FR: 0,
-  });
+  // Lock language + topic once recording begins so saving results does not flip the screen mid-session
+  const [lockedSession, setLockedSession] = useState<{
+    language: Language;
+    topicIndex: number;
+  } | null>(null);
+  const language: Language = lockedSession?.language ?? recommendedLang;
 
   // Auto-leveled speaking tier and exact level badge from highest studied curriculum unit
   const tierMeta = useMemo(
@@ -265,7 +275,9 @@ export function VoiceMonologuePanel({
 
   const promptDeck = SPEAK_TOPICS[language];
   const activeIndex =
-    promptDeck.length > 0 ? promptIdxByLang[language] % promptDeck.length : 0;
+    promptDeck.length > 0
+      ? (lockedSession?.topicIndex ?? recommendedTopicIndex) % promptDeck.length
+      : 0;
   const currentTopic = promptDeck[activeIndex] ?? SPEAK_TOPICS[language][0];
   const resolvedTitle = isPt ? currentTopic.titlePt : currentTopic.title;
 
@@ -344,27 +356,6 @@ export function VoiceMonologuePanel({
       timerRef.current = null;
     }
   }, []);
-
-  const resetAll = useCallback(() => {
-    abortRef.current?.abort();
-    clearMainTimer();
-    recorderRef.current?.cancel();
-    recorderRef.current = null;
-    stopSpeaking();
-    setSpeakingTtsKey(null);
-    setPlayingClipUrl(null);
-    revokeAllClipUrls();
-    secondsRef.current = 0;
-    setActiveStepIdx(0);
-    setRecordedClips([]);
-    setRecState("idle");
-    setStoppingClip(false);
-    setRecordSeconds(0);
-    setSubmitting(false);
-    setError(null);
-    setLastSubmittedClips(null);
-    setResult(null);
-  }, [clearMainTimer, revokeAllClipUrls]);
 
   const playPromptTts = useCallback(
     (key: string, text: string) => {
@@ -664,6 +655,7 @@ export function VoiceMonologuePanel({
         return;
       }
       recorderRef.current = handle;
+      setLockedSession((prev) => prev ?? { language, topicIndex: activeIndex });
       secondsRef.current = 0;
       setRecordSeconds(0);
       setRecState("recording");
@@ -685,10 +677,12 @@ export function VoiceMonologuePanel({
       if (mountedRef.current) setStartingMic(false);
     }
   }, [
+    activeIndex,
     aiAllowed,
     clearMainTimer,
     currentStep.goal.hardMaxSec,
     isPt,
+    language,
     locale,
     recState,
     startingMic,
@@ -706,15 +700,6 @@ export function VoiceMonologuePanel({
     setRecState("idle");
     setError(null);
   }, [clearMainTimer]);
-
-  const handleCyclePrompt = () => {
-    if (recState !== "idle" || submitting || stoppingClip) return;
-    resetAll();
-    setPromptIdxByLang((prev) => ({
-      ...prev,
-      [language]: (prev[language] + 1) % Math.max(1, promptDeck.length),
-    }));
-  };
 
   // ==================== GRADED FEEDBACK VIEW ====================
   if (result) {
@@ -816,65 +801,27 @@ export function VoiceMonologuePanel({
   const zoneLeftPct = (minSec / hardMaxSec) * 100;
   const zoneWidthPct = ((maxSec - minSec) / hardMaxSec) * 100;
   const goalRangeLabel = `${formatSeconds(minSec)} - ${formatSeconds(maxSec)}`;
-  const sessionLocked = recState !== "idle" || recordedClips.length > 0 || submitting || stoppingClip;
 
   return (
     <div className="space-y-4">
       {aiStatusLoaded && !aiAllowed && (
         <AiInviteNotice
           isSignedIn={isSignedIn}
-          featureName={isPt ? "Prática de fala" : "Voice monologue"}
+          featureName={isPt ? "Prática de fala" : "Speaking practice"}
         />
       )}
 
-      <div className="space-y-3.5 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-4 sm:p-5">
-        {/* Single-row top bar: FR/JP toggle (or tier badge in single-language mode) on left, Next topic on right */}
+      <div className="space-y-3 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-3.5 sm:p-5">
+        {/* Single slim top row: language + exact level pill on left, 3-step progress bars on right */}
         <div className="flex items-center justify-between gap-2">
-          {isBothMode ? (
-            <div className="inline-flex rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-0.5 text-xs">
-              {(["FR", "JP"] as const).map((lang) => (
-                <button
-                  key={lang}
-                  type="button"
-                  disabled={sessionLocked}
-                  onClick={() => setSelectedLang(lang)}
-                  className={`rounded-lg px-2.5 py-1 font-medium transition-colors disabled:opacity-50 ${
-                    language === lang
-                      ? "bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
-                      : "text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
-                  }`}
-                >
-                  {lang}
-                </button>
-              ))}
-            </div>
-          ) : (
+          <div className="flex items-center gap-1.5">
+            <span className="rounded-md border border-[var(--nook-border)] bg-[var(--nook-bg)] px-1.5 py-0.5 text-[11px] font-semibold text-[var(--nook-ink-muted)]">
+              {language}
+            </span>
             <span className="rounded-md border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-2 py-0.5 text-[11px] font-semibold text-[var(--nook-accent)]">
               {tierMeta.badge}
             </span>
-          )}
-
-          {promptDeck.length > 1 && (
-            <button
-              type="button"
-              disabled={sessionLocked}
-              onClick={handleCyclePrompt}
-              className="rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2.5 py-1.5 text-xs font-medium text-[var(--nook-ink-muted)] transition-colors hover:border-[var(--nook-accent-border)] hover:text-[var(--nook-ink)] disabled:opacity-40"
-            >
-              {isPt ? "Outro tema" : "Next topic"}
-            </button>
-          )}
-        </div>
-
-        {/* Tier pill + 3-step progress indicator */}
-        <div className="flex items-center justify-between gap-2">
-          {isBothMode ? (
-            <span className="rounded-md border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-2 py-0.5 text-[11px] font-semibold text-[var(--nook-accent)]">
-              {tierMeta.badge}
-            </span>
-          ) : (
-            <span />
-          )}
+          </div>
 
           <div
             className="flex items-center gap-1.5"
@@ -895,7 +842,7 @@ export function VoiceMonologuePanel({
           </div>
         </div>
 
-        <h3 className="text-base font-semibold text-[var(--nook-ink)]">
+        <h3 className="text-base font-semibold leading-snug text-[var(--nook-ink)]">
           {language === "JP" && !isPt ? (
             <RubyText text={resolvedTitle} studiedKanji={studiedKanji} showAll />
           ) : (

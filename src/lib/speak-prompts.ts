@@ -200,6 +200,42 @@ export function buildSpeakSessionSteps(
   }));
 }
 
+/**
+ * Pick the next uncompleted Speak topic index for a given language.
+ * Matches both EN and PT titles against saved `[Speak] ` compositions so switching UI locale
+ * never repeats an already completed topic. When all topics are completed, cycles evenly.
+ */
+export function pickNextUncompletedSpeakTopicIndex(
+  topics: SpeakTopic[],
+  language: Language,
+  compositions: Array<{ language: Language; prompt: string }>,
+  speakPrefix = "[Speak] "
+): number {
+  if (topics.length <= 1) return 0;
+  const completed = new Set<string>();
+  let completedSpeakCount = 0;
+
+  for (const entry of compositions) {
+    if (entry.language !== language) continue;
+    if (!entry.prompt.startsWith(speakPrefix)) continue;
+    const topicText = entry.prompt.slice(speakPrefix.length).trim().toLowerCase();
+    if (!topicText) continue;
+    completed.add(topicText);
+    completedSpeakCount += 1;
+  }
+
+  for (let i = 0; i < topics.length; i++) {
+    const enTitle = topics[i].title.trim().toLowerCase();
+    const ptTitle = topics[i].titlePt.trim().toLowerCase();
+    const plainEn = stripRubyBrackets(enTitle).trim().toLowerCase();
+    if (!completed.has(enTitle) && !completed.has(ptTitle) && !completed.has(plainEn)) {
+      return i;
+    }
+  }
+
+  return completedSpeakCount % topics.length;
+}
+
 export const SPEAK_TOPICS: Record<Language, SpeakTopic[]> = {
   FR: [
     {
