@@ -22,11 +22,22 @@ import {
   getStudiedBkbKanjiSet,
 } from "@/lib/furigana";
 import {
+  buildReadingWordLookup,
+  getFrenchHomographCacheScope,
+  type WordDefinitionEntry,
+} from "@/lib/reading-helpers";
+import { normalizeCardDefinition } from "@/lib/typography";
+import {
   findActiveCueIndex,
+  findMatchingStudyItem,
   loadCachedWatchCaptions,
   loadWatchHighlightEnabled,
+  loadWatchHoverPauseEnabled,
+  readSharedWordLookupCache,
   saveCachedWatchCaptions,
   saveWatchHighlightEnabled,
+  saveWatchHoverPauseEnabled,
+  writeSharedWordLookupCache,
 } from "@/lib/watch-subtitles";
 import type { CaptionTrackKind, SubtitleCue } from "@/lib/youtube-captions";
 import { ReadingComprehensionPanel } from "./ReadingComprehensionPanel";
@@ -34,7 +45,12 @@ import {
   WatchSubtitleControls,
   WatchSubtitleLine,
   WatchSubtitleLinesList,
+  type WatchSubtitleWordEvent,
 } from "./WatchSubtitles";
+import {
+  WatchWordPopup,
+  type ActiveWatchWordLookup,
+} from "./WatchWordPopup";
 
 export type WatchQuizGenStatus =
   | "idle"
@@ -75,8 +91,17 @@ export function WatchVideoView({
   onGenerateQuiz,
   onGenerateFromTranscript,
 }: WatchVideoViewProps) {
-  const { state, allItems, aiAllowed, toggleWatchVideoCompleted } = useNook();
-  const { setPageContext } = useAsk();
+  const {
+    state,
+    units,
+    allItems,
+    aiAllowed,
+    isAdmin,
+    addCustomVocabItem,
+    removeCustomVocabItem,
+    toggleWatchVideoCompleted,
+  } = useNook();
+  const { setPageContext, openAsk, canAsk } = useAsk();
   const { t, locale } = useMessages();
   const isPt = locale === "pt";
 
@@ -88,7 +113,18 @@ export function WatchVideoView({
     () => getMasteredJapaneseWords(state.reviewStates, allItems),
     [state.reviewStates, allItems]
   );
+  const studyWordLookup = useMemo(
+    () =>
+      buildReadingWordLookup({
+        language: video.language,
+        glossary: [],
+        allItems,
+        uiLocale: locale,
+      }),
+    [allItems, locale, video.language]
+  );
 
+  const playerWrapRef = useRef<HTMLDivElement | null>(null);
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const mountedRef = useRef(true);
   useEffect(() => {
@@ -121,12 +157,25 @@ export function WatchVideoView({
   const [highlightEnabled, setHighlightEnabled] = useState<boolean>(() =>
     loadWatchHighlightEnabled()
   );
+  const [hoverPauseEnabled, setHoverPauseEnabled] = useState<boolean>(() =>
+    loadWatchHoverPauseEnabled()
+  );
   const [isPlaying, setIsPlaying] = useState(false);
+  const isPlayingRef = useRef(false);
   const [currentTimeSec, setCurrentTimeSec] = useState(0);
   const clockRef = useRef<{ baseSec: number; basePerfMs: number }>({
     baseSec: 0,
     basePerfMs: 0,
   });
+
+  // Word lookup popup / mobile sheet state
+  const [activeLookup, setActiveLookup] = useState<ActiveWatchWordLookup | null>(null);
+  const [lookupDisplayMode, setLookupDisplayMode] = useState<"desktop" | "mobile">("desktop");
+  const wordLookupCacheRef = useRef<Map<string, WordDefinitionEntry>>(new Map());
+  const lookupReqIdRef = useRef(0);
+  const lookupAbortRef = useRef<AbortController | null>(null);
+  const hoverCloseTimerRef = useRef<number | null>(null);
+  const pausedByPopupRef = useRef(false);
 
   const subtitle = isPt
     ? video.portugueseTitle ?? video.englishTitle
@@ -320,6 +369,7 @@ export function WatchVideoView({
         if (playerState !== null) {
           // YouTube playerState: 1 = playing, 2 = paused, 0 = ended, 3 = buffering
           const playingNow = playerState === 1;
+          isPlayingRef.current = playingNow;
           setIsPlaying(playingNow);
           dispatchWatchPlayback(playingNow);
         }
@@ -357,14 +407,377 @@ export function WatchVideoView({
       ? cues[activeCueIndex + 1].startSec
       : undefined;
 
+  const cancelHoverClose = useCallback(() => {
+    if (hoverCloseTimerRef.current !== null) {
+      window.clearTimeout(hoverCloseTimerRef.current);
+      hoverCloseTimerRef.current = null;
+    }
+  }, []);
+
+  const closeLookupPopup = useCallback(
+    (resumeIfPausedByPopup = true) => {
+      cancelHoverClose();
+      lookupAbortRef.current?.abort();
+      lookupAbortRef.current = null;
+      setActiveLookup(null);
+      if (resumeIfPausedByPopup && pausedByPopupRef.current) {
+        pausedByPopupRef.current = false;
+        sendYoutubeCommand("playVideo");
+      } else if (!resumeIfPausedByPopup) {
+        pausedByPopupRef.current = false;
+      }
+    },
+    [cancelHoverClose, sendYoutubeCommand]
+  );
+
+  // Close lookup popup cleanly on video change or Escape key
+  useEffect(() => {
+    closeLookupPopup(false);
+  }, [closeLookupPopup, video.youtubeId]);
+
+  useEffect(() => {
+    if (!activeLookup) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        closeLookupPopup(true);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [activeLookup, closeLookupPopup]);
+
+  const scheduleHoverClose = useCallback(() => {
+    cancelHoverClose();
+    hoverCloseTimerRef.current = window.setTimeout(() => {
+      hoverCloseTimerRef.current = null;
+      setActiveLookup((cur) => {
+        if (!cur || cur.pinned) return cur;
+        if (pausedByPopupRef.current) {
+          pausedByPopupRef.current = false;
+          sendYoutubeCommand("playVideo");
+        }
+        return null;
+      });
+    }, 220);
+  }, [cancelHoverClose, sendYoutubeCommand]);
+
+  const computeDesktopAnchor = useCallback((el: HTMLElement) => {
+    const wrap = playerWrapRef.current;
+    if (!wrap) return { anchorLeft: 16, anchorBottom: 92 };
+    const wr = wrap.getBoundingClientRect();
+    const r = el.getBoundingClientRect();
+    const popWidth = 290;
+    const rawLeft = r.left - wr.left + r.width / 2 - popWidth / 2;
+    const anchorLeft = Math.max(12, Math.min(rawLeft, Math.max(12, wr.width - popWidth - 12)));
+    const anchorBottom = Math.max(56, wr.bottom - r.top + 10);
+    return { anchorLeft, anchorBottom };
+  }, []);
+
+  const triggerWordLookup = useCallback(
+    async (
+      ev: WatchSubtitleWordEvent,
+      opts: { mode: "desktop" | "mobile"; pinned: boolean; pausePlayback: boolean }
+    ) => {
+      cancelHoverClose();
+      setLookupDisplayMode(opts.mode);
+
+      if (opts.pausePlayback && isPlayingRef.current) {
+        pausedByPopupRef.current = true;
+        sendYoutubeCommand("pauseVideo");
+      }
+
+      const anchor =
+        opts.mode === "desktop" ? computeDesktopAnchor(ev.element) : {};
+
+      const cleanWord = ev.word.trim();
+      if (!cleanWord) return;
+
+      // 1. Instant local match from curriculum / Study items
+      const localDirect = studyWordLookup.exactMap.get(cleanWord.toLowerCase());
+      if (localDirect) {
+        setActiveLookup({
+          key: ev.key,
+          entry: localDirect,
+          contextSentence: ev.contextSentence,
+          pinned: opts.pinned,
+          ...anchor,
+        });
+        return;
+      }
+
+      const cacheScope =
+        video.language === "FR"
+          ? (getFrenchHomographCacheScope(cleanWord, ev.precedingText) ?? "")
+          : "";
+      const normalizedHint = ev.readingHint?.trim().toLowerCase() ?? "";
+      const normalizedScope = cacheScope.trim().toLowerCase();
+      const cacheKey = `${video.language}:${locale}:${cleanWord.toLowerCase()}${normalizedHint ? `:${normalizedHint}` : ""}${normalizedScope ? `:${normalizedScope}` : ""}`;
+
+      // 2. Shared in-memory / localStorage word lookup cache
+      const cached =
+        wordLookupCacheRef.current.get(cacheKey) ?? readSharedWordLookupCache(cacheKey);
+      if (cached) {
+        wordLookupCacheRef.current.set(cacheKey, cached);
+        setActiveLookup({
+          key: ev.key,
+          entry: cached,
+          contextSentence: ev.contextSentence,
+          pinned: opts.pinned,
+          ...anchor,
+        });
+        return;
+      }
+
+      if (!aiAllowed) {
+        setActiveLookup({
+          key: ev.key,
+          entry: {
+            key: cacheKey,
+            word: cleanWord,
+            reading: ev.readingHint,
+            meaning: isPt
+              ? "Tradução por IA disponível apenas para contas convidadas."
+              : "AI word lookup is available for invited accounts.",
+            fromGlossary: false,
+          },
+          contextSentence: ev.contextSentence,
+          failed: true,
+          pinned: opts.pinned,
+          ...anchor,
+        });
+        return;
+      }
+
+      // 3. Live context-aware lookup via /api/read/lookup-word
+      lookupAbortRef.current?.abort();
+      const reqId = ++lookupReqIdRef.current;
+      const controller = new AbortController();
+      lookupAbortRef.current = controller;
+
+      setActiveLookup({
+        key: ev.key,
+        entry: {
+          key: cacheKey,
+          word: cleanWord,
+          reading: ev.readingHint,
+          meaning: isPt ? "Traduzindo..." : "Translating...",
+          fromGlossary: false,
+        },
+        contextSentence: ev.contextSentence,
+        loading: true,
+        pinned: opts.pinned,
+        ...anchor,
+      });
+
+      try {
+        const res = await fetch("/api/read/lookup-word", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          signal: controller.signal,
+          body: JSON.stringify({
+            word: cleanWord,
+            language: video.language,
+            contextSentence: ev.contextSentence.slice(0, 420),
+            uiLocale: locale,
+          }),
+        });
+        const rawData = (await res.json().catch(() => null)) as unknown;
+        const data =
+          rawData && typeof rawData === "object" && !Array.isArray(rawData)
+            ? (rawData as Record<string, unknown>)
+            : null;
+        if (controller.signal.aborted || lookupReqIdRef.current !== reqId || !mountedRef.current) {
+          return;
+        }
+        const rawMeaning = typeof data?.meaning === "string" ? data.meaning.trim() : "";
+        const apiErr =
+          typeof data?.error === "string" && data.error.trim() ? data.error.trim() : null;
+        if (!res.ok || !rawMeaning) {
+          setActiveLookup((prev) =>
+            prev && prev.key === ev.key
+              ? {
+                  ...prev,
+                  loading: false,
+                  failed: true,
+                  entry: {
+                    ...prev.entry,
+                    meaning:
+                      apiErr ??
+                      (isPt
+                        ? "Não foi possível traduzir esta palavra."
+                        : "Could not translate this word."),
+                  },
+                }
+              : prev
+          );
+          return;
+        }
+
+        const cleanBaseWord =
+          typeof data?.baseWord === "string" && data.baseWord.trim()
+            ? data.baseWord.trim()
+            : undefined;
+        const cleanLevel =
+          typeof data?.level === "string" && data.level.trim() ? data.level.trim() : undefined;
+        const cleanReading =
+          typeof data?.reading === "string" && data.reading.trim()
+            ? data.reading.trim()
+            : undefined;
+        const surfaceWord =
+          typeof data?.word === "string" && data.word.trim() ? data.word.trim() : cleanWord;
+
+        const entry: WordDefinitionEntry = {
+          key: cacheKey,
+          word: surfaceWord,
+          ...(cleanBaseWord ? { baseWord: cleanBaseWord } : {}),
+          reading:
+            cleanReading ||
+            (cleanBaseWord && cleanBaseWord !== surfaceWord ? undefined : ev.readingHint),
+          meaning: normalizeCardDefinition(rawMeaning),
+          ...(cleanLevel ? { level: cleanLevel } : {}),
+          fromGlossary: false,
+        };
+        wordLookupCacheRef.current.set(cacheKey, entry);
+        writeSharedWordLookupCache(cacheKey, entry);
+        setActiveLookup((prev) =>
+          prev && prev.key === ev.key
+            ? { ...prev, entry, loading: false, failed: false }
+            : prev
+        );
+      } catch {
+        if (controller.signal.aborted || lookupReqIdRef.current !== reqId || !mountedRef.current) {
+          return;
+        }
+        setActiveLookup((prev) =>
+          prev && prev.key === ev.key
+            ? {
+                ...prev,
+                loading: false,
+                failed: true,
+                entry: {
+                  ...prev.entry,
+                  meaning: isPt
+                    ? "Sem conexão para traduzir agora."
+                    : "Unable to look up this word right now.",
+                },
+              }
+            : prev
+        );
+      } finally {
+        if (lookupAbortRef.current === controller) {
+          lookupAbortRef.current = null;
+        }
+      }
+    },
+    [
+      aiAllowed,
+      cancelHoverClose,
+      computeDesktopAnchor,
+      isPt,
+      locale,
+      sendYoutubeCommand,
+      studyWordLookup,
+      video.language,
+    ]
+  );
+
+  const handleDesktopWordHover = useCallback(
+    (ev: WatchSubtitleWordEvent) => {
+      if (activeLookup?.pinned && activeLookup.key !== ev.key) return;
+      void triggerWordLookup(ev, {
+        mode: "desktop",
+        pinned: Boolean(activeLookup?.pinned && activeLookup.key === ev.key),
+        pausePlayback: hoverPauseEnabled,
+      });
+    },
+    [activeLookup?.key, activeLookup?.pinned, hoverPauseEnabled, triggerWordLookup]
+  );
+
+  const handleDesktopWordClick = useCallback(
+    (ev: WatchSubtitleWordEvent) => {
+      if (activeLookup?.pinned && activeLookup.key === ev.key) {
+        closeLookupPopup(true);
+        return;
+      }
+      void triggerWordLookup(ev, {
+        mode: "desktop",
+        pinned: true,
+        pausePlayback: true,
+      });
+    },
+    [activeLookup?.key, activeLookup?.pinned, closeLookupPopup, triggerWordLookup]
+  );
+
+  const handleMobileWordClick = useCallback(
+    (ev: WatchSubtitleWordEvent) => {
+      void triggerWordLookup(ev, {
+        mode: "mobile",
+        pinned: true,
+        pausePlayback: true,
+      });
+    },
+    [triggerWordLookup]
+  );
+
+  const matchingStudyItem = useMemo(() => {
+    if (!activeLookup || activeLookup.addedVocabId) return null;
+    return findMatchingStudyItem(
+      allItems,
+      video.language,
+      activeLookup.entry.word,
+      activeLookup.entry.baseWord,
+      activeLookup.entry.reading
+    );
+  }, [activeLookup, allItems, video.language]);
+
+  const handleSaveWordToStudy = useCallback(
+    (studyWord: string, entry: WordDefinitionEntry, contextSentence: string) => {
+      const created = addCustomVocabItem({
+        language: video.language,
+        word: studyWord,
+        reading: entry.reading,
+        meaning: normalizeCardDefinition(entry.meaning),
+        contextSentence,
+        sourceTitle: video.title,
+      });
+      setActiveLookup((prev) => (prev ? { ...prev, addedVocabId: created.id } : null));
+    },
+    [addCustomVocabItem, video.language, video.title]
+  );
+
+  const handleUndoSaveWord = useCallback(
+    (createdId: string) => {
+      removeCustomVocabItem(createdId);
+      setActiveLookup((prev) => (prev ? { ...prev, addedVocabId: null } : null));
+    },
+    [removeCustomVocabItem]
+  );
+
+  const handleAskNookWord = useCallback(
+    (word: string, contextSentence: string) => {
+      // Keep the video paused while reading Ask Nook
+      pausedByPopupRef.current = false;
+      sendYoutubeCommand("pauseVideo");
+      closeLookupPopup(false);
+      openAsk({
+        quote: contextSentence,
+        draft: isPt
+          ? `Explique "${word}" nesta frase do vídeo.`
+          : `Explain "${word}" in this line from the video.`,
+      });
+    },
+    [closeLookupPopup, isPt, openAsk, sendYoutubeCommand]
+  );
+
   const handleSeekToCue = useCallback(
     (cue: SubtitleCue) => {
+      closeLookupPopup(false);
       clockRef.current = { baseSec: cue.startSec, basePerfMs: performance.now() };
       setCurrentTimeSec(cue.startSec);
       sendYoutubeCommand("seekTo", [cue.startSec, true]);
       sendYoutubeCommand("playVideo");
     },
-    [sendYoutubeCommand]
+    [closeLookupPopup, sendYoutubeCommand]
   );
 
   const handleStepCue = useCallback(
@@ -379,16 +792,26 @@ export function WatchVideoView({
 
   const handleTogglePlay = useCallback(() => {
     if (isPlaying) {
+      pausedByPopupRef.current = false;
       sendYoutubeCommand("pauseVideo");
     } else {
+      closeLookupPopup(false);
       sendYoutubeCommand("playVideo");
     }
-  }, [isPlaying, sendYoutubeCommand]);
+  }, [closeLookupPopup, isPlaying, sendYoutubeCommand]);
 
   const handleToggleHighlight = useCallback(() => {
     setHighlightEnabled((prev) => {
       const next = !prev;
       saveWatchHighlightEnabled(next);
+      return next;
+    });
+  }, []);
+
+  const handleToggleHoverPause = useCallback(() => {
+    setHoverPauseEnabled((prev) => {
+      const next = !prev;
+      saveWatchHoverPauseEnabled(next);
       return next;
     });
   }, []);
@@ -466,7 +889,10 @@ export function WatchVideoView({
       {/* Main video + study surface */}
       <div className="overflow-hidden rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)]">
         {/* Embedded 16:9 YouTube player (privacy-enhanced domain) */}
-        <div className="relative aspect-video w-full bg-black">
+        <div
+          ref={playerWrapRef}
+          className="relative aspect-video w-full bg-black"
+        >
           <iframe
             ref={iframeRef}
             onLoad={subscribeYoutubeEvents}
@@ -491,6 +917,7 @@ export function WatchVideoView({
             <div className="pointer-events-none absolute inset-x-0 bottom-12 z-10 hidden justify-center px-6 sm:flex">
               <WatchSubtitleLine
                 cue={activeCue}
+                cueIndex={activeCueIndex}
                 nextCueStartSec={nextCueStartSec}
                 currentTimeSec={currentTimeSec}
                 language={video.language}
@@ -499,6 +926,31 @@ export function WatchVideoView({
                 studiedKanji={studiedKanji}
                 masteredWords={masteredWords}
                 emptyLabel=""
+                activeWordKey={activeLookup?.key ?? null}
+                onWordHover={handleDesktopWordHover}
+                onWordHoverLeave={scheduleHoverClose}
+                onWordClick={handleDesktopWordClick}
+              />
+            </div>
+          )}
+
+          {/* Desktop floating word lookup popover */}
+          {lookupDisplayMode === "desktop" && (
+            <div className="hidden sm:block">
+              <WatchWordPopup
+                active={activeLookup}
+                isPt={isPt}
+                canSaveToStudy={isAdmin}
+                canAsk={canAsk}
+                matchingStudyItem={matchingStudyItem}
+                units={units}
+                mode="desktop"
+                onSaveToStudy={handleSaveWordToStudy}
+                onUndoSave={handleUndoSaveWord}
+                onAskNook={handleAskNookWord}
+                onClose={() => closeLookupPopup(true)}
+                onMouseEnter={cancelHoverClose}
+                onMouseLeave={scheduleHoverClose}
               />
             </div>
           )}
@@ -525,6 +977,7 @@ export function WatchVideoView({
                 <div className="sm:hidden">
                   <WatchSubtitleLine
                     cue={activeCue}
+                    cueIndex={activeCueIndex}
                     nextCueStartSec={nextCueStartSec}
                     currentTimeSec={currentTimeSec}
                     language={video.language}
@@ -537,6 +990,8 @@ export function WatchVideoView({
                         ? "Dê play para acompanhar as legendas aqui"
                         : "Press play to follow subtitles here"
                     }
+                    activeWordKey={activeLookup?.key ?? null}
+                    onWordClick={handleMobileWordClick}
                   />
                 </div>
               )}
@@ -548,6 +1003,7 @@ export function WatchVideoView({
                 canStepNext={cues.length > 0 && activeCueIndex < cues.length - 1}
                 subtitlesVisible={subtitlesVisible}
                 highlightEnabled={highlightEnabled}
+                hoverPauseEnabled={hoverPauseEnabled}
                 trackKind={trackKind}
                 transcribing={transcribing}
                 transcribePausedLowCredits={transcribePausedLowCredits}
@@ -556,6 +1012,7 @@ export function WatchVideoView({
                 onNextLine={() => handleStepCue(1)}
                 onToggleSubtitles={() => setSubtitlesVisible((v) => !v)}
                 onToggleHighlight={handleToggleHighlight}
+                onToggleHoverPause={handleToggleHoverPause}
                 onRequestTranscribe={() => void fetchCaptions("generate")}
               />
 
@@ -570,6 +1027,23 @@ export function WatchVideoView({
                 />
               )}
             </div>
+          )}
+
+          {/* Mobile word lookup bottom sheet */}
+          {lookupDisplayMode === "mobile" && (
+            <WatchWordPopup
+              active={activeLookup}
+              isPt={isPt}
+              canSaveToStudy={isAdmin}
+              canAsk={canAsk}
+              matchingStudyItem={matchingStudyItem}
+              units={units}
+              mode="mobile"
+              onSaveToStudy={handleSaveWordToStudy}
+              onUndoSave={handleUndoSaveWord}
+              onAskNook={handleAskNookWord}
+              onClose={() => closeLookupPopup(true)}
+            />
           )}
 
           {/* Title + subtitle */}

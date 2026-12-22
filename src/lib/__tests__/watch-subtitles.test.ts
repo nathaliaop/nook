@@ -191,4 +191,64 @@ describe("Watch interactive subtitles (Round 1)", () => {
     expect(url).toContain("cc_load_policy=0");
     expect(url).toContain("fs=0");
   });
+
+  it("matches Watch words against Study lessons and External cards (FR articles & JP readings)", async () => {
+    const { findMatchingStudyItem } = await import("@/lib/watch-subtitles");
+    const items = [
+      {
+        id: "read-vocab-fr-1-phalene",
+        unitId: "reader-vocab",
+        language: "FR" as const,
+        exerciseType: "vocab" as const,
+        isQuickEligible: true,
+        payload: {
+          word: "la phalène",
+          reading: "",
+          meaning: "moth",
+          contextSentence: "",
+          exampleSentence: "",
+          exampleEnglish: "",
+        },
+      },
+      {
+        id: "defi-3-2-v1",
+        unitId: "defi-3-2",
+        language: "FR" as const,
+        exerciseType: "vocab" as const,
+        isQuickEligible: true,
+        payload: {
+          word: "ensoleillé, ensoleillée",
+          reading: "",
+          meaning: "sunny",
+          contextSentence: "",
+          exampleSentence: "",
+          exampleEnglish: "",
+        },
+      },
+      {
+        id: "mnn-29-v1",
+        unitId: "mnn-29",
+        language: "JP" as const,
+        exerciseType: "vocab" as const,
+        isQuickEligible: true,
+        payload: {
+          word: "傘",
+          reading: "かさ",
+          meaning: "umbrella",
+          contextSentence: "",
+          exampleSentence: "",
+          exampleEnglish: "",
+        },
+      },
+    ];
+
+    // Bare FR noun matches article-prefixed Study card
+    expect(findMatchingStudyItem(items, "FR", "phalène")?.id).toBe("read-vocab-fr-1-phalene");
+    // Lemma match on feminine adjective
+    expect(findMatchingStudyItem(items, "FR", "ensoleillée")?.id).toBe("defi-3-2-v1");
+    // JP word with matching reading matches curriculum lesson card
+    expect(findMatchingStudyItem(items, "JP", "傘", undefined, "かさ")?.id).toBe("mnn-29-v1");
+    // JP word with different reading does not false-match
+    expect(findMatchingStudyItem(items, "JP", "傘", undefined, "あめ")).toBeNull();
+  });
 });
