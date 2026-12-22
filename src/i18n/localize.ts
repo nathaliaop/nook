@@ -169,6 +169,16 @@ const BUNDLED_READER_VOCAB_PT_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     askHint:
       "Vem de le soleil (o sol). Concorda como qualquer adjetivo: un temps ensoleillé, une journée ensoleillée, des matins ensoleillés. Também vale para lugares que pegam muito sol: un appartement ensoleillé.",
   },
+  "read-vocab-fr-1797873400000-apprendre-enseigner": {
+    prompt:
+      "Você está na queijaria e quer dizer que a Madame Bernard lhe ensina (ou conta) que o sabor muda conforme a estação. Qual frase está correta em francês?",
+    optionExplanations: [
+      "Falso cognato com aprender em português. Em francês, apprendre quelque chose à quelqu'un significa ensinar ou contar algo a alguém, nunca aprender com alguém. Essa frase diz que você está ensinando ou contando isso para a Madame Bernard.",
+      "Com objeto indireto (m', te, lui, nous, vous, leur, ou à quelqu'un), apprendre muda de “aprender” para “ensinar” ou “contar/informar” (o equivalente natural do dia a dia para o mais formal enseigner). Sem objeto indireto, apprendre significa aprender (j'apprends le français) ou ficar sabendo/descobrir (j'ai appris la nouvelle).",
+    ],
+    askHint:
+      "Falso cognato com aprender em português: apprendre quelque chose = aprender ou ficar sabendo/descobrir (j'ai appris la nouvelle), enquanto apprendre quelque chose à quelqu'un (m'apprend, lui apprend) = ensinar ou contar/avisar. Para “aprender com alguém”, use apprendre avec ou apprendre de.",
+  },
 };
 
 let vocabPtTuples: Record<string, VocabPtTuple> = {};

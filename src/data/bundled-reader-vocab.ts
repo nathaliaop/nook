@@ -639,6 +639,56 @@ export const BUNDLED_READER_VOCAB_ITEMS: StudyItem[] = [
         "From le soleil (the sun). Agrees like any adjective: un temps ensoleillé, une journée ensoleillée, des matins ensoleillés. Also used for places that get lots of sun: un appartement ensoleillé.",
     },
   },
+  {
+    id: "read-vocab-fr-1797873400000-apprendre-enseigner",
+    unitId: READER_VOCAB_UNIT_ID,
+    language: "FR",
+    exerciseType: "nuance",
+    isQuickEligible: true,
+    sourceRef: "Stories",
+    payload: {
+      prompt:
+        "You are at the cheese shop and want to say that Madame Bernard teaches (or tells) you that the flavor changes with the season. Which sentence is right in French?",
+      options: [
+        {
+          text: "J'apprends à Madame Bernard que le goût change selon la saison.",
+          correct: false,
+          explanation:
+            "False friend with Portuguese aprender. In French, apprendre quelque chose à quelqu'un means to teach or tell something to someone, never to learn from them. This sentence says you are teaching or telling Madame Bernard.",
+        },
+        {
+          text: "Madame Bernard m'apprend que le goût change selon la saison.",
+          correct: true,
+          explanation:
+            "With an indirect object (m', te, lui, nous, vous, leur, or à quelqu'un), apprendre switches from “to learn” to “to teach” or “to tell/inform” (ensinar or contar in Portuguese). Without an indirect object, apprendre means to learn (j'apprends le français) or to find out/hear news (j'ai appris la nouvelle).",
+        },
+      ],
+      askHint:
+        "False friend with Portuguese aprender: apprendre quelque chose = to learn (aprender) or to find out (ficar sabendo), whereas apprendre quelque chose à quelqu'un (m'apprend, lui apprend) = to teach (ensinar) or to tell/inform (contar). To say “learn from someone”, use apprendre avec or apprendre de.",
+      variants: [
+        {
+          prompt:
+            "You want to say that your grandmother teaches you how to bake bread. Which sentence is right in French?",
+          options: [
+            {
+              text: "J'apprends à ma grand-mère à faire du pain.",
+              correct: false,
+              explanation:
+                "False friend with Portuguese aprender. Apprendre à quelqu'un à + infinitive means to teach someone to do something, so this sentence says you are teaching your grandmother to bake bread.",
+            },
+            {
+              text: "Ma grand-mère m'apprend à faire du pain.",
+              correct: true,
+              explanation:
+                "With an indirect object (m', te, lui, à quelqu'un), apprendre means to teach (ensinar), the natural everyday counterpart to formal enseigner. Without an indirect object, j'apprends à faire du pain means I am learning to bake bread.",
+            },
+          ],
+          askHint:
+            "False friend with Portuguese aprender: X apprend à Y à faire = X teaches Y to do (ensina Y a fazer), while X apprend à faire = X learns to do (aprende a fazer).",
+        },
+      ],
+    },
+  },
 ];
 
 
