@@ -697,6 +697,8 @@ export function AskDrawer() {
     setDraft,
     quotedText,
     setQuotedText,
+    pendingFocusMessageId,
+    clearPendingFocusMessageId,
   } = useAsk();
   const { state, units, allItems, koreaderCards } = useNook();
   const { t, locale } = useMessages();
@@ -1207,22 +1209,47 @@ export function AskDrawer() {
     };
   }, [askOpen]);
 
-  useEffect(() => {
-    if (!askOpen || showLogs) return;
-    isNearBottomRef.current = true;
-    const el = scrollRef.current;
-    if (el) {
-      el.scrollTop = el.scrollHeight;
-    }
-  }, [askOpen, showLogs]);
+  const prevThreadVisibleRef = useRef(false);
 
   useEffect(() => {
-    if (!askOpen || showLogs || !isNearBottomRef.current) return;
+    const threadVisible = askOpen && !showLogs;
+    const justBecameVisible = threadVisible && !prevThreadVisibleRef.current;
+    prevThreadVisibleRef.current = threadVisible;
+    if (!threadVisible) return;
+
     const el = scrollRef.current;
-    if (el) {
+    if (!el) return;
+
+    if (pendingFocusMessageId) {
+      const nodes = el.querySelectorAll<HTMLElement>("[data-ask-msg-id]");
+      let target: HTMLElement | null = null;
+      for (const node of nodes) {
+        if (node.dataset.askMsgId === pendingFocusMessageId) {
+          target = node;
+          break;
+        }
+      }
+      if (target) {
+        const containerRect = el.getBoundingClientRect();
+        const targetRect = target.getBoundingClientRect();
+        el.scrollTop = Math.max(0, el.scrollTop + (targetRect.top - containerRect.top) - 12);
+        const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
+        isNearBottomRef.current = distanceFromBottom <= 64;
+        clearPendingFocusMessageId();
+        return;
+      }
+    }
+
+    if (justBecameVisible) {
+      isNearBottomRef.current = true;
+      el.scrollTop = el.scrollHeight;
+      return;
+    }
+
+    if (isNearBottomRef.current) {
       el.scrollTop = el.scrollHeight;
     }
-  }, [askOpen, showLogs, messages, loading]);
+  }, [askOpen, showLogs, messages, loading, pendingFocusMessageId, clearPendingFocusMessageId]);
 
   useEffect(() => {
     const ta = inputRef.current;
@@ -2043,6 +2070,7 @@ export function AskDrawer() {
               return (
                 <div
                   key={msg.id}
+                  data-ask-msg-id={msg.id}
                   className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}
                 >
                   <div

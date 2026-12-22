@@ -137,6 +137,8 @@ interface AskContextValue {
   askOpen: boolean;
   canAsk: boolean;
   hasUnreadBackgroundAnswer: boolean;
+  pendingFocusMessageId: string | null;
+  clearPendingFocusMessageId: () => void;
   openAsk: (prefill?: string | { quote?: string; draft?: string }) => void;
   closeAsk: () => void;
   toggleAsk: () => void;
@@ -316,6 +318,11 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
   const activeLogIdByKeyRef = useRef<Record<string, string>>(activeLogIdByKey);
   const [hasUnreadBackgroundAnswer, setHasUnreadBackgroundAnswer] = useState(false);
   const unreadBackgroundLogIdRef = useRef<string | null>(null);
+  const unreadBackgroundMessageIdRef = useRef<string | null>(null);
+  const [pendingFocusMessageId, setPendingFocusMessageId] = useState<string | null>(null);
+  const clearPendingFocusMessageId = useCallback(() => {
+    setPendingFocusMessageId(null);
+  }, []);
   const askOpenRef = useRef(false);
   const [openedLogSnapshots, setOpenedLogSnapshots] = useState<Record<string, AskLogEntry>>({});
   const openedLogSnapshotByKeyRef = useRef<Record<string, AskLogEntry>>({});
@@ -557,7 +564,9 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
       olderLogsEpochRef.current += 1;
       loadingOlderLogsRef.current = false;
       unreadBackgroundLogIdRef.current = null;
+      unreadBackgroundMessageIdRef.current = null;
       setHasUnreadBackgroundAnswer(false);
+      setPendingFocusMessageId(null);
       const switchedFromSignedInUser = prevUserId !== null;
       skipInitialBackfillRef.current =
         switchedFromSignedInUser || (userId !== null && hasAskLogsSyncedForUser(userId));
@@ -1109,7 +1118,9 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
         return { ...prev, [activeThreadKey]: null };
       });
       const unreadLogId = unreadBackgroundLogIdRef.current;
+      const unreadMessageId = unreadBackgroundMessageIdRef.current;
       unreadBackgroundLogIdRef.current = null;
+      unreadBackgroundMessageIdRef.current = null;
       setHasUnreadBackgroundAnswer(false);
 
       const hasPrefill =
@@ -1122,8 +1133,10 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
         );
 
       if (typeof prefill === "string" && prefill.trim()) {
+        setPendingFocusMessageId(null);
         setDraft(prefill.trim().slice(0, AI_INPUT_LIMITS.askQuestionChars));
       } else if (prefill && typeof prefill === "object") {
+        setPendingFocusMessageId(null);
         if (typeof prefill.quote === "string" && prefill.quote.trim()) {
           setQuotedText(prefill.quote.trim().slice(0, 420));
           setDraft(
@@ -1140,6 +1153,9 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
         askLogsRef.current.some((l) => l.id === unreadLogId)
       ) {
         openLogEntry(unreadLogId);
+        setPendingFocusMessageId(unreadMessageId);
+      } else {
+        setPendingFocusMessageId(null);
       }
       setOpenForPath(pathname);
     },
@@ -1148,6 +1164,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
 
   const closeAsk = useCallback(() => {
     setQuotedText(null);
+    setPendingFocusMessageId(null);
     lastOpenThreadKeyRef.current = null;
     if (!inFlightByKeyRef.current.has(activeThreadKey)) {
       clearThread(activeThreadKey);
@@ -1351,6 +1368,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
           });
           if (savedId && !askOpenRef.current) {
             unreadBackgroundLogIdRef.current = savedId;
+            unreadBackgroundMessageIdRef.current = userMsg.id;
             setHasUnreadBackgroundAnswer(true);
           }
         } else {
@@ -1362,6 +1380,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
           });
           if (savedId && !askOpenRef.current) {
             unreadBackgroundLogIdRef.current = savedId;
+            unreadBackgroundMessageIdRef.current = userMsg.id;
             setHasUnreadBackgroundAnswer(true);
           }
         }
@@ -1544,6 +1563,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
           });
           if (savedId && !askOpenRef.current) {
             unreadBackgroundLogIdRef.current = savedId;
+            unreadBackgroundMessageIdRef.current = resolvedUserMsg.id;
             setHasUnreadBackgroundAnswer(true);
           }
         } else {
@@ -1555,6 +1575,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
           });
           if (savedId && !askOpenRef.current) {
             unreadBackgroundLogIdRef.current = savedId;
+            unreadBackgroundMessageIdRef.current = resolvedUserMsg.id;
             setHasUnreadBackgroundAnswer(true);
           }
         }
@@ -1714,6 +1735,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
         });
         if (savedId && !askOpenRef.current) {
           unreadBackgroundLogIdRef.current = savedId;
+          unreadBackgroundMessageIdRef.current = failed.userMsg.id;
           setHasUnreadBackgroundAnswer(true);
         }
       } else {
@@ -1725,6 +1747,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
         });
         if (savedId && !askOpenRef.current) {
           unreadBackgroundLogIdRef.current = savedId;
+          unreadBackgroundMessageIdRef.current = failed.userMsg.id;
           setHasUnreadBackgroundAnswer(true);
         }
       }
@@ -1765,6 +1788,8 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
       askOpen,
       canAsk: aiAllowed,
       hasUnreadBackgroundAnswer,
+      pendingFocusMessageId,
+      clearPendingFocusMessageId,
       openAsk,
       closeAsk,
       toggleAsk,
@@ -1798,6 +1823,8 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
       askOpen,
       aiAllowed,
       hasUnreadBackgroundAnswer,
+      pendingFocusMessageId,
+      clearPendingFocusMessageId,
       openAsk,
       closeAsk,
       toggleAsk,
