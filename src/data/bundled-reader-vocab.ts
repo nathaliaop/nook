@@ -708,6 +708,87 @@ export const BUNDLED_READER_VOCAB_ITEMS: StudyItem[] = [
         "Combines tenir à + infinitive (to make a point of, be keen to) with souligner (literally to underline, figuratively to highlight or emphasize). Takes que + indicative (je tiens à souligner que...) or a direct noun (je tiens à souligner l'importance de...). Same useful pattern as je tiens à vous remercier and je tiens à préciser.",
     },
   },
+  {
+    id: "read-vocab-fr-1797873520000-ne-pas-que",
+    unitId: READER_VOCAB_UNIT_ID,
+    language: "FR",
+    exerciseType: "nuance",
+    isQuickEligible: true,
+    sourceRef: "Stories",
+    payload: {
+      prompt:
+        "You want to conclude an essay by saying that advertising does not only have negative effects on children (it has positive ones too). Which sentence is right in French?",
+      options: [
+        {
+          text: "La publicité n'a que des effets négatifs sur les enfants.",
+          correct: false,
+          explanation:
+            "Without pas, ne... que means “only” (seulement). This sentence says the opposite: that advertising has only negative effects.",
+        },
+        {
+          text: "La publicité n'a pas que d'effets négatifs sur les enfants.",
+          correct: false,
+          explanation:
+            "ne... pas que (“not only”) is the right structure, but after pas que the article stays des (not de/d') because pas negates que, not the noun itself. Compare: n'a pas d'effets (no effects) vs n'a pas que des effets (not only negative effects).",
+        },
+        {
+          text: "La publicité n'a pas que des effets négatifs sur les enfants.",
+          correct: true,
+          explanation:
+            "ne... que means “only” (seulement), so adding pas gives ne... pas que (“not only”, não só). Keep the full article des/du/de la after que: n'a pas que des effets négatifs, il n'y a pas que du mauvais.",
+        },
+      ],
+      askHint:
+        "ne... que = only (só). ne... pas que = not only (não só, pas seulement). Keep des/du/de la after que (n'a pas que des défauts, never pas que de défauts).",
+      variants: [
+        {
+          prompt:
+            "You want to say that remote work does not only have advantages (it also has downsides). Which sentence is right in French?",
+          options: [
+            {
+              text: "Le télétravail n'a que des avantages.",
+              correct: false,
+              explanation:
+                "Without pas, ne... que means “only”, so this says remote work has only advantages.",
+            },
+            {
+              text: "Le télétravail n'a pas que d'avantages.",
+              correct: false,
+              explanation:
+                "Keep the full indefinite article des after pas que (not d'), because pas negates que rather than the noun.",
+            },
+            {
+              text: "Le télétravail n'a pas que des avantages.",
+              correct: true,
+              explanation:
+                "ne... pas que means “not only” (pas seulement), and keeps des/du/de la before the noun: n'a pas que des avantages.",
+            },
+          ],
+          askHint:
+            "ne... pas que = not only (não só), and keeps des/du/de la (n'a pas que des avantages).",
+        },
+      ],
+    },
+  },
+  {
+    id: "read-vocab-fr-1797873580000-faute-de-frappe",
+    unitId: READER_VOCAB_UNIT_ID,
+    language: "FR",
+    exerciseType: "vocab",
+    isQuickEligible: true,
+    sourceRef: "Stories",
+    payload: {
+      word: "une faute de frappe",
+      reading: "",
+      meaning: "typo, typing mistake",
+      contextCue: "c'est sûrement une faute de frappe",
+      contextSentence: "Désolé pour la faute de frappe dans mon dernier message.",
+      exampleSentence: "Désolé pour la faute de frappe dans mon dernier message.",
+      exampleEnglish: "Sorry for the typo in my last message.",
+      askHint:
+        "Literally a “keystroke mistake” (from frapper, to strike a key). Distinct from une faute d'orthographe (a spelling mistake) and une faute de grammaire (a grammar mistake).",
+    },
+  },
 ];
 
 

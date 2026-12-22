@@ -185,6 +185,23 @@ const BUNDLED_READER_VOCAB_PT_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     askHint:
       "Combina tenir à + infinitivo (fazer questão de) com souligner (literalmente sublinhar, no sentido figurado destacar ou ressaltar). Pede que + indicativo (je tiens à souligner que...) ou objeto direto (je tiens à souligner l'importance de...). Mesmo padrão útil de je tiens à vous remercier e je tiens à préciser.",
   },
+  "read-vocab-fr-1797873520000-ne-pas-que": {
+    prompt:
+      "Você quer concluir uma redação dizendo que a publicidade não tem só efeitos negativos sobre as crianças (ela também tem efeitos positivos). Qual frase está correta em francês?",
+    optionExplanations: [
+      "Sem pas, ne... que significa “só / apenas” (seulement). Essa frase diz o oposto: que a publicidade só tem efeitos negativos.",
+      "O ne... pas que (“não só”) está certo, mas depois de pas que o artigo continua des (não de/d'), porque pas nega o que, e não o substantivo. Compare: n'a pas d'effets (não tem efeitos) vs n'a pas que des effets (não tem só efeitos negativos).",
+      "ne... que significa “só / apenas” (seulement), então colocar pas forma ne... pas que (“não só”). Mantenha o artigo completo des/du/de la depois de que: n'a pas que des effets négatifs, il n'y a pas que du mauvais.",
+    ],
+    askHint:
+      "ne... que = só / apenas. ne... pas que = não só (pas seulement). Mantenha des/du/de la depois de que (n'a pas que des défauts, nunca pas que de défauts).",
+  },
+  "read-vocab-fr-1797873580000-faute-de-frappe": {
+    meaning: "erro de digitação",
+    exampleTranslation: "Desculpe pelo erro de digitação na minha última mensagem.",
+    askHint:
+      "Literalmente “erro de toque/batida” no teclado (de frapper, bater nas teclas). Diferente de une faute d'orthographe (erro de ortografia) e une faute de grammaire (erro de gramática).",
+  },
 };
 
 let vocabPtTuples: Record<string, VocabPtTuple> = {};
