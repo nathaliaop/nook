@@ -1,8 +1,14 @@
 import { createClient } from "@supabase/supabase-js";
 import { fetchAllPagedRows } from "@/lib/supabase/sync";
-import type { UiLocale } from "@/types/nook";
+import {
+  fetchSupadataAccountStatus,
+  type CaptionTrackKind,
+  type YoutubeDirectStatus,
+} from "@/lib/youtube-captions";
+import type { Language, UiLocale } from "@/types/nook";
 
 const LEGACY_ELEVENLABS_TTS_SURFACE = "elevenlabs_tts";
+export const WATCH_CAPTIONS_SURFACE = "watch_captions";
 
 export type AiCreditFeatureId =
   | "ask"
@@ -26,6 +32,34 @@ export interface AiUsageEventRecord {
   promptTokens: number;
   completionTokens: number;
   createdAt: string;
+}
+
+export interface WatchCaptionEventRecord {
+  model: string;
+  source?: string;
+  creditsUsed: number;
+  cueCount: number;
+  createdAt: string;
+}
+
+export interface WatchCaptionsMonthBreakdown {
+  transcribedVideos: number;
+  transcribedCredits: number;
+  nativeFetchVideos: number;
+  nativeFetchCredits: number;
+  failedAttempts: number;
+  failedCredits: number;
+  ytDirectOk: number;
+  ytDirectAttempts: number;
+}
+
+export interface WatchCaptionsCreditsSnapshot {
+  configured: boolean;
+  plan: string | null;
+  maxCredits: number | null;
+  usedCredits: number | null;
+  remainingCredits: number | null;
+  month: WatchCaptionsMonthBreakdown;
 }
 
 export interface AiFeatureSpendRow {
@@ -60,6 +94,7 @@ export interface AiCreditsSnapshot {
     week: AiPeriodBreakdown;
     month: AiPeriodBreakdown;
   };
+  captions?: WatchCaptionsCreditsSnapshot;
   trackingActive: boolean;
   fetchedAt: string;
 }
@@ -70,6 +105,7 @@ const LOW_BALANCE_USD_THRESHOLD = 1.0;
 
 const MAX_MEMORY_EVENTS = 500;
 const memoryEvents: AiUsageEventRecord[] = [];
+const memoryCaptionEvents: WatchCaptionEventRecord[] = [];
 
 export function normalizeCreditFeatureId(
   surface: string | undefined
@@ -476,16 +512,135 @@ export function aggregateAiUsageByPeriod(
   };
 }
 
+/**
+ * Best-effort server-side logger for Watch caption fetches (YouTube direct vs Supadata,
+ * track kind, and Supadata credit usage). Reuses `ai_usage_events` with
+ * `surface = "watch_captions"` and `cost_usd = 0` so OpenRouter USD spend is unaffected.
+ */
+export async function recordWatchCaptionEvent(params: {
+  youtubeId: string;
+  language: Language;
+  source: "youtube" | "supadata";
+  trackKind: CaptionTrackKind;
+  ytDirectStatus: YoutubeDirectStatus;
+  supadataMode?: "native" | "generate";
+  creditsUsed: number;
+  cueCount: number;
+  available: boolean;
+  failureReason?: string;
+}): Promise<void> {
+  const model = !params.available
+    ? `failed:${params.failureReason ?? "unavailable"}`
+    : params.source === "youtube"
+      ? `youtube:${params.trackKind}`
+      : `supadata:${params.supadataMode ?? "native"}`;
+
+  const source = normalizeUsageSource(
+    `yt:${params.youtubeId}|lang:${params.language}|track:${params.trackKind}|direct:${params.ytDirectStatus}`
+  );
+  const creditsUsed = Math.max(0, Math.round(params.creditsUsed));
+  const cueCount = Math.max(0, Math.round(params.cueCount));
+  const createdAt = new Date().toISOString();
+
+  memoryCaptionEvents.push({
+    model,
+    ...(source ? { source } : {}),
+    creditsUsed,
+    cueCount,
+    createdAt,
+  });
+  if (memoryCaptionEvents.length > MAX_MEMORY_EVENTS) {
+    memoryCaptionEvents.splice(0, memoryCaptionEvents.length - MAX_MEMORY_EVENTS);
+  }
+
+  const supabase = getServiceSupabaseClient();
+  if (!supabase) return;
+
+  const baseRow = {
+    surface: WATCH_CAPTIONS_SURFACE,
+    model,
+    cost_usd: 0,
+    prompt_tokens: creditsUsed,
+    completion_tokens: cueCount,
+    created_at: createdAt,
+  };
+  const row: Record<string, unknown> = source ? { ...baseRow, source } : baseRow;
+
+  try {
+    const { error } = await supabase.from("ai_usage_events").insert(row);
+    if (error && source) {
+      const msg = `${error.message ?? ""} ${error.details ?? ""}`.toLowerCase();
+      if (msg.includes("source")) {
+        await supabase.from("ai_usage_events").insert(baseRow);
+      }
+    }
+  } catch {
+    // Ignore logging errors so Watch captions stay resilient
+  }
+}
+
+export function aggregateWatchCaptionMonthStats(
+  events: WatchCaptionEventRecord[],
+  now: Date = new Date()
+): WatchCaptionsMonthBreakdown {
+  const monthStartMs = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1);
+  const out: WatchCaptionsMonthBreakdown = {
+    transcribedVideos: 0,
+    transcribedCredits: 0,
+    nativeFetchVideos: 0,
+    nativeFetchCredits: 0,
+    failedAttempts: 0,
+    failedCredits: 0,
+    ytDirectOk: 0,
+    ytDirectAttempts: 0,
+  };
+
+  for (const ev of events) {
+    const ts = Date.parse(ev.createdAt);
+    if (!Number.isFinite(ts) || ts < monthStartMs) continue;
+
+    const src = ev.source ?? "";
+    if (src.includes("direct:ok")) {
+      out.ytDirectOk += 1;
+      out.ytDirectAttempts += 1;
+    } else if (
+      src.includes("direct:blocked") ||
+      src.includes("direct:no_tracks") ||
+      src.includes("direct:error")
+    ) {
+      out.ytDirectAttempts += 1;
+    }
+
+    if (ev.model === "supadata:generate") {
+      out.transcribedVideos += 1;
+      out.transcribedCredits += ev.creditsUsed;
+    } else if (ev.model === "supadata:native") {
+      out.nativeFetchVideos += 1;
+      out.nativeFetchCredits += ev.creditsUsed;
+    } else if (ev.model.startsWith("failed:")) {
+      out.failedAttempts += 1;
+      out.failedCredits += ev.creditsUsed;
+    }
+  }
+
+  return out;
+}
+
 export async function loadAdminAiCreditsSnapshot(
   uiLocale?: UiLocale
 ): Promise<AiCreditsSnapshot> {
-  const keyStatus = await fetchOpenRouterKeyStatus(
-    process.env.OPENROUTER_API_KEY,
-    fetch,
-    process.env.OPENROUTER_MANAGEMENT_KEY,
-    uiLocale
-  );
+  const [keyStatus, supadataAccount] = await Promise.all([
+    fetchOpenRouterKeyStatus(
+      process.env.OPENROUTER_API_KEY,
+      fetch,
+      process.env.OPENROUTER_MANAGEMENT_KEY,
+      uiLocale
+    ),
+    fetchSupadataAccountStatus(process.env.SUPADATA_API_KEY, fetch),
+  ]);
+
   let events: AiUsageEventRecord[] = [...memoryEvents];
+  let captionEvents: WatchCaptionEventRecord[] = [...memoryCaptionEvents];
   let trackingActive = memoryEvents.length > 0;
 
   const supabase = getServiceSupabaseClient();
@@ -493,6 +648,7 @@ export async function loadAdminAiCreditsSnapshot(
     try {
       const data = await fetchAllPagedRows<{
         surface?: unknown;
+        source?: unknown;
         model?: unknown;
         cost_usd?: unknown;
         prompt_tokens?: unknown;
@@ -501,7 +657,7 @@ export async function loadAdminAiCreditsSnapshot(
       }>((from, to) =>
         supabase
           .from("ai_usage_events")
-          .select("surface, model, cost_usd, prompt_tokens, completion_tokens, created_at")
+          .select("surface, source, model, cost_usd, prompt_tokens, completion_tokens, created_at")
           .neq("surface", LEGACY_ELEVENLABS_TTS_SURFACE)
           .order("created_at", { ascending: false })
           .order("id", { ascending: false })
@@ -509,26 +665,48 @@ export async function loadAdminAiCreditsSnapshot(
       );
 
       trackingActive = true;
-      events = data.map((row) => ({
-        surface: normalizeCreditFeatureId(
-          typeof row.surface === "string" ? row.surface : undefined
-        ),
-        model: typeof row.model === "string" ? row.model : "",
-        costUsd: typeof row.cost_usd === "number" ? row.cost_usd : 0,
-        promptTokens: typeof row.prompt_tokens === "number" ? row.prompt_tokens : 0,
-        completionTokens:
-          typeof row.completion_tokens === "number" ? row.completion_tokens : 0,
-        createdAt:
+      const aiRows: AiUsageEventRecord[] = [];
+      const capRows: WatchCaptionEventRecord[] = [];
+      for (const row of data) {
+        const rawSurface = typeof row.surface === "string" ? row.surface : undefined;
+        const createdAt =
           typeof row.created_at === "string"
             ? row.created_at
-            : new Date().toISOString(),
-      }));
+            : new Date().toISOString();
+        const model = typeof row.model === "string" ? row.model : "";
+        const promptTokens = typeof row.prompt_tokens === "number" ? row.prompt_tokens : 0;
+        const completionTokens =
+          typeof row.completion_tokens === "number" ? row.completion_tokens : 0;
+
+        if (rawSurface === WATCH_CAPTIONS_SURFACE) {
+          capRows.push({
+            model,
+            ...(typeof row.source === "string" ? { source: row.source } : {}),
+            creditsUsed: promptTokens,
+            cueCount: completionTokens,
+            createdAt,
+          });
+          continue;
+        }
+
+        aiRows.push({
+          surface: normalizeCreditFeatureId(rawSurface),
+          model,
+          costUsd: typeof row.cost_usd === "number" ? row.cost_usd : 0,
+          promptTokens,
+          completionTokens,
+          createdAt,
+        });
+      }
+      events = aiRows;
+      captionEvents = capRows;
     } catch {
       // Fall back cleanly to memory buffer if table is not created yet
     }
   }
 
   const aggregated = aggregateAiUsageByPeriod(events, keyStatus);
+  const captionsMonth = aggregateWatchCaptionMonthStats(captionEvents);
 
   return {
     keyStatus: {
@@ -539,6 +717,14 @@ export async function loadAdminAiCreditsSnapshot(
     },
     walletRows: aggregated.walletRows,
     periods: aggregated.periods,
+    captions: {
+      configured: supadataAccount.configured,
+      plan: supadataAccount.plan,
+      maxCredits: supadataAccount.maxCredits,
+      usedCredits: supadataAccount.usedCredits,
+      remainingCredits: supadataAccount.remainingCredits,
+      month: captionsMonth,
+    },
     trackingActive,
     fetchedAt: new Date().toISOString(),
   };
