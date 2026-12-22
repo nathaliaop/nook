@@ -301,3 +301,16 @@ button.nook-glossary-word {
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.28);
 }
 
+/* Keep Kanji writing canvas comfortable on desktop (including >100% zoom)
+   while keeping the tighter single-screen fit on touch devices. */
+.nook-kanji-canvas-box {
+  width: min(100%, 420px, max(320px, calc(100dvh - 300px)));
+}
+
+@media (pointer: coarse) {
+  .nook-kanji-canvas-box {
+    width: min(100%, 420px, max(220px, calc(100dvh - 375px)));
+  }
+}
+
+
