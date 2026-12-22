@@ -7,3 +7,8 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+## Working agreements (Nook)
+
+- **Commit and push without asking.** After each finished change passes `npx tsc --noEmit` and the relevant vitest suites, make one atomic commit per feature or fix (conventional style, e.g. `fix(study,ai): ...`) and push straight to `origin/main`. Do not stop to ask "want me to commit?".
+- **Show or suggest visual mockups for features.** When a feature or UI change has a visual side, build an interactive HTML mockup (desktop and Android portrait at minimum) before or alongside implementing it, or offer one when it would help the user decide.
