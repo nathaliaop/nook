@@ -29,6 +29,7 @@ import {
   sanitizeCustomWatchVideo,
   toWatchCompletedId,
 } from "@/lib/custom-videos";
+import { DESK_CLOSE_ITEM_EVENT, saveLastDeskPath } from "@/lib/session-nav";
 import type { Language } from "@/types/nook";
 import { WatchVideoView, type WatchQuizGenStatus } from "./WatchVideoView";
 
@@ -156,13 +157,28 @@ export function WatchShelfPanel() {
       setShelfTab(params.get("view") === "watched" ? "watched" : "unwatched");
       setUrlSynced(true);
     };
+    const onDeskCloseItem = () => {
+      pushedVideoRef.current = false;
+      setOpenVideoId(null);
+      try {
+        const url = new URL(window.location.href);
+        url.searchParams.delete("video");
+        const nextUrl = `${url.pathname}${url.search}`;
+        window.history.replaceState(null, "", nextUrl);
+        saveLastDeskPath(nextUrl);
+      } catch {
+        // Ignore history API errors
+      }
+    };
     queueMicrotask(() => {
       if (!cancelled) syncFromUrl();
     });
     window.addEventListener("popstate", syncFromUrl);
+    window.addEventListener(DESK_CLOSE_ITEM_EVENT, onDeskCloseItem);
     return () => {
       cancelled = true;
       window.removeEventListener("popstate", syncFromUrl);
+      window.removeEventListener(DESK_CLOSE_ITEM_EVENT, onDeskCloseItem);
     };
   }, [searchKey]);
 
@@ -176,7 +192,9 @@ export function WatchShelfPanel() {
       } else {
         url.searchParams.delete("view");
       }
-      window.history.replaceState(null, "", `${url.pathname}${url.search}`);
+      const nextUrl = `${url.pathname}${url.search}`;
+      window.history.replaceState(null, "", nextUrl);
+      saveLastDeskPath(nextUrl);
     } catch {
       // Ignore history API errors
     }
@@ -189,7 +207,9 @@ export function WatchShelfPanel() {
       const url = new URL(window.location.href);
       url.searchParams.set("tab", "watch");
       url.searchParams.set("video", id);
-      window.history.pushState(null, "", `${url.pathname}${url.search}`);
+      const nextUrl = `${url.pathname}${url.search}`;
+      window.history.pushState(null, "", nextUrl);
+      saveLastDeskPath(nextUrl);
       pushedVideoRef.current = true;
     } catch {
       // Ignore history API errors
@@ -212,7 +232,9 @@ export function WatchShelfPanel() {
       if (hasVideoParam) {
         const url = new URL(window.location.href);
         url.searchParams.delete("video");
-        window.history.replaceState(null, "", `${url.pathname}${url.search}`);
+        const nextUrl = `${url.pathname}${url.search}`;
+        window.history.replaceState(null, "", nextUrl);
+        saveLastDeskPath(nextUrl);
       }
     } catch {
       // Ignore history API errors

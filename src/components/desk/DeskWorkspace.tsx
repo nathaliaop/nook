@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useNook } from "@/context/NookProvider";
 import { useMessages } from "@/i18n/useMessages";
+import { saveLastDeskPath } from "@/lib/session-nav";
 import { ChatTabPanel } from "./ChatTabPanel";
 import { EssaysPanel } from "./EssaysPanel";
 import { ReadShelfPanel } from "./ReadShelfPanel";
@@ -29,15 +30,27 @@ export function DeskWorkspace({ initialTab = "read" }: { initialTab?: DeskTab })
   }
 
   useEffect(() => {
+    const syncStoredPath = () => {
+      const path = window.location.pathname;
+      const search = window.location.search;
+      if (path === "/desk" && !new URLSearchParams(search).get("tab")) {
+        saveLastDeskPath(`/desk?tab=${initialTab}`);
+      } else {
+        saveLastDeskPath(`${path}${search}`);
+      }
+    };
+    syncStoredPath();
+
     const onPopState = () => {
       const path = window.location.pathname;
       const routeFallback: DeskTab =
         path === "/essays" ? "essays" : path === "/chat" ? "chat" : "read";
       setActiveTab(parseDeskTabFromSearch(window.location.search, routeFallback));
+      saveLastDeskPath(`${path}${window.location.search}`);
     };
     window.addEventListener("popstate", onPopState);
     return () => window.removeEventListener("popstate", onPopState);
-  }, []);
+  }, [initialTab]);
 
   const handleSelectTab = (nextTab: DeskTab) => {
     if (nextTab === activeTab) return;
@@ -45,13 +58,16 @@ export function DeskWorkspace({ initialTab = "read" }: { initialTab?: DeskTab })
     window.scrollTo(0, 0);
     try {
       const url = new URL(window.location.href);
+      url.pathname = "/desk";
       url.searchParams.set("tab", nextTab);
       url.searchParams.delete("story");
       url.searchParams.delete("video");
       url.searchParams.delete("view");
-      window.history.pushState(null, "", `${url.pathname}${url.search}`);
+      const nextUrl = `${url.pathname}${url.search}`;
+      window.history.pushState(null, "", nextUrl);
+      saveLastDeskPath(nextUrl);
     } catch {
-      // Ignore history API errors in restricted environments
+      saveLastDeskPath(`/desk?tab=${nextTab}`);
     }
   };
 

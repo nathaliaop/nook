@@ -40,6 +40,7 @@ import {
   getReadingSourceKind,
   getReadingSourceLabel,
 } from "@/lib/reading-source";
+import { DESK_CLOSE_ITEM_EVENT, saveLastDeskPath } from "@/lib/session-nav";
 import type { Language } from "@/types/nook";
 import { GradedReaderView } from "./GradedReaderView";
 import { TadokuBookView } from "./TadokuBookView";
@@ -110,13 +111,29 @@ export function ReadShelfPanel() {
       setShelfTab(view === "read" ? "read" : "unread");
       setUrlSynced(true);
     };
+    const onDeskCloseItem = () => {
+      pushedStoryRef.current = false;
+      setOpenedCustomReading(null);
+      setOpenReadingId(null);
+      try {
+        const url = new URL(window.location.href);
+        url.searchParams.delete("story");
+        const nextUrl = `${url.pathname}${url.search}`;
+        window.history.replaceState(null, "", nextUrl);
+        saveLastDeskPath(nextUrl);
+      } catch {
+        // Ignore history API errors
+      }
+    };
     queueMicrotask(() => {
       if (!cancelled) syncFromUrl();
     });
     window.addEventListener("popstate", syncFromUrl);
+    window.addEventListener(DESK_CLOSE_ITEM_EVENT, onDeskCloseItem);
     return () => {
       cancelled = true;
       window.removeEventListener("popstate", syncFromUrl);
+      window.removeEventListener(DESK_CLOSE_ITEM_EVENT, onDeskCloseItem);
     };
   }, [searchKey]);
 
@@ -130,7 +147,9 @@ export function ReadShelfPanel() {
       } else {
         url.searchParams.delete("view");
       }
-      window.history.replaceState(null, "", `${url.pathname}${url.search}`);
+      const nextUrl = `${url.pathname}${url.search}`;
+      window.history.replaceState(null, "", nextUrl);
+      saveLastDeskPath(nextUrl);
     } catch {
       // Ignore history API errors
     }
@@ -146,7 +165,9 @@ export function ReadShelfPanel() {
       const url = new URL(window.location.href);
       url.searchParams.set("tab", "read");
       url.searchParams.set("story", id);
-      window.history.pushState(null, "", `${url.pathname}${url.search}`);
+      const nextUrl = `${url.pathname}${url.search}`;
+      window.history.pushState(null, "", nextUrl);
+      saveLastDeskPath(nextUrl);
       pushedStoryRef.current = true;
     } catch {
       // Ignore history API errors
@@ -169,7 +190,9 @@ export function ReadShelfPanel() {
       if (hasStoryParam) {
         const url = new URL(window.location.href);
         url.searchParams.delete("story");
-        window.history.replaceState(null, "", `${url.pathname}${url.search}`);
+        const nextUrl = `${url.pathname}${url.search}`;
+        window.history.replaceState(null, "", nextUrl);
+        saveLastDeskPath(nextUrl);
       }
     } catch {
       // Ignore history API errors
