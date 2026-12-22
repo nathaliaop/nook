@@ -601,6 +601,44 @@ export const BUNDLED_READER_VOCAB_ITEMS: StudyItem[] = [
       ],
     },
   },
+  {
+    id: "read-vocab-fr-1797873280000-phalene",
+    unitId: READER_VOCAB_UNIT_ID,
+    language: "FR",
+    exerciseType: "vocab",
+    isQuickEligible: true,
+    sourceRef: "Stories",
+    payload: {
+      word: "la phalène",
+      reading: "",
+      meaning: "moth (a night-flying moth, plural les phalènes)",
+      contextCue: "les phalènes autour de la lampe",
+      contextSentence: "Le soir, les phalènes tournent autour de la lampe du jardin.",
+      exampleSentence: "Le soir, les phalènes tournent autour de la lampe du jardin.",
+      exampleEnglish: "In the evening, the moths flutter around the garden lamp.",
+      askHint:
+        "Usually feminine (une phalène, la phalène), plural les phalènes. A literary word for a night moth. Everyday French says un papillon de nuit, and un papillon alone means a butterfly.",
+    },
+  },
+  {
+    id: "read-vocab-fr-1797873340000-ensoleille",
+    unitId: READER_VOCAB_UNIT_ID,
+    language: "FR",
+    exerciseType: "vocab",
+    isQuickEligible: true,
+    sourceRef: "Stories",
+    payload: {
+      word: "ensoleillé, ensoleillée",
+      reading: "",
+      meaning: "sunny, sunlit",
+      contextCue: "une journée ensoleillée",
+      contextSentence: "Nous avons passé une journée ensoleillée au bord de la mer.",
+      exampleSentence: "Nous avons passé une journée ensoleillée au bord de la mer.",
+      exampleEnglish: "We spent a sunny day by the sea.",
+      askHint:
+        "From le soleil (the sun). Agrees like any adjective: un temps ensoleillé, une journée ensoleillée, des matins ensoleillés. Also used for places that get lots of sun: un appartement ensoleillé.",
+    },
+  },
 ];
 
 

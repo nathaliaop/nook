@@ -157,6 +157,18 @@ const BUNDLED_READER_VOCAB_PT_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     askHint:
       "Use に + 乗り遅れる (Grupo II: tire る e coloque て para 乗り遅れて) antes de しまいました.",
   },
+  "read-vocab-fr-1797873280000-phalene": {
+    meaning: "mariposa, falena (plural les phalènes)",
+    exampleTranslation: "À noite, as mariposas voam em volta da lâmpada do jardim.",
+    askHint:
+      "Normalmente feminino (une phalène, la phalène), plural les phalènes. Palavra mais literária para mariposa. No dia a dia se diz un papillon de nuit, e un papillon sozinho é borboleta.",
+  },
+  "read-vocab-fr-1797873340000-ensoleille": {
+    meaning: "ensolarado, ensolarada",
+    exampleTranslation: "Passamos um dia ensolarado à beira-mar.",
+    askHint:
+      "Vem de le soleil (o sol). Concorda como qualquer adjetivo: un temps ensoleillé, une journée ensoleillée, des matins ensoleillés. Também vale para lugares que pegam muito sol: un appartement ensoleillé.",
+  },
 };
 
 let vocabPtTuples: Record<string, VocabPtTuple> = {};
