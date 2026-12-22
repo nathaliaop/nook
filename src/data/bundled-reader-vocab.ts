@@ -689,6 +689,25 @@ export const BUNDLED_READER_VOCAB_ITEMS: StudyItem[] = [
       ],
     },
   },
+  {
+    id: "read-vocab-fr-1797873460000-tiens-a-souligner",
+    unitId: READER_VOCAB_UNIT_ID,
+    language: "FR",
+    exerciseType: "vocab",
+    isQuickEligible: true,
+    sourceRef: "Stories",
+    payload: {
+      word: "je tiens à souligner",
+      reading: "",
+      meaning: "I want to emphasize, I would like to highlight (I make a point of pointing out)",
+      contextCue: "je tiens à souligner que...",
+      contextSentence: "Je tiens à souligner que toute l'équipe a travaillé dur sur ce projet.",
+      exampleSentence: "Je tiens à souligner que toute l'équipe a travaillé dur sur ce projet.",
+      exampleEnglish: "I want to emphasize that the whole team worked hard on this project.",
+      askHint:
+        "Combines tenir à + infinitive (to make a point of, be keen to) with souligner (literally to underline, figuratively to highlight or emphasize). Takes que + indicative (je tiens à souligner que...) or a direct noun (je tiens à souligner l'importance de...). Same useful pattern as je tiens à vous remercier and je tiens à préciser.",
+    },
+  },
 ];
 
 
