@@ -32,11 +32,10 @@ import {
   findMatchingStudyItem,
   loadCachedWatchCaptions,
   loadWatchHighlightEnabled,
-  loadWatchHoverPauseEnabled,
   readSharedWordLookupCache,
   saveCachedWatchCaptions,
   saveWatchHighlightEnabled,
-  saveWatchHoverPauseEnabled,
+  shouldAutoTranscribeWatchVideo,
   writeSharedWordLookupCache,
 } from "@/lib/watch-subtitles";
 import type { CaptionTrackKind, SubtitleCue } from "@/lib/youtube-captions";
@@ -150,15 +149,8 @@ export function WatchVideoView({
   const [captionsStatus, setCaptionsStatus] = useState<
     "idle" | "loading" | "ready" | "unavailable"
   >("idle");
-  const [trackKind, setTrackKind] = useState<CaptionTrackKind>("unknown");
-  const [transcribing, setTranscribing] = useState(false);
-  const [transcribePausedLowCredits, setTranscribePausedLowCredits] = useState(false);
-  const [subtitlesVisible, setSubtitlesVisible] = useState(true);
   const [highlightEnabled, setHighlightEnabled] = useState<boolean>(() =>
     loadWatchHighlightEnabled()
-  );
-  const [hoverPauseEnabled, setHoverPauseEnabled] = useState<boolean>(() =>
-    loadWatchHoverPauseEnabled()
   );
   const [isPlaying, setIsPlaying] = useState(false);
   const isPlayingRef = useRef(false);
@@ -238,13 +230,11 @@ export function WatchVideoView({
     }
   }, []);
 
-  // Load timed captions from client cache or /api/watch/captions
+  // Load timed captions from client cache or /api/watch/captions using channel heuristic
   const fetchCaptions = useCallback(
-    async (mode: "auto" | "generate") => {
+    async (mode: "auto" | "generate", hasExistingCues: boolean) => {
       if (!aiAllowed) return;
-      if (mode === "generate") {
-        setTranscribing(true);
-      } else {
+      if (!hasExistingCues) {
         setCaptionsStatus("loading");
       }
       try {
@@ -266,15 +256,10 @@ export function WatchVideoView({
           trackKind?: CaptionTrackKind;
           languageCode?: string | null;
           furiganaReady?: boolean;
-          transcribePausedLowCredits?: boolean;
         } | null;
-        if (data?.transcribePausedLowCredits) {
-          setTranscribePausedLowCredits(true);
-        }
         if (res.ok && data?.status === "ready" && Array.isArray(data.cues) && data.cues.length > 0) {
           const nextTrackKind: CaptionTrackKind = data.trackKind ?? "unknown";
           setCues(data.cues);
-          setTrackKind(nextTrackKind);
           setCaptionsStatus("ready");
           saveCachedWatchCaptions(video.youtubeId, video.language, {
             cues: data.cues,
@@ -284,16 +269,12 @@ export function WatchVideoView({
             furiganaReady: Boolean(data.furiganaReady),
             cachedAt: new Date().toISOString(),
           });
-        } else if (mode === "auto") {
+        } else if (!hasExistingCues) {
           setCaptionsStatus("unavailable");
         }
       } catch {
-        if (mountedRef.current && mode === "auto") {
+        if (mountedRef.current && !hasExistingCues) {
           setCaptionsStatus("unavailable");
-        }
-      } finally {
-        if (mountedRef.current && mode === "generate") {
-          setTranscribing(false);
         }
       }
     },
@@ -302,26 +283,35 @@ export function WatchVideoView({
 
   useEffect(() => {
     setCues([]);
-    setTrackKind("unknown");
-    setTranscribePausedLowCredits(false);
     setCurrentTimeSec(0);
     setIsPlaying(false);
     clockRef.current = { baseSec: 0, basePerfMs: performance.now() };
 
+    const preferTranscribe = shouldAutoTranscribeWatchVideo(video.channel, video.title);
     const cached = loadCachedWatchCaptions(video.youtubeId, video.language);
-    if (cached && cached.cues.length > 0) {
+    const hasCached = Boolean(cached && cached.cues.length > 0);
+    if (hasCached && cached && (!preferTranscribe || cached.trackKind === "generated")) {
       setCues(cached.cues);
-      setTrackKind(cached.trackKind);
       setCaptionsStatus("ready");
       return;
     }
 
     if (!aiAllowed) {
+      if (hasCached && cached) {
+        setCues(cached.cues);
+        setCaptionsStatus("ready");
+        return;
+      }
       setCaptionsStatus("idle");
       return;
     }
-    void fetchCaptions("auto");
-  }, [aiAllowed, fetchCaptions, video.language, video.youtubeId]);
+
+    if (hasCached && cached) {
+      setCues(cached.cues);
+      setCaptionsStatus("ready");
+    }
+    void fetchCaptions(preferTranscribe ? "generate" : "auto", hasCached);
+  }, [aiAllowed, fetchCaptions, video.channel, video.language, video.title, video.youtubeId]);
 
   // Forward exact YouTube play/pause state to ActiveStudyTimeTracker & sync subtitle currentTime
   useEffect(() => {
@@ -813,10 +803,10 @@ export function WatchVideoView({
       void triggerWordLookup(ev, {
         mode: "desktop",
         pinned: Boolean(activeLookup?.pinned && activeLookup.key === ev.key),
-        pausePlayback: hoverPauseEnabled,
+        pausePlayback: true,
       });
     },
-    [activeLookup?.key, activeLookup?.pinned, hoverPauseEnabled, triggerWordLookup]
+    [activeLookup?.key, activeLookup?.pinned, triggerWordLookup]
   );
 
   const handleOverlayWordClick = useCallback(
@@ -944,14 +934,6 @@ export function WatchVideoView({
     setHighlightEnabled((prev) => {
       const next = !prev;
       saveWatchHighlightEnabled(next);
-      return next;
-    });
-  }, []);
-
-  const handleToggleHoverPause = useCallback(() => {
-    setHoverPauseEnabled((prev) => {
-      const next = !prev;
-      saveWatchHoverPauseEnabled(next);
       return next;
     });
   }, []);
@@ -1129,7 +1111,7 @@ export function WatchVideoView({
           )}
 
           {/* Live subtitles overlay: desktop always, and mobile when inside Nook fullscreen */}
-          {subtitlesVisible && cues.length > 0 && (
+          {cues.length > 0 && (
             <div
               className={`pointer-events-none absolute inset-x-0 z-10 justify-center px-4 sm:px-6 ${
                 inFullscreen ? "bottom-14 flex" : "bottom-12 hidden sm:flex"
@@ -1211,61 +1193,49 @@ export function WatchVideoView({
           {cues.length > 0 && (
             <div className="space-y-2.5">
               {/* Mobile portrait: subtitle bar directly below the video */}
-              {subtitlesVisible && (
-                <div className="sm:hidden">
-                  <WatchSubtitleLine
-                    cue={activeCue}
-                    cueIndex={activeCueIndex}
-                    nextCueStartSec={nextCueStartSec}
-                    currentTimeSec={currentTimeSec}
-                    language={video.language}
-                    highlightEnabled={highlightEnabled}
-                    variant="bar"
-                    studiedKanji={studiedKanji}
-                    masteredWords={masteredWords}
-                    emptyLabel={
-                      isPt
-                        ? "Dê play para acompanhar as legendas aqui"
-                        : "Press play to follow subtitles here"
-                    }
-                    activeWordKey={activeLookup?.key ?? null}
-                    onWordClick={handleMobileWordClick}
-                  />
-                </div>
-              )}
+              <div className="sm:hidden">
+                <WatchSubtitleLine
+                  cue={activeCue}
+                  cueIndex={activeCueIndex}
+                  nextCueStartSec={nextCueStartSec}
+                  currentTimeSec={currentTimeSec}
+                  language={video.language}
+                  highlightEnabled={highlightEnabled}
+                  variant="bar"
+                  studiedKanji={studiedKanji}
+                  masteredWords={masteredWords}
+                  emptyLabel={
+                    isPt
+                      ? "Dê play para acompanhar as legendas aqui"
+                      : "Press play to follow subtitles here"
+                  }
+                  activeWordKey={activeLookup?.key ?? null}
+                  onWordClick={handleMobileWordClick}
+                />
+              </div>
 
               <WatchSubtitleControls
                 isPt={isPt}
                 playing={isPlaying}
                 canStepPrev={cues.length > 0 && activeCueIndex > 0}
                 canStepNext={cues.length > 0 && activeCueIndex < cues.length - 1}
-                subtitlesVisible={subtitlesVisible}
                 highlightEnabled={highlightEnabled}
-                hoverPauseEnabled={hoverPauseEnabled}
                 isFullscreen={inFullscreen}
-                trackKind={trackKind}
-                transcribing={transcribing}
-                transcribePausedLowCredits={transcribePausedLowCredits}
                 onPrevLine={() => handleStepCue(-1)}
                 onTogglePlay={handleTogglePlay}
                 onNextLine={() => handleStepCue(1)}
-                onToggleSubtitles={() => setSubtitlesVisible((v) => !v)}
                 onToggleHighlight={handleToggleHighlight}
-                onToggleHoverPause={handleToggleHoverPause}
                 onToggleFullscreen={handleToggleFullscreen}
-                onRequestTranscribe={() => void fetchCaptions("generate")}
               />
 
-              {subtitlesVisible && (
-                <WatchSubtitleLinesList
-                  cues={cues}
-                  activeCueIndex={activeCueIndex}
-                  language={video.language}
-                  studiedKanji={studiedKanji}
-                  masteredWords={masteredWords}
-                  onSelectCue={(cue) => handleSeekToCue(cue)}
-                />
-              )}
+              <WatchSubtitleLinesList
+                cues={cues}
+                activeCueIndex={activeCueIndex}
+                language={video.language}
+                studiedKanji={studiedKanji}
+                masteredWords={masteredWords}
+                onSelectCue={(cue) => handleSeekToCue(cue)}
+              />
             </div>
           )}
 

@@ -73,27 +73,14 @@ export function WatchWordPopup({
   const innerContent = (
     <div className="space-y-2.5 text-left">
       <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-baseline gap-1.5">
-            <span className="text-sm font-semibold text-[var(--nook-ink)]">
-              {entry.word}
+        <div className="flex min-w-0 flex-wrap items-baseline gap-1.5">
+          <span className="text-base font-semibold text-[var(--nook-ink)]">
+            {entry.word}
+          </span>
+          {entry.reading && entry.reading !== entry.word && (
+            <span className="text-xs text-[var(--nook-ink-muted)]">
+              ({entry.reading})
             </span>
-            {entry.reading && entry.reading !== entry.word && (
-              <span className="text-xs text-[var(--nook-ink-muted)]">
-                ({entry.reading})
-              </span>
-            )}
-            {entry.level && (
-              <span className="rounded-md border border-[var(--nook-border)] bg-[var(--nook-bg)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--nook-ink-muted)]">
-                {entry.level}
-              </span>
-            )}
-          </div>
-          {hasDistinctLemma && (
-            <div className="mt-0.5 text-[11px] text-[var(--nook-ink-muted)]">
-              {isPt ? "Forma base:" : "Dictionary form:"}{" "}
-              <span className="font-medium text-[var(--nook-ink)]">{studyWord}</span>
-            </div>
           )}
         </div>
 
@@ -108,7 +95,7 @@ export function WatchWordPopup({
       </div>
 
       <p
-        className={`text-xs leading-relaxed ${
+        className={`text-sm leading-snug ${
           loading
             ? "animate-pulse text-[var(--nook-ink-subtle)]"
             : failed
@@ -119,19 +106,20 @@ export function WatchWordPopup({
         {entry.meaning}
       </p>
 
-      {contextSentence && (
-        <div className="rounded-lg bg-[var(--nook-bg)] px-2.5 py-1.5 text-[11.5px] leading-snug text-[var(--nook-ink-muted)]">
-          {contextSentence}
+      {hasDistinctLemma && (
+        <div className="text-xs text-[var(--nook-ink-muted)]">
+          {isPt ? "Forma base:" : "Dictionary form:"}{" "}
+          <span className="font-medium text-[var(--nook-ink)]">{studyWord}</span>
         </div>
       )}
 
       {!loading && (
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--nook-border)] pt-2">
-          <div className="flex min-w-0 items-center gap-2 text-[11.5px]">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--nook-border)] pt-2.5">
+          <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-[11.5px]">
             {addedVocabId ? (
               <>
                 <span className="font-medium text-[var(--nook-accent)]">
-                  {isPt ? "Adicionado ao Estudo ✓" : "Added to Study ✓"}
+                  {isPt ? "Salvo ✓" : "Saved ✓"}
                 </span>
                 <button
                   type="button"
@@ -144,7 +132,7 @@ export function WatchWordPopup({
             ) : matchingStudyItem ? (
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className="text-[var(--nook-ink-subtle)]">
-                  {isPt ? "Já está no Estudo ✓" : "Already in Study ✓"}
+                  {isPt ? "Já no Estudar ✓" : "Already in Study ✓"}
                 </span>
                 {lessonBadge && (
                   <span className="rounded-md border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--nook-accent)]">
@@ -158,25 +146,25 @@ export function WatchWordPopup({
                 onClick={() => onSaveToStudy(studyWord, entry, contextSentence)}
                 className="rounded-lg bg-[var(--nook-accent)] px-2.5 py-1 text-[11.5px] font-semibold text-[var(--nook-accent-ink)] transition-opacity hover:opacity-90"
               >
-                {hasDistinctLemma
-                  ? isPt
-                    ? `+ Adicionar "${studyWord}"`
-                    : `+ Save "${studyWord}"`
-                  : isPt
-                    ? "+ Adicionar ao Estudo"
-                    : "+ Save to Study"}
+                {isPt ? "+ Salvar no Estudar" : "+ Save to Study"}
               </button>
             ) : null}
+
+            {canAsk && (
+              <button
+                type="button"
+                onClick={() => onAskNook(studyWord || entry.word, contextSentence)}
+                className="shrink-0 rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2.5 py-1 text-[11.5px] font-medium text-[var(--nook-ink)] transition-colors hover:border-[var(--nook-accent-border)] hover:text-[var(--nook-accent)]"
+              >
+                {isPt ? "Tutor" : "Ask"}
+              </button>
+            )}
           </div>
 
-          {canAsk && (
-            <button
-              type="button"
-              onClick={() => onAskNook(studyWord || entry.word, contextSentence)}
-              className="shrink-0 rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2.5 py-1 text-[11px] font-medium text-[var(--nook-ink)] transition-colors hover:border-[var(--nook-accent-border)] hover:text-[var(--nook-accent)]"
-            >
-              {isPt ? "Perguntar ao nook" : "Ask nook"}
-            </button>
+          {entry.level && (
+            <span className="shrink-0 rounded-[5px] border border-[var(--nook-border)] bg-[var(--nook-bg)] px-1.5 py-0.5 font-mono text-[10.5px] font-semibold leading-tight text-[var(--nook-ink-muted)]">
+              {entry.level}
+            </span>
           )}
         </div>
       )}
