@@ -10,6 +10,7 @@ import {
   sanitizeEssayCorrections,
   segmentEssayWithCorrections,
   splitEssayCorrectionNote,
+  trimSharedCorrectionAffixes,
 } from "@/lib/essay-annotations";
 import type { EssayCorrection } from "@/types/nook";
 
@@ -321,5 +322,48 @@ describe("splitEssayCorrectionNote", () => {
     expect(splitEssayCorrectionNote("In French, use avoir with this verb.")).toEqual([
       "In French, use avoir with this verb.",
     ]);
+  });
+
+  it("trims unchanged leading/trailing words from inline correction spans", () => {
+    expect(
+      trimSharedCorrectionAffixes(
+        "beaucoup de déjets jetté à la rue",
+        "beaucoup de déchets jetés dans la rue"
+      )
+    ).toEqual({
+      prefix: "beaucoup de ",
+      original: "déjets jetté à",
+      suggestion: "déchets jetés dans",
+      suffix: " la rue",
+    });
+
+    expect(
+      trimSharedCorrectionAffixes("jetés à la rue", "jetés dans la rue")
+    ).toEqual({
+      prefix: "jetés ",
+      original: "à",
+      suggestion: "dans",
+      suffix: " la rue",
+    });
+
+    // Pure deletion keeps one neighbor word so both strikethrough and green button stay non-empty
+    expect(
+      trimSharedCorrectionAffixes("rentrer avec les mains vides", "rentrer les mains vides")
+    ).toEqual({
+      prefix: "rentrer ",
+      original: "avec les",
+      suggestion: "les",
+      suffix: " mains vides",
+    });
+
+    // Never splits Japanese inline [furigana] bracket notation
+    expect(
+      trimSharedCorrectionAffixes("電車で 行きます", "電車[でんしゃ]で 行[い]きます")
+    ).toEqual({
+      prefix: "",
+      original: "電車で 行きます",
+      suggestion: "電車[でんしゃ]で 行[い]きます",
+      suffix: "",
+    });
   });
 });

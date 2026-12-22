@@ -416,6 +416,117 @@ export function getUnmatchedEssayCorrections(
   return corrections.filter((_, idx) => !matched.has(idx));
 }
 
+export interface TrimmedCorrectionSpan {
+  prefix: string;
+  original: string;
+  suggestion: string;
+  suffix: string;
+}
+
+/**
+ * Strip identical leading/trailing word tokens shared between `original` and `suggestion`
+ * so inline diffs only cross out the words that actually changed (e.g.
+ * "beaucoup de déjets jetté à la rue" -> "beaucoup de déchets jetés dans la rue"
+ * renders unchanged "beaucoup de " and " la rue" as plain text around the edit).
+ */
+export function trimSharedCorrectionAffixes(
+  original: string,
+  suggestion: string
+): TrimmedCorrectionSpan {
+  if (!original || !suggestion) {
+    return { prefix: "", original, suggestion, suffix: "" };
+  }
+  // Never slice inside inline Japanese [furigana] bracket notation.
+  if (
+    (original.includes("[") && original.includes("]")) ||
+    (suggestion.includes("[") && suggestion.includes("]"))
+  ) {
+    return { prefix: "", original, suggestion, suffix: "" };
+  }
+  // Only split on whitespace boundaries (keeps single words and unspaced CJK intact).
+  if (!/\s/.test(original) && !/\s/.test(suggestion)) {
+    return { prefix: "", original, suggestion, suffix: "" };
+  }
+
+  const origParts = original.split(/(\s+)/).filter((p) => p.length > 0);
+  const suggParts = suggestion.split(/(\s+)/).filter((p) => p.length > 0);
+
+  let prefixCount = 0;
+  while (
+    prefixCount < origParts.length &&
+    prefixCount < suggParts.length &&
+    origParts[prefixCount] === suggParts[prefixCount]
+  ) {
+    prefixCount += 1;
+  }
+
+  let suffixCount = 0;
+  while (
+    suffixCount < origParts.length - prefixCount &&
+    suffixCount < suggParts.length - prefixCount &&
+    origParts[origParts.length - 1 - suffixCount] ===
+      suggParts[suggParts.length - 1 - suffixCount]
+  ) {
+    suffixCount += 1;
+  }
+
+  const hasWordToken = (parts: string[], start: number, end: number) => {
+    for (let i = start; i < end; i += 1) {
+      if (!/^\s+$/.test(parts[i])) return true;
+    }
+    return false;
+  };
+
+  while (
+    (suffixCount > 0 || prefixCount > 0) &&
+    (!hasWordToken(origParts, prefixCount, origParts.length - suffixCount) ||
+      !hasWordToken(suggParts, prefixCount, suggParts.length - suffixCount))
+  ) {
+    if (suffixCount > 0) {
+      suffixCount -= 1;
+    } else {
+      prefixCount -= 1;
+    }
+  }
+
+  let coreOrigStart = prefixCount;
+  let coreOrigEnd = origParts.length - suffixCount;
+  let coreSuggStart = prefixCount;
+  let coreSuggEnd = suggParts.length - suffixCount;
+
+  if (
+    coreOrigStart < coreOrigEnd &&
+    coreSuggStart < coreSuggEnd &&
+    /^\s+$/.test(origParts[coreOrigStart]) &&
+    origParts[coreOrigStart] === suggParts[coreSuggStart]
+  ) {
+    prefixCount += 1;
+    coreOrigStart += 1;
+    coreSuggStart += 1;
+  }
+  if (
+    coreOrigEnd > coreOrigStart &&
+    coreSuggEnd > coreSuggStart &&
+    /^\s+$/.test(origParts[coreOrigEnd - 1]) &&
+    origParts[coreOrigEnd - 1] === suggParts[coreSuggEnd - 1]
+  ) {
+    suffixCount += 1;
+    coreOrigEnd -= 1;
+    coreSuggEnd -= 1;
+  }
+
+  const prefix = origParts.slice(0, prefixCount).join("");
+  const coreOriginal = origParts.slice(coreOrigStart, coreOrigEnd).join("");
+  const coreSuggestion = suggParts.slice(coreSuggStart, coreSuggEnd).join("");
+  const suffix = origParts.slice(origParts.length - suffixCount).join("");
+
+  if (!coreOriginal.trim() || !coreSuggestion.trim()) {
+    return { prefix: "", original, suggestion, suffix: "" };
+  }
+
+  return { prefix, original: coreOriginal, suggestion: coreSuggestion, suffix };
+}
+
 const LEADING_BULLET_RE = /^(?:[-•*]|\d+[.)])\s+/;
 const MULTI_CLAUSE_CONJ_RE = /^(?:and|e)\s+/i;
 
