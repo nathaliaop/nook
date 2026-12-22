@@ -2310,11 +2310,12 @@ export async function runConversationTurn(params: {
     .filter(Boolean)
     .join(" ");
 
+  const isOpeningTurn = !params.userAudioBase64 && !normalizedTyped;
   const userPrompt = params.userAudioBase64
     ? `Turn ${params.turnNumber} of ${params.maxTurns}. Listen to the attached WAV recording of the learner's reply, transcribe it faithfully into userTranscript, and reply warmly in assistantReply.`
     : normalizedTyped
       ? `Turn ${params.turnNumber} of ${params.maxTurns}. Learner wrote: ${normalizedTyped}`
-      : `Start the conversation on topic: "${params.topic}".`;
+      : `You speak first to open this conversation on topic: "${params.topic}". Greet the learner warmly and ask one concrete opening question right into the scene (leave userTranscript as "").`;
 
   const raw = await callOpenRouterWithAudio({
     model: getFlashModel(),
@@ -2346,8 +2347,9 @@ export async function runConversationTurn(params: {
   }
 
   return {
-    userTranscript:
-      asTrimmedString(parsed.userTranscript) || normalizedTyped.trim(),
+    userTranscript: isOpeningTurn
+      ? ""
+      : asTrimmedString(parsed.userTranscript) || normalizedTyped.trim(),
     assistantReply,
     pronunciationNote: params.userAudioBase64
       ? asTrimmedString(parsed.pronunciationNote) || undefined

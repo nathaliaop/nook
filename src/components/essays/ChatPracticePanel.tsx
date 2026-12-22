@@ -482,7 +482,7 @@ export function ChatPracticePanel({
   const [activeGrammar, setActiveGrammar] = useState<string | undefined>(undefined);
   const [activeStoryBeats, setActiveStoryBeats] = useState<string[]>([]);
   const [activeStoryArc, setActiveStoryArc] = useState<ChatStoryArc | null>(null);
-  const [showStoryBeats, setShowStoryBeats] = useState(true);
+  const [showStoryBeats, setShowStoryBeats] = useState(false);
   const [showUsefulWords, setShowUsefulWords] = useState(false);
   const [activeCategory, setActiveCategory] = useState<TopicCategory | "custom">("favorites");
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -1770,7 +1770,7 @@ export function ChatPracticePanel({
     setActiveGrammar(undefined);
     setActiveStoryBeats([]);
     setActiveStoryArc(null);
-    setShowStoryBeats(true);
+    setShowStoryBeats(false);
     setShowUsefulWords(false);
     setMessages([]);
     setPronunciationNotes([]);
@@ -1817,7 +1817,7 @@ export function ChatPracticePanel({
     setActiveGrammar(clampedGrammar);
     setActiveStoryBeats(clampedBeats);
     setActiveStoryArc(opts.storyArc ?? null);
-    setShowStoryBeats(true);
+    setShowStoryBeats(false);
     setShowUsefulWords(false);
     setMessages([]);
     setPronunciationNotes([]);
@@ -2116,7 +2116,16 @@ export function ChatPracticePanel({
     stopChatVoice();
     setSpeakingMsgIdx(null);
 
-    if (sendingRef.current || wrappingRef.current || sending || startingMicRef.current || stoppingMicRef.current) return;
+    if (
+      messages.length === 0 ||
+      sendingRef.current ||
+      wrappingRef.current ||
+      sending ||
+      startingMicRef.current ||
+      stoppingMicRef.current
+    ) {
+      return;
+    }
 
     if ((recording || recordingRef.current) && recorderRef.current) {
       await stopAndSubmitRecording();
@@ -2246,6 +2255,7 @@ export function ChatPracticePanel({
     if (
       !raw ||
       !aiAllowed ||
+      messages.length === 0 ||
       sendingRef.current ||
       wrappingRef.current ||
       sending ||
@@ -2492,7 +2502,7 @@ export function ChatPracticePanel({
             {beats.length > 0 && (
               <div className="space-y-2.5">
                 <div className="text-xs font-medium text-[var(--nook-ink-muted)]">
-                  {isPt ? "Continue a história" : "Continue the story"}
+                  {isPt ? "Cenário da história" : "Story setup"}
                 </div>
                 <ul className="space-y-2 text-xs leading-relaxed text-[var(--nook-ink)] sm:text-[13px]">
                   {beats.map((beat, idx) => (
@@ -2585,16 +2595,14 @@ export function ChatPracticePanel({
                   strokeLinejoin="round"
                   aria-hidden="true"
                 >
-                  <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
-                  <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
-                  <line x1="12" x2="12" y1="19" y2="22" />
+                  <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
                 </svg>
                 <span>{isPt ? "Começar conversa" : "Start conversation"}</span>
               </button>
               <p className="text-center text-[11px] leading-snug text-[var(--nook-ink-subtle)]">
                 {isPt
-                  ? "Travou em uma palavra? Pergunte no meio da conversa ou fale em português."
-                  : "Stuck on a word? Ask nook mid-chat or just say it in English."}
+                  ? "O nook fala primeiro. Travou em uma palavra? Pergunte no meio da conversa ou fale em português."
+                  : "nook speaks first. Stuck on a word? Ask nook mid-chat or just say it in English."}
               </p>
             </div>
           </>
@@ -2780,7 +2788,7 @@ export function ChatPracticePanel({
               className="flex w-full items-center justify-between gap-2 text-left"
             >
               <span className="text-[11px] font-medium text-[var(--nook-ink-muted)]">
-                {isPt ? "Continue a história" : "Continue the story"}
+                {isPt ? "Cenário da história" : "Story setup"}
               </span>
               <span className="text-[11px] font-semibold text-[var(--nook-accent)]">
                 {showStoryBeats
@@ -2793,7 +2801,7 @@ export function ChatPracticePanel({
               </span>
             </button>
             {showStoryBeats && (
-              <ul className="mt-1.5 space-y-1 text-[11.5px] leading-snug text-[var(--nook-ink)]">
+              <ul className="mt-1.5 max-h-36 space-y-1 overflow-y-auto text-[11.5px] leading-snug text-[var(--nook-ink)]">
                 {activeDisplayBeats.map((beat, idx) => (
                   <li key={idx} className="flex items-start gap-2">
                     <span
@@ -3005,7 +3013,13 @@ export function ChatPracticePanel({
         {sending && !error && (
           <div className="flex justify-start">
             <div className="rounded-2xl rounded-tl-sm border border-[var(--nook-border)] bg-[var(--nook-bg)] px-4 py-2.5 text-xs text-[var(--nook-ink-muted)]">
-              {isPt ? "Ouvindo e respondendo..." : "Listening and replying..."}
+              {messages.length === 0
+                ? isPt
+                  ? "nook está começando a conversa..."
+                  : "nook is starting the conversation..."
+                : isPt
+                  ? "Ouvindo e respondendo..."
+                  : "Listening and replying..."}
             </div>
           </div>
         )}
@@ -3110,6 +3124,14 @@ export function ChatPracticePanel({
                 </button>
               )}
             </div>
+          ) : messages.length === 0 ? (
+            <div className="flex flex-col items-center gap-1.5 py-3 text-center">
+              <div className="text-xs font-medium text-[var(--nook-ink-muted)]">
+                {isPt
+                  ? "O nook fala primeiro. Preparando a abertura..."
+                  : "nook speaks first. Preparing the opening..."}
+              </div>
+            </div>
           ) : (
             <div className="flex flex-col items-center gap-2.5">
               {/* Centered big circular voice-first mic */}
@@ -3175,9 +3197,13 @@ export function ChatPracticePanel({
                     ? isPt
                       ? `Gravando (${formatSeconds(recordSeconds)}), toque no microfone para enviar`
                       : `Listening (${formatSeconds(recordSeconds)}), tap mic to send`
-                    : isPt
-                      ? "Toque para falar"
-                      : "Tap to speak"}
+                    : speakingMsgIdx !== null
+                      ? isPt
+                        ? "nook está falando (toque no microfone para responder)"
+                        : "nook is speaking (tap mic to reply)"
+                      : isPt
+                        ? "Toque para falar"
+                        : "Tap to speak"}
               </div>
 
               {/* Quiet utility row: Type instead */}
