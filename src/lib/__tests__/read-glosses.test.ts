@@ -38,6 +38,9 @@ describe("Desk Read preprocessed chapter glosses", () => {
 
     const wordMap = new Map(words.map((w) => [w.word.toLowerCase(), w]));
     expect(wordMap.has("renard")).toBe(false);
+    expect(wordMap.has("cet")).toBe(false);
+    expect(wordMap.has("un")).toBe(false);
+    expect(wordMap.has("le")).toBe(false);
     expect(wordMap.has("silencieux")).toBe(true);
     expect(wordMap.get("été")?.cacheScope).toBe("noun");
     expect(wordMap.get("silencieux")?.sampleSentence).toContain("jardin silencieux");

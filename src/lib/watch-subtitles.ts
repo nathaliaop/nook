@@ -7,6 +7,7 @@ import {
   jpReadingMatchesFurigana,
   type WordDefinitionEntry,
 } from "@/lib/reading-helpers";
+import { isPreprocessGlossStopword } from "@/lib/gloss-stopwords";
 import { normalizeCardDefinition } from "@/lib/typography";
 import type { CaptionTrackKind, SubtitleCue } from "@/lib/youtube-captions";
 import type { Language, StudyItem } from "@/types/nook";
@@ -206,6 +207,7 @@ export function extractUniqueWatchWordsForGlossing(
       if (!token.isWord) continue;
       const clean = token.cleanText.trim();
       if (!clean || /^\d+$/.test(clean)) continue;
+      if (isPreprocessGlossStopword(clean, language)) continue;
       const key = clean.toLowerCase();
       if (seen.has(key)) continue;
       seen.add(key);

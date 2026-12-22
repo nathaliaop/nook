@@ -1,4 +1,5 @@
 import { parseRubySegments, stripInlineRuby } from "@/data/seed-helpers";
+import { isPreprocessGlossStopword } from "@/lib/gloss-stopwords";
 import {
   extractJpLookupTarget,
   getFrenchHomographCacheScope,
@@ -77,6 +78,7 @@ export function extractUniqueReadChapterWords(params: {
     if (result.length >= maxWords) return;
     const clean = rawWord.trim();
     if (!clean || /^\d+$/.test(clean)) return;
+    if (isPreprocessGlossStopword(clean, language)) return;
     const key = clean.toLowerCase();
     if (seen.has(key)) return;
     seen.add(key);
