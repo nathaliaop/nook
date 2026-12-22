@@ -17,12 +17,22 @@ export const WATCH_HOVER_PAUSE_STORAGE_KEY = "nook_watch_hover_pause_v1";
 const SHARED_LOOKUP_CACHE_KEY = "nook_reading_lookup_cache_v3";
 const MAX_SHARED_LOOKUPS = 250;
 
+export interface WatchWordGloss {
+  word: string;
+  baseWord: string;
+  reading?: string;
+  meaningEn: string;
+  meaningPt: string;
+  level?: string;
+}
+
 export interface CachedClientWatchCaptions {
   cues: SubtitleCue[];
   source: "cache" | "youtube" | "supadata";
   trackKind: CaptionTrackKind;
   languageCode: string | null;
   furiganaReady: boolean;
+  wordGlosses?: WatchWordGloss[];
   cachedAt: string;
 }
 
@@ -177,6 +187,65 @@ export function findActiveWordIndex(
   return wordTokens[wordTokens.length - 1].wordIndex;
 }
 
+/**
+ * Extract unique content words from timed subtitle cues using the exact same word tokenizer
+ * used on hover/tap so preprocessed gloss keys match 1:1 with user lookups.
+ */
+export function extractUniqueWatchWordsForGlossing(
+  cues: SubtitleCue[],
+  language: Language,
+  maxWords = 260
+): Array<{ word: string; readingHint?: string; sampleSentence: string }> {
+  const seen = new Set<string>();
+  const result: Array<{ word: string; readingHint?: string; sampleSentence: string }> = [];
+
+  for (const cue of cues) {
+    const sampleSentence = cue.text.replace(/\s+/g, " ").trim().slice(0, 140);
+    const tokens = splitSubtitleCueTokens(cue, language);
+    for (const token of tokens) {
+      if (!token.isWord) continue;
+      const clean = token.cleanText.trim();
+      if (!clean || /^\d+$/.test(clean)) continue;
+      const key = clean.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      result.push({
+        word: clean,
+        ...(token.readingHint ? { readingHint: token.readingHint } : {}),
+        sampleSentence,
+      });
+      if (result.length >= maxWords) return result;
+    }
+  }
+
+  return result;
+}
+
+function sanitizeCachedWatchWordGlosses(raw: unknown): WatchWordGloss[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const out: WatchWordGloss[] = [];
+  for (const item of raw) {
+    if (!item || typeof item !== "object") continue;
+    const obj = item as Record<string, unknown>;
+    const word = typeof obj.word === "string" ? obj.word.trim().toLowerCase() : "";
+    const baseWord = typeof obj.baseWord === "string" ? obj.baseWord.trim() : "";
+    const reading = typeof obj.reading === "string" && obj.reading.trim() ? obj.reading.trim() : undefined;
+    const meaningEn = typeof obj.meaningEn === "string" ? obj.meaningEn.trim() : "";
+    const meaningPt = typeof obj.meaningPt === "string" ? obj.meaningPt.trim() : "";
+    const level = typeof obj.level === "string" && obj.level.trim() ? obj.level.trim() : undefined;
+    if (!word || (!meaningEn && !meaningPt)) continue;
+    out.push({
+      word,
+      baseWord: baseWord || word,
+      ...(reading ? { reading } : {}),
+      meaningEn: meaningEn || meaningPt,
+      meaningPt: meaningPt || meaningEn,
+      ...(level ? { level } : {}),
+    });
+  }
+  return out.length > 0 ? out : undefined;
+}
+
 export function loadCachedWatchCaptions(
   youtubeId: string,
   language: Language
@@ -189,6 +258,7 @@ export function loadCachedWatchCaptions(
     if (!raw) return null;
     const parsed = JSON.parse(raw) as Partial<CachedClientWatchCaptions>;
     if (!Array.isArray(parsed.cues) || parsed.cues.length === 0) return null;
+    const wordGlosses = sanitizeCachedWatchWordGlosses(parsed.wordGlosses);
     return {
       cues: parsed.cues,
       source: parsed.source === "youtube" || parsed.source === "supadata" ? parsed.source : "cache",
@@ -200,6 +270,7 @@ export function loadCachedWatchCaptions(
           : "unknown",
       languageCode: typeof parsed.languageCode === "string" ? parsed.languageCode : null,
       furiganaReady: Boolean(parsed.furiganaReady),
+      ...(wordGlosses ? { wordGlosses } : {}),
       cachedAt: typeof parsed.cachedAt === "string" ? parsed.cachedAt : new Date().toISOString(),
     };
   } catch {

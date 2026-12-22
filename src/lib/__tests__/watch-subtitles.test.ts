@@ -259,4 +259,30 @@ describe("Watch interactive subtitles (Round 1)", () => {
     expect(shouldAutoTranscribeWatchVideo("1 jour, 1 question", "À quoi ça sert de dormir ?")).toBe(false);
     expect(shouldAutoTranscribeWatchVideo("InnerFrench", "Comprendre le français")).toBe(false);
   });
+
+  it("extracts deduplicated subtitle words with sample sentences and JP reading hints for batch glossing", async () => {
+    const { extractUniqueWatchWordsForGlossing } = await import("@/lib/watch-subtitles");
+    const frWords = extractUniqueWatchWordsForGlossing(
+      [
+        { startSec: 0, durationSec: 3, text: "La lumière 2026 éclaire la forêt." },
+        { startSec: 3, durationSec: 3, text: "La forêt reste calme." },
+      ],
+      "FR"
+    );
+    const frLower = frWords.map((w) => w.word.toLowerCase());
+    expect(frLower).toContain("lumière");
+    expect(frLower).toContain("forêt");
+    expect(frLower).not.toContain("2026");
+    // Deduplicated across cues
+    expect(frLower.filter((w) => w === "forêt")).toHaveLength(1);
+    expect(frWords.find((w) => w.word.toLowerCase() === "lumière")?.sampleSentence).toContain(
+      "éclaire"
+    );
+
+    const jpWords = extractUniqueWatchWordsForGlossing(
+      [{ startSec: 0, durationSec: 3, text: "動物が見える", rubyText: "動物[どうぶつ]が見[み]える" }],
+      "JP"
+    );
+    expect(jpWords.find((w) => w.word === "動物")?.readingHint).toBe("どうぶつ");
+  });
 });

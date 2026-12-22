@@ -37,6 +37,7 @@ import {
   saveWatchHighlightEnabled,
   shouldAutoTranscribeWatchVideo,
   writeSharedWordLookupCache,
+  type WatchWordGloss,
 } from "@/lib/watch-subtitles";
 import type { CaptionTrackKind, SubtitleCue } from "@/lib/youtube-captions";
 import { ReadingComprehensionPanel } from "./ReadingComprehensionPanel";
@@ -147,9 +148,28 @@ export function WatchVideoView({
 
   // Interactive timed subtitles state
   const [cues, setCues] = useState<SubtitleCue[]>([]);
+  const [wordGlosses, setWordGlosses] = useState<WatchWordGloss[]>([]);
   const [captionsStatus, setCaptionsStatus] = useState<
     "idle" | "loading" | "ready" | "unavailable"
   >("idle");
+
+  const preprocessedWordMap = useMemo(() => {
+    const map = new Map<string, WordDefinitionEntry>();
+    for (const g of wordGlosses) {
+      const key = g.word.trim().toLowerCase();
+      if (!key || map.has(key)) continue;
+      map.set(key, {
+        key: `${video.language}:${locale}:${key}`,
+        word: g.word,
+        baseWord: g.baseWord || g.word,
+        ...(g.reading ? { reading: g.reading } : {}),
+        meaning: isPt ? g.meaningPt : g.meaningEn,
+        ...(g.level ? { level: g.level } : {}),
+        fromGlossary: true,
+      });
+    }
+    return map;
+  }, [isPt, locale, video.language, wordGlosses]);
   const [trackKind, setTrackKind] = useState<CaptionTrackKind>("unknown");
   const [transcribing, setTranscribing] = useState(false);
   const [transcribeError, setTranscribeError] = useState<string | null>(null);
@@ -234,11 +254,16 @@ export function WatchVideoView({
     }
   }, []);
 
-  // Load timed captions from client cache or /api/watch/captions using channel heuristic
+  // Load timed captions and preprocessed word glosses from client cache or /api/watch/captions
   const fetchCaptions = useCallback(
-    async (mode: "auto" | "generate", hasExistingCues: boolean) => {
+    async (
+      mode: "auto" | "generate",
+      hasExistingCues: boolean,
+      options?: { silent?: boolean }
+    ) => {
       if (!aiAllowed) return;
-      const isManualTranscribe = mode === "generate" && hasExistingCues;
+      const isManualTranscribe =
+        !options?.silent && mode === "generate" && hasExistingCues;
       if (isManualTranscribe) {
         setTranscribing(true);
         setTranscribeError(null);
@@ -264,11 +289,16 @@ export function WatchVideoView({
           trackKind?: CaptionTrackKind;
           languageCode?: string | null;
           furiganaReady?: boolean;
+          wordGlosses?: WatchWordGloss[];
           error?: string;
         } | null;
         if (res.ok && data?.status === "ready" && Array.isArray(data.cues) && data.cues.length > 0) {
           const nextTrackKind: CaptionTrackKind = data.trackKind ?? "unknown";
+          const nextGlosses = Array.isArray(data.wordGlosses) ? data.wordGlosses : [];
           setCues(data.cues);
+          if (nextGlosses.length > 0) {
+            setWordGlosses(nextGlosses);
+          }
           setTrackKind(nextTrackKind);
           setCaptionsStatus("ready");
           setTranscribeError(null);
@@ -278,6 +308,7 @@ export function WatchVideoView({
             trackKind: nextTrackKind,
             languageCode: data.languageCode ?? null,
             furiganaReady: Boolean(data.furiganaReady),
+            ...(nextGlosses.length > 0 ? { wordGlosses: nextGlosses } : {}),
             cachedAt: new Date().toISOString(),
           });
         } else if (isManualTranscribe) {
@@ -317,6 +348,7 @@ export function WatchVideoView({
 
   useEffect(() => {
     setCues([]);
+    setWordGlosses([]);
     setTrackKind("unknown");
     setTranscribing(false);
     setTranscribeError(null);
@@ -327,16 +359,25 @@ export function WatchVideoView({
     const preferTranscribe = shouldAutoTranscribeWatchVideo(video.channel, video.title);
     const cached = loadCachedWatchCaptions(video.youtubeId, video.language);
     const hasCached = Boolean(cached && cached.cues.length > 0);
+    const hasCachedGlosses = Boolean(
+      cached?.wordGlosses && cached.wordGlosses.length > 0
+    );
+
     if (hasCached && cached && (!preferTranscribe || cached.trackKind === "generated")) {
       setCues(cached.cues);
+      setWordGlosses(cached.wordGlosses ?? []);
       setTrackKind(cached.trackKind);
       setCaptionsStatus("ready");
+      if (aiAllowed && !hasCachedGlosses) {
+        void fetchCaptions(preferTranscribe ? "generate" : "auto", true, { silent: true });
+      }
       return;
     }
 
     if (!aiAllowed) {
       if (hasCached && cached) {
         setCues(cached.cues);
+        setWordGlosses(cached.wordGlosses ?? []);
         setTrackKind(cached.trackKind);
         setCaptionsStatus("ready");
         return;
@@ -347,6 +388,7 @@ export function WatchVideoView({
 
     if (hasCached && cached) {
       setCues(cached.cues);
+      setWordGlosses(cached.wordGlosses ?? []);
       setTrackKind(cached.trackKind);
       setCaptionsStatus("ready");
     }
@@ -541,6 +583,23 @@ export function WatchVideoView({
         return;
       }
 
+      // 2. Instant 0ms match from preprocessed video word glosses (cached alongside captions)
+      const preprocessed = preprocessedWordMap.get(cleanWord.toLowerCase());
+      if (preprocessed) {
+        setActiveLookup({
+          key: ev.key,
+          entry: {
+            ...preprocessed,
+            word: cleanWord,
+            reading: preprocessed.reading ?? ev.readingHint,
+          },
+          contextSentence: ev.contextSentence,
+          pinned: opts.pinned,
+          ...anchor,
+        });
+        return;
+      }
+
       const cacheScope =
         video.language === "FR"
           ? (getFrenchHomographCacheScope(cleanWord, ev.precedingText) ?? "")
@@ -549,7 +608,7 @@ export function WatchVideoView({
       const normalizedScope = cacheScope.trim().toLowerCase();
       const cacheKey = `${video.language}:${locale}:${cleanWord.toLowerCase()}${normalizedHint ? `:${normalizedHint}` : ""}${normalizedScope ? `:${normalizedScope}` : ""}`;
 
-      // 2. Shared in-memory / localStorage word lookup cache
+      // 3. Shared in-memory / localStorage word lookup cache
       const cached =
         wordLookupCacheRef.current.get(cacheKey) ?? readSharedWordLookupCache(cacheKey);
       if (cached) {
@@ -711,6 +770,7 @@ export function WatchVideoView({
       computeDesktopAnchor,
       isPt,
       locale,
+      preprocessedWordMap,
       sendYoutubeCommand,
       studyWordLookup,
       video.language,

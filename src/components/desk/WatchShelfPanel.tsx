@@ -34,6 +34,7 @@ import {
   loadCachedWatchCaptions,
   saveCachedWatchCaptions,
   shouldAutoTranscribeWatchVideo,
+  type WatchWordGloss,
 } from "@/lib/watch-subtitles";
 import type { SubtitleCue } from "@/lib/youtube-captions";
 import type { Language } from "@/types/nook";
@@ -297,9 +298,13 @@ export function WatchShelfPanel() {
         if (prewarmedWatchCaptionKeys.has(warmKey)) continue;
 
         const localCached = loadCachedWatchCaptions(video.youtubeId, video.language);
+        const hasWordGlosses = Boolean(
+          localCached?.wordGlosses && localCached.wordGlosses.length > 0
+        );
         if (
           localCached &&
           localCached.cues.length > 0 &&
+          hasWordGlosses &&
           (!preferTranscribe || localCached.trackKind === "generated")
         ) {
           prewarmedWatchCaptionKeys.add(warmKey);
@@ -332,6 +337,7 @@ export function WatchShelfPanel() {
             trackKind?: "asr" | "manual" | "generated" | "unknown";
             languageCode?: string | null;
             furiganaReady?: boolean;
+            wordGlosses?: WatchWordGloss[];
             transcribePausedLowCredits?: boolean;
           } | null;
 
@@ -342,6 +348,9 @@ export function WatchShelfPanel() {
               trackKind: data.trackKind ?? "unknown",
               languageCode: data.languageCode ?? null,
               furiganaReady: Boolean(data.furiganaReady),
+              ...(Array.isArray(data.wordGlosses) && data.wordGlosses.length > 0
+                ? { wordGlosses: data.wordGlosses }
+                : {}),
               cachedAt: new Date().toISOString(),
             });
           }

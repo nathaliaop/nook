@@ -3756,6 +3756,122 @@ export async function annotateJapaneseCaptionFurigana(params: {
   return out;
 }
 
+export interface PreprocessedWatchWordInput {
+  word: string;
+  readingHint?: string;
+  sampleSentence: string;
+}
+
+export interface PreprocessedWatchWordGloss {
+  word: string;
+  baseWord: string;
+  reading?: string;
+  meaningEn: string;
+  meaningPt: string;
+  level?: string;
+}
+
+/**
+ * Batch-define all unique content words from a Desk -> Watch video in both English and
+ * Brazilian Portuguese once per video (cached server-side alongside captions so hover/tap
+ * word lookups are instantaneous on desktop and mobile).
+ */
+export async function generateWatchWordGlosses(params: {
+  language: Language;
+  words: PreprocessedWatchWordInput[];
+  uiLocale?: UiLocale;
+}): Promise<PreprocessedWatchWordGloss[]> {
+  if (!isOpenRouterConfigured() || params.words.length === 0) {
+    return [];
+  }
+
+  const targetLang = params.language === "JP" ? "Japanese" : "French";
+  const levelRule =
+    params.language === "JP"
+      ? 'Set "lv" to approximate JLPT level ("N5", "N4", "N3", "N2", "N1", or "" if proper noun or unclear), "b" to dictionary form, and "r" to hiragana reading ("" if already kana-only).'
+      : 'Set "lv" to approximate CEFR level ("A1", "A2", "B1", "B2", "C1", "C2", or "" if proper noun or unclear), "b" to dictionary lemma (include un/une for nouns, infinitive for verbs), and "r" to "".';
+
+  const BATCH_SIZE = 120;
+  const batches: PreprocessedWatchWordInput[][] = [];
+  for (let i = 0; i < params.words.length; i += BATCH_SIZE) {
+    batches.push(params.words.slice(i, i + BATCH_SIZE));
+  }
+
+  const validLevels =
+    params.language === "JP"
+      ? new Set(["N5", "N4", "N3", "N2", "N1"])
+      : new Set(["A1", "A2", "B1", "B2", "C1", "C2"]);
+
+  const batchResults = await Promise.all(
+    batches.map(async (batch) => {
+      try {
+        const raw = await callOpenRouter({
+          model: getFlashModel(),
+          surface: "dictionary",
+          uiLocale: params.uiLocale,
+          jsonMode: true,
+          timeoutMs: 30_000,
+          system: [
+            `You are a concise ${targetLang} dictionary helper preprocessing subtitle words for instant hover tooltips.`,
+            `For every item in "words", return its dictionary form and direct everyday 1-5 word meaning in English ("en") and natural Brazilian Portuguese ("pt", bridging directly from ${targetLang}, never literally from English) matching how the word is used in "ctx".`,
+            levelRule,
+            CLEAN_TYPOGRAPHY_RULE,
+            'Return strict JSON only: {"glosses": [{"w": string, "b": string, "r": string, "en": string, "pt": string, "lv": string}]}. Keep "w" identical to the input word.',
+          ].join(" "),
+          user: JSON.stringify({
+            language: params.language,
+            words: batch.map((item) => ({
+              w: item.word,
+              ...(item.readingHint ? { r: item.readingHint } : {}),
+              ctx: item.sampleSentence,
+            })),
+          }),
+        });
+
+        const parsed = parseAiJsonOrThrow<{ glosses?: unknown }>(raw, {
+          surface: "dictionary",
+          uiLocale: params.uiLocale,
+        });
+        if (!Array.isArray(parsed.glosses)) return [] as PreprocessedWatchWordGloss[];
+
+        const out: PreprocessedWatchWordGloss[] = [];
+        for (const row of parsed.glosses) {
+          if (!row || typeof row !== "object") continue;
+          const obj = row as Record<string, unknown>;
+          const w = typeof obj.w === "string" ? obj.w.trim() : "";
+          const b = typeof obj.b === "string" ? obj.b.trim() : "";
+          const r = typeof obj.r === "string" ? obj.r.trim() : "";
+          const en = typeof obj.en === "string" ? normalizeCardDefinition(obj.en.trim()) : "";
+          const pt = typeof obj.pt === "string" ? normalizeCardDefinition(obj.pt.trim()) : "";
+          const lvRaw = typeof obj.lv === "string" ? obj.lv.trim().toUpperCase() : "";
+          if (!w || (!en && !pt)) continue;
+          out.push({
+            word: w.toLowerCase(),
+            baseWord: b || w,
+            ...(params.language === "JP" && r ? { reading: r } : {}),
+            meaningEn: en || pt,
+            meaningPt: pt || en,
+            ...(validLevels.has(lvRaw) ? { level: lvRaw } : {}),
+          });
+        }
+        return out;
+      } catch {
+        return [] as PreprocessedWatchWordGloss[];
+      }
+    })
+  );
+
+  const deduped = new Map<string, PreprocessedWatchWordGloss>();
+  for (const list of batchResults) {
+    for (const item of list) {
+      if (!deduped.has(item.word)) {
+        deduped.set(item.word, item);
+      }
+    }
+  }
+  return Array.from(deduped.values());
+}
+
 
 
 

@@ -2,16 +2,23 @@ import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { recordWatchCaptionEvent } from "@/lib/ai/credits";
-import { annotateJapaneseCaptionFurigana } from "@/lib/ai/openrouter";
+import {
+  annotateJapaneseCaptionFurigana,
+  generateWatchWordGlosses,
+} from "@/lib/ai/openrouter";
 import { extractYoutubeVideoId } from "@/lib/custom-videos";
 import { extractUiLocale, requireAllowedAiUser } from "@/lib/supabase/ai-auth";
+import {
+  extractUniqueWatchWordsForGlossing,
+  type WatchWordGloss,
+} from "@/lib/watch-subtitles";
 import {
   fetchSupadataAccountStatus,
   fetchYoutubeTimedCaptions,
   type CaptionTrackKind,
   type SubtitleCue,
 } from "@/lib/youtube-captions";
-import type { Language } from "@/types/nook";
+import type { Language, UiLocale } from "@/types/nook";
 
 export const maxDuration = 60;
 
@@ -36,6 +43,7 @@ interface CachedWatchCaptions {
 
 const MAX_MEMORY_CACHE_ENTRIES = 60;
 const memoryCache = new Map<string, CachedWatchCaptions>();
+const glossMemoryCache = new Map<string, WatchWordGloss[]>();
 
 function getServiceClient() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
@@ -50,12 +58,25 @@ function cacheKeyFor(youtubeId: string, language: Language): string {
   return `${language}:${youtubeId}`;
 }
 
+function glossCacheKeyFor(youtubeId: string, language: Language): string {
+  return `glosses:${language}:${youtubeId}`;
+}
+
 function setMemoryCache(key: string, entry: CachedWatchCaptions) {
   memoryCache.delete(key);
   memoryCache.set(key, entry);
   if (memoryCache.size > MAX_MEMORY_CACHE_ENTRIES) {
     const oldest = memoryCache.keys().next().value;
     if (oldest) memoryCache.delete(oldest);
+  }
+}
+
+function setGlossMemoryCache(key: string, glosses: WatchWordGloss[]) {
+  glossMemoryCache.delete(key);
+  glossMemoryCache.set(key, glosses);
+  if (glossMemoryCache.size > MAX_MEMORY_CACHE_ENTRIES) {
+    const oldest = glossMemoryCache.keys().next().value;
+    if (oldest) glossMemoryCache.delete(oldest);
   }
 }
 
@@ -126,6 +147,87 @@ async function writePersistentCache(
   }
 }
 
+async function readPersistentWordGlosses(
+  videoId: string,
+  language: Language
+): Promise<WatchWordGloss[] | null> {
+  const key = glossCacheKeyFor(videoId, language);
+  const mem = glossMemoryCache.get(key);
+  if (mem && mem.length > 0) return mem;
+
+  const supabase = getServiceClient();
+  if (!supabase) return null;
+  try {
+    const { data, error } = await supabase
+      .from("watch_captions_cache")
+      .select("cues")
+      .eq("cache_key", key)
+      .maybeSingle();
+    if (error || !data || !Array.isArray(data.cues) || data.cues.length === 0) {
+      return null;
+    }
+    const glosses = data.cues as WatchWordGloss[];
+    setGlossMemoryCache(key, glosses);
+    return glosses;
+  } catch {
+    return null;
+  }
+}
+
+async function writePersistentWordGlosses(
+  videoId: string,
+  language: Language,
+  glosses: WatchWordGloss[]
+): Promise<void> {
+  if (glosses.length === 0) return;
+  const key = glossCacheKeyFor(videoId, language);
+  setGlossMemoryCache(key, glosses);
+  const supabase = getServiceClient();
+  if (!supabase) return;
+  try {
+    await supabase.from("watch_captions_cache").upsert(
+      {
+        cache_key: key,
+        youtube_id: videoId,
+        language,
+        source: "ai_glosses",
+        track_kind: "generated",
+        language_code: language === "JP" ? "ja" : "fr",
+        cues: glosses,
+        furigana_ready: true,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: "cache_key" }
+    );
+  } catch {
+    // Non-fatal: client localStorage still caches returned glosses
+  }
+}
+
+async function resolveOrBuildWordGlosses(params: {
+  videoId: string;
+  language: Language;
+  cues: SubtitleCue[];
+  forceRebuild?: boolean;
+  uiLocale?: UiLocale;
+}): Promise<WatchWordGloss[]> {
+  if (!params.forceRebuild) {
+    const cached = await readPersistentWordGlosses(params.videoId, params.language);
+    if (cached && cached.length > 0) return cached;
+  }
+  const words = extractUniqueWatchWordsForGlossing(params.cues, params.language);
+  if (words.length === 0) return [];
+  const generated = await generateWatchWordGlosses({
+    language: params.language,
+    words,
+    uiLocale: params.uiLocale,
+  });
+  if (generated.length > 0) {
+    await writePersistentWordGlosses(params.videoId, params.language, generated);
+  }
+  return generated;
+}
+
 export async function POST(req: Request) {
   let rawBody: unknown;
   let syntaxError = false;
@@ -166,6 +268,12 @@ export async function POST(req: Request) {
         const alreadySatisfiesMode =
           body.mode !== "generate" || cached.trackKind === "generated";
         if (alreadySatisfiesMode) {
+          const wordGlosses = await resolveOrBuildWordGlosses({
+            videoId,
+            language: body.language,
+            cues: cached.cues,
+            uiLocale: body.uiLocale,
+          });
           return NextResponse.json({
             status: "ready",
             cues: cached.cues,
@@ -173,6 +281,7 @@ export async function POST(req: Request) {
             trackKind: cached.trackKind,
             languageCode: cached.languageCode,
             furiganaReady: cached.furiganaReady,
+            wordGlosses,
             transcribePausedLowCredits: false,
           });
         }
@@ -254,6 +363,14 @@ export async function POST(req: Request) {
       updatedAt: new Date().toISOString(),
     });
 
+    const wordGlosses = await resolveOrBuildWordGlosses({
+      videoId,
+      language: body.language,
+      cues: finalCues,
+      forceRebuild: body.forceRefresh || fetched.trackKind === "generated",
+      uiLocale: body.uiLocale,
+    });
+
     return NextResponse.json({
       status: "ready",
       cues: finalCues,
@@ -261,6 +378,7 @@ export async function POST(req: Request) {
       trackKind: fetched.trackKind,
       languageCode: fetched.languageCode,
       furiganaReady,
+      wordGlosses,
       transcribePausedLowCredits,
     });
   } catch (err) {
