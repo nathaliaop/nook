@@ -117,7 +117,10 @@ export function isOfflineOrNetworkMessage(message: string | null | undefined): b
 }
 
 export interface VoiceRecordingHandle {
-  stop: () => Promise<{ base64Wav: string; durationSec: number }>;
+  stop: () => Promise<{ base64Wav: string; durationSec: number; audioBlob: Blob }>;
+  pause: () => void;
+  resume: () => void;
+  isPaused: () => boolean;
   cancel: () => void;
 }
 
@@ -204,7 +207,9 @@ function uint8ToBase64(bytes: Uint8Array): string {
   return btoa(binary);
 }
 
-async function blobToBase64Wav(blob: Blob): Promise<{ base64Wav: string; durationSec: number }> {
+async function blobToBase64Wav(
+  blob: Blob
+): Promise<{ base64Wav: string; durationSec: number; audioBlob: Blob }> {
   const arrayBuffer = await blob.arrayBuffer();
   const AudioCtx =
     window.AudioContext ??
@@ -224,10 +229,14 @@ async function blobToBase64Wav(blob: Blob): Promise<{ base64Wav: string; duratio
         mono[i] += data[i] / channelCount;
       }
     }
-    const wavBytes = encodeMonoPcm16Wav(mono, decoded.sampleRate, 16000);
+    // Use 8 kHz for recordings longer than 75s so up to 3-minute DELF monologues stay
+    // safely under serverless body limits (~3.8 MB base64 at 180s).
+    const targetRate = decoded.duration > 75 ? 8000 : 16000;
+    const wavBytes = encodeMonoPcm16Wav(mono, decoded.sampleRate, targetRate);
     return {
       base64Wav: uint8ToBase64(wavBytes),
       durationSec: decoded.duration,
+      audioBlob: blob,
     };
   } finally {
     await ctx.close().catch(() => {});
@@ -305,6 +314,25 @@ export async function startVoiceRecording(options?: {
   }
 
   return {
+    pause: () => {
+      try {
+        if (!cancelled && !failed && recorder.state === "recording" && typeof recorder.pause === "function") {
+          recorder.pause();
+        }
+      } catch {
+        // Ignore pause errors on browsers without MediaRecorder.pause
+      }
+    },
+    resume: () => {
+      try {
+        if (!cancelled && !failed && recorder.state === "paused" && typeof recorder.resume === "function") {
+          recorder.resume();
+        }
+      } catch {
+        // Ignore resume errors
+      }
+    },
+    isPaused: () => recorder.state === "paused",
     cancel: () => {
       cancelled = true;
       if (stopTimer !== null) {
@@ -385,7 +413,8 @@ export async function startVoiceRecording(options?: {
           reject(err);
         };
         if (recorder.state !== "inactive") {
-          // Brief 120ms tail grace so the final syllable isn't clipped when tapping stop
+          const delayMs = recorder.state === "paused" ? 0 : 120;
+          // Brief 120ms tail grace when actively speaking so the final syllable isn't clipped
           stopTimer = window.setTimeout(() => {
             stopTimer = null;
             if (cancelled) return;
@@ -406,7 +435,7 @@ export async function startVoiceRecording(options?: {
                   : new Error("Could not stop recording. Please try again.")
               );
             }
-          }, 120);
+          }, delayMs);
         } else {
           pendingReject = null;
           stopTracks();

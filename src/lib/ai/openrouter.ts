@@ -2683,6 +2683,212 @@ export async function evaluateSpokenAudio(params: {
   };
 }
 
+export interface MonologueVocabSuggestion {
+  word: string;
+  reading?: string;
+  meaning: string;
+  exampleSentence?: string;
+  reason?: string;
+}
+
+export interface VoiceMonologueGradingResult {
+  transcript: string;
+  grading: EssayGradingResult;
+  pronunciationNote?: string;
+  naturalVersion?: string;
+  suggestedVocab: MonologueVocabSuggestion[];
+  followUpQuestion?: string;
+  followUpQuestionTranslation?: string;
+}
+
+/**
+ * Transcribe and grade an uninterrupted DELF/DALF-style Voice Monologue (or 1-shot
+ * examiner follow-up rebuttal) in a single multimodal audio pass.
+ */
+export async function gradeVoiceMonologue(params: {
+  language: Language;
+  topic: string;
+  targetGrammar?: string;
+  storyBeats?: string[];
+  unlockedBoundary?: string;
+  audioBase64Wav: string;
+  durationSec?: number;
+  followUpQuestion?: string;
+  priorTranscript?: string;
+  uiLocale?: UiLocale;
+}): Promise<VoiceMonologueGradingResult> {
+  const isPt = params.uiLocale === "pt";
+  if (!isOpenRouterConfigured()) {
+    throw new AiUpstreamError(
+      isPt
+        ? "A avaliação de fala por IA não está configurada neste servidor."
+        : "AI speech grading is not configured on this server."
+    );
+  }
+
+  const langLabel = params.language === "JP" ? "Japanese" : "French";
+  const fbLang = isPt ? "natural Brazilian Portuguese (PT-BR)" : "plain English";
+  const isFollowUp = Boolean(params.followUpQuestion?.trim());
+
+  const system = [
+    `You are nook, a warm, perceptive ${langLabel} speaking coach grading a learner's uninterrupted spoken monologue${isFollowUp ? " (a short examiner follow-up rebuttal)" : " (DELF/DALF Production Orale or voice diary style)"}.`,
+    "Listen carefully to the attached WAV recording of the learner's voice.",
+    CLEAN_TYPOGRAPHY_RULE,
+    "1. `transcript`: Transcribe faithfully what the learner actually spoke in natural target-language script (plain text, NO bracketed furigana in `transcript`). Keep any code-switched English/Portuguese words they slipped into verbatim so corrections can target them. Return an empty string if silent or unintelligible.",
+    "2. `accuracyScore`: Honest 0-100 score reflecting spoken clarity, grammar accuracy, vocabulary range, and task completion (never penalize spelling/accents/punctuation since this is spoken audio).",
+    `3. \`naturalnessSummary\`: 2 to 3 concise, encouraging sentences in ${fbLang} commenting on how well they defended/explained their ideas, connector flow, and spoken naturalness.`,
+    `4. \`pronunciationNote\`: 1 to 2 concise sentences in ${fbLang} about spoken delivery (French liaisons, nasal vowels, silent endings, rhythm, or Japanese long vowels, double consonants っ, pitch/cadence). Empty string if nothing notable.`,
+    `5. \`corrections\`: Array of 0 to 6 high-value SPOKEN grammar, word-choice, or phrasing improvements. CRITICAL: each \`original\` MUST be an exact verbatim substring copied from \`transcript\` so inline highlighting matches cleanly. Never flag spelling, punctuation, capitalization, or written accents. Write \`note\` in ${fbLang}. Use category "grammar", "word_choice", or "naturalness".`,
+    `6. \`patternsUsed\`: Array of 0 to 6 notable grammar structures or discourse connectors the learner actually used well (e.g. "en revanche", "il faut que + subjonctif", "〜てしまう").`,
+    `7. \`naturalVersion\`: A concise, natural spoken ${langLabel} version of what the learner wanted to say (2 to 5 sentences, keeping their own ideas, plain ${langLabel} text).`,
+    `8. \`suggestedVocab\`: Array of 0 to 4 useful ${langLabel} words or expressions for the learner to save to Study (especially words they reached for in Portuguese/English, hesitated on, or high-value connectors/expressions for this topic). Each item: {"word": string, "reading": string (hiragana reading for JP, empty string for FR), "meaning": string (concise gloss in ${fbLang}), "exampleSentence": string (short natural ${langLabel} sentence), "reason": string (very brief note in ${fbLang})}.`,
+    isFollowUp
+      ? "9. Return empty strings for `followUpQuestion` and `followUpQuestionTranslation` since this is already a follow-up reply."
+      : `9. \`followUpQuestion\`: ONE realistic, concise DELF/examiner-style follow-up question in natural ${langLabel} that gently engages or challenges a specific point the learner made in their monologue. Also provide \`followUpQuestionTranslation\` in ${fbLang}.`,
+    "Return valid JSON only with keys: transcript, accuracyScore, naturalnessSummary, pronunciationNote, corrections, patternsUsed, naturalVersion, suggestedVocab, followUpQuestion, followUpQuestionTranslation.",
+  ].join("\n");
+
+  const userText = JSON.stringify({
+    language: params.language,
+    topic: params.topic,
+    ...(params.targetGrammar ? { targetGrammar: params.targetGrammar } : {}),
+    ...(params.storyBeats && params.storyBeats.length > 0 ? { keyAngles: params.storyBeats } : {}),
+    ...(params.unlockedBoundary ? { learnerLevelContext: params.unlockedBoundary } : {}),
+    ...(typeof params.durationSec === "number" && Number.isFinite(params.durationSec)
+      ? { durationSeconds: Math.round(params.durationSec) }
+      : {}),
+    ...(isFollowUp
+      ? {
+          followUpQuestion: params.followUpQuestion,
+          ...(params.priorTranscript ? { priorMonologueTranscript: params.priorTranscript.slice(0, 1500) } : {}),
+        }
+      : {}),
+  });
+
+  const raw = await callOpenRouterWithAudio({
+    model: getFlashModel(),
+    surface: "chat",
+    uiLocale: params.uiLocale,
+    system,
+    userText,
+    audioBase64Wav: params.audioBase64Wav,
+    jsonMode: true,
+    timeoutMs: 55_000,
+  });
+
+  const parsed = parseAiJsonOrThrow<{
+    transcript?: unknown;
+    accuracyScore?: unknown;
+    naturalnessSummary?: unknown;
+    pronunciationNote?: unknown;
+    corrections?: unknown;
+    patternsUsed?: unknown;
+    naturalVersion?: unknown;
+    suggestedVocab?: unknown;
+    followUpQuestion?: unknown;
+    followUpQuestionTranslation?: unknown;
+  }>(raw, {
+    surface: "chat",
+    uiLocale: params.uiLocale,
+  });
+
+  const transcript = typeof parsed.transcript === "string" ? parsed.transcript.trim() : "";
+  if (!transcript) {
+    throw new AiUpstreamError(
+      isPt
+        ? "Nenhuma fala foi detectada na gravação. Tente falar um pouco mais perto do microfone."
+        : "No speech was detected in your recording. Try speaking a bit closer to the mic."
+    );
+  }
+
+  const rawScore = typeof parsed.accuracyScore === "number" ? parsed.accuracyScore : Number(parsed.accuracyScore);
+  const accuracyScore = Number.isFinite(rawScore)
+    ? Math.max(0, Math.min(100, Math.round(rawScore)))
+    : 75;
+
+  const naturalnessSummary =
+    typeof parsed.naturalnessSummary === "string" && parsed.naturalnessSummary.trim()
+      ? parsed.naturalnessSummary.trim()
+      : isPt
+        ? "Boa prática de fala! Continue organizando suas ideias com conectores naturais."
+        : "Solid speaking practice! Keep organizing your points with natural connectors.";
+
+  const rawCorrections = Array.isArray(parsed.corrections)
+    ? parsed.corrections
+        .filter((item): item is Record<string, unknown> => Boolean(item && typeof item === "object"))
+        .map((item) => ({
+          original: typeof item.original === "string" ? item.original : "",
+          suggestion: typeof item.suggestion === "string" ? item.suggestion : "",
+          note: typeof item.note === "string" ? item.note : "",
+          category: typeof item.category === "string" ? item.category : undefined,
+        }))
+    : [];
+  const corrections = sanitizeEssayCorrections(filterSpokenChatCorrections(rawCorrections));
+
+  const patternsUsed = Array.isArray(parsed.patternsUsed)
+    ? parsed.patternsUsed
+        .filter((p): p is string => typeof p === "string" && p.trim().length > 0)
+        .map((p) => p.trim())
+        .slice(0, 8)
+    : [];
+
+  const pronunciationNote =
+    typeof parsed.pronunciationNote === "string" && parsed.pronunciationNote.trim()
+      ? parsed.pronunciationNote.trim()
+      : undefined;
+
+  const naturalVersion =
+    typeof parsed.naturalVersion === "string" && parsed.naturalVersion.trim()
+      ? parsed.naturalVersion.trim()
+      : undefined;
+
+  const suggestedVocab: MonologueVocabSuggestion[] = Array.isArray(parsed.suggestedVocab)
+    ? parsed.suggestedVocab
+        .filter((item): item is Record<string, unknown> => Boolean(item && typeof item === "object"))
+        .map((item) => ({
+          word: typeof item.word === "string" ? item.word.trim() : "",
+          reading: typeof item.reading === "string" && item.reading.trim() ? item.reading.trim() : undefined,
+          meaning: typeof item.meaning === "string" ? item.meaning.trim() : "",
+          exampleSentence:
+            typeof item.exampleSentence === "string" && item.exampleSentence.trim()
+              ? item.exampleSentence.trim()
+              : undefined,
+          reason:
+            typeof item.reason === "string" && item.reason.trim() ? item.reason.trim() : undefined,
+        }))
+        .filter((v) => v.word.length > 0 && v.meaning.length > 0)
+        .slice(0, 4)
+    : [];
+
+  const followUpQuestion =
+    !isFollowUp && typeof parsed.followUpQuestion === "string" && parsed.followUpQuestion.trim()
+      ? parsed.followUpQuestion.trim()
+      : undefined;
+  const followUpQuestionTranslation =
+    followUpQuestion &&
+    typeof parsed.followUpQuestionTranslation === "string" &&
+    parsed.followUpQuestionTranslation.trim()
+      ? parsed.followUpQuestionTranslation.trim()
+      : undefined;
+
+  return {
+    transcript,
+    grading: {
+      accuracyScore,
+      naturalnessSummary,
+      corrections,
+      patternsUsed,
+      kanjiUsed: [],
+      kanaForLearnedKanji: [],
+    },
+    pronunciationNote,
+    naturalVersion,
+    suggestedVocab,
+    followUpQuestion,
+    followUpQuestionTranslation,
+  };
+}
+
 export interface GeneratedReadingOutput {
   title: string;
   titleRuby?: string;

@@ -70,7 +70,7 @@ export function GradingFeedback({
     <div className="space-y-4 rounded-2xl border border-[var(--nook-accent-border)] bg-[var(--nook-bg)] p-5 text-sm">
       <div className="flex items-center justify-between gap-4">
         <div className="font-semibold text-[var(--nook-ink)]">
-          {isPt ? (isSpokenChat ? "Resumo da conversa" : "Comentários") : "Feedback"}
+          {isPt ? (isSpokenChat ? "Resumo da fala" : "Comentários") : "Feedback"}
         </div>
         <div className="rounded-lg bg-[var(--nook-accent-soft)] px-2.5 py-1 text-xs font-semibold tabular-nums text-[var(--nook-accent)]">
           {safeAccuracyScore}/100

@@ -6,17 +6,26 @@ import { useAsk } from "@/context/AskProvider";
 import { useNook } from "@/context/NookProvider";
 import { useMessages } from "@/i18n/useMessages";
 import { getDeskChatArchiveThreadKey } from "@/lib/ask-threads";
-import {
-  CHAT_PROMPT_PREFIX,
-  ChatPracticePanel,
-} from "@/components/essays/ChatPracticePanel";
+import { CHAT_PROMPT_PREFIX } from "@/components/essays/ChatPracticePanel";
+import { AnnotatedEssayText } from "@/components/essays/AnnotatedEssayText";
 import { GradingFeedback } from "@/components/essays/GradingFeedback";
+import { VoiceMonologuePanel } from "@/components/essays/VoiceMonologuePanel";
 import { RubyText } from "@/components/study/RubyText";
 import {
   getStudiedBkbKanjiSet,
   summarizeUnlockedCurriculum,
 } from "@/lib/furigana";
-import { isCompletedChatEntry } from "@/lib/garden";
+import { isCompletedChatEntry, SPEAK_PROMPT_PREFIX } from "@/lib/garden";
+
+function stripSpeakOrChatPrefix(prompt: string): string {
+  if (prompt.startsWith(SPEAK_PROMPT_PREFIX)) {
+    return prompt.slice(SPEAK_PROMPT_PREFIX.length).trim();
+  }
+  if (prompt.startsWith(CHAT_PROMPT_PREFIX)) {
+    return prompt.slice(CHAT_PROMPT_PREFIX.length).trim();
+  }
+  return prompt.trim();
+}
 
 export function ChatTabPanel() {
   const { t, locale } = useMessages();
@@ -95,25 +104,25 @@ export function ChatTabPanel() {
     [allChats, langFilter]
   );
 
-  // Register Archive Ask Nook context when reviewing past chats (ChatPracticePanel manages live practice)
+  // Register Archive Ask Nook context when reviewing past monologues and chats
   useEffect(() => {
     if (tab !== "archive") return;
-    const latestTopic = visibleChats[0]?.prompt.replace(CHAT_PROMPT_PREFIX, "").trim();
+    const latestTopic = visibleChats[0] ? stripSpeakOrChatPrefix(visibleChats[0].prompt) : "";
     setPageContext({
       label: `${t.nav.desk}: ${t.desk.chat} (${t.desk.archive})`,
       threadKey: getDeskChatArchiveThreadKey(langFilter),
       contextText: latestTopic
-        ? `Desk -> Voice Chat Archive (${langFilter}). Learner is reviewing saved past conversations and feedback. Most recent archived topic: "${latestTopic}".`
-        : `Desk -> Voice Chat Archive (${langFilter}). Learner is reviewing saved past conversations and feedback.`,
+        ? `Desk -> Speaking Archive (${langFilter}). Learner is reviewing saved monologues and past speaking feedback. Most recent archived topic: "${latestTopic}".`
+        : `Desk -> Speaking Archive (${langFilter}). Learner is reviewing saved monologues and past speaking feedback.`,
       language: langFilter,
       quickPrompts: isPt
         ? [
-            "Explique os comentários de uma conversa anterior",
+            "Explique os comentários de um monólogo anterior",
             "Como dizer isso de forma mais natural?",
-            "Qual padrão devo praticar na próxima conversa?",
+            "Qual estrutura devo praticar na próxima fala?",
           ]
         : [
-            "Explain a point from my past chat feedback",
+            "Explain a point from my past speaking feedback",
             "How could I phrase this more naturally?",
             "What pattern should I practice next time?",
           ],
@@ -132,7 +141,7 @@ export function ChatTabPanel() {
 
   return (
     <div className="space-y-4">
-      {/* Sub-mode: Chat | Archive */}
+      {/* Sub-mode: Speak | Archive */}
       <div className="flex items-center gap-3 text-xs">
         {(["practice", "archive"] as const).map((mode) => (
           <button
@@ -151,7 +160,7 @@ export function ChatTabPanel() {
       </div>
 
       {tab === "practice" ? (
-        <ChatPracticePanel
+        <VoiceMonologuePanel
           key={langFilter}
           languageFilter={langFilter}
           allItems={allItems}
@@ -162,11 +171,16 @@ export function ChatTabPanel() {
           aiAllowed={aiAllowed}
           aiStatusLoaded={aiStatusLoaded}
           isSignedIn={Boolean(cloudUser)}
-          onSaveCompletedChat={(entry, expectedUserId) =>
+          onSaveCompletedMonologue={(entry, expectedUserId) =>
             saveComposition({ ...entry, kind: "chat" }, expectedUserId)
           }
-          renderFeedback={(lang, grading) => (
-            <GradingFeedback language={lang} grading={grading} isSpokenChat />
+          renderFeedback={(lang, grading, essayText) => (
+            <GradingFeedback
+              language={lang}
+              grading={grading}
+              essayText={essayText}
+              isSpokenChat
+            />
           )}
         />
       ) : (
@@ -176,40 +190,57 @@ export function ChatTabPanel() {
               {t.desk.noArchivedChats}
             </div>
           ) : (
-            visibleChats.map((entry) => (
-              <article
-                key={entry.id}
-                className="space-y-4 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-5"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--nook-ink-muted)]">
-                  <span className="font-mono">
-                    {entry.language},{" "}
-                    {new Date(entry.createdAt).toLocaleDateString(
-                      locale === "pt" ? "pt-BR" : undefined,
-                      {
-                        month: "short",
-                        day: "numeric",
-                        year: "numeric",
-                      }
-                    )}
-                  </span>
-                  <span className="font-medium text-[var(--nook-accent)]">
-                    {entry.grading.accuracyScore}/100
-                  </span>
-                </div>
-                <div className="text-xs font-medium text-[var(--nook-ink)]">
-                  {entry.prompt.replace(CHAT_PROMPT_PREFIX, "")}
-                </div>
-                <p className="whitespace-pre-wrap rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-3.5 text-xs leading-loose text-[var(--nook-ink-muted)]">
-                  {entry.language === "JP" ? (
-                    <RubyText text={entry.essayText} studiedKanji={studiedKanji} showAll />
+            visibleChats.map((entry) => {
+              const isMonologue = entry.prompt.startsWith(SPEAK_PROMPT_PREFIX);
+              return (
+                <article
+                  key={entry.id}
+                  className="space-y-4 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-5"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--nook-ink-muted)]">
+                    <span className="font-mono">
+                      {entry.language},{" "}
+                      {new Date(entry.createdAt).toLocaleDateString(
+                        locale === "pt" ? "pt-BR" : undefined,
+                        {
+                          month: "short",
+                          day: "numeric",
+                          year: "numeric",
+                        }
+                      )}
+                    </span>
+                    <span className="font-medium text-[var(--nook-accent)]">
+                      {entry.grading.accuracyScore}/100
+                    </span>
+                  </div>
+                  <div className="text-xs font-medium text-[var(--nook-ink)]">
+                    {stripSpeakOrChatPrefix(entry.prompt)}
+                  </div>
+                  {isMonologue ? (
+                    <AnnotatedEssayText
+                      essayText={entry.essayText}
+                      corrections={entry.grading.corrections}
+                      language={entry.language}
+                      framed
+                    />
                   ) : (
-                    entry.essayText
+                    <p className="whitespace-pre-wrap rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-3.5 text-xs leading-loose text-[var(--nook-ink-muted)]">
+                      {entry.language === "JP" ? (
+                        <RubyText text={entry.essayText} studiedKanji={studiedKanji} showAll />
+                      ) : (
+                        entry.essayText
+                      )}
+                    </p>
                   )}
-                </p>
-                <GradingFeedback language={entry.language} grading={entry.grading} isSpokenChat />
-              </article>
-            ))
+                  <GradingFeedback
+                    language={entry.language}
+                    grading={entry.grading}
+                    essayText={isMonologue ? entry.essayText : undefined}
+                    isSpokenChat
+                  />
+                </article>
+              );
+            })
           )}
         </div>
       )}
