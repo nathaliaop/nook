@@ -442,12 +442,12 @@ export default function ExtraCardsPage() {
                             placeholder={isPt ? "Frente" : "Front"}
                             className="rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2.5 py-1.5 text-xs text-[var(--nook-ink)] focus:border-[var(--nook-accent-border)] focus:outline-none"
                           />
-                          <input
-                            type="text"
+                          <textarea
+                            rows={2}
                             value={editMeaning}
                             onChange={(e) => setEditMeaning(e.target.value)}
                             placeholder={isPt ? "Significado" : "Meaning"}
-                            className="rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2.5 py-1.5 text-xs text-[var(--nook-ink)] focus:border-[var(--nook-accent-border)] focus:outline-none"
+                            className="resize-y rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2.5 py-1.5 text-xs text-[var(--nook-ink)] focus:border-[var(--nook-accent-border)] focus:outline-none"
                           />
                         </div>
                         <div className="flex items-center justify-end gap-1.5 text-xs">
@@ -521,7 +521,7 @@ export default function ExtraCardsPage() {
                             )}
                           </div>
                           {row.meaning && (
-                            <p className="text-xs text-[var(--nook-ink-muted)]">
+                            <p className="whitespace-pre-line text-xs leading-relaxed text-[var(--nook-ink-muted)]">
                               {normalizeCardDefinition(row.meaning)}
                             </p>
                           )}

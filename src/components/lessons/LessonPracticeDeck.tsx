@@ -1033,7 +1033,7 @@ export function LessonPracticeDeck({
                             {reading}
                           </div>
                         )}
-                        <div className="text-base font-medium text-[var(--nook-ink)]">
+                        <div className="whitespace-pre-line text-base font-medium leading-relaxed text-[var(--nook-ink)]">
                           {normalizeCardDefinition(meaning)}
                         </div>
                         {(hasExample || hasExampleEnglish) && (
