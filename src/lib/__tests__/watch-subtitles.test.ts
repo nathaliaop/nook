@@ -273,6 +273,7 @@ describe("Watch interactive subtitles (Round 1)", () => {
     expect(frLower).toContain("lumière");
     expect(frLower).toContain("forêt");
     expect(frLower).not.toContain("2026");
+    expect(frLower).not.toContain("la");
     // Deduplicated across cues
     expect(frLower.filter((w) => w === "forêt")).toHaveLength(1);
     expect(frWords.find((w) => w.word.toLowerCase() === "lumière")?.sampleSentence).toContain(
@@ -284,6 +285,7 @@ describe("Watch interactive subtitles (Round 1)", () => {
       "JP"
     );
     expect(jpWords.find((w) => w.word === "動物")?.readingHint).toBe("どうぶつ");
+    expect(jpWords.map((w) => w.word)).not.toContain("が");
   });
 
   it("computes midway video resume timestamps with 5s start guard, 10s end guard, and 2s rewind", async () => {
