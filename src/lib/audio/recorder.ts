@@ -6,6 +6,12 @@
 
 import type { UiLocale } from "@/types/nook";
 
+let activeVoiceRecordingCount = 0;
+
+export function isVoiceRecordingActive(): boolean {
+  return activeVoiceRecordingCount > 0;
+}
+
 const KNOWN_RECORDER_PT_MESSAGES: Record<string, string> = {
   "Audio decoding is not supported in this browser.":
     "A decodificação de áudio não é suportada neste navegador.",
@@ -286,7 +292,16 @@ export async function startVoiceRecording(options?: {
     (mime) => typeof MediaRecorder.isTypeSupported === "function" && MediaRecorder.isTypeSupported(mime)
   );
 
+  let tracksReleased = false;
+  let countedAsActive = false;
   const stopTracks = () => {
+    if (!tracksReleased) {
+      tracksReleased = true;
+      if (countedAsActive) {
+        countedAsActive = false;
+        activeVoiceRecordingCount = Math.max(0, activeVoiceRecordingCount - 1);
+      }
+    }
     for (const track of stream.getTracks()) {
       track.stop();
     }
@@ -325,6 +340,8 @@ export async function startVoiceRecording(options?: {
   // Flush chunks every 250ms so mobile Safari / Chrome never drops trailing audio
   try {
     recorder.start(250);
+    activeVoiceRecordingCount += 1;
+    countedAsActive = true;
   } catch (err) {
     recorder.onerror = null;
     stopTracks();
