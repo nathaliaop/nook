@@ -300,6 +300,23 @@ export function WatchSubtitleControls({
             <line x1="19" y1="5" x2="19" y2="19" />
           </svg>
         </button>
+      </div>
+
+      <div className="flex items-center gap-1.5">
+        <button
+          type="button"
+          aria-pressed={highlightEnabled}
+          aria-label={highlightLabel}
+          title={highlightLabel}
+          onClick={onToggleHighlight}
+          className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border transition-colors ${
+            highlightEnabled
+              ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
+              : "border-[var(--nook-border)] bg-[var(--nook-bg)] text-[var(--nook-ink-muted)] hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-ink)]"
+          }`}
+        >
+          <WordHighlightIcon enabled={highlightEnabled} />
+        </button>
 
         <button
           type="button"
@@ -341,21 +358,6 @@ export function WatchSubtitleControls({
           </svg>
         </button>
       </div>
-
-      <button
-        type="button"
-        aria-pressed={highlightEnabled}
-        aria-label={highlightLabel}
-        title={highlightLabel}
-        onClick={onToggleHighlight}
-        className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border transition-colors ${
-          highlightEnabled
-            ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
-            : "border-[var(--nook-border)] bg-[var(--nook-bg)] text-[var(--nook-ink-muted)] hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-ink)]"
-        }`}
-      >
-        <WordHighlightIcon enabled={highlightEnabled} />
-      </button>
     </div>
   );
 }
