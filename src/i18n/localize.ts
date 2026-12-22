@@ -137,6 +137,26 @@ const BUNDLED_READER_VOCAB_PT_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     askHint:
       "Sem artigo depois de tout/toute significa “qualquer / todo tipo de”: débarrassé de tout courrier (sem le nem un).",
   },
+  "read-vocab-jp-1797873100000-nureru": {
+    meaning: "molhar-se, ficar molhado",
+    exampleTranslation: "Esqueci meu guarda-chuva e acabei me molhando na chuva.",
+    askHint:
+      "Verbo do Grupo II: 濡れる (ぬれる), 濡れます, 濡れて. Muito comum com 〜てしまう para expressar o azar de se molhar na chuva (雨で濡れてしまいました). Antônimo: 乾く (かわく, secar).",
+  },
+  "read-vocab-jp-1797873160000-noriokureru": {
+    meaning: "perder (o trem, ônibus ou voo)",
+    exampleTranslation: "A chuva estava forte e acabei perdendo o trem.",
+    askHint:
+      "Verbo composto do Grupo II: 乗る (embarcar) + 遅れる (atrasar-se). Sempre usa a partícula に para o transporte que você perdeu (電車に乗り遅れる, バスに乗り遅れる).",
+  },
+  "read-vocab-jp-1797873220000-noriokureru-nureru-cloze": {
+    cue: "Complete a partícula + verbo para “perdi o trem” (forma て antes de しまいました)",
+    baseVerb: "partícula + 乗り遅れる (forma て)",
+    explanation:
+      "乗り遅れる (のりおくれる, perder o trem ou ônibus) sempre pede a partícula に para o transporte perdido, nunca を. Como é um verbo do Grupo II, sua forma て é 乗り遅れて.",
+    askHint:
+      "Use に + 乗り遅れる (Grupo II: tire る e coloque て para 乗り遅れて) antes de しまいました.",
+  },
 };
 
 let vocabPtTuples: Record<string, VocabPtTuple> = {};

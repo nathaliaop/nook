@@ -529,6 +529,78 @@ export const BUNDLED_READER_VOCAB_ITEMS: StudyItem[] = [
       ],
     },
   },
+  {
+    id: "read-vocab-jp-1797873100000-nureru",
+    unitId: READER_VOCAB_UNIT_ID,
+    language: "JP",
+    exerciseType: "vocab",
+    isQuickEligible: true,
+    sourceRef: "Stories",
+    payload: {
+      word: "濡れる",
+      reading: "ぬれる",
+      meaning: "to get wet",
+      contextCue: "雨で濡れる",
+      contextSentence: "傘を忘れて、雨で濡れてしまいました。",
+      exampleSentence: "傘を忘れて、雨で濡れてしまいました。",
+      exampleEnglish: "I forgot my umbrella and ended up getting wet in the rain.",
+      askHint:
+        "Group II (ru-verb): 濡れる (ぬれる), 濡れます, 濡れて. Often paired with 〜てしまう for getting caught in the rain (雨で濡れてしまいました). Antonym: 乾く (かわく, to dry).",
+    },
+  },
+  {
+    id: "read-vocab-jp-1797873160000-noriokureru",
+    unitId: READER_VOCAB_UNIT_ID,
+    language: "JP",
+    exerciseType: "vocab",
+    isQuickEligible: true,
+    sourceRef: "Stories",
+    payload: {
+      word: "乗り遅れる",
+      reading: "のりおくれる",
+      meaning: "to miss (a train, bus, or flight)",
+      contextCue: "電車に乗り遅れる",
+      contextSentence: "雨が強くて、電車に乗り遅れてしまいました。",
+      exampleSentence: "雨が強くて、電車に乗り遅れてしまいました。",
+      exampleEnglish: "The rain was heavy, and I ended up missing the train.",
+      askHint:
+        "Compound Group II verb: 乗る (to board) + 遅れる (to be late). Always takes the particle に for the vehicle you miss (電車に乗り遅れる, バスに乗り遅れる).",
+    },
+  },
+  {
+    id: "read-vocab-jp-1797873220000-noriokureru-nureru-cloze",
+    unitId: READER_VOCAB_UNIT_ID,
+    language: "JP",
+    exerciseType: "cloze",
+    isQuickEligible: true,
+    sourceRef: "Stories",
+    payload: {
+      cue: "Fill in the particle + verb for “missed the train” (te-form before しまいました)",
+      before: "傘を忘れて、電車",
+      baseVerb: "particle + 乗り遅れる (て-form)",
+      after: "しまいました。",
+      acceptedAnswers: ["に乗り遅れて", "にのりおくれて"],
+      answerDisplay: "に乗り遅れて",
+      explanation:
+        "乗り遅れる (のりおくれる, to miss a train or bus) always takes the particle に for the vehicle you miss, never を. As a Group II verb, its te-form is 乗り遅れて.",
+      askHint:
+        "Use に + 乗り遅れる (Group II: drop る and add て for 乗り遅れて) before しまいました.",
+      variants: [
+        {
+          cue: "Fill in “got wet” (te-form before しまいました)",
+          before: "傘を忘れて、雨で",
+          baseVerb: "濡れる (て-form)",
+          after: "しまいました。",
+          acceptedAnswers: ["濡れて", "ぬれて"],
+          answerDisplay: "濡れて",
+          explanation:
+            "濡れる (ぬれる, to get wet) is a Group II (ru-verb), so its te-form is 濡れて. Pairing it with 〜てしまいました expresses the regret or bad luck of getting wet.",
+          askHint:
+            "Group II verb 濡れる (ぬれる): drop る and add て for 濡れて.",
+        },
+      ],
+    },
+  },
 ];
 
 
