@@ -23,8 +23,7 @@ import { isTtsSupported, speakText, stopSpeaking } from "@/lib/audio/tts";
 import { getNextAlternatingLanguage, SPEAK_PROMPT_PREFIX } from "@/lib/garden";
 import {
   buildSpeakSessionSteps,
-  getSpeakTierMeta,
-  resolveSpeakTier,
+  resolveSpeakProfile,
   SPEAK_TOPICS,
   type SpeakStepPrompt,
 } from "@/lib/speak-prompts";
@@ -213,15 +212,12 @@ export function VoiceMonologuePanel({
     FR: 0,
   });
 
-  // Auto-leveled speaking tier from highest studied Défi / MNN curriculum unit
-  const speakTier = useMemo(
-    () => resolveSpeakTier(language, units, unitStates),
+  // Auto-leveled speaking tier and exact level badge from highest studied curriculum unit
+  const tierMeta = useMemo(
+    () => resolveSpeakProfile(language, units, unitStates),
     [language, units, unitStates]
   );
-  const tierMeta = useMemo(
-    () => getSpeakTierMeta(speakTier, language),
-    [speakTier, language]
-  );
+  const speakTier = tierMeta.tier;
 
   // Stepped session state
   const [activeStepIdx, setActiveStepIdx] = useState(0);

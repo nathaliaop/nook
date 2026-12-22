@@ -4,6 +4,7 @@ import {
   buildCustomTopicSteps,
   buildSpeakSessionSteps,
   getSpeakTierMeta,
+  resolveSpeakProfile,
   resolveSpeakTier,
   SPEAK_TOPICS,
   stripRubyBrackets,
@@ -11,19 +12,22 @@ import {
 import type { CurriculumUnit, UnitStatus } from "@/types/nook";
 
 describe("speak-prompts", () => {
-  it("resolves French speaking tiers from studied Défi books (including future Défi 4 and 5)", () => {
-    expect(resolveSpeakTier("FR", CURRICULUM_UNITS, {})).toBe("early");
+  it("resolves French speaking tiers and badges from studied Défi books (including future Défi 4 and 5)", () => {
+    expect(resolveSpeakProfile("FR", CURRICULUM_UNITS, {})).toEqual({
+      tier: "early",
+      badge: "A1",
+    });
     expect(
-      resolveSpeakTier("FR", CURRICULUM_UNITS, { "defi-2-4": "sprint" })
-    ).toBe("early");
+      resolveSpeakProfile("FR", CURRICULUM_UNITS, { "defi-2-4": "sprint" })
+    ).toEqual({ tier: "early", badge: "A2" });
     expect(
-      resolveSpeakTier("FR", CURRICULUM_UNITS, { "defi-3-1": "vocab_prep" })
-    ).toBe("early");
+      resolveSpeakProfile("FR", CURRICULUM_UNITS, { "defi-3-1": "vocab_prep" })
+    ).toEqual({ tier: "early", badge: "A1" });
     expect(
-      resolveSpeakTier("FR", CURRICULUM_UNITS, { "defi-3-2": "sprint" })
-    ).toBe("mid");
+      resolveSpeakProfile("FR", CURRICULUM_UNITS, { "defi-3-6": "sprint" })
+    ).toEqual({ tier: "mid", badge: "B1" });
 
-    const withFutureDefi4: CurriculumUnit[] = [
+    const withFutureDefi: CurriculumUnit[] = [
       ...CURRICULUM_UNITS,
       {
         id: "defi-4-1",
@@ -33,20 +37,37 @@ describe("speak-prompts", () => {
         code: "D4-U1",
         title: "Défi 4 Unité 1",
       },
+      {
+        id: "defi-5-1",
+        track: "defi",
+        language: "FR",
+        sortOrder: 51,
+        code: "D5-U1",
+        title: "Défi 5 Unité 1",
+      },
     ];
     expect(
-      resolveSpeakTier("FR", withFutureDefi4, { "defi-4-1": "sprint" })
-    ).toBe("upper");
+      resolveSpeakProfile("FR", withFutureDefi, { "defi-4-1": "sprint" })
+    ).toEqual({ tier: "upper", badge: "B2" });
+    expect(
+      resolveSpeakProfile("FR", withFutureDefi, { "defi-5-1": "sprint" })
+    ).toEqual({ tier: "upper", badge: "C1" });
   });
 
-  it("resolves Japanese speaking tiers from MNN I, MNN II, and future N3+ units", () => {
+  it("aligns Japanese speaking tiers strictly with CEFR (MNN I-II in Tier 1, N3 in Tier 2, N2+ in Tier 3)", () => {
     const baseStates: Record<string, UnitStatus> = { "mnn-18": "maintenance" };
-    expect(resolveSpeakTier("JP", CURRICULUM_UNITS, baseStates)).toBe("early");
+    expect(resolveSpeakProfile("JP", CURRICULUM_UNITS, baseStates)).toEqual({
+      tier: "early",
+      badge: "N5",
+    });
     expect(
-      resolveSpeakTier("JP", CURRICULUM_UNITS, { ...baseStates, "mnn-26": "sprint" })
-    ).toBe("mid");
+      resolveSpeakProfile("JP", CURRICULUM_UNITS, { ...baseStates, "mnn-33": "sprint" })
+    ).toEqual({ tier: "early", badge: "N4" });
+    expect(
+      resolveSpeakTier("JP", CURRICULUM_UNITS, { ...baseStates, "mnn-50": "maintenance" })
+    ).toBe("early");
 
-    const withFutureN3: CurriculumUnit[] = [
+    const withFutureJp: CurriculumUnit[] = [
       ...CURRICULUM_UNITS,
       {
         id: "tobira-1",
@@ -56,10 +77,21 @@ describe("speak-prompts", () => {
         code: "N3 L1",
         title: "Future N3 unit",
       },
+      {
+        id: "quartet-2-1",
+        track: "mnn",
+        language: "JP",
+        sortOrder: 81,
+        code: "N2 L1",
+        title: "Future N2 unit",
+      },
     ];
     expect(
-      resolveSpeakTier("JP", withFutureN3, { "tobira-1": "sprint" })
-    ).toBe("upper");
+      resolveSpeakProfile("JP", withFutureJp, { "tobira-1": "sprint" })
+    ).toEqual({ tier: "mid", badge: "N3" });
+    expect(
+      resolveSpeakProfile("JP", withFutureJp, { "quartet-2-1": "sprint" })
+    ).toEqual({ tier: "upper", badge: "N2" });
   });
 
   it("builds 3 pre-cached steps with tier-appropriate time goals and clean speech text", () => {
