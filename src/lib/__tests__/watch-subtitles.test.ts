@@ -1,0 +1,194 @@
+import { describe, expect, it } from "vitest";
+import { aggregateWatchCaptionMonthStats } from "@/lib/ai/credits";
+import { getYoutubeEmbedUrl } from "@/lib/custom-videos";
+import {
+  findActiveCueIndex,
+  findActiveWordIndex,
+  formatSubtitleTimestamp,
+  splitSubtitleCueTokens,
+} from "@/lib/watch-subtitles";
+import {
+  inferCaptionTrackKind,
+  parseSupadataTimedCues,
+  parseTimedTextXmlCues,
+  pickBestCaptionTrack,
+  pickBestSubtitleTrack,
+  type SubtitleCue,
+} from "@/lib/youtube-captions";
+
+describe("Watch interactive subtitles (Round 1)", () => {
+  it("prefers ASR tracks for subtitles while keeping manual preference for Watch quiz", () => {
+    const tracks = [
+      { baseUrl: "https://www.youtube.com/api/timedtext?lang=fr", languageCode: "fr" },
+      { baseUrl: "https://www.youtube.com/api/timedtext?lang=fr&kind=asr", languageCode: "fr", kind: "asr" },
+    ];
+    expect(pickBestSubtitleTrack(tracks, "FR")?.kind).toBe("asr");
+    expect(pickBestCaptionTrack(tracks, "FR")?.kind).toBeUndefined();
+
+    const jpTracks = [
+      { baseUrl: "https://www.youtube.com/api/timedtext?lang=ja", languageCode: "ja" },
+      { baseUrl: "https://www.youtube.com/api/timedtext?lang=ja&kind=asr", languageCode: "ja", kind: "asr" },
+    ];
+    expect(pickBestSubtitleTrack(jpTracks, "JP")?.kind).toBe("asr");
+  });
+
+  it("parses both YouTube srv3 per-word XML and classic timedtext XML", () => {
+    const srv3 = `
+      <timedtext format="3">
+        <body>
+          <p t="1000" d="3000"><s t="0">alors</s><s t="500"> pourquoi</s><s t="1200"> les</s><s t="1700"> phalènes</s></p>
+        </body>
+      </timedtext>
+    `;
+    const cues = parseTimedTextXmlCues(srv3);
+    expect(cues).toHaveLength(1);
+    expect(cues[0].startSec).toBeCloseTo(1, 2);
+    expect(cues[0].durationSec).toBeCloseTo(3, 2);
+    expect(cues[0].text).toBe("alors pourquoi les phalènes");
+    expect(cues[0].words?.map((w) => w.text)).toEqual(["alors", "pourquoi", "les", "phalènes"]);
+    expect(cues[0].words?.[1].startSec).toBeCloseTo(1.5, 2);
+
+    const classic = `
+      <transcript>
+        <text start="0.5" dur="2.2">Bonjour à tous</text>
+        <text start="3.0" dur="1.8">Comment ça va ?</text>
+      </transcript>
+    `;
+    const classicCues = parseTimedTextXmlCues(classic);
+    expect(classicCues).toHaveLength(2);
+    expect(classicCues[1].startSec).toBeCloseTo(3.0, 2);
+    expect(classicCues[1].text).toBe("Comment ça va ?");
+  });
+
+  it("parses Supadata timed segments and distinguishes ASR vs manual tracks", () => {
+    const asrPayload = {
+      lang: "fr",
+      content: [
+        { text: "alors pourquoi les papillons de nuit", offset: 0, duration: 3500 },
+        { text: "sont attirés par la lumière des lampes", offset: 3500, duration: 3600 },
+        { text: "en fait les phalènes se repèrent grâce à la lune", offset: 7100, duration: 4000 },
+      ],
+    };
+    const asrParsed = parseSupadataTimedCues(asrPayload);
+    expect(asrParsed.cues).toHaveLength(3);
+    expect(asrParsed.cues[1].startSec).toBeCloseTo(3.5, 2);
+    expect(inferCaptionTrackKind(asrParsed.cues, "FR")).toBe("asr");
+
+    const manualPayload = {
+      lang: "fr",
+      content: [
+        { text: "Pourquoi les papillons de nuit ?", offset: 0, duration: 3000 },
+        { text: "Ils sont attirés par la lumière.", offset: 3000, duration: 3000 },
+        { text: "Les phalènes s'orientent grâce à la lune.", offset: 6000, duration: 3500 },
+      ],
+    };
+    const manualParsed = parseSupadataTimedCues(manualPayload);
+    expect(inferCaptionTrackKind(manualParsed.cues, "FR")).toBe("manual");
+  });
+
+  it("finds active cue and highlights words both with srv3 timings and proportional fallback", () => {
+    const cues: SubtitleCue[] = [
+      { startSec: 0, durationSec: 4, text: "alors les phalènes" },
+      {
+        startSec: 4.1,
+        durationSec: 3,
+        text: "se repèrent vite",
+        words: [
+          { text: "se", startSec: 4.1, endSec: 4.6 },
+          { text: "repèrent", startSec: 4.6, endSec: 5.8 },
+          { text: "vite", startSec: 5.8, endSec: 7.1 },
+        ],
+      },
+    ];
+
+    expect(findActiveCueIndex(cues, 0.2)).toBe(0);
+    expect(findActiveCueIndex(cues, 4.05)).toBe(0); // bridges tiny 0.1s gap
+    expect(findActiveCueIndex(cues, 4.15)).toBe(1);
+
+    const frTokens0 = splitSubtitleCueTokens(cues[0], "FR");
+    expect(findActiveWordIndex(cues[0], frTokens0, 0.1, 4.1)).toBe(0);
+    expect(findActiveWordIndex(cues[0], frTokens0, 3.6, 4.1)).toBe(2);
+
+    const frTokens1 = splitSubtitleCueTokens(cues[1], "FR");
+    expect(findActiveWordIndex(cues[1], frTokens1, 4.8)).toBe(1);
+    expect(findActiveWordIndex(cues[1], frTokens1, 6.2)).toBe(2);
+
+    // JP rubyText tokenization keeps inline bracket furigana attached
+    const jpCue: SubtitleCue = {
+      startSec: 0,
+      durationSec: 3,
+      text: "動物は暗闇で見える",
+      rubyText: "動物[どうぶつ]は暗闇[くらやみ]で見[み]える",
+    };
+    const jpTokens = splitSubtitleCueTokens(jpCue, "JP");
+    expect(jpTokens.some((t) => t.isWord && t.text.includes("動物[どうぶつ]"))).toBe(true);
+    expect(formatSubtitleTimestamp(65)).toBe("1:05");
+  });
+
+  it("aggregates current-month Watch caption credits and YouTube direct telemetry", () => {
+    const now = new Date("2026-12-22T12:00:00Z");
+    const stats = aggregateWatchCaptionMonthStats(
+      [
+        {
+          model: "supadata:generate",
+          source: "yt:abc12345678|lang:FR|track:generated|direct:skipped",
+          creditsUsed: 10,
+          cueCount: 40,
+          createdAt: "2026-12-10T10:00:00Z",
+        },
+        {
+          model: "supadata:native",
+          source: "yt:def12345678|lang:FR|track:asr|direct:blocked",
+          creditsUsed: 1,
+          cueCount: 30,
+          createdAt: "2026-12-15T10:00:00Z",
+        },
+        {
+          model: "failed:no_captions",
+          source: "yt:ghi12345678|lang:FR|track:unknown|direct:blocked",
+          creditsUsed: 1,
+          cueCount: 0,
+          createdAt: "2026-12-18T10:00:00Z",
+        },
+        {
+          model: "youtube:asr",
+          source: "yt:jkl12345678|lang:FR|track:asr|direct:ok",
+          creditsUsed: 0,
+          cueCount: 25,
+          createdAt: "2026-12-20T10:00:00Z",
+        },
+        // Previous month event must be excluded
+        {
+          model: "supadata:generate",
+          source: "yt:old12345678|lang:FR|track:generated|direct:skipped",
+          creditsUsed: 20,
+          cueCount: 50,
+          createdAt: "2026-11-28T10:00:00Z",
+        },
+      ],
+      now
+    );
+
+    expect(stats).toEqual({
+      transcribedVideos: 1,
+      transcribedCredits: 10,
+      nativeFetchVideos: 1,
+      nativeFetchCredits: 1,
+      failedAttempts: 1,
+      failedCredits: 1,
+      ytDirectOk: 1,
+      ytDirectAttempts: 3,
+    });
+  });
+
+  it("supports optional cc_load_policy=0 and fs=0 flags on YouTube embed URLs", () => {
+    const url = getYoutubeEmbedUrl("4yggy1N3jQ8", {
+      enableJsApi: true,
+      disableCaptions: true,
+      disableFullscreen: true,
+    });
+    expect(url).toContain("enablejsapi=1");
+    expect(url).toContain("cc_load_policy=0");
+    expect(url).toContain("fs=0");
+  });
+});

@@ -1,0 +1,228 @@
+import { segmentChatWords, stripInlineFurigana } from "@/lib/chat-word-segments";
+import type { CaptionTrackKind, SubtitleCue } from "@/lib/youtube-captions";
+import type { Language } from "@/types/nook";
+
+export const WATCH_CAPTIONS_CACHE_PREFIX = "nook_watch_captions_v1_";
+export const WATCH_HIGHLIGHT_STORAGE_KEY = "nook_watch_subtitle_highlight_v1";
+
+export interface CachedClientWatchCaptions {
+  cues: SubtitleCue[];
+  source: "cache" | "youtube" | "supadata";
+  trackKind: CaptionTrackKind;
+  languageCode: string | null;
+  furiganaReady: boolean;
+  cachedAt: string;
+}
+
+export interface SubtitleToken {
+  text: string;
+  cleanText: string;
+  isWord: boolean;
+  wordIndex: number;
+}
+
+export function formatSubtitleTimestamp(seconds: number): string {
+  if (!Number.isFinite(seconds) || seconds < 0) return "0:00";
+  const total = Math.floor(seconds);
+  const hrs = Math.floor(total / 3600);
+  const mins = Math.floor((total % 3600) / 60);
+  const secs = total % 60;
+  if (hrs > 0) {
+    return `${hrs}:${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+  }
+  return `${mins}:${String(secs).padStart(2, "0")}`;
+}
+
+/**
+ * Find the cue active at `currentTimeSec`.
+ * Bridges tiny gaps (<= 0.4s) between consecutive cues so the subtitle bar does not flicker.
+ */
+export function findActiveCueIndex(
+  cues: SubtitleCue[],
+  currentTimeSec: number
+): number {
+  if (cues.length === 0 || !Number.isFinite(currentTimeSec)) return -1;
+  if (currentTimeSec < cues[0].startSec - 0.15) return -1;
+
+  // Binary search for the last cue with startSec <= currentTimeSec
+  let lo = 0;
+  let hi = cues.length - 1;
+  let candidate = 0;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    if (cues[mid].startSec <= currentTimeSec) {
+      candidate = mid;
+      lo = mid + 1;
+    } else {
+      hi = mid - 1;
+    }
+  }
+
+  const cue = cues[candidate];
+  const next = cues[candidate + 1];
+  const naturalEnd = cue.startSec + Math.max(0.4, cue.durationSec);
+  const effectiveEnd = next
+    ? next.startSec - naturalEnd <= 0.4
+      ? next.startSec
+      : Math.min(naturalEnd, next.startSec)
+    : naturalEnd + 0.5;
+
+  if (currentTimeSec <= effectiveEnd) {
+    return candidate;
+  }
+  return -1;
+}
+
+export function splitSubtitleCueTokens(
+  cue: SubtitleCue,
+  language: Language
+): SubtitleToken[] {
+  const raw = language === "JP" && cue.rubyText ? cue.rubyText : cue.text;
+  const segments = segmentChatWords(raw, language);
+  let wordIndex = 0;
+  return segments.map((seg) => {
+    const cleanText =
+      language === "JP" ? stripInlineFurigana(seg.text).trim() : seg.text.trim();
+    if (seg.isWord && cleanText.length > 0) {
+      return {
+        text: seg.text,
+        cleanText,
+        isWord: true,
+        wordIndex: wordIndex++,
+      };
+    }
+    return {
+      text: seg.text,
+      cleanText,
+      isWord: false,
+      wordIndex: -1,
+    };
+  });
+}
+
+/**
+ * Resolve which word index in `tokens` is currently being spoken.
+ * Prefers exact per-word timestamps from YouTube srv3 ASR when available,
+ * otherwise interpolates proportionally by character length across the cue duration.
+ */
+export function findActiveWordIndex(
+  cue: SubtitleCue,
+  tokens: SubtitleToken[],
+  currentTimeSec: number,
+  nextCueStartSec?: number
+): number {
+  const wordTokens = tokens.filter((t) => t.isWord);
+  if (wordTokens.length === 0 || !Number.isFinite(currentTimeSec)) return -1;
+  if (currentTimeSec < cue.startSec - 0.05) return -1;
+
+  // 1. Exact YouTube srv3 per-word timings when present and aligned
+  if (cue.words && cue.words.length > 0) {
+    const exactWords = cue.words;
+    let wIdx = 0;
+    for (let i = 0; i < exactWords.length; i++) {
+      if (currentTimeSec >= exactWords[i].startSec - 0.03) {
+        wIdx = i;
+      } else {
+        break;
+      }
+    }
+    // Map proportionally when tokenizer splits punctuation/apostrophes slightly differently
+    if (exactWords.length === wordTokens.length) {
+      return wordTokens[wIdx]?.wordIndex ?? -1;
+    }
+    const ratio = exactWords.length > 1 ? wIdx / (exactWords.length - 1) : 0;
+    const mapped = Math.min(
+      wordTokens.length - 1,
+      Math.max(0, Math.round(ratio * (wordTokens.length - 1)))
+    );
+    return wordTokens[mapped]?.wordIndex ?? -1;
+  }
+
+  // 2. Character-weighted interpolation across the cue span
+  const naturalEnd = cue.startSec + Math.max(0.4, cue.durationSec);
+  const cueEnd =
+    typeof nextCueStartSec === "number" && nextCueStartSec > cue.startSec
+      ? Math.min(naturalEnd, nextCueStartSec)
+      : naturalEnd;
+  const span = Math.max(0.25, cueEnd - cue.startSec);
+  const progress = Math.min(0.999, Math.max(0, (currentTimeSec - cue.startSec) / span));
+
+  const weights = wordTokens.map((t) => Math.max(1, t.cleanText.length));
+  const totalWeight = weights.reduce((a, b) => a + b, 0);
+  const targetWeight = progress * totalWeight;
+
+  let acc = 0;
+  for (let i = 0; i < wordTokens.length; i++) {
+    acc += weights[i];
+    if (targetWeight <= acc) {
+      return wordTokens[i].wordIndex;
+    }
+  }
+  return wordTokens[wordTokens.length - 1].wordIndex;
+}
+
+export function loadCachedWatchCaptions(
+  youtubeId: string,
+  language: Language
+): CachedClientWatchCaptions | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage.getItem(
+      `${WATCH_CAPTIONS_CACHE_PREFIX}${language}_${youtubeId}`
+    );
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<CachedClientWatchCaptions>;
+    if (!Array.isArray(parsed.cues) || parsed.cues.length === 0) return null;
+    return {
+      cues: parsed.cues,
+      source: parsed.source === "youtube" || parsed.source === "supadata" ? parsed.source : "cache",
+      trackKind:
+        parsed.trackKind === "asr" ||
+        parsed.trackKind === "manual" ||
+        parsed.trackKind === "generated"
+          ? parsed.trackKind
+          : "unknown",
+      languageCode: typeof parsed.languageCode === "string" ? parsed.languageCode : null,
+      furiganaReady: Boolean(parsed.furiganaReady),
+      cachedAt: typeof parsed.cachedAt === "string" ? parsed.cachedAt : new Date().toISOString(),
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function saveCachedWatchCaptions(
+  youtubeId: string,
+  language: Language,
+  data: CachedClientWatchCaptions
+): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(
+      `${WATCH_CAPTIONS_CACHE_PREFIX}${language}_${youtubeId}`,
+      JSON.stringify(data)
+    );
+  } catch {
+    // Ignore localStorage quota errors
+  }
+}
+
+export function loadWatchHighlightEnabled(): boolean {
+  if (typeof window === "undefined") return true;
+  try {
+    const raw = window.localStorage.getItem(WATCH_HIGHLIGHT_STORAGE_KEY);
+    if (raw === "false" || raw === "0") return false;
+    return true;
+  } catch {
+    return true;
+  }
+}
+
+export function saveWatchHighlightEnabled(enabled: boolean): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(WATCH_HIGHLIGHT_STORAGE_KEY, enabled ? "true" : "false");
+  } catch {
+    // Ignore storage errors
+  }
+}

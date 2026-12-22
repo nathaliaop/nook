@@ -21,7 +21,20 @@ import {
   getMasteredJapaneseWords,
   getStudiedBkbKanjiSet,
 } from "@/lib/furigana";
+import {
+  findActiveCueIndex,
+  loadCachedWatchCaptions,
+  loadWatchHighlightEnabled,
+  saveCachedWatchCaptions,
+  saveWatchHighlightEnabled,
+} from "@/lib/watch-subtitles";
+import type { CaptionTrackKind, SubtitleCue } from "@/lib/youtube-captions";
 import { ReadingComprehensionPanel } from "./ReadingComprehensionPanel";
+import {
+  WatchSubtitleControls,
+  WatchSubtitleLine,
+  WatchSubtitleLinesList,
+} from "./WatchSubtitles";
 
 export type WatchQuizGenStatus =
   | "idle"
@@ -62,7 +75,7 @@ export function WatchVideoView({
   onGenerateQuiz,
   onGenerateFromTranscript,
 }: WatchVideoViewProps) {
-  const { state, allItems, toggleWatchVideoCompleted } = useNook();
+  const { state, allItems, aiAllowed, toggleWatchVideoCompleted } = useNook();
   const { setPageContext } = useAsk();
   const { t, locale } = useMessages();
   const isPt = locale === "pt";
@@ -96,6 +109,25 @@ export function WatchVideoView({
     quizGenStatus === "no_captions" || quizGenStatus === "quota_exceeded";
   const latePasteOpen = latePasteOverride ?? autoOpenPaste;
 
+  // Interactive timed subtitles state
+  const [cues, setCues] = useState<SubtitleCue[]>([]);
+  const [captionsStatus, setCaptionsStatus] = useState<
+    "idle" | "loading" | "ready" | "unavailable"
+  >("idle");
+  const [trackKind, setTrackKind] = useState<CaptionTrackKind>("unknown");
+  const [transcribing, setTranscribing] = useState(false);
+  const [transcribePausedLowCredits, setTranscribePausedLowCredits] = useState(false);
+  const [subtitlesVisible, setSubtitlesVisible] = useState(true);
+  const [highlightEnabled, setHighlightEnabled] = useState<boolean>(() =>
+    loadWatchHighlightEnabled()
+  );
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [currentTimeSec, setCurrentTimeSec] = useState(0);
+  const clockRef = useRef<{ baseSec: number; basePerfMs: number }>({
+    baseSec: 0,
+    basePerfMs: 0,
+  });
+
   const subtitle = isPt
     ? video.portugueseTitle ?? video.englishTitle
     : video.englishTitle;
@@ -105,13 +137,30 @@ export function WatchVideoView({
     subtitle.trim().toLowerCase() !== video.channel.trim().toLowerCase();
 
   const embedUrl = useMemo(
-    () => getYoutubeEmbedUrl(video.youtubeId, { enableJsApi: true }),
+    () =>
+      getYoutubeEmbedUrl(video.youtubeId, {
+        enableJsApi: true,
+        disableCaptions: true,
+      }),
     [video.youtubeId]
   );
   const watchUrl = useMemo(
     () => getYoutubeWatchUrl(video.youtubeId),
     [video.youtubeId]
   );
+
+  const sendYoutubeCommand = useCallback((func: string, args: unknown[] = []) => {
+    const win = iframeRef.current?.contentWindow;
+    if (!win) return;
+    try {
+      win.postMessage(
+        JSON.stringify({ event: "command", func, args }),
+        "*"
+      );
+    } catch {
+      // Ignore cross-origin postMessage errors
+    }
+  }, []);
 
   const subscribeYoutubeEvents = useCallback(() => {
     const win = iframeRef.current?.contentWindow;
@@ -134,7 +183,92 @@ export function WatchVideoView({
     }
   }, []);
 
-  // Forward exact YouTube play/pause state to ActiveStudyTimeTracker
+  // Load timed captions from client cache or /api/watch/captions
+  const fetchCaptions = useCallback(
+    async (mode: "auto" | "generate") => {
+      if (!aiAllowed) return;
+      if (mode === "generate") {
+        setTranscribing(true);
+      } else {
+        setCaptionsStatus("loading");
+      }
+      try {
+        const res = await fetch("/api/watch/captions", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            youtubeId: video.youtubeId,
+            language: video.language,
+            mode,
+            uiLocale: locale,
+          }),
+        });
+        if (!mountedRef.current) return;
+        const data = (await res.json().catch(() => null)) as {
+          status?: string;
+          cues?: SubtitleCue[];
+          source?: "cache" | "youtube" | "supadata";
+          trackKind?: CaptionTrackKind;
+          languageCode?: string | null;
+          furiganaReady?: boolean;
+          transcribePausedLowCredits?: boolean;
+        } | null;
+        if (data?.transcribePausedLowCredits) {
+          setTranscribePausedLowCredits(true);
+        }
+        if (res.ok && data?.status === "ready" && Array.isArray(data.cues) && data.cues.length > 0) {
+          const nextTrackKind: CaptionTrackKind = data.trackKind ?? "unknown";
+          setCues(data.cues);
+          setTrackKind(nextTrackKind);
+          setCaptionsStatus("ready");
+          saveCachedWatchCaptions(video.youtubeId, video.language, {
+            cues: data.cues,
+            source: data.source ?? "cache",
+            trackKind: nextTrackKind,
+            languageCode: data.languageCode ?? null,
+            furiganaReady: Boolean(data.furiganaReady),
+            cachedAt: new Date().toISOString(),
+          });
+        } else if (mode === "auto") {
+          setCaptionsStatus("unavailable");
+        }
+      } catch {
+        if (mountedRef.current && mode === "auto") {
+          setCaptionsStatus("unavailable");
+        }
+      } finally {
+        if (mountedRef.current && mode === "generate") {
+          setTranscribing(false);
+        }
+      }
+    },
+    [aiAllowed, locale, video.language, video.youtubeId]
+  );
+
+  useEffect(() => {
+    setCues([]);
+    setTrackKind("unknown");
+    setTranscribePausedLowCredits(false);
+    setCurrentTimeSec(0);
+    setIsPlaying(false);
+    clockRef.current = { baseSec: 0, basePerfMs: performance.now() };
+
+    const cached = loadCachedWatchCaptions(video.youtubeId, video.language);
+    if (cached && cached.cues.length > 0) {
+      setCues(cached.cues);
+      setTrackKind(cached.trackKind);
+      setCaptionsStatus("ready");
+      return;
+    }
+
+    if (!aiAllowed) {
+      setCaptionsStatus("idle");
+      return;
+    }
+    void fetchCaptions("auto");
+  }, [aiAllowed, fetchCaptions, video.language, video.youtubeId]);
+
+  // Forward exact YouTube play/pause state to ActiveStudyTimeTracker & sync subtitle currentTime
   useEffect(() => {
     dispatchWatchPlayback(false);
     let handshakeConfirmed = false;
@@ -155,7 +289,7 @@ export function WatchVideoView({
       try {
         const payload = JSON.parse(event.data) as {
           event?: string;
-          info?: number | { playerState?: number };
+          info?: number | { playerState?: number; currentTime?: number };
         };
         if (payload.event) {
           handshakeConfirmed = true;
@@ -167,14 +301,27 @@ export function WatchVideoView({
         } else if (
           payload.event === "infoDelivery" &&
           payload.info &&
-          typeof payload.info === "object" &&
-          typeof payload.info.playerState === "number"
+          typeof payload.info === "object"
         ) {
-          playerState = payload.info.playerState;
+          if (typeof payload.info.playerState === "number") {
+            playerState = payload.info.playerState;
+          }
+          if (
+            typeof payload.info.currentTime === "number" &&
+            Number.isFinite(payload.info.currentTime)
+          ) {
+            clockRef.current = {
+              baseSec: payload.info.currentTime,
+              basePerfMs: performance.now(),
+            };
+            setCurrentTimeSec(payload.info.currentTime);
+          }
         }
         if (playerState !== null) {
           // YouTube playerState: 1 = playing, 2 = paused, 0 = ended, 3 = buffering
-          dispatchWatchPlayback(playerState === 1);
+          const playingNow = playerState === 1;
+          setIsPlaying(playingNow);
+          dispatchWatchPlayback(playingNow);
         }
       } catch {
         // Ignore non-JSON messages
@@ -188,6 +335,63 @@ export function WatchVideoView({
       dispatchWatchPlayback(false);
     };
   }, [subscribeYoutubeEvents, video.youtubeId]);
+
+  // Smooth local clock interpolation between YouTube infoDelivery ticks (~250ms)
+  useEffect(() => {
+    if (!isPlaying || cues.length === 0) return;
+    const id = window.setInterval(() => {
+      const { baseSec, basePerfMs } = clockRef.current;
+      const elapsed = Math.max(0, (performance.now() - basePerfMs) / 1000);
+      setCurrentTimeSec(baseSec + Math.min(elapsed, 2));
+    }, 100);
+    return () => window.clearInterval(id);
+  }, [cues.length, isPlaying]);
+
+  const activeCueIndex = useMemo(
+    () => findActiveCueIndex(cues, currentTimeSec),
+    [cues, currentTimeSec]
+  );
+  const activeCue = activeCueIndex >= 0 ? cues[activeCueIndex] : null;
+  const nextCueStartSec =
+    activeCueIndex >= 0 && activeCueIndex + 1 < cues.length
+      ? cues[activeCueIndex + 1].startSec
+      : undefined;
+
+  const handleSeekToCue = useCallback(
+    (cue: SubtitleCue) => {
+      clockRef.current = { baseSec: cue.startSec, basePerfMs: performance.now() };
+      setCurrentTimeSec(cue.startSec);
+      sendYoutubeCommand("seekTo", [cue.startSec, true]);
+      sendYoutubeCommand("playVideo");
+    },
+    [sendYoutubeCommand]
+  );
+
+  const handleStepCue = useCallback(
+    (delta: -1 | 1) => {
+      if (cues.length === 0) return;
+      const baseIdx = activeCueIndex >= 0 ? activeCueIndex : 0;
+      const targetIdx = Math.max(0, Math.min(cues.length - 1, baseIdx + delta));
+      handleSeekToCue(cues[targetIdx]);
+    },
+    [activeCueIndex, cues, handleSeekToCue]
+  );
+
+  const handleTogglePlay = useCallback(() => {
+    if (isPlaying) {
+      sendYoutubeCommand("pauseVideo");
+    } else {
+      sendYoutubeCommand("playVideo");
+    }
+  }, [isPlaying, sendYoutubeCommand]);
+
+  const handleToggleHighlight = useCallback(() => {
+    setHighlightEnabled((prev) => {
+      const next = !prev;
+      saveWatchHighlightEnabled(next);
+      return next;
+    });
+  }, []);
 
   // Register video-scoped Ask Nook context so the learner can ask about any phrase they heard
   useEffect(() => {
@@ -281,9 +485,93 @@ export function WatchVideoView({
             referrerPolicy="strict-origin-when-cross-origin"
             allowFullScreen
           />
+
+          {/* Desktop: live subtitles overlaid cleanly above YouTube's bottom bar */}
+          {subtitlesVisible && cues.length > 0 && (
+            <div className="pointer-events-none absolute inset-x-0 bottom-12 z-10 hidden justify-center px-6 sm:flex">
+              <WatchSubtitleLine
+                cue={activeCue}
+                nextCueStartSec={nextCueStartSec}
+                currentTimeSec={currentTimeSec}
+                language={video.language}
+                highlightEnabled={highlightEnabled}
+                variant="overlay"
+                studiedKanji={studiedKanji}
+                masteredWords={masteredWords}
+                emptyLabel=""
+              />
+            </div>
+          )}
         </div>
 
         <div className="space-y-4 p-4 sm:p-5">
+          {/* Interactive timed subtitles (Android portrait bar + shared controls + scrollable lines list) */}
+          {captionsStatus === "loading" && cues.length === 0 && (
+            <div className="flex items-center gap-2 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2.5 text-xs text-[var(--nook-ink-muted)]">
+              <span
+                className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-[var(--nook-accent)]"
+                aria-hidden="true"
+              />
+              <span>
+                {isPt ? "Carregando legendas sincronizadas..." : "Loading synced subtitles..."}
+              </span>
+            </div>
+          )}
+
+          {cues.length > 0 && (
+            <div className="space-y-2.5">
+              {/* Mobile portrait: subtitle bar directly below the video */}
+              {subtitlesVisible && (
+                <div className="sm:hidden">
+                  <WatchSubtitleLine
+                    cue={activeCue}
+                    nextCueStartSec={nextCueStartSec}
+                    currentTimeSec={currentTimeSec}
+                    language={video.language}
+                    highlightEnabled={highlightEnabled}
+                    variant="bar"
+                    studiedKanji={studiedKanji}
+                    masteredWords={masteredWords}
+                    emptyLabel={
+                      isPt
+                        ? "Dê play para acompanhar as legendas aqui"
+                        : "Press play to follow subtitles here"
+                    }
+                  />
+                </div>
+              )}
+
+              <WatchSubtitleControls
+                isPt={isPt}
+                playing={isPlaying}
+                canStepPrev={cues.length > 0 && activeCueIndex > 0}
+                canStepNext={cues.length > 0 && activeCueIndex < cues.length - 1}
+                subtitlesVisible={subtitlesVisible}
+                highlightEnabled={highlightEnabled}
+                trackKind={trackKind}
+                transcribing={transcribing}
+                transcribePausedLowCredits={transcribePausedLowCredits}
+                onPrevLine={() => handleStepCue(-1)}
+                onTogglePlay={handleTogglePlay}
+                onNextLine={() => handleStepCue(1)}
+                onToggleSubtitles={() => setSubtitlesVisible((v) => !v)}
+                onToggleHighlight={handleToggleHighlight}
+                onRequestTranscribe={() => void fetchCaptions("generate")}
+              />
+
+              {subtitlesVisible && (
+                <WatchSubtitleLinesList
+                  cues={cues}
+                  activeCueIndex={activeCueIndex}
+                  language={video.language}
+                  studiedKanji={studiedKanji}
+                  masteredWords={masteredWords}
+                  onSelectCue={(cue) => handleSeekToCue(cue)}
+                />
+              )}
+            </div>
+          )}
+
           {/* Title + subtitle */}
           <div className="space-y-1">
             <h2
@@ -306,8 +594,8 @@ export function WatchVideoView({
             )}
           </div>
 
-          {/* Optional collapsible Read along transcript with smart furigana */}
-          {video.transcript && video.transcript.trim().length > 0 && (
+          {/* Optional collapsible Read along transcript (fallback when timed cues are unavailable) */}
+          {cues.length === 0 && video.transcript && video.transcript.trim().length > 0 && (
             <div className="rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)]">
               <button
                 type="button"

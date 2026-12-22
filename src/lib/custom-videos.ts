@@ -67,13 +67,25 @@ export function getYoutubeThumbnailUrl(youtubeId: string): string {
 
 export function getYoutubeEmbedUrl(
   youtubeId: string,
-  options?: { startSeconds?: number; endSeconds?: number; enableJsApi?: boolean }
+  options?: {
+    startSeconds?: number;
+    endSeconds?: number;
+    enableJsApi?: boolean;
+    disableCaptions?: boolean;
+    disableFullscreen?: boolean;
+  }
 ): string {
   const url = new URL(`https://www.youtube-nocookie.com/embed/${youtubeId}`);
   url.searchParams.set("rel", "0");
   url.searchParams.set("modestbranding", "1");
   if (options?.enableJsApi) {
     url.searchParams.set("enablejsapi", "1");
+  }
+  if (options?.disableCaptions) {
+    url.searchParams.set("cc_load_policy", "0");
+  }
+  if (options?.disableFullscreen) {
+    url.searchParams.set("fs", "0");
   }
 
   const start =

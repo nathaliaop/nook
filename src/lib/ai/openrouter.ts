@@ -3399,5 +3399,82 @@ export async function generateKoreaderExamplesBatchWithAi(
   return result;
 }
 
+const JP_KANJI_RE = /[\u4e00-\u9fff々]/;
+
+function stripInlineBrackets(text: string): string {
+  return text.replace(/\[[^\]\s]{1,24}\]/g, "").replace(/\s+/g, "");
+}
+
+/**
+ * Annotate Japanese Watch subtitle lines with inline bracket furigana (`漢字[かんじ]`)
+ * once per video so captions can be cached and rendered through `RubyText`.
+ * Validates that every annotated line matches the original text once brackets are stripped.
+ */
+export async function annotateJapaneseCaptionFurigana(params: {
+  lines: string[];
+  uiLocale?: UiLocale;
+}): Promise<Array<string | undefined>> {
+  const out: Array<string | undefined> = params.lines.map(() => undefined);
+  if (!isOpenRouterConfigured() || params.lines.length === 0) {
+    return out;
+  }
+
+  const targets: Array<{ idx: number; text: string }> = [];
+  for (let i = 0; i < params.lines.length; i++) {
+    const text = params.lines[i]?.trim() ?? "";
+    if (text && JP_KANJI_RE.test(text)) {
+      targets.push({ idx: i, text });
+    }
+  }
+  if (targets.length === 0) return out;
+
+  const BATCH_SIZE = 60;
+  for (let start = 0; start < targets.length; start += BATCH_SIZE) {
+    const batch = targets.slice(start, start + BATCH_SIZE);
+    try {
+      const raw = await callOpenRouter({
+        model: getFlashModel(),
+        surface: "watch",
+        uiLocale: params.uiLocale,
+        jsonMode: true,
+        timeoutMs: 25_000,
+        system: [
+          "You add accurate contextual hiragana furigana to Japanese video subtitle lines.",
+          "Attach inline bracket readings immediately after each kanji sequence, e.g. 動物[どうぶつ], 見[み]える, 暗闇[くらやみ].",
+          "NEVER rewrite, correct, paraphrase, add, or drop any character from the original line. Keep all kana, punctuation, and wording identical.",
+          'Return strict JSON only: {"items": [{"idx": number, "ruby": string}]}.',
+        ].join(" "),
+        user: JSON.stringify({
+          items: batch.map((b) => ({ idx: b.idx, text: b.text })),
+        }),
+      });
+      const parsed = parseAiJsonOrThrow<{ items?: unknown }>(raw, {
+        surface: "watch",
+        uiLocale: params.uiLocale,
+      });
+      if (!Array.isArray(parsed.items)) continue;
+      const byIdx = new Map(batch.map((b) => [b.idx, b.text]));
+      for (const row of parsed.items) {
+        if (!row || typeof row !== "object") continue;
+        const obj = row as { idx?: unknown; ruby?: unknown };
+        if (typeof obj.idx !== "number" || typeof obj.ruby !== "string") continue;
+        const orig = byIdx.get(obj.idx);
+        if (!orig) continue;
+        const ruby = obj.ruby.trim();
+        if (!ruby) continue;
+        // Strict guard: stripping bracket readings must match the original line exactly
+        if (stripInlineBrackets(ruby) === orig.replace(/\s+/g, "")) {
+          out[obj.idx] = ruby;
+        }
+      }
+    } catch {
+      // Non-fatal: leave unannotated lines as plain text
+    }
+  }
+
+  return out;
+}
+
+
 
 
