@@ -365,7 +365,7 @@ const JI_GUIDE: JpCounterGuide = {
     before: "毎朝",
     after: "に起きます。",
     objectEn: "o'clock",
-    objectPt: "horas",
+    objectPt: "horas (relógio)",
   },
   forms: [
     { num: "1", reading: "いちじ" },
@@ -390,8 +390,8 @@ const JIKAN_GUIDE: JpCounterGuide = {
   clozePrompt: {
     before: "毎日",
     after: "勉強します。",
-    objectEn: "hours",
-    objectPt: "horas",
+    objectEn: "hours (duration)",
+    objectPt: "horas (duração)",
   },
   forms: [
     { num: "1", reading: "いちじかん" },
@@ -468,8 +468,8 @@ const NEN_GUIDE: JpCounterGuide = {
   clozePrompt: {
     before: "日本に",
     after: "住んでいます。",
-    objectEn: "years",
-    objectPt: "anos",
+    objectEn: "years (duration)",
+    objectPt: "anos (duração)",
   },
   forms: [
     { num: "1", reading: "いちねん" },
@@ -847,19 +847,29 @@ const COUNTER_HINT_OVERRIDES: Record<
     singularEn: "year old",
     singularPt: "ano de idade",
     questionEn: "how old",
-    questionPt: "quantos anos",
+    questionPt: "quantos anos (idade)",
   },
   分: { singularEn: "minute", singularPt: "minuto" },
   時: {
     singularEn: "o'clock",
-    singularPt: "hora",
+    singularPt: "hora (relógio)",
     questionEn: "what time",
     questionPt: "que horas",
   },
-  時間: { singularEn: "hour", singularPt: "hora", questionPt: "quantas (horas)" },
+  時間: {
+    singularEn: "hour (duration)",
+    singularPt: "hora (duração)",
+    questionEn: "how many hours (duration)",
+    questionPt: "quantas horas (duração)",
+  },
   週間: { singularEn: "week", singularPt: "semana", questionPt: "quantas (semanas)" },
   か月: { singularEn: "month", singularPt: "mês" },
-  年: { singularEn: "year", singularPt: "ano" },
+  年: {
+    singularEn: "year (duration)",
+    singularPt: "ano (duração)",
+    questionEn: "how many years (duration)",
+    questionPt: "quantos anos (duração)",
+  },
   月: {
     questionEn: "which month",
     questionPt: "qual mês",

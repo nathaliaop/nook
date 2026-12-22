@@ -85,6 +85,19 @@ describe("JP Counter Cloze progression", () => {
     const ko10Step = findStepByNum("mnn-34-v-counter-ko-2ed", "10");
     expect(ko10Step?.acceptedAnswers).toContain("じゅっこ");
     expect(ko10Step?.acceptedAnswers).toContain("じっこ");
+
+    // Years duration (年) vs age (歳) and hours duration (時間) vs clock time (時) stay distinct at a glance
+    const sai7 = findStepByNum("mnn-1-v-years-old-18", "7");
+    const nen7 = findStepByNum("mnn-11-v-year-s-45", "7");
+    const ji7 = findStepByNum("mnn-4-v-o-clock-13", "7");
+    const jikan7 = findStepByNum("mnn-11-v-hour-s-42", "7");
+    expect(sai7?.hintEn).toBe("7 years old");
+    expect(nen7?.hintEn).toBe("7 years (duration)");
+    expect(sai7?.hintPt).toBe("7 anos de idade");
+    expect(nen7?.hintPt).toBe("7 anos (duração)");
+    expect(ji7?.hintPt).toBe("7 horas (relógio)");
+    expect(jikan7?.hintEn).toBe("7 hours (duration)");
+    expect(jikan7?.hintPt).toBe("7 horas (duração)");
   });
 
   it("caps FSRS due interval to 1 day when capMaxIntervalDays is passed while cycling", () => {
