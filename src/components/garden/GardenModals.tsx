@@ -1,15 +1,18 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNook } from "@/context/NookProvider";
 import { ActiveBloomModal } from "@/components/garden/ActiveBloomModal";
 import { SpecialBloomModal } from "@/components/garden/SpecialBloomModal";
 import { StageGrowthModal } from "@/components/garden/StageGrowthModal";
 import { WeeklyBoostModal } from "@/components/garden/WeeklyBoostModal";
 import {
+  buildGardenModalSignature,
   getActiveGardenPlants,
   MAX_PLANT_STAGE,
+  readDismissedGardenModalSignature,
   resolveGardenModalVisibility,
+  writeDismissedGardenModalSignature,
 } from "@/lib/garden";
 import {
   getEnabledOrchardLanguages,
@@ -29,14 +32,35 @@ function GardenModalsInner() {
     langFilter,
     hydrated,
     isAdmin,
+    cloudUser,
     dayCompleteVisible,
     pendingSpecialBlooms,
     pendingWeeklyBoost,
   } = useNook();
 
-  const [snoozedSignature, setSnoozedSignature] = useState<string | null>(null);
-  const [snoozedOrchardSignature, setSnoozedOrchardSignature] = useState<string | null>(
-    null
+  const userScope = cloudUser?.id ?? "local";
+
+  const [snoozedSignature, setSnoozedSignatureState] = useState<string | null>(() =>
+    readDismissedGardenModalSignature("bloom", userScope)
+  );
+  const [snoozedOrchardSignature, setSnoozedOrchardSignatureState] = useState<string | null>(
+    () => readDismissedGardenModalSignature("orchard", userScope)
+  );
+
+  const setSnoozedSignature = useCallback(
+    (sig: string | null) => {
+      setSnoozedSignatureState(sig);
+      writeDismissedGardenModalSignature("bloom", userScope, sig);
+    },
+    [userScope]
+  );
+
+  const setSnoozedOrchardSignature = useCallback(
+    (sig: string | null) => {
+      setSnoozedOrchardSignatureState(sig);
+      writeDismissedGardenModalSignature("orchard", userScope, sig);
+    },
+    [userScope]
   );
 
   useEffect(() => {
@@ -48,7 +72,7 @@ function GardenModalsInner() {
       window.removeEventListener("nook:open-bloom-picker", onOpenPicker);
       window.removeEventListener("nook:open-orchard-picker", onOpenOrchardPicker);
     };
-  }, []);
+  }, [setSnoozedOrchardSignature, setSnoozedSignature]);
 
   const activePlants = useMemo(
     () => getActiveGardenPlants(state.gardenActive, studiedLanguages),
@@ -72,12 +96,8 @@ function GardenModalsInner() {
       .filter((p) => p.stage >= MAX_ORCHARD_STAGE);
   }, [isAdmin, langFilter, state.settings.koreaderSync, state.settings.orchard]);
 
-  const bloomSignature = bloomingPlants
-    .map((p) => `${p.language}:${p.speciesId}`)
-    .join("|");
-  const orchardSignature = readyOrchardPlants
-    .map((p) => `${p.language}:${p.speciesId}`)
-    .join("|");
+  const bloomSignature = buildGardenModalSignature(bloomingPlants);
+  const orchardSignature = buildGardenModalSignature(readyOrchardPlants);
 
   const visibility = resolveGardenModalVisibility({
     hydrated,

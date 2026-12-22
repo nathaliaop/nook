@@ -1,16 +1,19 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNook } from "@/context/NookProvider";
 import { useMessages } from "@/i18n/useMessages";
 import { SpecimenSvg, StageBotanicalSvg } from "@/components/garden/BotanicalSvg";
 import { OrchardPotSvg, OrchardSpecimenSvg } from "@/components/garden/OrchardArt";
 import { getLocalizedSpeciesName } from "@/i18n/pt-garden";
 import {
+  buildGardenModalSignature,
   getActiveGardenPlants,
   MAX_PLANT_STAGE,
   pickLanguageMatchedSeeds,
+  readDismissedGardenModalSignature,
   resolveGardenModalVisibility,
+  writeDismissedGardenModalSignature,
 } from "@/lib/garden";
 import {
   getEnabledOrchardLanguages,
@@ -45,6 +48,7 @@ function ActiveBloomModalInner({
     langFilter,
     hydrated,
     isAdmin,
+    cloudUser,
     dayCompleteVisible,
     pendingSpecialBlooms,
     dismissDayCompleteAndPlant,
@@ -52,6 +56,7 @@ function ActiveBloomModalInner({
   } = useNook();
   const { t, locale } = useMessages();
   const isPt = locale === "pt";
+  const userScope = cloudUser?.id ?? "local";
 
   const activePlants = useMemo(
     () => getActiveGardenPlants(state.gardenActive, studiedLanguages),
@@ -75,17 +80,31 @@ function ActiveBloomModalInner({
       .filter((p) => p.stage >= MAX_ORCHARD_STAGE);
   }, [isAdmin, langFilter, state.settings.koreaderSync, state.settings.orchard]);
 
-  const bloomSignature = bloomingPlants
-    .map((p) => `${p.language}:${p.speciesId}`)
-    .join("|");
-  const orchardSignature = readyOrchardPlants
-    .map((p) => `${p.language}:${p.speciesId}`)
-    .join("|");
+  const bloomSignature = buildGardenModalSignature(bloomingPlants);
+  const orchardSignature = buildGardenModalSignature(readyOrchardPlants);
 
-  const [localSnoozedSignature, setLocalSnoozedSignature] = useState<string | null>(null);
-  const [localSnoozedOrchardSignature, setLocalSnoozedOrchardSignature] = useState<string | null>(
-    null
+  const [localSnoozedSignature, setLocalSnoozedSignatureState] = useState<string | null>(() =>
+    readDismissedGardenModalSignature("bloom", userScope)
   );
+  const [localSnoozedOrchardSignature, setLocalSnoozedOrchardSignatureState] = useState<
+    string | null
+  >(() => readDismissedGardenModalSignature("orchard", userScope));
+
+  const setLocalSnoozedSignature = useCallback(
+    (sig: string | null) => {
+      setLocalSnoozedSignatureState(sig);
+      writeDismissedGardenModalSignature("bloom", userScope, sig);
+    },
+    [userScope]
+  );
+  const setLocalSnoozedOrchardSignature = useCallback(
+    (sig: string | null) => {
+      setLocalSnoozedOrchardSignatureState(sig);
+      writeDismissedGardenModalSignature("orchard", userScope, sig);
+    },
+    [userScope]
+  );
+
   const snoozedSignature = onSnoozeSignature
     ? (controlledSnoozedSignature ?? null)
     : localSnoozedSignature;
