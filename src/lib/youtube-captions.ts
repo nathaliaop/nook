@@ -806,7 +806,7 @@ export async function fetchWatchPageCaptionTracksWithStatus(
         "Accept-Language": "ja,fr,en",
       },
       cache: "no-store",
-      signal: AbortSignal.timeout(4500),
+      signal: AbortSignal.timeout(2500),
     });
     if (!res.ok) {
       return { tracks: [], ytDirectStatus: res.status === 429 || res.status === 403 ? "blocked" : "error" };
@@ -1155,7 +1155,7 @@ export async function fetchYoutubeTimedCaptions(
       const res = await fetchImpl(cueUrl.toString(), {
         method: "GET",
         cache: "no-store",
-        signal: AbortSignal.timeout(6000),
+        signal: AbortSignal.timeout(2500),
       });
       if (res.ok) {
         const xml = await res.text();
