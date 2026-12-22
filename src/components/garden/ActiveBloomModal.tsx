@@ -144,6 +144,7 @@ function ActiveBloomModalInner({
   ]);
 
   const [unfoldedSignature, setUnfoldedSignature] = useState<string | null>(null);
+  const [bloomReplayCount, setBloomReplayCount] = useState(0);
   const bloomUnfolded = isGardenVisible && unfoldedSignature === bloomSignature;
 
   useEffect(() => {
@@ -152,12 +153,18 @@ function ActiveBloomModalInner({
       typeof window !== "undefined" &&
       typeof window.matchMedia === "function" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    // Hold the Opening bud long enough to register before Full Bloom unfolds.
     const timer = window.setTimeout(
       () => setUnfoldedSignature(bloomSignature),
-      prefersReducedMotion ? 0 : 950
+      prefersReducedMotion ? 0 : 1800
     );
     return () => window.clearTimeout(timer);
-  }, [isGardenVisible, bloomSignature]);
+  }, [isGardenVisible, bloomSignature, bloomReplayCount]);
+
+  const replayBloom = () => {
+    setUnfoldedSignature(null);
+    setBloomReplayCount((n) => n + 1);
+  };
 
   useEffect(() => {
     if (!isGardenVisible && !isOrchardVisible) return;
@@ -491,10 +498,16 @@ function ActiveBloomModalInner({
         <div className="flex items-center justify-center gap-6">
           {bloomingPlants.map((plant) => (
             <div key={plant.language} className="flex flex-col items-center gap-1.5">
-              <div className="relative flex h-28 w-28 items-center justify-center">
+              <button
+                type="button"
+                onClick={replayBloom}
+                aria-label={isPt ? "Ver o florescimento de novo" : "Replay the bloom"}
+                title={isPt ? "Toque para ver de novo" : "Tap to replay"}
+                className="relative flex h-28 w-28 cursor-pointer items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--nook-accent)]"
+              >
                 <div
                   aria-hidden="true"
-                  className={`pointer-events-none absolute inset-0 rounded-full transition-all duration-[1500ms] ease-out ${
+                  className={`pointer-events-none absolute inset-0 rounded-full transition-all duration-[2000ms] ease-out ${
                     bloomUnfolded ? "nook-halo-breathe opacity-100" : "scale-90 opacity-30"
                   }`}
                   style={{
@@ -523,7 +536,7 @@ function ActiveBloomModalInner({
 
                 {/* Stage 5 (Opening) fades gently out */}
                 <div
-                  className={`absolute inset-0 flex items-center justify-center transition-all duration-[1100ms] ease-out ${
+                  className={`absolute inset-0 flex items-center justify-center transition-all duration-[1600ms] ease-out ${
                     bloomUnfolded
                       ? "scale-105 -translate-y-1 opacity-0"
                       : "scale-100 translate-y-0 opacity-100"
@@ -534,7 +547,7 @@ function ActiveBloomModalInner({
 
                 {/* Full Bloom unfolds once, then sways gently in the breeze */}
                 <div
-                  className={`relative z-10 flex items-center justify-center transition-all duration-[1500ms] ease-out delay-200 ${
+                  className={`relative z-10 flex items-center justify-center transition-all duration-[2000ms] ease-out delay-500 ${
                     bloomUnfolded
                       ? "scale-100 translate-y-0 opacity-100"
                       : "scale-75 translate-y-2 opacity-0"
@@ -544,7 +557,7 @@ function ActiveBloomModalInner({
                     <SpecimenSvg speciesId={plant.speciesId} tier={1} className="h-18 w-18" />
                   </div>
                 </div>
-              </div>
+              </button>
               <span className="text-xs font-medium text-[var(--nook-accent)]">
                 {getName(plant.speciesId)}
               </span>
