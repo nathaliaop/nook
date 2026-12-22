@@ -251,12 +251,38 @@ export function AnnotatedEssayText({
           }
           const isOpen = activeIndex === corrIdx;
           const trimmed = trimSharedCorrectionAffixes(seg.text, corr.suggestion);
+          if (!trimmed.suggestion) {
+            // Pure deletion: make the crossed-out word itself interactive without re-adding unchanged neighbors
+            return (
+              <Fragment key={idx}>
+                {trimmed.prefix}
+                <button
+                  type="button"
+                  data-essay-annotation="true"
+                  aria-expanded={isOpen}
+                  onMouseEnter={(e) => handleSpanMouseEnter(corrIdx, e.currentTarget)}
+                  onMouseLeave={scheduleHoverClose}
+                  onClick={(e) => handleSpanClick(corrIdx, e.currentTarget)}
+                  className={`inline cursor-pointer rounded-sm text-left text-[var(--nook-ink-muted)] line-through decoration-[var(--nook-accent)]/80 decoration-[1.5px] transition-colors hover:bg-[var(--nook-accent-soft)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--nook-accent)] ${
+                    isOpen ? "bg-[var(--nook-accent-soft)]" : ""
+                  }`}
+                >
+                  {trimmed.original}
+                </button>
+                {trimmed.suffix}
+              </Fragment>
+            );
+          }
           return (
             <Fragment key={idx}>
               {trimmed.prefix}
-              <span className="text-[var(--nook-ink-muted)] line-through decoration-[var(--nook-ink-muted)]/85">
-                {trimmed.original}
-              </span>{" "}
+              {trimmed.original && (
+                <>
+                  <span className="text-[var(--nook-ink-muted)] line-through decoration-[var(--nook-ink-muted)]/85">
+                    {trimmed.original}
+                  </span>{" "}
+                </>
+              )}
               <button
                 type="button"
                 data-essay-annotation="true"

@@ -346,14 +346,37 @@ describe("splitEssayCorrectionNote", () => {
       suffix: " la rue",
     });
 
-    // Pure deletion keeps one neighbor word so both strikethrough and green button stay non-empty
+    // Pure insertion renders ONLY the added text without crossing out "Monsieur,"
     expect(
-      trimSharedCorrectionAffixes("rentrer avec les mains vides", "rentrer les mains vides")
+      trimSharedCorrectionAffixes(
+        "Madame, Monsieur,",
+        "Madame, Monsieur,\nObjet : Déchets jetés dans la rue"
+      )
     ).toEqual({
-      prefix: "rentrer ",
-      original: "avec les",
-      suggestion: "les",
-      suffix: " mains vides",
+      prefix: "Madame, Monsieur,\n",
+      original: "",
+      suggestion: "Objet : Déchets jetés dans la rue",
+      suffix: "",
+    });
+
+    // Pure insertion mid-sentence keeps spacing clean with zero strikethrough
+    expect(
+      trimSharedCorrectionAffixes("je vais maison", "je vais à la maison")
+    ).toEqual({
+      prefix: "je vais ",
+      original: "",
+      suggestion: "à la",
+      suffix: " maison",
+    });
+
+    // Pure deletion crosses out ONLY the removed word without re-adding unchanged neighbors
+    expect(
+      trimSharedCorrectionAffixes("les personnes plus âgées", "les personnes âgées")
+    ).toEqual({
+      prefix: "les personnes ",
+      original: "plus",
+      suggestion: "",
+      suffix: " âgées",
     });
 
     // Never splits Japanese inline [furigana] bracket notation
