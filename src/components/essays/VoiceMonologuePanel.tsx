@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { dispatchDeskActivity } from "@/components/ActiveStudyTimeTracker";
 import { AiInviteNotice } from "@/components/essays/AiInviteNotice";
 import { AnnotatedEssayText } from "@/components/essays/AnnotatedEssayText";
+import { NookAudioClipPlayer } from "@/components/essays/NookAudioClipPlayer";
 import { RubyText } from "@/components/study/RubyText";
 import { useAsk } from "@/context/AskProvider";
 import { useNook } from "@/context/NookProvider";
@@ -251,6 +252,7 @@ export function VoiceMonologuePanel({
   const [activePromptTitle, setActivePromptTitle] = useState<string>("");
   const [savedVocabMap, setSavedVocabMap] = useState<Record<string, string>>({});
   const [speakingTtsKey, setSpeakingTtsKey] = useState<string | null>(null);
+  const [playingClipUrl, setPlayingClipUrl] = useState<string | null>(null);
 
   const cloudUserIdRef = useRef<string | null>(cloudUser?.id ?? null);
   useEffect(() => {
@@ -386,6 +388,7 @@ export function VoiceMonologuePanel({
     recorderRef.current = null;
     stopSpeaking();
     setSpeakingTtsKey(null);
+    setPlayingClipUrl(null);
     revokeAllClipUrls();
     secondsRef.current = 0;
     setActiveStepIdx(0);
@@ -403,6 +406,7 @@ export function VoiceMonologuePanel({
   const playPromptTts = useCallback(
     (key: string, text: string) => {
       if (!isTtsSupported() || !text.trim()) return;
+      setPlayingClipUrl(null);
       stopSpeaking();
       setSpeakingTtsKey(key);
       const started = speakText(text, language, {
@@ -829,14 +833,36 @@ export function VoiceMonologuePanel({
               </div>
               <div className="space-y-2">
                 {recordedClips.map((clip, idx) => (
-                  <div key={clip.audioUrl} className="space-y-1">
-                    {recordedClips.length > 1 && (
-                      <div className="text-[11px] text-[var(--nook-ink-subtle)]">
-                        {`#${idx + 1} (${formatSeconds(clip.durationSec)})`}
-                      </div>
-                    )}
-                    <audio controls src={clip.audioUrl} className="h-8 w-full" preload="metadata" />
-                  </div>
+                  <NookAudioClipPlayer
+                    key={clip.audioUrl}
+                    src={clip.audioUrl}
+                    fallbackDurationSec={clip.durationSec}
+                    clipLabel={recordedClips.length > 1 ? `#${idx + 1}` : undefined}
+                    isActive={playingClipUrl === clip.audioUrl}
+                    onActivate={() => {
+                      stopSpeaking();
+                      setSpeakingTtsKey(null);
+                      setPlayingClipUrl(clip.audioUrl);
+                    }}
+                    onDeactivate={() => {
+                      setPlayingClipUrl((prev) => (prev === clip.audioUrl ? null : prev));
+                    }}
+                    playLabel={
+                      isPt
+                        ? `Reproduzir gravação ${idx + 1}`
+                        : `Play recording ${idx + 1}`
+                    }
+                    pauseLabel={
+                      isPt
+                        ? `Pausar gravação ${idx + 1}`
+                        : `Pause recording ${idx + 1}`
+                    }
+                    seekLabel={
+                      isPt
+                        ? `Posição da gravação ${idx + 1}`
+                        : `Seek recording ${idx + 1}`
+                    }
+                  />
                 ))}
               </div>
             </div>
