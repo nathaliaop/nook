@@ -199,7 +199,7 @@ export function GardenRhythmCard() {
               href="/desk?tab=chat"
               icon="prune"
               label={isPt ? "Poda" : "Pruning"}
-              sublabel={isPt ? "Conversas" : "Voice chats"}
+              sublabel={isPt ? "Monólogo" : "Monologue"}
               done={chatsDone}
               meta={`${chatsThisWeek}/${WEEKLY_CHAT_GOAL}`}
             />
@@ -207,7 +207,7 @@ export function GardenRhythmCard() {
               href="/desk?tab=essays"
               icon="compost"
               label={isPt ? "Adubo" : "Compost"}
-              sublabel={isPt ? "Redação semanal" : "Weekly essay"}
+              sublabel={isPt ? "Redação" : "Essay"}
               done={essayDone}
               meta={`${essaysThisWeek}/1`}
             />

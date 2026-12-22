@@ -7,7 +7,11 @@ import {
   resolveEffectiveStudyDate,
   studyDateForTimestamp,
 } from "@/lib/fsrs";
-import { DAILY_EFFORT_TARGET, isCompletedChatEntry } from "@/lib/garden";
+import {
+  DAILY_EFFORT_TARGET,
+  isCompletedChatEntry,
+  SPEAK_PROMPT_PREFIX,
+} from "@/lib/garden";
 import type {
   CurriculumUnit,
   Language,
@@ -989,28 +993,30 @@ export function buildStudyCalendarMap(params: {
     });
   }
 
-  // 4. Weekly Essays and Voice Chats from state.compositions
+  // 4. Essays and Monologues from state.compositions
   for (const comp of state.compositions) {
     if (langFilter !== "ALL" && comp.language !== langFilter) continue;
     const ts = new Date(comp.createdAt);
     if (Number.isNaN(ts.getTime())) continue;
     const dateKey = studyDateForTimestamp(ts);
-    const isChat = comp.prompt.startsWith(CHAT_PREFIX);
+    const isSpeak = comp.prompt.startsWith(SPEAK_PROMPT_PREFIX);
+    const isChat = isSpeak || comp.prompt.startsWith(CHAT_PREFIX);
     if (isChat) {
       if (!isCompletedChatEntry(comp)) continue;
       const day = ensureDay(dateKey);
-      const topic = trimLabel(comp.prompt.slice(CHAT_PREFIX.length), 64);
+      const prefixLen = isSpeak ? SPEAK_PROMPT_PREFIX.length : CHAT_PREFIX.length;
+      const topic = trimLabel(comp.prompt.slice(prefixLen), 64);
       day.items.push({
         id: `chat:${comp.id}`,
         type: "chat",
         language: comp.language,
         text: topic
           ? isPt
-            ? `Conversa: ${topic}`
-            : `Voice Chat: ${topic}`
+            ? `Monólogo: ${topic}`
+            : `Monologue: ${topic}`
           : isPt
-            ? "Conversa por voz concluída"
-            : "Voice Chat completed",
+            ? "Monólogo concluído"
+            : "Monologue completed",
       });
     } else {
       const day = ensureDay(dateKey);
@@ -1022,10 +1028,10 @@ export function buildStudyCalendarMap(params: {
         text: snippet
           ? isPt
             ? `Redação: ${snippet}`
-            : `Weekly Essay: ${snippet}`
+            : `Essay: ${snippet}`
           : isPt
             ? "Redação corrigida"
-            : "Weekly Essay graded",
+            : "Essay graded",
       });
     }
   }

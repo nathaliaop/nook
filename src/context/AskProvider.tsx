@@ -187,7 +187,7 @@ function getDefaultRouteContext(
   if (pathname.startsWith("/desk") || pathname.startsWith("/essays") || pathname.startsWith("/chat")) {
     return {
       label: isPt ? "Mesa" : "Desk",
-      contextText: "Desk page (Graded Reading, Weekly Essays, and Voice/Text Chat).",
+      contextText: "Desk page (Graded Reading, Watch Videos, Voice Monologues, and Essays).",
       language: langFilter,
       quickPrompts: isPt
         ? ["Como digo isso de forma natural?", "Qual a diferença entre essas palavras?", "Corrija esta frase"]

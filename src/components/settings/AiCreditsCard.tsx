@@ -107,9 +107,9 @@ function getFeatureLabel(id: AiCreditFeatureId, isPt: boolean): string {
     case "ask":
       return isPt ? "Perguntar ao nook" : "Ask nook";
     case "essay":
-      return isPt ? "Redações" : "Weekly Essays";
+      return isPt ? "Redações" : "Essays";
     case "chat":
-      return isPt ? "Conversa por voz" : "Voice Chat";
+      return isPt ? "Monólogos" : "Monologues";
     case "reading":
       return isPt ? "Histórias personalizadas com IA" : "Custom AI Stories";
     case "watch":
