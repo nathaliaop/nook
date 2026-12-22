@@ -8,6 +8,7 @@ import {
   resolveEssayCorrectionCategory,
   segmentEssayWithCorrections,
   splitEssayCorrectionNote,
+  trimSharedCorrectionAffixes,
 } from "@/lib/essay-annotations";
 import type { EssayCorrection, Language } from "@/types/nook";
 
@@ -249,10 +250,12 @@ export function AnnotatedEssayText({
             return <span key={idx}>{seg.text}</span>;
           }
           const isOpen = activeIndex === corrIdx;
+          const trimmed = trimSharedCorrectionAffixes(seg.text, corr.suggestion);
           return (
             <Fragment key={idx}>
+              {trimmed.prefix}
               <span className="text-[var(--nook-ink-muted)] line-through decoration-[var(--nook-ink-muted)]/85">
-                {seg.text}
+                {trimmed.original}
               </span>{" "}
               <button
                 type="button"
@@ -265,8 +268,9 @@ export function AnnotatedEssayText({
                   isOpen ? "bg-[var(--nook-accent-soft)]" : ""
                 }`}
               >
-                {isJp ? <RubyText text={corr.suggestion} showAll /> : corr.suggestion}
+                {isJp ? <RubyText text={trimmed.suggestion} showAll /> : trimmed.suggestion}
               </button>
+              {trimmed.suffix}
             </Fragment>
           );
         })}
