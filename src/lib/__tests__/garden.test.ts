@@ -347,6 +347,19 @@ describe("Living Garden effort, 7-stage growth, 18-species catalog & 4-tier cond
     expect(
       isCompletedChatEntry({ prompt: "[Chat] Café", essayText: ptTranscript })
     ).toBe(true);
+    // Single-recording Voice Monologue ([Speak] ...) counts with any non-empty transcript
+    expect(
+      isCompletedChatEntry({
+        prompt: "[Speak] La publicité et les enfants",
+        essayText: "À mon avis, la publicité n'a pas que des effets négatifs.",
+      })
+    ).toBe(true);
+    expect(
+      isCompletedChatEntry({
+        prompt: "[Speak] Empty monologue",
+        essayText: "   ",
+      })
+    ).toBe(false);
   });
 
   it("waters JP and FR plants independently by card language at the exact same fair 1-bloom-per-12-days cards-only rate", () => {

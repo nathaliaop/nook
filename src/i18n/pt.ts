@@ -116,7 +116,7 @@ export const PT_MESSAGES: Messages = {
     noArchivedEssays: "Nenhuma redação concluída neste idioma ainda.",
     creditReady: (n) => `${n} ${n === 1 ? "crédito disponível" : "créditos disponíveis"}`,
     nextCreditDays: (days) => `Próximo disponível em ${days} ${days === 1 ? "dia" : "dias"}`,
-    noArchivedChats: "Nenhuma conversa concluída neste idioma ainda.",
+    noArchivedChats: "Nenhuma prática de fala concluída neste idioma ainda.",
     pickTopic: "Escolha um tema para conversar",
     refreshTopics: "Atualizar temas",
     stretchTag: "Desafio",

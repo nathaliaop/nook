@@ -1296,10 +1296,15 @@ export function countChatUserTurns(transcript: string): number {
     .filter((line) => line.startsWith("You: ") || line.startsWith("Você: ")).length;
 }
 
+export const SPEAK_PROMPT_PREFIX = "[Speak] ";
+
 export function isCompletedChatEntry(entry: {
   prompt: string;
   essayText: string;
 }): boolean {
+  if (entry.prompt.startsWith(SPEAK_PROMPT_PREFIX)) {
+    return entry.essayText.trim().length > 0;
+  }
   return (
     entry.prompt.startsWith("[Chat] ") &&
     countChatUserTurns(entry.essayText) >= MIN_COMPLETED_CHAT_TURNS
@@ -1307,7 +1312,10 @@ export function isCompletedChatEntry(entry: {
 }
 
 export function isEssayEntry(entry: { prompt: string }): boolean {
-  return !entry.prompt.startsWith("[Chat] ");
+  return (
+    !entry.prompt.startsWith("[Chat] ") &&
+    !entry.prompt.startsWith(SPEAK_PROMPT_PREFIX)
+  );
 }
 
 /**
