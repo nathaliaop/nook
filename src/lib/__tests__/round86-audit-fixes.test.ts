@@ -375,8 +375,9 @@ describe("Round 86 audit fixes and user feature updates", () => {
       const bloomModal = readSrc("src/components/garden/ActiveBloomModal.tsx");
       expect(stageModal).toContain("scheduleUnfold(950)");
       expect(stageModal).toContain("duration-[1400ms]");
-      expect(bloomModal).toContain("prefersReducedMotion ? 0 : 950");
-      expect(bloomModal).toContain("duration-[1500ms]");
+      expect(bloomModal).toContain("prefersReducedMotion ? 0 : 1800");
+      expect(bloomModal).toContain("duration-[2000ms]");
+      expect(bloomModal).toContain("onClick={replayBloom}");
     });
 
     it("keeps non-core external languages (EN/PT) out of the Garden Roots All-tab dropdown", () => {
