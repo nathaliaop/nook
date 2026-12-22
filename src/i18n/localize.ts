@@ -179,6 +179,12 @@ const BUNDLED_READER_VOCAB_PT_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     askHint:
       "Falso cognato com aprender em português: apprendre quelque chose = aprender ou ficar sabendo/descobrir (j'ai appris la nouvelle), enquanto apprendre quelque chose à quelqu'un (m'apprend, lui apprend) = ensinar ou contar/avisar. Para “aprender com alguém”, use apprendre avec ou apprendre de.",
   },
+  "read-vocab-fr-1797873460000-tiens-a-souligner": {
+    meaning: "faço questão de destacar, quero ressaltar (enfatizar)",
+    exampleTranslation: "Faço questão de destacar que toda a equipe trabalhou duro neste projeto.",
+    askHint:
+      "Combina tenir à + infinitivo (fazer questão de) com souligner (literalmente sublinhar, no sentido figurado destacar ou ressaltar). Pede que + indicativo (je tiens à souligner que...) ou objeto direto (je tiens à souligner l'importance de...). Mesmo padrão útil de je tiens à vous remercier e je tiens à préciser.",
+  },
 };
 
 let vocabPtTuples: Record<string, VocabPtTuple> = {};
