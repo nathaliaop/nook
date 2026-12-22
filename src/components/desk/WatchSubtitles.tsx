@@ -11,8 +11,18 @@ import {
 import type { CaptionTrackKind, SubtitleCue } from "@/lib/youtube-captions";
 import type { Language } from "@/types/nook";
 
+export interface WatchSubtitleWordEvent {
+  key: string;
+  word: string;
+  readingHint?: string;
+  contextSentence: string;
+  precedingText: string;
+  element: HTMLElement;
+}
+
 interface WatchSubtitleLineProps {
   cue: SubtitleCue | null;
+  cueIndex: number;
   nextCueStartSec?: number;
   currentTimeSec: number;
   language: Language;
@@ -21,10 +31,15 @@ interface WatchSubtitleLineProps {
   studiedKanji: Set<string>;
   masteredWords: MasteredJapaneseWords;
   emptyLabel: string;
+  activeWordKey?: string | null;
+  onWordHover?: (ev: WatchSubtitleWordEvent) => void;
+  onWordHoverLeave?: () => void;
+  onWordClick?: (ev: WatchSubtitleWordEvent) => void;
 }
 
 export function WatchSubtitleLine({
   cue,
+  cueIndex,
   nextCueStartSec,
   currentTimeSec,
   language,
@@ -33,6 +48,10 @@ export function WatchSubtitleLine({
   studiedKanji,
   masteredWords,
   emptyLabel,
+  activeWordKey = null,
+  onWordHover,
+  onWordHoverLeave,
+  onWordClick,
 }: WatchSubtitleLineProps) {
   const tokens = useMemo(
     () => (cue ? splitSubtitleCueTokens(cue, language) : []),
@@ -68,14 +87,49 @@ export function WatchSubtitleLine({
         if (!tok.isWord) {
           return <span key={idx}>{tok.text}</span>;
         }
+        const wordKey = `${variant}:${cueIndex}:${idx}`;
+        const isSelected = activeWordKey === wordKey;
         const isCurrent = highlightEnabled && tok.wordIndex === activeWordIndex;
-        const wordClass = isCurrent
+        const wordClass = isSelected
           ? isOverlay
-            ? "text-[#9AD1B0] transition-colors duration-100"
-            : "text-[var(--nook-accent)] transition-colors duration-100"
-          : "transition-colors duration-100";
+            ? "bg-[#86B89A]/30 text-[#F2F3F5]"
+            : "bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
+          : isCurrent
+            ? isOverlay
+              ? "text-[#9AD1B0] hover:bg-[#86B89A]/25"
+              : "text-[var(--nook-accent)] hover:bg-[var(--nook-accent-soft)]"
+            : isOverlay
+              ? "hover:bg-[#86B89A]/25"
+              : "hover:bg-[var(--nook-accent-soft)]";
+
+        const buildEvent = (el: HTMLElement): WatchSubtitleWordEvent => ({
+          key: wordKey,
+          word: tok.cleanText,
+          readingHint: tok.readingHint,
+          contextSentence: cue.text,
+          precedingText: tokens
+            .slice(0, idx)
+            .map((t) => t.cleanText || t.text)
+            .join(""),
+          element: el,
+        });
+
         return (
-          <span key={idx} className={`inline rounded px-0.5 ${wordClass}`}>
+          <button
+            key={idx}
+            type="button"
+            onMouseEnter={(e) => {
+              if (onWordHover) onWordHover(buildEvent(e.currentTarget));
+            }}
+            onMouseLeave={() => {
+              if (onWordHoverLeave) onWordHoverLeave();
+            }}
+            onClick={(e) => {
+              e.stopPropagation();
+              if (onWordClick) onWordClick(buildEvent(e.currentTarget));
+            }}
+            className={`inline cursor-pointer rounded px-0.5 transition-colors duration-100 ${wordClass}`}
+          >
             {language === "JP" ? (
               <RubyText
                 text={tok.text}
@@ -85,7 +139,7 @@ export function WatchSubtitleLine({
             ) : (
               tok.text
             )}
-          </span>
+          </button>
         );
       })}
     </div>
@@ -113,6 +167,7 @@ interface WatchSubtitleControlsProps {
   canStepNext: boolean;
   subtitlesVisible: boolean;
   highlightEnabled: boolean;
+  hoverPauseEnabled: boolean;
   trackKind: CaptionTrackKind;
   transcribing: boolean;
   transcribePausedLowCredits: boolean;
@@ -121,6 +176,7 @@ interface WatchSubtitleControlsProps {
   onNextLine: () => void;
   onToggleSubtitles: () => void;
   onToggleHighlight: () => void;
+  onToggleHoverPause: () => void;
   onRequestTranscribe: () => void;
 }
 
@@ -131,6 +187,7 @@ export function WatchSubtitleControls({
   canStepNext,
   subtitlesVisible,
   highlightEnabled,
+  hoverPauseEnabled,
   trackKind,
   transcribing,
   transcribePausedLowCredits,
@@ -139,6 +196,7 @@ export function WatchSubtitleControls({
   onNextLine,
   onToggleSubtitles,
   onToggleHighlight,
+  onToggleHoverPause,
   onRequestTranscribe,
 }: WatchSubtitleControlsProps) {
   const showManualNote = trackKind === "manual";
@@ -248,6 +306,19 @@ export function WatchSubtitleControls({
             }`}
           >
             {isPt ? "Destacar palavra" : "Word highlight"}
+          </button>
+
+          <button
+            type="button"
+            aria-pressed={hoverPauseEnabled}
+            onClick={onToggleHoverPause}
+            className={`hidden rounded-lg border px-2.5 py-1 text-[11px] font-medium transition-colors sm:inline-flex ${
+              hoverPauseEnabled
+                ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
+                : "border-[var(--nook-border)] bg-[var(--nook-bg)] text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
+            }`}
+          >
+            {isPt ? "Pausar ao passar" : "Pause on hover"}
           </button>
         </div>
       </div>

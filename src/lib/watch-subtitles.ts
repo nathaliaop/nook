@@ -1,9 +1,21 @@
-import { segmentChatWords, stripInlineFurigana } from "@/lib/chat-word-segments";
+import {
+  extractInlineFuriganaReading,
+  segmentChatWords,
+  stripInlineFurigana,
+} from "@/lib/chat-word-segments";
+import {
+  jpReadingMatchesFurigana,
+  type WordDefinitionEntry,
+} from "@/lib/reading-helpers";
+import { normalizeCardDefinition } from "@/lib/typography";
 import type { CaptionTrackKind, SubtitleCue } from "@/lib/youtube-captions";
-import type { Language } from "@/types/nook";
+import type { Language, StudyItem } from "@/types/nook";
 
 export const WATCH_CAPTIONS_CACHE_PREFIX = "nook_watch_captions_v1_";
 export const WATCH_HIGHLIGHT_STORAGE_KEY = "nook_watch_subtitle_highlight_v1";
+export const WATCH_HOVER_PAUSE_STORAGE_KEY = "nook_watch_hover_pause_v1";
+const SHARED_LOOKUP_CACHE_KEY = "nook_reading_lookup_cache_v3";
+const MAX_SHARED_LOOKUPS = 250;
 
 export interface CachedClientWatchCaptions {
   cues: SubtitleCue[];
@@ -17,6 +29,7 @@ export interface CachedClientWatchCaptions {
 export interface SubtitleToken {
   text: string;
   cleanText: string;
+  readingHint?: string;
   isWord: boolean;
   wordIndex: number;
 }
@@ -83,10 +96,13 @@ export function splitSubtitleCueTokens(
   return segments.map((seg) => {
     const cleanText =
       language === "JP" ? stripInlineFurigana(seg.text).trim() : seg.text.trim();
+    const readingHint =
+      language === "JP" ? extractInlineFuriganaReading(seg.text) : undefined;
     if (seg.isWord && cleanText.length > 0) {
       return {
         text: seg.text,
         cleanText,
+        ...(readingHint ? { readingHint } : {}),
         isWord: true,
         wordIndex: wordIndex++,
       };
@@ -224,5 +240,167 @@ export function saveWatchHighlightEnabled(enabled: boolean): void {
     window.localStorage.setItem(WATCH_HIGHLIGHT_STORAGE_KEY, enabled ? "true" : "false");
   } catch {
     // Ignore storage errors
+  }
+}
+
+export function loadWatchHoverPauseEnabled(): boolean {
+  if (typeof window === "undefined") return true;
+  try {
+    const raw = window.localStorage.getItem(WATCH_HOVER_PAUSE_STORAGE_KEY);
+    if (raw === "false" || raw === "0") return false;
+    return true;
+  } catch {
+    return true;
+  }
+}
+
+export function saveWatchHoverPauseEnabled(enabled: boolean): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(WATCH_HOVER_PAUSE_STORAGE_KEY, enabled ? "true" : "false");
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+const FR_LEADING_ARTICLE_RE = /^(?:l['’]|le\s+|la\s+|les\s+|un\s+|une\s+|des\s+|du\s+|de\s+la\s+|de\s+l['’])/i;
+
+export function normalizeWatchVocabKey(text: string): string {
+  return text
+    .trim()
+    .toLowerCase()
+    .replace(/^[「『"“'‘(]+|[」』"”'’).,。、!?！？]+$/g, "")
+    .trim();
+}
+
+function expandMatchKeys(text: string, language: Language): string[] {
+  const base = normalizeWatchVocabKey(text);
+  if (!base) return [];
+  const keys = new Set<string>([base]);
+  if (language === "FR") {
+    // Match multi-form entries like "ensoleillé, ensoleillée" or "la phalène" -> "phalène"
+    for (const part of base.split(/[,/]/)) {
+      const cleaned = part.trim();
+      if (!cleaned) continue;
+      keys.add(cleaned);
+      const bare = cleaned.replace(FR_LEADING_ARTICLE_RE, "").trim();
+      if (bare) keys.add(bare);
+    }
+  }
+  return Array.from(keys);
+}
+
+/**
+ * Check whether a looked-up Watch word is already present anywhere in Study
+ * (curriculum lessons, teacher docs, custom cards, or External cards),
+ * matching Desk Read's `allItems` check.
+ */
+export function findMatchingStudyItem(
+  allItems: StudyItem[],
+  language: Language,
+  surfaceWord: string,
+  baseWord?: string,
+  readingHint?: string
+): StudyItem | null {
+  const targetKeys = new Set<string>([
+    ...expandMatchKeys(surfaceWord, language),
+    ...(baseWord ? expandMatchKeys(baseWord, language) : []),
+  ]);
+  if (targetKeys.size === 0) return null;
+
+  for (const item of allItems) {
+    if (item.language !== language) continue;
+    if (item.exerciseType !== "vocab" && item.exerciseType !== "kanji_read") continue;
+    if (!("word" in item.payload) || typeof item.payload.word !== "string") continue;
+
+    const itemKeys = expandMatchKeys(item.payload.word, language);
+    const hasWordMatch = itemKeys.some((k) => targetKeys.has(k));
+    if (!hasWordMatch) continue;
+
+    if (
+      language === "JP" &&
+      readingHint &&
+      "reading" in item.payload &&
+      !jpReadingMatchesFurigana(item.payload.reading, readingHint)
+    ) {
+      continue;
+    }
+    return item;
+  }
+
+  return null;
+}
+
+export function readSharedWordLookupCache(
+  cacheKey: string
+): WordDefinitionEntry | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage.getItem(SHARED_LOOKUP_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as unknown;
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
+    if (!Object.hasOwn(parsed, cacheKey)) return null;
+    const hit = (parsed as Record<string, unknown>)[cacheKey];
+    if (!hit || typeof hit !== "object" || Array.isArray(hit)) return null;
+    const rec = hit as Record<string, unknown>;
+    if (
+      typeof rec.word !== "string" ||
+      !rec.word.trim() ||
+      typeof rec.meaning !== "string" ||
+      !rec.meaning.trim()
+    ) {
+      return null;
+    }
+    const baseWord =
+      typeof rec.baseWord === "string" && rec.baseWord.trim() ? rec.baseWord.trim() : undefined;
+    const reading =
+      typeof rec.reading === "string" && rec.reading.trim() ? rec.reading.trim() : undefined;
+    const level =
+      typeof rec.level === "string" && rec.level.trim() ? rec.level.trim() : undefined;
+    return {
+      word: rec.word.trim(),
+      ...(baseWord ? { baseWord } : {}),
+      ...(reading ? { reading } : {}),
+      meaning: normalizeCardDefinition(rec.meaning),
+      ...(level ? { level } : {}),
+      key: cacheKey,
+      fromGlossary: Boolean(rec.fromGlossary),
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function writeSharedWordLookupCache(
+  cacheKey: string,
+  entry: WordDefinitionEntry
+): void {
+  if (typeof window === "undefined") return;
+  try {
+    const raw = window.localStorage.getItem(SHARED_LOOKUP_CACHE_KEY);
+    const parsed = raw ? (JSON.parse(raw) as unknown) : null;
+    const store: Record<string, unknown> =
+      parsed && typeof parsed === "object" && !Array.isArray(parsed)
+        ? { ...(parsed as Record<string, unknown>) }
+        : {};
+    delete store[cacheKey];
+    store[cacheKey] = {
+      word: entry.word,
+      ...(entry.baseWord ? { baseWord: entry.baseWord } : {}),
+      ...(entry.reading ? { reading: entry.reading } : {}),
+      meaning: entry.meaning,
+      ...(entry.level ? { level: entry.level } : {}),
+      fromGlossary: entry.fromGlossary,
+    };
+    const keys = Object.keys(store);
+    if (keys.length > MAX_SHARED_LOOKUPS) {
+      for (const k of keys.slice(0, keys.length - MAX_SHARED_LOOKUPS)) {
+        delete store[k];
+      }
+    }
+    window.localStorage.setItem(SHARED_LOOKUP_CACHE_KEY, JSON.stringify(store));
+  } catch {
+    // Ignore localStorage quota errors
   }
 }
