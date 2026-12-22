@@ -470,58 +470,52 @@ export function trimSharedCorrectionAffixes(
     suffixCount += 1;
   }
 
-  const hasWordToken = (parts: string[], start: number, end: number) => {
-    for (let i = start; i < end; i += 1) {
-      if (!/^\s+$/.test(parts[i])) return true;
-    }
-    return false;
-  };
+  let prefix = origParts.slice(0, prefixCount).join("");
+  let coreOriginal = origParts.slice(prefixCount, origParts.length - suffixCount).join("");
+  let coreSuggestion = suggParts.slice(prefixCount, suggParts.length - suffixCount).join("");
+  let suffix = origParts.slice(origParts.length - suffixCount).join("");
 
-  while (
-    (suffixCount > 0 || prefixCount > 0) &&
-    (!hasWordToken(origParts, prefixCount, origParts.length - suffixCount) ||
-      !hasWordToken(suggParts, prefixCount, suggParts.length - suffixCount))
-  ) {
-    if (suffixCount > 0) {
-      suffixCount -= 1;
-    } else {
-      prefixCount -= 1;
-    }
-  }
+  // Move shared or single-sided boundary whitespace out of the interactive span so
+  // underlines/strikethroughs wrap only actual text while keeping natural spacing.
+  const origTrim = coreOriginal.trim();
+  const suggTrim = coreSuggestion.trim();
 
-  let coreOrigStart = prefixCount;
-  let coreOrigEnd = origParts.length - suffixCount;
-  let coreSuggStart = prefixCount;
-  let coreSuggEnd = suggParts.length - suffixCount;
-
-  if (
-    coreOrigStart < coreOrigEnd &&
-    coreSuggStart < coreSuggEnd &&
-    /^\s+$/.test(origParts[coreOrigStart]) &&
-    origParts[coreOrigStart] === suggParts[coreSuggStart]
-  ) {
-    prefixCount += 1;
-    coreOrigStart += 1;
-    coreSuggStart += 1;
-  }
-  if (
-    coreOrigEnd > coreOrigStart &&
-    coreSuggEnd > coreSuggStart &&
-    /^\s+$/.test(origParts[coreOrigEnd - 1]) &&
-    origParts[coreOrigEnd - 1] === suggParts[coreSuggEnd - 1]
-  ) {
-    suffixCount += 1;
-    coreOrigEnd -= 1;
-    coreSuggEnd -= 1;
-  }
-
-  const prefix = origParts.slice(0, prefixCount).join("");
-  const coreOriginal = origParts.slice(coreOrigStart, coreOrigEnd).join("");
-  const coreSuggestion = suggParts.slice(coreSuggStart, coreSuggEnd).join("");
-  const suffix = origParts.slice(origParts.length - suffixCount).join("");
-
-  if (!coreOriginal.trim() || !coreSuggestion.trim()) {
+  if (!origTrim && !suggTrim) {
     return { prefix: "", original, suggestion, suffix: "" };
+  }
+
+  if (!origTrim) {
+    // Pure insertion: move leading/trailing whitespace of the inserted text into prefix/suffix.
+    const lead = /^(\s+)/.exec(coreSuggestion)?.[1] ?? "";
+    const trail = /(\s+)$/.exec(coreSuggestion)?.[1] ?? "";
+    prefix += lead;
+    suffix = trail + suffix;
+    coreOriginal = "";
+    coreSuggestion = suggTrim;
+  } else if (!suggTrim) {
+    // Pure deletion: move leading/trailing whitespace of the deleted text into prefix/suffix.
+    const lead = /^(\s+)/.exec(coreOriginal)?.[1] ?? "";
+    const trail = /(\s+)$/.exec(coreOriginal)?.[1] ?? "";
+    prefix += lead;
+    suffix = trail + suffix;
+    coreOriginal = origTrim;
+    coreSuggestion = "";
+  } else {
+    // Substitution: peel shared leading/trailing whitespace cleanly into prefix/suffix.
+    const leadOrig = /^(\s+)/.exec(coreOriginal)?.[1] ?? "";
+    const leadSugg = /^(\s+)/.exec(coreSuggestion)?.[1] ?? "";
+    if (leadOrig && leadOrig === leadSugg) {
+      prefix += leadOrig;
+      coreOriginal = coreOriginal.slice(leadOrig.length);
+      coreSuggestion = coreSuggestion.slice(leadSugg.length);
+    }
+    const trailOrig = /(\s+)$/.exec(coreOriginal)?.[1] ?? "";
+    const trailSugg = /(\s+)$/.exec(coreSuggestion)?.[1] ?? "";
+    if (trailOrig && trailOrig === trailSugg) {
+      suffix = trailOrig + suffix;
+      coreOriginal = coreOriginal.slice(0, coreOriginal.length - trailOrig.length);
+      coreSuggestion = coreSuggestion.slice(0, coreSuggestion.length - trailSugg.length);
+    }
   }
 
   return { prefix, original: coreOriginal, suggestion: coreSuggestion, suffix };
