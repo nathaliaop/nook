@@ -3088,7 +3088,7 @@ export function ChatPracticePanel({
           </div>
         </div>
       ) : (
-        <div className="shrink-0 space-y-2.5 border-t border-[var(--nook-border)] px-4 py-3 sm:px-5">
+        <div className="shrink-0 space-y-2 border-t border-[var(--nook-border)] px-4 py-2.5 sm:px-5">
           {shouldWrapUp ? (
             <div className="flex flex-col items-center gap-3 py-2 text-center">
               <p className="text-xs text-[var(--nook-ink-muted)]">
@@ -3125,7 +3125,7 @@ export function ChatPracticePanel({
               )}
             </div>
           ) : messages.length === 0 ? (
-            <div className="flex flex-col items-center gap-1.5 py-3 text-center">
+            <div className="flex flex-col items-center gap-1 py-2 text-center">
               <div className="text-xs font-medium text-[var(--nook-ink-muted)]">
                 {isPt
                   ? "O nook fala primeiro. Preparando a abertura..."
@@ -3133,97 +3133,101 @@ export function ChatPracticePanel({
               </div>
             </div>
           ) : (
-            <div className="flex flex-col items-center gap-2.5">
-              {/* Centered big circular voice-first mic */}
-              <div className="flex items-center justify-center gap-3">
-                <button
-                  type="button"
-                  disabled={
-                    !aiAllowed ||
-                    messages.length === 0 ||
-                    sending ||
-                    wrapping ||
-                    encodingAudio ||
-                    startingMic
-                  }
-                  onClick={() => void handleToggleMic()}
-                  aria-label={
-                    recording
+            <div className="space-y-2">
+              {/* Compact single-row voice dock: status on left, mic on right for thumb reach */}
+              <div className="flex items-center justify-between gap-3">
+                <div className="min-w-0 flex-1">
+                  <div className="truncate text-xs font-medium text-[var(--nook-ink)]">
+                    {sending
                       ? isPt
-                        ? "Parar e enviar gravação"
-                        : "Stop and send recording"
-                      : isPt
-                        ? "Toque para falar"
-                        : "Tap to speak"
-                  }
-                  className={`flex h-14 w-14 items-center justify-center rounded-full shadow-sm transition-all active:scale-95 disabled:opacity-40 ${
-                    recording
-                      ? "bg-[var(--nook-danger)] text-white ring-4 ring-[var(--nook-danger)]/25"
-                      : "bg-[var(--nook-accent)] text-[var(--nook-accent-ink)] hover:opacity-95"
-                  }`}
-                >
-                  <svg
-                    className="h-6 w-6"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.9"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
-                    <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
-                    <line x1="12" y1="19" x2="12" y2="22" />
-                  </svg>
-                </button>
+                        ? "Ouvindo e respondendo..."
+                        : "Listening and replying..."
+                      : recording
+                        ? isPt
+                          ? `Gravando (${formatSeconds(recordSeconds)})`
+                          : `Listening (${formatSeconds(recordSeconds)})`
+                        : speakingMsgIdx !== null
+                          ? isPt
+                            ? "nook está falando"
+                            : "nook is speaking"
+                          : isPt
+                            ? "Toque para falar"
+                            : "Tap to speak"}
+                  </div>
+                  <div className="truncate text-[11px] text-[var(--nook-ink-subtle)]">
+                    {sending
+                      ? isPt
+                        ? "Só um instante..."
+                        : "One moment..."
+                      : recording
+                        ? isPt
+                          ? "Toque no microfone para enviar"
+                          : "Tap mic to send"
+                        : speakingMsgIdx !== null
+                          ? isPt
+                            ? "Toque no microfone para responder"
+                            : "Tap mic anytime to reply"
+                          : isPt
+                            ? "Travou? Fale em português ou pergunte ao nook"
+                            : "Stuck on a word? Ask nook or say it in English"}
+                  </div>
+                </div>
 
-                {recording && (
+                <div className="flex shrink-0 items-center gap-2">
+                  {recording && (
+                    <button
+                      type="button"
+                      onClick={handleCancelRecording}
+                      className="rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2.5 py-1.5 text-xs text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
+                    >
+                      {isPt ? "Cancelar" : "Cancel"}
+                    </button>
+                  )}
+
                   <button
                     type="button"
-                    onClick={handleCancelRecording}
-                    className="rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3 py-1.5 text-xs text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
+                    disabled={
+                      !aiAllowed ||
+                      messages.length === 0 ||
+                      sending ||
+                      wrapping ||
+                      encodingAudio ||
+                      startingMic
+                    }
+                    onClick={() => void handleToggleMic()}
+                    aria-label={
+                      recording
+                        ? isPt
+                          ? "Parar e enviar gravação"
+                          : "Stop and send recording"
+                        : isPt
+                          ? "Toque para falar"
+                          : "Tap to speak"
+                    }
+                    className={`flex h-11 w-11 items-center justify-center rounded-full shadow-sm transition-all active:scale-95 disabled:opacity-40 ${
+                      recording
+                        ? "bg-[var(--nook-danger)] text-white ring-4 ring-[var(--nook-danger)]/25"
+                        : "bg-[var(--nook-accent)] text-[var(--nook-accent-ink)] hover:opacity-95"
+                    }`}
                   >
-                    {isPt ? "Cancelar" : "Cancel"}
+                    <svg
+                      className="h-5 w-5"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+                      <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+                      <line x1="12" y1="19" x2="12" y2="22" />
+                    </svg>
                   </button>
-                )}
+                </div>
               </div>
 
-              <div className="text-xs text-[var(--nook-ink-muted)]">
-                {sending
-                  ? isPt
-                    ? "Ouvindo e respondendo..."
-                    : "Listening and replying..."
-                  : recording
-                    ? isPt
-                      ? `Gravando (${formatSeconds(recordSeconds)}), toque no microfone para enviar`
-                      : `Listening (${formatSeconds(recordSeconds)}), tap mic to send`
-                    : speakingMsgIdx !== null
-                      ? isPt
-                        ? "nook está falando (toque no microfone para responder)"
-                        : "nook is speaking (tap mic to reply)"
-                      : isPt
-                        ? "Toque para falar"
-                        : "Tap to speak"}
-              </div>
-
-              {/* Quiet utility row: Type instead */}
-              <div className="flex w-full items-center justify-center pt-1 text-xs text-[var(--nook-ink-subtle)]">
-                <button
-                  type="button"
-                  onClick={() => setShowTypeFallback((v) => !v)}
-                  className="underline decoration-dotted underline-offset-2 transition-colors hover:text-[var(--nook-ink)]"
-                >
-                  {showTypeFallback
-                    ? isPt
-                      ? "Ocultar teclado"
-                      : "Hide keyboard"
-                    : isPt
-                      ? "Digitar em vez de falar"
-                      : "Type instead"}
-                </button>
-              </div>
-
-              {/* Collapsible typing fallback (hidden by default) */}
+              {/* Emergency typing fallback (only shown automatically if mic recording fails/unavailable) */}
               {showTypeFallback && (
                 <div className="w-full space-y-1.5 pt-1">
                   <div className="flex w-full items-center gap-2">
@@ -3298,12 +3302,6 @@ export function ChatPracticePanel({
                   )}
                 </div>
               )}
-
-              <p className="pt-0.5 text-center text-[11px] leading-snug text-[var(--nook-ink-subtle)]">
-                {isPt
-                  ? "Travou em uma palavra? Pergunte no meio da conversa ou fale em português."
-                  : "Stuck on a word? Ask nook mid-chat or just say it in English."}
-              </p>
             </div>
           )}
         </div>
