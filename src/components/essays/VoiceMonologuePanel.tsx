@@ -591,9 +591,15 @@ export function VoiceMonologuePanel({
     setError(null);
     stopSpeaking();
     setSpeakingTtsKey(null);
+    if (isLastStep) {
+      setSubmitting(true);
+    }
 
     const clip = await captureCurrentRecording();
-    if (!clip || !mountedRef.current) return;
+    if (!clip || !mountedRef.current) {
+      if (isLastStep && mountedRef.current) setSubmitting(false);
+      return;
+    }
 
     const nextClips = [...recordedClips, clip];
     setRecordedClips(nextClips);
@@ -1315,7 +1321,7 @@ export function VoiceMonologuePanel({
             </div>
           </div>
 
-          {recState !== "idle" && (
+          {(recState !== "idle" || stoppingClip || submitting) && (
             <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--nook-border)] pt-3">
               <button
                 type="button"
@@ -1329,19 +1335,23 @@ export function VoiceMonologuePanel({
                 type="button"
                 disabled={submitting || stoppingClip || recordSeconds < 2}
                 onClick={() => void handleNextOrFinish()}
-                className="rounded-xl bg-[var(--nook-accent)] px-4 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] transition-opacity hover:opacity-95 disabled:opacity-40"
+                className="rounded-xl bg-[var(--nook-accent)] px-4 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] transition-opacity hover:opacity-95 disabled:cursor-wait disabled:opacity-45"
               >
-                {stoppingClip
+                {submitting || (stoppingClip && isLastStep)
                   ? isPt
-                    ? "Salvando trecho..."
-                    : "Saving clip..."
-                  : isLastStep
+                    ? "Corrigindo..."
+                    : "Getting feedback..."
+                  : stoppingClip
                     ? isPt
-                      ? "Finalizar e corrigir"
-                      : "Finish and get feedback"
-                    : isPt
-                      ? "Próxima pergunta"
-                      : "Next prompt"}
+                      ? "Salvando trecho..."
+                      : "Saving clip..."
+                    : isLastStep
+                      ? isPt
+                        ? "Finalizar e corrigir"
+                        : "Finish and get feedback"
+                      : isPt
+                        ? "Próxima pergunta"
+                        : "Next prompt"}
               </button>
             </div>
           )}
