@@ -71,6 +71,7 @@ export function SpeakCard({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [lastAudioBase64, setLastAudioBase64] = useState<string | null>(null);
   const [speakingTts, setSpeakingTts] = useState(false);
+  const [peeked, setPeeked] = useState(false);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -95,10 +96,16 @@ export function SpeakCard({
   }, []);
 
   const targetText = typeof payload?.targetText === "string" ? payload.targetText : "";
-  const englishGloss = typeof payload?.englishGloss === "string" ? payload.englishGloss : "";
+  const rawCue = typeof payload?.cue === "string" ? payload.cue.trim() : "";
+  const cleanCue = rawCue
+    .replace(/^(?:Say aloud|Speak aloud|Diga em voz alta|Fale em voz alta)\s*:\s*/i, "")
+    .trim();
+  const englishGloss = typeof payload?.englishGloss === "string" ? payload.englishGloss.trim() : "";
   const acceptedKeywords = Array.isArray(payload?.acceptedKeywords)
     ? payload.acceptedKeywords.filter((kw): kw is string => typeof kw === "string")
     : [];
+  const hasRecallPrompt = Boolean(englishGloss || cleanCue);
+  const showTarget = !hasRecallPrompt || peeked || Boolean(result) || gradedPassed !== null;
 
   const prevCardKeyRef = useRef(`${language}:${targetText}`);
   useEffect(() => {
@@ -130,6 +137,7 @@ export function SpeakCard({
       setChecking(false);
       setRecordSeconds(0);
       setSpeakingTts(false);
+      setPeeked(false);
       setTranscript("");
       setResult(null);
       setGradedPassed(null);
@@ -143,7 +151,7 @@ export function SpeakCard({
   }, [language, targetText]);
 
   useEffect(() => {
-    if (!autoPlay || hasPlayedRef.current || !isTtsSupported() || !targetText) return;
+    if (!autoPlay || !showTarget || hasPlayedRef.current || !isTtsSupported() || !targetText) return;
     const autoTimer = window.setTimeout(() => {
       if (
         !mountedRef.current ||
@@ -163,7 +171,7 @@ export function SpeakCard({
     return () => {
       window.clearTimeout(autoTimer);
     };
-  }, [autoPlay, language, targetText]);
+  }, [autoPlay, showTarget, language, targetText]);
 
   const handlePlayTarget = () => {
     if (listening || browserRecRef.current || voiceRecRef.current || startingMicRef.current) return;
@@ -222,9 +230,11 @@ export function SpeakCard({
         body: JSON.stringify({
           language,
           targetText,
+          cue: cleanCue || undefined,
           englishGloss,
           acceptedKeywords,
           audioBase64Wav: base64Wav,
+          recallMode: hasRecallPrompt && !peeked,
           uiLocale: locale,
         }),
       });
@@ -596,16 +606,53 @@ export function SpeakCard({
 
   return (
     <div className="space-y-5">
-      {/* Target phrase shown before the microphone */}
+      {/* Spoken recall prompt (hides targetText until peeked or graded) */}
       <div className="space-y-2 py-2 text-center">
-        <div className="text-lg font-medium leading-loose text-[var(--nook-ink)] sm:text-xl">
-          {language === "JP" ? (
-            <RubyText text={targetText} studiedKanji={studiedKanji} showAll />
-          ) : (
-            targetText
-          )}
-        </div>
-        <p className="text-xs text-[var(--nook-ink-muted)]">{englishGloss}</p>
+        {showTarget ? (
+          <>
+            {hasRecallPrompt && (
+              <div className="text-[11px] font-medium uppercase tracking-wider text-[var(--nook-ink-subtle)]">
+                {result || gradedPassed !== null
+                  ? locale === "pt"
+                    ? "Frase de referência"
+                    : "Reference"
+                  : locale === "pt"
+                    ? "Dica"
+                    : "Hint"}
+              </div>
+            )}
+            <div className="text-lg font-medium leading-loose text-[var(--nook-ink)] sm:text-xl">
+              {language === "JP" ? (
+                <RubyText text={targetText} studiedKanji={studiedKanji} showAll />
+              ) : (
+                targetText
+              )}
+            </div>
+            {englishGloss && (
+              <p className="text-xs text-[var(--nook-ink-muted)]">{englishGloss}</p>
+            )}
+          </>
+        ) : (
+          <>
+            {cleanCue && (
+              <p className="text-xs font-medium text-[var(--nook-accent)]">{cleanCue}</p>
+            )}
+            {englishGloss && (
+              <div className="text-base font-medium leading-relaxed text-[var(--nook-ink)] sm:text-lg">
+                “{englishGloss}”
+              </div>
+            )}
+            <p className="text-[11px] text-[var(--nook-ink-subtle)]">
+              {locale === "pt"
+                ? language === "JP"
+                  ? "Monte e fale em japonês de memória"
+                  : "Monte e fale em francês de memória"
+                : language === "JP"
+                  ? "Build and say it in Japanese from memory"
+                  : "Build and say it in French from memory"}
+            </p>
+          </>
+        )}
       </div>
 
       {/* Microphone capture box */}
@@ -659,7 +706,7 @@ export function SpeakCard({
             >
               {locale === "pt" ? "Cancelar" : "Cancel"}
             </button>
-          ) : (
+          ) : showTarget ? (
             <button
               type="button"
               onClick={handlePlayTarget}
@@ -682,6 +729,28 @@ export function SpeakCard({
                   ? "Tocando..."
                   : "Playing..."
                 : t.common.listen}
+            </button>
+          ) : (
+            <button
+              type="button"
+              disabled={checking}
+              onClick={() => setPeeked(true)}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-surface)] px-3.5 py-2.5 text-xs font-medium text-[var(--nook-ink-muted)] transition-colors hover:border-[var(--nook-accent-border)] hover:text-[var(--nook-accent)] disabled:opacity-50"
+            >
+              <svg
+                className="h-4 w-4"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
+                <circle cx="12" cy="12" r="3" />
+              </svg>
+              {locale === "pt" ? "Ver frase" : "Peek"}
             </button>
           )}
         </div>
@@ -765,10 +834,9 @@ export function SpeakCard({
         {result && (() => {
           const tipText = result.pronunciationTip?.trim() || "";
           const feedbackText = result.feedback?.trim() || "";
-          const showTip = result.passed && Boolean(tipText);
           return (
             <div
-              className={`w-full space-y-1 rounded-xl border px-3.5 py-3 text-left ${
+              className={`w-full space-y-1.5 rounded-xl border px-3.5 py-3 text-left ${
                 result.passed
                   ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)]"
                   : "border-[var(--nook-warn)]/40 bg-[var(--nook-warn-soft)]"
@@ -781,19 +849,18 @@ export function SpeakCard({
               >
                 {result.passed ? t.study.correct : t.study.wrong}
               </div>
-              {showTip ? (
+              {feedbackText && (
                 <div className="text-sm leading-relaxed text-[var(--nook-ink)]">
-                  <span className="font-semibold">
+                  {feedbackText}
+                </div>
+              )}
+              {tipText && tipText !== feedbackText && (
+                <div className="text-xs leading-relaxed text-[var(--nook-ink-muted)]">
+                  <span className="font-semibold text-[var(--nook-ink)]">
                     {locale === "pt" ? "Dica:" : "Tip:"}
                   </span>{" "}
                   {tipText}
                 </div>
-              ) : (
-                feedbackText && (
-                  <div className="text-sm leading-relaxed text-[var(--nook-ink)]">
-                    {feedbackText}
-                  </div>
-                )
               )}
             </div>
           );

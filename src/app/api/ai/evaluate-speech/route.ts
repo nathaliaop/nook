@@ -6,9 +6,11 @@ import { extractUiLocale, requireAllowedAiUser } from "@/lib/supabase/ai-auth";
 const payloadSchema = z.object({
   language: z.enum(["JP", "FR"]),
   targetText: z.string().min(1).max(400),
+  cue: z.string().max(400).optional(),
   englishGloss: z.string().max(400).optional(),
   acceptedKeywords: z.array(z.string().max(100)).max(20).optional(),
   audioBase64Wav: z.string().min(100).max(4_000_000),
+  recallMode: z.boolean().optional(),
   uiLocale: z.enum(["en", "pt"]).optional(),
 });
 
@@ -37,9 +39,11 @@ export async function POST(req: Request) {
     const result = await evaluateSpokenAudio({
       language: body.language,
       targetText: body.targetText,
+      cue: body.cue,
       englishGloss: body.englishGloss,
       acceptedKeywords: body.acceptedKeywords,
       audioBase64Wav: body.audioBase64Wav,
+      recallMode: body.recallMode,
       uiLocale: body.uiLocale,
     });
     return NextResponse.json(result);

@@ -2574,9 +2574,11 @@ export interface SpokenAudioEvaluation {
 export async function evaluateSpokenAudio(params: {
   language: Language;
   targetText: string;
+  cue?: string;
   englishGloss?: string;
   acceptedKeywords?: string[];
   audioBase64Wav: string;
+  recallMode?: boolean;
   uiLocale?: UiLocale;
 }): Promise<SpokenAudioEvaluation> {
   const isPt = params.uiLocale === "pt";
@@ -2590,19 +2592,35 @@ export async function evaluateSpokenAudio(params: {
 
   const langLabel = params.language === "JP" ? "Japanese" : "French";
   const fbLang = isPt ? "natural Brazilian Portuguese (PT-BR)" : "plain English";
-  const system = [
-    `You are nook, a calm, encouraging ${langLabel} pronunciation coach checking a learner reading a short shadowing sentence aloud.`,
-    "Listen closely to the attached WAV recording of the learner's voice.",
-    CLEAN_TYPOGRAPHY_RULE,
-    "1. Transcribe faithfully what the learner actually spoke in `transcript` using natural target-language script (empty string if silent or unintelligible).",
-    "2. Set `passed` to true if the learner spoke the target sentence intelligibly and accurately enough to be clearly understood (minor non-native accent or slight hesitation is completely fine, while missing major clauses, speaking the wrong words, or silence is false).",
-    `3. Write \`feedback\` as ONE brief, warm sentence in ${fbLang} stating how it came through.`,
-    `4. Write \`pronunciationTip\` as ONE short, gentle tip in ${fbLang} ONLY if genuinely helpful (e.g. Japanese long vowel, double consonant っ, pitch/cadence, French nasal vowel, liaison, silent final consonant). Otherwise return an empty string "".`,
-    "Return valid JSON only: {\"transcript\": string, \"passed\": boolean, \"feedback\": string, \"pronunciationTip\": string}.",
-  ].join("\n");
+  const isRecall = Boolean(params.recallMode);
+  const system = isRecall
+    ? [
+        `You are nook, a calm, encouraging ${langLabel} speaking coach grading a spoken active-recall exercise.`,
+        "The learner did NOT see the reference targetText. They saw only the prompt cue and meaning, then produced and spoke their own sentence aloud.",
+        "Listen closely to the attached WAV recording of the learner's voice.",
+        CLEAN_TYPOGRAPHY_RULE,
+        "1. Transcribe faithfully what the learner actually spoke in `transcript` using natural target-language script (empty string if silent or unintelligible).",
+        "2. Set `passed` to true if the learner's spoken sentence is intelligible, grammatically natural, accurately conveys the prompted meaning, and uses the requested grammar pattern when one is specified in `cue`. Accept natural spoken equivalents that differ from `targetText` (for example, French `on` instead of `nous`, natural synonym choices, or valid Japanese polite/plain equivalence unless the cue specifically requires a register).",
+        "3. Set `passed` to false if they missed the core meaning, made a clear error on the target grammar pattern, spoke in English/Portuguese instead of the target language, or were silent/unintelligible.",
+        `4. Write \`feedback\` as ONE brief, warm sentence in ${fbLang} commenting on how accurately and naturally it came through (if passed with a different phrasing from targetText, affirm their phrasing).`,
+        `5. Write \`pronunciationTip\` as ONE short, gentle tip in ${fbLang} ONLY if genuinely helpful for pronunciation, phrasing, or grammar (e.g. Japanese long vowel, double consonant っ, pitch/cadence, French nasal vowel, liaison, silent final consonant). Otherwise return an empty string "".`,
+        "Return valid JSON only: {\"transcript\": string, \"passed\": boolean, \"feedback\": string, \"pronunciationTip\": string}.",
+      ].join("\n")
+    : [
+        `You are nook, a calm, encouraging ${langLabel} pronunciation coach checking a learner reading a short shadowing sentence aloud.`,
+        "Listen closely to the attached WAV recording of the learner's voice.",
+        CLEAN_TYPOGRAPHY_RULE,
+        "1. Transcribe faithfully what the learner actually spoke in `transcript` using natural target-language script (empty string if silent or unintelligible).",
+        "2. Set `passed` to true if the learner spoke the target sentence intelligibly and accurately enough to be clearly understood (minor non-native accent or slight hesitation is completely fine, while missing major clauses, speaking the wrong words, or silence is false).",
+        `3. Write \`feedback\` as ONE brief, warm sentence in ${fbLang} stating how it came through.`,
+        `4. Write \`pronunciationTip\` as ONE short, gentle tip in ${fbLang} ONLY if genuinely helpful (e.g. Japanese long vowel, double consonant っ, pitch/cadence, French nasal vowel, liaison, silent final consonant). Otherwise return an empty string "".`,
+        "Return valid JSON only: {\"transcript\": string, \"passed\": boolean, \"feedback\": string, \"pronunciationTip\": string}.",
+      ].join("\n");
 
   const userText = JSON.stringify({
     language: params.language,
+    mode: isRecall ? "active_recall" : "shadowing",
+    ...(params.cue ? { cue: params.cue } : {}),
     targetText: params.targetText,
     ...(params.englishGloss ? { englishGloss: params.englishGloss } : {}),
     ...(params.acceptedKeywords && params.acceptedKeywords.length > 0
