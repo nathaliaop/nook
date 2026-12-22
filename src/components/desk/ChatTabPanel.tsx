@@ -163,7 +163,6 @@ export function ChatTabPanel() {
         <VoiceMonologuePanel
           key={langFilter}
           languageFilter={langFilter}
-          allItems={allItems}
           studiedKanji={studiedKanji}
           units={units}
           unitStates={state.unitStates}

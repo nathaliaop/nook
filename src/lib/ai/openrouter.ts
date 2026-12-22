@@ -2711,8 +2711,10 @@ export interface VoiceMonologueGradingResult {
 }
 
 /**
- * Transcribe and grade an uninterrupted DELF/DALF-style Voice Monologue (or 1-shot
- * examiner follow-up rebuttal) in a single multimodal audio pass.
+ * Transcribe and grade a Desk Speak monologue / multi-step spoken session using a 2-stage pipeline:
+ * 1. Gemini Flash transcribes the WAV audio verbatim and notes any audible pronunciation/delivery catch.
+ * 2. Claude Sonnet (same model as Desk Write) grades the transcript, produces minimal-span spoken
+ *    corrections, and folds any notable pronunciation catch cleanly into the Feedback summary.
  */
 export async function gradeVoiceMonologue(params: {
   language: Language;
@@ -2740,7 +2742,6 @@ export async function gradeVoiceMonologue(params: {
   const fbLang = isPt ? "natural Brazilian Portuguese (PT-BR)" : "plain English";
   const clips = params.clips && params.clips.length > 0 ? params.clips : null;
   const isMultiStep = Boolean(clips && clips.length > 1);
-  const isFollowUp = Boolean(params.followUpQuestion?.trim());
   const audioWavs = clips
     ? clips.map((c) => c.audioBase64Wav)
     : params.audioBase64Wav
@@ -2755,34 +2756,97 @@ export async function gradeVoiceMonologue(params: {
     );
   }
 
-  const system = [
-    isMultiStep
-      ? `You are nook, a warm, perceptive ${langLabel} speaking coach grading a learner's ${audioWavs.length}-part spoken session (DELF/DALF Production Orale or guided speaking practice).`
-      : `You are nook, a warm, perceptive ${langLabel} speaking coach grading a learner's uninterrupted spoken monologue${isFollowUp ? " (a short examiner follow-up rebuttal)" : " (DELF/DALF Production Orale or voice diary style)"}.`,
+  // Stage 1: Multimodal audio transcription + audible delivery catch via Gemini Flash
+  const transcribeSystem = [
+    `You are a verbatim ${langLabel} speech transcriber and pronunciation listener.`,
     isMultiStep
       ? `Listen carefully to all ${audioWavs.length} attached WAV recordings in exact order (Recording 1 answers prompt 1, Recording 2 answers prompt 2, and so on).`
       : "Listen carefully to the attached WAV recording of the learner's voice.",
     CLEAN_TYPOGRAPHY_RULE,
     isMultiStep
-      ? `1. \`transcript\`: Transcribe faithfully what the learner actually spoke across all ${audioWavs.length} recordings in order, separating each recording's response with a blank line (\\n\\n) and plain text only (NO numbering prefixes like "1." and NO bracketed furigana in \`transcript\`). Keep any code-switched English/Portuguese words they slipped into verbatim so corrections can target them. Return an empty string if silent or unintelligible.`
-      : "1. `transcript`: Transcribe faithfully what the learner actually spoke in natural target-language script (plain text, NO bracketed furigana in `transcript`). Keep any code-switched English/Portuguese words they slipped into verbatim so corrections can target them. Return an empty string if silent or unintelligible.",
-    "2. `accuracyScore`: Honest 0-100 score reflecting spoken clarity, grammar accuracy, vocabulary range, and task completion (never penalize spelling/accents/punctuation since this is spoken audio).",
-    `3. \`naturalnessSummary\`: 2 to 3 concise, encouraging sentences in ${fbLang} commenting on how well they defended/explained their ideas, connector flow, and spoken naturalness.`,
-    `4. \`pronunciationNote\`: 1 to 2 concise sentences in ${fbLang} about spoken delivery (French liaisons, nasal vowels, silent endings, rhythm, or Japanese long vowels, double consonants っ, pitch/cadence). Empty string if nothing notable.`,
-    `5. \`corrections\`: Array of 0 to 8 high-value SPOKEN grammar, word-choice, or phrasing improvements. CRITICAL: each \`original\` MUST be an exact verbatim substring copied from \`transcript\` and kept as short as possible (only the changed word or minimal 2-3 word span, splitting separate fixes in the same sentence into separate entries instead of crossing out a whole clause). Never flag spelling, punctuation, capitalization, or written accents. Write \`note\` in ${fbLang}. Use category "grammar", "word_choice", or "naturalness".`,
-    `6. \`patternsUsed\`: Array of 0 to 6 notable grammar structures or discourse connectors the learner actually used well (e.g. "en revanche", "il faut que + subjonctif", "〜てしまう").`,
-    `7. \`naturalVersion\`: A concise, natural spoken ${langLabel} version of what the learner wanted to say (2 to 5 sentences, keeping their own ideas, plain ${langLabel} text).`,
-    `8. \`suggestedVocab\`: Array of 0 to 4 useful ${langLabel} words or expressions for the learner to save to Study (especially words they reached for in Portuguese/English, hesitated on, or high-value connectors/expressions for this topic). Each item: {"word": string, "reading": string (hiragana reading for JP, empty string for FR), "meaning": string (concise gloss in ${fbLang}), "exampleSentence": string (short natural ${langLabel} sentence), "reason": string (very brief note in ${fbLang})}.`,
-    isFollowUp || isMultiStep
-      ? "9. Return empty strings for `followUpQuestion` and `followUpQuestionTranslation`."
-      : `9. \`followUpQuestion\`: ONE realistic, concise DELF/examiner-style follow-up question in natural ${langLabel} that gently engages or challenges a specific point the learner made in their monologue. Also provide \`followUpQuestionTranslation\` in ${fbLang}.`,
-    "Return valid JSON only with keys: transcript, accuracyScore, naturalnessSummary, pronunciationNote, corrections, patternsUsed, naturalVersion, suggestedVocab, followUpQuestion, followUpQuestionTranslation.",
+      ? `1. \`transcript\`: Transcribe faithfully what the learner actually spoke across all ${audioWavs.length} recordings in order, separating each recording's response with a blank line (\\n\\n) and plain text only (NO numbering prefixes like "1." and NO bracketed furigana). Keep any grammar errors, hesitations, or code-switched English/Portuguese words verbatim so the coach can correct them. Return an empty string if silent or unintelligible.`
+      : "1. `transcript`: Transcribe faithfully what the learner actually spoke in natural target-language script (plain text, NO bracketed furigana). Keep any grammar errors or code-switched English/Portuguese words verbatim so the coach can correct them. Return an empty string if silent or unintelligible.",
+    params.language === "JP"
+      ? "SCRIPT RULE: Write every Japanese word in Japanese script (kanji/hiragana, katakana for loanwords), never romaji. Only keep deliberately spoken English or Portuguese words in Latin letters."
+      : "SCRIPT RULE: Write French in standard spelling with accents, and only keep deliberately spoken English or Portuguese words as spoken.",
+    `2. \`pronunciationObservation\`: If something specific and genuinely actionable stood out in the actual audio (e.g. French vowel quality, silent endings, liaisons, English-accented words, or Japanese long vowels, double consonants っ, pitch/cadence), write 1 brief sentence in ${fbLang}. Otherwise return an empty string "".`,
+    'Return valid JSON only: {"transcript": string, "pronunciationObservation": string}.',
   ].join("\n");
 
-  const userText = JSON.stringify({
+  const transcribeUserText = JSON.stringify({
     language: params.language,
     topic: params.topic,
-    ...(params.targetGrammar ? { targetGrammar: params.targetGrammar } : {}),
+    ...(clips
+      ? {
+          prompts: clips.map((c, idx) => ({
+            recording: idx + 1,
+            prompt: c.prompt,
+          })),
+        }
+      : {}),
+  });
+
+  const rawTranscription = await callOpenRouterWithAudio({
+    model: getFlashModel(),
+    surface: "chat",
+    uiLocale: params.uiLocale,
+    system: transcribeSystem,
+    userText: transcribeUserText,
+    audioBase64Wavs: audioWavs,
+    jsonMode: true,
+    timeoutMs: 25_000,
+  });
+
+  const parsedTranscription = parseAiJsonOrThrow<{
+    transcript?: unknown;
+    pronunciationObservation?: unknown;
+  }>(rawTranscription, {
+    surface: "chat",
+    uiLocale: params.uiLocale,
+  });
+
+  const transcript =
+    typeof parsedTranscription.transcript === "string"
+      ? parsedTranscription.transcript.trim()
+      : "";
+  if (!transcript) {
+    throw new AiUpstreamError(
+      isPt
+        ? "Nenhuma fala foi detectada na gravação. Tente falar um pouco mais perto do microfone."
+        : "No speech was detected in your recording. Try speaking a bit closer to the mic."
+    );
+  }
+
+  const pronunciationObservation =
+    typeof parsedTranscription.pronunciationObservation === "string" &&
+    parsedTranscription.pronunciationObservation.trim()
+      ? parsedTranscription.pronunciationObservation.trim()
+      : undefined;
+
+  // Stage 2: High-precision spoken grading and minimal-span corrections via Claude Sonnet
+  const jpFuriganaRule =
+    params.language === "JP"
+      ? " FURIGANA RULE: Annotate every kanji word in `naturalnessSummary`, `corrections[].suggestion`, `corrections[].note`, and `patternsUsed` with inline bracket furigana like 電車[でんしゃ] or 乗[の]り遅[おく]れました so every kanji always has furigana (NEVER add bracket furigana to `corrections[].original`, which must stay an exact verbatim substring of `transcript`)."
+      : "";
+
+  const gradeSystem = [
+    `You are nook, a warm, perceptive ${langLabel} speaking coach grading a learner's auto-transcribed spoken session.`,
+    feedbackLanguageRule(params.uiLocale, params.language),
+    "CRITICAL SPOKEN TRANSCRIPT RULE: Because the learner was SPEAKING aloud and the text was auto-transcribed, NEVER critique or suggest corrections for written spelling, punctuation, capitalization, written accents, or kana vs. kanji choices. Only suggest corrections for actual spoken grammar, vocabulary/word choice, or spoken naturalness.",
+    "Respect `unlockedBoundary` when suggesting upgrades so suggestions stay natural and achievable for the learner's level (avoid archaic or overly literary phrasing).",
+    `1. \`accuracyScore\`: Honest 0-100 score reflecting spoken clarity, grammar accuracy, vocabulary range, and task completion.`,
+    `2. \`naturalnessSummary\`: 2 to 3 concise, encouraging sentences in ${fbLang} commenting on how well they defended or explained their ideas, connector flow, and spoken naturalness. If \`pronunciationObservation\` is provided and relevant, fold that audio delivery catch smoothly into the summary as part of one concise sentence (do not invent pronunciation claims beyond \`pronunciationObservation\`).`,
+    `3. \`corrections\`: Array of 0 to 8 high-value SPOKEN grammar, vocabulary, or naturalness improvements. RULES FOR corrections: (a) Every \`original\` MUST be an exact, verbatim substring copied from \`transcript\` and kept as short as possible (only the changed word or minimal 2-3 word span needed for uniqueness, never wrapping unchanged surrounding words). Split separate fixes in the same sentence into separate entries instead of crossing out a whole clause. (b) Set \`category\` to "grammar" (conjugation, tense, mood, particles, prepositions, or audible gender/agreement), "vocabulary" (wrong word choice, false friend, or a code-switched English/Portuguese word), or "naturalness" (grammatically valid phrasing that sounds stiff or literal and can be said more idiomatically). (c) Write a concise, helpful \`note\` in ${fbLang} (1 short sentence per fix, or newline-separated "- fix" bullets if a span has 2+ fixes), and verify every replacement word mentioned in \`note\` appears verbatim in \`suggestion\`.`,
+    `4. \`patternsUsed\`: Array of 0 to 6 notable grammar structures or discourse connectors the learner actually used well.`,
+    jpFuriganaRule,
+    'Return valid JSON only: {"accuracyScore": number, "naturalnessSummary": string, "corrections": [{"original": string, "suggestion": string, "note": string, "category": "grammar" | "vocabulary" | "naturalness"}], "patternsUsed": [string]}.',
+  ]
+    .filter(Boolean)
+    .join("\n");
+
+  const gradeUserText = JSON.stringify({
+    language: params.language,
+    topic: params.topic,
     ...(clips
       ? {
           prompts: clips.map((c, idx) => ({
@@ -2794,70 +2858,52 @@ export async function gradeVoiceMonologue(params: {
           })),
         }
       : {
-          ...(params.storyBeats && params.storyBeats.length > 0 ? { keyAngles: params.storyBeats } : {}),
           ...(typeof params.durationSec === "number" && Number.isFinite(params.durationSec)
             ? { durationSeconds: Math.round(params.durationSec) }
             : {}),
         }),
-    ...(params.unlockedBoundary ? { learnerLevelContext: params.unlockedBoundary } : {}),
-    ...(isFollowUp
-      ? {
-          followUpQuestion: params.followUpQuestion,
-          ...(params.priorTranscript ? { priorMonologueTranscript: params.priorTranscript.slice(0, 1500) } : {}),
-        }
-      : {}),
+    ...(params.unlockedBoundary ? { unlockedBoundary: params.unlockedBoundary } : {}),
+    transcript,
+    ...(pronunciationObservation ? { pronunciationObservation } : {}),
   });
 
-  const raw = await callOpenRouterWithAudio({
-    model: getFlashModel(),
+  const rawGrade = await callOpenRouter({
+    model: getEssayModel(),
     surface: "chat",
     uiLocale: params.uiLocale,
-    system,
-    userText,
-    audioBase64Wavs: audioWavs,
+    system: gradeSystem,
+    user: gradeUserText,
     jsonMode: true,
-    timeoutMs: 55_000,
+    timeoutMs: 32_000,
   });
 
-  const parsed = parseAiJsonOrThrow<{
-    transcript?: unknown;
+  const parsedGrade = parseAiJsonOrThrow<{
     accuracyScore?: unknown;
     naturalnessSummary?: unknown;
-    pronunciationNote?: unknown;
     corrections?: unknown;
     patternsUsed?: unknown;
-    naturalVersion?: unknown;
-    suggestedVocab?: unknown;
-    followUpQuestion?: unknown;
-    followUpQuestionTranslation?: unknown;
-  }>(raw, {
+  }>(rawGrade, {
     surface: "chat",
     uiLocale: params.uiLocale,
   });
 
-  const transcript = typeof parsed.transcript === "string" ? parsed.transcript.trim() : "";
-  if (!transcript) {
-    throw new AiUpstreamError(
-      isPt
-        ? "Nenhuma fala foi detectada na gravação. Tente falar um pouco mais perto do microfone."
-        : "No speech was detected in your recording. Try speaking a bit closer to the mic."
-    );
-  }
-
-  const rawScore = typeof parsed.accuracyScore === "number" ? parsed.accuracyScore : Number(parsed.accuracyScore);
+  const rawScore =
+    typeof parsedGrade.accuracyScore === "number"
+      ? parsedGrade.accuracyScore
+      : Number(parsedGrade.accuracyScore);
   const accuracyScore = Number.isFinite(rawScore)
     ? Math.max(0, Math.min(100, Math.round(rawScore)))
     : 75;
 
   const naturalnessSummary =
-    typeof parsed.naturalnessSummary === "string" && parsed.naturalnessSummary.trim()
-      ? parsed.naturalnessSummary.trim()
+    typeof parsedGrade.naturalnessSummary === "string" && parsedGrade.naturalnessSummary.trim()
+      ? parsedGrade.naturalnessSummary.trim()
       : isPt
         ? "Boa prática de fala! Continue organizando suas ideias com conectores naturais."
         : "Solid speaking practice! Keep organizing your points with natural connectors.";
 
-  const rawCorrections = Array.isArray(parsed.corrections)
-    ? parsed.corrections
+  const rawCorrections = Array.isArray(parsedGrade.corrections)
+    ? parsedGrade.corrections
         .filter((item): item is Record<string, unknown> => Boolean(item && typeof item === "object"))
         .map((item) => ({
           original: typeof item.original === "string" ? item.original : "",
@@ -2866,53 +2912,25 @@ export async function gradeVoiceMonologue(params: {
           category: typeof item.category === "string" ? item.category : undefined,
         }))
     : [];
-  const corrections = sanitizeEssayCorrections(filterSpokenChatCorrections(rawCorrections));
+  const corrections = sanitizeEssayCorrections(filterSpokenChatCorrections(rawCorrections)).map(
+    (c) => ({
+      ...c,
+      category: (
+        c.category === "naturalness"
+          ? "naturalness"
+          : c.category === "vocabulary"
+            ? "vocabulary"
+            : "grammar"
+      ) as "naturalness" | "vocabulary" | "grammar",
+    })
+  );
 
-  const patternsUsed = Array.isArray(parsed.patternsUsed)
-    ? parsed.patternsUsed
+  const patternsUsed = Array.isArray(parsedGrade.patternsUsed)
+    ? parsedGrade.patternsUsed
         .filter((p): p is string => typeof p === "string" && p.trim().length > 0)
         .map((p) => p.trim())
         .slice(0, 8)
     : [];
-
-  const pronunciationNote =
-    typeof parsed.pronunciationNote === "string" && parsed.pronunciationNote.trim()
-      ? parsed.pronunciationNote.trim()
-      : undefined;
-
-  const naturalVersion =
-    typeof parsed.naturalVersion === "string" && parsed.naturalVersion.trim()
-      ? parsed.naturalVersion.trim()
-      : undefined;
-
-  const suggestedVocab: MonologueVocabSuggestion[] = Array.isArray(parsed.suggestedVocab)
-    ? parsed.suggestedVocab
-        .filter((item): item is Record<string, unknown> => Boolean(item && typeof item === "object"))
-        .map((item) => ({
-          word: typeof item.word === "string" ? item.word.trim() : "",
-          reading: typeof item.reading === "string" && item.reading.trim() ? item.reading.trim() : undefined,
-          meaning: typeof item.meaning === "string" ? item.meaning.trim() : "",
-          exampleSentence:
-            typeof item.exampleSentence === "string" && item.exampleSentence.trim()
-              ? item.exampleSentence.trim()
-              : undefined,
-          reason:
-            typeof item.reason === "string" && item.reason.trim() ? item.reason.trim() : undefined,
-        }))
-        .filter((v) => v.word.length > 0 && v.meaning.length > 0)
-        .slice(0, 4)
-    : [];
-
-  const followUpQuestion =
-    !isFollowUp && typeof parsed.followUpQuestion === "string" && parsed.followUpQuestion.trim()
-      ? parsed.followUpQuestion.trim()
-      : undefined;
-  const followUpQuestionTranslation =
-    followUpQuestion &&
-    typeof parsed.followUpQuestionTranslation === "string" &&
-    parsed.followUpQuestionTranslation.trim()
-      ? parsed.followUpQuestionTranslation.trim()
-      : undefined;
 
   return {
     transcript,
@@ -2924,11 +2942,7 @@ export async function gradeVoiceMonologue(params: {
       kanjiUsed: [],
       kanaForLearnedKanji: [],
     },
-    pronunciationNote,
-    naturalVersion,
-    suggestedVocab,
-    followUpQuestion,
-    followUpQuestionTranslation,
+    suggestedVocab: [],
   };
 }
 

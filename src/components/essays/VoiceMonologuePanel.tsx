@@ -28,18 +28,12 @@ import {
   SPEAK_TOPICS,
   type SpeakStepPrompt,
 } from "@/lib/speak-prompts";
-import { normalizeCardDefinition } from "@/lib/typography";
-import { findMatchingStudyItem } from "@/lib/watch-subtitles";
-import type {
-  MonologueVocabSuggestion,
-  VoiceMonologueGradingResult,
-} from "@/lib/ai/openrouter";
+import type { VoiceMonologueGradingResult } from "@/lib/ai/openrouter";
 import type {
   CurriculumUnit,
   EssayGradingResult,
   Language,
   LanguageFilter,
-  StudyItem,
   UnitStatus,
 } from "@/types/nook";
 
@@ -124,15 +118,6 @@ function mergeMonologueBatchResults(
   ]
     .filter(Boolean)
     .join(" ");
-  const pronunciationNote =
-    [first.pronunciationNote?.trim(), second.pronunciationNote?.trim()]
-      .filter(Boolean)
-      .join(" ") || undefined;
-  const naturalVersion =
-    [first.naturalVersion?.trim(), second.naturalVersion?.trim()]
-      .filter(Boolean)
-      .join("\n\n") || undefined;
-
   const patternsSeen = new Set<string>();
   const patternsUsed: string[] = [];
   for (const p of [...first.grading.patternsUsed, ...second.grading.patternsUsed]) {
@@ -140,16 +125,6 @@ function mergeMonologueBatchResults(
     if (!patternsSeen.has(key)) {
       patternsSeen.add(key);
       patternsUsed.push(p);
-    }
-  }
-
-  const vocabSeen = new Set<string>();
-  const suggestedVocab: MonologueVocabSuggestion[] = [];
-  for (const v of [...first.suggestedVocab, ...second.suggestedVocab]) {
-    const key = v.word.toLowerCase();
-    if (!vocabSeen.has(key)) {
-      vocabSeen.add(key);
-      suggestedVocab.push(v);
     }
   }
 
@@ -166,15 +141,12 @@ function mergeMonologueBatchResults(
       kanjiUsed: [],
       kanaForLearnedKanji: [],
     },
-    pronunciationNote,
-    naturalVersion,
-    suggestedVocab: suggestedVocab.slice(0, 6),
+    suggestedVocab: [],
   };
 }
 
 interface VoiceMonologuePanelProps {
   languageFilter: LanguageFilter;
-  allItems: StudyItem[];
   studiedKanji: Set<string>;
   units: CurriculumUnit[];
   unitStates: Record<string, UnitStatus>;
@@ -200,7 +172,6 @@ interface VoiceMonologuePanelProps {
 
 export function VoiceMonologuePanel({
   languageFilter,
-  allItems,
   studiedKanji,
   units,
   unitStates,
@@ -214,7 +185,7 @@ export function VoiceMonologuePanel({
   const { t, locale } = useMessages();
   const isPt = locale === "pt";
   const { setPageContext } = useAsk();
-  const { state, cloudUser, addCustomVocabItem, removeCustomVocabItem } = useNook();
+  const { state, cloudUser } = useNook();
 
   const isBothMode = languageFilter === "ALL";
   const defaultBothLang = useMemo(
@@ -250,7 +221,6 @@ export function VoiceMonologuePanel({
   const [lastSubmittedClips, setLastSubmittedClips] = useState<RecordedStepClip[] | null>(null);
   const [result, setResult] = useState<VoiceMonologueGradingResult | null>(null);
   const [activePromptTitle, setActivePromptTitle] = useState<string>("");
-  const [savedVocabMap, setSavedVocabMap] = useState<Record<string, string>>({});
   const [speakingTtsKey, setSpeakingTtsKey] = useState<string | null>(null);
   const [playingClipUrl, setPlayingClipUrl] = useState<string | null>(null);
 
@@ -292,12 +262,6 @@ export function VoiceMonologuePanel({
     );
     return () => dispatchDeskActivity(null);
   }, [recState, recordedClips.length, result]);
-
-  const unitCodeMap = useMemo(() => {
-    const map = new Map<string, string>();
-    for (const u of units) map.set(u.id, u.code);
-    return map;
-  }, [units]);
 
   const promptDeck = SPEAK_TOPICS[language];
   const activeIndex =
@@ -400,7 +364,6 @@ export function VoiceMonologuePanel({
     setError(null);
     setLastSubmittedClips(null);
     setResult(null);
-    setSavedVocabMap({});
   }, [clearMainTimer, revokeAllClipUrls]);
 
   const playPromptTts = useCallback(
@@ -753,74 +716,31 @@ export function VoiceMonologuePanel({
     }));
   };
 
-  const handleToggleSaveVocab = useCallback(
-    (vocab: MonologueVocabSuggestion) => {
-      const key = vocab.word.toLowerCase();
-      const existingSavedId = savedVocabMap[key];
-      if (existingSavedId) {
-        removeCustomVocabItem(existingSavedId);
-        setSavedVocabMap((prev) => {
-          const next = { ...prev };
-          delete next[key];
-          return next;
-        });
-        return;
-      }
-      const created = addCustomVocabItem({
-        language,
-        word: vocab.word,
-        reading: language === "JP" ? (vocab.reading ?? "") : "",
-        meaning: normalizeCardDefinition(vocab.meaning),
-        contextSentence: vocab.exampleSentence ?? result?.transcript.slice(0, 200) ?? "",
-        sourceTitle: activePromptTitle || resolvedTitle,
-      });
-      setSavedVocabMap((prev) => ({ ...prev, [key]: created.id }));
-    },
-    [
-      activePromptTitle,
-      addCustomVocabItem,
-      language,
-      removeCustomVocabItem,
-      resolvedTitle,
-      result?.transcript,
-      savedVocabMap,
-    ]
-  );
-
   // ==================== GRADED FEEDBACK VIEW ====================
   if (result) {
     return (
       <div className="space-y-4">
         <div className="space-y-4 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-4 sm:p-5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <span className="text-[11px] font-medium uppercase tracking-wide text-[var(--nook-accent)]">
-                  {isPt ? "Monólogo concluído" : "Monologue complete"}
-                </span>
-                <span className="rounded-md border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--nook-accent)]">
-                  {tierMeta.badge}
-                </span>
-              </div>
-              <h3 className="mt-0.5 text-sm font-semibold text-[var(--nook-ink)]">
-                {language === "JP" && !isPt ? (
-                  <RubyText
-                    text={activePromptTitle || resolvedTitle}
-                    studiedKanji={studiedKanji}
-                    showAll
-                  />
-                ) : (
-                  activePromptTitle || resolvedTitle
-                )}
-              </h3>
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <span className="text-[11px] font-medium uppercase tracking-wide text-[var(--nook-accent)]">
+                {isPt ? "Monólogo concluído" : "Monologue complete"}
+              </span>
+              <span className="rounded-md border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--nook-accent)]">
+                {tierMeta.badge}
+              </span>
             </div>
-            <button
-              type="button"
-              onClick={resetAll}
-              className="rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3 py-1.5 text-xs font-medium text-[var(--nook-ink-muted)] transition-colors hover:border-[var(--nook-accent-border)] hover:text-[var(--nook-ink)]"
-            >
-              {isPt ? "Novo monólogo" : "New monologue"}
-            </button>
+            <h3 className="mt-0.5 text-sm font-semibold text-[var(--nook-ink)]">
+              {language === "JP" && !isPt ? (
+                <RubyText
+                  text={activePromptTitle || resolvedTitle}
+                  studiedKanji={studiedKanji}
+                  showAll
+                />
+              ) : (
+                activePromptTitle || resolvedTitle
+              )}
+            </h3>
           </div>
 
           {/* Purely in-session playback of recorded clips */}
@@ -880,128 +800,6 @@ export function VoiceMonologuePanel({
             }
             framed
           />
-
-          {/* Pronunciation and spoken delivery */}
-          {result.pronunciationNote && (
-            <div className="rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2.5 text-xs leading-relaxed text-[var(--nook-ink-muted)]">
-              <span className="font-semibold text-[var(--nook-ink)]">
-                {isPt ? "Pronúncia e ritmo:" : "Delivery and pronunciation:"}
-              </span>{" "}
-              {result.pronunciationNote}
-            </div>
-          )}
-
-          {/* More natural spoken version + Listen */}
-          {result.naturalVersion && (
-            <div className="space-y-2 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-3.5">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-semibold text-[var(--nook-ink)]">
-                  {isPt ? "Versão mais natural falada" : "More natural spoken version"}
-                </span>
-                {isTtsSupported() && (
-                  <button
-                    type="button"
-                    aria-label={
-                      speakingTtsKey === "natural"
-                        ? isPt
-                          ? "Parar áudio"
-                          : "Stop audio"
-                        : t.common.listen
-                    }
-                    title={
-                      speakingTtsKey === "natural"
-                        ? isPt
-                          ? "Parar áudio"
-                          : "Stop audio"
-                        : t.common.listen
-                    }
-                    onClick={() => handleToggleTts("natural", result.naturalVersion!)}
-                    className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border transition-colors ${
-                      speakingTtsKey === "natural"
-                        ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
-                        : "border-[var(--nook-border)] bg-[var(--nook-surface)] text-[var(--nook-ink-muted)] hover:border-[var(--nook-accent-border)] hover:text-[var(--nook-accent)]"
-                    }`}
-                  >
-                    <SpeakAudioIcon playing={speakingTtsKey === "natural"} />
-                  </button>
-                )}
-              </div>
-              <p
-                className={`whitespace-pre-line text-xs text-[var(--nook-ink)] ${
-                  language === "JP" ? "leading-[2]" : "leading-relaxed"
-                }`}
-              >
-                {language === "JP" ? (
-                  <RubyText text={result.naturalVersion} studiedKanji={studiedKanji} showAll />
-                ) : (
-                  result.naturalVersion
-                )}
-              </p>
-            </div>
-          )}
-
-          {/* 1-tap Save to Study vocabulary */}
-          {result.suggestedVocab.length > 0 && (
-            <div className="space-y-2">
-              <div className="text-xs font-medium text-[var(--nook-ink)]">
-                {isPt ? "Vocabulário útil para salvar no Estudar" : "Useful words to save to Study"}
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {result.suggestedVocab.map((v) => {
-                  const key = v.word.toLowerCase();
-                  const justSavedId = savedVocabMap[key];
-                  const matchedExisting = !justSavedId
-                    ? findMatchingStudyItem(allItems, language, v.word, v.reading)
-                    : null;
-                  const unitBadge = matchedExisting
-                    ? unitCodeMap.get(matchedExisting.unitId)
-                    : undefined;
-
-                  if (matchedExisting) {
-                    return (
-                      <div
-                        key={v.word}
-                        className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-3 py-1.5 text-xs text-[var(--nook-accent)]"
-                      >
-                        <span className="font-semibold">{v.word}</span>
-                        <span className="text-[11px] opacity-85">
-                          {isPt ? "Já no Estudar ✓" : "In Study ✓"}
-                          {unitBadge ? ` (${unitBadge})` : ""}
-                        </span>
-                      </div>
-                    );
-                  }
-
-                  return (
-                    <button
-                      key={v.word}
-                      type="button"
-                      onClick={() => handleToggleSaveVocab(v)}
-                      className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-left text-xs transition-colors ${
-                        justSavedId
-                          ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
-                          : "border-[var(--nook-border)] bg-[var(--nook-bg)] text-[var(--nook-ink)] hover:border-[var(--nook-accent-border)]"
-                      }`}
-                    >
-                      <span className="font-semibold">{v.word}</span>
-                      <span className="text-[11px] text-[var(--nook-ink-muted)]">
-                        {v.meaning}
-                      </span>
-                      <span className="ml-1 text-[11px] font-medium text-[var(--nook-accent)]">
-                        {justSavedId
-                          ? isPt
-                            ? "Salvo ✓"
-                            : "Saved ✓"
-                          : isPt
-                            ? "+ Salvar"
-                            : "+ Save"}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
 
           {/* Detailed score and pattern summary */}
           {renderFeedback(language, result.grading, result.transcript)}
