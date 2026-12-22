@@ -724,7 +724,7 @@ export function VoiceMonologuePanel({
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <span className="text-[11px] font-medium uppercase tracking-wide text-[var(--nook-accent)]">
-                {isPt ? "Monólogo concluído" : "Monologue complete"}
+                {isPt ? "Prática concluída" : "Speaking complete"}
               </span>
               <span className="rounded-md border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--nook-accent)]">
                 {tierMeta.badge}

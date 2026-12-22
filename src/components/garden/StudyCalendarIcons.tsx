@@ -320,7 +320,7 @@ export function CalendarStatsCards({
   }> = [
     { id: "read", label: isPt ? "Leituras" : "Reads" },
     { id: "watch", label: isPt ? "Vídeos" : "Videos" },
-    { id: "chat", label: isPt ? "Monólogos" : "Monologues" },
+    { id: "chat", label: isPt ? "Fala" : "Speaking" },
     { id: "essay", label: isPt ? "Redações" : "Essays" },
   ];
 

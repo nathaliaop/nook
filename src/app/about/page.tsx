@@ -315,8 +315,8 @@ export default function AboutPage() {
           <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2.5">
             <span className="text-xs text-[var(--nook-ink-muted)]">
               {locale === "pt"
-                ? "Monólogo (1× / semana)"
-                : "Monologue (1× / week)"}
+                ? "Fala (1× / semana)"
+                : "Speaking (1× / week)"}
             </span>
             <span className="shrink-0 whitespace-nowrap font-mono text-xs font-medium text-[var(--nook-accent)]">
               +{VOICE_CHAT_EFFORT_POINTS} pts
@@ -564,11 +564,11 @@ export default function AboutPage() {
         </ul>
       </section>
 
-      {/* Essays and Monologues */}
+      {/* Essays and Speaking */}
       <section className="space-y-3 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] px-5 py-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-sm font-medium text-[var(--nook-ink)]">
-            {locale === "pt" ? "Redações e Monólogos" : "Essays and Monologues"}
+            {locale === "pt" ? "Redações e Fala" : "Essays and Speaking"}
           </h2>
           <span className="text-xs text-[var(--nook-ink-subtle)]">
             {locale === "pt"
@@ -642,7 +642,7 @@ export default function AboutPage() {
 
           <div className="space-y-2 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-3.5">
             <div className="text-xs font-semibold text-[var(--nook-ink)]">
-              {locale === "pt" ? "Monólogos" : "Monologues"}
+              {locale === "pt" ? "Fala" : "Speaking"}
             </div>
             <div className="space-y-1.5 text-xs">
               <div className="flex items-center justify-between gap-3">

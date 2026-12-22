@@ -1012,11 +1012,11 @@ export function buildStudyCalendarMap(params: {
         language: comp.language,
         text: topic
           ? isPt
-            ? `Monólogo: ${topic}`
-            : `Monologue: ${topic}`
+            ? `Fala: ${topic}`
+            : `Speaking: ${topic}`
           : isPt
-            ? "Monólogo concluído"
-            : "Monologue completed",
+            ? "Prática de fala concluída"
+            : "Speaking completed",
       });
     } else {
       const day = ensureDay(dateKey);
