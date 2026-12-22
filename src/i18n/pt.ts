@@ -29,7 +29,7 @@ export const PT_MESSAGES: Messages = {
     stop: "Parar",
     hide: "Ocultar",
     close: "Fechar",
-    ask: "Perguntar",
+    ask: "Tutor",
     send: "Enviar",
     asking: "Consultando...",
     retry: "Tentar novamente",
