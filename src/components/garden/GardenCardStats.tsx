@@ -25,9 +25,14 @@ import {
   canonicalizeBcp47Tag,
   sanitizeKoreaderSyncSettings,
 } from "@/lib/language-settings";
+import {
+  readGardenRootsTab,
+  saveGardenRootsTab,
+  type GardenRootsTabKey,
+} from "@/lib/session-nav";
 import type { LanguageFilter, ReviewState } from "@/types/nook";
 
-type RootsTab = "all" | "maint" | "sprint" | "vocab" | "external";
+type RootsTab = GardenRootsTabKey;
 
 const ROOTS_LANG_ORDER = ["JP", "FR", "EN", "PT-BR", "PT"];
 
@@ -143,6 +148,19 @@ export function GardenCardStats() {
 
   const [tab, setTab] = useState<RootsTab>("all");
   const effectiveTab: RootsTab = !showExternal && tab === "external" ? "all" : tab;
+
+  useEffect(() => {
+    let cancelled = false;
+    const saved = readGardenRootsTab();
+    if (saved) {
+      queueMicrotask(() => {
+        if (!cancelled) setTab(saved);
+      });
+    }
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const [rootsLangFilter, setRootsLangFilter] = useState<string>("ALL");
   const [langMenuOpen, setLangMenuOpen] = useState(false);
@@ -966,6 +984,7 @@ export function GardenCardStats() {
                     aria-selected={active}
                     onClick={() => {
                       setTab(opt.key);
+                      saveGardenRootsTab(opt.key);
                       setLangMenuOpen(false);
                     }}
                     className="whitespace-nowrap rounded-md border px-1.5 py-0.5 text-[11px] font-medium transition-colors sm:px-2"

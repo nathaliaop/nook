@@ -6,6 +6,19 @@ import { usePathname } from "next/navigation";
 import { useNook } from "@/context/NookProvider";
 import { useAsk } from "@/context/AskProvider";
 import { useMessages } from "@/i18n/useMessages";
+import {
+  clearGardenRootsTab,
+  clearLastDeskPath,
+  DESK_CLOSE_ITEM_EVENT,
+  DESK_PATH_CHANGE_EVENT,
+  hasDeskOpenItem,
+  LAST_DESK_STORAGE_KEY,
+  normalizeDeskPath,
+  normalizeStoredDeskPath,
+  readLastDeskPath,
+  saveLastDeskPath,
+  stripDeskOpenItem,
+} from "@/lib/session-nav";
 
 const LAST_LESSON_STORAGE_KEY = "nook_last_lesson_path";
 const AI_CREDITS_LOW_STORAGE_KEY = "nook_ai_credits_low_v1";
@@ -60,6 +73,7 @@ export function TopNav() {
   const { askOpen, toggleAsk, hasUnreadBackgroundAnswer } = useAsk();
   const { t, locale } = useMessages();
   const [lastLessonPath, setLastLessonPath] = useState<string | null>(null);
+  const [lastDeskPath, setLastDeskPath] = useState<string | null>(null);
   const prevCloudUserIdRef = useRef<string | null>(cloudUser?.id ?? null);
   const [aiCreditsLow, setAiCreditsLow] = useState(false);
   const isDark = state.settings.theme === "dark";
@@ -143,14 +157,22 @@ export function TopNav() {
     const prevUserId = prevCloudUserIdRef.current;
     prevCloudUserIdRef.current = nextUserId;
     const switchedOrSignedOut = prevUserId !== null && prevUserId !== nextUserId;
+    const onDeskRoute =
+      pathname === "/desk" || pathname.startsWith("/essays") || pathname.startsWith("/chat");
 
-    const syncLastLesson = () => {
+    const syncSessionMemory = () => {
       if (cancelled) return;
       try {
-        if (switchedOrSignedOut && !pathname.startsWith("/lessons/")) {
-          window.sessionStorage.removeItem(LAST_LESSON_STORAGE_KEY);
-          setLastLessonPath(null);
-          return;
+        if (switchedOrSignedOut) {
+          clearGardenRootsTab();
+          if (!pathname.startsWith("/lessons/")) {
+            window.sessionStorage.removeItem(LAST_LESSON_STORAGE_KEY);
+            setLastLessonPath(null);
+          }
+          if (!onDeskRoute) {
+            clearLastDeskPath();
+            setLastDeskPath(null);
+          }
         }
         if (pathname.startsWith("/lessons/")) {
           const params = new URLSearchParams(window.location.search);
@@ -164,9 +186,19 @@ export function TopNav() {
         } else if (pathname === "/lessons") {
           window.sessionStorage.removeItem(LAST_LESSON_STORAGE_KEY);
           setLastLessonPath(null);
-        } else {
+        } else if (!switchedOrSignedOut) {
           const saved = window.sessionStorage.getItem(LAST_LESSON_STORAGE_KEY);
           setLastLessonPath(saved && saved.startsWith("/lessons/") ? saved : null);
+        }
+
+        if (onDeskRoute) {
+          const normalized = normalizeDeskPath(pathname, window.location.search);
+          if (normalized) {
+            window.sessionStorage.setItem(LAST_DESK_STORAGE_KEY, normalized);
+            setLastDeskPath(normalized);
+          }
+        } else if (!switchedOrSignedOut) {
+          setLastDeskPath(readLastDeskPath());
         }
       } catch {
         // Ignore storage errors
@@ -178,13 +210,22 @@ export function TopNav() {
         setLastLessonPath(detail.path);
       }
     };
-    queueMicrotask(syncLastLesson);
-    window.addEventListener("popstate", syncLastLesson);
+    const onDeskPathChange = (ev: Event) => {
+      const detail = (ev as CustomEvent<{ path?: string }>).detail;
+      const normalized = normalizeStoredDeskPath(detail?.path);
+      if (normalized) {
+        setLastDeskPath(normalized);
+      }
+    };
+    queueMicrotask(syncSessionMemory);
+    window.addEventListener("popstate", syncSessionMemory);
     window.addEventListener("nook:lesson-path-change", onLessonPathChange);
+    window.addEventListener(DESK_PATH_CHANGE_EVENT, onDeskPathChange);
     return () => {
       cancelled = true;
-      window.removeEventListener("popstate", syncLastLesson);
+      window.removeEventListener("popstate", syncSessionMemory);
       window.removeEventListener("nook:lesson-path-change", onLessonPathChange);
+      window.removeEventListener(DESK_PATH_CHANGE_EVENT, onDeskPathChange);
     };
   }, [pathname, cloudUser?.id]);
 
@@ -228,10 +269,18 @@ export function TopNav() {
   ];
 
   const isInsideLessonDetail = pathname.startsWith("/lessons/");
+  const isOnDesk =
+    pathname === "/desk" || pathname.startsWith("/essays") || pathname.startsWith("/chat");
 
   const getTabHref = (baseHref: string) => {
     if (baseHref === "/lessons" && !isInsideLessonDetail && effectiveLastLessonPath) {
       return effectiveLastLessonPath;
+    }
+    if (baseHref === "/desk" && lastDeskPath) {
+      if (isOnDesk && hasDeskOpenItem(lastDeskPath)) {
+        return stripDeskOpenItem(lastDeskPath);
+      }
+      return lastDeskPath;
     }
     return baseHref;
   };
@@ -244,6 +293,17 @@ export function TopNav() {
         // Ignore storage errors
       }
       setLastLessonPath(null);
+      return;
+    }
+    if (baseHref === "/desk" && isOnDesk && hasDeskOpenItem(lastDeskPath)) {
+      const shelfPath = stripDeskOpenItem(lastDeskPath);
+      saveLastDeskPath(shelfPath);
+      setLastDeskPath(shelfPath);
+      try {
+        window.dispatchEvent(new CustomEvent(DESK_CLOSE_ITEM_EVENT));
+      } catch {
+        // Ignore custom event errors
+      }
     }
   };
 
