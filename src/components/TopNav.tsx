@@ -320,30 +320,77 @@ export function TopNav() {
     <>
       <header className="sticky top-0 z-30 border-b border-[var(--nook-border)] bg-[var(--nook-bg)]/95 pt-[env(safe-area-inset-top)] backdrop-blur">
         <div className="mx-auto flex h-14 max-w-3xl items-center justify-between gap-1.5 px-3 max-[359px]:px-2 sm:gap-2 sm:px-4">
-          {/* Left: Clean wordmark + quiet Trip mode status badge */}
-          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-            <Link href="/" className="select-none text-base font-semibold tracking-tight text-[var(--nook-ink)]">
-              nook
-            </Link>
-            {tripActive && (
-              <Link
-                href="/settings"
-                aria-label={locale === "pt" ? "Modo viagem ativo" : "Trip mode active"}
-                title={locale === "pt" ? "Modo viagem ativo" : "Trip mode active"}
-                className="flex h-6 w-6 items-center justify-center rounded-md text-[var(--nook-warn)] opacity-90 transition-opacity hover:opacity-100"
-              >
-                <svg
-                  className="h-[15px] w-[15px]"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.9"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
+          {/* Left: Sprout mark (swaps to Trip mode airplane while traveling) + nook wordmark */}
+          <div className="flex shrink-0 items-center gap-1.5">
+            {tripActive ? (
+              <>
+                <Link
+                  href="/settings"
+                  aria-label={locale === "pt" ? "Modo viagem ativo" : "Trip mode active"}
+                  title={locale === "pt" ? "Modo viagem ativo" : "Trip mode active"}
+                  className="flex h-5 w-5 items-center justify-center rounded-md text-[var(--nook-warn)] opacity-90 transition-opacity hover:opacity-100"
                 >
-                  <path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z" />
-                </svg>
+                  <svg
+                    className="h-[15px] w-[15px]"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.9"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z" />
+                  </svg>
+                </Link>
+                <Link
+                  href="/"
+                  className="select-none text-base font-semibold tracking-tight text-[var(--nook-ink)]"
+                >
+                  nook
+                </Link>
+              </>
+            ) : (
+              <Link
+                href="/"
+                className="inline-flex select-none items-center gap-1.5 text-base font-semibold tracking-tight text-[var(--nook-ink)]"
+              >
+                <span className="inline-flex h-5 w-5 items-center justify-center" aria-hidden="true">
+                  <svg
+                    className="h-[19px] w-[19px] shrink-0"
+                    viewBox="14 16 36 34"
+                    fill="none"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M18 46h28"
+                      stroke="var(--nook-border-strong)"
+                      strokeWidth="2.2"
+                      strokeLinecap="round"
+                    />
+                    <path
+                      d="M32 46V26"
+                      stroke="var(--nook-ink)"
+                      strokeWidth="2.2"
+                      strokeLinecap="round"
+                    />
+                    <path
+                      d="M32 37c-7-1-11-5-11-10 6 0 10 4 11 10z"
+                      stroke="var(--nook-accent)"
+                      strokeWidth="2.2"
+                      fill="var(--nook-accent-soft)"
+                      strokeLinejoin="round"
+                    />
+                    <path
+                      d="M32 31c7-1 11-5 11-10-6 0-10 4-11 10z"
+                      stroke="var(--nook-accent)"
+                      strokeWidth="2.2"
+                      fill="var(--nook-accent-soft)"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                </span>
+                <span>nook</span>
               </Link>
             )}
           </div>
