@@ -1425,16 +1425,13 @@ export function VoiceMonologuePanel({
         ) : (
           <div className="space-y-3">
             <div className="space-y-1">
-              <div className="flex flex-wrap items-center gap-2">
-                {grammarBadge && (
+              {grammarBadge && (
+                <div className="flex flex-wrap items-center gap-2">
                   <span className="rounded-full border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--nook-accent)]">
                     {grammarBadge}
                   </span>
-                )}
-                <span className="rounded-full border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2.5 py-0.5 text-[11px] text-[var(--nook-ink-muted)]">
-                  {isPt ? "Monólogo (1 a 3 min)" : "Monologue (1 to 3 min)"}
-                </span>
-              </div>
+                </div>
+              )}
               <h3 className="text-base font-semibold text-[var(--nook-ink)]">
                 {language === "JP" && !isPt ? (
                   <RubyText text={resolvedTitle} studiedKanji={studiedKanji} showAll />
@@ -1442,9 +1439,11 @@ export function VoiceMonologuePanel({
                   resolvedTitle
                 )}
               </h3>
-              <p className="text-xs text-[var(--nook-ink-muted)]">
-                {isPt ? currentPrompt.subtitlePt : currentPrompt.subtitle}
-              </p>
+              {currentPrompt.targetGrammar && (
+                <p className="text-xs text-[var(--nook-ink-muted)]">
+                  {currentPrompt.targetGrammar}
+                </p>
+              )}
             </div>
 
             {resolvedBeats.length > 0 && (
