@@ -351,7 +351,7 @@ export function TopNav() {
           {/* Center (Desktop >= 768px): 4 calm nav tabs */}
           <nav
             aria-label={locale === "pt" ? "Navegação principal" : "Primary navigation"}
-            className="hidden items-center gap-1 text-sm font-medium md:flex"
+            className="hidden items-center gap-1 text-sm md:flex"
           >
             {navTabs.map((tab) => {
               const active = isTabActive(tab.href);
@@ -361,10 +361,10 @@ export function TopNav() {
                   href={getTabHref(tab.href)}
                   aria-current={active ? "page" : undefined}
                   onClick={() => handleTabClick(tab.href)}
-                  className={`shrink-0 rounded-lg border px-2.5 py-1.5 transition-colors ${
+                  className={`shrink-0 rounded-lg px-2.5 py-1.5 transition-colors ${
                     active
-                      ? "border-[var(--nook-border)] bg-[var(--nook-surface)] text-[var(--nook-ink)]"
-                      : "border-transparent text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
+                      ? "bg-[var(--nook-accent-soft)] font-semibold text-[var(--nook-accent)]"
+                      : "font-medium text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
                   }`}
                 >
                   {tab.label}
