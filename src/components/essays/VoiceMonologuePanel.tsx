@@ -1316,7 +1316,7 @@ export function VoiceMonologuePanel({
                 type="button"
                 disabled={submitting || stoppingClip || recordSeconds < 2}
                 onClick={() => void handleNextOrFinish()}
-                className="rounded-xl bg-[var(--nook-accent)] px-4 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] transition-opacity hover:opacity-95 disabled:cursor-wait disabled:opacity-45"
+                className="whitespace-nowrap rounded-xl bg-[var(--nook-accent)] px-3.5 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] transition-opacity hover:opacity-95 disabled:cursor-wait disabled:opacity-45"
               >
                 {submitting || (stoppingClip && isLastStep)
                   ? isPt
@@ -1331,8 +1331,8 @@ export function VoiceMonologuePanel({
                         ? "Finalizar e corrigir"
                         : "Finish and get feedback"
                       : isPt
-                        ? "Finalizar e avançar"
-                        : "Finish and next"}
+                        ? "Pronto e próxima pergunta"
+                        : "Done and next question"}
               </button>
             </div>
           )}
