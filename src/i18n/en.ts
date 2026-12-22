@@ -257,7 +257,7 @@ export const EN_MESSAGES: Messages = {
   desk: {
     read: "Read",
     watch: "Watch",
-    essays: "Essays",
+    essays: "Write",
     chat: "Speak",
     readBadge: "Read ✓",
     miniBook: "Mini-book",

@@ -7,7 +7,6 @@ import { AnnotatedEssayText } from "@/components/essays/AnnotatedEssayText";
 import { RubyText } from "@/components/study/RubyText";
 import { useAsk } from "@/context/AskProvider";
 import { useNook } from "@/context/NookProvider";
-import { resolveChatStoryArc } from "@/data/chat-story-prompts";
 import { useMessages } from "@/i18n/useMessages";
 import {
   formatInputLimitWarning,
@@ -70,8 +69,8 @@ const DELF_AND_MONOLOGUE_PROMPTS: Record<Language, MonologueTopic[]> = {
       id: "fr-pub-enfants",
       title: "La publicité et les enfants",
       titlePt: "A publicidade e as crianças",
-      subtitle: "Defend a nuanced opinion in 1 to 3 minutes (DELF style)",
-      subtitlePt: "Defenda uma opinião equilibrada em 1 a 3 minutos (estilo DELF)",
+      subtitle: "",
+      subtitlePt: "",
       beats: [
         "Say whether advertising only has negative effects on children.",
         "Give one concrete example and contrast two viewpoints with a connector.",
@@ -93,8 +92,8 @@ const DELF_AND_MONOLOGUE_PROMPTS: Record<Language, MonologueTopic[]> = {
       id: "fr-teletravail",
       title: "Le télétravail au quotidien",
       titlePt: "O trabalho remoto no dia a dia",
-      subtitle: "Weigh pros and cons and defend your preference (DELF style)",
-      subtitlePt: "Compare prós e contras e defenda sua preferência (estilo DELF)",
+      subtitle: "",
+      subtitlePt: "",
       beats: [
         "Explain what works well about working from home.",
         "Mention one real downside (isolation, boundaries, or teamwork).",
@@ -113,11 +112,165 @@ const DELF_AND_MONOLOGUE_PROMPTS: Record<Language, MonologueTopic[]> = {
       ],
     },
     {
+      id: "fr-ecrans-reseaux",
+      title: "Les écrans et l'attention",
+      titlePt: "As telas e a nossa atenção",
+      subtitle: "",
+      subtitlePt: "",
+      beats: [
+        "Describe how phones or short videos change how we focus or relax.",
+        "Mention one habit that helps you disconnect without giving up technology.",
+        "Give your opinion on whether digital detoxes really work.",
+      ],
+      beatsPt: [
+        "Descreva como o celular ou vídeos curtos mudam nosso foco ou descanso.",
+        "Mencione um hábito que ajuda você a desconectar sem abrir mão da tecnologia.",
+        "Dê sua opinião sobre se pausas digitais realmente funcionam.",
+      ],
+      usefulWords: [
+        { term: "avoir tendance à", meaning: "to tend to", meaningPt: "ter tendência a" },
+        { term: "se déconnecter", meaning: "to unplug", meaningPt: "desconectar-se" },
+        { term: "malgré tout", meaning: "despite everything", meaningPt: "apesar de tudo" },
+      ],
+    },
+    {
+      id: "fr-voyager-seul",
+      title: "Voyager seul ou en groupe",
+      titlePt: "Viajar sozinho ou em grupo",
+      subtitle: "",
+      subtitlePt: "",
+      beats: [
+        "Compare the freedom of solo travel with sharing a trip with friends or family.",
+        "Mention a destination or type of trip where one works better than the other.",
+        "Explain which one suits you best right now and why.",
+      ],
+      beatsPt: [
+        "Compare a liberdade de viajar sozinho com viajar com amigos ou família.",
+        "Cite um destino ou tipo de viagem em que um funciona melhor que o outro.",
+        "Explique qual combina mais com você hoje e por quê.",
+      ],
+      usefulWords: [
+        { term: "à son propre rythme", meaning: "at one's own pace", meaningPt: "no próprio ritmo" },
+        { term: "faire des compromis", meaning: "to compromise", meaningPt: "fazer concessões" },
+        { term: "tandis que", meaning: "whereas", meaningPt: "enquanto que" },
+      ],
+    },
+    {
+      id: "fr-ville-nature",
+      title: "Vivre en grande ville ou près de la nature",
+      titlePt: "Morar em cidade grande ou perto da natureza",
+      subtitle: "",
+      subtitlePt: "",
+      beats: [
+        "Explain what attracts people to big cities (culture, convenience, opportunities).",
+        "Contrast that with the appeal of a quieter town or countryside.",
+        "Describe what your ideal balance would look like.",
+      ],
+      beatsPt: [
+        "Explique o que atrai as pessoas para as cidades grandes (cultura, praticidade, oportunidades).",
+        "Contraste isso com o apelo de uma cidade menor ou mais perto da natureza.",
+        "Descreva como seria o seu equilíbrio ideal.",
+      ],
+      usefulWords: [
+        { term: "la qualité de vie", meaning: "quality of life", meaningPt: "qualidade de vida" },
+        { term: "être entouré de", meaning: "to be surrounded by", meaningPt: "estar cercado de" },
+        { term: "au bout du compte", meaning: "in the end", meaningPt: "no fim das contas" },
+      ],
+    },
+    {
+      id: "fr-ia-travail",
+      title: "L'intelligence artificielle dans nos métiers",
+      titlePt: "A inteligência artificial no trabalho",
+      subtitle: "",
+      subtitlePt: "",
+      beats: [
+        "Give one concrete example of how AI genuinely saves time or helps people.",
+        "Mention one concern you think deserves more attention.",
+        "Conclude with how people should adapt to these tools.",
+      ],
+      beatsPt: [
+        "Dê um exemplo concreto de como a IA realmente economiza tempo ou ajuda.",
+        "Mencione uma preocupação que merece mais atenção.",
+        "Conclua dizendo como as pessoas deveriam se adaptar a essas ferramentas.",
+      ],
+      usefulWords: [
+        { term: "gagner du temps", meaning: "to save time", meaningPt: "ganhar tempo" },
+        { term: "rester vigilant", meaning: "to stay careful", meaningPt: "continuar atento" },
+        { term: "d'autant plus que", meaning: "especially since", meaningPt: "ainda mais porque" },
+      ],
+    },
+    {
+      id: "fr-livres-videos",
+      title: "Apprendre avec des livres ou des vidéos",
+      titlePt: "Aprender com livros ou com vídeos",
+      subtitle: "",
+      subtitlePt: "",
+      beats: [
+        "Compare reading books or articles with watching videos and podcasts.",
+        "Share which format helps you remember things better and why.",
+        "Explain how combining both works in your own routine.",
+      ],
+      beatsPt: [
+        "Compare ler livros ou artigos com assistir a vídeos e podcasts.",
+        "Conte qual formato ajuda você a memorizar melhor e por quê.",
+        "Explique como combinar os dois funciona na sua rotina.",
+      ],
+      usefulWords: [
+        { term: "retenir", meaning: "to retain, remember", meaningPt: "reter, memorizar" },
+        { term: "se compléter", meaning: "to complement each other", meaningPt: "complementar-se" },
+        { term: "selon le moment", meaning: "depending on the moment", meaningPt: "conforme o momento" },
+      ],
+    },
+    {
+      id: "fr-commerces-ligne",
+      title: "Achats en ligne ou petits commerces de quartier",
+      titlePt: "Compras online ou comércios de bairro",
+      subtitle: "",
+      subtitlePt: "",
+      beats: [
+        "Explain why online shopping has become so convenient.",
+        "Describe what a neighborhood loses when small shops disappear.",
+        "Say how you personally decide between the two.",
+      ],
+      beatsPt: [
+        "Explique por que comprar online ficou tão prático.",
+        "Descreva o que um bairro perde quando as lojinhas desaparecem.",
+        "Conte como você decide entre os dois no dia a dia.",
+      ],
+      usefulWords: [
+        { term: "le commerce de proximité", meaning: "local neighborhood shop", meaningPt: "comércio de bairro" },
+        { term: "pratique", meaning: "convenient", meaningPt: "prático" },
+        { term: "cependant", meaning: "however", meaningPt: "no entanto" },
+      ],
+    },
+    {
+      id: "fr-langues-culture",
+      title: "Pourquoi apprendre une langue étrangère aujourd'hui",
+      titlePt: "Por que aprender um idioma estrangeiro hoje",
+      subtitle: "",
+      subtitlePt: "",
+      beats: [
+        "Respond to people who say instant translation apps make learning languages unnecessary.",
+        "Share what learning a language gives you beyond pure translation.",
+        "Mention one small moment when understanding another language felt rewarding.",
+      ],
+      beatsPt: [
+        "Responda a quem diz que tradutores automáticos tornam aprender idiomas desnecessário.",
+        "Conte o que aprender um idioma traz além da tradução literal.",
+        "Cite um pequeno momento em que entender outro idioma foi gratificante.",
+      ],
+      usefulWords: [
+        { term: "au-delà de", meaning: "beyond", meaningPt: "além de" },
+        { term: "saisir les nuances", meaning: "to catch nuances", meaningPt: "captar as nuances" },
+        { term: "valoir la peine", meaning: "to be worth the effort", meaningPt: "valer a pena" },
+      ],
+    },
+    {
       id: "fr-journal-semaine",
       title: "Mon journal vocal de la semaine",
       titlePt: "Meu diário de voz da semana",
-      subtitle: "Free 1-minute spoken recap of your week",
-      subtitlePt: "Resumo falado livre de 1 minuto sobre a sua semana",
+      subtitle: "",
+      subtitlePt: "",
       beats: [
         "Share one highlight or small moment from your week.",
         "Talk about something you watched, read, or learned recently.",
@@ -140,8 +293,8 @@ const DELF_AND_MONOLOGUE_PROMPTS: Record<Language, MonologueTopic[]> = {
       id: "jp-weekly-diary",
       title: "今週[こんしゅう]のボイス日記[にっき]",
       titlePt: "Diário de voz da semana",
-      subtitle: "Free 1-minute spoken recap of your week",
-      subtitlePt: "Resumo falado livre de 1 minuto sobre a sua semana",
+      subtitle: "",
+      subtitlePt: "",
       beats: [
         "Share one thing that happened this week.",
         "Describe how you felt or what surprised you.",
@@ -162,8 +315,8 @@ const DELF_AND_MONOLOGUE_PROMPTS: Record<Language, MonologueTopic[]> = {
       id: "jp-work-rest",
       title: "理想[りそう]の休日[きゅうじつ]の過[す]ごし方[かた]",
       titlePt: "Como passar um dia de folga ideal",
-      subtitle: "Explain your opinion and give concrete examples in 1 to 2 minutes",
-      subtitlePt: "Explique sua opinião com exemplos concretos em 1 a 2 minutos",
+      subtitle: "",
+      subtitlePt: "",
       beats: [
         "Say whether you prefer staying home or going out on days off.",
         "Give two concrete examples of what helps you recharge.",
@@ -178,6 +331,138 @@ const DELF_AND_MONOLOGUE_PROMPTS: Record<Language, MonologueTopic[]> = {
         { term: "たとえば", meaning: "for example", meaningPt: "por exemplo" },
         { term: "〜ほうが好[す]き", meaning: "prefer doing...", meaningPt: "prefiro..." },
         { term: "リラックスする", meaning: "to relax", meaningPt: "relaxar" },
+      ],
+    },
+    {
+      id: "jp-morning-night",
+      title: "朝型[あさがた]と夜型[よるがた]",
+      titlePt: "Pessoa diurna ou noturna",
+      subtitle: "",
+      subtitlePt: "",
+      beats: [
+        "Say whether you are more of a morning person or a night owl.",
+        "Describe what your typical morning or evening routine looks like.",
+        "Mention one habit you would like to change or keep.",
+      ],
+      beatsPt: [
+        "Diga se você funciona melhor de manhã ou à noite.",
+        "Descreva como costuma ser sua rotina matinal ou noturna.",
+        "Mencione um hábito que você gostaria de mudar ou manter.",
+      ],
+      usefulWords: [
+        { term: "習慣[しゅうかん]", meaning: "habit", meaningPt: "hábito" },
+        { term: "集中[しゅうちゅう]できる", meaning: "can focus", meaningPt: "consigo focar" },
+        { term: "なるべく", meaning: "as much as possible", meaningPt: "o máximo possível" },
+      ],
+    },
+    {
+      id: "jp-solo-travel",
+      title: "一人旅[ひとりたび]とグループ旅行[りょこう]",
+      titlePt: "Viajar sozinho ou em grupo",
+      subtitle: "",
+      subtitlePt: "",
+      beats: [
+        "Compare traveling alone with traveling with friends or family.",
+        "Mention a place in Japan or abroad you want to visit.",
+        "Say what you enjoy most about trips (food, walking, museums, nature).",
+      ],
+      beatsPt: [
+        "Compare viajar sozinho com viajar com amigos ou família.",
+        "Cite um lugar no Japão ou fora que você quer visitar.",
+        "Diga o que você mais gosta em viagens (comida, caminhar, museus, natureza).",
+      ],
+      usefulWords: [
+        { term: "自由[じゆう]に", meaning: "freely", meaningPt: "livremente" },
+        { term: "〜てみたい", meaning: "want to try doing", meaningPt: "quero experimentar" },
+        { term: "思[おも]い出[で]", meaning: "memory", meaningPt: "lembrança" },
+      ],
+    },
+    {
+      id: "jp-smartphone-habits",
+      title: "スマホとの付[つ]き合[あ]い方[かた]",
+      titlePt: "Como lidar com o celular",
+      subtitle: "",
+      subtitlePt: "",
+      beats: [
+        "Talk about what you use your smartphone for the most each day.",
+        "Mention one downside of checking your phone too often.",
+        "Explain one simple rule that helps you use it mindfully.",
+      ],
+      beatsPt: [
+        "Fale para o que você mais usa o celular todos os dias.",
+        "Mencione uma desvantagem de olhar o celular o tempo todo.",
+        "Explique uma regra simples para usar o celular com equilíbrio.",
+      ],
+      usefulWords: [
+        { term: "便利[べんり]だけど", meaning: "convenient, but...", meaningPt: "prático, mas..." },
+        { term: "つい〜てしまう", meaning: "end up doing without meaning to", meaningPt: "acabo fazendo sem querer" },
+        { term: "気[き]をつける", meaning: "to be careful", meaningPt: "tomar cuidado" },
+      ],
+    },
+    {
+      id: "jp-food-cooking",
+      title: "自炊[じすい]と外食[がいしょく]",
+      titlePt: "Cozinhar em casa ou comer fora",
+      subtitle: "",
+      subtitlePt: "",
+      beats: [
+        "Compare cooking at home with eating out or ordering delivery.",
+        "Mention one dish you enjoy making or eating.",
+        "Say how your food habits change on busy weekdays vs weekends.",
+      ],
+      beatsPt: [
+        "Compare cozinhar em casa com comer fora ou pedir delivery.",
+        "Cite um prato que você gosta de fazer ou comer.",
+        "Diga como seus hábitos mudam entre dias corridos e fins de semana.",
+      ],
+      usefulWords: [
+        { term: "時間[じかん]がないとき", meaning: "when there is no time", meaningPt: "quando falta tempo" },
+        { term: "健康[けんこう]のために", meaning: "for one's health", meaningPt: "pela saúde" },
+        { term: "たまには", meaning: "once in a while", meaningPt: "de vez em quando" },
+      ],
+    },
+    {
+      id: "jp-learning-languages",
+      title: "外国語[がいこくご]を勉強[べんきょう]する楽[たの]しさ",
+      titlePt: "O prazer de estudar idiomas",
+      subtitle: "",
+      subtitlePt: "",
+      beats: [
+        "Share what motivates you to keep studying Japanese or French.",
+        "Mention what feels hardest and what feels most rewarding.",
+        "Describe one thing you want to be able to do in the language.",
+      ],
+      beatsPt: [
+        "Conte o que motiva você a continuar estudando japonês ou francês.",
+        "Mencione o que parece mais difícil e o que dá mais satisfação.",
+        "Descreva uma coisa que você quer conseguir fazer no idioma.",
+      ],
+      usefulWords: [
+        { term: "続[つづ]ける", meaning: "to keep going", meaningPt: "continuar" },
+        { term: "難[むずか]しいけれど", meaning: "difficult, yet...", meaningPt: "difícil, porém..." },
+        { term: "〜ようになりたい", meaning: "want to become able to", meaningPt: "quero conseguir" },
+      ],
+    },
+    {
+      id: "jp-recent-watch-read",
+      title: "最近[さいきん]見[み]た動画[どうが]や本[ほん]",
+      titlePt: "Um vídeo ou livro recente",
+      subtitle: "",
+      subtitlePt: "",
+      beats: [
+        "Summarize a video, show, or story you watched or read recently.",
+        "Explain one part you found interesting or memorable.",
+        "Say whether you would recommend it to a friend and why.",
+      ],
+      beatsPt: [
+        "Resuma um vídeo, série ou história que você viu ou leu recentemente.",
+        "Explique uma parte que você achou interessante ou marcante.",
+        "Diga se você recomendaria para um amigo e por quê.",
+      ],
+      usefulWords: [
+        { term: "印象[いんしょう]に残[のこ]る", meaning: "leave an impression", meaningPt: "marcar, ficar na memória" },
+        { term: "おすすめ", meaning: "recommendation", meaningPt: "recomendação" },
+        { term: "とくに", meaning: "especially", meaningPt: "especialmente" },
       ],
     },
   ],
@@ -256,7 +541,6 @@ export function VoiceMonologuePanel({
   });
   const [customTopic, setCustomTopic] = useState("");
   const customTopicWarning = useInputLimitWarning(AI_INPUT_LIMITS.chatTopicChars);
-  const [showUsefulWords, setShowUsefulWords] = useState(true);
 
   // Recorder state (main monologue)
   const [recState, setRecState] = useState<"idle" | "recording" | "paused">("idle");
@@ -333,38 +617,25 @@ export function VoiceMonologuePanel({
     return map;
   }, [units]);
 
-  // Build prompt deck: unlocked curriculum grammar topics + DELF/voice diary prompts
+  // Real-life / DELF-style monologue topics lightly paired with optional grammar nudges
+  // from unlocked curriculum units so topics stay engaging without repeating textbook plots.
   const promptDeck = useMemo<MonologueTopic[]>(() => {
     const unlocked = buildUnlockedChatGrammarTopics({
       units,
       unitStates,
       language,
-      maxCount: 4,
+      maxCount: 6,
       locale,
       defiUnlockedLessons: state.settings.defiUnlockedLessons,
       defiSprintLessons: state.settings.defiSprintLessons,
       defiVocabPrepLessons: state.settings.defiVocabPrepLessons,
     });
-    const grammarTopics: MonologueTopic[] = unlocked.map((topic, idx) => {
-      const arc = resolveChatStoryArc({
-        language,
-        unitIds: topic.unitIds,
-        seedKey: `${language}:${topic.title}:${idx}`,
-      });
-      return {
-        id: `grammar-${topic.unitIds.join("-") || idx}`,
-        title: arc.sceneTitle,
-        titlePt: arc.sceneTitlePt,
-        subtitle: topic.targetGrammar || topic.subtitle,
-        subtitlePt: topic.targetGrammar || topic.subtitle,
-        targetGrammar: topic.targetGrammar,
-        unitIds: topic.unitIds,
-        beats: arc.beats,
-        beatsPt: arc.beatsPt,
-        usefulWords: arc.usefulWords,
-      };
+    return DELF_AND_MONOLOGUE_PROMPTS[language].map((topic, idx) => {
+      const nudge = unlocked.length > 0 ? unlocked[idx % unlocked.length] : null;
+      return nudge?.targetGrammar
+        ? { ...topic, targetGrammar: nudge.targetGrammar }
+        : topic;
     });
-    return [...DELF_AND_MONOLOGUE_PROMPTS[language], ...grammarTopics];
   }, [
     language,
     locale,
@@ -1461,53 +1732,28 @@ export function VoiceMonologuePanel({
             )}
 
             {resolvedUsefulWords.length > 0 && (
-              <div className="space-y-1.5">
-                <button
-                  type="button"
-                  aria-expanded={showUsefulWords}
-                  onClick={() => setShowUsefulWords((v) => !v)}
-                  className="flex w-full items-center justify-between rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3 py-1.5 text-[11.5px] font-medium text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
-                >
-                  <span>
-                    {isPt
-                      ? `Expressões úteis (${resolvedUsefulWords.length})`
-                      : `Useful phrases (${resolvedUsefulWords.length})`}
-                  </span>
-                  <span className="text-[11px] font-semibold text-[var(--nook-accent)]">
-                    {showUsefulWords
-                      ? isPt
-                        ? "Ocultar ▴"
-                        : "Hide ▴"
-                      : isPt
-                        ? "Mostrar ▾"
-                        : "Show ▾"}
-                  </span>
-                </button>
-                {showUsefulWords && (
-                  <div className="flex flex-wrap gap-1.5">
-                    {resolvedUsefulWords.map((w, idx) => (
-                      <div
-                        key={idx}
-                        className="inline-flex items-baseline gap-1.5 rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2.5 py-1 text-xs"
-                      >
-                        <span
-                          className={`font-medium text-[var(--nook-ink)] ${
-                            language === "JP" ? "leading-[2]" : ""
-                          }`}
-                        >
-                          {language === "JP" ? (
-                            <RubyText text={w.term} studiedKanji={studiedKanji} showAll />
-                          ) : (
-                            w.term
-                          )}
-                        </span>
-                        <span className="text-[11px] text-[var(--nook-ink-muted)]">
-                          {isPt ? w.meaningPt : w.meaning}
-                        </span>
-                      </div>
-                    ))}
+              <div className="flex flex-wrap gap-1.5">
+                {resolvedUsefulWords.map((w, idx) => (
+                  <div
+                    key={idx}
+                    className="inline-flex items-baseline gap-1.5 rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2.5 py-1 text-xs"
+                  >
+                    <span
+                      className={`font-medium text-[var(--nook-ink)] ${
+                        language === "JP" ? "leading-[2]" : ""
+                      }`}
+                    >
+                      {language === "JP" ? (
+                        <RubyText text={w.term} studiedKanji={studiedKanji} showAll />
+                      ) : (
+                        w.term
+                      )}
+                    </span>
+                    <span className="text-[11px] text-[var(--nook-ink-muted)]">
+                      {isPt ? w.meaningPt : w.meaning}
+                    </span>
                   </div>
-                )}
+                ))}
               </div>
             )}
           </div>
