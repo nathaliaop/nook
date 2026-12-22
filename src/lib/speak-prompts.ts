@@ -55,20 +55,29 @@ function isUnitStudied(status: UnitStatus | undefined): boolean {
   return status === "sprint" || status === "maintenance";
 }
 
+export interface SpeakProfile {
+  tier: SpeakTier;
+  badge: string;
+}
+
 /**
- * Automatically select the speaking tier from the learner's highest studied
- * curriculum book/unit (Défi 1-2 -> early, Défi 3 -> mid, Défi 4-5 -> upper;
- * MNN I -> early, MNN II -> mid, future N3+ / MNN 51+ -> upper).
+ * Resolve both the speaking tier and exact level badge from the learner's highest
+ * studied curriculum unit, aligned strictly with CEFR across FR and JP:
+ * - Tier 1 (A1-A2): Défi 1-2 (A1/A2) and Minna no Nihongo I-II (N5/N4)
+ * - Tier 2 (B1):    Défi 3 (B1) and future JLPT N3 books (N3)
+ * - Tier 3 (B2-C1): Future Défi 4-5 (B2/C1) and future JLPT N2/N1 books (N2/N1)
  */
-export function resolveSpeakTier(
+export function resolveSpeakProfile(
   language: Language,
   units: CurriculumUnit[],
   unitStates: Record<string, UnitStatus>
-): SpeakTier {
+): SpeakProfile {
   const studied = units.filter(
     (u) => u.language === language && isUnitStudied(unitStates[u.id])
   );
-  if (studied.length === 0) return "early";
+  if (studied.length === 0) {
+    return { tier: "early", badge: language === "FR" ? "A1" : "N5" };
+  }
 
   if (language === "FR") {
     let maxBook = 0;
@@ -83,37 +92,61 @@ export function resolveSpeakTier(
         }
       }
     }
-    if (maxBook >= 4 || maxSort >= 40) return "upper";
-    if (maxBook >= 3 || maxSort >= 30) return "mid";
-    return "early";
+    if (maxBook >= 5 || maxSort >= 50) return { tier: "upper", badge: "C1" };
+    if (maxBook >= 4 || maxSort >= 40) return { tier: "upper", badge: "B2" };
+    if (maxBook >= 3 || maxSort >= 30) return { tier: "mid", badge: "B1" };
+    if (maxBook >= 2 || maxSort >= 20) return { tier: "early", badge: "A2" };
+    return { tier: "early", badge: "A1" };
   }
 
   let maxMnnLesson = 0;
-  let hasUpperJpBook = false;
+  let hasN1 = false;
+  let hasN2 = false;
+  let hasN3 = false;
   for (const u of studied) {
-    if (/^(?:tobira|quartet|jlpt-n[1-3])/i.test(u.id)) {
-      hasUpperJpBook = true;
+    const id = u.id;
+    if (/^(?:jlpt-n1|shinkanzen-n1|soumatome-n1)/i.test(id)) {
+      hasN1 = true;
+    } else if (
+      /^(?:jlpt-n2|quartet-2|shinkanzen-n2|soumatome-n2|mnn-chukyu-2)/i.test(id)
+    ) {
+      hasN2 = true;
+    } else if (
+      /^(?:jlpt-n3|tobira|quartet-1|quartet|shinkanzen-n3|soumatome-n3|mnn-chukyu-1)/i.test(id)
+    ) {
+      hasN3 = true;
     }
-    const m = /^mnn-(\d+)$/i.exec(u.id);
+    const m = /^mnn-(\d+)$/i.exec(id);
     if (m) {
       const lessonNum = Number(m[1]);
       if (Number.isFinite(lessonNum) && lessonNum > maxMnnLesson) {
         maxMnnLesson = lessonNum;
       }
-    } else if (u.track !== "kana" && u.track !== "bkb" && u.sortOrder > 50) {
-      hasUpperJpBook = true;
+    } else if (u.track !== "kana" && u.track !== "bkb") {
+      if (u.sortOrder >= 80) hasN2 = true;
+      else if (u.sortOrder > 50) hasN3 = true;
     }
   }
-  if (hasUpperJpBook || maxMnnLesson > 50) return "upper";
-  if (maxMnnLesson >= 26) return "mid";
-  return "early";
+  if (hasN1) return { tier: "upper", badge: "N1" };
+  if (hasN2 || maxMnnLesson >= 80) return { tier: "upper", badge: "N2" };
+  if (hasN3 || maxMnnLesson > 50) return { tier: "mid", badge: "N3" };
+  if (maxMnnLesson >= 26) return { tier: "early", badge: "N4" };
+  return { tier: "early", badge: "N5" };
+}
+
+export function resolveSpeakTier(
+  language: Language,
+  units: CurriculumUnit[],
+  unitStates: Record<string, UnitStatus>
+): SpeakTier {
+  return resolveSpeakProfile(language, units, unitStates).tier;
 }
 
 export function getSpeakTierMeta(tier: SpeakTier, language: Language): SpeakTierMeta {
   if (tier === "early") {
     return {
       tier,
-      badge: language === "FR" ? "A1 / A2" : "N5",
+      badge: language === "FR" ? "A1 / A2" : "N5 / N4",
       stepGoals: [
         { minSec: 20, maxSec: 40, barMaxSec: 55, hardMaxSec: 75 },
         { minSec: 20, maxSec: 40, barMaxSec: 55, hardMaxSec: 75 },
@@ -126,7 +159,7 @@ export function getSpeakTierMeta(tier: SpeakTier, language: Language): SpeakTier
   if (tier === "mid") {
     return {
       tier,
-      badge: language === "FR" ? "B1" : "N4",
+      badge: language === "FR" ? "B1" : "N3",
       stepGoals: [
         { minSec: 45, maxSec: 90, barMaxSec: 120, hardMaxSec: 150 },
         { minSec: 30, maxSec: 45, barMaxSec: 65, hardMaxSec: 90 },
@@ -138,7 +171,7 @@ export function getSpeakTierMeta(tier: SpeakTier, language: Language): SpeakTier
   }
   return {
     tier,
-    badge: language === "FR" ? "B2 / C1" : "N3+",
+    badge: language === "FR" ? "B2 / C1" : "N2+",
     stepGoals: [
       { minSec: 90, maxSec: 180, barMaxSec: 210, hardMaxSec: 240 },
       { minSec: 45, maxSec: 60, barMaxSec: 85, hardMaxSec: 110 },
