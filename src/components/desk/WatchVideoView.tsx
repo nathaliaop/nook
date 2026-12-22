@@ -1257,10 +1257,10 @@ export function WatchVideoView({
                   aria-label={isPt ? "Destacar palavra falada" : "Highlight spoken word"}
                   title={isPt ? "Destacar palavra falada" : "Highlight spoken word"}
                   onClick={handleToggleHighlight}
-                  className={`inline-flex h-8 w-8 items-center justify-center rounded-full backdrop-blur-xs transition-colors ${
+                  className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border backdrop-blur-xs transition-colors ${
                     highlightEnabled
-                      ? "bg-[#86B89A]/25 text-[#9AD1B0]"
-                      : "bg-black/65 text-white/80 hover:text-white"
+                      ? "border-[#86B89A]/50 bg-black/75 text-[#86B89A]"
+                      : "border-white/15 bg-black/70 text-white/75 hover:border-white/30 hover:text-white"
                   }`}
                 >
                   <WordHighlightIcon enabled={highlightEnabled} />
@@ -1269,9 +1269,25 @@ export function WatchVideoView({
               <button
                 type="button"
                 onClick={handleToggleFullscreen}
-                className="rounded-full bg-black/70 px-3 py-1.5 text-xs font-medium text-white backdrop-blur-xs transition-colors hover:bg-black/85"
+                aria-label={isPt ? "Sair da tela cheia" : "Exit fullscreen"}
+                title={isPt ? "Sair da tela cheia" : "Exit fullscreen"}
+                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/15 bg-black/70 text-white/90 backdrop-blur-xs transition-colors hover:border-[#86B89A]/50 hover:text-[#86B89A]"
               >
-                {isPt ? "Sair da tela cheia" : "Exit fullscreen"}
+                <svg
+                  className="h-3.5 w-3.5"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <polyline points="4 14 10 14 10 20" />
+                  <polyline points="20 10 14 10 14 4" />
+                  <line x1="14" y1="10" x2="21" y2="3" />
+                  <line x1="3" y1="21" x2="10" y2="14" />
+                </svg>
               </button>
             </div>
           )}
