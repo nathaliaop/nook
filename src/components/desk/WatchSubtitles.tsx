@@ -168,6 +168,7 @@ interface WatchSubtitleControlsProps {
   subtitlesVisible: boolean;
   highlightEnabled: boolean;
   hoverPauseEnabled: boolean;
+  isFullscreen: boolean;
   trackKind: CaptionTrackKind;
   transcribing: boolean;
   transcribePausedLowCredits: boolean;
@@ -177,6 +178,7 @@ interface WatchSubtitleControlsProps {
   onToggleSubtitles: () => void;
   onToggleHighlight: () => void;
   onToggleHoverPause: () => void;
+  onToggleFullscreen: () => void;
   onRequestTranscribe: () => void;
 }
 
@@ -188,6 +190,7 @@ export function WatchSubtitleControls({
   subtitlesVisible,
   highlightEnabled,
   hoverPauseEnabled,
+  isFullscreen,
   trackKind,
   transcribing,
   transcribePausedLowCredits,
@@ -197,6 +200,7 @@ export function WatchSubtitleControls({
   onToggleSubtitles,
   onToggleHighlight,
   onToggleHoverPause,
+  onToggleFullscreen,
   onRequestTranscribe,
 }: WatchSubtitleControlsProps) {
   const showManualNote = trackKind === "manual";
@@ -277,6 +281,46 @@ export function WatchSubtitleControls({
             >
               <polygon points="5 4 15 12 5 20 5 4" />
               <line x1="19" y1="5" x2="19" y2="19" />
+            </svg>
+          </button>
+
+          <button
+            type="button"
+            onClick={onToggleFullscreen}
+            title={
+              isFullscreen
+                ? isPt
+                  ? "Sair da tela cheia"
+                  : "Exit fullscreen"
+                : isPt
+                  ? "Tela cheia com legendas"
+                  : "Fullscreen with subtitles"
+            }
+            aria-label={
+              isFullscreen
+                ? isPt
+                  ? "Sair da tela cheia"
+                  : "Exit fullscreen"
+                : isPt
+                  ? "Tela cheia com legendas"
+                  : "Fullscreen with subtitles"
+            }
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] text-xs text-[var(--nook-ink)] transition-colors hover:border-[var(--nook-accent-border)] hover:text-[var(--nook-accent)]"
+          >
+            <svg
+              className="h-3.5 w-3.5"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <polyline points="15 3 21 3 21 9" />
+              <polyline points="9 21 3 21 3 15" />
+              <line x1="21" y1="3" x2="14" y2="10" />
+              <line x1="3" y1="21" x2="10" y2="14" />
             </svg>
           </button>
         </div>

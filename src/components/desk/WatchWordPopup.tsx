@@ -27,6 +27,8 @@ interface WatchWordPopupProps {
   units: CurriculumUnit[];
   /** When true, renders as a floating desktop card anchored to the video container; otherwise renders as a mobile bottom sheet. */
   mode: "desktop" | "mobile";
+  /** When rendered inside a native fullscreen container, use absolute positioning instead of fixed + sm:hidden. */
+  insideFullscreen?: boolean;
   onSaveToStudy: (studyWord: string, entry: WordDefinitionEntry, contextSentence: string) => void;
   onUndoSave: (createdId: string) => void;
   onAskNook: (word: string, contextSentence: string) => void;
@@ -51,6 +53,7 @@ export function WatchWordPopup({
   matchingStudyItem,
   units,
   mode,
+  insideFullscreen = false,
   onSaveToStudy,
   onUndoSave,
   onAskNook,
@@ -198,9 +201,15 @@ export function WatchWordPopup({
     );
   }
 
-  // Mobile bottom sheet (also works in landscape/fullscreen)
+  // Mobile bottom sheet (also works inside Android landscape fullscreen)
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center sm:hidden">
+    <div
+      className={
+        insideFullscreen
+          ? "pointer-events-auto absolute inset-0 z-40 flex items-end justify-center p-2"
+          : "fixed inset-0 z-50 flex items-end justify-center sm:hidden"
+      }
+    >
       <button
         type="button"
         aria-label={isPt ? "Fechar definição" : "Close definition"}
@@ -210,7 +219,11 @@ export function WatchWordPopup({
       <div
         role="dialog"
         aria-label={entry.word}
-        className="relative z-10 w-full max-w-lg rounded-t-2xl border-t border-[var(--nook-accent-border)] bg-[var(--nook-surface)] px-4 pb-6 pt-3 shadow-2xl"
+        className={`relative z-10 w-full max-w-lg border border-[var(--nook-accent-border)] bg-[var(--nook-surface)] px-4 shadow-2xl ${
+          insideFullscreen
+            ? "max-h-[82%] overflow-y-auto rounded-2xl py-3"
+            : "rounded-t-2xl border-b-0 pb-6 pt-3"
+        }`}
       >
         <div
           aria-hidden="true"

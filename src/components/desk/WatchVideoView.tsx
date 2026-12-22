@@ -177,6 +177,11 @@ export function WatchVideoView({
   const hoverCloseTimerRef = useRef<number | null>(null);
   const pausedByPopupRef = useRef(false);
 
+  // Nook fullscreen wrapper state (native Fullscreen API + Android landscape lock + borderless fallback)
+  const [isNativeFullscreen, setIsNativeFullscreen] = useState(false);
+  const [pseudoFullscreen, setPseudoFullscreen] = useState(false);
+  const inFullscreen = isNativeFullscreen || pseudoFullscreen;
+
   const subtitle = isPt
     ? video.portugueseTitle ?? video.englishTitle
     : video.englishTitle;
@@ -190,6 +195,7 @@ export function WatchVideoView({
       getYoutubeEmbedUrl(video.youtubeId, {
         enableJsApi: true,
         disableCaptions: true,
+        disableFullscreen: true,
       }),
     [video.youtubeId]
   );
@@ -681,8 +687,128 @@ export function WatchVideoView({
     ]
   );
 
+  const exitFullscreen = useCallback(async () => {
+    setPseudoFullscreen(false);
+    try {
+      screen.orientation?.unlock?.();
+    } catch {
+      // Ignore orientation unlock errors
+    }
+    interface WebkitFullscreenDocument extends Document {
+      webkitFullscreenElement?: Element | null;
+      webkitExitFullscreen?: () => Promise<void> | void;
+    }
+    const doc = document as WebkitFullscreenDocument;
+    if (doc.fullscreenElement || doc.webkitFullscreenElement) {
+      try {
+        if (doc.exitFullscreen) {
+          await doc.exitFullscreen();
+        } else if (doc.webkitExitFullscreen) {
+          await doc.webkitExitFullscreen();
+        }
+      } catch {
+        // Ignore fullscreen exit errors
+      }
+    }
+  }, []);
+
+  const enterFullscreen = useCallback(async () => {
+    interface WebkitFullscreenElement extends HTMLDivElement {
+      webkitRequestFullscreen?: () => Promise<void> | void;
+    }
+    const el = playerWrapRef.current as WebkitFullscreenElement | null;
+    if (!el) return;
+
+    try {
+      if (el.requestFullscreen) {
+        await el.requestFullscreen();
+      } else if (el.webkitRequestFullscreen) {
+        await el.webkitRequestFullscreen();
+      } else {
+        setPseudoFullscreen(true);
+        return;
+      }
+      // Lock Android Chrome to landscape once native fullscreen is active
+      if (
+        typeof window !== "undefined" &&
+        window.matchMedia("(pointer: coarse)").matches
+      ) {
+        try {
+          interface LockableOrientation extends ScreenOrientation {
+            lock?: (orientation: "landscape") => Promise<void>;
+          }
+          const orientation = screen.orientation as LockableOrientation | undefined;
+          await orientation?.lock?.("landscape");
+        } catch {
+          // Orientation lock is optional and not supported on all devices
+        }
+      }
+    } catch {
+      // Graceful borderless fallback (e.g. iPhone Safari)
+      setPseudoFullscreen(true);
+    }
+  }, []);
+
+  const handleToggleFullscreen = useCallback(() => {
+    closeLookupPopup(false);
+    if (inFullscreen) {
+      void exitFullscreen();
+    } else {
+      void enterFullscreen();
+    }
+  }, [closeLookupPopup, enterFullscreen, exitFullscreen, inFullscreen]);
+
+  // Sync native fullscreen changes and release orientation lock on exit / unmount
+  useEffect(() => {
+    const handleFsChange = () => {
+      interface WebkitFullscreenDocument extends Document {
+        webkitFullscreenElement?: Element | null;
+      }
+      const doc = document as WebkitFullscreenDocument;
+      const activeEl = doc.fullscreenElement ?? doc.webkitFullscreenElement ?? null;
+      const active = Boolean(activeEl && activeEl === playerWrapRef.current);
+      setIsNativeFullscreen(active);
+      if (!active) {
+        try {
+          screen.orientation?.unlock?.();
+        } catch {
+          // Ignore unlock errors
+        }
+      }
+    };
+    document.addEventListener("fullscreenchange", handleFsChange);
+    document.addEventListener("webkitfullscreenchange", handleFsChange);
+    return () => {
+      document.removeEventListener("fullscreenchange", handleFsChange);
+      document.removeEventListener("webkitfullscreenchange", handleFsChange);
+      try {
+        screen.orientation?.unlock?.();
+      } catch {
+        // Ignore unlock errors
+      }
+    };
+  }, []);
+
+  // Allow Escape to exit pseudo-fullscreen when no lookup popup is open
+  useEffect(() => {
+    if (!pseudoFullscreen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !activeLookup) {
+        setPseudoFullscreen(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [activeLookup, pseudoFullscreen]);
+
   const handleDesktopWordHover = useCallback(
     (ev: WatchSubtitleWordEvent) => {
+      if (
+        typeof window !== "undefined" &&
+        window.matchMedia("(pointer: coarse)").matches
+      ) {
+        return;
+      }
       if (activeLookup?.pinned && activeLookup.key !== ev.key) return;
       void triggerWordLookup(ev, {
         mode: "desktop",
@@ -693,8 +819,19 @@ export function WatchVideoView({
     [activeLookup?.key, activeLookup?.pinned, hoverPauseEnabled, triggerWordLookup]
   );
 
-  const handleDesktopWordClick = useCallback(
+  const handleOverlayWordClick = useCallback(
     (ev: WatchSubtitleWordEvent) => {
+      const isTouch =
+        typeof window !== "undefined" &&
+        window.matchMedia("(pointer: coarse)").matches;
+      if (isTouch) {
+        void triggerWordLookup(ev, {
+          mode: "mobile",
+          pinned: true,
+          pausePlayback: true,
+        });
+        return;
+      }
       if (activeLookup?.pinned && activeLookup.key === ev.key) {
         closeLookupPopup(true);
         return;
@@ -755,7 +892,10 @@ export function WatchVideoView({
 
   const handleAskNookWord = useCallback(
     (word: string, contextSentence: string) => {
-      // Keep the video paused while reading Ask Nook
+      // Exit fullscreen if open so the Ask Nook drawer is visible, and keep the video paused
+      if (inFullscreen) {
+        void exitFullscreen();
+      }
       pausedByPopupRef.current = false;
       sendYoutubeCommand("pauseVideo");
       closeLookupPopup(false);
@@ -766,7 +906,7 @@ export function WatchVideoView({
           : `Explain "${word}" in this line from the video.`,
       });
     },
-    [closeLookupPopup, isPt, openAsk, sendYoutubeCommand]
+    [closeLookupPopup, exitFullscreen, inFullscreen, isPt, openAsk, sendYoutubeCommand]
   );
 
   const handleSeekToCue = useCallback(
@@ -888,10 +1028,16 @@ export function WatchVideoView({
 
       {/* Main video + study surface */}
       <div className="overflow-hidden rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)]">
-        {/* Embedded 16:9 YouTube player (privacy-enhanced domain) */}
+        {/* Embedded 16:9 YouTube player (also the Nook fullscreen wrapper) */}
         <div
           ref={playerWrapRef}
-          className="relative aspect-video w-full bg-black"
+          className={
+            pseudoFullscreen
+              ? "fixed inset-0 z-50 flex h-dvh w-screen items-center justify-center bg-black"
+              : isNativeFullscreen
+                ? "relative flex h-full w-full items-center justify-center bg-black"
+                : "relative aspect-video w-full bg-black"
+          }
         >
           <iframe
             ref={iframeRef}
@@ -909,12 +1055,86 @@ export function WatchVideoView({
               "web-share",
             ].join("\u003b ")}
             referrerPolicy="strict-origin-when-cross-origin"
-            allowFullScreen
           />
 
-          {/* Desktop: live subtitles overlaid cleanly above YouTube's bottom bar */}
+          {/* Subtle top-right controls inside Nook fullscreen */}
+          {inFullscreen && (
+            <div className="pointer-events-auto absolute right-3 top-3 z-20 flex items-center gap-1.5">
+              {cues.length > 0 && (
+                <>
+                  <button
+                    type="button"
+                    disabled={activeCueIndex <= 0}
+                    onClick={() => handleStepCue(-1)}
+                    aria-label={isPt ? "Linha anterior" : "Previous line"}
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-black/65 text-white backdrop-blur-xs transition-opacity hover:bg-black/80 disabled:opacity-40"
+                  >
+                    <svg
+                      className="h-3.5 w-3.5"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <polygon points="19 20 9 12 19 4 19 20" />
+                      <line x1="5" y1="19" x2="5" y2="5" />
+                    </svg>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={activeCueIndex >= cues.length - 1}
+                    onClick={() => handleStepCue(1)}
+                    aria-label={isPt ? "Próxima linha" : "Next line"}
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-black/65 text-white backdrop-blur-xs transition-opacity hover:bg-black/80 disabled:opacity-40"
+                  >
+                    <svg
+                      className="h-3.5 w-3.5"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <polygon points="5 4 15 12 5 20 5 4" />
+                      <line x1="19" y1="5" x2="19" y2="19" />
+                    </svg>
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={highlightEnabled}
+                    onClick={handleToggleHighlight}
+                    className={`rounded-full px-2.5 py-1.5 text-[11px] font-medium backdrop-blur-xs transition-colors ${
+                      highlightEnabled
+                        ? "bg-[#86B89A]/25 text-[#9AD1B0]"
+                        : "bg-black/65 text-white/80 hover:text-white"
+                    }`}
+                  >
+                    {isPt ? "Destaque" : "Highlight"}
+                  </button>
+                </>
+              )}
+              <button
+                type="button"
+                onClick={handleToggleFullscreen}
+                className="rounded-full bg-black/70 px-3 py-1.5 text-xs font-medium text-white backdrop-blur-xs transition-colors hover:bg-black/85"
+              >
+                {isPt ? "Sair da tela cheia" : "Exit fullscreen"}
+              </button>
+            </div>
+          )}
+
+          {/* Live subtitles overlay: desktop always, and mobile when inside Nook fullscreen */}
           {subtitlesVisible && cues.length > 0 && (
-            <div className="pointer-events-none absolute inset-x-0 bottom-12 z-10 hidden justify-center px-6 sm:flex">
+            <div
+              className={`pointer-events-none absolute inset-x-0 z-10 justify-center px-4 sm:px-6 ${
+                inFullscreen ? "bottom-14 flex" : "bottom-12 hidden sm:flex"
+              }`}
+            >
               <WatchSubtitleLine
                 cue={activeCue}
                 cueIndex={activeCueIndex}
@@ -929,7 +1149,7 @@ export function WatchVideoView({
                 activeWordKey={activeLookup?.key ?? null}
                 onWordHover={handleDesktopWordHover}
                 onWordHoverLeave={scheduleHoverClose}
-                onWordClick={handleDesktopWordClick}
+                onWordClick={handleOverlayWordClick}
               />
             </div>
           )}
@@ -953,6 +1173,24 @@ export function WatchVideoView({
                 onMouseLeave={scheduleHoverClose}
               />
             </div>
+          )}
+
+          {/* Mobile fullscreen word lookup card (rendered inside fullscreenElement so it stays visible) */}
+          {inFullscreen && lookupDisplayMode === "mobile" && (
+            <WatchWordPopup
+              active={activeLookup}
+              isPt={isPt}
+              canSaveToStudy={isAdmin}
+              canAsk={canAsk}
+              matchingStudyItem={matchingStudyItem}
+              units={units}
+              mode="mobile"
+              insideFullscreen
+              onSaveToStudy={handleSaveWordToStudy}
+              onUndoSave={handleUndoSaveWord}
+              onAskNook={handleAskNookWord}
+              onClose={() => closeLookupPopup(true)}
+            />
           )}
         </div>
 
@@ -1004,6 +1242,7 @@ export function WatchVideoView({
                 subtitlesVisible={subtitlesVisible}
                 highlightEnabled={highlightEnabled}
                 hoverPauseEnabled={hoverPauseEnabled}
+                isFullscreen={inFullscreen}
                 trackKind={trackKind}
                 transcribing={transcribing}
                 transcribePausedLowCredits={transcribePausedLowCredits}
@@ -1013,6 +1252,7 @@ export function WatchVideoView({
                 onToggleSubtitles={() => setSubtitlesVisible((v) => !v)}
                 onToggleHighlight={handleToggleHighlight}
                 onToggleHoverPause={handleToggleHoverPause}
+                onToggleFullscreen={handleToggleFullscreen}
                 onRequestTranscribe={() => void fetchCaptions("generate")}
               />
 
@@ -1029,8 +1269,21 @@ export function WatchVideoView({
             </div>
           )}
 
-          {/* Mobile word lookup bottom sheet */}
-          {lookupDisplayMode === "mobile" && (
+          {/* Fullscreen shortcut when captions are unavailable so learners still have fullscreen */}
+          {cues.length === 0 && captionsStatus !== "loading" && (
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={handleToggleFullscreen}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2.5 py-1 text-[11px] font-medium text-[var(--nook-ink-muted)] transition-colors hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-ink)]"
+              >
+                <span>{isPt ? "Tela cheia" : "Fullscreen"}</span>
+              </button>
+            </div>
+          )}
+
+          {/* Mobile portrait word lookup bottom sheet (outside fullscreen) */}
+          {!inFullscreen && lookupDisplayMode === "mobile" && (
             <WatchWordPopup
               active={activeLookup}
               isPt={isPt}
