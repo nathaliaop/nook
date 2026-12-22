@@ -1664,6 +1664,63 @@ export function resolveGardenModalVisibility(params: {
   };
 }
 
+const DISMISSED_BLOOM_MODAL_KEY_PREFIX = "nook_dismissed_bloom_modal_v1_";
+const DISMISSED_ORCHARD_MODAL_KEY_PREFIX = "nook_dismissed_orchard_modal_v1_";
+
+/**
+ * Build a stable signature for ready-to-plant blooms or ready-to-harvest orchard
+ * fruits that includes `plantedAt` so dismissing one instance never suppresses a
+ * future bloom/harvest of the same species.
+ */
+export function buildGardenModalSignature(
+  plants: ReadonlyArray<{ language: string; speciesId: string; plantedAt?: string }>
+): string {
+  return plants
+    .map((p) => `${p.language}:${p.speciesId}:${p.plantedAt ?? ""}`)
+    .join("|");
+}
+
+function getDismissedGardenModalKey(
+  kind: "bloom" | "orchard",
+  userScope: string
+): string {
+  const safeScope = userScope.trim() || "local";
+  return `${
+    kind === "orchard" ? DISMISSED_ORCHARD_MODAL_KEY_PREFIX : DISMISSED_BLOOM_MODAL_KEY_PREFIX
+  }${safeScope}`;
+}
+
+export function readDismissedGardenModalSignature(
+  kind: "bloom" | "orchard",
+  userScope: string
+): string | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const val = window.localStorage.getItem(getDismissedGardenModalKey(kind, userScope));
+    return val && val.trim() ? val : null;
+  } catch {
+    return null;
+  }
+}
+
+export function writeDismissedGardenModalSignature(
+  kind: "bloom" | "orchard",
+  userScope: string,
+  signature: string | null
+): void {
+  if (typeof window === "undefined") return;
+  try {
+    const key = getDismissedGardenModalKey(kind, userScope);
+    if (!signature) {
+      window.localStorage.removeItem(key);
+    } else {
+      window.localStorage.setItem(key, signature);
+    }
+  } catch {
+    // Ignore storage quota or private-browsing errors
+  }
+}
+
 export interface StageGrowthEntry {
   language: Language;
   speciesId: BotanicalSpeciesId;
