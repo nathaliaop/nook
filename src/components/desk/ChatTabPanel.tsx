@@ -16,6 +16,7 @@ import {
   summarizeUnlockedCurriculum,
 } from "@/lib/furigana";
 import { isCompletedChatEntry, SPEAK_PROMPT_PREFIX } from "@/lib/garden";
+import { resolveSpeakPromptsForEntry } from "@/lib/speak-prompts";
 
 function stripSpeakOrChatPrefix(prompt: string): string {
   if (prompt.startsWith(SPEAK_PROMPT_PREFIX)) {
@@ -191,6 +192,14 @@ export function ChatTabPanel() {
           ) : (
             visibleChats.map((entry) => {
               const isMonologue = entry.prompt.startsWith(SPEAK_PROMPT_PREFIX);
+              const displayTitle = stripSpeakOrChatPrefix(entry.prompt);
+              const monologuePrompts = isMonologue
+                ? resolveSpeakPromptsForEntry(
+                    displayTitle,
+                    entry.language,
+                    entry.grading.stepPrompts
+                  )
+                : [];
               return (
                 <article
                   key={entry.id}
@@ -213,13 +222,17 @@ export function ChatTabPanel() {
                     </span>
                   </div>
                   <div className="text-xs font-medium text-[var(--nook-ink)]">
-                    {stripSpeakOrChatPrefix(entry.prompt)}
+                    {displayTitle}
                   </div>
                   {isMonologue ? (
                     <AnnotatedEssayText
                       essayText={entry.essayText}
                       corrections={entry.grading.corrections}
                       language={entry.language}
+                      sectionPrompts={
+                        monologuePrompts.length > 0 ? monologuePrompts : undefined
+                      }
+                      studiedKanji={studiedKanji}
                       framed
                     />
                   ) : (

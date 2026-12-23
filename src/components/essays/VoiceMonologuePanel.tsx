@@ -483,16 +483,29 @@ export function VoiceMonologuePanel({
 
         if (controller.signal.aborted || !mountedRef.current) return;
 
+        const stepPrompts = clips
+          .map((c) => sessionSteps[c.stepIndex]?.prompt ?? c.prompt)
+          .filter((p) => p.trim().length > 0);
+        const enrichedGrading: EssayGradingResult = {
+          ...finalResult.grading,
+          ...(stepPrompts.length > 0 ? { stepPrompts } : {}),
+          levelBadge: tierMeta.badge,
+        };
+        const enrichedResult: VoiceMonologueGradingResult = {
+          ...finalResult,
+          grading: enrichedGrading,
+        };
+
         setActivePromptTitle(topicLabel);
-        setResult(finalResult);
+        setResult(enrichedResult);
         setLastSubmittedClips(null);
 
         onSaveCompletedMonologue(
           {
             language,
             prompt: `${SPEAK_PROMPT_PREFIX}${topicLabel}`,
-            essayText: finalResult.transcript,
-            grading: finalResult.grading,
+            essayText: enrichedResult.transcript,
+            grading: enrichedGrading,
           },
           expectedUserId
         );
@@ -511,7 +524,15 @@ export function VoiceMonologuePanel({
         }
       }
     },
-    [language, locale, onSaveCompletedMonologue, postGradeBatch, resolvedTitle]
+    [
+      language,
+      locale,
+      onSaveCompletedMonologue,
+      postGradeBatch,
+      resolvedTitle,
+      sessionSteps,
+      tierMeta.badge,
+    ]
   );
 
   const captureCurrentRecording = useCallback(async (): Promise<RecordedStepClip | null> => {
@@ -773,11 +794,13 @@ export function VoiceMonologuePanel({
             </div>
           )}
 
-          {/* Transcript with inline red/green corrections */}
+          {/* Transcript with paired question context and inline red/green corrections */}
           <AnnotatedEssayText
             essayText={result.transcript}
             corrections={result.grading.corrections}
             language={language}
+            sectionPrompts={result.grading.stepPrompts}
+            studiedKanji={studiedKanji}
             heading={
               isPt
                 ? "Transcrição e correções inline"

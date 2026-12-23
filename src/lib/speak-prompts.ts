@@ -820,3 +820,46 @@ export const SPEAK_TOPICS: Record<Language, SpeakTopic[]> = {
     },
   ],
 };
+
+function normalizeTopicKey(raw: string): string {
+  return stripRubyBrackets(raw).trim().toLowerCase().replace(/\s+/g, " ");
+}
+
+/**
+ * Resolve the spoken question prompts for a completed monologue entry:
+ * uses explicitly saved `stepPrompts` when present, otherwise backfills from
+ * matching pre-authored SPEAK_TOPICS (including legacy journal title aliases).
+ */
+export function resolveSpeakPromptsForEntry(
+  topicTitle: string,
+  language: Language,
+  savedStepPrompts?: string[]
+): string[] {
+  if (Array.isArray(savedStepPrompts)) {
+    const clean = savedStepPrompts
+      .filter((p): p is string => typeof p === "string" && p.trim().length > 0)
+      .map((p) => p.trim());
+    if (clean.length > 0) return clean;
+  }
+
+  const key = normalizeTopicKey(topicTitle);
+  if (!key) return [];
+
+  const legacyAliasMap: Record<string, string> = {
+    "diário de voz da semana": "jp-weekly-journal",
+    "今週のボイス日記": "jp-weekly-journal",
+    "meu diário de voz da semana": "fr-weekly-journal",
+    "mon journal vocal de la semaine": "fr-weekly-journal",
+  };
+  const aliasId = legacyAliasMap[key];
+
+  const topics = SPEAK_TOPICS[language] ?? [];
+  const matched =
+    (aliasId ? topics.find((t) => t.id === aliasId) : undefined) ??
+    topics.find(
+      (t) =>
+        normalizeTopicKey(t.title) === key || normalizeTopicKey(t.titlePt) === key
+    );
+
+  return matched ? matched.questions.map((q) => q.prompt) : [];
+}

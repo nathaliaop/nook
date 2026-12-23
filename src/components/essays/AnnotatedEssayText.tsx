@@ -20,18 +20,44 @@ interface PopoverPosition {
   arrowLeft: number;
 }
 
+type AnnotatedSegment = ReturnType<typeof segmentEssayWithCorrections>[number];
+
+function splitSegmentsIntoParagraphs(segments: AnnotatedSegment[]): AnnotatedSegment[][] {
+  const paragraphs: AnnotatedSegment[][] = [[]];
+  for (const seg of segments) {
+    if (seg.correctionIndex !== undefined) {
+      paragraphs[paragraphs.length - 1].push(seg);
+      continue;
+    }
+    const parts = seg.text.split(/\n{2,}/);
+    for (let i = 0; i < parts.length; i += 1) {
+      if (i > 0) {
+        paragraphs.push([]);
+      }
+      if (parts[i].length > 0) {
+        paragraphs[paragraphs.length - 1].push({ text: parts[i] });
+      }
+    }
+  }
+  return paragraphs.filter((p) => p.some((s) => s.text.trim().length > 0));
+}
+
 export function AnnotatedEssayText({
   essayText,
   corrections,
   language,
   heading,
   framed = false,
+  sectionPrompts,
+  studiedKanji,
 }: {
   essayText: string;
   corrections: EssayCorrection[];
   language?: Language;
   heading?: string;
   framed?: boolean;
+  sectionPrompts?: string[];
+  studiedKanji?: Set<string>;
 }) {
   const { locale } = useMessages();
   const isPt = locale === "pt";
@@ -48,6 +74,14 @@ export function AnnotatedEssayText({
   const segments = useMemo(
     () => segmentEssayWithCorrections(essayText, corrections),
     [essayText, corrections]
+  );
+
+  const paragraphSegments = useMemo(
+    () =>
+      sectionPrompts && sectionPrompts.length > 0
+        ? splitSegmentsIntoParagraphs(segments)
+        : null,
+    [sectionPrompts, segments]
   );
 
   const hasAnnotations = useMemo(
@@ -207,6 +241,68 @@ export function AnnotatedEssayText({
       )
     : "";
 
+  const renderSegments = (list: AnnotatedSegment[]) =>
+    list.map((seg, idx) => {
+      if (seg.correctionIndex === undefined) {
+        return <span key={idx}>{seg.text}</span>;
+      }
+      const corrIdx = seg.correctionIndex;
+      const corr = corrections[corrIdx];
+      if (!corr) {
+        return <span key={idx}>{seg.text}</span>;
+      }
+      const isOpen = activeIndex === corrIdx;
+      const trimmed = trimSharedCorrectionAffixes(seg.text, corr.suggestion);
+      if (!trimmed.suggestion) {
+        // Pure deletion: make the crossed-out word itself interactive without re-adding unchanged neighbors
+        return (
+          <Fragment key={idx}>
+            {trimmed.prefix}
+            <button
+              type="button"
+              data-essay-annotation="true"
+              aria-expanded={isOpen}
+              onMouseEnter={(e) => handleSpanMouseEnter(corrIdx, e.currentTarget)}
+              onMouseLeave={scheduleHoverClose}
+              onClick={(e) => handleSpanClick(corrIdx, e.currentTarget)}
+              className={`inline cursor-pointer rounded-sm text-left text-[var(--nook-ink-muted)] line-through decoration-[var(--nook-accent)]/80 decoration-[1.5px] transition-colors hover:bg-[var(--nook-accent-soft)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--nook-accent)] ${
+                isOpen ? "bg-[var(--nook-accent-soft)]" : ""
+              }`}
+            >
+              {trimmed.original}
+            </button>
+            {trimmed.suffix}
+          </Fragment>
+        );
+      }
+      return (
+        <Fragment key={idx}>
+          {trimmed.prefix}
+          {trimmed.original && (
+            <>
+              <span className="text-[var(--nook-ink-muted)] line-through decoration-[var(--nook-ink-muted)]/85">
+                {trimmed.original}
+              </span>{" "}
+            </>
+          )}
+          <button
+            type="button"
+            data-essay-annotation="true"
+            aria-expanded={isOpen}
+            onMouseEnter={(e) => handleSpanMouseEnter(corrIdx, e.currentTarget)}
+            onMouseLeave={scheduleHoverClose}
+            onClick={(e) => handleSpanClick(corrIdx, e.currentTarget)}
+            className={`inline cursor-pointer rounded-sm text-left font-semibold text-[var(--nook-accent)] underline decoration-dotted decoration-[var(--nook-accent)]/75 decoration-[1.5px] underline-offset-4 transition-colors hover:bg-[var(--nook-accent-soft)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--nook-accent)] ${
+              isOpen ? "bg-[var(--nook-accent-soft)]" : ""
+            }`}
+          >
+            {isJp ? <RubyText text={trimmed.suggestion} showAll /> : trimmed.suggestion}
+          </button>
+          {trimmed.suffix}
+        </Fragment>
+      );
+    });
+
   return (
     <div
       ref={containerRef}
@@ -235,72 +331,61 @@ export function AnnotatedEssayText({
         </div>
       )}
 
-      <p
-        className={`whitespace-pre-wrap text-sm text-[var(--nook-ink)] ${
-          isJp ? "leading-[2.15]" : "leading-relaxed"
-        }`}
-      >
-        {segments.map((seg, idx) => {
-          if (seg.correctionIndex === undefined) {
-            return <span key={idx}>{seg.text}</span>;
-          }
-          const corrIdx = seg.correctionIndex;
-          const corr = corrections[corrIdx];
-          if (!corr) {
-            return <span key={idx}>{seg.text}</span>;
-          }
-          const isOpen = activeIndex === corrIdx;
-          const trimmed = trimSharedCorrectionAffixes(seg.text, corr.suggestion);
-          if (!trimmed.suggestion) {
-            // Pure deletion: make the crossed-out word itself interactive without re-adding unchanged neighbors
+      {paragraphSegments && paragraphSegments.length > 0 ? (
+        <div className="divide-y divide-[var(--nook-border)]">
+          {paragraphSegments.map((paraSegs, pIdx) => {
+            const promptText = sectionPrompts?.[pIdx];
             return (
-              <Fragment key={idx}>
-                {trimmed.prefix}
-                <button
-                  type="button"
-                  data-essay-annotation="true"
-                  aria-expanded={isOpen}
-                  onMouseEnter={(e) => handleSpanMouseEnter(corrIdx, e.currentTarget)}
-                  onMouseLeave={scheduleHoverClose}
-                  onClick={(e) => handleSpanClick(corrIdx, e.currentTarget)}
-                  className={`inline cursor-pointer rounded-sm text-left text-[var(--nook-ink-muted)] line-through decoration-[var(--nook-accent)]/80 decoration-[1.5px] transition-colors hover:bg-[var(--nook-accent-soft)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--nook-accent)] ${
-                    isOpen ? "bg-[var(--nook-accent-soft)]" : ""
+              <div
+                key={pIdx}
+                className={
+                  pIdx === 0
+                    ? paragraphSegments.length > 1
+                      ? "space-y-2 pb-3.5"
+                      : "space-y-2"
+                    : pIdx === paragraphSegments.length - 1
+                      ? "space-y-2 pt-3.5"
+                      : "space-y-2 py-3.5"
+                }
+              >
+                {promptText && (
+                  <div
+                    className={`border-l-2 border-[var(--nook-accent)]/45 pl-2.5 text-xs text-[var(--nook-ink-muted)] ${
+                      isJp ? "leading-[1.9]" : "leading-relaxed"
+                    }`}
+                  >
+                    {paragraphSegments.length > 1 && (
+                      <span className="mr-1 font-mono text-[10.5px] text-[var(--nook-accent)]">
+                        {pIdx + 1}.
+                      </span>
+                    )}
+                    {isJp ? (
+                      <RubyText text={promptText} studiedKanji={studiedKanji} showAll />
+                    ) : (
+                      promptText
+                    )}
+                  </div>
+                )}
+                <p
+                  className={`whitespace-pre-wrap text-sm text-[var(--nook-ink)] ${
+                    isJp ? "leading-[2.15]" : "leading-relaxed"
                   }`}
                 >
-                  {trimmed.original}
-                </button>
-                {trimmed.suffix}
-              </Fragment>
+                  {renderSegments(paraSegs)}
+                </p>
+              </div>
             );
-          }
-          return (
-            <Fragment key={idx}>
-              {trimmed.prefix}
-              {trimmed.original && (
-                <>
-                  <span className="text-[var(--nook-ink-muted)] line-through decoration-[var(--nook-ink-muted)]/85">
-                    {trimmed.original}
-                  </span>{" "}
-                </>
-              )}
-              <button
-                type="button"
-                data-essay-annotation="true"
-                aria-expanded={isOpen}
-                onMouseEnter={(e) => handleSpanMouseEnter(corrIdx, e.currentTarget)}
-                onMouseLeave={scheduleHoverClose}
-                onClick={(e) => handleSpanClick(corrIdx, e.currentTarget)}
-                className={`inline cursor-pointer rounded-sm text-left font-semibold text-[var(--nook-accent)] underline decoration-dotted decoration-[var(--nook-accent)]/75 decoration-[1.5px] underline-offset-4 transition-colors hover:bg-[var(--nook-accent-soft)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--nook-accent)] ${
-                  isOpen ? "bg-[var(--nook-accent-soft)]" : ""
-                }`}
-              >
-                {isJp ? <RubyText text={trimmed.suggestion} showAll /> : trimmed.suggestion}
-              </button>
-              {trimmed.suffix}
-            </Fragment>
-          );
-        })}
-      </p>
+          })}
+        </div>
+      ) : (
+        <p
+          className={`whitespace-pre-wrap text-sm text-[var(--nook-ink)] ${
+            isJp ? "leading-[2.15]" : "leading-relaxed"
+          }`}
+        >
+          {renderSegments(segments)}
+        </p>
+      )}
 
       {activeCorrection && popoverPos && (
         <div

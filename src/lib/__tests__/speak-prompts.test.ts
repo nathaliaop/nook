@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { CURRICULUM_UNITS } from "@/data/curriculum-units";
+import { sanitizeEssayGradingResult } from "@/lib/backup";
 import {
   buildSpeakSessionSteps,
   getSpeakTierMeta,
   pickNextUncompletedSpeakTopicIndex,
   resolveSpeakProfile,
+  resolveSpeakPromptsForEntry,
   resolveSpeakTier,
   SPEAK_TOPICS,
   stripRubyBrackets,
@@ -138,5 +140,38 @@ describe("speak-prompts", () => {
         { language: "FR", prompt: `[Speak] ${frTopics[0].title}` },
       ])
     ).toBe(1);
+  });
+
+  it("resolves saved stepPrompts or backfills legacy topic prompts, and preserves them in backup sanitization", () => {
+    // Explicit saved stepPrompts win
+    expect(
+      resolveSpeakPromptsForEntry("Custom topic", "FR", ["Question 1 ?", "Question 2 ?"])
+    ).toEqual(["Question 1 ?", "Question 2 ?"]);
+
+    // Legacy completed entry without saved stepPrompts matches SPEAK_TOPICS by title or PT title
+    const frResolved = resolveSpeakPromptsForEntry("La publicité et les enfants", "FR");
+    expect(frResolved).toHaveLength(3);
+    expect(frResolved[0]).toContain("publicité");
+
+    const jpLegacyResolved = resolveSpeakPromptsForEntry("Diário de voz da semana", "JP");
+    expect(jpLegacyResolved).toHaveLength(3);
+    expect(jpLegacyResolved[0]).toContain("今週");
+
+    // sanitizeEssayGradingResult preserves stepPrompts and levelBadge
+    const clean = sanitizeEssayGradingResult(
+      {
+        accuracyScore: 72,
+        naturalnessSummary: "Good flow.",
+        corrections: [],
+        patternsUsed: [],
+        kanjiUsed: [],
+        kanaForLearnedKanji: [],
+        stepPrompts: ["Q1", "  ", "Q2"],
+        levelBadge: "B1",
+      },
+      "FR"
+    );
+    expect(clean.stepPrompts).toEqual(["Q1", "Q2"]);
+    expect(clean.levelBadge).toBe("B1");
   });
 });
