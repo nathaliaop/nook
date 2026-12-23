@@ -307,69 +307,117 @@ export function OrchardSpecimenSvg({
       className={className}
       aria-hidden="true"
     >
-      {/* Tier 4: gentle grove aura */}
-      {tier === 4 && (
-        <circle
-          cx="24"
-          cy="24"
-          r="20"
-          fill={tone.fill}
-          fillOpacity="0.16"
-          stroke={tone.stroke}
-          strokeOpacity="0.32"
-          strokeWidth="1"
-          strokeDasharray="3 3"
-        />
+      {/* Tier 1: Single centered ripe fruit */}
+      {tier === 1 && (
+        <g transform={placeFruit(24, 24, 1.65)}>
+          {renderFruitCluster(speciesId, 1, true)}
+        </g>
       )}
 
-      {/* Tier 3+: tree/bush canopy */}
-      {tier >= 3 && (
+      {/* Tier 2: Ceramic harvest bowl with two fruits */}
+      {tier === 2 && (
         <g>
-          <path d="M12 40h24" stroke="var(--nook-border-strong)" strokeWidth="1.5" strokeLinecap="round" />
-          <path d="M24 40V16" stroke="var(--nook-accent)" strokeWidth="2.2" strokeLinecap="round" />
-          <path d="M24 25l-8-6M24 22l8-5.5" stroke="var(--nook-accent)" strokeWidth="1.7" strokeLinecap="round" />
+          <g transform={placeFruit(19.5, 24, 0.92)}>
+            {renderFruitCluster(speciesId, 1, true)}
+          </g>
+          <g transform={placeFruit(28.5, 23, 1.08)}>
+            {renderFruitCluster(speciesId, 1, true)}
+          </g>
           <path
-            d="M15 19c-4-1.2-5.4-4-4.8-6.6 3.2.2 5.4 2.6 4.8 6.6Z"
+            d="M12 28.5h24c-.9 5.8-5.1 9-12 9s-11.1-3.2-12-9Z"
             fill="var(--nook-accent-soft)"
-            stroke="var(--nook-accent)"
-            strokeWidth="1.3"
+            stroke="var(--nook-border-strong)"
+            strokeWidth="1.45"
+            strokeLinejoin="round"
           />
           <path
-            d="M33 16.5c3.8-1 5.4-3.6 4.8-6.2-3 .2-5.2 2.4-4.8 6.2Z"
-            fill="var(--nook-accent-soft)"
-            stroke="var(--nook-accent)"
-            strokeWidth="1.3"
+            d="M18.5 39h11"
+            stroke="var(--nook-border-strong)"
+            strokeWidth="1.4"
+            strokeLinecap="round"
           />
         </g>
       )}
 
-      {/* Tier 2: harvest bowl / basket */}
-      {tier === 2 && (
-        <path
-          d="M12 31h24c-.8 5.2-5 8-12 8s-11.2-2.8-12-8Z"
-          fill="var(--nook-accent-soft)"
-          stroke="var(--nook-border-strong)"
-          strokeWidth="1.4"
-        />
+      {/* Tier 3: Woven harvest basket with arched handle */}
+      {tier === 3 && (
+        <g>
+          <path
+            d="M15 24c0-7.5 4-12 9-12s9 4.5 9 12"
+            stroke="var(--nook-border-strong)"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+          />
+          <g transform={placeFruit(17.5, 23.5, 0.85)}>
+            {renderFruitCluster(speciesId, 1, true)}
+          </g>
+          <g transform={placeFruit(30.5, 23.5, 0.85)}>
+            {renderFruitCluster(speciesId, 1, true)}
+          </g>
+          <g transform={placeFruit(24, 21.5, 1.0)}>
+            {renderFruitCluster(speciesId, 1, true)}
+          </g>
+          <path
+            d="M11.5 25.5h25l-2.3 12c-.4 1.6-1.7 2.5-3.4 2.5H17.2c-1.7 0-3-.9-3.4-2.5l-2.3-12Z"
+            fill="var(--nook-accent-soft)"
+            stroke="var(--nook-border-strong)"
+            strokeWidth="1.45"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M13 30.5h22M14.2 35h19.6"
+            stroke="var(--nook-border-strong)"
+            strokeWidth="1"
+            opacity="0.65"
+          />
+        </g>
       )}
 
-      {/* Main fruit cluster centered cleanly around each species center */}
-      <g
-        transform={
-          tier === 1
-            ? placeFruit(24, 24, 1.65)
-            : tier === 2
-              ? placeFruit(27.5, 24.5, 1.15)
-              : placeFruit(29.5, 27.5, 1.05)
-        }
-      >
-        {renderFruitCluster(speciesId, 1, true)}
-      </g>
-
-      {/* Tier 2 & 4 secondary companion fruit */}
-      {(tier === 2 || tier === 4) && (
-        <g transform={tier === 2 ? placeFruit(18, 26.5, 0.88) : placeFruit(17.5, 26.5, 0.85)}>
-          {renderFruitCluster(speciesId, 1, true)}
+      {/* Tier 4: Wooden harvest crate brimming with fruit + gentle aura */}
+      {tier === 4 && (
+        <g>
+          <circle
+            cx="24"
+            cy="24"
+            r="20.5"
+            fill={tone.fill}
+            fillOpacity="0.14"
+            stroke={tone.stroke}
+            strokeOpacity="0.32"
+            strokeWidth="1"
+            strokeDasharray="3 3"
+          />
+          <g transform={placeFruit(16, 20.5, 0.82)}>
+            {renderFruitCluster(speciesId, 1, true)}
+          </g>
+          <g transform={placeFruit(32, 20.5, 0.82)}>
+            {renderFruitCluster(speciesId, 1, true)}
+          </g>
+          <g transform={placeFruit(24, 18.5, 0.96)}>
+            {renderFruitCluster(speciesId, 1, true)}
+          </g>
+          <g transform={placeFruit(20, 23, 0.82)}>
+            {renderFruitCluster(speciesId, 1, true)}
+          </g>
+          <g transform={placeFruit(28, 23, 0.82)}>
+            {renderFruitCluster(speciesId, 1, true)}
+          </g>
+          <rect
+            x="11"
+            y="24.5"
+            width="26"
+            height="14"
+            rx="2.5"
+            fill="var(--nook-accent-soft)"
+            stroke="var(--nook-border-strong)"
+            strokeWidth="1.45"
+          />
+          <path
+            d="M11 29.2h26M11 33.8h26M18 24.5v14M30 24.5v14"
+            stroke="var(--nook-border-strong)"
+            strokeWidth="1"
+            opacity="0.65"
+          />
         </g>
       )}
     </svg>
