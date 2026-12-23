@@ -792,6 +792,8 @@ export function computeDefiSubLessonModeChange(params: {
 }
 
 const DB_SPRINT_KEY = "__sprint";
+const DB_UNLOCKED_KEY = "__unlocked";
+const DB_PACKED_MARKER_KEY = "__v";
 
 /**
  * Pack defiUnlockedLessons + defiSprintLessons into the single existing
@@ -825,7 +827,14 @@ export function sanitizeDefiLessonIndexMap(
   const out: Record<string, number[]> = {};
   for (const [unitId, val] of Object.entries(raw as Record<string, unknown>)) {
     const cleanId = unitId.trim();
-    if (!cleanId || cleanId === DB_SPRINT_KEY || UNSAFE_DEFI_KEYS.has(cleanId) || !Array.isArray(val)) {
+    if (
+      !cleanId ||
+      cleanId === DB_SPRINT_KEY ||
+      cleanId === DB_UNLOCKED_KEY ||
+      cleanId === DB_PACKED_MARKER_KEY ||
+      UNSAFE_DEFI_KEYS.has(cleanId) ||
+      !Array.isArray(val)
+    ) {
       continue;
     }
     const nums = Array.from(
@@ -853,6 +862,66 @@ export function decodeDefiLessonsFromDb(raw: unknown): {
   return {
     defiUnlockedLessons: sanitizeDefiLessonIndexMap(obj),
     defiSprintLessons: sanitizeDefiLessonIndexMap(obj[DB_SPRINT_KEY]),
+  };
+}
+
+/**
+ * Pack defiVocabPrepLessons together with defiUnlockedLessons and defiSprintLessons inside
+ * `user_settings.defi_vocab_prep_lessons` so multi-device sync of partial Défi unlocks and
+ * Sprint overrides works reliably even when the `defi_unlocked_lessons` column is not migrated.
+ * Older clients calling `sanitizeDefiLessonIndexMap()` ignore object/number metadata keys.
+ */
+export function encodeDefiVocabPrepForDb(
+  defiVocabPrepLessons?: Record<string, number[]>,
+  defiUnlockedLessons?: Record<string, number[]>,
+  defiSprintLessons?: Record<string, number[]>
+): Record<string, unknown> {
+  const out: Record<string, unknown> = {
+    [DB_PACKED_MARKER_KEY]: 1,
+  };
+  const cleanVocabPrep = sanitizeDefiLessonIndexMap(defiVocabPrepLessons);
+  if (cleanVocabPrep) {
+    for (const [k, v] of Object.entries(cleanVocabPrep)) {
+      out[k] = v;
+    }
+  }
+  const cleanUnlocked = sanitizeDefiLessonIndexMap(defiUnlockedLessons);
+  if (cleanUnlocked && Object.keys(cleanUnlocked).length > 0) {
+    out[DB_UNLOCKED_KEY] = cleanUnlocked;
+  }
+  const cleanSprint = sanitizeDefiLessonIndexMap(defiSprintLessons);
+  if (cleanSprint && Object.keys(cleanSprint).length > 0) {
+    out[DB_SPRINT_KEY] = cleanSprint;
+  }
+  return out;
+}
+
+/**
+ * Unpack `user_settings.defi_vocab_prep_lessons` JSONB into `defiVocabPrepLessons` and
+ * optional fallback `defiUnlockedLessons` / `defiSprintLessons`.
+ */
+export function decodeDefiVocabPrepFromDb(raw: unknown): {
+  defiVocabPrepLessons: Record<string, number[]> | undefined;
+  defiUnlockedLessons: Record<string, number[]> | undefined;
+  defiSprintLessons: Record<string, number[]> | undefined;
+  hasPackedDefiState: boolean;
+} {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    return {
+      defiVocabPrepLessons: undefined,
+      defiUnlockedLessons: undefined,
+      defiSprintLessons: undefined,
+      hasPackedDefiState: false,
+    };
+  }
+  const obj = raw as Record<string, unknown>;
+  const hasPackedDefiState =
+    DB_PACKED_MARKER_KEY in obj || DB_UNLOCKED_KEY in obj || DB_SPRINT_KEY in obj;
+  return {
+    defiVocabPrepLessons: sanitizeDefiLessonIndexMap(obj),
+    defiUnlockedLessons: sanitizeDefiLessonIndexMap(obj[DB_UNLOCKED_KEY]),
+    defiSprintLessons: sanitizeDefiLessonIndexMap(obj[DB_SPRINT_KEY]),
+    hasPackedDefiState,
   };
 }
 

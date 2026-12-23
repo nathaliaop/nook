@@ -32,6 +32,7 @@ export interface StudyCalendarSyncDelta {
     effortDelta: number;
     cardsDelta: number;
     newCardKind?: "regular" | "classNotes" | "koreader";
+    itemId?: string;
   };
 }
 

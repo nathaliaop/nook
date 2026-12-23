@@ -4,7 +4,7 @@ import { CURRICULUM_UNITS } from "@/data/curriculum-units";
 import { extractDocItemsFromBlocks, isOpenRouterConfigured } from "@/lib/ai/openrouter";
 import { projectCleanDocSyncStudyItem } from "@/lib/backup";
 import { getActiveUnitIdForLanguage } from "@/lib/curriculum-context";
-import { decodeDefiLessonsFromDb, sanitizeDefiLessonIndexMap } from "@/lib/defi-lessons";
+import { decodeDefiLessonsFromDb, decodeDefiVocabPrepFromDb } from "@/lib/defi-lessons";
 import {
   diffFrenchDateBlocks,
   diffParagraphBlocks,
@@ -295,7 +295,7 @@ export async function runDocsSyncForUser(params: {
     { data: cursorRows, error: cursorReadError },
     { data: unitStateRows },
     { data: remoteUnitRows },
-    { data: userSettingsRows },
+    defiSettingsRes,
   ] = await Promise.all([
     supabase
       .from("doc_sync_cursors")
@@ -311,6 +311,15 @@ export async function runDocsSyncForUser(params: {
       .select("defi_unlocked_lessons, defi_vocab_prep_lessons")
       .eq("user_id", userId),
   ]);
+
+  let userSettingsRows: unknown = defiSettingsRes.data;
+  if (defiSettingsRes.error) {
+    const fallbackRes = await supabase
+      .from("user_settings")
+      .select("defi_vocab_prep_lessons")
+      .eq("user_id", userId);
+    userSettingsRows = fallbackRes.data;
+  }
 
   if (cursorReadError) {
     return {
@@ -339,12 +348,28 @@ export async function runDocsSyncForUser(params: {
         | { defi_unlocked_lessons?: unknown; defi_vocab_prep_lessons?: unknown }
         | null
         | undefined);
-  const decodedDefi = decodeDefiLessonsFromDb(userSettingsRow?.defi_unlocked_lessons);
-  const defiVocabPrep = sanitizeDefiLessonIndexMap(userSettingsRow?.defi_vocab_prep_lessons);
+  const hasDefiUnlockedCol = Boolean(
+    userSettingsRow &&
+      "defi_unlocked_lessons" in userSettingsRow &&
+      userSettingsRow.defi_unlocked_lessons &&
+      typeof userSettingsRow.defi_unlocked_lessons === "object"
+  );
+  const decodedDefi = hasDefiUnlockedCol
+    ? decodeDefiLessonsFromDb(userSettingsRow?.defi_unlocked_lessons)
+    : null;
+  const decodedVocabPrep = decodeDefiVocabPrepFromDb(userSettingsRow?.defi_vocab_prep_lessons);
   const defiContext = {
-    defiUnlockedLessons: decodedDefi.defiUnlockedLessons,
-    defiSprintLessons: decodedDefi.defiSprintLessons,
-    defiVocabPrepLessons: defiVocabPrep,
+    defiUnlockedLessons: decodedDefi
+      ? decodedDefi.defiUnlockedLessons
+      : decodedVocabPrep.hasPackedDefiState
+        ? decodedVocabPrep.defiUnlockedLessons
+        : undefined,
+    defiSprintLessons: decodedDefi
+      ? decodedDefi.defiSprintLessons
+      : decodedVocabPrep.hasPackedDefiState
+        ? decodedVocabPrep.defiSprintLessons
+        : undefined,
+    defiVocabPrepLessons: decodedVocabPrep.defiVocabPrepLessons,
   };
 
   const activeUnitIds: Record<Language, string> = {
