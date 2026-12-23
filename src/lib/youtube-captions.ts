@@ -720,12 +720,47 @@ export function parseTimedTextXmlCues(
   return cues.sort((a, b) => a.startSec - b.startSec);
 }
 
+export function normalizeFrenchAsrSpacing(text: string): string {
+  return text
+    .replace(/(\p{L})\s+(['’])(?=\p{L})/gu, "$1$2")
+    .replace(/(\p{L})\s+-(?=\p{L})/gu, "$1-");
+}
+
+/**
+ * Drop short Whisper/ASR chunk-boundary ghost cues that sit completely inside an
+ * earlier cue's timespan (e.g. a 1.0s overlapping hallucination nested inside a 5s cue,
+ * which would otherwise hijack active-cue rendering and leave several seconds blank).
+ */
+export function dropSubsumedOverlapCues(cues: SubtitleCue[]): SubtitleCue[] {
+  if (cues.length <= 1) return cues;
+  const sorted = [...cues].sort(
+    (a, b) => a.startSec - b.startSec || b.durationSec - a.durationSec
+  );
+  const kept: SubtitleCue[] = [];
+  for (const cue of sorted) {
+    const prev = kept[kept.length - 1];
+    if (prev) {
+      const prevEnd = prev.startSec + prev.durationSec;
+      const curEnd = cue.startSec + cue.durationSec;
+      if (
+        cue.startSec >= prev.startSec &&
+        curEnd <= prevEnd + 0.15 &&
+        cue.durationSec <= prev.durationSec * 0.6
+      ) {
+        continue;
+      }
+    }
+    kept.push(cue);
+  }
+  return kept;
+}
+
 /**
  * Parse a Supadata `/v1/transcript?text=false` JSON payload into timed `SubtitleCue[]`.
  */
 export function parseSupadataTimedCues(
   payload: unknown,
-  options?: { maxCues?: number }
+  options?: { maxCues?: number; language?: Language }
 ): { cues: SubtitleCue[]; languageCode: string | null } {
   const maxCues = options?.maxCues ?? 1500;
   if (!payload || typeof payload !== "object") {
@@ -741,16 +776,21 @@ export function parseSupadataTimedCues(
     return { cues: [], languageCode };
   }
 
+  const isFrench = options?.language === "FR" || Boolean(languageCode?.startsWith("fr"));
+
   const cues: SubtitleCue[] = [];
   for (const chunk of obj.content) {
     if (!chunk || typeof chunk !== "object") continue;
     const seg = chunk as Record<string, unknown>;
     const rawText = typeof seg.text === "string" ? seg.text : "";
-    const text = decodeXmlEntities(rawText)
+    let text = decodeXmlEntities(rawText)
       .replace(CAPTION_LINE_BREAK_RE, " ")
       .replace(CAPTION_FORMAT_TAG_RE, "")
       .replace(/\s+/g, " ")
       .trim();
+    if (isFrench && text) {
+      text = normalizeFrenchAsrSpacing(text);
+    }
     if (!text) continue;
     const offsetMs = typeof seg.offset === "number" && Number.isFinite(seg.offset) ? seg.offset : 0;
     const durationMs =
@@ -766,7 +806,7 @@ export function parseSupadataTimedCues(
   }
 
   return {
-    cues: cues.sort((a, b) => a.startSec - b.startSec),
+    cues: dropSubsumedOverlapCues(cues),
     languageCode,
   };
 }
@@ -1046,7 +1086,7 @@ export async function fetchSupadataTimedCaptions(
       }
     }
 
-    const { cues, languageCode } = parseSupadataTimedCues(payload);
+    const { cues, languageCode } = parseSupadataTimedCues(payload, { language });
     if (cues.length === 0) {
       return fail("no_captions", mode === "native" ? 1 : 0, { languageCode });
     }

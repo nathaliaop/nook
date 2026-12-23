@@ -599,5 +599,42 @@ describe("Watch interactive subtitles (Round 1)", () => {
         expect(slice).toMatch(/maxTokens:\s*(?:4096|6144)/);
       }
     });
+
+    it("drops subsumed Whisper-window ghost cues and fixes French ASR apostrophe/hyphen spacing", () => {
+      const payload = {
+        lang: "fr",
+        content: [
+          {
+            text: "Pour l 'œil humain, pourquoi est -ce le cas ? Abonne -toi.",
+            offset: 6000,
+            duration: 5500,
+          },
+          {
+            text: "Cette structure est constituée de couches de cellules semblables à des miroirs contenant des cristaux",
+            offset: 135340,
+            duration: 4900,
+          },
+          {
+            text: "est constituée d 'une structure qui a été créée par une structure appelée tapetum lucidum.",
+            offset: 136020,
+            duration: 1000,
+          },
+          {
+            text: "qui renvoient la lumière entrante vers les photorécepteurs.",
+            offset: 140240,
+            duration: 5140,
+          },
+        ],
+      };
+
+      const parsed = parseSupadataTimedCues(payload, { language: "FR" });
+      expect(parsed.cues).toHaveLength(3);
+      expect(parsed.cues[0].text).toBe(
+        "Pour l'œil humain, pourquoi est-ce le cas ? Abonne-toi."
+      );
+      expect(parsed.cues[1].text).toContain("couches de cellules semblables à des miroirs");
+      // Playback at 2:18 (138s) must still resolve to the 135.34s-140.24s cue rather than blanking out
+      expect(findActiveCueIndex(parsed.cues, 138)).toBe(1);
+    });
   });
 });
