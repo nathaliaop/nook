@@ -301,6 +301,34 @@ button.nook-glossary-word {
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.28);
 }
 
+.nook-audio-range-overlay::-webkit-slider-runnable-track {
+  background: linear-gradient(
+    to right,
+    #86b89a 0%,
+    #86b89a var(--nook-audio-pct, 0%),
+    rgba(255, 255, 255, 0.26) var(--nook-audio-pct, 0%),
+    rgba(255, 255, 255, 0.26) 100%
+  );
+}
+
+.nook-audio-range-overlay::-webkit-slider-thumb {
+  background: #86b89a;
+  border-color: #121315;
+}
+
+.nook-audio-range-overlay::-moz-range-track {
+  background: rgba(255, 255, 255, 0.26);
+}
+
+.nook-audio-range-overlay::-moz-range-progress {
+  background: #86b89a;
+}
+
+.nook-audio-range-overlay::-moz-range-thumb {
+  background: #86b89a;
+  border-color: #121315;
+}
+
 /* Keep Kanji writing canvas comfortable on desktop (including >100% zoom)
    while keeping the tighter single-screen fit on touch devices. */
 .nook-kanji-canvas-box {
