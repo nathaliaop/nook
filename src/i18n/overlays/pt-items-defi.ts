@@ -2269,7 +2269,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Em uma reportagem escrita formal (discurso indireto no passado), qual é a melhor forma de relatar « l’année prochaine » considerando o nível de formalidade entre « suivante » e « d’après »?",
     optionExplanations: [
       "Correto! Tanto l’année suivante quanto l’année d’après estão corretas, mas suivant(e) é mais formal e escrito (enquanto d’après é mais cotidiano/oral).",
-      "Faltou o d’: a forma falada exige d’ (l’année d’après), nunca l’année après sem preposição.",
+      "« l’année d’après » está gramaticalmente correta, mas soa mais oral/cotidiana do que o tom formal de uma reportagem escrita (onde « l’année suivante » é preferido).",
       "No discurso indireto no passado, l’année prochaine precisa mudar para l’année suivante (mais formal/escrito) ou l’année d’après (mais oral).",
     ],
     askHint:
@@ -2280,7 +2280,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Em uma reportagem escrita formal (discurso indireto no passado), qual é a melhor forma de relatar « la semaine dernière » considerando o nível de formalidade entre « précédente » e « d’avant »?",
     optionExplanations: [
       "Correto! Tanto la semaine précédente quanto la semaine d’avant são válidas, mas précédent(e) é mais formal e preferido na escrita (enquanto d’avant é mais cotidiano/oral).",
-      "Faltou o d’: a forma cotidiana exige d’ (la semaine d’avant), não la semaine avant.",
+      "« la semaine d’avant » está gramaticalmente correta, mas soa mais oral/cotidiana do que o tom formal de uma reportagem escrita (onde « la semaine précédente » é preferido).",
       "No discurso indireto no passado, la semaine dernière precisa mudar para la semaine précédente (mais formal/escrito) ou la semaine d’avant (mais oral).",
     ],
     askHint:

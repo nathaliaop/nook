@@ -313,7 +313,7 @@ export function KanjiCanvas({
       setCompareOpen(false);
       setFeedback(
         locale === "pt"
-          ? "Correto: Ordem e direção certinhas."
+          ? "Correto: Ordem e direção certas."
           : "Match: Stroke order and direction verified."
       );
     } else {
@@ -601,13 +601,7 @@ export function KanjiCanvas({
                   : "border-[var(--nook-border)] bg-[var(--nook-bg)] text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
               }`}
             >
-              {mode === "guided"
-                ? locale === "pt"
-                  ? "Guiado ativo"
-                  : "Guided on"
-                : locale === "pt"
-                  ? "Guiado"
-                  : "Guided"}
+              {locale === "pt" ? "Guiado" : "Guided"}
             </button>
           )}
 
