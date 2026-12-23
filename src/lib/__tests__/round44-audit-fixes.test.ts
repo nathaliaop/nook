@@ -289,15 +289,15 @@ describe("Round 44 - Sync, backup, and PT backup email", () => {
     expect(upserted[0].unit_id).toBe("mnn-2");
   });
 
-  it("uses localized PT 'Perguntar ao nook' in too_large backup failure alert email", () => {
+  it("uses localized PT 'Tutor' in too_large backup failure alert email", () => {
     const content = buildBackupFailureAlertContent({
       isPt: true,
       dateLabel: "2026-12-18",
       kind: "too_large",
       reason: "Attachment exceeds limit",
     });
-    expect(content.html).toContain("Perguntar ao nook");
-    expect(content.text).toContain("Perguntar ao nook");
+    expect(content.html).toContain("do Tutor");
+    expect(content.text).toContain("do Tutor");
     expect(content.html).not.toContain("Ask nook");
     expect(content.text).not.toContain("Ask nook");
   });

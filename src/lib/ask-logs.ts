@@ -2,15 +2,21 @@ import type { AskLogEntry, AskLogMessage, Language, UiLocale } from "@/types/noo
 
 export const LOCAL_CACHE_RECENT_ASK_LOGS = 50;
 export const DEFAULT_ASK_LOG_TITLE_EN = "Ask nook note";
-export const DEFAULT_ASK_LOG_TITLE_PT = "Nota do Perguntar ao nook";
+export const DEFAULT_ASK_LOG_TITLE_PT = "Nota do Tutor";
 const MAX_TITLE_CHARS = 58;
+
+const LEGACY_ASK_LOG_TITLE_PT = "Nota do Perguntar ao nook";
 
 export function formatAskLogTitle(title: string | undefined, locale: UiLocale = "en"): string {
   const trimmed = (title ?? "").trim();
   const isPt = locale === "pt";
   if (!trimmed) return isPt ? DEFAULT_ASK_LOG_TITLE_PT : DEFAULT_ASK_LOG_TITLE_EN;
-  if (isPt && trimmed === DEFAULT_ASK_LOG_TITLE_EN) return DEFAULT_ASK_LOG_TITLE_PT;
-  if (!isPt && trimmed === DEFAULT_ASK_LOG_TITLE_PT) return DEFAULT_ASK_LOG_TITLE_EN;
+  if (isPt && (trimmed === DEFAULT_ASK_LOG_TITLE_EN || trimmed === LEGACY_ASK_LOG_TITLE_PT)) {
+    return DEFAULT_ASK_LOG_TITLE_PT;
+  }
+  if (!isPt && (trimmed === DEFAULT_ASK_LOG_TITLE_PT || trimmed === LEGACY_ASK_LOG_TITLE_PT)) {
+    return DEFAULT_ASK_LOG_TITLE_EN;
+  }
   return trimmed;
 }
 

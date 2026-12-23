@@ -502,7 +502,7 @@ export function buildBackupFailureAlertContent(params: {
     steps = isPt
       ? [
           "Baixe uma cópia local completa quando quiser em nook -> Configurações -> Backup -> Exportar (sem limite de tamanho).",
-          "Para reduzir futuros backups por e-mail, remova conversas antigas do Perguntar ao nook ou histórias longas coladas.",
+          "Para reduzir futuros backups por e-mail, remova conversas antigas do Tutor ou histórias longas coladas.",
         ]
       : [
           "Download a full local copy anytime via nook -> Settings -> Backup -> Export (no size limit).",

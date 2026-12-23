@@ -566,7 +566,7 @@ export function getStudyTimeBreakdownEntries(
     },
     {
       key: "ask",
-      label: isPt ? "Perguntar ao nook" : "Ask nook",
+      label: isPt ? "Tutor" : "Ask nook",
       seconds: day.timeSeconds.ask ?? 0,
     },
   ].filter((e) => e.seconds >= 1);

@@ -444,7 +444,7 @@ export default function SettingsPage() {
           ? "cursores do Google Docs"
           : part === "koreaderCards"
             ? "cartões sincronizados do KOReader"
-            : "histórico completo do Perguntar ao nook na nuvem"
+            : "histórico completo do Tutor na nuvem"
       );
       const omittedSuffixEn =
         omittedPartsEn.length > 0

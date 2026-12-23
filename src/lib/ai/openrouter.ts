@@ -286,7 +286,7 @@ export function formatOpenRouterErrorMessage(params: {
           : "AI grading is unavailable. Check your OpenRouter credits and try again. Your draft is saved and your weekly credit was not used.";
       case "ask":
         return isPt
-          ? "O Perguntar ao nook está indisponível agora. Confira seus créditos no OpenRouter e tente novamente."
+          ? "O Tutor está indisponível agora. Confira seus créditos no OpenRouter e tente novamente."
           : "Ask Nook is unavailable. Check your OpenRouter credits and try again.";
       case "chat":
         return isPt
@@ -319,7 +319,7 @@ export function formatOpenRouterErrorMessage(params: {
         : "AI grading could not complete right now. Your draft is saved and your weekly credit was not used.";
     case "ask":
       return isPt
-        ? "O Perguntar ao nook não conseguiu responder agora. Tente novamente em instantes."
+        ? "O Tutor não conseguiu responder agora. Tente novamente em instantes."
         : "Ask Nook is temporarily unavailable. Please try again in a moment.";
     case "chat":
       return isPt
