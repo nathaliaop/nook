@@ -375,4 +375,54 @@ describe("OpenRouter AI credits tracking and aggregation", () => {
       completedCycles: 2,
     });
   });
+
+  it("reconciles unlogged CLI prewarm Supadata usage via idempotent cycle_total snapshots without double counting", async () => {
+    const {
+      SUPADATA_CYCLE_TOTAL_MODEL,
+      shouldPersistSupadataCycleSnapshot,
+      aggregateSupadataMonthlyPace,
+    } = await import("@/lib/ai/credits");
+
+    const dec23 = new Date("2026-12-23T12:00:00Z");
+
+    // Live 67 > logged 12 -> should persist snapshot
+    expect(
+      shouldPersistSupadataCycleSnapshot(
+        [
+          { model: "supadata:native", creditsUsed: 12, cueCount: 50, createdAt: "2026-12-10T10:00:00Z" },
+        ],
+        67,
+        dec23
+      )
+    ).toBe(true);
+
+    // Once snapshot 67 exists -> should NOT persist again for 67
+    expect(
+      shouldPersistSupadataCycleSnapshot(
+        [
+          { model: "supadata:native", creditsUsed: 12, cueCount: 50, createdAt: "2026-12-10T10:00:00Z" },
+          { model: SUPADATA_CYCLE_TOTAL_MODEL, creditsUsed: 67, cueCount: 0, createdAt: "2026-12-23T11:00:00Z" },
+        ],
+        67,
+        dec23
+      )
+    ).toBe(false);
+
+    // Next month (Jan 5): duplicate cycle_total snapshots (67, 67) + 12 in-app events -> max(12, 67) = 67 (never 146!)
+    expect(
+      aggregateSupadataMonthlyPace(
+        [
+          { model: "supadata:native", creditsUsed: 12, cueCount: 50, createdAt: "2026-12-10T10:00:00Z" },
+          { model: SUPADATA_CYCLE_TOTAL_MODEL, creditsUsed: 67, cueCount: 0, createdAt: "2026-12-23T11:00:00Z" },
+          { model: SUPADATA_CYCLE_TOTAL_MODEL, creditsUsed: 67, cueCount: 0, createdAt: "2026-12-23T11:00:01Z" },
+        ],
+        5,
+        new Date("2027-01-05T12:00:00Z")
+      )
+    ).toEqual({
+      monthlyCredits: 67,
+      isProjected: false,
+      completedCycles: 1,
+    });
+  });
 });
