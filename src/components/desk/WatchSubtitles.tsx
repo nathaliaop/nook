@@ -7,6 +7,7 @@ import {
   findActiveWordIndex,
   formatSubtitleTimestamp,
   splitSubtitleCueTokens,
+  type WatchSubtitleSize,
 } from "@/lib/watch-subtitles";
 import type { SubtitleCue } from "@/lib/youtube-captions";
 import type { Language } from "@/types/nook";
@@ -29,6 +30,7 @@ interface WatchSubtitleLineProps {
   highlightEnabled: boolean;
   variant: "overlay" | "bar";
   isFullscreen?: boolean;
+  subtitleSize?: WatchSubtitleSize;
   studiedKanji: Set<string>;
   masteredWords: MasteredJapaneseWords;
   emptyLabel: string;
@@ -47,6 +49,7 @@ export function WatchSubtitleLine({
   highlightEnabled,
   variant,
   isFullscreen = false,
+  subtitleSize = "md",
   studiedKanji,
   masteredWords,
   emptyLabel,
@@ -75,17 +78,35 @@ export function WatchSubtitleLine({
   }
 
   const isOverlay = variant === "overlay";
+  const sizeClass = isOverlay
+    ? isFullscreen
+      ? subtitleSize === "sm"
+        ? "text-[clamp(1rem,2.1vw,1.35rem)]"
+        : subtitleSize === "lg"
+          ? "text-[clamp(1.35rem,3vw,2.05rem)]"
+          : "text-[clamp(1.15rem,2.5vw,1.65rem)]"
+      : subtitleSize === "sm"
+        ? "text-sm"
+        : subtitleSize === "lg"
+          ? "text-lg"
+          : "text-base"
+    : subtitleSize === "sm"
+      ? "text-sm"
+      : subtitleSize === "lg"
+        ? "text-[17px]"
+        : "text-[15px]";
+
   const baseTextClass = isOverlay
     ? isFullscreen
       ? language === "JP"
-        ? "text-[clamp(1.375rem,3vw,2.25rem)] leading-[1.85] text-[#F2F3F5]"
-        : "text-[clamp(1.375rem,3vw,2.25rem)] leading-snug text-[#F2F3F5]"
+        ? `${sizeClass} leading-[1.85] text-[#F2F3F5]`
+        : `${sizeClass} leading-snug text-[#F2F3F5]`
       : language === "JP"
-        ? "text-lg leading-[1.95] text-[#F2F3F5]"
-        : "text-lg leading-snug text-[#F2F3F5]"
+        ? `${sizeClass} leading-[1.95] text-[#F2F3F5]`
+        : `${sizeClass} leading-snug text-[#F2F3F5]`
     : language === "JP"
-      ? "text-base leading-[2.05] text-[var(--nook-ink)]"
-      : "text-base leading-relaxed text-[var(--nook-ink)]";
+      ? `${sizeClass} leading-[2.05] text-[var(--nook-ink)]`
+      : `${sizeClass} leading-relaxed text-[var(--nook-ink)]`;
 
   const content = (
     <div className={`text-center font-medium ${baseTextClass}`}>
@@ -156,8 +177,8 @@ export function WatchSubtitleLine({
       <div
         className={`pointer-events-auto bg-black/75 shadow-lg backdrop-blur-xs ${
           isFullscreen
-            ? "max-w-[92%] rounded-2xl px-5 py-2.5 sm:px-6 sm:py-3"
-            : "max-w-[90%] rounded-xl px-4 py-2"
+            ? "max-w-[90%] rounded-2xl px-4 py-2 sm:px-5 sm:py-2.5"
+            : "max-w-[90%] rounded-xl px-3.5 py-1.5"
         }`}
       >
         {content}
@@ -175,8 +196,10 @@ export function WatchSubtitleLine({
 interface WatchSubtitleControlsProps {
   isPt: boolean;
   highlightEnabled: boolean;
+  subtitleSize: WatchSubtitleSize;
   isFullscreen: boolean;
   onToggleHighlight: () => void;
+  onCycleSubtitleSize: () => void;
   onToggleFullscreen: () => void;
 }
 
@@ -214,31 +237,111 @@ export function WordHighlightIcon({ enabled }: { enabled: boolean }) {
   );
 }
 
+export function WatchPrevCueIcon() {
+  return (
+    <svg
+      className="h-3.5 w-3.5"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <polygon points="19 20 9 12 19 4 19 20" />
+      <line x1="5" y1="19" x2="5" y2="5" />
+    </svg>
+  );
+}
+
+export function WatchReplayCueIcon() {
+  return (
+    <svg
+      className="h-3.5 w-3.5"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+      <path d="M3 3v5h5" />
+    </svg>
+  );
+}
+
 export function WatchSubtitleControls({
   isPt,
   highlightEnabled,
+  subtitleSize,
   isFullscreen,
   onToggleHighlight,
+  onCycleSubtitleSize,
   onToggleFullscreen,
 }: WatchSubtitleControlsProps) {
   const highlightLabel = isPt ? "Destacar palavra falada" : "Highlight spoken word";
+  const sizeLevel = subtitleSize === "sm" ? 1 : subtitleSize === "lg" ? 3 : 2;
+  const sizeName =
+    subtitleSize === "sm"
+      ? isPt
+        ? "Pequeno"
+        : "Small"
+      : subtitleSize === "lg"
+        ? isPt
+          ? "Grande"
+          : "Large"
+        : isPt
+          ? "Médio"
+          : "Medium";
+  const sizeLabel = isPt
+    ? `Tamanho da legenda: ${sizeName}`
+    : `Subtitle size: ${sizeName}`;
 
   return (
     <div className="flex items-center justify-between gap-2">
-      <button
-        type="button"
-        aria-pressed={highlightEnabled}
-        aria-label={highlightLabel}
-        title={highlightLabel}
-        onClick={onToggleHighlight}
-        className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border transition-colors ${
-          highlightEnabled
-            ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
-            : "border-[var(--nook-border)] bg-[var(--nook-bg)] text-[var(--nook-ink-muted)] hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-ink)]"
-        }`}
-      >
-        <WordHighlightIcon enabled={highlightEnabled} />
-      </button>
+      <div className="flex items-center gap-1.5">
+        <button
+          type="button"
+          aria-pressed={highlightEnabled}
+          aria-label={highlightLabel}
+          title={highlightLabel}
+          onClick={onToggleHighlight}
+          className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border transition-colors ${
+            highlightEnabled
+              ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
+              : "border-[var(--nook-border)] bg-[var(--nook-bg)] text-[var(--nook-ink-muted)] hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-ink)]"
+          }`}
+        >
+          <WordHighlightIcon enabled={highlightEnabled} />
+        </button>
+
+        <button
+          type="button"
+          aria-label={sizeLabel}
+          title={sizeLabel}
+          onClick={onCycleSubtitleSize}
+          className="inline-flex h-8 w-8 flex-col items-center justify-center gap-0.5 rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] text-[var(--nook-ink)] transition-colors hover:border-[var(--nook-accent-border)] hover:text-[var(--nook-accent)]"
+        >
+          <span className="text-[11px] font-semibold leading-none tracking-tight" aria-hidden="true">
+            Aa
+          </span>
+          <span className="flex items-center gap-0.5" aria-hidden="true">
+            {[1, 2, 3].map((step) => (
+              <span
+                key={step}
+                className={`h-1 w-1 rounded-full ${
+                  step <= sizeLevel
+                    ? "bg-[var(--nook-accent)]"
+                    : "bg-[var(--nook-ink-muted)]/35"
+                }`}
+              />
+            ))}
+          </span>
+        </button>
+      </div>
 
       <button
         type="button"
