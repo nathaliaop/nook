@@ -1314,6 +1314,7 @@ export function WatchVideoView({
     }
     fsHideTimerRef.current = window.setTimeout(() => {
       fsHideTimerRef.current = null;
+      if (!isPlayingRef.current) return;
       setFsControlsVisible(false);
     }, 3000);
   }, [activeLookup, clearFsHideTimer, hasPlayedOnce, inFullscreen, isPlaying, isScrubbing]);
@@ -1346,25 +1347,35 @@ export function WatchVideoView({
     scheduleFsHide,
   ]);
 
-  const handleFullscreenSurfaceClick = useCallback(() => {
-    const isTouch =
-      typeof window !== "undefined" &&
-      window.matchMedia("(pointer: coarse)").matches;
-    if (isTouch) {
-      setFsControlsVisible((prev) => {
-        const next = !prev;
-        if (next) {
-          scheduleFsHide();
-        } else {
-          clearFsHideTimer();
-        }
-        return next;
-      });
+  const handlePointerMoveFullscreen = useCallback(
+    (e: React.PointerEvent<HTMLElement>) => {
+      if (e.pointerType !== "mouse") return;
+      bumpFsControls();
+    },
+    [bumpFsControls]
+  );
+
+  const handleVideoSurfaceClick = useCallback(() => {
+    if (activeLookup) {
+      closeLookupPopup(true);
       return;
     }
-    bumpFsControls();
+    if (inFullscreen && !fsControlsVisible) {
+      bumpFsControls();
+      return;
+    }
+    if (inFullscreen) {
+      bumpFsControls();
+    }
     handleTogglePlay();
-  }, [bumpFsControls, clearFsHideTimer, handleTogglePlay, scheduleFsHide]);
+  }, [
+    activeLookup,
+    bumpFsControls,
+    closeLookupPopup,
+    fsControlsVisible,
+    handleTogglePlay,
+    inFullscreen,
+  ]);
 
   const handleToggleYoutubeControls = useCallback(() => {
     const liveSec = Math.floor(getLivePlaybackSec());
@@ -1530,7 +1541,7 @@ export function WatchVideoView({
         <div
           ref={playerWrapRef}
           tabIndex={-1}
-          onMouseMove={inFullscreen && !useYoutubeControls ? bumpFsControls : undefined}
+          onPointerMove={inFullscreen && !useYoutubeControls ? handlePointerMoveFullscreen : undefined}
           className={
             pseudoFullscreen
               ? "fixed inset-0 z-50 flex h-dvh w-screen items-center justify-center bg-black outline-none"
@@ -1557,11 +1568,12 @@ export function WatchVideoView({
             referrerPolicy="strict-origin-when-cross-origin"
           />
 
-          {/* Transparent fullscreen tap/hover layer once playback has started so users can reveal/hide Nook controls */}
-          {inFullscreen && !useYoutubeControls && hasPlayedOnce && (
+          {/* Transparent video tap/click layer once playback has started:
+              in fullscreen with bar hidden -> reveals bar; when bar is visible (or in normal mode) -> pauses/resumes */}
+          {!useYoutubeControls && hasPlayedOnce && (
             <div
-              onClick={handleFullscreenSurfaceClick}
-              onMouseMove={bumpFsControls}
+              onClick={handleVideoSurfaceClick}
+              onPointerMove={inFullscreen ? handlePointerMoveFullscreen : undefined}
               className="absolute inset-0 z-[5] cursor-pointer"
               aria-hidden="true"
             />

@@ -500,7 +500,9 @@ export function WatchPlayerBar({
 
   return (
     <div
-      onMouseMove={onInteract}
+      onPointerMove={(e) => {
+        if (e.pointerType === "mouse") onInteract?.();
+      }}
       onPointerDown={onInteract}
       className={
         isOverlay
