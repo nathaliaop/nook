@@ -290,10 +290,12 @@ export function WatchShelfPanel() {
     let cancelled = false;
 
     void (async () => {
+      let generatePausedLowCredits = false;
       for (const video of unwatchedQueue) {
         if (cancelled || controller.signal.aborted) break;
         const preferTranscribe = shouldAutoTranscribeWatchVideo(video.channel, video.title);
         const mode: "auto" | "generate" = preferTranscribe ? "generate" : "auto";
+        if (mode === "generate" && generatePausedLowCredits) continue;
         const warmKey = `${video.language}:${video.youtubeId}:${mode}`;
         if (prewarmedWatchCaptionKeys.has(warmKey)) continue;
 
@@ -313,27 +315,9 @@ export function WatchShelfPanel() {
 
         prewarmedWatchCaptionKeys.add(warmKey);
         try {
-          const res = await fetch("/api/watch/captions", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            signal: controller.signal,
-            body: JSON.stringify({
-              youtubeId: video.youtubeId,
-              language: video.language,
-              mode,
-              uiLocale: locale,
-              // Never spend Supadata credits in the background: only pick up an existing transcription
-              ...(mode === "generate" ? { cacheOnly: true } : {}),
-            }),
-          });
-          if (cancelled || controller.signal.aborted) break;
-          if (res.status === 401 || res.status === 402 || res.status === 429) {
-            break;
-          }
-          if (!res.ok) continue;
-
-          const data = (await res.json().catch(() => null)) as {
+          type PrewarmResponse = {
             status?: string;
+            jobId?: string;
             cues?: SubtitleCue[];
             source?: "cache" | "youtube" | "supadata";
             trackKind?: "asr" | "manual" | "generated" | "unknown";
@@ -341,7 +325,41 @@ export function WatchShelfPanel() {
             furiganaReady?: boolean;
             wordGlosses?: WatchWordGloss[];
             transcribePausedLowCredits?: boolean;
-          } | null;
+          };
+          let res: Response | null = null;
+          let data: PrewarmResponse | null = null;
+          let resumeJobId: string | undefined;
+          let authOrQuotaBreak = false;
+
+          for (let round = 0; round < 6; round++) {
+            res = await fetch("/api/watch/captions", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              signal: controller.signal,
+              body: JSON.stringify({
+                youtubeId: video.youtubeId,
+                language: video.language,
+                mode,
+                uiLocale: locale,
+                ...(resumeJobId ? { jobId: resumeJobId } : {}),
+              }),
+            });
+            if (cancelled || controller.signal.aborted) break;
+            if (res.status === 401 || res.status === 402 || res.status === 429) {
+              authOrQuotaBreak = true;
+              break;
+            }
+            if (!res.ok) break;
+            data = (await res.json().catch(() => null)) as PrewarmResponse | null;
+            if (data?.status === "pending" && typeof data.jobId === "string") {
+              resumeJobId = data.jobId;
+              continue;
+            }
+            break;
+          }
+
+          if (cancelled || controller.signal.aborted || authOrQuotaBreak) break;
+          if (!res || !res.ok) continue;
 
           if (data?.status === "ready" && Array.isArray(data.cues) && data.cues.length > 0) {
             saveCachedWatchCaptions(video.youtubeId, video.language, {
@@ -357,7 +375,7 @@ export function WatchShelfPanel() {
             });
           }
           if (data?.transcribePausedLowCredits) {
-            break;
+            generatePausedLowCredits = true;
           }
         } catch {
           if (cancelled || controller.signal.aborted) {
