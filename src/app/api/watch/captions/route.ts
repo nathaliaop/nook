@@ -5,6 +5,7 @@ import { recordWatchCaptionEvent } from "@/lib/ai/credits";
 import {
   annotateJapaneseCaptionFurigana,
   generateWatchWordGlosses,
+  proofreadWatchCaptions,
 } from "@/lib/ai/openrouter";
 import { extractYoutubeVideoId } from "@/lib/custom-videos";
 import { extractUiLocale, requireAllowedAiUser } from "@/lib/supabase/ai-auth";
@@ -47,11 +48,30 @@ interface CachedWatchCaptions {
   youtubeId: string;
   language: Language;
   source: "cache" | "youtube" | "supadata";
+  rawSource: "youtube" | "supadata";
   trackKind: CaptionTrackKind;
   languageCode: string | null;
   cues: SubtitleCue[];
   furiganaReady: boolean;
+  proofreadReady: boolean;
   updatedAt: string;
+}
+
+function needsAsrProofread(trackKind: CaptionTrackKind): boolean {
+  return trackKind === "generated" || trackKind === "asr";
+}
+
+function parsePersistedSource(raw: unknown): {
+  rawSource: "youtube" | "supadata";
+  proofreadReady: boolean;
+} {
+  const str = typeof raw === "string" ? raw.trim() : "";
+  const proofreadReady = str.endsWith(":proofread");
+  const base = proofreadReady ? str.slice(0, -":proofread".length) : str;
+  return {
+    rawSource: base === "supadata" ? "supadata" : "youtube",
+    proofreadReady,
+  };
 }
 
 const MAX_MEMORY_CACHE_ENTRIES = 60;
@@ -115,10 +135,12 @@ async function readPersistentCache(
     if (error || !data || !Array.isArray(data.cues) || data.cues.length === 0) {
       return null;
     }
+    const { rawSource, proofreadReady } = parsePersistedSource(data.source);
     const entry: CachedWatchCaptions = {
       youtubeId: String(data.youtube_id),
       language: data.language === "JP" ? "JP" : "FR",
       source: "cache",
+      rawSource,
       trackKind:
         data.track_kind === "asr" ||
         data.track_kind === "manual" ||
@@ -128,6 +150,7 @@ async function readPersistentCache(
       languageCode: typeof data.language_code === "string" ? data.language_code : null,
       cues: data.cues as SubtitleCue[],
       furiganaReady: Boolean(data.furigana_ready),
+      proofreadReady,
       updatedAt:
         typeof data.updated_at === "string" ? data.updated_at : new Date().toISOString(),
     };
@@ -146,12 +169,15 @@ async function writePersistentCache(
   const supabase = getServiceClient();
   if (!supabase) return;
   try {
+    const persistedSource = entry.proofreadReady
+      ? `${entry.rawSource}:proofread`
+      : entry.rawSource;
     await supabase.from("watch_captions_cache").upsert(
       {
         cache_key: key,
         youtube_id: entry.youtubeId,
         language: entry.language,
-        source: entry.source,
+        source: persistedSource,
         track_kind: entry.trackKind,
         language_code: entry.languageCode,
         cues: entry.cues,
@@ -287,19 +313,66 @@ export async function POST(req: Request) {
         const alreadySatisfiesMode =
           body.mode !== "generate" || cached.trackKind === "generated";
         if (alreadySatisfiesMode) {
+          let activeCues = cached.cues;
+          let activeFuriganaReady = cached.furiganaReady;
+          let activeProofreadReady =
+            cached.proofreadReady || !needsAsrProofread(cached.trackKind);
+          let proofreadChanged = false;
+
+          // Retroactively proofread pre-existing cached ASR/generated captions once (0 Supadata credits)
+          if (needsAsrProofread(cached.trackKind) && !cached.proofreadReady) {
+            const proofread = await proofreadWatchCaptions({
+              language: body.language,
+              cues: activeCues,
+              uiLocale: body.uiLocale,
+            });
+            if (proofread.proofreadOk) {
+              activeProofreadReady = true;
+              activeCues = proofread.cues;
+              proofreadChanged = proofread.changedIndices.length > 0;
+              if (body.language === "JP" && proofreadChanged) {
+                const changedTexts = proofread.changedIndices.map(
+                  (i) => activeCues[i]?.text ?? ""
+                );
+                const rubyLines = await annotateJapaneseCaptionFurigana({
+                  lines: changedTexts,
+                  uiLocale: body.uiLocale,
+                });
+                const updated = [...activeCues];
+                proofread.changedIndices.forEach((cueIdx, pos) => {
+                  const ruby = rubyLines[pos];
+                  if (ruby && updated[cueIdx]) {
+                    updated[cueIdx] = { ...updated[cueIdx], rubyText: ruby };
+                  }
+                });
+                activeCues = updated;
+                activeFuriganaReady = true;
+              }
+              await writePersistentCache(key, {
+                ...cached,
+                cues: activeCues,
+                furiganaReady: activeFuriganaReady,
+                proofreadReady: true,
+                updatedAt: new Date().toISOString(),
+              });
+            }
+          }
+
           const wordGlosses = await resolveOrBuildWordGlosses({
             videoId,
             language: body.language,
-            cues: cached.cues,
+            cues: activeCues,
+            forceRebuild: proofreadChanged,
             uiLocale: body.uiLocale,
           });
           return NextResponse.json({
             status: "ready",
-            cues: cached.cues,
+            cues: activeCues,
             source: "cache",
             trackKind: cached.trackKind,
             languageCode: cached.languageCode,
-            furiganaReady: cached.furiganaReady,
+            furiganaReady: activeFuriganaReady,
+            proofreadReady: activeProofreadReady,
             wordGlosses,
             transcribePausedLowCredits: false,
           });
@@ -410,6 +483,23 @@ export async function POST(req: Request) {
 
     let finalCues = fetched.cues;
     let furiganaReady = body.language !== "JP";
+    let proofreadReady = !needsAsrProofread(fetched.trackKind);
+
+    // One-time ASR typo proofread (e.g. FR falaines -> phalènes) before furigana, cache, and glosses
+    if (
+      needsAsrProofread(fetched.trackKind) &&
+      ROUTE_BUDGET_MS - (Date.now() - startedAt) >= 40_000
+    ) {
+      const proofread = await proofreadWatchCaptions({
+        language: body.language,
+        cues: finalCues,
+        uiLocale: body.uiLocale,
+      });
+      if (proofread.proofreadOk) {
+        finalCues = proofread.cues;
+        proofreadReady = true;
+      }
+    }
 
     // Option B for Japanese: add contextual inline bracket furigana once per video and cache it
     if (body.language === "JP") {
@@ -429,14 +519,18 @@ export async function POST(req: Request) {
       furiganaReady = annotatedCount > 0 || finalCues.every((c) => !/[\u4e00-\u9fff々]/.test(c.text));
     }
 
+    const rawSource: "youtube" | "supadata" =
+      fetched.source === "youtube" ? "youtube" : "supadata";
     await writePersistentCache(key, {
       youtubeId: videoId,
       language: body.language,
-      source: fetched.source,
+      source: rawSource,
+      rawSource,
       trackKind: fetched.trackKind,
       languageCode: fetched.languageCode,
       cues: finalCues,
       furiganaReady,
+      proofreadReady,
       updatedAt: new Date().toISOString(),
     });
 
@@ -461,6 +555,7 @@ export async function POST(req: Request) {
       trackKind: fetched.trackKind,
       languageCode: fetched.languageCode,
       furiganaReady,
+      proofreadReady,
       wordGlosses,
       transcribePausedLowCredits,
     });

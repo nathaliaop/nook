@@ -24,6 +24,8 @@ import { sanitizeMinorSlips, type MinorSlip } from "@/lib/minor-slips";
 import { finalizeJapaneseRomaji } from "@/lib/romaji";
 import { normalizeCardDefinition } from "@/lib/typography";
 import { isGrammarPatternVocabWord } from "@/lib/vocab-filter";
+import { applyWatchCaptionProofreadFixes } from "@/lib/watch-subtitles";
+import type { SubtitleCue } from "@/lib/youtube-captions";
 import type { EssayGradingResult, Language, StudyItem, UiLocale } from "@/types/nook";
 
 const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
@@ -3757,6 +3759,83 @@ export async function annotateJapaneseCaptionFurigana(params: {
   }
 
   return out;
+}
+
+/**
+ * One-time lightweight proofread pass for speech-to-text (ASR / Supadata generate) Watch
+ * subtitles. Fixes ONLY clear phonetic/homophone transcription typos (e.g. FR `falaines` ->
+ * `phalènes`, JP wrong-kanji ASR homophones) while strictly preserving exact spoken phrasing
+ * and timestamps. Uses sparse-diff JSON output so a 4-minute video costs under $0.001 once.
+ */
+export async function proofreadWatchCaptions(params: {
+  language: Language;
+  cues: SubtitleCue[];
+  uiLocale?: UiLocale;
+}): Promise<{ cues: SubtitleCue[]; changedIndices: number[]; proofreadOk: boolean }> {
+  if (!isOpenRouterConfigured() || params.cues.length === 0) {
+    return { cues: params.cues, changedIndices: [], proofreadOk: false };
+  }
+
+  const targetLang = params.language === "JP" ? "Japanese" : "French";
+  const langRule =
+    params.language === "FR"
+      ? "Fix ONLY genuine speech-to-text errors in French: phonetic misspellings (e.g. falaines -> phalènes), impossible homophones given the surrounding context (e.g. sa/ça, a/à, et/est, ses/ces), missing accents, or mangled scientific/proper terms."
+      : "Fix ONLY genuine speech-to-text errors in Japanese: wrong kanji homophones or garbled katakana given the surrounding context.";
+
+  const BATCH_SIZE = 60;
+  const fixes = new Map<number, string>();
+  let allBatchesSucceeded = true;
+
+  for (let start = 0; start < params.cues.length; start += BATCH_SIZE) {
+    const batch = params.cues
+      .slice(start, start + BATCH_SIZE)
+      .map((cue, offset) => ({ idx: start + offset, text: cue.text.trim() }))
+      .filter((item) => item.text.length > 0);
+    if (batch.length === 0) continue;
+
+    try {
+      const raw = await callOpenRouter({
+        model: getFlashModel(),
+        surface: "watch",
+        uiLocale: params.uiLocale,
+        jsonMode: true,
+        timeoutMs: 25_000,
+        system: [
+          `You proofread raw speech-to-text ${targetLang} video subtitles for obvious ASR transcription typos.`,
+          langRule,
+          "NEVER paraphrase, translate, modernize, shorten, lengthen, or change spoken wording that is already valid.",
+          "Return ONLY lines that actually have a typo (if all lines look right, return an empty fixes array).",
+          'Return strict JSON only: {"fixes": [{"idx": number, "text": string}]}.',
+        ].join(" "),
+        user: JSON.stringify({ items: batch }),
+      });
+      const parsed = parseAiJsonOrThrow<{ fixes?: unknown }>(raw, {
+        surface: "watch",
+        uiLocale: params.uiLocale,
+      });
+      if (!Array.isArray(parsed.fixes)) {
+        allBatchesSucceeded = false;
+        continue;
+      }
+      const validIds = new Set(batch.map((b) => b.idx));
+      for (const row of parsed.fixes) {
+        if (!row || typeof row !== "object") continue;
+        const obj = row as { idx?: unknown; text?: unknown };
+        if (typeof obj.idx !== "number" || !validIds.has(obj.idx)) continue;
+        if (typeof obj.text !== "string" || !obj.text.trim()) continue;
+        fixes.set(obj.idx, obj.text.trim());
+      }
+    } catch {
+      allBatchesSucceeded = false;
+    }
+  }
+
+  const applied = applyWatchCaptionProofreadFixes(params.cues, fixes);
+  return {
+    cues: applied.cues,
+    changedIndices: applied.changedIndices,
+    proofreadOk: allBatchesSucceeded,
+  };
 }
 
 export interface PreprocessedWatchWordInput {
