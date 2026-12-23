@@ -16,7 +16,11 @@ import {
   type JpParticleTypingHint,
 } from "@/lib/formation-drill";
 import { convertJapaneseRomajiAtCaret, finalizeJapaneseRomaji } from "@/lib/romaji";
-import { computeNuanceOptionDiffs } from "@/lib/nuance-diff";
+import {
+  combineNuanceWrongExplanation,
+  computeNuanceOptionDiffs,
+  stripLeadingCorrectPraise,
+} from "@/lib/nuance-diff";
 import { stopAllAudio } from "@/lib/audio/cached-audio";
 import { resolveExerciseVariant } from "@/lib/exercise-variants";
 import {
@@ -1139,14 +1143,13 @@ export function LessonPracticeDeck({
                     text
                   );
                 const combinedWrongExplanation = pickedOpt
-                  ? [
-                      pickedOpt.explanation.trim(),
-                      correctOpt && correctOpt.explanation.trim() !== pickedOpt.explanation.trim()
-                        ? correctOpt.explanation.trim()
-                        : "",
-                    ]
-                      .filter(Boolean)
-                      .join(" ")
+                  ? combineNuanceWrongExplanation(
+                      pickedOpt.explanation,
+                      correctOpt?.explanation
+                    )
+                  : "";
+                const cleanCorrectExplanation = pickedOpt
+                  ? stripLeadingCorrectPraise(pickedOpt.explanation) || pickedOpt.explanation
                   : "";
                 return (
                   <div className="space-y-4">
@@ -1266,13 +1269,13 @@ export function LessonPracticeDeck({
                             <RubyText
                               text={
                                 pickedOpt.correct
-                                  ? pickedOpt.explanation
+                                  ? cleanCorrectExplanation
                                   : combinedWrongExplanation
                               }
                               showAll
                             />
                           ) : pickedOpt.correct ? (
-                            pickedOpt.explanation
+                            cleanCorrectExplanation
                           ) : (
                             combinedWrongExplanation
                           )}

@@ -1405,10 +1405,10 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
             "Correct! Both l’année suivante and l’année d’après are grammatically right, but suivant(e) is more formal and standard in written French (whereas d’après is more everyday/spoken).",
         },
         {
-          text: "Le blogueur a annoncé qu’un jeune Français traverserait l’Atlantique l’année après.",
+          text: "Le blogueur a annoncé qu’un jeune Français traverserait l’Atlantique l’année d’après.",
           correct: false,
           explanation:
-            "Missing d’: the spoken form requires d’ (l’année d’après), never bare l’année après.",
+            "« l’année d’après » is grammatically right, but it sounds everyday/spoken rather than formal written journalism (where « l’année suivante » is preferred).",
         },
         {
           text: "Le blogueur a annoncé qu’un jeune Français traverserait l’Atlantique l’année prochaine.",
@@ -1439,10 +1439,10 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
             "Correct! Both la semaine précédente and la semaine d’avant are valid, but précédent(e) is more formal and preferred in written French (whereas d’avant is more everyday/spoken).",
         },
         {
-          text: "Le journaliste a déclaré qu’un avion avait disparu la semaine avant.",
+          text: "Le journaliste a déclaré qu’un avion avait disparu la semaine d’avant.",
           correct: false,
           explanation:
-            "Missing d’: the everyday spoken form requires d’ (la semaine d’avant), not bare la semaine avant.",
+            "« la semaine d’avant » is grammatically right, but it sounds everyday/spoken rather than formal written journalism (where « la semaine précédente » is preferred).",
         },
         {
           text: "Le journaliste a déclaré qu’un avion avait disparu la semaine dernière.",

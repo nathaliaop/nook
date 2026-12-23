@@ -276,14 +276,51 @@ export function normalizeJpClozeSpoilerBaseVerb(item: StudyItem): StudyItem {
   };
 }
 
+const FR_REDUNDANT_IL_Y_A_HINT_RE = /\s*\(\s*il\s+y(?:\s+en)?\s+a\s*\)\s*/gi;
+
+/**
+ * Strip redundant `(il y a)` / `(il y en a)` parentheticals from French Cloze `baseVerb`
+ * hints when `il y` is already visible in the sentence before the blank
+ * (e.g. `Ça me surprend qu'il y ___` with `avoir (il y a)` -> `avoir`).
+ */
+export function normalizeFrClozeRedundantBaseVerb(item: StudyItem): StudyItem {
+  if (item.language !== "FR" || item.exerciseType !== "cloze") return item;
+  const payload = item.payload as ClozePayload | undefined;
+  if (!payload || typeof payload !== "object") return item;
+  if (typeof payload.baseVerb !== "string" || !payload.baseVerb.trim()) return item;
+  if (typeof payload.before !== "string") return item;
+  if (!FR_REDUNDANT_IL_Y_A_HINT_RE.test(payload.baseVerb)) return item;
+  FR_REDUNDANT_IL_Y_A_HINT_RE.lastIndex = 0;
+
+  if (!/\bil\s+y(?:\s+en)?\s*$/i.test(payload.before.trim())) {
+    return item;
+  }
+
+  const cleaned = payload.baseVerb
+    .replace(FR_REDUNDANT_IL_Y_A_HINT_RE, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!cleaned || cleaned === payload.baseVerb.trim()) return item;
+
+  return {
+    ...item,
+    payload: {
+      ...payload,
+      baseVerb: cleaned,
+    },
+  };
+}
+
 /**
  * Run all safe, idempotent Cloze normalizations on a StudyItem (FR leading subject
- * pronoun, FR leading `y`, and JP spoiler/misleading `baseVerb`).
+ * pronoun, FR leading `y`, FR redundant `(il y a)` hint, and JP spoiler/misleading `baseVerb`).
  */
 export function normalizeClozeStudyItem(item: StudyItem): StudyItem {
   if (item.exerciseType !== "cloze") return item;
   if (item.language === "FR") {
-    return normalizeFrClozeLeadingY(normalizeFrClozeLeadingSubject(item));
+    return normalizeFrClozeRedundantBaseVerb(
+      normalizeFrClozeLeadingY(normalizeFrClozeLeadingSubject(item))
+    );
   }
   if (item.language === "JP") {
     return normalizeJpClozeSpoilerBaseVerb(item);

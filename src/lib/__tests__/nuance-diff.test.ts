@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { computeNuanceOptionDiffs } from "@/lib/nuance-diff";
+import {
+  combineNuanceWrongExplanation,
+  computeNuanceOptionDiffs,
+  stripLeadingCorrectPraise,
+} from "@/lib/nuance-diff";
 
 describe("computeNuanceOptionDiffs", () => {
   it("highlights the differing ending in similar Japanese sentences", () => {
@@ -66,5 +70,39 @@ describe("computeNuanceOptionDiffs", () => {
         "FR"
       )
     ).toBeNull();
+  });
+});
+
+describe("combineNuanceWrongExplanation", () => {
+  it("strips contradictory leading Correto!/Correct! praise when combining wrong + right explanations", () => {
+    const combinedPt = combineNuanceWrongExplanation(
+      "Faltou o d’: a forma falada exige d’ (l’année d’après), nunca l’année après sem preposição.",
+      "Correto! Tanto l’année suivante quanto l’année d’après estão corretas, mas suivant(e) é mais formal."
+    );
+    expect(combinedPt).not.toContain("Correto!");
+    expect(combinedPt).toBe(
+      "Faltou o d’: a forma falada exige d’ (l’année d’après), nunca l’année après sem preposição. Tanto l’année suivante quanto l’année d’après estão corretas, mas suivant(e) é mais formal."
+    );
+
+    const combinedEn = combineNuanceWrongExplanation(
+      "Missing d’: the spoken form requires d’.",
+      "Correct! Both forms are right, but suivant(e) is more formal."
+    );
+    expect(combinedEn).not.toContain("Correct!");
+    expect(combinedEn).toBe(
+      "Missing d’: the spoken form requires d’. Both forms are right, but suivant(e) is more formal."
+    );
+  });
+
+  it("strips leading praise cleanly and preserves normal sentences", () => {
+    expect(stripLeadingCorrectPraise("Exato! Use suivante na escrita.")).toBe(
+      "Use suivante na escrita."
+    );
+    expect(stripLeadingCorrectPraise("Yes, use suivante in formal writing.")).toBe(
+      "Use suivante in formal writing."
+    );
+    expect(stripLeadingCorrectPraise("Suivant(e) agrees in gender.")).toBe(
+      "Suivant(e) agrees in gender."
+    );
   });
 });

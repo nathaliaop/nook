@@ -113,3 +113,35 @@ export function computeNuanceOptionDiffs(
 
   return parts;
 }
+
+const LEADING_PRAISE_RE =
+  /^(?:correct|correto|exact|exactly|exato|exatamente|certo|right|isso(?:\s+mesmo)?|yes|sim|spot\s+on|perfeito|perfect|good|nice|ótimo|boa)\s*[!.:,\u2014-]\s*/i;
+
+/**
+ * Strip leading confirmation praise ("Correto!", "Correct!", "Exato!", etc.) from an option
+ * explanation so it never contradicts an "Incorreto / Wrong" feedback header when appended
+ * alongside the chosen option's explanation.
+ */
+export function stripLeadingCorrectPraise(text: string): string {
+  const trimmed = text.trim();
+  if (!trimmed) return "";
+  const stripped = trimmed.replace(LEADING_PRAISE_RE, "").trim();
+  if (!stripped) return "";
+  return stripped.charAt(0).toUpperCase() + stripped.slice(1);
+}
+
+/**
+ * Combine the wrong option's explanation with the correct option's explanation cleanly,
+ * removing contradictory leading praise ("Correto!" / "Correct!") from the second part.
+ */
+export function combineNuanceWrongExplanation(
+  pickedExplanation: string,
+  correctExplanation?: string
+): string {
+  const picked = pickedExplanation.trim();
+  const rawCorrect = (correctExplanation ?? "").trim();
+  if (!rawCorrect || rawCorrect === picked) return picked;
+  const cleanedCorrect = stripLeadingCorrectPraise(rawCorrect);
+  if (!cleanedCorrect || cleanedCorrect === picked) return picked;
+  return [picked, cleanedCorrect].filter(Boolean).join(" ");
+}

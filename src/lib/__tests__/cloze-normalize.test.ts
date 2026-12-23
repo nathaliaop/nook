@@ -289,4 +289,26 @@ describe("normalizeJpClozeSpoilerBaseVerb", () => {
       expect(v.baseVerb).toBe("");
     }
   });
+
+  it("strips redundant (il y a) from FR Cloze baseVerb when il y is already visible", () => {
+    const card = makeCloze({
+      before: "Ça me surprend qu'il y ",
+      baseVerb: "avoir (il y a)",
+      answerDisplay: "ait",
+      acceptedAnswers: ["ait"],
+      after: " beaucoup de personnes plus âgées capables d'utiliser un portable.",
+    });
+    const out = normalizeClozeStudyItem(card).payload as ClozePayload;
+    expect(out.baseVerb).toBe("avoir");
+
+    // Legitimate tense/gender parentheticals stay intact
+    const legit = makeCloze({
+      before: "Demain, il ",
+      baseVerb: "courir (futur simple)",
+      answerDisplay: "courra",
+      acceptedAnswers: ["courra"],
+      after: " dix kilomètres.",
+    });
+    expect(normalizeClozeStudyItem(legit)).toBe(legit);
+  });
 });
