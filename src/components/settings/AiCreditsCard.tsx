@@ -549,27 +549,12 @@ export function AiCreditsCard() {
                   : isPt
                     ? `(~${days} ${days === 1 ? "dia" : "dias"})`
                     : `(~${days} ${days === 1 ? "day" : "days"})`;
-              const supaPaceText = cap.monthlyPace
-                ? cap.monthlyPace.isProjected
-                  ? isPt
-                    ? `Ritmo: ~${cap.monthlyPace.monthlyCredits} cr/mês`
-                    : `Pace: ~${cap.monthlyPace.monthlyCredits} cr/mo`
-                  : isPt
-                    ? `Média: ${cap.monthlyPace.monthlyCredits} cr/mês`
-                    : `Avg: ${cap.monthlyPace.monthlyCredits} cr/mo`
-                : null;
-
               return (
-                <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-[11px] text-[var(--nook-ink-muted)]">
+                <div className="text-[11px] text-[var(--nook-ink-muted)]">
                   <span>
                     {resetDateLabel}{" "}
                     <span className="text-[var(--nook-ink-subtle)]">{daysParen}</span>
                   </span>
-                  {supaPaceText && (
-                    <span className="shrink-0 font-mono tabular-nums">
-                      {supaPaceText}
-                    </span>
-                  )}
                 </div>
               );
             })()}
