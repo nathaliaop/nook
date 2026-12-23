@@ -426,7 +426,7 @@ describe("Watch interactive subtitles (Round 1)", () => {
       expect(clock).toBeLessThan(5_000);
     });
 
-    it("never starts paid transcriptions from shelf prewarm or forces one on open/retry", async () => {
+    it("prewarms unwatched videos with pending-job resume and never forces duplicate paid jobs on open/retry", async () => {
       const { readFileSync } = await import("node:fs");
       const { resolve } = await import("node:path");
       const read = (p: string) => readFileSync(resolve(process.cwd(), p), "utf8");
@@ -435,9 +435,10 @@ describe("Watch interactive subtitles (Round 1)", () => {
       const viewSrc = read("src/components/desk/WatchVideoView.tsx");
 
       expect(routeSrc).toContain("export const maxDuration = 300;");
-      expect(routeSrc).toContain('return NextResponse.json({ status: "miss", cues: [] });');
       expect(routeSrc).toContain('status: "pending"');
-      expect(shelfSrc).toContain('...(mode === "generate" ? { cacheOnly: true } : {})');
+      expect(shelfSrc).toContain('data?.status === "pending"');
+      expect(shelfSrc).toContain("generatePausedLowCredits = true");
+      expect(shelfSrc).not.toContain("cacheOnly: true");
       expect(viewSrc).not.toContain("forceRefresh: hasCached");
       expect(viewSrc).not.toContain("forceRefresh: preferTranscribe");
       expect(viewSrc).toContain('data?.status === "pending"');
