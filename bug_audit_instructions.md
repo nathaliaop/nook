@@ -3,7 +3,7 @@
 Concise, diff-scoped bug audit workflow for `nathaliaop/nook`.
 
 - **Last audited commit:** `c072de2` (Round 98 — 98 full-codebase audit rounds completed, 1,248 passing tests; full historical archive lives in git history at `git show c072de2:bug_audit_log.md` and does **not** need to be read).
-- **Current status:** Ready for **Pass 1** on `git diff c072de2..HEAD`.
+- **Current status:** Pass 1 complete (`35ba7e2`) — ready for Pass 2 verification.
 
 ---
 
