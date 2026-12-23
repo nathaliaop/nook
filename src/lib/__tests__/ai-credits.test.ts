@@ -246,4 +246,133 @@ describe("OpenRouter AI credits tracking and aggregation", () => {
     expect(normalizeUsageSource(undefined)).toBeUndefined();
     expect(normalizeUsageSource("a".repeat(250))?.length).toBe(200);
   });
+
+  it("computes OpenRouter monthly average vs projected pace cleanly by history span", async () => {
+    const { aggregateAiUsageByPeriod } = await import("@/lib/ai/credits");
+    const status = {
+      limitUsd: 5,
+      remainingUsd: 4,
+      spentUsd: 1,
+      usageDailyUsd: 0.1,
+      usageWeeklyUsd: 0.3,
+      usageMonthlyUsd: 1,
+    };
+
+    // < 2 days tracked -> null (avoids noisy early projection)
+    const tooNew = aggregateAiUsageByPeriod(
+      [
+        {
+          surface: "ask",
+          model: "google/gemini-2.5-flash",
+          costUsd: 0.1,
+          promptTokens: 100,
+          completionTokens: 50,
+          createdAt: "2026-12-23T10:00:00Z",
+        },
+      ],
+      status,
+      new Date("2026-12-23T18:00:00Z")
+    );
+    expect(tooNew.monthlyPace).toBeNull();
+
+    // 15 days tracked -> projected pace (isProjected: true)
+    const projected = aggregateAiUsageByPeriod(
+      [
+        {
+          surface: "ask",
+          model: "google/gemini-2.5-flash",
+          costUsd: 0.3,
+          promptTokens: 500,
+          completionTokens: 200,
+          createdAt: "2026-12-08T12:00:00Z",
+        },
+      ],
+      status,
+      new Date("2026-12-23T12:00:00Z")
+    );
+    expect(projected.monthlyPace?.isProjected).toBe(true);
+    expect(projected.monthlyPace?.monthlyUsd).toBeCloseTo(0.60875, 4);
+
+    // 60.875 days tracked (~2 months) -> historical monthly avg (isProjected: false)
+    const historical = aggregateAiUsageByPeriod(
+      [
+        {
+          surface: "essay",
+          model: "anthropic/claude-sonnet-4",
+          costUsd: 1.2,
+          promptTokens: 2000,
+          completionTokens: 1000,
+          createdAt: "2026-10-23T15:00:00Z",
+        },
+      ],
+      status,
+      new Date("2026-12-23T12:00:00Z")
+    );
+    expect(historical.monthlyPace?.isProjected).toBe(false);
+    expect(historical.monthlyPace?.monthlyUsd).toBeCloseTo(0.6, 2);
+  });
+
+  it("computes Supadata next renewal date, days left, and monthly average/pace", async () => {
+    const {
+      getSupadataBillingCycleInfo,
+      aggregateSupadataMonthlyPace,
+    } = await import("@/lib/ai/credits");
+
+    // Dec 23 -> resets Jan 2 (10 days left, 21 elapsed of 31)
+    expect(
+      getSupadataBillingCycleInfo(new Date("2026-12-23T12:00:00Z"), { utc: true })
+    ).toEqual({
+      resetDay: 2,
+      nextResetYear: 2027,
+      nextResetMonthIndex: 0,
+      daysUntilReset: 10,
+      elapsedDaysInCycle: 21,
+      totalDaysInCycle: 31,
+    });
+
+    // Jan 1 -> resets Jan 2 (1 day left)
+    expect(
+      getSupadataBillingCycleInfo(new Date("2027-01-01T12:00:00Z"), { utc: true })
+    ).toMatchObject({
+      nextResetYear: 2027,
+      nextResetMonthIndex: 0,
+      daysUntilReset: 1,
+    });
+
+    // Jan 2 -> already reset, next is Feb 2 (31 days)
+    expect(
+      getSupadataBillingCycleInfo(new Date("2027-01-02T12:00:00Z"), { utc: true })
+    ).toMatchObject({
+      nextResetYear: 2027,
+      nextResetMonthIndex: 1,
+      daysUntilReset: 31,
+      elapsedDaysInCycle: 0,
+    });
+
+    // No completed prior cycles yet -> projects from current live usedCredits (67 over 21/31d ≈ 99)
+    expect(
+      aggregateSupadataMonthlyPace([], 67, new Date("2026-12-23T12:00:00Z"))
+    ).toEqual({
+      monthlyCredits: 99,
+      isProjected: true,
+      completedCycles: 0,
+    });
+
+    // With 2 completed prior cycles (Oct 2->Nov 2: 50cr, Nov 2->Dec 2: 74cr) -> avg 62cr
+    expect(
+      aggregateSupadataMonthlyPace(
+        [
+          { model: "supadata:generate", creditsUsed: 50, cueCount: 100, createdAt: "2026-10-15T10:00:00Z" },
+          { model: "supadata:generate", creditsUsed: 74, cueCount: 120, createdAt: "2026-11-20T10:00:00Z" },
+          { model: "supadata:native", creditsUsed: 10, cueCount: 80, createdAt: "2026-12-10T10:00:00Z" },
+        ],
+        67,
+        new Date("2026-12-23T12:00:00Z")
+      )
+    ).toEqual({
+      monthlyCredits: 62,
+      isProjected: false,
+      completedCycles: 2,
+    });
+  });
 });

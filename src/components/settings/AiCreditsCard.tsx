@@ -4,9 +4,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useNook } from "@/context/NookProvider";
 import { useMessages } from "@/i18n/useMessages";
 import { localizeClientError } from "@/lib/audio/recorder";
-import type {
-  AiCreditFeatureId,
-  AiCreditsSnapshot,
+import {
+  getSupadataBillingCycleInfo,
+  type AiCreditFeatureId,
+  type AiCreditsSnapshot,
 } from "@/lib/ai/credits";
 import type { UiLocale } from "@/types/nook";
 
@@ -102,6 +103,36 @@ function formatUsd(amount: number): string {
   return `$${amount.toFixed(2)}`;
 }
 
+const PT_MONTHS_FULL = [
+  "janeiro",
+  "fevereiro",
+  "março",
+  "abril",
+  "maio",
+  "junho",
+  "julho",
+  "agosto",
+  "setembro",
+  "outubro",
+  "novembro",
+  "dezembro",
+] as const;
+
+const EN_MONTHS_SHORT = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+] as const;
+
 function getFeatureLabel(id: AiCreditFeatureId, isPt: boolean): string {
   switch (id) {
     case "ask":
@@ -132,7 +163,7 @@ function getFeatureLabel(id: AiCreditFeatureId, isPt: boolean): string {
 }
 
 export function AiCreditsCard() {
-  const { state } = useNook();
+  const { state, nowMs } = useNook();
   const { locale } = useMessages();
   const isPt = locale === "pt";
   const isLightTheme = state.settings.theme === "light";
@@ -478,6 +509,18 @@ export function AiCreditsCard() {
             );
           })}
         </div>
+
+        {snapshot.monthlyPace && (
+          <p className="mt-2 font-mono text-[11px] tabular-nums text-[var(--nook-ink-muted)]">
+            {snapshot.monthlyPace.isProjected
+              ? isPt
+                ? `Ritmo: ~${formatUsd(snapshot.monthlyPace.monthlyUsd)}/mês`
+                : `Pace: ~${formatUsd(snapshot.monthlyPace.monthlyUsd)}/mo`
+              : isPt
+                ? `Média: ${formatUsd(snapshot.monthlyPace.monthlyUsd)}/mês`
+                : `Avg: ${formatUsd(snapshot.monthlyPace.monthlyUsd)}/mo`}
+          </p>
+        )}
       </div>
 
       {/* By feature breakdown */}
@@ -660,9 +703,44 @@ export function AiCreditsCard() {
               )}
             </div>
 
-            <p className="text-[11px] text-[var(--nook-ink-muted)]">
-              {isPt ? "Renova todo dia 2." : "Resets on the 2nd."}
-            </p>
+            {(() => {
+              const cycleInfo = getSupadataBillingCycleInfo(new Date(nowMs));
+              const days = cycleInfo.daysUntilReset;
+              const resetDateLabel = isPt
+                ? `Renova dia ${cycleInfo.resetDay} de ${PT_MONTHS_FULL[cycleInfo.nextResetMonthIndex]}`
+                : `Resets ${EN_MONTHS_SHORT[cycleInfo.nextResetMonthIndex]} ${cycleInfo.resetDay}`;
+              const daysParen =
+                days === 0
+                  ? isPt
+                    ? "(hoje)"
+                    : "(today)"
+                  : isPt
+                    ? `(~${days} ${days === 1 ? "dia" : "dias"})`
+                    : `(~${days} ${days === 1 ? "day" : "days"})`;
+              const supaPaceText = cap.monthlyPace
+                ? cap.monthlyPace.isProjected
+                  ? isPt
+                    ? `Ritmo: ~${cap.monthlyPace.monthlyCredits} cr/mês`
+                    : `Pace: ~${cap.monthlyPace.monthlyCredits} cr/mo`
+                  : isPt
+                    ? `Média: ${cap.monthlyPace.monthlyCredits} cr/mês`
+                    : `Avg: ${cap.monthlyPace.monthlyCredits} cr/mo`
+                : null;
+
+              return (
+                <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-[11px] text-[var(--nook-ink-muted)]">
+                  <span>
+                    {resetDateLabel}{" "}
+                    <span className="text-[var(--nook-ink-subtle)]">{daysParen}</span>
+                  </span>
+                  {supaPaceText && (
+                    <span className="shrink-0 font-mono tabular-nums">
+                      {supaPaceText}
+                    </span>
+                  )}
+                </div>
+              );
+            })()}
 
             {isTight && (
               <div className="rounded-xl border border-[var(--nook-warn-border)] bg-[var(--nook-warn-soft)] px-3 py-2 text-xs text-[var(--nook-warn)]">
