@@ -273,6 +273,32 @@ export function WatchReplayCueIcon() {
   );
 }
 
+export function WatchControlTooltip({
+  label,
+  align = "left",
+  placement = "top",
+  overlay = false,
+}: {
+  label: string;
+  align?: "left" | "right";
+  placement?: "top" | "bottom";
+  overlay?: boolean;
+}) {
+  const alignClass = align === "right" ? "right-0" : "left-0";
+  const posClass = placement === "bottom" ? "top-full mt-1.5" : "bottom-full mb-1.5";
+  const toneClass = overlay
+    ? "border-white/15 bg-black/90 text-[#F2F3F5]"
+    : "border-[var(--nook-border-strong)] bg-[var(--nook-surface)] text-[var(--nook-ink)]";
+  return (
+    <span
+      role="tooltip"
+      className={`pointer-events-none absolute ${posClass} ${alignClass} z-30 hidden whitespace-nowrap rounded-md border px-2 py-1 text-[11px] font-medium leading-none shadow-md opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100 [@media(hover:hover)]:block ${toneClass}`}
+    >
+      {label}
+    </span>
+  );
+}
+
 export function WatchSubtitleControls({
   isPt,
   highlightEnabled,
@@ -282,7 +308,13 @@ export function WatchSubtitleControls({
   onCycleSubtitleSize,
   onToggleFullscreen,
 }: WatchSubtitleControlsProps) {
-  const highlightLabel = isPt ? "Destacar palavra falada" : "Highlight spoken word";
+  const highlightLabel = isPt
+    ? highlightEnabled
+      ? "Destacar palavra falada: Ativo"
+      : "Destacar palavra falada: Desativado"
+    : highlightEnabled
+      ? "Highlight spoken word: On"
+      : "Highlight spoken word: Off";
   const sizeLevel = subtitleSize === "sm" ? 1 : subtitleSize === "lg" ? 3 : 2;
   const sizeName =
     subtitleSize === "sm"
@@ -299,6 +331,13 @@ export function WatchSubtitleControls({
   const sizeLabel = isPt
     ? `Tamanho da legenda: ${sizeName}`
     : `Subtitle size: ${sizeName}`;
+  const fullscreenLabel = isFullscreen
+    ? isPt
+      ? "Sair da tela cheia"
+      : "Exit fullscreen"
+    : isPt
+      ? "Tela cheia com legendas"
+      : "Fullscreen with subtitles";
 
   return (
     <div className="flex items-center justify-between gap-2">
@@ -307,23 +346,22 @@ export function WatchSubtitleControls({
           type="button"
           aria-pressed={highlightEnabled}
           aria-label={highlightLabel}
-          title={highlightLabel}
           onClick={onToggleHighlight}
-          className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border transition-colors ${
+          className={`group relative inline-flex h-8 w-8 items-center justify-center rounded-lg border transition-colors ${
             highlightEnabled
               ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
               : "border-[var(--nook-border)] bg-[var(--nook-bg)] text-[var(--nook-ink-muted)] hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-ink)]"
           }`}
         >
           <WordHighlightIcon enabled={highlightEnabled} />
+          <WatchControlTooltip label={highlightLabel} align="left" />
         </button>
 
         <button
           type="button"
           aria-label={sizeLabel}
-          title={sizeLabel}
           onClick={onCycleSubtitleSize}
-          className="inline-flex h-8 w-8 flex-col items-center justify-center gap-0.5 rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] text-[var(--nook-ink)] transition-colors hover:border-[var(--nook-accent-border)] hover:text-[var(--nook-accent)]"
+          className="group relative inline-flex h-8 w-8 flex-col items-center justify-center gap-0.5 rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] text-[var(--nook-ink)] transition-colors hover:border-[var(--nook-accent-border)] hover:text-[var(--nook-accent)]"
         >
           <span className="text-[11px] font-semibold leading-none tracking-tight" aria-hidden="true">
             Aa
@@ -340,31 +378,15 @@ export function WatchSubtitleControls({
               />
             ))}
           </span>
+          <WatchControlTooltip label={sizeLabel} align="left" />
         </button>
       </div>
 
       <button
         type="button"
         onClick={onToggleFullscreen}
-        title={
-          isFullscreen
-            ? isPt
-              ? "Sair da tela cheia"
-              : "Exit fullscreen"
-            : isPt
-              ? "Tela cheia com legendas"
-              : "Fullscreen with subtitles"
-        }
-        aria-label={
-          isFullscreen
-            ? isPt
-              ? "Sair da tela cheia"
-              : "Exit fullscreen"
-            : isPt
-              ? "Tela cheia com legendas"
-              : "Fullscreen with subtitles"
-        }
-        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] text-xs text-[var(--nook-ink)] transition-colors hover:border-[var(--nook-accent-border)] hover:text-[var(--nook-accent)]"
+        aria-label={fullscreenLabel}
+        className="group relative inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] text-xs text-[var(--nook-ink)] transition-colors hover:border-[var(--nook-accent-border)] hover:text-[var(--nook-accent)]"
       >
         <svg
           className="h-3.5 w-3.5"
@@ -381,6 +403,7 @@ export function WatchSubtitleControls({
           <line x1="21" y1="3" x2="14" y2="10" />
           <line x1="3" y1="21" x2="10" y2="14" />
         </svg>
+        <WatchControlTooltip label={fullscreenLabel} align="right" />
       </button>
     </div>
   );

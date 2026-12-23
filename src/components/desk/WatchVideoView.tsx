@@ -51,6 +51,7 @@ import {
 import type { CaptionTrackKind, SubtitleCue } from "@/lib/youtube-captions";
 import { ReadingComprehensionPanel } from "./ReadingComprehensionPanel";
 import {
+  WatchControlTooltip,
   WatchPrevCueIcon,
   WatchReplayCueIcon,
   WatchSubtitleControls,
@@ -1381,20 +1382,30 @@ export function WatchVideoView({
                   <button
                     type="button"
                     onClick={handlePrevCue}
-                    aria-label={isPt ? "Legenda anterior" : "Previous subtitle line"}
-                    title={isPt ? "Legenda anterior (←)" : "Previous line (←)"}
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/15 bg-black/75 text-white/90 backdrop-blur-xs transition-colors hover:border-[#86B89A]/50 hover:text-[#86B89A]"
+                    aria-label={isPt ? "Legenda anterior (←)" : "Previous line (←)"}
+                    className="group relative inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/15 bg-black/75 text-white/90 backdrop-blur-xs transition-colors hover:border-[#86B89A]/50 hover:text-[#86B89A]"
                   >
                     <WatchPrevCueIcon />
+                    <WatchControlTooltip
+                      label={isPt ? "Legenda anterior (←)" : "Previous line (←)"}
+                      align="left"
+                      placement="bottom"
+                      overlay
+                    />
                   </button>
                   <button
                     type="button"
                     onClick={handleReplayCue}
-                    aria-label={isPt ? "Repetir legenda atual" : "Replay current line"}
-                    title={isPt ? "Repetir legenda atual (R)" : "Replay line (R)"}
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/15 bg-black/75 text-white/90 backdrop-blur-xs transition-colors hover:border-[#86B89A]/50 hover:text-[#86B89A]"
+                    aria-label={isPt ? "Repetir legenda (R)" : "Replay line (R)"}
+                    className="group relative inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/15 bg-black/75 text-white/90 backdrop-blur-xs transition-colors hover:border-[#86B89A]/50 hover:text-[#86B89A]"
                   >
                     <WatchReplayCueIcon />
+                    <WatchControlTooltip
+                      label={isPt ? "Repetir legenda (R)" : "Replay line (R)"}
+                      align="left"
+                      placement="bottom"
+                      overlay
+                    />
                   </button>
                 </div>
               )}
@@ -1402,8 +1413,7 @@ export function WatchVideoView({
                 type="button"
                 onClick={handleToggleFullscreen}
                 aria-label={isPt ? "Sair da tela cheia" : "Exit fullscreen"}
-                title={isPt ? "Sair da tela cheia" : "Exit fullscreen"}
-                className="absolute bottom-2 right-2.5 z-20 inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/15 bg-black/80 text-white/90 backdrop-blur-xs transition-colors hover:border-[#86B89A]/50 hover:text-[#86B89A]"
+                className="group absolute bottom-2 right-2.5 z-20 inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/15 bg-black/80 text-white/90 backdrop-blur-xs transition-colors hover:border-[#86B89A]/50 hover:text-[#86B89A]"
               >
                 <svg
                   className="h-3.5 w-3.5"
@@ -1420,6 +1430,12 @@ export function WatchVideoView({
                   <line x1="14" y1="10" x2="21" y2="3" />
                   <line x1="3" y1="21" x2="10" y2="14" />
                 </svg>
+                <WatchControlTooltip
+                  label={isPt ? "Sair da tela cheia" : "Exit fullscreen"}
+                  align="right"
+                  placement="top"
+                  overlay
+                />
               </button>
             </>
           )}
