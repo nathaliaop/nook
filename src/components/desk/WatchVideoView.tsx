@@ -1049,11 +1049,15 @@ export function WatchVideoView({
     };
   }, []);
 
-  // Allow Escape to exit pseudo-fullscreen when no lookup popup is open
+  // Allow Escape to exit pseudo-fullscreen when no lookup popup or Tutor drawer is open
   useEffect(() => {
     if (!pseudoFullscreen) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !activeLookup) {
+      if (
+        e.key === "Escape" &&
+        !activeLookup &&
+        !document.querySelector('[role="dialog"]')
+      ) {
         setPseudoFullscreen(false);
       }
     };
@@ -1152,10 +1156,7 @@ export function WatchVideoView({
 
   const handleAskNookWord = useCallback(
     (word: string, contextSentence: string) => {
-      // Exit fullscreen if open so the Ask Nook drawer is visible, and keep the video paused
-      if (inFullscreen) {
-        void exitFullscreen();
-      }
+      // Keep fullscreen open (AskDrawer portals into the active fullscreen element) and pause playback
       pausedByPopupRef.current = false;
       sendYoutubeCommand("pauseVideo");
       closeLookupPopup(false);
@@ -1166,7 +1167,7 @@ export function WatchVideoView({
           : `Explain "${word}" in this line from the video.`,
       });
     },
-    [closeLookupPopup, exitFullscreen, inFullscreen, isPt, openAsk, sendYoutubeCommand]
+    [closeLookupPopup, isPt, openAsk, sendYoutubeCommand]
   );
 
   const handleSeekToCue = useCallback(
@@ -1382,12 +1383,12 @@ export function WatchVideoView({
                   <button
                     type="button"
                     onClick={handlePrevCue}
-                    aria-label={isPt ? "Legenda anterior (←)" : "Previous line (←)"}
+                    aria-label={isPt ? "Legenda anterior" : "Previous line"}
                     className="group relative inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/15 bg-black/75 text-white/90 backdrop-blur-xs transition-colors hover:border-[#86B89A]/50 hover:text-[#86B89A]"
                   >
                     <WatchPrevCueIcon />
                     <WatchControlTooltip
-                      label={isPt ? "Legenda anterior (←)" : "Previous line (←)"}
+                      label={isPt ? "Legenda anterior" : "Previous line"}
                       align="left"
                       placement="bottom"
                       overlay
@@ -1396,12 +1397,12 @@ export function WatchVideoView({
                   <button
                     type="button"
                     onClick={handleReplayCue}
-                    aria-label={isPt ? "Repetir legenda (R)" : "Replay line (R)"}
+                    aria-label={isPt ? "Repetir legenda" : "Replay line"}
                     className="group relative inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/15 bg-black/75 text-white/90 backdrop-blur-xs transition-colors hover:border-[#86B89A]/50 hover:text-[#86B89A]"
                   >
                     <WatchReplayCueIcon />
                     <WatchControlTooltip
-                      label={isPt ? "Repetir legenda (R)" : "Replay line (R)"}
+                      label={isPt ? "Repetir legenda" : "Replay line"}
                       align="left"
                       placement="bottom"
                       overlay

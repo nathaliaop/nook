@@ -701,5 +701,45 @@ describe("Watch interactive subtitles (Round 1)", () => {
       expect(highlightPos).toBeGreaterThan(-1);
       expect(sizePos).toBeGreaterThan(highlightPos);
     });
+
+    it("keeps Watch fullscreen open for Tutor via portal, uses new-chat icon, and trims Watch tooltips", async () => {
+      const { readFileSync } = await import("node:fs");
+      const { resolve } = await import("node:path");
+      const read = (p: string) => readFileSync(resolve(process.cwd(), p), "utf8");
+
+      const askSrc = read("src/components/AskDrawer.tsx");
+      const viewSrc = read("src/components/desk/WatchVideoView.tsx");
+      const subSrc = read("src/components/desk/WatchSubtitles.tsx");
+
+      // AskDrawer portals into active fullscreen element and stacks above pseudoFullscreen (z-50)
+      expect(askSrc).toContain('import { createPortal } from "react-dom"');
+      expect(askSrc).toContain("fullscreenchange");
+      expect(askSrc).toContain("z-[60]");
+      expect(askSrc).toContain("createPortal(drawerContent, portalHost)");
+
+      // New chat header button uses an icon instead of text "New" / "Nova"
+      const newChatBlockStart = askSrc.indexOf('aria-label={isPt ? "Nova conversa" : "New chat"}');
+      expect(newChatBlockStart).toBeGreaterThan(-1);
+      const newChatBlock = askSrc.slice(newChatBlockStart, newChatBlockStart + 700);
+      expect(newChatBlock).toContain("<svg");
+      expect(newChatBlock).not.toContain('isPt ? "Nova" : "New"');
+
+      // WatchVideoView keeps fullscreen open when tapping Tutor from a word popup
+      const askHandlerStart = viewSrc.indexOf("const handleAskNookWord = useCallback");
+      expect(askHandlerStart).toBeGreaterThan(-1);
+      const askHandler = viewSrc.slice(askHandlerStart, askHandlerStart + 600);
+      expect(askHandler).not.toContain("exitFullscreen");
+
+      // Watch tooltips omit state options and shortcut symbols
+      expect(subSrc).toContain('"Highlight spoken word"');
+      expect(subSrc).toContain('"Subtitle size"');
+      expect(subSrc).toContain('"Enter fullscreen"');
+      expect(subSrc).not.toContain("Highlight spoken word: On");
+      expect(subSrc).not.toContain("Destacar palavra falada: Ativo");
+      expect(viewSrc).toContain('"Previous line"');
+      expect(viewSrc).toContain('"Replay line"');
+      expect(viewSrc).not.toContain("Previous line (");
+      expect(viewSrc).not.toContain("Replay line (");
+    });
   });
 });
