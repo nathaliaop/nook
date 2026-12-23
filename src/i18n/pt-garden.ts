@@ -24,6 +24,21 @@ export function getLocalizedStageLabels(locale: UiLocale): readonly string[] {
   return locale === "pt" ? PT_STAGE_LABELS : STAGE_LABELS;
 }
 
+export function getPtSpeciesGender(speciesId: BotanicalSpeciesId): "f" | "m" {
+  switch (speciesId) {
+    case "bamboo":
+    case "moss":
+    case "maple":
+    case "bonsai":
+    case "sunflower":
+    case "ginkgo":
+    case "oak":
+      return "m";
+    default:
+      return "f";
+  }
+}
+
 export function getLocalizedDailyPhrase(effortPoints: number, locale: UiLocale): string {
   const ratio = effortPoints / DAILY_EFFORT_TARGET;
   if (locale === "pt") {

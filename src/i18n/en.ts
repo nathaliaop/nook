@@ -65,6 +65,18 @@ export interface Messages {
       newStage: string;
       stageGrowthSingleSub: string;
       stageGrowthBothSub: string;
+      plantedToday: (gender?: "f" | "m") => string;
+      grewAndPlantedHeadline: (
+        grewName: string,
+        plantedName: string,
+        plantedGender?: "f" | "m"
+      ) => string;
+      grewAndPlantedSub: (grewName: string) => string;
+      bothPlantedToday: (names: string, hasMasculine?: boolean) => string;
+      bothPlantedSub: string;
+      onePlantedToday: (speciesName: string, gender?: "f" | "m") => string;
+      onePlantedWithSteadySub: (steadyName: string) => string;
+      onePlantedSingleSub: string;
       nextJpSeed: string;
       nextFrSeed: string;
       plant: string;
@@ -249,6 +261,19 @@ export const EN_MESSAGES: Messages = {
         "Steady practice is paying off, one step closer to Full Bloom.",
       stageGrowthBothSub:
         "Steady practice is paying off, both are one step closer to Full Bloom.",
+      plantedToday: () => "Planted today",
+      grewAndPlantedHeadline: (grewName, plantedName) =>
+        `${grewName} grew and ${plantedName} was planted`,
+      grewAndPlantedSub: (grewName) =>
+        `You hit today’s goal — your ${grewName} reached a new stage and your fresh seed is in the soil.`,
+      bothPlantedToday: (names) => `${names} were planted today`,
+      bothPlantedSub:
+        "You hit today’s goal and both fresh seeds are now tucked in the soil.",
+      onePlantedToday: (speciesName) => `Your ${speciesName} was planted today`,
+      onePlantedWithSteadySub: (steadyName) =>
+        `You hit today’s goal and started a fresh seed alongside your ${steadyName}.`,
+      onePlantedSingleSub:
+        "You hit today’s goal and your fresh seed is now in the soil.",
       nextJpSeed: "Next Japanese seed",
       nextFrSeed: "Next French seed",
       plant: "Plant",

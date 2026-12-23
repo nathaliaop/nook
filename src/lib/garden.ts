@@ -8,7 +8,15 @@ import type {
   LanguageFilter,
   PlantStage,
 } from "@/types/nook";
-import { isoDateStartMs, resolveEffectiveStudyDate, studyDateForTimestamp, todayIsoDate } from "./fsrs";
+import {
+  EARLY_TOMORROW_START_HOUR,
+  getLocalHour,
+  isoDateStartMs,
+  resolveEffectiveStudyDate,
+  studyDateForTimestamp,
+  todayIsoDate,
+  tomorrowIsoDate,
+} from "./fsrs";
 
 /** Reference daily effort for calendar dot shading on the 1/2 card-point scale. */
 export const DAILY_EFFORT_TARGET = 60;
@@ -1279,6 +1287,57 @@ export function getActiveGardenPlants(
         : {}),
     };
   });
+}
+
+/**
+ * True when an active stage-0 seed was planted (or promoted from the Potting Bench
+ * after a same-day daily-study bloom) during the given effective study date.
+ */
+export function isSeedPlantedOnStudyDate(params: {
+  plant: Pick<ActiveGardenPlant, "language" | "stage" | "plantedAt">;
+  studyDate: string;
+  now?: Date;
+  gardenBlooms?: readonly Pick<GardenBloomEvent, "language" | "reason" | "bloomedAt">[];
+  timeZone?: string;
+}): boolean {
+  const { plant, studyDate, now = new Date(), gardenBlooms, timeZone } = params;
+  if (plant.stage !== 0 || !studyDate) return false;
+
+  const isEarlyTomorrowWindow =
+    getLocalHour(now, timeZone) >= EARLY_TOMORROW_START_HOUR &&
+    tomorrowIsoDate(now, timeZone) === studyDate;
+  const earlyTomorrowCalendarDate = isEarlyTomorrowWindow
+    ? todayIsoDate(now, timeZone)
+    : null;
+
+  const matchesStudyDate = (iso?: string): boolean => {
+    if (!iso) return false;
+    const ms = Date.parse(iso);
+    if (!Number.isFinite(ms)) return false;
+    const d = new Date(ms);
+    if (studyDateForTimestamp(d, timeZone) === studyDate) return true;
+    if (
+      earlyTomorrowCalendarDate !== null &&
+      todayIsoDate(d, timeZone) === earlyTomorrowCalendarDate &&
+      getLocalHour(d, timeZone) >= EARLY_TOMORROW_START_HOUR
+    ) {
+      return true;
+    }
+    return false;
+  };
+
+  if (matchesStudyDate(plant.plantedAt)) return true;
+
+  if (gardenBlooms && gardenBlooms.length > 0) {
+    return gardenBlooms.some(
+      (b) =>
+        b.language === plant.language &&
+        b.reason === "Bloomed from daily study" &&
+        matchesStudyDate(b.bloomedAt)
+    );
+  }
+
+  return false;
 }
 
 export const WEEKLY_READ_GOAL = 1;

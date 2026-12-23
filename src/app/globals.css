@@ -341,4 +341,26 @@ button.nook-glossary-word {
   }
 }
 
+@keyframes nook-seed-spark-pulse {
+  0%, 100% {
+    opacity: 0.45;
+    transform: translateY(0px);
+  }
+  50% {
+    opacity: 0.95;
+    transform: translateY(-1px);
+  }
+}
+
+.nook-seed-spark {
+  animation: nook-seed-spark-pulse 3.2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nook-seed-spark {
+    animation: none;
+    opacity: 0.85;
+  }
+}
+
 

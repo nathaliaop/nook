@@ -1137,4 +1137,117 @@ describe("Living Garden effort, 7-stage growth, 18-species catalog & 4-tier cond
       })
     ).toBeUndefined();
   });
+
+  it("detects seeds planted on the active study date across normal, grace, early-tomorrow, and Potting Bench cases", async () => {
+    const { isSeedPlantedOnStudyDate } = await import("@/lib/garden");
+    const tz = "America/Sao_Paulo";
+
+    // Normal same-day planting (12:00 BRT = 15:00 UTC)
+    expect(
+      isSeedPlantedOnStudyDate({
+        plant: { language: "FR", stage: 0, plantedAt: "2026-12-23T15:00:00Z" },
+        studyDate: "2026-12-23",
+        now: new Date("2026-12-23T16:00:00Z"),
+        timeZone: tz,
+      })
+    ).toBe(true);
+
+    // Dormant seed planted yesterday is NOT planted today
+    expect(
+      isSeedPlantedOnStudyDate({
+        plant: { language: "FR", stage: 0, plantedAt: "2026-12-22T15:00:00Z" },
+        studyDate: "2026-12-23",
+        now: new Date("2026-12-23T16:00:00Z"),
+        timeZone: tz,
+      })
+    ).toBe(false);
+
+    // Already grew past stage 0 -> false (growth transition handles it)
+    expect(
+      isSeedPlantedOnStudyDate({
+        plant: { language: "FR", stage: 1, plantedAt: "2026-12-23T15:00:00Z" },
+        studyDate: "2026-12-23",
+        now: new Date("2026-12-23T16:00:00Z"),
+        timeZone: tz,
+      })
+    ).toBe(false);
+
+    // Late-night grace window (01:30 BRT on Dec 24 belongs to studyDate 2026-12-23)
+    expect(
+      isSeedPlantedOnStudyDate({
+        plant: { language: "FR", stage: 0, plantedAt: "2026-12-24T04:30:00Z" },
+        studyDate: "2026-12-23",
+        now: new Date("2026-12-24T05:00:00Z"),
+        timeZone: tz,
+      })
+    ).toBe(true);
+
+    // Start tomorrow early (22:30 BRT on Dec 23 with effective studyDate 2026-12-24)
+    expect(
+      isSeedPlantedOnStudyDate({
+        plant: { language: "FR", stage: 0, plantedAt: "2026-12-24T01:30:00Z" },
+        studyDate: "2026-12-24",
+        now: new Date("2026-12-24T01:45:00Z"),
+        timeZone: tz,
+      })
+    ).toBe(true);
+
+    // Once real Dec 24 arrives (12:00 BRT), a seed planted at 22:30 BRT on Dec 23 is no longer "today"
+    expect(
+      isSeedPlantedOnStudyDate({
+        plant: { language: "FR", stage: 0, plantedAt: "2026-12-24T01:30:00Z" },
+        studyDate: "2026-12-24",
+        now: new Date("2026-12-24T15:00:00Z"),
+        timeZone: tz,
+      })
+    ).toBe(false);
+
+    // Potting Bench promotion keeps older plantedAt, but same-day daily bloom marks it planted today
+    expect(
+      isSeedPlantedOnStudyDate({
+        plant: { language: "FR", stage: 0, plantedAt: "2026-12-10T15:00:00Z" },
+        studyDate: "2026-12-23",
+        now: new Date("2026-12-23T16:00:00Z"),
+        gardenBlooms: [
+          {
+            language: "FR",
+            reason: "Bloomed from daily study",
+            bloomedAt: "2026-12-23T15:10:00Z",
+          },
+        ],
+        timeZone: tz,
+      })
+    ).toBe(true);
+  });
+
+  it("matches PT-BR grammatical gender and EN copy for planted-today Day Complete headlines", async () => {
+    const { getPtSpeciesGender } = await import("@/i18n/pt-garden");
+    const { PT_MESSAGES } = await import("@/i18n/pt");
+    const { EN_MESSAGES } = await import("@/i18n/en");
+
+    expect(getPtSpeciesGender("mimosa")).toBe("f");
+    expect(getPtSpeciesGender("wisteria")).toBe("f");
+    expect(getPtSpeciesGender("bamboo")).toBe("m");
+    expect(getPtSpeciesGender("sunflower")).toBe("m");
+
+    expect(
+      PT_MESSAGES.study.celebration.grewAndPlantedHeadline("Glicínia", "Mimosa", getPtSpeciesGender("mimosa"))
+    ).toBe("Glicínia cresceu e Mimosa foi plantada");
+    expect(
+      PT_MESSAGES.study.celebration.grewAndPlantedHeadline("Mimosa", "Bambu", getPtSpeciesGender("bamboo"))
+    ).toBe("Mimosa cresceu e Bambu foi plantado");
+    expect(PT_MESSAGES.study.celebration.plantedToday("f")).toBe("Plantada hoje");
+    expect(PT_MESSAGES.study.celebration.plantedToday("m")).toBe("Plantado hoje");
+    expect(PT_MESSAGES.study.celebration.bothPlantedToday("Glicínia e Mimosa", false)).toBe(
+      "Glicínia e Mimosa foram plantadas hoje"
+    );
+    expect(PT_MESSAGES.study.celebration.bothPlantedToday("Bambu e Mimosa", true)).toBe(
+      "Bambu e Mimosa foram plantados hoje"
+    );
+
+    expect(EN_MESSAGES.study.celebration.grewAndPlantedHeadline("Wisteria", "Mimosa")).toBe(
+      "Wisteria grew and Mimosa was planted"
+    );
+    expect(EN_MESSAGES.study.celebration.plantedToday()).toBe("Planted today");
+  });
 });
