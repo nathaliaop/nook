@@ -1500,6 +1500,14 @@ export function WatchVideoView({
     }
   };
 
+  const handleQuizComplete = useCallback(() => {
+    if (isWatched) return;
+    toggleWatchVideoCompleted(video.id, true, {
+      title: video.title,
+      language: video.language,
+    });
+  }, [isWatched, toggleWatchVideoCompleted, video.id, video.language, video.title]);
+
   return (
     <div className="space-y-4">
       {/* Top navigation */}
@@ -1988,6 +1996,7 @@ export function WatchVideoView({
               heading={
                 isPt ? "Perguntas de compreensão" : "Comprehension check"
               }
+              onAllAnswered={handleQuizComplete}
             />
           ) : quizGenStatus === "loading" ? (
             <div className="flex items-center gap-2.5 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-3 text-xs text-[var(--nook-ink-muted)]">
