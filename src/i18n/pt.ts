@@ -82,6 +82,21 @@ export const PT_MESSAGES: Messages = {
         "Seu ritmo constante está dando frutos, mais um passo até florescer.",
       stageGrowthBothSub:
         "Seu ritmo constante está dando frutos, as duas estão mais perto de florescer.",
+      plantedToday: (gender) => (gender === "m" ? "Plantado hoje" : "Plantada hoje"),
+      grewAndPlantedHeadline: (grewName, plantedName, plantedGender) =>
+        `${grewName} cresceu e ${plantedName} foi ${plantedGender === "m" ? "plantado" : "plantada"}`,
+      grewAndPlantedSub: (grewName) =>
+        `Você atingiu a meta de hoje — ${grewName} avançou um estágio e sua nova semente já está na terra.`,
+      bothPlantedToday: (names, hasMasculine) =>
+        `${names} foram ${hasMasculine ? "plantados" : "plantadas"} hoje`,
+      bothPlantedSub:
+        "Você atingiu a meta de hoje e suas duas novas sementes já estão na terra.",
+      onePlantedToday: (speciesName, gender) =>
+        `${speciesName} foi ${gender === "m" ? "plantado" : "plantada"} hoje`,
+      onePlantedWithSteadySub: (steadyName) =>
+        `Você atingiu a meta de hoje e começou uma nova semente ao lado de ${steadyName}.`,
+      onePlantedSingleSub:
+        "Você atingiu a meta de hoje e sua nova semente já está na terra.",
       nextJpSeed: "Próxima semente japonesa",
       nextFrSeed: "Próxima semente francesa",
       plant: "Plantar",

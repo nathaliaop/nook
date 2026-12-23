@@ -3085,8 +3085,11 @@ export function StudyStream() {
         key={cloudUser?.id ?? "local"}
         gardenActive={state.gardenActive}
         gardenWaitingQueue={state.settings.gardenWaitingQueue}
+        gardenBlooms={state.gardenBlooms}
         studiedLanguages={studiedLanguages}
         todayPlantGrowths={todayPlantGrowths}
+        studyDate={todayKey}
+        nowMs={nowMs}
         onSelectNextSeed={(choice, secondaryChoice) => {
           setLastSkippedUndo(null);
           setLastDeletedUndo(null);

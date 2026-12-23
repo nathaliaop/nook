@@ -5,11 +5,13 @@ import type { DailyPlantGrowths } from "@/context/NookProvider";
 import {
   getLocalizedSpeciesName,
   getLocalizedStageLabel,
+  getPtSpeciesGender,
 } from "@/i18n/pt-garden";
 import { useMessages } from "@/i18n/useMessages";
 import {
   clampPlantStage,
   getActiveGardenPlants,
+  isSeedPlantedOnStudyDate,
   MAX_PLANT_STAGE,
   pickLanguageMatchedSeeds,
 } from "@/lib/garden";
@@ -17,6 +19,7 @@ import { SpecimenSvg, StageBotanicalSvg } from "@/components/garden/BotanicalSvg
 import type {
   BotanicalSpeciesId,
   GardenActiveState,
+  GardenBloomEvent,
   Language,
   UserSettings,
 } from "@/types/nook";
@@ -24,8 +27,11 @@ import type {
 interface DayCompleteCardProps {
   gardenActive: GardenActiveState;
   gardenWaitingQueue?: UserSettings["gardenWaitingQueue"];
+  gardenBlooms?: readonly GardenBloomEvent[];
   studiedLanguages: Language[];
   todayPlantGrowths?: DailyPlantGrowths;
+  studyDate?: string;
+  nowMs?: number;
   onSelectNextSeed: (
     choice?: BotanicalSpeciesId,
     secondaryChoice?: BotanicalSpeciesId
@@ -40,8 +46,11 @@ interface DayCompleteCardProps {
 export function DayCompleteCard({
   gardenActive,
   gardenWaitingQueue,
+  gardenBlooms,
   studiedLanguages,
   todayPlantGrowths,
+  studyDate,
+  nowMs,
   onSelectNextSeed,
   canStartTomorrow,
   onStartTomorrow,
@@ -64,12 +73,36 @@ export function DayCompleteCard({
       clampPlantStage(g.fromStage) < p.stage
     );
   });
+  const grewLangs = new Set<Language>(grewNonBloomPlants.map((p) => p.language));
+  const nowDate = useMemo(
+    () => (typeof nowMs === "number" ? new Date(nowMs) : new Date()),
+    [nowMs]
+  );
+  const plantedTodayPlants = activePlants.filter(
+    (p) =>
+      p.stage === 0 &&
+      !grewLangs.has(p.language) &&
+      Boolean(studyDate) &&
+      isSeedPlantedOnStudyDate({
+        plant: p,
+        studyDate: studyDate!,
+        now: nowDate,
+        gardenBlooms,
+      })
+  );
+  const plantedTodayLangs = new Set<Language>(plantedTodayPlants.map((p) => p.language));
 
   const isBloomDay = bloomingPlants.length > 0;
   const isDualBloom = bloomingPlants.length === 2;
   const isBloomAndOtherGrew = bloomingPlants.length === 1 && grewNonBloomPlants.length === 1;
   const bothGrew = !isBloomDay && activePlants.length === 2 && grewNonBloomPlants.length === 2;
-  const oneGrew = !isBloomDay && grewNonBloomPlants.length === 1;
+  const isGrewAndPlanted =
+    !isBloomDay && grewNonBloomPlants.length === 1 && plantedTodayPlants.length === 1;
+  const bothPlanted =
+    !isBloomDay && activePlants.length === 2 && plantedTodayPlants.length === 2;
+  const onePlanted =
+    !isBloomDay && grewNonBloomPlants.length === 0 && plantedTodayPlants.length === 1;
+  const oneGrew = !isBloomDay && grewNonBloomPlants.length === 1 && !isGrewAndPlanted;
 
   const jpBloom = bloomingPlants.find((p) => p.language === "JP") ?? null;
   const frBloom = bloomingPlants.find((p) => p.language === "FR") ?? null;
@@ -120,6 +153,11 @@ export function DayCompleteCard({
       : getName(activePlants[0].speciesId);
 
   const singleGrewPlant = grewNonBloomPlants[0] ?? null;
+  const singlePlantedPlant = plantedTodayPlants[0] ?? null;
+  const steadyPlantedCompanion =
+    onePlanted && activePlants.length === 2
+      ? activePlants.find((p) => !plantedTodayLangs.has(p.language)) ?? null
+      : null;
   const steadyCompanionPlant =
     bloomingPlants.length === 1 && !isBloomAndOtherGrew && nonBloomingPlants.length === 1
       ? nonBloomingPlants[0]
@@ -134,14 +172,30 @@ export function DayCompleteCard({
       ? t.study.celebration.bloomedHeadline(bloomNamesHeadline)
       : bothGrew
         ? t.study.celebration.bothGrewToday(bothActiveNames)
-        : oneGrew && singleGrewPlant
-          ? activePlants.length === 2
-            ? t.study.celebration.oneGrewToday(getName(singleGrewPlant.speciesId))
-            : t.study.celebration.reachedStage(
-                getName(singleGrewPlant.speciesId),
-                getLocalizedStageLabel(singleGrewPlant.stage, locale)
+        : isGrewAndPlanted && singleGrewPlant && singlePlantedPlant
+          ? t.study.celebration.grewAndPlantedHeadline(
+              getName(singleGrewPlant.speciesId),
+              getName(singlePlantedPlant.speciesId),
+              getPtSpeciesGender(singlePlantedPlant.speciesId)
+            )
+          : bothPlanted
+            ? t.study.celebration.bothPlantedToday(
+                bothActiveNames,
+                plantedTodayPlants.some((p) => getPtSpeciesGender(p.speciesId) === "m")
               )
-          : t.study.celebration.tendedToday;
+            : onePlanted && singlePlantedPlant
+              ? t.study.celebration.onePlantedToday(
+                  getName(singlePlantedPlant.speciesId),
+                  getPtSpeciesGender(singlePlantedPlant.speciesId)
+                )
+              : oneGrew && singleGrewPlant
+                ? activePlants.length === 2
+                  ? t.study.celebration.oneGrewToday(getName(singleGrewPlant.speciesId))
+                  : t.study.celebration.reachedStage(
+                      getName(singleGrewPlant.speciesId),
+                      getLocalizedStageLabel(singleGrewPlant.stage, locale)
+                    )
+                : t.study.celebration.tendedToday;
 
   const pickCount = Number(needsJpPick) + Number(needsFrPick);
   const subtitle = isBloomDay
@@ -163,11 +217,21 @@ export function DayCompleteCard({
               : "Added to your greenhouse. Your next plant on the Potting Bench is ready to plant."
     : bothGrew
       ? t.study.celebration.bothGrewSub
-      : oneGrew && singleGrewPlant
-        ? t.study.celebration.oneGrewSub(getName(singleGrewPlant.speciesId))
-        : activePlants.length === 2
-          ? t.study.celebration.dayCompleteSub
-          : t.study.celebration.dayCompleteSingleSub;
+      : isGrewAndPlanted && singleGrewPlant
+        ? t.study.celebration.grewAndPlantedSub(getName(singleGrewPlant.speciesId))
+        : bothPlanted
+          ? t.study.celebration.bothPlantedSub
+          : onePlanted
+            ? steadyPlantedCompanion
+              ? t.study.celebration.onePlantedWithSteadySub(
+                  getName(steadyPlantedCompanion.speciesId)
+                )
+              : t.study.celebration.onePlantedSingleSub
+            : oneGrew && singleGrewPlant
+              ? t.study.celebration.oneGrewSub(getName(singleGrewPlant.speciesId))
+              : activePlants.length === 2
+                ? t.study.celebration.dayCompleteSub
+                : t.study.celebration.dayCompleteSingleSub;
 
   const handleConfirmPlant = () => {
     if (!canPlant) return;
@@ -298,7 +362,13 @@ export function DayCompleteCard({
           </p>
         </div>
 
-      <div className="flex items-center justify-center gap-6">
+      <div
+        className={
+          displayedPlants.length === 2
+            ? "mx-auto grid max-w-xs grid-cols-2 gap-4 pt-0.5"
+            : "flex justify-center pt-0.5"
+        }
+      >
         {displayedPlants.map((plant) => {
           const isBloomedPlant = plant.stage === MAX_PLANT_STAGE;
           const growth = todayPlantGrowths?.[plant.language];
@@ -307,33 +377,47 @@ export function DayCompleteCard({
               ? clampPlantStage(growth.fromStage)
               : null;
           const didGrow = !isBloomedPlant && fromStage !== null && fromStage < plant.stage;
+          const isPlantedToday = !isBloomedPlant && !didGrow && plantedTodayLangs.has(plant.language);
           const speciesName = getName(plant.speciesId);
+          const statusLabel = isBloomedPlant
+            ? t.study.celebration.fullBloom
+            : didGrow && fromStage !== null
+              ? `${getLocalizedStageLabel(fromStage, locale)} → ${getLocalizedStageLabel(plant.stage, locale)}`
+              : isPlantedToday
+                ? t.study.celebration.plantedToday(getPtSpeciesGender(plant.speciesId))
+                : getLocalizedStageLabel(plant.stage, locale);
+          const isHighlighted = isBloomedPlant || didGrow || isPlantedToday;
 
           return (
             <div
               key={plant.language}
-              className="flex flex-col items-center gap-1"
+              className="flex min-w-0 flex-col items-center gap-1"
             >
               <div className="flex h-24 w-24 items-center justify-center">
                 {isBloomedPlant ? (
                   <SpecimenSvg speciesId={plant.speciesId} tier={1} className="h-24 w-24" />
                 ) : (
-                  <StageBotanicalSvg stage={plant.stage} className="h-24 w-24" />
+                  <StageBotanicalSvg
+                    stage={plant.stage}
+                    freshlyPlanted={isPlantedToday}
+                    className="h-24 w-24"
+                  />
                 )}
               </div>
-              <span
-                className={`text-xs ${
-                  isBloomedPlant || didGrow
-                    ? "font-medium text-[var(--nook-accent)]"
-                    : "text-[var(--nook-ink-muted)]"
-                }`}
-              >
-                {isBloomedPlant
-                  ? `${speciesName}: ${t.study.celebration.fullBloom}`
-                  : didGrow && fromStage !== null
-                    ? `${speciesName}: ${getLocalizedStageLabel(fromStage, locale)} → ${getLocalizedStageLabel(plant.stage, locale)}`
-                    : `${speciesName}: ${getLocalizedStageLabel(plant.stage, locale)}`}
-              </span>
+              <div className="min-w-0 max-w-full space-y-0.5">
+                <div className="truncate text-xs font-medium text-[var(--nook-ink)]">
+                  {speciesName}
+                </div>
+                <div
+                  className={`text-xs ${
+                    isHighlighted
+                      ? "font-medium text-[var(--nook-accent)]"
+                      : "text-[var(--nook-ink-muted)]"
+                  }`}
+                >
+                  {statusLabel}
+                </div>
+              </div>
             </div>
           );
         })}

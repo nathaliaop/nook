@@ -16,9 +16,11 @@ const LINE = "var(--nook-border-strong)";
 export function StageBotanicalSvg({
   stage,
   className = "w-20 h-20",
+  freshlyPlanted = false,
 }: {
   stage: PlantStage;
   className?: string;
+  freshlyPlanted?: boolean;
 }) {
   // 0: Seed
   if (stage === 0) {
@@ -26,7 +28,14 @@ export function StageBotanicalSvg({
       <svg className={className} viewBox="0 0 80 80" fill="none" strokeLinecap="round" strokeLinejoin="round">
         <path d="M22 66h36" stroke={LINE} strokeWidth="1.5" />
         <path d="M40 58c-4 0-6 3-6 6h12c0-3-2-6-6-6z" stroke={ACCENT} strokeWidth="1.5" fill={SOFT} />
-        <path d="M34 70c4 1 8 1 12 0" stroke={MUTED} strokeWidth="1.2" opacity="0.6" />
+        <path d="M34 70c4 1 8 1 12 0" stroke={MUTED} strokeWidth="1.2" opacity={freshlyPlanted ? "0.85" : "0.6"} />
+        {freshlyPlanted && (
+          <g className="nook-seed-spark" aria-hidden="true">
+            <path d="M40 50.5v-3.5" stroke={ACCENT} strokeWidth="1.3" />
+            <path d="M32.5 53l-2.2-2.2" stroke={ACCENT} strokeWidth="1.3" />
+            <path d="M47.5 53l2.2-2.2" stroke={ACCENT} strokeWidth="1.3" />
+          </g>
+        )}
       </svg>
     );
   }
