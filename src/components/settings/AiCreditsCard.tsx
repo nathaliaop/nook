@@ -55,48 +55,6 @@ function resolveCreditsError(state: CreditsErrorState | null, locale: UiLocale):
 
 type CreditPeriod = "today" | "week" | "month";
 
-// 100% solid hex ramps calibrated for Nook dark and light surfaces (zero opacity)
-const DARK_GREEN_RAMP = [
-  "#A5D3B8",
-  "#86B89A",
-  "#689B7E",
-  "#4D7E63",
-  "#38634B",
-  "#264737",
-];
-const DARK_AMBER_RAMP = [
-  "#F0D493",
-  "#E2B86B",
-  "#C79B4C",
-  "#A57D38",
-  "#826129",
-  "#5E461C",
-];
-const LIGHT_GREEN_RAMP = [
-  "#2E5640",
-  "#3F6E54",
-  "#55886C",
-  "#71A387",
-  "#92BDA5",
-  "#B5D5C3",
-];
-const LIGHT_AMBER_RAMP = [
-  "#8A5605",
-  "#A36B0C",
-  "#BD8321",
-  "#D49E3E",
-  "#E3B96A",
-  "#EFD39B",
-];
-
-function getAdaptiveShade(rank: number, isLow: boolean, isLight: boolean): string {
-  const idx = Math.min(5, Math.max(0, rank));
-  if (isLight) {
-    return (isLow ? LIGHT_AMBER_RAMP : LIGHT_GREEN_RAMP)[idx];
-  }
-  return (isLow ? DARK_AMBER_RAMP : DARK_GREEN_RAMP)[idx];
-}
-
 function formatUsd(amount: number): string {
   if (!Number.isFinite(amount) || amount <= 0) return "$0.00";
   if (amount < 0.01) return `$${amount.toFixed(3)}`;
@@ -173,11 +131,6 @@ export function AiCreditsCard() {
   const [errorState, setErrorState] = useState<CreditsErrorState | null>(null);
   const error = resolveCreditsError(errorState, locale);
   const [period, setPeriod] = useState<CreditPeriod>("month");
-
-  const [rowPop, setRowPop] = useState<{
-    id: AiCreditFeatureId;
-    x: number;
-  } | null>(null);
 
   const reqIdRef = useRef(0);
   const abortRef = useRef<AbortController | null>(null);
@@ -363,28 +316,11 @@ export function AiCreditsCard() {
     Math.max(0, (keyStatus.spentUsd / totalBarDenominator) * 100)
   );
 
-  const maxRowCost = Math.max(
-    ...activePeriod.rows.map((r) => r.costUsd),
-    0.0001
-  );
   const periodRowSum = Math.max(
     activePeriod.rows.reduce((s, r) => s + r.costUsd, 0),
     activePeriod.totalUsd,
     0.0001
   );
-
-  const periodNoun =
-    period === "today"
-      ? isPt
-        ? "de hoje"
-        : "of today"
-      : period === "week"
-        ? isPt
-          ? "desta semana"
-          : "of this week"
-        : isPt
-          ? "deste mês"
-          : "of this month";
 
   const periodOptions: Array<{ key: CreditPeriod; label: string }> = [
     { key: "today", label: isPt ? "Hoje" : "Today" },
@@ -481,10 +417,7 @@ export function AiCreditsCard() {
                 <button
                   key={opt.key}
                   type="button"
-                  onClick={() => {
-                    setPeriod(opt.key);
-                    setRowPop(null);
-                  }}
+                  onClick={() => setPeriod(opt.key)}
                   className="rounded-md border px-2 py-0.5 text-[11px] font-medium transition-colors"
                   style={
                     active
@@ -514,63 +447,23 @@ export function AiCreditsCard() {
               : "No tracked AI calls in this period yet."}
           </p>
         ) : (
-          <div className="space-y-1">
-            {activePeriod.rows.map((row, idx) => {
-              const barPct = Math.max(
-                5,
-                Math.round((row.costUsd / maxRowCost) * 100)
-              );
-              const sharePct = Math.round((row.costUsd / periodRowSum) * 100);
-              const hex = getAdaptiveShade(idx, isLow, isLightTheme);
+          <div className="space-y-1.5">
+            {activePeriod.rows.map((row) => {
+              const rawPct = (row.costUsd / periodRowSum) * 100;
+              const shareStr =
+                rawPct > 0 && rawPct < 1 ? "<1%" : `${Math.round(rawPct)}%`;
               const label = getFeatureLabel(row.id, isPt);
-              const popText = `${sharePct}% ${periodNoun}`;
-
-              const handleRowPointer = (
-                e: React.MouseEvent<HTMLDivElement>
-              ) => {
-                const rect = e.currentTarget.getBoundingClientRect();
-                const rawX = e.clientX - rect.left;
-                const clampedX = Math.max(66, Math.min(rect.width - 66, rawX));
-                setRowPop({ id: row.id, x: clampedX });
-              };
 
               return (
                 <div
                   key={row.id}
-                  role="presentation"
-                  className="relative -mx-1.5 flex cursor-pointer items-center gap-3 rounded-lg px-1.5 py-1 transition-colors hover:bg-[var(--nook-bg)]"
-                  onMouseMove={handleRowPointer}
-                  onMouseLeave={() => setRowPop(null)}
-                  onClick={handleRowPointer}
+                  className="grid grid-cols-[1fr_auto_auto] items-baseline gap-x-3 text-xs tabular-nums"
                 >
-                  {rowPop?.id === row.id && (
-                    <div
-                      className="pointer-events-none absolute -top-7 z-20 flex -translate-x-1/2 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[var(--nook-border)] bg-[var(--nook-surface-2)] px-2 py-1 text-[11px] text-[var(--nook-ink)] shadow-lg"
-                      style={{ left: `${rowPop.x}px` }}
-                    >
-                      <span
-                        className="h-2 w-2 shrink-0 rounded-full"
-                        style={{ backgroundColor: hex }}
-                      />
-                      <span className="font-mono tabular-nums">
-                        {popText}
-                      </span>
-                    </div>
-                  )}
-
-                  <span className="w-28 shrink-0 truncate text-xs text-[var(--nook-ink-muted)]">
-                    {label}
+                  <span className="text-[var(--nook-ink-muted)]">{label}</span>
+                  <span className="w-8 text-right font-mono text-[var(--nook-ink-subtle)]">
+                    {shareStr}
                   </span>
-                  <div className="h-2 flex-1 overflow-hidden rounded-full bg-[var(--nook-bg)]">
-                    <div
-                      className="h-full rounded-full transition-all duration-200"
-                      style={{
-                        width: `${barPct}%`,
-                        backgroundColor: hex,
-                      }}
-                    />
-                  </div>
-                  <span className="w-12 shrink-0 text-right font-mono text-xs tabular-nums text-[var(--nook-ink)]">
+                  <span className="w-14 text-right font-mono text-[var(--nook-ink)]">
                     {formatUsd(row.costUsd)}
                   </span>
                 </div>
