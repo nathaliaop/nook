@@ -11,7 +11,7 @@ import React, {
 } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { trimAskLogsForLocalCache } from "@/lib/ask-logs";
-import { normalizeFrClozeLeadingY } from "@/lib/cloze-normalize";
+import { normalizeClozeStudyItem } from "@/lib/cloze-normalize";
 import { retireCompetingActiveUnits } from "@/lib/unit-limits";
 import {
   writeCounterClozeProgress,
@@ -4089,7 +4089,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         (item) => !deletedItemIdSet.has(item.id) && !isGrammarPatternVocabCard(item)
       ),
       ...dedupedExtras,
-    ].map((item) => localizeStudyItem(normalizeFrClozeLeadingY(item), uiLocale));
+    ].map((item) => localizeStudyItem(normalizeClozeStudyItem(item), uiLocale));
   }, [units, remoteItems, state.extraItems, uiLocale, ptItemsReady, deletedItemIdSet]);
 
   const activeKoreaderCards = useMemo(
