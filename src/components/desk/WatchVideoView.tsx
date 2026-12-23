@@ -1344,7 +1344,9 @@ export function WatchVideoView({
           {cues.length > 0 && (
             <div
               className={`pointer-events-none absolute inset-x-0 z-10 justify-center px-4 sm:px-6 ${
-                inFullscreen ? "bottom-14 flex" : "bottom-12 hidden sm:flex"
+                inFullscreen
+                  ? "bottom-12 flex [@media(max-height:500px)]:bottom-10 [@media(min-height:700px)]:bottom-16"
+                  : "bottom-12 hidden sm:flex"
               }`}
             >
               <WatchSubtitleLine
@@ -1355,6 +1357,7 @@ export function WatchVideoView({
                 language={video.language}
                 highlightEnabled={highlightEnabled}
                 variant="overlay"
+                isFullscreen={inFullscreen}
                 studiedKanji={studiedKanji}
                 masteredWords={masteredWords}
                 emptyLabel=""
