@@ -290,6 +290,7 @@ export function VoiceMonologuePanel({
   const currentStep = sessionSteps[clampedStepIdx] ?? sessionSteps[0];
   const isLastStep = clampedStepIdx >= sessionSteps.length - 1;
   const resolvedUsefulWords = currentTopic.usefulWords ?? [];
+  const resolvedGrammarPoints = currentTopic.grammarPoints ?? [];
 
   // Register Ask Nook context
   useEffect(() => {
@@ -922,30 +923,70 @@ export function VoiceMonologuePanel({
           </p>
         </div>
 
-        {/* Useful phrases shown inline */}
-        {resolvedUsefulWords.length > 0 && (
-          <div className="flex flex-wrap gap-1.5">
-            {resolvedUsefulWords.map((w, idx) => (
-              <div
-                key={idx}
-                className="inline-flex items-baseline gap-1.5 rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2.5 py-1 text-xs"
-              >
-                <span
-                  className={`font-medium text-[var(--nook-ink)] ${
-                    language === "JP" ? "leading-[2]" : ""
-                  }`}
-                >
-                  {language === "JP" ? (
-                    <RubyText text={w.term} studiedKanji={studiedKanji} showAll />
-                  ) : (
-                    w.term
-                  )}
-                </span>
-                <span className="text-[11px] text-[var(--nook-ink-muted)]">
-                  {isPt ? w.meaningPt : w.meaning}
-                </span>
+        {/* Option A: two calm all-neutral rows (Words & expressions + Grammar) */}
+        {(resolvedUsefulWords.length > 0 || resolvedGrammarPoints.length > 0) && (
+          <div className="space-y-2">
+            {resolvedUsefulWords.length > 0 && (
+              <div className="space-y-1">
+                <div className="text-[10.5px] font-medium uppercase tracking-wide text-[var(--nook-ink-subtle)]">
+                  {isPt ? "Palavras e expressões" : "Words and expressions"}
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {resolvedUsefulWords.map((w, idx) => (
+                    <div
+                      key={`w-${idx}`}
+                      className="inline-flex items-baseline gap-1.5 rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2.5 py-1 text-xs"
+                    >
+                      <span
+                        className={`font-medium text-[var(--nook-ink)] ${
+                          language === "JP" ? "leading-[2]" : ""
+                        }`}
+                      >
+                        {language === "JP" ? (
+                          <RubyText text={w.term} studiedKanji={studiedKanji} showAll />
+                        ) : (
+                          w.term
+                        )}
+                      </span>
+                      <span className="text-[11px] text-[var(--nook-ink-muted)]">
+                        {isPt ? w.meaningPt : w.meaning}
+                      </span>
+                    </div>
+                  ))}
+                </div>
               </div>
-            ))}
+            )}
+
+            {resolvedGrammarPoints.length > 0 && (
+              <div className="space-y-1">
+                <div className="text-[10.5px] font-medium uppercase tracking-wide text-[var(--nook-ink-subtle)]">
+                  {isPt ? "Gramática" : "Grammar"}
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {resolvedGrammarPoints.map((g, idx) => (
+                    <div
+                      key={`g-${idx}`}
+                      className="inline-flex items-baseline gap-1.5 rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2.5 py-1 text-xs"
+                    >
+                      <span
+                        className={`font-medium text-[var(--nook-ink)] ${
+                          language === "JP" ? "leading-[2]" : ""
+                        }`}
+                      >
+                        {language === "JP" ? (
+                          <RubyText text={g.term} studiedKanji={studiedKanji} showAll />
+                        ) : (
+                          g.term
+                        )}
+                      </span>
+                      <span className="text-[11px] text-[var(--nook-ink-muted)]">
+                        {isPt ? g.meaningPt : g.meaning}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         )}
 
