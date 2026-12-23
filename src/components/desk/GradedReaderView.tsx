@@ -50,7 +50,6 @@ import {
   FR_TAPPABLE_WORD_RE,
   loadCachedReadChapterGlosses,
   matchPreprocessedReadGloss,
-  prewarmReadChapterGlosses,
   type ReadWordGloss,
 } from "@/lib/read-glosses";
 import {
@@ -921,8 +920,8 @@ export function GradedReaderView({
     return map;
   }, [activeChapterGlosses]);
 
-  // Silently pre-warm current chapter glosses (if not yet cached) and then the next chapter
-  // so every word tap across Desk -> Read resolves in 0ms.
+  // Reuse any previously cached local chapter glosses passively, without triggering
+  // batch AI gloss prewarming; unknown words resolve on demand when tapped.
   useEffect(() => {
     let cancelled = false;
     const localHit = loadCachedReadChapterGlosses(currentChapterGlossKey);
@@ -933,65 +932,10 @@ export function GradedReaderView({
         }
       });
     }
-    if (!aiAllowed) return () => { cancelled = true; };
-
-    void (async () => {
-      if (!localHit || localHit.length === 0) {
-        const fetched = await prewarmReadChapterGlosses({
-          readingId: reading.id,
-          chapterIndex: chapterIdx,
-          language: reading.language,
-          paragraphs: chapter.paragraphs,
-          existingLookup: wordLookup,
-          locale,
-        });
-        if (!cancelled && fetched && fetched.length > 0) {
-          setChapterGlossState({ cacheKey: currentChapterGlossKey, glosses: fetched });
-        }
-      }
-
-      if (cancelled) return;
-      const nextIdx = chapterIdx + 1;
-      if (nextIdx < totalChapters) {
-        const nextChapter = reading.chapters[nextIdx];
-        if (nextChapter && nextChapter.paragraphs.length > 0) {
-          const nextPtChapter = ptOverlay?.chapters?.[nextIdx];
-          const nextLookup = buildReadingWordLookup({
-            language: reading.language,
-            glossary: nextChapter.glossary,
-            allItems,
-            ptGlossaryMeanings: nextPtChapter?.glossaryMeanings,
-            uiLocale: locale,
-          });
-          await prewarmReadChapterGlosses({
-            readingId: reading.id,
-            chapterIndex: nextIdx,
-            language: reading.language,
-            paragraphs: nextChapter.paragraphs,
-            existingLookup: nextLookup,
-            locale,
-          });
-        }
-      }
-    })();
-
     return () => {
       cancelled = true;
     };
-  }, [
-    aiAllowed,
-    allItems,
-    chapter.paragraphs,
-    chapterIdx,
-    currentChapterGlossKey,
-    locale,
-    ptOverlay?.chapters,
-    reading.chapters,
-    reading.id,
-    reading.language,
-    totalChapters,
-    wordLookup,
-  ]);
+  }, [currentChapterGlossKey]);
 
   const chapterMp3Url = useMemo(() => {
     if (reading.origin === "custom") return null;

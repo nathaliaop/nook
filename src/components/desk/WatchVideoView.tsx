@@ -431,9 +431,6 @@ export function WatchVideoView({
     const preferTranscribe = shouldAutoTranscribeWatchVideo(video.channel, video.title);
     const cached = loadCachedWatchCaptions(video.youtubeId, video.language);
     const hasCached = Boolean(cached && cached.cues.length > 0);
-    const hasCachedGlosses = Boolean(
-      cached?.wordGlosses && cached.wordGlosses.length > 0
-    );
 
     if (hasCached && cached && (!preferTranscribe || cached.trackKind === "generated")) {
       setCues(cached.cues);
@@ -444,7 +441,7 @@ export function WatchVideoView({
         (cached.trackKind === "generated" || cached.trackKind === "asr") &&
         !cached.proofreadReady;
       if (aiAllowed) {
-        if (!hasCachedGlosses || needsProofreadUpgrade) {
+        if (needsProofreadUpgrade) {
           void fetchCaptions(preferTranscribe ? "generate" : "auto", true, { silent: true });
         } else {
           // Silently pick up any server-side prewarmed or patched captions from Supabase (0 credits)

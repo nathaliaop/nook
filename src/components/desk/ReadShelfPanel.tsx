@@ -35,8 +35,6 @@ import {
 } from "@/lib/custom-readings";
 import { inferWatchVideoLanguage } from "@/lib/custom-videos";
 import { summarizeUnlockedCurriculum } from "@/lib/furigana";
-import { prewarmReadChapterGlosses } from "@/lib/read-glosses";
-import { buildReadingWordLookup } from "@/lib/reading-helpers";
 import {
   getReadingSourceBadgeClass,
   getReadingSourceKind,
@@ -422,80 +420,8 @@ export function ReadShelfPanel() {
     shelfTab,
   ]);
 
-  // Quietly pre-warm bilingual word glosses for the active unread chapter of
-  // each in-progress book (not untouched library books) so opening a story is 0ms.
-  useEffect(() => {
-    if (!hydrated || !urlSynced || !aiAllowed || openReadingId) return;
-    if (cloudUser && !cloudSyncReady) return;
-    if (inProgressItems.length === 0) return;
-
-    let cancelled = false;
-    void (async () => {
-      for (const item of inProgressItems.slice(0, 4)) {
-        if (cancelled) break;
-        const chapterCount = item.chapters?.length ?? 0;
-        if (chapterCount === 0) continue;
-        const doneChapters = new Set(
-          (Object.hasOwn(readingProgress.completedChapters, item.id)
-            ? readingProgress.completedChapters[item.id]
-            : []
-          ).filter((idx) => Number.isInteger(idx) && idx >= 0 && idx < chapterCount)
-        );
-        const rawSaved = Object.hasOwn(readingProgress.chapterProgress, item.id)
-          ? readingProgress.chapterProgress[item.id]
-          : undefined;
-        const savedChapter =
-          typeof rawSaved === "number" && Number.isFinite(rawSaved)
-            ? Math.min(Math.max(0, Math.floor(rawSaved)), chapterCount - 1)
-            : undefined;
-        let activeIdx = 0;
-        if (chapterCount > 1) {
-          if (typeof savedChapter === "number" && !doneChapters.has(savedChapter)) {
-            activeIdx = savedChapter;
-          } else {
-            const nextUnread = Array.from({ length: chapterCount }, (_, idx) => idx).find(
-              (idx) => !doneChapters.has(idx)
-            );
-            activeIdx = nextUnread ?? savedChapter ?? 0;
-          }
-        }
-        const chapter = item.chapters[activeIdx];
-        if (!chapter || chapter.paragraphs.length === 0) continue;
-        const ptChapter = getGradedReadingPtOverlay(item.id, locale)?.chapters?.[activeIdx];
-        const lookup = buildReadingWordLookup({
-          language: item.language,
-          glossary: chapter.glossary,
-          allItems,
-          ptGlossaryMeanings: ptChapter?.glossaryMeanings,
-          uiLocale: locale,
-        });
-        await prewarmReadChapterGlosses({
-          readingId: item.id,
-          chapterIndex: activeIdx,
-          language: item.language,
-          paragraphs: chapter.paragraphs,
-          existingLookup: lookup,
-          locale,
-        });
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [
-    aiAllowed,
-    allItems,
-    cloudSyncReady,
-    cloudUser,
-    hydrated,
-    inProgressItems,
-    locale,
-    openReadingId,
-    readingProgress.chapterProgress,
-    readingProgress.completedChapters,
-    urlSynced,
-  ]);
+  // Batch chapter word-gloss prewarming is disabled; words resolve on demand from
+  // the user's deck, shared lookup cache, or live lookup when tapped.
 
   const resetUrlImport = () => {
     setArticleUrl("");

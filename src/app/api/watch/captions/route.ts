@@ -4,15 +4,10 @@ import { z } from "zod";
 import { recordWatchCaptionEvent } from "@/lib/ai/credits";
 import {
   annotateJapaneseCaptionFurigana,
-  generateWatchWordGlosses,
   proofreadWatchCaptions,
 } from "@/lib/ai/openrouter";
 import { extractYoutubeVideoId } from "@/lib/custom-videos";
 import { extractUiLocale, requireAllowedAiUser } from "@/lib/supabase/ai-auth";
-import {
-  extractUniqueWatchWordsForGlossing,
-  type WatchWordGloss,
-} from "@/lib/watch-subtitles";
 import {
   fetchSupadataAccountStatus,
   fetchYoutubeTimedCaptions,
@@ -28,8 +23,6 @@ export const maxDuration = 300;
 
 /** Supadata generate budget per invocation; longer jobs return `status: "pending"` with a job id. */
 const GENERATE_BUDGET_MS = 200_000;
-/** Skip building word glosses in the same invocation when less than this remains. */
-const GLOSS_MIN_REMAINING_MS = 60_000;
 const ROUTE_BUDGET_MS = maxDuration * 1000;
 
 const payloadSchema = z.object({
@@ -76,7 +69,6 @@ function parsePersistedSource(raw: unknown): {
 
 const MAX_MEMORY_CACHE_ENTRIES = 60;
 const memoryCache = new Map<string, CachedWatchCaptions>();
-const glossMemoryCache = new Map<string, WatchWordGloss[]>();
 /** One paid transcription per video at a time: concurrent requests share the same promise. */
 const inflightGenerate = new Map<string, Promise<YoutubeTimedCaptionsResult>>();
 /** Unfinished Supadata job per video so a fresh request resumes it instead of paying again. */
@@ -96,25 +88,12 @@ function cacheKeyFor(youtubeId: string, language: Language): string {
   return `${language}:${youtubeId}`;
 }
 
-function glossCacheKeyFor(youtubeId: string, language: Language): string {
-  return `glosses:${language}:${youtubeId}`;
-}
-
 function setMemoryCache(key: string, entry: CachedWatchCaptions) {
   memoryCache.delete(key);
   memoryCache.set(key, entry);
   if (memoryCache.size > MAX_MEMORY_CACHE_ENTRIES) {
     const oldest = memoryCache.keys().next().value;
     if (oldest) memoryCache.delete(oldest);
-  }
-}
-
-function setGlossMemoryCache(key: string, glosses: WatchWordGloss[]) {
-  glossMemoryCache.delete(key);
-  glossMemoryCache.set(key, glosses);
-  if (glossMemoryCache.size > MAX_MEMORY_CACHE_ENTRIES) {
-    const oldest = glossMemoryCache.keys().next().value;
-    if (oldest) glossMemoryCache.delete(oldest);
   }
 }
 
@@ -189,87 +168,6 @@ async function writePersistentCache(
   } catch {
     // Table may not be migrated yet; in-memory and client localStorage caches still work
   }
-}
-
-async function readPersistentWordGlosses(
-  videoId: string,
-  language: Language
-): Promise<WatchWordGloss[] | null> {
-  const key = glossCacheKeyFor(videoId, language);
-  const mem = glossMemoryCache.get(key);
-  if (mem && mem.length > 0) return mem;
-
-  const supabase = getServiceClient();
-  if (!supabase) return null;
-  try {
-    const { data, error } = await supabase
-      .from("watch_captions_cache")
-      .select("cues")
-      .eq("cache_key", key)
-      .maybeSingle();
-    if (error || !data || !Array.isArray(data.cues) || data.cues.length === 0) {
-      return null;
-    }
-    const glosses = data.cues as WatchWordGloss[];
-    setGlossMemoryCache(key, glosses);
-    return glosses;
-  } catch {
-    return null;
-  }
-}
-
-async function writePersistentWordGlosses(
-  videoId: string,
-  language: Language,
-  glosses: WatchWordGloss[]
-): Promise<void> {
-  if (glosses.length === 0) return;
-  const key = glossCacheKeyFor(videoId, language);
-  setGlossMemoryCache(key, glosses);
-  const supabase = getServiceClient();
-  if (!supabase) return;
-  try {
-    await supabase.from("watch_captions_cache").upsert(
-      {
-        cache_key: key,
-        youtube_id: videoId,
-        language,
-        source: "ai_glosses",
-        track_kind: "generated",
-        language_code: language === "JP" ? "ja" : "fr",
-        cues: glosses,
-        furigana_ready: true,
-        updated_at: new Date().toISOString(),
-      },
-      { onConflict: "cache_key" }
-    );
-  } catch {
-    // Non-fatal: client localStorage still caches returned glosses
-  }
-}
-
-async function resolveOrBuildWordGlosses(params: {
-  videoId: string;
-  language: Language;
-  cues: SubtitleCue[];
-  forceRebuild?: boolean;
-  uiLocale?: UiLocale;
-}): Promise<WatchWordGloss[]> {
-  if (!params.forceRebuild) {
-    const cached = await readPersistentWordGlosses(params.videoId, params.language);
-    if (cached && cached.length > 0) return cached;
-  }
-  const words = extractUniqueWatchWordsForGlossing(params.cues, params.language);
-  if (words.length === 0) return [];
-  const generated = await generateWatchWordGlosses({
-    language: params.language,
-    words,
-    uiLocale: params.uiLocale,
-  });
-  if (generated.length > 0) {
-    await writePersistentWordGlosses(params.videoId, params.language, generated);
-  }
-  return generated;
 }
 
 export async function POST(req: Request) {
@@ -358,13 +256,6 @@ export async function POST(req: Request) {
             }
           }
 
-          const wordGlosses = await resolveOrBuildWordGlosses({
-            videoId,
-            language: body.language,
-            cues: activeCues,
-            forceRebuild: proofreadChanged,
-            uiLocale: body.uiLocale,
-          });
           return NextResponse.json({
             status: "ready",
             cues: activeCues,
@@ -373,7 +264,7 @@ export async function POST(req: Request) {
             languageCode: cached.languageCode,
             furiganaReady: activeFuriganaReady,
             proofreadReady: activeProofreadReady,
-            wordGlosses,
+            wordGlosses: [],
             transcribePausedLowCredits: false,
           });
         }
@@ -534,20 +425,6 @@ export async function POST(req: Request) {
       updatedAt: new Date().toISOString(),
     });
 
-    // Captions are cached above; if a long transcription used most of the budget, return them now
-    // and let the next (cache-hit) request build word glosses instead of risking a timeout.
-    const remainingMs = ROUTE_BUDGET_MS - (Date.now() - startedAt);
-    const wordGlosses =
-      remainingMs < GLOSS_MIN_REMAINING_MS
-        ? []
-        : await resolveOrBuildWordGlosses({
-            videoId,
-            language: body.language,
-            cues: finalCues,
-            forceRebuild: body.forceRefresh || fetched.trackKind === "generated",
-            uiLocale: body.uiLocale,
-          });
-
     return NextResponse.json({
       status: "ready",
       cues: finalCues,
@@ -556,7 +433,7 @@ export async function POST(req: Request) {
       languageCode: fetched.languageCode,
       furiganaReady,
       proofreadReady,
-      wordGlosses,
+      wordGlosses: [],
       transcribePausedLowCredits,
     });
   } catch (err) {
