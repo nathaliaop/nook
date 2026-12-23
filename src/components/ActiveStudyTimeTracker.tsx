@@ -42,15 +42,13 @@ function isDevToggleEventTarget(target: EventTarget | null): boolean {
 
 function resolveBaseCategory(
   pathname: string | null,
-  dailyGoalDone: boolean,
   studyCardActive: boolean,
   lessonPracticeActive: boolean,
   deskActivity: DeskActivityCategory
 ): StudyTimeCategory | null {
   if (!pathname) return null;
   if (pathname === "/") {
-    if (!studyCardActive) return null;
-    return dailyGoalDone ? "extra_study" : "study";
+    return studyCardActive ? "study" : null;
   }
   if (pathname === "/weak-spots") return "weak_spots";
   if (pathname.startsWith("/lessons/")) {
@@ -64,7 +62,6 @@ function resolveBaseCategory(
 
 function resolveCategory(
   pathname: string | null,
-  dailyGoalDone: boolean,
   studyCardActive: boolean,
   lessonPracticeActive: boolean,
   deskActivity: DeskActivityCategory,
@@ -72,7 +69,6 @@ function resolveCategory(
 ): StudyTimeCategory | null {
   const baseCategory = resolveBaseCategory(
     pathname,
-    dailyGoalDone,
     studyCardActive,
     lessonPracticeActive,
     deskActivity
@@ -84,7 +80,7 @@ function resolveCategory(
 
 /**
  * Quiet background active-time tracker.
- * Counts active seconds across Study, Extra study, Lessons (granularly stored as
+ * Counts active seconds across Study, Lessons (granularly stored as
  * lesson_recap, lesson_practice, and weak_spots), Read, Watch, Chat, Essays, and Ask nook,
  * waiting for real interaction before counting and pausing when idle or hidden.
  * Study time always takes priority over Dev time: when active studying begins,
@@ -141,8 +137,6 @@ export function ActiveStudyTimeTracker() {
   }, []);
 
   const todayKey = resolveEffectiveStudyDate(state.dailyEffort, new Date(nowMs));
-  const dailyGoalDone =
-    state.dailyEffort.studyDate === todayKey && state.dailyEffort.dailyStageAwarded;
 
   const devTimerActive = Boolean(state.settings.devTimerStartedAt);
   const timePaused = useStudyTimePaused();
@@ -150,7 +144,6 @@ export function ActiveStudyTimeTracker() {
     ? null
     : resolveCategory(
         pathname,
-        dailyGoalDone,
         studyCardActive,
         lessonPracticeActive,
         deskActivity,
@@ -334,8 +327,6 @@ export function ActiveStudyTimeTracker() {
 
     const prevCategory = categoryRef.current;
     const isSeamlessTransition =
-      (prevCategory === "study" && category === "extra_study") ||
-      (prevCategory === "extra_study" && category === "study") ||
       (prevCategory === "lesson_recap" && category === "lesson_practice") ||
       (prevCategory === "lesson_practice" && category === "lesson_recap") ||
       (prevCategory !== null && category === "ask") ||
@@ -348,10 +339,8 @@ export function ActiveStudyTimeTracker() {
     }
 
     const now = Date.now();
-    // Preserve active session seamlessly when crossing between Study and Extra study
-    // (either direction, e.g. goal reached, midnight rollover, or undoing the goal rep)
-    // or toggling between a lesson recap and its practice deck; otherwise wait for
-    // real interaction before counting on a new route.
+    // Preserve active session seamlessly when toggling between a lesson recap and its practice
+    // deck or opening/closing Ask nook; otherwise wait for real interaction before counting on a new route.
     if (!isSeamlessTransition) {
       lastInteractionRef.current = 0;
     }
@@ -452,14 +441,7 @@ export function ActiveStudyTimeTracker() {
       }
 
       const currentDate = resolveEffectiveStudyDate(dailyEffortRef.current, new Date(t));
-      const effectiveCat: StudyTimeCategory =
-        activeCat === "extra_study" &&
-        !(
-          dailyEffortRef.current.studyDate === currentDate &&
-          dailyEffortRef.current.dailyStageAwarded
-        )
-          ? "study"
-          : activeCat;
+      const effectiveCat: StudyTimeCategory = activeCat;
       const activeUserId = prevCloudUserIdRef.current;
       if (
         pendingRef.current.category !== effectiveCat ||

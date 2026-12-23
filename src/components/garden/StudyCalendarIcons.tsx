@@ -504,10 +504,10 @@ export function CalendarStatsCards({
               type="button"
               onClick={() => setDrawerOpen((v) => !v)}
               aria-expanded={isOpen}
-              className={`min-w-0 rounded-xl border border-[var(--nook-accent-border)] px-2.5 py-1.5 text-left transition-colors ${
+              className={`min-w-0 rounded-xl border border-[var(--nook-border)] px-2.5 py-1.5 text-left transition-colors ${
                 isOpen
                   ? "bg-[var(--nook-accent-soft)]"
-                  : "bg-[var(--nook-bg)] hover:bg-[var(--nook-accent-soft)]"
+                  : "bg-[var(--nook-bg)] hover:border-[var(--nook-border-strong)]"
               }`}
             >
               <div className="flex items-center justify-between gap-1">
@@ -618,10 +618,10 @@ export function CalendarStatsCards({
               type="button"
               onClick={() => setDrawerOpen((v) => !v)}
               aria-expanded={isOpen}
-              className={`flex min-w-0 items-center justify-between gap-2 rounded-xl border border-[var(--nook-accent-border)] px-3 py-2.5 text-left transition-colors ${
+              className={`flex min-w-0 items-center justify-between gap-2 rounded-xl border border-[var(--nook-border)] px-3 py-2.5 text-left transition-colors ${
                 isOpen
                   ? "bg-[var(--nook-accent-soft)]"
-                  : "bg-[var(--nook-bg)] hover:bg-[var(--nook-accent-soft)]"
+                  : "bg-[var(--nook-bg)] hover:border-[var(--nook-border-strong)]"
               }`}
             >
               <div className="flex min-w-0 items-center gap-2.5">
@@ -853,11 +853,6 @@ export function buildStudyTimeBreakdownEntries(
       key: "study",
       label: isPt ? "Estudo" : "Study",
       seconds: timeSeconds.study ?? 0,
-    },
-    {
-      key: "extra_study",
-      label: isPt ? "Estudo extra" : "Extra study",
-      seconds: timeSeconds.extra_study ?? 0,
     },
     {
       key: "lessons",

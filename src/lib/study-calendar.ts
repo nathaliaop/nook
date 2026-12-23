@@ -39,7 +39,6 @@ export const DEV_AWAY_TIMEOUT_SECONDS = 60 * 60;
 
 export const STUDY_TIME_CATEGORIES: readonly StudyTimeCategory[] = [
   "study",
-  "extra_study",
   "lesson_recap",
   "lesson_practice",
   "weak_spots",
@@ -172,6 +171,15 @@ function sanitizeTimeSeconds(
         out[cat] = rounded;
         hasAny = true;
       }
+    }
+  }
+  // Fold any historical extra_study seconds directly into study so past totals are preserved.
+  const legacyExtra = obj.extra_study;
+  if (typeof legacyExtra === "number" && Number.isFinite(legacyExtra) && legacyExtra > 0) {
+    const extraRounded = Math.min(MAX_DAILY_CATEGORY_SECONDS, Math.round(legacyExtra));
+    if (extraRounded > 0) {
+      out.study = Math.min(MAX_DAILY_CATEGORY_SECONDS, (out.study ?? 0) + extraRounded);
+      hasAny = true;
     }
   }
   return hasAny ? out : undefined;

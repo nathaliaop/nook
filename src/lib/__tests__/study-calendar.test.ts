@@ -862,4 +862,28 @@ describe("Study Calendar log, aggregation, and layout helpers", () => {
       avgDevSecondsPerDay: 0,
     });
   });
+
+  it("folds historical extra_study seconds directly into study across sanitize and multi-device merge", () => {
+    const legacyRaw = {
+      "2026-12-23": {
+        effortPoints: 120,
+        cardsReviewed: 40,
+        timeSeconds: { study: 1000, extra_study: 240, watch: 300 },
+        timeByDevice: {
+          d_phone: { study: 1000, watch: 300 },
+          d_laptop: { extra_study: 240 },
+        },
+      },
+    };
+    const sanitized = sanitizeStudyCalendarLog(legacyRaw);
+    expect(sanitized["2026-12-23"]?.timeSeconds).toEqual({ study: 1240, watch: 300 });
+    expect(sanitized["2026-12-23"]?.timeByDevice).toEqual({
+      d_phone: { study: 1000, watch: 300 },
+      d_laptop: { study: 240 },
+    });
+
+    // Merging a legacy client payload with an already-folded payload does not double-count
+    const merged = mergeStudyCalendarLogs(sanitized, legacyRaw as unknown as typeof sanitized);
+    expect(merged["2026-12-23"]?.timeSeconds).toEqual({ study: 1240, watch: 300 });
+  });
 });

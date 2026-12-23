@@ -435,7 +435,6 @@ export interface StudyCalendarActivityEntry {
 
 export type StudyTimeCategory =
   | "study"
-  | "extra_study"
   | "lesson_recap"
   | "lesson_practice"
   | "weak_spots"
