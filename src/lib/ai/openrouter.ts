@@ -3714,58 +3714,65 @@ export async function annotateJapaneseCaptionFurigana(params: {
   }
   if (targets.length === 0) return out;
 
-  const BATCH_SIZE = 60;
+  const BATCH_SIZE = 40;
+  const batches: Array<Array<{ idx: number; text: string }>> = [];
   for (let start = 0; start < targets.length; start += BATCH_SIZE) {
-    const batch = targets.slice(start, start + BATCH_SIZE);
-    try {
-      const raw = await callOpenRouter({
-        model: getFlashModel(),
-        surface: "watch",
-        uiLocale: params.uiLocale,
-        jsonMode: true,
-        timeoutMs: 25_000,
-        system: [
-          "You add accurate contextual hiragana furigana to Japanese video subtitle lines.",
-          "Attach inline bracket readings immediately after each kanji sequence, e.g. 動物[どうぶつ], 見[み]える, 暗闇[くらやみ].",
-          "NEVER rewrite, correct, paraphrase, add, or drop any character from the original line. Keep all kana, punctuation, and wording identical.",
-          'Return strict JSON only: {"items": [{"idx": number, "ruby": string}]}.',
-        ].join(" "),
-        user: JSON.stringify({
-          items: batch.map((b) => ({ idx: b.idx, text: b.text })),
-        }),
-      });
-      const parsed = parseAiJsonOrThrow<{ items?: unknown }>(raw, {
-        surface: "watch",
-        uiLocale: params.uiLocale,
-      });
-      if (!Array.isArray(parsed.items)) continue;
-      const byIdx = new Map(batch.map((b) => [b.idx, b.text]));
-      for (const row of parsed.items) {
-        if (!row || typeof row !== "object") continue;
-        const obj = row as { idx?: unknown; ruby?: unknown };
-        if (typeof obj.idx !== "number" || typeof obj.ruby !== "string") continue;
-        const orig = byIdx.get(obj.idx);
-        if (!orig) continue;
-        const ruby = obj.ruby.trim();
-        if (!ruby) continue;
-        // Strict guard: stripping bracket readings must match the original line exactly
-        if (stripInlineBrackets(ruby) === orig.replace(/\s+/g, "")) {
-          out[obj.idx] = ruby;
-        }
-      }
-    } catch {
-      // Non-fatal: leave unannotated lines as plain text
-    }
+    batches.push(targets.slice(start, start + BATCH_SIZE));
   }
+
+  await Promise.all(
+    batches.map(async (batch) => {
+      try {
+        const raw = await callOpenRouter({
+          model: getEssayModel(),
+          surface: "watch",
+          uiLocale: params.uiLocale,
+          jsonMode: true,
+          maxTokens: 6144,
+          timeoutMs: 50_000,
+          system: [
+            "You add accurate contextual hiragana furigana to Japanese video subtitle lines.",
+            "Attach inline bracket readings immediately after each kanji sequence, e.g. 動物[どうぶつ], 見[み]える, 暗闇[くらやみ].",
+            "NEVER rewrite, correct, paraphrase, add, or drop any character from the original line. Keep all kana, punctuation, and wording identical.",
+            'Return strict JSON only: {"items": [{"idx": number, "ruby": string}]}.',
+          ].join(" "),
+          user: JSON.stringify({
+            items: batch.map((b) => ({ idx: b.idx, text: b.text })),
+          }),
+        });
+        const parsed = parseAiJsonOrThrow<{ items?: unknown }>(raw, {
+          surface: "watch",
+          uiLocale: params.uiLocale,
+        });
+        if (!Array.isArray(parsed.items)) return;
+        const byIdx = new Map(batch.map((b) => [b.idx, b.text]));
+        for (const row of parsed.items) {
+          if (!row || typeof row !== "object") continue;
+          const obj = row as { idx?: unknown; ruby?: unknown };
+          if (typeof obj.idx !== "number" || typeof obj.ruby !== "string") continue;
+          const orig = byIdx.get(obj.idx);
+          if (!orig) continue;
+          const ruby = obj.ruby.trim();
+          if (!ruby) continue;
+          // Strict guard: stripping bracket readings must match the original line exactly
+          if (stripInlineBrackets(ruby) === orig.replace(/\s+/g, "")) {
+            out[obj.idx] = ruby;
+          }
+        }
+      } catch {
+        // Non-fatal: leave unannotated lines as plain text
+      }
+    })
+  );
 
   return out;
 }
 
 /**
- * One-time lightweight proofread pass for speech-to-text (ASR / Supadata generate) Watch
- * subtitles. Fixes ONLY clear phonetic/homophone transcription typos (e.g. FR `falaines` ->
- * `phalènes`, JP wrong-kanji ASR homophones) while strictly preserving exact spoken phrasing
- * and timestamps. Uses sparse-diff JSON output so a 4-minute video costs under $0.001 once.
+ * One-time proofread pass for speech-to-text (ASR / Supadata generate) Watch subtitles.
+ * Fixes ONLY clear phonetic/homophone transcription typos (e.g. FR `falaines` -> `phalènes`,
+ * JP wrong-kanji ASR homophones) while strictly preserving exact spoken phrasing and timestamps.
+ * Uses sparse-diff JSON output on the deep Claude model so it runs once and caches cleanly.
  */
 export async function proofreadWatchCaptions(params: {
   language: Language;
@@ -3783,52 +3790,58 @@ export async function proofreadWatchCaptions(params: {
       : "Fix ONLY genuine speech-to-text errors in Japanese: wrong kanji homophones or garbled katakana given the surrounding context.";
 
   const BATCH_SIZE = 60;
-  const fixes = new Map<number, string>();
-  let allBatchesSucceeded = true;
-
+  const batches: Array<Array<{ idx: number; text: string }>> = [];
   for (let start = 0; start < params.cues.length; start += BATCH_SIZE) {
     const batch = params.cues
       .slice(start, start + BATCH_SIZE)
       .map((cue, offset) => ({ idx: start + offset, text: cue.text.trim() }))
       .filter((item) => item.text.length > 0);
-    if (batch.length === 0) continue;
-
-    try {
-      const raw = await callOpenRouter({
-        model: getFlashModel(),
-        surface: "watch",
-        uiLocale: params.uiLocale,
-        jsonMode: true,
-        timeoutMs: 25_000,
-        system: [
-          `You proofread raw speech-to-text ${targetLang} video subtitles for obvious ASR transcription typos.`,
-          langRule,
-          "NEVER paraphrase, translate, modernize, shorten, lengthen, or change spoken wording that is already valid.",
-          "Return ONLY lines that actually have a typo (if all lines look right, return an empty fixes array).",
-          'Return strict JSON only: {"fixes": [{"idx": number, "text": string}]}.',
-        ].join(" "),
-        user: JSON.stringify({ items: batch }),
-      });
-      const parsed = parseAiJsonOrThrow<{ fixes?: unknown }>(raw, {
-        surface: "watch",
-        uiLocale: params.uiLocale,
-      });
-      if (!Array.isArray(parsed.fixes)) {
-        allBatchesSucceeded = false;
-        continue;
-      }
-      const validIds = new Set(batch.map((b) => b.idx));
-      for (const row of parsed.fixes) {
-        if (!row || typeof row !== "object") continue;
-        const obj = row as { idx?: unknown; text?: unknown };
-        if (typeof obj.idx !== "number" || !validIds.has(obj.idx)) continue;
-        if (typeof obj.text !== "string" || !obj.text.trim()) continue;
-        fixes.set(obj.idx, obj.text.trim());
-      }
-    } catch {
-      allBatchesSucceeded = false;
-    }
+    if (batch.length > 0) batches.push(batch);
   }
+
+  const fixes = new Map<number, string>();
+  let allBatchesSucceeded = true;
+
+  await Promise.all(
+    batches.map(async (batch) => {
+      try {
+        const raw = await callOpenRouter({
+          model: getEssayModel(),
+          surface: "watch",
+          uiLocale: params.uiLocale,
+          jsonMode: true,
+          maxTokens: 4096,
+          timeoutMs: 50_000,
+          system: [
+            `You proofread raw speech-to-text ${targetLang} video subtitles for obvious ASR transcription typos.`,
+            langRule,
+            "NEVER paraphrase, translate, modernize, shorten, lengthen, or change spoken wording that is already valid.",
+            "Return ONLY lines that actually have a typo (if all lines look right, return an empty fixes array).",
+            'Return strict JSON only: {"fixes": [{"idx": number, "text": string}]}.',
+          ].join(" "),
+          user: JSON.stringify({ items: batch }),
+        });
+        const parsed = parseAiJsonOrThrow<{ fixes?: unknown }>(raw, {
+          surface: "watch",
+          uiLocale: params.uiLocale,
+        });
+        if (!Array.isArray(parsed.fixes)) {
+          allBatchesSucceeded = false;
+          return;
+        }
+        const validIds = new Set(batch.map((b) => b.idx));
+        for (const row of parsed.fixes) {
+          if (!row || typeof row !== "object") continue;
+          const obj = row as { idx?: unknown; text?: unknown };
+          if (typeof obj.idx !== "number" || !validIds.has(obj.idx)) continue;
+          if (typeof obj.text !== "string" || !obj.text.trim()) continue;
+          fixes.set(obj.idx, obj.text.trim());
+        }
+      } catch {
+        allBatchesSucceeded = false;
+      }
+    })
+  );
 
   const applied = applyWatchCaptionProofreadFixes(params.cues, fixes);
   return {
@@ -3873,7 +3886,7 @@ export async function generateWatchWordGlosses(params: {
       ? 'Set "lv" to approximate JLPT level ("N5", "N4", "N3", "N2", "N1", or "" if proper noun or unclear), "b" to dictionary form, and "r" to hiragana reading ("" if already kana-only).'
       : 'Set "lv" to approximate CEFR level ("A1", "A2", "B1", "B2", "C1", "C2", or "" if proper noun or unclear), "b" to dictionary lemma (include un/une for nouns, infinitive for verbs), and "r" to "".';
 
-  const BATCH_SIZE = 120;
+  const BATCH_SIZE = 60;
   const batches: PreprocessedWatchWordInput[][] = [];
   for (let i = 0; i < params.words.length; i += BATCH_SIZE) {
     batches.push(params.words.slice(i, i + BATCH_SIZE));
@@ -3888,11 +3901,12 @@ export async function generateWatchWordGlosses(params: {
     batches.map(async (batch) => {
       try {
         const raw = await callOpenRouter({
-          model: getFlashModel(),
+          model: getEssayModel(),
           surface: "dictionary",
           uiLocale: params.uiLocale,
           jsonMode: true,
-          timeoutMs: 30_000,
+          maxTokens: 6144,
+          timeoutMs: 50_000,
           system: [
             `You are a concise ${targetLang} dictionary helper preprocessing subtitle words for instant hover tooltips.`,
             `For every item in "words", return its dictionary form and direct everyday 1-5 word meaning in English ("en") and natural Brazilian Portuguese ("pt", bridging directly from ${targetLang}, never literally from English) matching how the word is used in "ctx".`,
