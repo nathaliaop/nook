@@ -470,7 +470,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Todos os verbos de vontade ou exigência (vouloir, souhaiter, réclamer, exiger, ordonner) + que pedem subjuntivo.",
   },
   "defi38-transform-participe-compose": {
-    cue: "Reescreva em registro formal usando o participe présent composé para indicar causa anterior.",
+    cue: "Reescreva em tom formal usando o participe présent composé para indicar causa anterior.",
     placeholder: "Digite a frase reescrita em francês...",
     explanation:
       "O participe présent composé (ayant/étant + particípio passado) expressa formalmente uma causa anterior à ação principal quando as duas orações têm o mesmo sujeito (“Não tendo constatado...”).",
@@ -2266,25 +2266,25 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
   },
   "defi36-nuance-3": {
     prompt:
-      "Em uma reportagem escrita formal (discurso indireto no passado), qual é a melhor forma de relatar « l’année prochaine » considerando o registro entre « suivante » e « d’après »?",
+      "Em uma reportagem escrita formal (discurso indireto no passado), qual é a melhor forma de relatar « l’année prochaine » considerando o nível de formalidade entre « suivante » e « d’après »?",
     optionExplanations: [
       "Correto! Tanto l’année suivante quanto l’année d’après estão corretas, mas suivant(e) é mais formal e escrito (enquanto d’après é mais cotidiano/oral).",
       "Faltou o d’: a forma falada exige d’ (l’année d’après), nunca l’année après sem preposição.",
       "No discurso indireto no passado, l’année prochaine precisa mudar para l’année suivante (mais formal/escrito) ou l’année d’après (mais oral).",
     ],
     askHint:
-      "Registro no discurso indireto no passado: suivant(e) é mais formal/escrito e concorda em gênero (le mois suivant, la semaine suivante). Já d’après é mais oral/cotidiano e invariável (le mois d’après, la semaine d’après).",
+      "Nível de formalidade no discurso indireto no passado: suivant(e) é mais formal/escrito e concorda em gênero (le mois suivant, la semaine suivante). Já d’après é mais oral/cotidiano e invariável (le mois d’après, la semaine d’après).",
   },
   "defi36-nuance-4": {
     prompt:
-      "Em uma reportagem escrita formal (discurso indireto no passado), qual é a melhor forma de relatar « la semaine dernière » considerando o registro entre « précédente » e « d’avant »?",
+      "Em uma reportagem escrita formal (discurso indireto no passado), qual é a melhor forma de relatar « la semaine dernière » considerando o nível de formalidade entre « précédente » e « d’avant »?",
     optionExplanations: [
       "Correto! Tanto la semaine précédente quanto la semaine d’avant são válidas, mas précédent(e) é mais formal e preferido na escrita (enquanto d’avant é mais cotidiano/oral).",
       "Faltou o d’: a forma cotidiana exige d’ (la semaine d’avant), não la semaine avant.",
       "No discurso indireto no passado, la semaine dernière precisa mudar para la semaine précédente (mais formal/escrito) ou la semaine d’avant (mais oral).",
     ],
     askHint:
-      "Registro no discurso indireto no passado: précédent(e) é mais formal/escrito e concorda em gênero (le mois précédent, la semaine précédente). Já d’avant é mais oral/cotidiano e invariável (le mois d’avant, la semaine d’avant).",
+      "Nível de formalidade no discurso indireto no passado: précédent(e) é mais formal/escrito e concorda em gênero (le mois précédent, la semaine précédente). Já d’avant é mais oral/cotidiano e invariável (le mois d’avant, la semaine d’avant).",
   },
   "defi36-nuance-5": {
     prompt:

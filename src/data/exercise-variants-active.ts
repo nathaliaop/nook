@@ -1198,7 +1198,7 @@ export const ACTIVE_UNIT_EXERCISE_VARIANTS: ExerciseVariantsRegistry = {
             text: "Both translate « la semaine prochaine »: « la semaine suivante » is more formal/written, while « la semaine d’après » is more everyday/spoken.",
             correct: true,
             explanation:
-              "Correct! They share the exact same meaning, differing mainly in register (suivant(e) = formal/written + agrees in gender, while d’après = everyday/spoken + invariable).",
+              "Correct! They share the exact same meaning, differing mainly in formality (suivant(e) = formal/written + agrees in gender, while d’après = everyday/spoken + invariable).",
           },
           {
             text: "« La semaine suivante » is for the future and « la semaine d’après » is for the past.",
@@ -1252,7 +1252,7 @@ export const ACTIVE_UNIT_EXERCISE_VARIANTS: ExerciseVariantsRegistry = {
             text: "Both translate « l’année dernière »: « l’année précédente » is more formal/written, while « l’année d’avant » is more everyday/spoken.",
             correct: true,
             explanation:
-              "Correct! Same meaning, different register: précédent(e) is more formal/written and agrees in gender, while d’avant is more everyday/spoken and invariable.",
+              "Correct! Same meaning, different level of formality: précédent(e) is more formal/written and agrees in gender, while d’avant is more everyday/spoken and invariable.",
           },
           {
             text: "« L’année d’avant » is more formal than « l’année précédente ».",
