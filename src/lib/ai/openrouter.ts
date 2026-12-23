@@ -5,6 +5,7 @@ import {
   buildCurriculumSyllabusIndex,
   lookupCurriculumSyllabus,
 } from "@/lib/ai/curriculum-syllabus";
+import { normalizeClozeStudyItem } from "@/lib/cloze-normalize";
 import {
   computeWeightedEssayScore,
   parseFiniteScore,
@@ -1819,7 +1820,7 @@ export async function extractDocItemsFromBlocks(params: {
       "ALWAYS output natural, grammatical English meanings/explanations and verify canonical Japanese readings.",
       "Choose the right `exerciseType` for each item (skip anything too vague or fragmented rather than inventing a forced card):",
       "- Use `\"vocab\"` ONLY for standalone words or short fixed idioms (never for bare grammar particles like `より`, `から`, `しか`, or grammar formulas like `〜と伝えていただけませんか` or `bien que + subjonctif`).",
-      "- Use `\"cloze\"` for grammar patterns or verb conjugations drilled inside a REAL, complete, natural target-language sentence with ONE concrete word or conjugated form blanked out (`cue`, `before`, `baseVerb`, `after`, `acceptedAnswers`, `answerDisplay`, `explanation`, `askHint`). NEVER put formula notation (`Vて`, `Vます`, `N`, `Adj`, `Sub`, `+`, `〜`) in `before`/`after` or `acceptedAnswers`. NEVER duplicate any part of `answerDisplay` at the end of `before` or start of `after`, so joining `before + answerDisplay + after` MUST read as one clean, natural sentence with zero repeated words or syllables. `cue` MUST be a short natural English meaning or grammar hint (NEVER repeat the target sentence with `[blank]` or `___`, NEVER spoil the exact answer, NEVER repeat trigger phrases already visible in `before` like `after douter que`, and NEVER spell out the meaning of `baseVerb` like `of a verb meaning 'to go'`). Keep `explanation` to 1 concise sentence focused strictly on how to form the blanked-out answer (do NOT add unrelated side notes about other parts of the sentence, such as `ています` at the end when the blank tests a different form). For FR verb conjugation clozes, ALWAYS name the exact canonical French tense/mood in `cue`, explicitly differentiating present vs past (`subjonctif présent`, `subjonctif passé`, `conditionnel présent`, `conditionnel passé`, `passé composé`, `imparfait`, `plus-que-parfait`, `futur simple`, `futur antérieur`, `impératif`, `gérondif`, `participe présent`, `participe présent composé`, `infinitif passé`), e.g. `Conjugate aller in the subjonctif présent` (NEVER vague bare `subjunctive` or `conditional`). For JP, `before`, `after`, and `acceptedAnswers` MUST use Japanese script, and whenever a JP `acceptedAnswers` entry contains kanji, ALWAYS include BOTH the kanji form AND its pure hiragana reading in `acceptedAnswers` (e.g. `[\"暇な\", \"ひまな\"]`), and any Japanese referenced in `cue` or `explanation` MUST also use Japanese kana/kanji (NEVER romaji like `ga dekimasu` or `koto ga dekimasu`). For FR compound tenses (passé composé, plus-que-parfait, conditionnel passé), blank out the ENTIRE conjugated verb (reflexive pronoun + auxiliary + past participle, e.g. `s'était vendu`), NEVER leave the past participle in `after`. For FR verb clozes, blank ONLY the verb form itself: keep the adverbial pronouns `y`/`en`, object pronouns, and negation (`ne`/`n'`, `pas`) visible in `before`/`after` (e.g. `before` ends with `s'il y` and `answerDisplay` is `aurait`, NEVER `y aurait`), except the reflexive pronoun of a compound tense as above.",
+      "- Use `\"cloze\"` for grammar patterns or verb conjugations drilled inside a REAL, complete, natural target-language sentence with ONE concrete word or conjugated form blanked out (`cue`, `before`, `baseVerb`, `after`, `acceptedAnswers`, `answerDisplay`, `explanation`, `askHint`). NEVER put formula notation (`Vて`, `Vます`, `N`, `Adj`, `Sub`, `+`, `〜`) in `before`/`after` or `acceptedAnswers`. NEVER duplicate any part of `answerDisplay` at the end of `before` or start of `after`, so joining `before + answerDisplay + after` MUST read as one clean, natural sentence with zero repeated words or syllables. `cue` MUST be a short natural English meaning or grammar hint (NEVER repeat the target sentence with `[blank]` or `___`, NEVER spoil the exact answer, NEVER repeat trigger phrases already visible in `before` like `after douter que`, and NEVER spell out the meaning of `baseVerb` like `of a verb meaning 'to go'`). Keep `explanation` to 1 concise sentence focused strictly on how to form the blanked-out answer (do NOT add unrelated side notes about other parts of the sentence, such as `ています` at the end when the blank tests a different form). For FR verb conjugation clozes, ALWAYS name the exact canonical French tense/mood in `cue`, explicitly differentiating present vs past (`subjonctif présent`, `subjonctif passé`, `conditionnel présent`, `conditionnel passé`, `passé composé`, `imparfait`, `plus-que-parfait`, `futur simple`, `futur antérieur`, `impératif`, `gérondif`, `participe présent`, `participe présent composé`, `infinitif passé`), e.g. `Conjugate aller in the subjonctif présent` (NEVER vague bare `subjunctive` or `conditional`). For JP, `before`, `after`, and `acceptedAnswers` MUST use Japanese script, and whenever a JP `acceptedAnswers` entry contains kanji, ALWAYS include BOTH the kanji form AND its pure hiragana reading in `acceptedAnswers` (e.g. `[\"暇な\", \"ひまな\"]`), and any Japanese referenced in `cue` or `explanation` MUST also use Japanese kana/kanji (NEVER romaji like `ga dekimasu` or `koto ga dekimasu`). Leave `baseVerb` empty (`\"\"`) for JP clozes whenever showing it would spoil the verb or grammar choice (giving/receiving verbs like `くれる`/`あげる`/`もらう`/`くださる`/`いただく`, `見える`/`聞こえる`/`できる`, auxiliary `〜てしまう`/`〜ておく`/`〜てみる`/`〜てある` when `て`/`で` is already in `before`), AND whenever the blank is a particle or noun whose verb is already visible in `before`/`after` (NEVER set `baseVerb` to `散歩する` when the blank is just `を`). For FR compound tenses (passé composé, plus-que-parfait, conditionnel passé), blank out the ENTIRE conjugated verb (reflexive pronoun + auxiliary + past participle, e.g. `s'était vendu`), NEVER leave the past participle in `after`. For FR verb clozes, ALWAYS keep the subject pronoun (`je`, `j'`, `tu`, `il`, `elle`, `on`, `nous`, `vous`, `ils`, `elles`), adverbial pronouns `y`/`en`, object pronouns, and negation (`ne`/`n'`, `pas`) visible in `before`/`after`, blanking ONLY the verb form itself (for example, for `s'échapper`, `before` ends with `nous ` and `answerDisplay` is `nous sommes échappés`, NEVER `nous nous sommes échappés`, for `acheter`, `before` ends with `j'` and `answerDisplay` is `achèterais`, and for `il y a`, `before` ends with `s'il y ` and `answerDisplay` is `aurait`, NEVER `y aurait`), except the reflexive pronoun of a compound tense as above.",
       "- Use `\"nuance\"` ONLY when the notes contain a real usage/register contrast (`prompt`, `options`: 2-3 objects of `{text, correct, explanation}` with exactly 1 `correct: true`, `askHint`). Every option's `text` MUST be a real sentence or expression in the target language (Japanese kana/kanji for JP, NEVER romaji and NEVER English grammar trivia, or French for FR).",
       "- Use `\"produce\"` when the notes introduce a practical expression, grammar pattern, or useful vocabulary word worth actively recalling in a full sentence (`cue`: a natural English sentence for the learner to express, `patternHint`: concise target-language grammar pattern hint or empty string, `placeholder`: short target-language starter hint, `sampleAnswer`: natural target-language sentence that weaves in vocabulary/kanji from the same note block, `requiredKeywords`: array of 1-3 short target-language stems/words, `explanation`: concise English note, `askHint`). For JP, `sampleAnswer`, `patternHint`, and `requiredKeywords` MUST use Japanese script (kanji + kana, NEVER romaji).",
       "Avoid excessive repetition and textbook overlap: check `existingTextbookThemes` and `existingNoteCards` when provided. Skip basic textbook grammar or vocab already well-covered in `existingTextbookThemes` unless the teacher's notes add a distinct real-world nuance, idiom, or tricky edge case. Never duplicate words, prompts, or grammar points already in `existingNoteCards`, and within this batch create at most 1-2 distinct cards per grammar point or theme (pick the highest-signal example rather than multiple near-identical drills).",
@@ -1934,24 +1935,26 @@ export async function extractDocItemsFromBlocks(params: {
       ) {
         continue;
       }
-      items.push({
-        id: `doc-${params.docKind}-${hash}-${idx}`,
-        unitId: params.defaultUnitId,
-        language: params.language,
-        exerciseType: "cloze",
-        isQuickEligible: true,
-        sourceRef: `Google Docs (${params.docKind})`,
-        payload: {
-          cue,
-          before,
-          baseVerb,
-          after,
-          acceptedAnswers,
-          answerDisplay,
-          explanation: explanation || cue,
-          ...(askHint ? { askHint } : {}),
-        },
-      });
+      items.push(
+        normalizeClozeStudyItem({
+          id: `doc-${params.docKind}-${hash}-${idx}`,
+          unitId: params.defaultUnitId,
+          language: params.language,
+          exerciseType: "cloze",
+          isQuickEligible: true,
+          sourceRef: `Google Docs (${params.docKind})`,
+          payload: {
+            cue,
+            before,
+            baseVerb,
+            after,
+            acceptedAnswers,
+            answerDisplay,
+            explanation: explanation || cue,
+            ...(askHint ? { askHint } : {}),
+          },
+        })
+      );
       continue;
     }
 

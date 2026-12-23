@@ -1623,7 +1623,7 @@ export const MNN_EXERCISES_3: StudyItem[] = [
     payload: {
       cue: "Use the polite downward verb for watering flowers (“I water the flowers every morning”)",
       before: "毎朝、庭の花に水を",
-      baseVerb: "やる",
+      baseVerb: "",
       after: "。",
       acceptedAnswers: ["やります", "やっています"],
       answerDisplay: "やります",

@@ -1525,7 +1525,7 @@ export const JP_VARIANTS_4: ExerciseVariantsRegistry = {
       {
         cue: "Use the polite downward verb for feeding a pet (“I feed the dog every evening”)",
         before: "毎晩、犬にえさを",
-        baseVerb: "やる",
+        baseVerb: "",
         after: "。",
         acceptedAnswers: ["やります", "やっています"],
         answerDisplay: "やります",
@@ -1535,7 +1535,7 @@ export const JP_VARIANTS_4: ExerciseVariantsRegistry = {
       {
         cue: "Use the respectful giving verb (“My teacher kindly explained the grammar to me”)",
         before: "先生が文法をわかりやすく説明して",
-        baseVerb: "くださる",
+        baseVerb: "",
         after: "。",
         acceptedAnswers: ["くださいました"],
         answerDisplay: "くださいました",
