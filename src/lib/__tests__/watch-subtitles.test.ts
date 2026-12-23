@@ -636,5 +636,24 @@ describe("Watch interactive subtitles (Round 1)", () => {
       // Playback at 2:18 (138s) must still resolve to the 135.34s-140.24s cue rather than blanking out
       expect(findActiveCueIndex(parsed.cues, 138)).toBe(1);
     });
+
+    it("disables batch word-gloss prewarming across both Watch and Desk Read", async () => {
+      const { readFileSync } = await import("node:fs");
+      const { resolve } = await import("node:path");
+      const read = (p: string) => readFileSync(resolve(process.cwd(), p), "utf8");
+
+      const captionsRoute = read("src/app/api/watch/captions/route.ts");
+      const watchShelf = read("src/components/desk/WatchShelfPanel.tsx");
+      const watchView = read("src/components/desk/WatchVideoView.tsx");
+      const readShelf = read("src/components/desk/ReadShelfPanel.tsx");
+      const readView = read("src/components/desk/GradedReaderView.tsx");
+
+      expect(captionsRoute).not.toContain("generateWatchWordGlosses");
+      expect(captionsRoute).not.toContain("resolveOrBuildWordGlosses");
+      expect(watchShelf).not.toContain("hasWordGlosses");
+      expect(watchView).not.toContain("hasCachedGlosses");
+      expect(readShelf).not.toContain("prewarmReadChapterGlosses");
+      expect(readView).not.toContain("prewarmReadChapterGlosses");
+    });
   });
 });

@@ -303,9 +303,6 @@ export function WatchShelfPanel() {
         if (prewarmedWatchCaptionKeys.has(warmKey)) continue;
 
         const localCached = loadCachedWatchCaptions(video.youtubeId, video.language);
-        const hasWordGlosses = Boolean(
-          localCached?.wordGlosses && localCached.wordGlosses.length > 0
-        );
         const needsProofreadUpgrade = Boolean(
           localCached &&
             (localCached.trackKind === "generated" || localCached.trackKind === "asr") &&
@@ -314,7 +311,6 @@ export function WatchShelfPanel() {
         if (
           localCached &&
           localCached.cues.length > 0 &&
-          hasWordGlosses &&
           !needsProofreadUpgrade &&
           (!preferTranscribe || localCached.trackKind === "generated")
         ) {
