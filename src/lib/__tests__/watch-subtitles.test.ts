@@ -447,7 +447,7 @@ describe("Watch interactive subtitles (Round 1)", () => {
       expect(routeSrc).toContain(":proofread");
       expect(viewSrc).toContain("proofreadReady");
       const subSrc = read("src/components/desk/WatchSubtitles.tsx");
-      expect(subSrc).toContain("text-[clamp(1.375rem,3vw,2.25rem)]");
+      expect(subSrc).toContain("text-[clamp(1.15rem,2.5vw,1.65rem)]");
     });
 
     it("applies sparse ASR typo fixes safely while preserving timings and rejecting truncated rewrites", async () => {
@@ -654,6 +654,51 @@ describe("Watch interactive subtitles (Round 1)", () => {
       expect(watchView).not.toContain("hasCachedGlosses");
       expect(readShelf).not.toContain("prewarmReadChapterGlosses");
       expect(readView).not.toContain("prewarmReadChapterGlosses");
+    });
+
+    it("cycles subtitle sizes, resolves prev/replay cues cleanly, and lifts subtitles above the scrubber", async () => {
+      const {
+        cycleWatchSubtitleSize,
+        resolveWatchPrevCueIndex,
+        resolveWatchReplayCueIndex,
+      } = await import("@/lib/watch-subtitles");
+      const { readFileSync } = await import("node:fs");
+      const { resolve } = await import("node:path");
+
+      expect(cycleWatchSubtitleSize("sm")).toBe("md");
+      expect(cycleWatchSubtitleSize("md")).toBe("lg");
+      expect(cycleWatchSubtitleSize("lg")).toBe("sm");
+
+      const sampleCues: SubtitleCue[] = [
+        { startSec: 6, durationSec: 4, text: "First line" },
+        { startSec: 12, durationSec: 4, text: "Second line" },
+        { startSec: 20, durationSec: 4, text: "Third line" },
+      ];
+      expect(resolveWatchReplayCueIndex(sampleCues, 13.5)).toBe(1);
+      expect(resolveWatchPrevCueIndex(sampleCues, 13.5)).toBe(0);
+      // Between cues (at 18s after cue 1 ended at 16s): replay repeats cue 1, prev jumps to cue 0
+      expect(resolveWatchReplayCueIndex(sampleCues, 18)).toBe(1);
+      expect(resolveWatchPrevCueIndex(sampleCues, 18)).toBe(0);
+      // At first cue, prev clamps at 0
+      expect(resolveWatchPrevCueIndex(sampleCues, 7)).toBe(0);
+
+      const viewSrc = readFileSync(
+        resolve(process.cwd(), "src/components/desk/WatchVideoView.tsx"),
+        "utf8"
+      );
+      const subSrc = readFileSync(
+        resolve(process.cwd(), "src/components/desk/WatchSubtitles.tsx"),
+        "utf8"
+      );
+      expect(viewSrc).toContain("bottom-16 flex [@media(min-height:600px)]:bottom-20");
+      expect(viewSrc).toContain("bottom-[72px] hidden sm:flex");
+      expect(viewSrc).toContain("<WatchPrevCueIcon />");
+      expect(viewSrc).toContain("<WatchReplayCueIcon />");
+      // Highlight precedes Aa size control inside WatchSubtitleControls
+      const highlightPos = subSrc.indexOf("<WordHighlightIcon enabled={highlightEnabled} />");
+      const sizePos = subSrc.indexOf("onClick={onCycleSubtitleSize}");
+      expect(highlightPos).toBeGreaterThan(-1);
+      expect(sizePos).toBeGreaterThan(highlightPos);
     });
   });
 });

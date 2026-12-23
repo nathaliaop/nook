@@ -29,26 +29,33 @@ import {
 import { normalizeCardDefinition } from "@/lib/typography";
 import {
   clearWatchResumeSeconds,
+  cycleWatchSubtitleSize,
   findActiveCueIndex,
   findMatchingStudyItem,
   loadCachedWatchCaptions,
   loadWatchHighlightEnabled,
+  loadWatchSubtitleSize,
   readSharedWordLookupCache,
+  resolveWatchPrevCueIndex,
+  resolveWatchReplayCueIndex,
   resolveWatchVideoProgress,
   saveCachedWatchCaptions,
   saveWatchHighlightEnabled,
   saveWatchResumeSeconds,
+  saveWatchSubtitleSize,
   shouldAutoTranscribeWatchVideo,
   writeSharedWordLookupCache,
+  type WatchSubtitleSize,
   type WatchWordGloss,
 } from "@/lib/watch-subtitles";
 import type { CaptionTrackKind, SubtitleCue } from "@/lib/youtube-captions";
 import { ReadingComprehensionPanel } from "./ReadingComprehensionPanel";
 import {
+  WatchPrevCueIcon,
+  WatchReplayCueIcon,
   WatchSubtitleControls,
   WatchSubtitleLine,
   WatchSubtitleLinesList,
-  WordHighlightIcon,
   type WatchSubtitleWordEvent,
 } from "./WatchSubtitles";
 import {
@@ -183,6 +190,9 @@ export function WatchVideoView({
   >(null);
   const [highlightEnabled, setHighlightEnabled] = useState<boolean>(() =>
     loadWatchHighlightEnabled()
+  );
+  const [subtitleSize, setSubtitleSize] = useState<WatchSubtitleSize>(() =>
+    loadWatchSubtitleSize()
   );
   const [isPlaying, setIsPlaying] = useState(false);
   const isPlayingRef = useRef(false);
@@ -1169,6 +1179,29 @@ export function WatchVideoView({
     [closeLookupPopup, sendYoutubeCommand]
   );
 
+  const getLivePlaybackSec = useCallback(() => {
+    const { baseSec, basePerfMs } = clockRef.current;
+    if (!isPlayingRef.current) return baseSec;
+    const elapsed = Math.max(0, (performance.now() - basePerfMs) / 1000);
+    return baseSec + Math.min(elapsed, 2);
+  }, []);
+
+  const handlePrevCue = useCallback(() => {
+    if (cues.length === 0) return;
+    const targetIdx = resolveWatchPrevCueIndex(cues, getLivePlaybackSec());
+    if (targetIdx >= 0 && cues[targetIdx]) {
+      handleSeekToCue(cues[targetIdx]);
+    }
+  }, [cues, getLivePlaybackSec, handleSeekToCue]);
+
+  const handleReplayCue = useCallback(() => {
+    if (cues.length === 0) return;
+    const targetIdx = resolveWatchReplayCueIndex(cues, getLivePlaybackSec());
+    if (targetIdx >= 0 && cues[targetIdx]) {
+      handleSeekToCue(cues[targetIdx]);
+    }
+  }, [cues, getLivePlaybackSec, handleSeekToCue]);
+
   const handleTogglePlay = useCallback(() => {
     if (isPlaying) {
       pausedByPopupRef.current = false;
@@ -1179,11 +1212,14 @@ export function WatchVideoView({
     }
   }, [closeLookupPopup, isPlaying, sendYoutubeCommand]);
 
-  // Allow Spacebar on desktop to toggle video play/pause anywhere on the Watch view
-  // (including right after clicking Fullscreen, Highlight, or a subtitle line).
+  // Desktop keyboard shortcuts on the Watch view:
+  // Space = play/pause, ArrowLeft = previous subtitle line, R = replay current line.
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.code !== "Space" && e.key !== " ") return;
+      const isSpace = e.code === "Space" || e.key === " ";
+      const isPrev = e.key === "ArrowLeft" && cues.length > 0;
+      const isReplay = (e.code === "KeyR" || e.key === "r" || e.key === "R") && cues.length > 0;
+      if (!isSpace && !isPrev && !isReplay) return;
       if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
 
       const target = e.target as HTMLElement | null;
@@ -1206,17 +1242,31 @@ export function WatchVideoView({
       if (document.activeElement instanceof HTMLElement && document.activeElement !== playerWrapRef.current) {
         document.activeElement.blur();
       }
-      handleTogglePlay();
+      if (isSpace) {
+        handleTogglePlay();
+      } else if (isPrev) {
+        handlePrevCue();
+      } else {
+        handleReplayCue();
+      }
     };
 
     window.addEventListener("keydown", onKeyDown, true);
     return () => window.removeEventListener("keydown", onKeyDown, true);
-  }, [handleTogglePlay]);
+  }, [cues.length, handlePrevCue, handleReplayCue, handleTogglePlay]);
 
   const handleToggleHighlight = useCallback(() => {
     setHighlightEnabled((prev) => {
       const next = !prev;
       saveWatchHighlightEnabled(next);
+      return next;
+    });
+  }, []);
+
+  const handleCycleSubtitleSize = useCallback(() => {
+    setSubtitleSize((prev) => {
+      const next = cycleWatchSubtitleSize(prev);
+      saveWatchSubtitleSize(next);
       return next;
     });
   }, []);
@@ -1323,24 +1373,30 @@ export function WatchVideoView({
             referrerPolicy="strict-origin-when-cross-origin"
           />
 
-          {/* Subtle top-left (highlight) and bottom-right (exit fullscreen) controls inside Nook fullscreen */}
+          {/* Subtle top-left (prev/replay line) and bottom-right (exit fullscreen) controls inside Nook fullscreen */}
           {inFullscreen && (
             <>
               {cues.length > 0 && (
-                <button
-                  type="button"
-                  aria-pressed={highlightEnabled}
-                  aria-label={isPt ? "Destacar palavra falada" : "Highlight spoken word"}
-                  title={isPt ? "Destacar palavra falada" : "Highlight spoken word"}
-                  onClick={handleToggleHighlight}
-                  className={`absolute left-3 top-3 z-20 inline-flex h-8 w-8 items-center justify-center rounded-lg border backdrop-blur-xs transition-colors ${
-                    highlightEnabled
-                      ? "border-[#86B89A]/50 bg-black/75 text-[#86B89A]"
-                      : "border-white/15 bg-black/70 text-white/75 hover:border-white/30 hover:text-white"
-                  }`}
-                >
-                  <WordHighlightIcon enabled={highlightEnabled} />
-                </button>
+                <div className="absolute left-3 top-3 z-20 flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={handlePrevCue}
+                    aria-label={isPt ? "Legenda anterior" : "Previous subtitle line"}
+                    title={isPt ? "Legenda anterior (←)" : "Previous line (←)"}
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/15 bg-black/75 text-white/90 backdrop-blur-xs transition-colors hover:border-[#86B89A]/50 hover:text-[#86B89A]"
+                  >
+                    <WatchPrevCueIcon />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleReplayCue}
+                    aria-label={isPt ? "Repetir legenda atual" : "Replay current line"}
+                    title={isPt ? "Repetir legenda atual (R)" : "Replay line (R)"}
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/15 bg-black/75 text-white/90 backdrop-blur-xs transition-colors hover:border-[#86B89A]/50 hover:text-[#86B89A]"
+                  >
+                    <WatchReplayCueIcon />
+                  </button>
+                </div>
               )}
               <button
                 type="button"
@@ -1368,13 +1424,13 @@ export function WatchVideoView({
             </>
           )}
 
-          {/* Live subtitles overlay: desktop always, and mobile when inside Nook fullscreen */}
+          {/* Live subtitles overlay: lifted clear of YouTube's scrubber bar */}
           {cues.length > 0 && (
             <div
               className={`pointer-events-none absolute inset-x-0 z-10 justify-center px-4 sm:px-6 ${
                 inFullscreen
-                  ? "bottom-12 flex [@media(max-height:500px)]:bottom-10 [@media(min-height:700px)]:bottom-16"
-                  : "bottom-12 hidden sm:flex"
+                  ? "bottom-16 flex [@media(min-height:600px)]:bottom-20"
+                  : "bottom-[72px] hidden sm:flex"
               }`}
             >
               <WatchSubtitleLine
@@ -1386,6 +1442,7 @@ export function WatchVideoView({
                 highlightEnabled={highlightEnabled}
                 variant="overlay"
                 isFullscreen={inFullscreen}
+                subtitleSize={subtitleSize}
                 studiedKanji={studiedKanji}
                 masteredWords={masteredWords}
                 emptyLabel=""
@@ -1451,6 +1508,7 @@ export function WatchVideoView({
                   language={video.language}
                   highlightEnabled={highlightEnabled}
                   variant="bar"
+                  subtitleSize={subtitleSize}
                   studiedKanji={studiedKanji}
                   masteredWords={masteredWords}
                   emptyLabel={
@@ -1467,8 +1525,10 @@ export function WatchVideoView({
             <WatchSubtitleControls
               isPt={isPt}
               highlightEnabled={highlightEnabled}
+              subtitleSize={subtitleSize}
               isFullscreen={inFullscreen}
               onToggleHighlight={handleToggleHighlight}
+              onCycleSubtitleSize={handleCycleSubtitleSize}
               onToggleFullscreen={handleToggleFullscreen}
             />
 

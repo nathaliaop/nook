@@ -15,6 +15,8 @@ import type { Language, StudyItem } from "@/types/nook";
 export const WATCH_CAPTIONS_CACHE_PREFIX = "nook_watch_captions_v1_";
 export const WATCH_HIGHLIGHT_STORAGE_KEY = "nook_watch_subtitle_highlight_v1";
 export const WATCH_HOVER_PAUSE_STORAGE_KEY = "nook_watch_hover_pause_v1";
+export const WATCH_SUBTITLE_SIZE_STORAGE_KEY = "nook_watch_subtitle_size_v1";
+export type WatchSubtitleSize = "sm" | "md" | "lg";
 const SHARED_LOOKUP_CACHE_KEY = "nook_reading_lookup_cache_v3";
 const MAX_SHARED_LOOKUPS = 250;
 
@@ -385,6 +387,68 @@ export function saveWatchHoverPauseEnabled(enabled: boolean): void {
   } catch {
     // Ignore storage errors
   }
+}
+
+export function loadWatchSubtitleSize(): WatchSubtitleSize {
+  if (typeof window === "undefined") return "md";
+  try {
+    const raw = window.localStorage.getItem(WATCH_SUBTITLE_SIZE_STORAGE_KEY);
+    if (raw === "sm" || raw === "md" || raw === "lg") return raw;
+    return "md";
+  } catch {
+    return "md";
+  }
+}
+
+export function saveWatchSubtitleSize(size: WatchSubtitleSize): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(WATCH_SUBTITLE_SIZE_STORAGE_KEY, size);
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+export function cycleWatchSubtitleSize(current: WatchSubtitleSize): WatchSubtitleSize {
+  if (current === "sm") return "md";
+  if (current === "md") return "lg";
+  return "sm";
+}
+
+/**
+ * Resolve the cue index to replay at `currentTimeSec` (active cue, or most recently spoken cue).
+ */
+export function resolveWatchReplayCueIndex(
+  cues: SubtitleCue[],
+  currentTimeSec: number
+): number {
+  if (cues.length === 0) return -1;
+  const active = findActiveCueIndex(cues, currentTimeSec);
+  if (active >= 0) return active;
+  if (!Number.isFinite(currentTimeSec) || currentTimeSec < cues[0].startSec) {
+    return 0;
+  }
+  let idx = 0;
+  for (let i = 0; i < cues.length; i++) {
+    if (cues[i].startSec <= currentTimeSec + 0.15) {
+      idx = i;
+    } else {
+      break;
+    }
+  }
+  return idx;
+}
+
+/**
+ * Resolve the previous subtitle line index to jump back to from `currentTimeSec`.
+ */
+export function resolveWatchPrevCueIndex(
+  cues: SubtitleCue[],
+  currentTimeSec: number
+): number {
+  const cur = resolveWatchReplayCueIndex(cues, currentTimeSec);
+  if (cur < 0) return -1;
+  return Math.max(0, cur - 1);
 }
 
 const FR_LEADING_ARTICLE_RE = /^(?:l['’]|le\s+|la\s+|les\s+|un\s+|une\s+|des\s+|du\s+|de\s+la\s+|de\s+l['’])/i;
