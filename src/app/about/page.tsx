@@ -69,7 +69,7 @@ function getExercisePreviews(locale: UiLocale): ExercisePreview[] {
       {
         type: "cloze",
         label: "Lacuna",
-        quickEligible: false,
+        quickEligible: true,
         summary: "Complete a lacuna com a forma conjugada certa dentro de uma frase real.",
       },
       {
@@ -131,7 +131,7 @@ function getExercisePreviews(locale: UiLocale): ExercisePreview[] {
     {
       type: "cloze",
       label: "Cloze",
-      quickEligible: false,
+      quickEligible: true,
       summary: "Fill in the blank with the right conjugated form inside a real sentence.",
     },
     {

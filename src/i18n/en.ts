@@ -265,7 +265,7 @@ export const EN_MESSAGES: Messages = {
       grewAndPlantedHeadline: (grewName, plantedName) =>
         `${grewName} grew and ${plantedName} was planted`,
       grewAndPlantedSub: (grewName) =>
-        `You hit today’s goal — your ${grewName} reached a new stage and your fresh seed is in the soil.`,
+        `You hit today’s goal. Your ${grewName} reached a new stage and your fresh seed is in the soil.`,
       bothPlantedToday: (names) => `${names} were planted today`,
       bothPlantedSub:
         "You hit today’s goal and both fresh seeds are now tucked in the soil.",
@@ -323,7 +323,7 @@ export const EN_MESSAGES: Messages = {
     recap: "Recap",
     practiceLesson: "Practice this lesson",
     backToLessons: "Lessons",
-    backToEssays: "Back to Essays",
+    backToEssays: "Back to Write",
     all: "All",
     grammar: "Grammar",
     shuffle: "Shuffle",

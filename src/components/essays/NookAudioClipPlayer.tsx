@@ -33,13 +33,16 @@ export function NookAudioClipPlayer({
   seekLabel,
 }: NookAudioClipPlayerProps) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const seekingRef = useRef(false);
+  const pendingSeekRef = useRef<number | null>(null);
   const [playing, setPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
-  const [duration, setDuration] = useState(() => Math.max(1, fallbackDurationSec));
+  const [measuredDuration, setMeasuredDuration] = useState<number | null>(null);
 
-  useEffect(() => {
-    setDuration((prev) => (prev > 0 ? prev : Math.max(1, fallbackDurationSec)));
-  }, [fallbackDurationSec]);
+  const duration =
+    measuredDuration !== null && Number.isFinite(measuredDuration) && measuredDuration > 0
+      ? measuredDuration
+      : Math.max(1, Number.isFinite(fallbackDurationSec) ? fallbackDurationSec : 1);
 
   useEffect(() => {
     if (!isActive && audioRef.current && !audioRef.current.paused) {
@@ -52,7 +55,7 @@ export function NookAudioClipPlayer({
     let rafId = 0;
     const tick = () => {
       const el = audioRef.current;
-      if (el) {
+      if (el && !seekingRef.current) {
         setCurrentTime(el.currentTime);
       }
       rafId = requestAnimationFrame(tick);
@@ -61,6 +64,19 @@ export function NookAudioClipPlayer({
     return () => cancelAnimationFrame(rafId);
   }, [playing]);
 
+  const applySeekToElement = (el: HTMLAudioElement, targetSec: number) => {
+    if (el.readyState > 0) {
+      try {
+        el.currentTime = targetSec;
+        pendingSeekRef.current = null;
+        return;
+      } catch {
+        // Defer seek until metadata is loaded (iOS Safari)
+      }
+    }
+    pendingSeekRef.current = targetSec;
+  };
+
   const handleTogglePlay = () => {
     const el = audioRef.current;
     if (!el) return;
@@ -68,8 +84,10 @@ export function NookAudioClipPlayer({
       el.pause();
       return;
     }
-    if (duration > 0 && el.currentTime >= duration - 0.15) {
-      el.currentTime = 0;
+    if (pendingSeekRef.current !== null) {
+      applySeekToElement(el, pendingSeekRef.current);
+    } else if (duration > 0 && el.currentTime >= duration - 0.15) {
+      applySeekToElement(el, 0);
       setCurrentTime(0);
     }
     onActivate();
@@ -86,7 +104,7 @@ export function NookAudioClipPlayer({
     const clamped = Math.max(0, Math.min(duration, nextSec));
     setCurrentTime(clamped);
     if (audioRef.current) {
-      audioRef.current.currentTime = clamped;
+      applySeekToElement(audioRef.current, clamped);
     }
   };
 
@@ -104,18 +122,28 @@ export function NookAudioClipPlayer({
         src={src}
         preload="metadata"
         onLoadedMetadata={(e) => {
-          const d = e.currentTarget.duration;
-          if (Number.isFinite(d) && d > 0) setDuration(d);
+          const el = e.currentTarget;
+          const d = el.duration;
+          if (Number.isFinite(d) && d > 0) setMeasuredDuration(d);
+          if (pendingSeekRef.current !== null) {
+            const target = Math.max(0, Math.min(Number.isFinite(d) && d > 0 ? d : duration, pendingSeekRef.current));
+            applySeekToElement(el, target);
+          }
         }}
         onDurationChange={(e) => {
           const d = e.currentTarget.duration;
-          if (Number.isFinite(d) && d > 0) setDuration(d);
+          if (Number.isFinite(d) && d > 0) setMeasuredDuration(d);
         }}
         onTimeUpdate={(e) => {
-          setCurrentTime(e.currentTarget.currentTime);
+          if (!seekingRef.current) {
+            setCurrentTime(e.currentTarget.currentTime);
+          }
         }}
         onPlay={() => {
           setPlaying(true);
+          if (audioRef.current && pendingSeekRef.current !== null) {
+            applySeekToElement(audioRef.current, pendingSeekRef.current);
+          }
         }}
         onPause={() => {
           setPlaying(false);
@@ -124,8 +152,13 @@ export function NookAudioClipPlayer({
         onEnded={() => {
           setPlaying(false);
           setCurrentTime(0);
-          if (audioRef.current) {
-            audioRef.current.currentTime = 0;
+          pendingSeekRef.current = null;
+          if (audioRef.current && audioRef.current.readyState > 0) {
+            try {
+              audioRef.current.currentTime = 0;
+            } catch {
+              // Ignore seek errors on ended audio
+            }
           }
           onDeactivate();
         }}
@@ -174,6 +207,18 @@ export function NookAudioClipPlayer({
         max={duration}
         step={0.1}
         value={Math.min(duration, currentTime)}
+        onPointerDown={() => {
+          seekingRef.current = true;
+        }}
+        onPointerUp={() => {
+          seekingRef.current = false;
+        }}
+        onPointerCancel={() => {
+          seekingRef.current = false;
+        }}
+        onBlur={() => {
+          seekingRef.current = false;
+        }}
         onChange={(e) => handleSeek(Number(e.target.value))}
         aria-label={seekLabel}
         style={rangeStyle}

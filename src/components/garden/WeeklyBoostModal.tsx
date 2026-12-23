@@ -8,6 +8,7 @@ import {
   getLocalizedSpeciesName,
   getLocalizedStageLabel,
 } from "@/i18n/pt-garden";
+import { resolveEffectiveStudyDate } from "@/lib/fsrs";
 import {
   clampPlantStage,
   getActiveGardenPlants,
@@ -95,6 +96,7 @@ export function WeeklyBoostModal({ suppressed = false }: { suppressed?: boolean 
     state,
     studiedLanguages,
     hydrated,
+    nowMs,
     dayCompleteVisible,
     pendingSpecialBlooms,
     pendingWeeklyBoost,
@@ -104,7 +106,7 @@ export function WeeklyBoostModal({ suppressed = false }: { suppressed?: boolean 
 
   const locale = state.settings.uiLocale ?? "en";
   const isPt = locale === "pt";
-  const studyDate = state.dailyEffort.studyDate || "";
+  const studyDate = resolveEffectiveStudyDate(state.dailyEffort, new Date(nowMs));
 
   const activePlants = getActiveGardenPlants(state.gardenActive, studiedLanguages);
   const boostedPlantAtFullBloom = Boolean(
@@ -276,7 +278,7 @@ export function WeeklyBoostModal({ suppressed = false }: { suppressed?: boolean 
       onClick={handleClose}
     >
       <div
-        className="relative w-full max-w-[300px] sm:max-w-[376px] space-y-4 rounded-2xl border border-[var(--nook-accent-border)] bg-[var(--nook-surface)] px-6 py-6 sm:px-7 sm:py-7 text-center shadow-2xl"
+        className="relative max-h-[calc(100dvh-2rem)] w-full max-w-[300px] space-y-4 overflow-y-auto rounded-2xl border border-[var(--nook-accent-border)] bg-[var(--nook-surface)] px-5 py-5 text-center shadow-2xl sm:max-w-[376px] sm:px-7 sm:py-7"
         onClick={(e) => e.stopPropagation()}
       >
         <button

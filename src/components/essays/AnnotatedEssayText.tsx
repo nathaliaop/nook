@@ -24,18 +24,19 @@ type AnnotatedSegment = ReturnType<typeof segmentEssayWithCorrections>[number];
 
 function splitSegmentsIntoParagraphs(segments: AnnotatedSegment[]): AnnotatedSegment[][] {
   const paragraphs: AnnotatedSegment[][] = [[]];
+  const blankLineRe = /\r?\n[ \t]*\r?\n+/;
   for (const seg of segments) {
-    if (seg.correctionIndex !== undefined) {
-      paragraphs[paragraphs.length - 1].push(seg);
-      continue;
-    }
-    const parts = seg.text.split(/\n{2,}/);
+    const parts = seg.text.split(blankLineRe);
     for (let i = 0; i < parts.length; i += 1) {
       if (i > 0) {
         paragraphs.push([]);
       }
       if (parts[i].length > 0) {
-        paragraphs[paragraphs.length - 1].push({ text: parts[i] });
+        paragraphs[paragraphs.length - 1].push(
+          seg.correctionIndex !== undefined
+            ? { ...seg, text: parts[i] }
+            : { text: parts[i] }
+        );
       }
     }
   }

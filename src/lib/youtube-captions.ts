@@ -642,9 +642,10 @@ export function pickBestSubtitleTrack(
  */
 export function parseTimedTextXmlCues(
   xml: string,
-  options?: { maxCues?: number }
+  options?: { maxCues?: number; language?: Language }
 ): SubtitleCue[] {
   const maxCues = options?.maxCues ?? 1500;
+  const language = options?.language;
   const cues: SubtitleCue[] = [];
 
   // 1. Try YouTube srv3 format (<p t="ms" d="ms">...<s t="offsetMs">word</s>...</p>)
@@ -664,13 +665,14 @@ export function parseTimedTextXmlCues(
       Number.isFinite(durMsRaw) && durMsRaw > 0 ? durMsRaw / 1000 : 2.5;
 
     const words: SubtitleWordTiming[] = [];
-    const sTagRe = /<s(?=[\s/>])([^>]*?)>([\s\S]*?)<\/s\s*>/gi;
+    const sTagRe = /<s(?=[\s/>])([^>]*?)(?:\/>|>([\s\S]*?)<\/s\s*>)/gi;
     let sMatch: RegExpExecArray | null;
     while ((sMatch = sTagRe.exec(body)) !== null) {
+      if (sMatch[2] === undefined) continue;
       const sAttrs = sMatch[1] ?? "";
       const offMatch = /(?:^|\s)t\s*=\s*(?:"([^"]+)"|'([^']+)')/i.exec(sAttrs);
       const offMs = offMatch ? Number(offMatch[1] ?? offMatch[2]) : 0;
-      const wText = cleanCaptionSegmentText(sMatch[2] ?? "");
+      const wText = cleanCaptionSegmentText(sMatch[2]);
       if (!wText) continue;
       const wStart = startSec + (Number.isFinite(offMs) && offMs >= 0 ? offMs / 1000 : 0);
       words.push({ text: wText, startSec: wStart, endSec: startSec + durationSec });
@@ -679,10 +681,13 @@ export function parseTimedTextXmlCues(
       words[i].endSec = Math.max(words[i].startSec + 0.05, words[i + 1].startSec);
     }
 
-    const text =
+    const joinedRaw =
       words.length > 0
-        ? words.map((w) => w.text).join(" ").replace(/\s+/g, " ").trim()
+        ? language === "JP"
+          ? words.map((w) => w.text).join("").trim()
+          : words.map((w) => w.text).join(" ").replace(/\s+/g, " ").trim()
         : cleanCaptionSegmentText(body);
+    const text = language === "FR" ? normalizeFrenchAsrSpacing(joinedRaw) : joinedRaw;
     if (!text) continue;
 
     cues.push({
@@ -711,7 +716,8 @@ export function parseTimedTextXmlCues(
     if (!Number.isFinite(startSec) || startSec < 0) continue;
     const durRaw = durMatch ? Number(durMatch[1] ?? durMatch[2]) : NaN;
     const durationSec = Number.isFinite(durRaw) && durRaw > 0 ? durRaw : 2.5;
-    const text = cleanCaptionSegmentText(body);
+    const rawText = cleanCaptionSegmentText(body);
+    const text = language === "FR" ? normalizeFrenchAsrSpacing(rawText) : rawText;
     if (!text) continue;
     cues.push({ startSec, durationSec, text });
     if (cues.length >= maxCues) break;
@@ -1171,7 +1177,7 @@ export async function fetchYoutubeTimedCaptions(
       });
       if (res.ok) {
         const xml = await res.text();
-        const cues = parseTimedTextXmlCues(xml);
+        const cues = parseTimedTextXmlCues(xml, { language });
         if (cues.length > 0) {
           return {
             available: true,

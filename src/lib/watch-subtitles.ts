@@ -611,7 +611,7 @@ export function shouldAutoTranscribeWatchVideo(
   return false;
 }
 
-const WATCH_RESUME_STORAGE_KEY = "nook_watch_resume_v1";
+export const WATCH_RESUME_STORAGE_KEY = "nook_watch_resume_v1";
 const MAX_WATCH_RESUME_ENTRIES = 60;
 const WATCH_RESUME_MIN_SEC = 5;
 const WATCH_RESUME_END_MARGIN_SEC = 10;

@@ -24,6 +24,7 @@ import {
 import {
   buildReadingWordLookup,
   getFrenchHomographCacheScope,
+  jpReadingMatchesFurigana,
   type WordDefinitionEntry,
 } from "@/lib/reading-helpers";
 import { normalizeCardDefinition } from "@/lib/typography";
@@ -35,6 +36,7 @@ import {
   loadCachedWatchCaptions,
   loadWatchHighlightEnabled,
   loadWatchSubtitleSize,
+  parseWatchDurationLabelSec,
   readSharedWordLookupCache,
   resolveWatchPrevCueIndex,
   resolveWatchReplayCueIndex,
@@ -119,6 +121,10 @@ export function WatchVideoView({
   const { setPageContext, openAsk, canAsk } = useAsk();
   const { t, locale } = useMessages();
   const isPt = locale === "pt";
+  const localeRef = useRef({ locale, isPt });
+  useEffect(() => {
+    localeRef.current = { locale, isPt };
+  }, [isPt, locale]);
 
   const studiedKanji = useMemo(
     () => getStudiedBkbKanjiSet(state.unitStates, allItems),
@@ -141,11 +147,14 @@ export function WatchVideoView({
 
   const playerWrapRef = useRef<HTMLDivElement | null>(null);
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
+  const captionsReqIdRef = useRef(0);
+  const captionsAbortRef = useRef<AbortController | null>(null);
   const mountedRef = useRef(true);
   useEffect(() => {
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
+      captionsAbortRef.current?.abort();
     };
   }, []);
   const [readAlongOpen, setReadAlongOpen] = useState(false);
@@ -198,14 +207,21 @@ export function WatchVideoView({
   );
   const [isPlaying, setIsPlaying] = useState(false);
   const isPlayingRef = useRef(false);
-  const [currentTimeSec, setCurrentTimeSec] = useState(0);
+  const videoIdentityKey = `${video.id}:${video.youtubeId}`;
+  const [trackedVideoKey, setTrackedVideoKey] = useState(videoIdentityKey);
+  const [initialStartSeconds, setInitialStartSeconds] = useState<number>(() =>
+    isWatched
+      ? 0
+      : (resolveWatchVideoProgress(video, readingProgress.chapterProgress)?.resumeStartSec ?? 0)
+  );
+  const [currentTimeSec, setCurrentTimeSec] = useState(initialStartSeconds);
   const [durationSec, setDurationSec] = useState(0);
   const [hasPlayedOnce, setHasPlayedOnce] = useState(false);
   const [isScrubbing, setIsScrubbing] = useState(false);
   const isScrubbingRef = useRef(false);
   const seekLockUntilMsRef = useRef(0);
   const clockRef = useRef<{ baseSec: number; basePerfMs: number }>({
-    baseSec: 0,
+    baseSec: initialStartSeconds,
     basePerfMs: 0,
   });
 
@@ -227,6 +243,30 @@ export function WatchVideoView({
   const [useYoutubeControls, setUseYoutubeControls] = useState(false);
   const [controlsSwitchStartSec, setControlsSwitchStartSec] = useState<number | null>(null);
 
+  if (trackedVideoKey !== videoIdentityKey) {
+    const nextStart = isWatched
+      ? 0
+      : (resolveWatchVideoProgress(video, readingProgress.chapterProgress)?.resumeStartSec ?? 0);
+    setTrackedVideoKey(videoIdentityKey);
+    setInitialStartSeconds(nextStart);
+    setDurationSec(0);
+    setHasPlayedOnce(false);
+    setIsScrubbing(false);
+    setUseYoutubeControls(false);
+    setControlsSwitchStartSec(null);
+    setFsControlsVisible(true);
+    setCurrentTimeSec(nextStart);
+    setIsPlaying(false);
+    setCues([]);
+    setWordGlosses([]);
+    setTrackKind("unknown");
+    setCaptionsStatus("idle");
+    setTranscribing(false);
+    setTranscribeError(null);
+    setCaptionsUnavailableReason(null);
+    setActiveLookup(null);
+  }
+
   const subtitle = isPt
     ? video.portugueseTitle ?? video.englishTitle
     : video.englishTitle;
@@ -247,31 +287,25 @@ export function WatchVideoView({
   const lastResumeSaveMsRef = useRef<number>(0);
   const lastCloudResumeSaveMsRef = useRef<number>(0);
   const chapterProgressRef = useRef(readingProgress.chapterProgress);
-  chapterProgressRef.current = readingProgress.chapterProgress;
   const saveWatchProgressRef = useRef(saveWatchProgress);
-  saveWatchProgressRef.current = saveWatchProgress;
-  const initialStartSeconds = useMemo(
-    () =>
-      isWatchedRef.current
-        ? 0
-        : (resolveWatchVideoProgress(video, chapterProgressRef.current)?.resumeStartSec ?? 0),
-    // Intentionally keyed only to video identity so live progress saves never reload the YouTube iframe
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [video.id, video.youtubeId]
-  );
+  useEffect(() => {
+    chapterProgressRef.current = readingProgress.chapterProgress;
+    saveWatchProgressRef.current = saveWatchProgress;
+  }, [readingProgress.chapterProgress, saveWatchProgress]);
 
-  // Reset per-video player state cleanly when switching videos
+  // Reset per-video player refs cleanly when switching videos
   useEffect(() => {
     durationRef.current = 0;
-    setDurationSec(0);
-    setHasPlayedOnce(false);
-    setIsScrubbing(false);
     isScrubbingRef.current = false;
-    setUseYoutubeControls(false);
-    setControlsSwitchStartSec(null);
-    setFsControlsVisible(true);
+    isPlayingRef.current = false;
+    pausedByPopupRef.current = false;
+    lookupAbortRef.current?.abort();
+    captionsAbortRef.current?.abort();
+    if (hoverCloseTimerRef.current !== null) {
+      window.clearTimeout(hoverCloseTimerRef.current);
+      hoverCloseTimerRef.current = null;
+    }
     clockRef.current = { baseSec: initialStartSeconds, basePerfMs: performance.now() };
-    setCurrentTimeSec(initialStartSeconds);
   }, [initialStartSeconds, video.youtubeId]);
 
   const embedStartSeconds =
@@ -344,6 +378,11 @@ export function WatchVideoView({
       options?: { silent?: boolean; forceRefresh?: boolean; cacheOnly?: boolean }
     ) => {
       if (!aiAllowed) return;
+      const reqId = ++captionsReqIdRef.current;
+      captionsAbortRef.current?.abort();
+      const controller = new AbortController();
+      captionsAbortRef.current = controller;
+
       const isManualTranscribe =
         !options?.silent && mode === "generate" && hasExistingCues;
       if (isManualTranscribe) {
@@ -377,17 +416,24 @@ export function WatchVideoView({
           res = await fetch("/api/watch/captions", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
+            signal: controller.signal,
             body: JSON.stringify({
               youtubeId: video.youtubeId,
               language: video.language,
               mode,
-              uiLocale: locale,
+              uiLocale: localeRef.current.locale,
               ...(options?.forceRefresh ? { forceRefresh: true } : {}),
               ...(options?.cacheOnly ? { cacheOnly: true } : {}),
               ...(resumeJobId ? { jobId: resumeJobId } : {}),
             }),
           });
-          if (!mountedRef.current) return;
+          if (
+            controller.signal.aborted ||
+            !mountedRef.current ||
+            captionsReqIdRef.current !== reqId
+          ) {
+            return;
+          }
           data = (await res.json().catch(() => null)) as CaptionsResponse | null;
           if (res.ok && data?.status === "pending" && typeof data.jobId === "string") {
             resumeJobId = data.jobId;
@@ -395,7 +441,15 @@ export function WatchVideoView({
           }
           break;
         }
-        if (!res) return;
+        if (
+          !res ||
+          controller.signal.aborted ||
+          !mountedRef.current ||
+          captionsReqIdRef.current !== reqId
+        ) {
+          return;
+        }
+        const curIsPt = localeRef.current.isPt;
         if (res.ok && data?.status === "ready" && Array.isArray(data.cues) && data.cues.length > 0) {
           const nextTrackKind: CaptionTrackKind = data.trackKind ?? "unknown";
           const nextGlosses = Array.isArray(data.wordGlosses) ? data.wordGlosses : [];
@@ -426,11 +480,11 @@ export function WatchVideoView({
           if (isManualTranscribe) {
             setTranscribeError(
               isLowCredits
-                ? isPt
-                  ? "Créditos de transcrição baixos no momento (veja em Configurações)."
+                ? curIsPt
+                  ? "Créditos de transcrição baixos no momento (veja em Ajustes)."
                   : "Transcription credits are low right now (check Settings)."
                 : (typeof data?.error === "string" && data.error.trim()) ||
-                    (isPt
+                    (curIsPt
                       ? "Não foi possível transcrever agora."
                       : "Could not transcribe right now.")
             );
@@ -440,10 +494,17 @@ export function WatchVideoView({
           }
         }
       } catch {
-        if (!mountedRef.current) return;
+        if (
+          controller.signal.aborted ||
+          !mountedRef.current ||
+          captionsReqIdRef.current !== reqId
+        ) {
+          return;
+        }
+        const curIsPt = localeRef.current.isPt;
         if (isManualTranscribe) {
           setTranscribeError(
-            isPt
+            curIsPt
               ? "Não foi possível transcrever agora."
               : "Could not transcribe right now."
           );
@@ -452,12 +513,19 @@ export function WatchVideoView({
           setCaptionsStatus("unavailable");
         }
       } finally {
-        if (mountedRef.current && isManualTranscribe) {
+        if (captionsAbortRef.current === controller) {
+          captionsAbortRef.current = null;
+        }
+        if (
+          mountedRef.current &&
+          isManualTranscribe &&
+          captionsReqIdRef.current === reqId
+        ) {
           setTranscribing(false);
         }
       }
     },
-    [aiAllowed, isPt, locale, video.language, video.youtubeId]
+    [aiAllowed, video.language, video.youtubeId]
   );
 
   const handleTranscribeAudio = useCallback(() => {
@@ -466,70 +534,68 @@ export function WatchVideoView({
   }, [fetchCaptions, transcribing]);
 
   useEffect(() => {
-    setCues([]);
-    setWordGlosses([]);
-    setTrackKind("unknown");
-    setTranscribing(false);
-    setTranscribeError(null);
-    setCaptionsUnavailableReason(null);
-    setCurrentTimeSec(initialStartSeconds);
-    setIsPlaying(false);
-    clockRef.current = { baseSec: initialStartSeconds, basePerfMs: performance.now() };
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (cancelled || !mountedRef.current) return;
+      const preferTranscribe = shouldAutoTranscribeWatchVideo(video.channel, video.title);
+      const cached = loadCachedWatchCaptions(video.youtubeId, video.language);
+      const hasCached = Boolean(cached && cached.cues.length > 0);
 
-    const preferTranscribe = shouldAutoTranscribeWatchVideo(video.channel, video.title);
-    const cached = loadCachedWatchCaptions(video.youtubeId, video.language);
-    const hasCached = Boolean(cached && cached.cues.length > 0);
-
-    if (hasCached && cached && (!preferTranscribe || cached.trackKind === "generated")) {
-      setCues(cached.cues);
-      setWordGlosses(cached.wordGlosses ?? []);
-      setTrackKind(cached.trackKind);
-      setCaptionsStatus("ready");
-      const needsProofreadUpgrade =
-        (cached.trackKind === "generated" || cached.trackKind === "asr") &&
-        !cached.proofreadReady;
-      if (aiAllowed) {
-        if (needsProofreadUpgrade) {
-          void fetchCaptions(preferTranscribe ? "generate" : "auto", true, { silent: true });
-        } else {
-          // Silently pick up any server-side prewarmed or patched captions from Supabase (0 credits)
-          void fetchCaptions(preferTranscribe ? "generate" : "auto", true, {
-            silent: true,
-            cacheOnly: true,
-          });
-        }
-      }
-      return;
-    }
-
-    if (!aiAllowed) {
-      if (hasCached && cached && !preferTranscribe) {
+      if (hasCached && cached && (!preferTranscribe || cached.trackKind === "generated")) {
         setCues(cached.cues);
         setWordGlosses(cached.wordGlosses ?? []);
         setTrackKind(cached.trackKind);
         setCaptionsStatus("ready");
+        const needsProofreadUpgrade =
+          (cached.trackKind === "generated" || cached.trackKind === "asr") &&
+          !cached.proofreadReady;
+        if (aiAllowed) {
+          if (needsProofreadUpgrade) {
+            void fetchCaptions(preferTranscribe ? "generate" : "auto", true, { silent: true });
+          } else {
+            // Silently pick up any server-side prewarmed or patched captions from Supabase (0 credits)
+            void fetchCaptions(preferTranscribe ? "generate" : "auto", true, {
+              silent: true,
+              cacheOnly: true,
+            });
+          }
+        }
         return;
       }
-      setCaptionsStatus("idle");
-      return;
-    }
 
-    // For dubbed channels (e.g. TED-Ed), do not display a stale non-generated uploaded track
-    // while upgrading; request verbatim transcription directly instead. No forceRefresh: the
-    // server already skips non-generated cache in generate mode and reuses a generated one.
-    if (preferTranscribe) {
-      void fetchCaptions("generate", false);
-      return;
-    }
+      if (!aiAllowed) {
+        if (hasCached && cached && !preferTranscribe) {
+          setCues(cached.cues);
+          setWordGlosses(cached.wordGlosses ?? []);
+          setTrackKind(cached.trackKind);
+          setCaptionsStatus("ready");
+          return;
+        }
+        setCaptionsStatus("idle");
+        return;
+      }
 
-    if (hasCached && cached) {
-      setCues(cached.cues);
-      setWordGlosses(cached.wordGlosses ?? []);
-      setTrackKind(cached.trackKind);
-      setCaptionsStatus("ready");
-    }
-    void fetchCaptions("auto", hasCached);
-  }, [aiAllowed, fetchCaptions, initialStartSeconds, video.channel, video.language, video.title, video.youtubeId]);
+      // For dubbed channels (e.g. TED-Ed), do not display a stale non-generated uploaded track
+      // while upgrading; request verbatim transcription directly instead. No forceRefresh: the
+      // server already skips non-generated cache in generate mode and reuses a generated one.
+      if (preferTranscribe) {
+        void fetchCaptions("generate", false);
+        return;
+      }
+
+      if (hasCached && cached) {
+        setCues(cached.cues);
+        setWordGlosses(cached.wordGlosses ?? []);
+        setTrackKind(cached.trackKind);
+        setCaptionsStatus("ready");
+      }
+      void fetchCaptions("auto", hasCached);
+    });
+    return () => {
+      cancelled = true;
+      captionsAbortRef.current?.abort();
+    };
+  }, [aiAllowed, fetchCaptions, video.channel, video.language, video.title, video.youtubeId]);
 
   // Forward exact YouTube play/pause state to ActiveStudyTimeTracker & sync subtitle currentTime
   useEffect(() => {
@@ -587,6 +653,9 @@ export function WatchVideoView({
         }
         if (playerState === 1) {
           hasStartedPlayback = true;
+          if (!isPlayingRef.current) {
+            setFsControlsVisible(true);
+          }
           setHasPlayedOnce(true);
           disableYoutubeCaptions();
         }
@@ -721,11 +790,6 @@ export function WatchVideoView({
     [cancelHoverClose, sendYoutubeCommand]
   );
 
-  // Close lookup popup cleanly on video change or Escape key
-  useEffect(() => {
-    closeLookupPopup(false);
-  }, [closeLookupPopup, video.youtubeId]);
-
   useEffect(() => {
     if (!activeLookup) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -760,7 +824,8 @@ export function WatchVideoView({
     const popWidth = 290;
     const rawLeft = r.left - wr.left + r.width / 2 - popWidth / 2;
     const anchorLeft = Math.max(12, Math.min(rawLeft, Math.max(12, wr.width - popWidth - 12)));
-    const anchorBottom = Math.max(56, wr.bottom - r.top + 10);
+    const maxBottom = Math.max(56, wr.height - 210);
+    const anchorBottom = Math.max(56, Math.min(wr.bottom - r.top + 10, maxBottom));
     return { anchorLeft, anchorBottom };
   }, []);
 
@@ -783,43 +848,69 @@ export function WatchVideoView({
       const cleanWord = ev.word.trim();
       if (!cleanWord) return;
 
-      // 1. Instant local match from curriculum / Study items
-      const localDirect = studyWordLookup.exactMap.get(cleanWord.toLowerCase());
-      if (localDirect) {
-        setActiveLookup({
-          key: ev.key,
-          entry: localDirect,
-          contextSentence: ev.contextSentence,
-          pinned: opts.pinned,
-          ...anchor,
-        });
-        return;
-      }
-
-      // 2. Instant 0ms match from preprocessed video word glosses (cached alongside captions)
-      const preprocessed = preprocessedWordMap.get(cleanWord.toLowerCase());
-      if (preprocessed) {
-        setActiveLookup({
-          key: ev.key,
-          entry: {
-            ...preprocessed,
-            word: cleanWord,
-            reading: preprocessed.reading ?? ev.readingHint,
-          },
-          contextSentence: ev.contextSentence,
-          pinned: opts.pinned,
-          ...anchor,
-        });
-        return;
-      }
-
+      const cleanKey = cleanWord.toLowerCase();
       const cacheScope =
         video.language === "FR"
           ? (getFrenchHomographCacheScope(cleanWord, ev.precedingText) ?? "")
           : "";
+      const hasFrHomographScope = video.language === "FR" && cacheScope.length > 0;
+
+      // 1. Instant local match from curriculum / Study items
+      // Skip context-blind matches for French context homographs and enforce JP reading matches.
+      if (!hasFrHomographScope) {
+        let localDirect: WordDefinitionEntry | undefined;
+        if (video.language === "JP" && ev.readingHint) {
+          const variants = studyWordLookup.exactVariants?.get(cleanKey);
+          if (variants && variants.length > 0) {
+            localDirect = variants.find((entry) =>
+              jpReadingMatchesFurigana(entry.reading, ev.readingHint)
+            );
+          } else {
+            const candidate = studyWordLookup.exactMap.get(cleanKey);
+            if (candidate && jpReadingMatchesFurigana(candidate.reading, ev.readingHint)) {
+              localDirect = candidate;
+            }
+          }
+        } else {
+          localDirect = studyWordLookup.exactMap.get(cleanKey);
+        }
+        if (localDirect) {
+          setActiveLookup({
+            key: ev.key,
+            entry: localDirect,
+            contextSentence: ev.contextSentence,
+            pinned: opts.pinned,
+            ...anchor,
+          });
+          return;
+        }
+
+        // 2. Instant 0ms match from preprocessed video word glosses (cached alongside captions)
+        const preprocessed = preprocessedWordMap.get(cleanKey);
+        const preprocessedReadingOk =
+          video.language !== "JP" ||
+          !ev.readingHint ||
+          !preprocessed?.reading ||
+          jpReadingMatchesFurigana(preprocessed.reading, ev.readingHint);
+        if (preprocessed && preprocessedReadingOk) {
+          setActiveLookup({
+            key: ev.key,
+            entry: {
+              ...preprocessed,
+              word: cleanWord,
+              reading: preprocessed.reading ?? ev.readingHint,
+            },
+            contextSentence: ev.contextSentence,
+            pinned: opts.pinned,
+            ...anchor,
+          });
+          return;
+        }
+      }
+
       const normalizedHint = ev.readingHint?.trim().toLowerCase() ?? "";
       const normalizedScope = cacheScope.trim().toLowerCase();
-      const cacheKey = `${video.language}:${locale}:${cleanWord.toLowerCase()}${normalizedHint ? `:${normalizedHint}` : ""}${normalizedScope ? `:${normalizedScope}` : ""}`;
+      const cacheKey = `${video.language}:${locale}:${cleanKey}${normalizedHint ? `:${normalizedHint}` : ""}${normalizedScope ? `:${normalizedScope}` : ""}`;
 
       // 3. Shared in-memory / localStorage word lookup cache
       const cached =
@@ -1120,7 +1211,8 @@ export function WatchVideoView({
     (ev: WatchSubtitleWordEvent) => {
       if (
         typeof window !== "undefined" &&
-        window.matchMedia("(pointer: coarse)").matches
+        (window.matchMedia("(pointer: coarse)").matches ||
+          !window.matchMedia("(min-width: 640px)").matches)
       ) {
         return;
       }
@@ -1131,15 +1223,16 @@ export function WatchVideoView({
         pausePlayback: true,
       });
     },
-    [activeLookup?.key, activeLookup?.pinned, triggerWordLookup]
+    [activeLookup, triggerWordLookup]
   );
 
   const handleOverlayWordClick = useCallback(
     (ev: WatchSubtitleWordEvent) => {
-      const isTouch =
+      const useMobileSheet =
         typeof window !== "undefined" &&
-        window.matchMedia("(pointer: coarse)").matches;
-      if (isTouch) {
+        (window.matchMedia("(pointer: coarse)").matches ||
+          !window.matchMedia("(min-width: 640px)").matches);
+      if (useMobileSheet) {
         void triggerWordLookup(ev, {
           mode: "mobile",
           pinned: true,
@@ -1157,7 +1250,7 @@ export function WatchVideoView({
         pausePlayback: true,
       });
     },
-    [activeLookup?.key, activeLookup?.pinned, closeLookupPopup, triggerWordLookup]
+    [activeLookup, closeLookupPopup, triggerWordLookup]
   );
 
   const handleMobileWordClick = useCallback(
@@ -1228,11 +1321,8 @@ export function WatchVideoView({
       const cueEnd = last.startSec + Math.max(1, last.durationSec);
       if (Number.isFinite(cueEnd) && cueEnd > 0) return cueEnd;
     }
-    const minsMatch = video.durationLabel?.match(/(\d+(?:\.\d+)?)/);
-    if (minsMatch) {
-      const mins = Number(minsMatch[1]);
-      if (Number.isFinite(mins) && mins > 0) return Math.round(mins * 60);
-    }
+    const parsedLabelSec = parseWatchDurationLabelSec(video.durationLabel);
+    if (typeof parsedLabelSec === "number" && parsedLabelSec > 0) return parsedLabelSec;
     return 0;
   }, [cues, durationSec, video.durationLabel]);
 
@@ -1265,6 +1355,7 @@ export function WatchVideoView({
   const handleScrubStateChange = useCallback((scrubbing: boolean) => {
     isScrubbingRef.current = scrubbing;
     setIsScrubbing(scrubbing);
+    setFsControlsVisible(true);
   }, []);
 
   const getLivePlaybackSec = useCallback(() => {
@@ -1291,6 +1382,7 @@ export function WatchVideoView({
   }, [cues, getLivePlaybackSec, handleSeekToCue]);
 
   const handleTogglePlay = useCallback(() => {
+    setFsControlsVisible(true);
     if (isPlaying) {
       pausedByPopupRef.current = false;
       sendYoutubeCommand("pauseVideo");
@@ -1307,9 +1399,13 @@ export function WatchVideoView({
     }
   }, []);
 
+  const forceShowFsControls =
+    !inFullscreen || !isPlaying || isScrubbing || Boolean(activeLookup) || !hasPlayedOnce;
+  const effectiveFsControlsVisible = forceShowFsControls || fsControlsVisible;
+
   const scheduleFsHide = useCallback(() => {
     clearFsHideTimer();
-    if (!inFullscreen || !isPlaying || isScrubbing || activeLookup || !hasPlayedOnce) {
+    if (forceShowFsControls) {
       return;
     }
     fsHideTimerRef.current = window.setTimeout(() => {
@@ -1317,7 +1413,7 @@ export function WatchVideoView({
       if (!isPlayingRef.current) return;
       setFsControlsVisible(false);
     }, 3000);
-  }, [activeLookup, clearFsHideTimer, hasPlayedOnce, inFullscreen, isPlaying, isScrubbing]);
+  }, [clearFsHideTimer, forceShowFsControls]);
 
   const bumpFsControls = useCallback(() => {
     setFsControlsVisible(true);
@@ -1325,27 +1421,13 @@ export function WatchVideoView({
   }, [scheduleFsHide]);
 
   useEffect(() => {
-    if (!inFullscreen) {
+    if (forceShowFsControls) {
       clearFsHideTimer();
-      setFsControlsVisible(true);
-      return;
-    }
-    if (!isPlaying || isScrubbing || activeLookup || !hasPlayedOnce) {
-      clearFsHideTimer();
-      setFsControlsVisible(true);
       return;
     }
     scheduleFsHide();
     return clearFsHideTimer;
-  }, [
-    activeLookup,
-    clearFsHideTimer,
-    hasPlayedOnce,
-    inFullscreen,
-    isPlaying,
-    isScrubbing,
-    scheduleFsHide,
-  ]);
+  }, [clearFsHideTimer, forceShowFsControls, scheduleFsHide]);
 
   const handlePointerMoveFullscreen = useCallback(
     (e: React.PointerEvent<HTMLElement>) => {
@@ -1360,7 +1442,7 @@ export function WatchVideoView({
       closeLookupPopup(true);
       return;
     }
-    if (inFullscreen && !fsControlsVisible) {
+    if (inFullscreen && !effectiveFsControlsVisible) {
       bumpFsControls();
       return;
     }
@@ -1372,13 +1454,16 @@ export function WatchVideoView({
     activeLookup,
     bumpFsControls,
     closeLookupPopup,
-    fsControlsVisible,
+    effectiveFsControlsVisible,
     handleTogglePlay,
     inFullscreen,
   ]);
 
   const handleToggleYoutubeControls = useCallback(() => {
     const liveSec = Math.floor(getLivePlaybackSec());
+    isPlayingRef.current = false;
+    pausedByPopupRef.current = false;
+    setIsPlaying(false);
     setControlsSwitchStartSec(liveSec);
     setHasPlayedOnce(false);
     setUseYoutubeControls((prev) => !prev);
@@ -1491,22 +1576,29 @@ export function WatchVideoView({
   ]);
 
   const handleToggleWatched = () => {
-    toggleWatchVideoCompleted(video.id, !isWatched, {
+    const markingWatched = !isWatched;
+    if (markingWatched) {
+      isWatchedRef.current = true;
+      clearWatchResumeSeconds(video.youtubeId);
+    }
+    toggleWatchVideoCompleted(video.id, markingWatched, {
       title: video.title,
       language: video.language,
     });
-    if (!isWatched) {
+    if (markingWatched) {
       onBack();
     }
   };
 
   const handleQuizComplete = useCallback(() => {
     if (isWatched) return;
+    isWatchedRef.current = true;
+    clearWatchResumeSeconds(video.youtubeId);
     toggleWatchVideoCompleted(video.id, true, {
       title: video.title,
       language: video.language,
     });
-  }, [isWatched, toggleWatchVideoCompleted, video.id, video.language, video.title]);
+  }, [isWatched, toggleWatchVideoCompleted, video.id, video.language, video.title, video.youtubeId]);
 
   return (
     <div className="space-y-4">
@@ -1591,7 +1683,7 @@ export function WatchVideoView({
           {inFullscreen && !useYoutubeControls && (
             <WatchPlayerBar
               variant="fullscreen"
-              visible={fsControlsVisible}
+              visible={effectiveFsControlsVisible}
               isPt={isPt}
               isPlaying={isPlaying}
               currentTimeSec={currentTimeSec}
@@ -1682,7 +1774,7 @@ export function WatchVideoView({
             <div
               className={`pointer-events-none absolute inset-x-0 z-10 justify-center px-4 transition-[bottom] duration-200 sm:px-6 ${
                 inFullscreen
-                  ? !useYoutubeControls && !fsControlsVisible
+                  ? !useYoutubeControls && !effectiveFsControlsVisible
                     ? "bottom-6 flex"
                     : "bottom-24 flex"
                   : useYoutubeControls
@@ -1713,23 +1805,21 @@ export function WatchVideoView({
 
           {/* Desktop floating word lookup popover */}
           {lookupDisplayMode === "desktop" && (
-            <div className="hidden sm:block">
-              <WatchWordPopup
-                active={activeLookup}
-                isPt={isPt}
-                canSaveToStudy={isAdmin}
-                canAsk={canAsk}
-                matchingStudyItem={matchingStudyItem}
-                units={units}
-                mode="desktop"
-                onSaveToStudy={handleSaveWordToStudy}
-                onUndoSave={handleUndoSaveWord}
-                onAskNook={handleAskNookWord}
-                onClose={() => closeLookupPopup(true)}
-                onMouseEnter={cancelHoverClose}
-                onMouseLeave={scheduleHoverClose}
-              />
-            </div>
+            <WatchWordPopup
+              active={activeLookup}
+              isPt={isPt}
+              canSaveToStudy={isAdmin}
+              canAsk={canAsk}
+              matchingStudyItem={matchingStudyItem}
+              units={units}
+              mode="desktop"
+              onSaveToStudy={handleSaveWordToStudy}
+              onUndoSave={handleUndoSaveWord}
+              onAskNook={handleAskNookWord}
+              onClose={() => closeLookupPopup(true)}
+              onMouseEnter={cancelHoverClose}
+              onMouseLeave={scheduleHoverClose}
+            />
           )}
 
           {/* Mobile fullscreen word lookup card (rendered inside fullscreenElement so it stays visible) */}
@@ -1837,7 +1927,7 @@ export function WatchVideoView({
                 <span>
                   {captionsUnavailableReason === "low_credits"
                     ? isPt
-                      ? "Créditos de transcrição baixos no momento (veja em Configurações)."
+                      ? "Créditos de transcrição baixos no momento (veja em Ajustes)."
                       : "Transcription credits are low right now (check Settings)."
                     : isPt
                       ? "Não foi possível carregar as legendas agora."
@@ -2167,7 +2257,12 @@ export function WatchVideoView({
               {onDeleteCustom && (
                 <button
                   type="button"
-                  onClick={onDeleteCustom}
+                  onClick={() => {
+                    isWatchedRef.current = true;
+                    clearWatchResumeSeconds(video.youtubeId);
+                    saveWatchProgressRef.current(video.id, 0);
+                    onDeleteCustom();
+                  }}
                   className="text-xs text-[var(--nook-ink-subtle)] underline decoration-dotted underline-offset-2 transition-colors hover:text-[var(--nook-danger)]"
                 >
                   {isPt ? "Remover" : "Remove"}

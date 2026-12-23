@@ -483,7 +483,7 @@ export function StudyStream() {
   const offlineDraftScopeKey = cloudUser?.id ?? "local";
   const [isOnline, setIsOnline] = useState<boolean>(true);
   const [offlineDrafts, setOfflineDrafts] = useState<OfflineAiDraftMap>({});
-  const [offlineDraftsHydrated, setOfflineDraftsHydrated] = useState(false);
+  const [loadedOfflineDraftScope, setLoadedOfflineDraftScope] = useState<string | null>(null);
   const [parkedDraftIds, setParkedDraftIds] = useState<Set<string>>(() => new Set());
   const todayKey = resolveEffectiveStudyDate(state.dailyEffort, new Date(nowMs));
   const skippedUntilMap = skippedStudyCards;
@@ -640,7 +640,7 @@ export function StudyStream() {
       if (cancelled) return;
       setOfflineDrafts(loaded);
       setParkedDraftIds(new Set());
-      setOfflineDraftsHydrated(true);
+      setLoadedOfflineDraftScope(offlineDraftScopeKey);
     });
     return () => {
       cancelled = true;
@@ -648,9 +648,9 @@ export function StudyStream() {
   }, [hydrated, offlineDraftScopeKey]);
 
   useEffect(() => {
-    if (!hydrated || !offlineDraftsHydrated) return;
+    if (!hydrated || loadedOfflineDraftScope !== offlineDraftScopeKey) return;
     writeOfflineAiDrafts(offlineDrafts, undefined, offlineDraftScopeKey);
-  }, [hydrated, offlineDraftsHydrated, offlineDrafts, offlineDraftScopeKey]);
+  }, [hydrated, loadedOfflineDraftScope, offlineDrafts, offlineDraftScopeKey]);
   const [particleHint, setParticleHint] = useState<JpParticleTypingHint | null>(null);
   const [evaluating, setEvaluating] = useState(false);
   const [shownFurigana, setShownFurigana] = useState<Record<number, boolean>>({});
@@ -1450,9 +1450,12 @@ export function StudyStream() {
       const currentExcludedByQuick =
         nextMode === "quick" &&
         Boolean(currentItem && isQuickModeExcludedType(currentItem.exerciseType));
+      const onlineCandidatePool = effectiveSavedMode
+        ? baseVisibleSavedItems
+        : unfilteredRegularQueue;
       const hasAnyOnlineFirstCandidate =
         nextMode === "online" &&
-        activeQueue.some((item) => isOnlineFirstCardType(item.exerciseType));
+        onlineCandidatePool.some((item) => isOnlineFirstCardType(item.exerciseType));
       const currentNotOnlineForOnlineFirst =
         nextMode === "online" &&
         hasAnyOnlineFirstCandidate &&
@@ -1484,10 +1487,10 @@ export function StudyStream() {
       resetLocalCard();
     },
     [
-      activeQueue,
       activeStudyMode,
       baseSavedCardStorageKey,
       baseStreamCardStorageKey,
+      baseVisibleSavedItems,
       currentItem,
       effectiveSavedMode,
       nextCardItemId,
@@ -1497,6 +1500,7 @@ export function StudyStream() {
       setPinnedStudyCard,
       setQuickMode,
       state.settings.pinnedStudyCards,
+      unfilteredRegularQueue,
     ]
   );
 
@@ -1539,12 +1543,20 @@ export function StudyStream() {
     setEditModalOpen(false);
   }
 
-  const activeOfflineDraftText =
+  const matchedOfflineDraft =
     currentItem &&
     isAiOnlyExerciseType(currentItem.exerciseType) &&
     Object.hasOwn(offlineDrafts, currentItem.id)
-      ? offlineDrafts[currentItem.id]?.text ?? ""
-      : "";
+      ? (() => {
+          const entry = offlineDrafts[currentItem.id];
+          if (!entry) return null;
+          if (entry.variantSlot !== undefined && entry.variantSlot !== effectiveVariantSlot) {
+            return null;
+          }
+          return entry;
+        })()
+      : null;
+  const activeOfflineDraftText = matchedOfflineDraft?.text ?? "";
 
   const prevPromptRef = useRef<{ itemId: string | null; promptKey: string | null }>({
     itemId: currentItemId,
@@ -2188,7 +2200,7 @@ export function StudyStream() {
     }
     const targetSlot = matchesCurrentLang
       ? lastDeletedUndo.wasSavedMode
-        ? `${langFilter}:${focusUnitId ?? "all"}:saved`
+        ? savedCardStorageKey
         : streamCardStorageKey
       : `${lastDeletedUndo.itemLang}:all:${lastDeletedUndo.wasSavedMode ? "saved" : "stream"}`;
     if (matchesCurrentLang) {
@@ -2209,12 +2221,12 @@ export function StudyStream() {
     setPinnedStudyCard(targetSlot, restoreId);
     setLastDeletedUndo(null);
   }, [
-    focusUnitId,
     langFilter,
     lastDeletedUndo,
     resetLocalCard,
     restoreDeletedItem,
     revertDailyQueueComplete,
+    savedCardStorageKey,
     saveForLater,
     setPinnedStudyCard,
     setStudyStreamLock,
@@ -2269,7 +2281,7 @@ export function StudyStream() {
     }
     const targetSlot = matchesCurrentLang
       ? lastSkippedUndo.wasSavedMode
-        ? `${langFilter}:${focusUnitId ?? "all"}:saved`
+        ? savedCardStorageKey
         : streamCardStorageKey
       : `${resolveItemSlotLang(restoredItem)}:all:${lastSkippedUndo.wasSavedMode ? "saved" : "stream"}`;
     if (matchesCurrentLang) {
@@ -2290,12 +2302,12 @@ export function StudyStream() {
     setPinnedStudyCard(targetSlot, restoreId);
     setLastSkippedUndo(null);
   }, [
-    focusUnitId,
     langFilter,
     lastSkippedUndo,
     mutateSkippedStudyCards,
     resetLocalCard,
     revertDailyQueueComplete,
+    savedCardStorageKey,
     savedLookupItemById,
     setPinnedStudyCard,
     setStudyStreamLock,
@@ -2449,7 +2461,7 @@ export function StudyStream() {
     setLastSavedUndoId(null);
     const targetSlot = matchesCurrentLang
       ? restoredToSaved
-        ? `${langFilter}:${focusUnitId ?? "all"}:saved`
+        ? savedCardStorageKey
         : streamCardStorageKey
       : `${resolveItemSlotLang(restoredItem)}:all:${restoredToSaved ? "saved" : "stream"}`;
     if (matchesCurrentLang) {
@@ -2472,7 +2484,6 @@ export function StudyStream() {
     activeDeletedUndo,
     activeSavedActionUndo,
     activeSkippedUndo,
-    focusUnitId,
     handleUndoDelete,
     handleUndoSaveForLater,
     handleUndoSkip,
@@ -2480,6 +2491,7 @@ export function StudyStream() {
     lastRepUndo,
     lastSavedUndoId,
     resetLocalCard,
+    savedCardStorageKey,
     savedLookupItemById,
     setPinnedStudyCard,
     streamCardStorageKey,
@@ -3230,6 +3242,9 @@ export function StudyStream() {
     setPendingAdvance(null);
     setToastMsg(null);
     setParkedDraftIds(new Set());
+    if (heldDraftRegularItems.length === 0 && heldDraftSavedItems.length > 0) {
+      setSavedMode(true);
+    }
     setEvalError(null);
     setCursor(0);
     resetLocalCard();
@@ -5345,7 +5360,7 @@ export function StudyStream() {
                       <div className="space-y-1.5">
                         {!revealed &&
                           isOnline &&
-                          Object.hasOwn(offlineDrafts, currentItem.id) && (
+                          Boolean(matchedOfflineDraft) && (
                             <p className="text-xs font-medium text-[var(--nook-accent)]">
                               {locale === "pt"
                                 ? "Salvo offline. Edite ou corrija agora."

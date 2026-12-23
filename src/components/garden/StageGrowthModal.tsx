@@ -8,6 +8,7 @@ import {
   getLocalizedStageLabel,
 } from "@/i18n/pt-garden";
 import { useMessages } from "@/i18n/useMessages";
+import { resolveEffectiveStudyDate } from "@/lib/fsrs";
 import {
   clampPlantStage,
   filterUnseenStageGrowths,
@@ -32,6 +33,7 @@ function StageGrowthModalInner({ suppressed = false }: { suppressed?: boolean })
     state,
     studiedLanguages,
     hydrated,
+    nowMs,
     dayCompleteVisible,
     todayPlantGrowths,
     markStageGrowthSeen,
@@ -40,7 +42,7 @@ function StageGrowthModalInner({ suppressed = false }: { suppressed?: boolean })
   } = useNook();
   const { t, locale } = useMessages();
   const isPt = locale === "pt";
-  const studyDate = state.dailyEffort.studyDate || "";
+  const studyDate = resolveEffectiveStudyDate(state.dailyEffort, new Date(nowMs));
 
   const activePlants = useMemo(
     () => getActiveGardenPlants(state.gardenActive, studiedLanguages),
@@ -59,17 +61,17 @@ function StageGrowthModalInner({ suppressed = false }: { suppressed?: boolean })
   const [unfoldedSignature, setUnfoldedSignature] = useState<string | null>(null);
 
   const effectiveSeenRecord = useMemo<SeenStageGrowthRecord>(() => {
-    let rawStored: string | null = null;
+    if (!studyDate || !todayPlantGrowths || typeof window === "undefined") {
+      return { date: studyDate, stages: {} };
+    }
     let storageReadable = false;
     let stored: SeenStageGrowthRecord = { date: studyDate, stages: {} };
-    if (studyDate && typeof window !== "undefined") {
-      try {
-        rawStored = window.localStorage.getItem(STAGE_GROWTH_SEEN_KEY);
-        storageReadable = true;
-        stored = parseSeenStageGrowths(rawStored, studyDate);
-      } catch {
-        // Ignore storage read errors
-      }
+    try {
+      const rawStored = window.localStorage.getItem(STAGE_GROWTH_SEEN_KEY);
+      storageReadable = true;
+      stored = parseSeenStageGrowths(rawStored, studyDate);
+    } catch {
+      // Ignore storage read errors
     }
     const dismissedRecord = dismissedState?.record ?? null;
     // Once handleClose persisted to localStorage, localStorage is authoritative so
@@ -94,7 +96,6 @@ function StageGrowthModalInner({ suppressed = false }: { suppressed?: boolean })
       }
     }
     return { date: studyDate, stages: mergedStages };
-    // Include todayPlantGrowths so same-day backup restores re-read the cleared localStorage key.
   }, [dismissedState, studyDate, todayPlantGrowths]);
 
   const grewPlants = useMemo<StageGrowthEntry[]>(() => {
@@ -115,6 +116,8 @@ function StageGrowthModalInner({ suppressed = false }: { suppressed?: boolean })
         });
       }
     }
+    if (allToday.length === 0) return [];
+
     const cloudSeen =
       state.settings.dailyPlantGrowth?.date === studyDate
         ? state.settings.dailyPlantGrowth.seen
@@ -282,7 +285,7 @@ function StageGrowthModalInner({ suppressed = false }: { suppressed?: boolean })
       onClick={handleClose}
     >
       <div
-        className={`relative w-full space-y-4 rounded-2xl border border-[var(--nook-accent-border)] bg-[var(--nook-surface)] px-6 py-6 sm:px-7 sm:py-7 text-center shadow-2xl ${
+        className={`relative max-h-[calc(100dvh-2rem)] w-full space-y-4 overflow-y-auto rounded-2xl border border-[var(--nook-accent-border)] bg-[var(--nook-surface)] px-4 py-5 text-center shadow-2xl sm:px-7 sm:py-7 ${
           grewPlants.length > 1
             ? "max-w-sm sm:max-w-[460px]"
             : "max-w-[300px] sm:max-w-[376px]"
@@ -315,7 +318,7 @@ function StageGrowthModalInner({ suppressed = false }: { suppressed?: boolean })
 
         <div
           className={`flex items-start justify-center ${
-            grewPlants.length > 1 ? "gap-5 sm:gap-6" : ""
+            grewPlants.length > 1 ? "gap-3 sm:gap-6" : ""
           }`}
         >
           {grewPlants.map((plant) => {
@@ -327,7 +330,13 @@ function StageGrowthModalInner({ suppressed = false }: { suppressed?: boolean })
                 key={plant.language}
                 className="flex flex-1 flex-col items-center gap-3"
               >
-                <div className="relative flex h-28 w-28 sm:h-[132px] sm:w-[132px] items-center justify-center">
+                <div
+                  className={`relative flex items-center justify-center ${
+                    grewPlants.length > 1
+                      ? "h-24 w-24 sm:h-[132px] sm:w-[132px]"
+                      : "h-28 w-28 sm:h-[132px] sm:w-[132px]"
+                  }`}
+                >
                   {/* Soft breathing sage halo */}
                   <div
                     aria-hidden="true"

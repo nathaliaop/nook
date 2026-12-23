@@ -542,9 +542,9 @@ describe("Round 94 audit fixes (Tracks 1, 2, 3, 6, 7, and 8)", () => {
       const updateIdx = src.indexOf(
         "if (finalInput !== textInput) {\n      setTextInput(finalInput);\n      answerLimitWarning.notifyValueLength(finalInput.length);\n    }"
       );
-      const blankReturnIdx = src.indexOf("if (!finalInput.trim()) return;");
+      const blankCheckIdx = src.indexOf("const isBlank = !finalInput.trim();");
       expect(updateIdx).toBeGreaterThan(-1);
-      expect(blankReturnIdx).toBeGreaterThan(updateIdx);
+      expect(blankCheckIdx).toBeGreaterThan(updateIdx);
       const clearBeforeReveal = src.match(/answerLimitWarning\.clear\(\);\n\s+setRevealed\(true\);/g) ?? [];
       expect(clearBeforeReveal.length).toBeGreaterThanOrEqual(3);
       expect(src).toContain("{!revealed && answerLimitWarning.reason && (");

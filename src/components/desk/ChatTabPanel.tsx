@@ -228,7 +228,11 @@ export function ChatTabPanel() {
                     </span>
                   </div>
                   <div className="text-xs font-medium text-[var(--nook-ink)]">
-                    {displayTitle}
+                    {entry.language === "JP" ? (
+                      <RubyText text={displayTitle} studiedKanji={studiedKanji} showAll />
+                    ) : (
+                      displayTitle
+                    )}
                   </div>
                   {isMonologue ? (
                     <AnnotatedEssayText

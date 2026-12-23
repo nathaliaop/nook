@@ -308,7 +308,7 @@ function ActiveBloomModalInner({
         onClick={() => setSnoozedOrchardSignature(orchardSignature)}
       >
         <div
-          className="w-full max-w-sm space-y-4 rounded-2xl border border-[var(--nook-accent-border)] bg-[var(--nook-surface)] p-5 text-center shadow-2xl sm:p-6"
+          className="max-h-[calc(100dvh-2rem)] w-full max-w-sm space-y-4 overflow-y-auto rounded-2xl border border-[var(--nook-accent-border)] bg-[var(--nook-surface)] p-5 text-center shadow-2xl sm:p-6"
           onClick={(e) => e.stopPropagation()}
         >
           <div className="space-y-1">
@@ -504,7 +504,7 @@ function ActiveBloomModalInner({
       onClick={() => setSnoozedSignature(bloomSignature)}
     >
       <div
-        className="w-full max-w-sm space-y-4 rounded-2xl border border-[var(--nook-accent-border)] bg-[var(--nook-surface)] p-5 text-center shadow-2xl sm:p-6"
+        className="max-h-[calc(100dvh-2rem)] w-full max-w-sm space-y-4 overflow-y-auto rounded-2xl border border-[var(--nook-accent-border)] bg-[var(--nook-surface)] p-5 text-center shadow-2xl sm:p-6"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="space-y-1">
@@ -534,7 +534,11 @@ function ActiveBloomModalInner({
           </p>
         </div>
 
-        <div className="flex items-center justify-center gap-6">
+        <div
+          className={`flex items-center justify-center ${
+            bloomingPlants.length > 1 ? "gap-3 sm:gap-6" : "gap-6"
+          }`}
+        >
           {bloomingPlants.map((plant) => (
             <div key={plant.language} className="flex flex-col items-center gap-1.5">
               <button
@@ -542,7 +546,11 @@ function ActiveBloomModalInner({
                 onClick={replayBloom}
                 aria-label={isPt ? "Ver o florescimento de novo" : "Replay the bloom"}
                 title={isPt ? "Toque para ver de novo" : "Tap to replay"}
-                className="relative flex h-28 w-28 cursor-pointer items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--nook-accent)]"
+                className={`relative flex cursor-pointer items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--nook-accent)] ${
+                  bloomingPlants.length > 1
+                    ? "h-24 w-24 sm:h-28 sm:w-28"
+                    : "h-28 w-28"
+                }`}
               >
                 <div
                   aria-hidden="true"

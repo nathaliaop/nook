@@ -232,18 +232,18 @@ describe("koreader-study queue integration", () => {
     expect(result.learnAhead).toEqual([]);
   });
 
-  it("pulls missed Learning/Relearning KOReader cards due within 10 minutes into learnAhead when main queue is empty", () => {
+  it("pulls missed Learning/Relearning KOReader cards due within 20 minutes into learnAhead when main queue is empty", () => {
     const now = new Date("2026-12-08T12:00:00Z");
     const in1Min = new Date(now.getTime() + 60 * 1000);
     const in10Min = new Date(now.getTime() + 10 * 60 * 1000);
     const tomorrow = new Date(now.getTime() + 24 * 60 * 60 * 1000);
-    const in15Min = new Date(now.getTime() + 15 * 60 * 1000);
+    const in25Min = new Date(now.getTime() + 25 * 60 * 1000);
 
     const cards = [
       mkKoreaderCard({ external_id: "koreader:missed-10m" }),
       mkKoreaderCard({ external_id: "koreader:missed-1m" }),
       mkKoreaderCard({ external_id: "koreader:review-tomorrow" }),
-      mkKoreaderCard({ external_id: "koreader:missed-15m" }),
+      mkKoreaderCard({ external_id: "koreader:missed-25m" }),
     ];
 
     const reviewStates: Record<string, ReviewState> = {
@@ -274,9 +274,9 @@ describe("koreader-study queue integration", () => {
         lapseCount: 0,
         lastMissedAt: null,
       },
-      "koreader:missed-15m": {
-        itemId: "koreader:missed-15m",
-        fsrsCard: { ...createEmptyCard(now), state: State.Relearning, due: in15Min, reps: 2 },
+      "koreader:missed-25m": {
+        itemId: "koreader:missed-25m",
+        fsrsCard: { ...createEmptyCard(now), state: State.Relearning, due: in25Min, reps: 2 },
         sprintRightCount: 0,
         isBacklogTrickle: false,
         deferredUntil: null,
@@ -412,7 +412,7 @@ describe("koreader-study queue integration", () => {
         fsrsCard: {
           ...createEmptyCard(lockedAt),
           state: State.Relearning,
-          due: new Date(lockedAt.getTime() + 12 * 60_000),
+          due: new Date(lockedAt.getTime() + 22 * 60_000),
           last_review: new Date(lockedAt.getTime() - 60_000),
           reps: 2,
         },

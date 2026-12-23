@@ -727,7 +727,6 @@ export function GradedReaderView({
     toggleReadingChapterCompleted,
     addCustomVocabItem,
     removeCustomVocabItem,
-    aiAllowed,
     isAdmin,
   } = useNook();
   const { t, locale } = useMessages();
@@ -1333,11 +1332,17 @@ export function GradedReaderView({
     startY: number;
   } | null>(null);
   const longPressCleanupRef = useRef<(() => void) | null>(null);
+  const mouseDragCleanupRef = useRef<(() => void) | null>(null);
   const suppressNextClickRef = useRef(false);
 
   const clearLongPressListeners = useCallback(() => {
     longPressCleanupRef.current?.();
     longPressCleanupRef.current = null;
+  }, []);
+
+  const clearMouseDragListener = useCallback(() => {
+    mouseDragCleanupRef.current?.();
+    mouseDragCleanupRef.current = null;
   }, []);
 
   const cancelLongPress = useCallback(() => {
@@ -1351,13 +1356,14 @@ export function GradedReaderView({
     return () => {
       cancelLongPress();
       clearLongPressListeners();
+      clearMouseDragListener();
       suppressNextClickRef.current = false;
       if (copiedTimerRef.current !== null) {
         window.clearTimeout(copiedTimerRef.current);
         copiedTimerRef.current = null;
       }
     };
-  }, [cancelLongPress, clearLongPressListeners]);
+  }, [cancelLongPress, clearLongPressListeners, clearMouseDragListener]);
 
   const computePopoverPos = (el: HTMLElement) => {
     const container = storyContainerRef.current;
@@ -1642,8 +1648,23 @@ export function GradedReaderView({
     }
   };
 
-  const handleStoryPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (e.pointerType !== "mouse" || typeof window === "undefined") return;
+  const extractSelectedStoryText = (range: Range, sel: Selection): string => {
+    if (reading.language === "JP" && typeof document !== "undefined") {
+      const frag = range.cloneContents();
+      frag.querySelectorAll("rt").forEach((rt) => rt.remove());
+      return (frag.textContent ?? "").replace(/\s+/g, " ").trim();
+    }
+    return sel.toString().replace(/\s+/g, " ").trim();
+  };
+
+  const evaluateDesktopStorySelection = (target: EventTarget | null) => {
+    if (typeof window === "undefined") return;
+    if (
+      target instanceof Element &&
+      target.closest("[data-nook-word-popover], [data-nook-selection-bar]")
+    ) {
+      return;
+    }
     const container = storyContainerRef.current;
     if (!container) return;
     const sel = window.getSelection();
@@ -1652,7 +1673,31 @@ export function GradedReaderView({
     const range = sel.getRangeAt(0);
     if (!container.contains(range.commonAncestorContainer)) return;
 
-    const selectedText = sel.toString().replace(/\s+/g, " ").trim();
+    const ancestorEl =
+      range.commonAncestorContainer.nodeType === Node.ELEMENT_NODE
+        ? (range.commonAncestorContainer as HTMLElement)
+        : range.commonAncestorContainer.parentElement;
+    if (ancestorEl?.closest("[data-nook-word-popover], [data-nook-selection-bar]")) {
+      return;
+    }
+
+    const startNode = range.startContainer;
+    const startEl =
+      startNode.nodeType === Node.ELEMENT_NODE
+        ? (startNode as HTMLElement)
+        : startNode.parentElement;
+    const endNode = range.endContainer;
+    const endEl =
+      endNode.nodeType === Node.ELEMENT_NODE
+        ? (endNode as HTMLElement)
+        : endNode.parentElement;
+    const sentenceEl =
+      startEl?.closest<HTMLElement>("[data-nook-sentence]") ??
+      endEl?.closest<HTMLElement>("[data-nook-sentence]") ??
+      null;
+    if (!sentenceEl) return;
+
+    const selectedText = extractSelectedStoryText(range, sel);
     const minChars = reading.language === "JP" ? 1 : 2;
     if (selectedText.length < minChars) return;
 
@@ -1665,14 +1710,8 @@ export function GradedReaderView({
     const maxLeft = Math.max(8, box.width - 252);
     const left = Math.max(8, Math.min(rawLeft, maxLeft));
 
-    const anchorNode = range.startContainer;
-    const anchorEl =
-      anchorNode.nodeType === Node.ELEMENT_NODE
-        ? (anchorNode as HTMLElement)
-        : anchorNode.parentElement;
-    const sentenceEl = anchorEl?.closest<HTMLElement>("[data-nook-sentence]");
     const contextSentence =
-      sentenceEl?.dataset.nookSentenceText?.trim() || selectedText;
+      sentenceEl.dataset.nookSentenceText?.trim() || selectedText;
 
     clearLongPressListeners();
     suppressNextClickRef.current = true;
@@ -1692,6 +1731,29 @@ export function GradedReaderView({
       top,
       left,
     });
+  };
+
+  const handleStoryPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType !== "mouse" || typeof window === "undefined") return;
+    if (
+      e.target instanceof Element &&
+      e.target.closest("[data-nook-word-popover], [data-nook-selection-bar]")
+    ) {
+      return;
+    }
+    clearMouseDragListener();
+    const onWindowPointerUp = (upEvent: PointerEvent) => {
+      clearMouseDragListener();
+      if (upEvent.pointerType !== "mouse") return;
+      evaluateDesktopStorySelection(upEvent.target);
+    };
+    const cleanup = () => {
+      window.removeEventListener("pointerup", onWindowPointerUp);
+      window.removeEventListener("pointercancel", cleanup);
+    };
+    mouseDragCleanupRef.current = cleanup;
+    window.addEventListener("pointerup", onWindowPointerUp, { once: true });
+    window.addEventListener("pointercancel", cleanup, { once: true });
   };
 
   const handleCopySelection = (sel: SelectionAction) => {
@@ -2162,7 +2224,7 @@ export function GradedReaderView({
               e.preventDefault();
             }
           }}
-          onPointerUp={handleStoryPointerUp}
+          onPointerDown={handleStoryPointerDown}
           className="relative select-none [@media(hover:hover)_and_(pointer:fine)]:select-text space-y-5"
         >
           {chapter.paragraphs.map((para, pIdx) => {

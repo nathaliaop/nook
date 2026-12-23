@@ -86,7 +86,7 @@ export const PT_MESSAGES: Messages = {
       grewAndPlantedHeadline: (grewName, plantedName, plantedGender) =>
         `${grewName} cresceu e ${plantedName} foi ${plantedGender === "m" ? "plantado" : "plantada"}`,
       grewAndPlantedSub: (grewName) =>
-        `Você atingiu a meta de hoje — ${grewName} avançou um estágio e sua nova semente já está na terra.`,
+        `Você atingiu a meta de hoje. ${grewName} avançou um estágio e sua nova semente já está na terra.`,
       bothPlantedToday: (names, hasMasculine) =>
         `${names} foram ${hasMasculine ? "plantados" : "plantadas"} hoje`,
       bothPlantedSub:

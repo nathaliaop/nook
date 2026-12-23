@@ -5,7 +5,7 @@ import {
   resolveGrammarMistakeTag,
   sanitizeGrammarMistakeTags,
 } from "./grammar-concept-links";
-import type { CurriculumUnit, StudyItem } from "@/types/nook";
+import type { CurriculumUnit, StudyItem, UiLocale } from "@/types/nook";
 
 export interface WeakSpotGrammarGroup {
   key: string;
@@ -98,7 +98,8 @@ export function resolveGrammarConceptForItem(
 export function resolveGrammarConceptsForWeakSpot(
   entry: WeakSpotEntry,
   unitById: Map<string, CurriculumUnit>,
-  unitItems?: StudyItem[]
+  unitItems?: StudyItem[],
+  locale: UiLocale = "en"
 ): Array<{ key: string; title: string; lessonCode: string; href: string }> {
   const { item, review } = entry;
   const cleanTags = sanitizeGrammarMistakeTags(review.weakSpot?.mistakeTags, item.language);
@@ -113,7 +114,7 @@ export function resolveGrammarConceptsForWeakSpot(
       seenKeys.add(key);
       concepts.push({
         key,
-        title: concept.title,
+        title: locale === "pt" ? concept.titlePt : concept.title,
         lessonCode: concept.lessonCode,
         href: concept.href,
       });
@@ -135,7 +136,8 @@ export function resolveGrammarConceptsForWeakSpot(
 export function groupWeakSpots(
   entries: WeakSpotEntry[],
   unitById: Map<string, CurriculumUnit>,
-  allItems?: StudyItem[]
+  allItems?: StudyItem[],
+  locale: UiLocale = "en"
 ): GroupedWeakSpots {
   const grammarMap = new Map<string, WeakSpotGrammarGroup>();
   const wordItems: WeakSpotWordEntry[] = [];
@@ -216,7 +218,7 @@ export function groupWeakSpots(
       continue;
     }
 
-    const concepts = resolveGrammarConceptsForWeakSpot(entry, unitById, unitItems);
+    const concepts = resolveGrammarConceptsForWeakSpot(entry, unitById, unitItems, locale);
     for (const concept of concepts) {
       const existing = grammarMap.get(concept.key);
       if (existing) {
@@ -251,9 +253,10 @@ export function summarizeWeakSpotLabels(
   entries: WeakSpotEntry[],
   unitById: Map<string, CurriculumUnit>,
   maxCount = 5,
-  allItems?: StudyItem[]
+  allItems?: StudyItem[],
+  locale: UiLocale = "en"
 ): string[] {
-  const { grammarGroups, wordItems } = groupWeakSpots(entries, unitById, allItems);
+  const { grammarGroups, wordItems } = groupWeakSpots(entries, unitById, allItems, locale);
   const seen = new Set<string>();
   const labels: string[] = [];
 

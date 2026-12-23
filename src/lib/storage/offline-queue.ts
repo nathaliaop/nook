@@ -58,6 +58,7 @@ type OfflineMutationPayload =
       koreaderSettingsField?: "koreaderSync" | "orchard" | "gardenScaleVersion" | "gardenWaitingQueue" | "devTimerStartedAt" | "dailyPlantGrowth";
       replaceOrchard?: boolean;
       replaceStudyStreamLock?: boolean;
+      replaceDailyPlantGrowth?: boolean;
     }
   | { kind: "upsert_reading_progress"; progress: ReadingProgressState }
   | { kind: "upsert_custom_reading"; reading: GradedReadingItem }

@@ -12,6 +12,7 @@ import {
   isCompletedChatEntry,
   SPEAK_PROMPT_PREFIX,
 } from "@/lib/garden";
+import { stripRubyBrackets } from "@/lib/speak-prompts";
 import type {
   CurriculumUnit,
   Language,
@@ -983,8 +984,25 @@ export function applyStudyCalendarDelta(
       if (delta.revertRep.newCardKind) {
         const kind = delta.revertRep.newCardKind;
         const removeId = delta.revertRep.itemId?.trim();
-        if (removeId && updated.newCardIds?.[kind]?.length) {
-          const remaining = updated.newCardIds[kind]!.filter((id) => id !== removeId);
+        let nextCount: number | undefined;
+        if (updated.newCards) {
+          const nextNc = { ...updated.newCards };
+          const prevCount = nextNc[kind] ?? 0;
+          if (prevCount <= 1) {
+            delete nextNc[kind];
+            nextCount = 0;
+          } else {
+            nextNc[kind] = prevCount - 1;
+            nextCount = prevCount - 1;
+          }
+          updated.newCards = Object.keys(nextNc).length > 0 ? nextNc : undefined;
+        }
+        if (updated.newCardIds?.[kind]?.length) {
+          const remaining = removeId
+            ? updated.newCardIds[kind]!.filter((id) => id !== removeId)
+            : nextCount !== undefined && updated.newCardIds[kind]!.length > nextCount
+              ? updated.newCardIds[kind]!.slice(0, nextCount)
+              : updated.newCardIds[kind]!;
           const nextIds = { ...updated.newCardIds };
           if (remaining.length > 0) {
             nextIds[kind] = remaining;
@@ -992,16 +1010,6 @@ export function applyStudyCalendarDelta(
             delete nextIds[kind];
           }
           updated.newCardIds = Object.keys(nextIds).length > 0 ? nextIds : undefined;
-        }
-        if (updated.newCards) {
-          const nextNc = { ...updated.newCards };
-          const prevCount = nextNc[kind] ?? 0;
-          if (prevCount <= 1) {
-            delete nextNc[kind];
-          } else {
-            nextNc[kind] = prevCount - 1;
-          }
-          updated.newCards = Object.keys(nextNc).length > 0 ? nextNc : undefined;
         }
       }
     }
@@ -1186,7 +1194,7 @@ export function buildStudyCalendarMap(params: {
       if (!isCompletedChatEntry(comp)) continue;
       const day = ensureDay(dateKey);
       const prefixLen = isSpeak ? SPEAK_PROMPT_PREFIX.length : CHAT_PREFIX.length;
-      const topic = trimLabel(comp.prompt.slice(prefixLen), 64);
+      const topic = trimLabel(stripRubyBrackets(comp.prompt.slice(prefixLen)), 64);
       day.items.push({
         id: `chat:${comp.id}`,
         type: "chat",

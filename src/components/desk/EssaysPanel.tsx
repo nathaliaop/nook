@@ -372,16 +372,19 @@ export function EssaysPanel() {
             promptIdx?: unknown;
           };
           if (parsed && typeof parsed === "object" && parsed.accountKey === currentAccountKey) {
-            if (parsed.lang === "JP" || parsed.lang === "FR") {
-              restoredSessionLang = parsed.lang;
-              setSelectedEssayLang(parsed.lang);
+            const parsedLang: Language | null =
+              parsed.lang === "JP" || parsed.lang === "FR" ? parsed.lang : null;
+            if (parsedLang && nextDrafts[parsedLang].trim().length > 0) {
+              restoredSessionLang = parsedLang;
+              setSelectedEssayLang(parsedLang);
             }
             if (
               typeof parsed.promptIdx === "number" &&
               Number.isInteger(parsed.promptIdx) &&
               parsed.promptIdx >= 0
             ) {
-              const idxLang: Language = restoredSessionLang ?? (langFilter === "FR" ? "FR" : "JP");
+              const idxLang: Language =
+                parsedLang ?? (langFilter === "FR" ? "FR" : "JP");
               const restoredIdx = parsed.promptIdx;
               setPromptIdxByLang((prev) => ({ ...prev, [idxLang]: restoredIdx }));
             }
