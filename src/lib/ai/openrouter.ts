@@ -3724,7 +3724,7 @@ export async function annotateJapaneseCaptionFurigana(params: {
     batches.map(async (batch) => {
       try {
         const raw = await callOpenRouter({
-          model: getEssayModel(),
+          model: getFlashModel(),
           surface: "watch",
           uiLocale: params.uiLocale,
           jsonMode: true,
@@ -3772,7 +3772,7 @@ export async function annotateJapaneseCaptionFurigana(params: {
  * One-time proofread pass for speech-to-text (ASR / Supadata generate) Watch subtitles.
  * Fixes ONLY clear phonetic/homophone transcription typos (e.g. FR `falaines` -> `phalènes`,
  * JP wrong-kanji ASR homophones) while strictly preserving exact spoken phrasing and timestamps.
- * Uses sparse-diff JSON output on the deep Claude model so it runs once and caches cleanly.
+ * Uses sparse-diff JSON output on the flash model so it runs once quickly and caches cleanly.
  */
 export async function proofreadWatchCaptions(params: {
   language: Language;
@@ -3806,7 +3806,7 @@ export async function proofreadWatchCaptions(params: {
     batches.map(async (batch) => {
       try {
         const raw = await callOpenRouter({
-          model: getEssayModel(),
+          model: getFlashModel(),
           surface: "watch",
           uiLocale: params.uiLocale,
           jsonMode: true,
@@ -3901,7 +3901,7 @@ export async function generateWatchWordGlosses(params: {
     batches.map(async (batch) => {
       try {
         const raw = await callOpenRouter({
-          model: getEssayModel(),
+          model: getFlashModel(),
           surface: "dictionary",
           uiLocale: params.uiLocale,
           jsonMode: true,
