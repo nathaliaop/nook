@@ -640,23 +640,12 @@ export function getOrchardCountLabel(
   locale: UiLocale
 ): string {
   const meta = ORCHARD_SPECIES[speciesId];
-  const tier = getCondenseTier(count);
-  if (tier === 4) {
-    if (locale === "pt") {
-      const noun = count === 1 ? meta.unitNounPt[0] : meta.unitNounPt[1];
-      return `${count} ${noun}, Pomar completo`;
-    }
-    const noun = count === 1 ? meta.unitNoun : `${meta.unitNoun}s`;
-    return `${count} ${noun}, Full orchard`;
-  }
-  const nextThreshold = tier === 1 ? 3 : tier === 2 ? 6 : 12;
-  const remaining = nextThreshold - count;
   if (locale === "pt") {
     const noun = count === 1 ? meta.unitNounPt[0] : meta.unitNounPt[1];
-    return `${count} ${noun}, +${remaining} → ${meta.tierNamesPt[tier]}`;
+    return `${count} ${noun}`;
   }
   const noun = count === 1 ? meta.unitNoun : `${meta.unitNoun}s`;
-  return `${count} ${noun}, ${remaining} more → ${meta.tierNames[tier]}`;
+  return `${count} ${noun}`;
 }
 
 /**
