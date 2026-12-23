@@ -715,38 +715,77 @@ export function getSupadataBillingCycleInfo(
   };
 }
 
-export function aggregateSupadataMonthlyPace(
-  events: WatchCaptionEventRecord[],
-  currentCycleUsedCredits: number | null,
-  now: Date = new Date()
-): SupadataMonthlyPace | null {
-  const cycleIndexForUtc = (d: Date): number => {
-    const y = d.getUTCFullYear();
-    const m = d.getUTCMonth();
-    const day = d.getUTCDate();
-    return y * 12 + (day >= SUPADATA_RESET_DAY ? m : m - 1);
-  };
+export const SUPADATA_CYCLE_TOTAL_MODEL = "supadata:cycle_total";
 
-  const currentCycleIndex = cycleIndexForUtc(now);
-  const priorCycles = new Map<number, number>();
+function getSupadataUtcCycleIndex(d: Date): number {
+  const y = d.getUTCFullYear();
+  const m = d.getUTCMonth();
+  const day = d.getUTCDate();
+  return y * 12 + (day >= SUPADATA_RESET_DAY ? m : m - 1);
+}
+
+export function shouldPersistSupadataCycleSnapshot(
+  events: WatchCaptionEventRecord[],
+  liveUsedCredits: number | null,
+  now: Date = new Date()
+): boolean {
+  if (liveUsedCredits === null || !Number.isFinite(liveUsedCredits)) return false;
+  const roundedLive = Math.round(liveUsedCredits);
+  if (roundedLive <= 0) return false;
+
+  const currentCycleIndex = getSupadataUtcCycleIndex(now);
+  let currentEventSum = 0;
+  let currentMaxSnapshot = 0;
 
   for (const ev of events) {
     if (!Number.isFinite(ev.creditsUsed) || ev.creditsUsed <= 0) continue;
     const ts = Date.parse(ev.createdAt);
     if (!Number.isFinite(ts)) continue;
-    const idx = cycleIndexForUtc(new Date(ts));
-    if (idx < currentCycleIndex) {
-      priorCycles.set(idx, (priorCycles.get(idx) ?? 0) + ev.creditsUsed);
+    if (getSupadataUtcCycleIndex(new Date(ts)) !== currentCycleIndex) continue;
+    if (ev.model === SUPADATA_CYCLE_TOTAL_MODEL) {
+      currentMaxSnapshot = Math.max(currentMaxSnapshot, ev.creditsUsed);
+    } else {
+      currentEventSum += ev.creditsUsed;
     }
   }
 
-  if (priorCycles.size >= 1) {
+  return roundedLive > Math.max(currentEventSum, currentMaxSnapshot);
+}
+
+export function aggregateSupadataMonthlyPace(
+  events: WatchCaptionEventRecord[],
+  currentCycleUsedCredits: number | null,
+  now: Date = new Date()
+): SupadataMonthlyPace | null {
+  const currentCycleIndex = getSupadataUtcCycleIndex(now);
+  const priorEventSums = new Map<number, number>();
+  const priorSnapshots = new Map<number, number>();
+  const priorCycleIds = new Set<number>();
+
+  for (const ev of events) {
+    if (!Number.isFinite(ev.creditsUsed) || ev.creditsUsed <= 0) continue;
+    const ts = Date.parse(ev.createdAt);
+    if (!Number.isFinite(ts)) continue;
+    const idx = getSupadataUtcCycleIndex(new Date(ts));
+    if (idx < currentCycleIndex) {
+      priorCycleIds.add(idx);
+      if (ev.model === SUPADATA_CYCLE_TOTAL_MODEL) {
+        priorSnapshots.set(idx, Math.max(priorSnapshots.get(idx) ?? 0, ev.creditsUsed));
+      } else {
+        priorEventSums.set(idx, (priorEventSums.get(idx) ?? 0) + ev.creditsUsed);
+      }
+    }
+  }
+
+  if (priorCycleIds.size >= 1) {
     let total = 0;
-    for (const cr of priorCycles.values()) total += cr;
+    for (const idx of priorCycleIds) {
+      total += Math.max(priorEventSums.get(idx) ?? 0, priorSnapshots.get(idx) ?? 0);
+    }
     return {
-      monthlyCredits: Math.round(total / priorCycles.size),
+      monthlyCredits: Math.round(total / priorCycleIds.size),
       isProjected: false,
-      completedCycles: priorCycles.size,
+      completedCycles: priorCycleIds.size,
     };
   }
 
@@ -860,6 +899,30 @@ export async function loadAdminAiCreditsSnapshot(
     (supadataAccount.remainingCredits !== null
       ? Math.max(0, (supadataAccount.maxCredits ?? 100) - supadataAccount.remainingCredits)
       : loggedMonthCredits);
+
+  // Best-effort idempotent high-water-mark snapshot for the active billing cycle so
+  // Supadata usage from CLI prewarms or external calls is preserved after monthly reset.
+  if (
+    supabase &&
+    supadataAccount.configured &&
+    supadataAccount.usedCredits !== null &&
+    shouldPersistSupadataCycleSnapshot(captionEvents, supadataAccount.usedCredits, now)
+  ) {
+    const snapshotCredits = Math.round(supadataAccount.usedCredits);
+    try {
+      await supabase.from("ai_usage_events").insert({
+        surface: WATCH_CAPTIONS_SURFACE,
+        model: SUPADATA_CYCLE_TOTAL_MODEL,
+        cost_usd: 0,
+        prompt_tokens: snapshotCredits,
+        completion_tokens: 0,
+        created_at: now.toISOString(),
+      });
+    } catch {
+      // Non-fatal: Settings still renders live Supadata status cleanly
+    }
+  }
+
   const captionsMonthlyPace = aggregateSupadataMonthlyPace(
     captionEvents,
     supadataUsedForPace,
