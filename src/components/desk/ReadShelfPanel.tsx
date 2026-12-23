@@ -1026,21 +1026,7 @@ export function ReadShelfPanel() {
                 : "border-[var(--nook-border)] bg-[var(--nook-surface)] text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
             }`}
           >
-            {addOpen && addMode === "generate" ? (
-              <svg
-                className="h-3.5 w-3.5 shrink-0"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M18 6 6 18" />
-                <path d="m6 6 12 12" />
-              </svg>
-            ) : (
+            {!(addOpen && addMode === "generate") && (
               <svg
                 className="h-3.5 w-3.5 shrink-0"
                 viewBox="0 0 24 24"
@@ -1082,21 +1068,7 @@ export function ReadShelfPanel() {
                 : "border-[var(--nook-border)] bg-[var(--nook-surface)] text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
             }`}
           >
-            {addOpen && addMode === "paste" ? (
-              <svg
-                className="h-3.5 w-3.5 shrink-0"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M18 6 6 18" />
-                <path d="m6 6 12 12" />
-              </svg>
-            ) : (
+            {!(addOpen && addMode === "paste") && (
               <svg
                 className="h-3.5 w-3.5 shrink-0"
                 viewBox="0 0 24 24"
@@ -1125,41 +1097,8 @@ export function ReadShelfPanel() {
       {/* Inline Add text / Generate story panel */}
       {addOpen && (
         <div className="space-y-4 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-4 sm:p-5">
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-            <div className="inline-flex items-center gap-3">
-              <button
-                type="button"
-                onClick={() => {
-                  if (addMode !== "paste") abortComposerRequest();
-                  setAddMode("paste");
-                  setComposerError(null);
-                }}
-                className={
-                  addMode === "paste"
-                    ? "font-semibold text-[var(--nook-ink)]"
-                    : "text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
-                }
-              >
-                {isPt ? "Colar texto ou link" : "Paste text or link"}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  if (addMode !== "generate") abortComposerRequest();
-                  setAddMode("generate");
-                  setComposerError(null);
-                }}
-                className={
-                  addMode === "generate"
-                    ? "font-semibold text-[var(--nook-ink)]"
-                    : "text-[var(--nook-ink-muted)] hover:text-[var(--nook-ink)]"
-                }
-              >
-                {isPt ? "Criar leitura para meu nível (IA)" : "Write for my level (AI)"}
-              </button>
-            </div>
-
-            {addMode === "generate" && langFilter === "ALL" && (
+          {addMode === "generate" && langFilter === "ALL" && (
+            <div className="flex items-center justify-end text-xs">
               <div className="inline-flex items-center rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] p-0.5 text-xs font-medium">
                 {(["JP", "FR"] as const).map((l) => (
                   <button
@@ -1176,8 +1115,8 @@ export function ReadShelfPanel() {
                   </button>
                 ))}
               </div>
-            )}
-          </div>
+            </div>
+          )}
 
           {addMode === "paste" ? (
             <div className="space-y-3">
