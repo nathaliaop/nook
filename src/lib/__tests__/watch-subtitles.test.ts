@@ -296,4 +296,26 @@ describe("Watch interactive subtitles (Round 1)", () => {
     expect(computeWatchResumeStartSec(170, 180)).toBe(0);
     expect(computeWatchResumeStartSec(175, 180)).toBe(0);
   });
+
+  it("polls Supadata transcription up to 44s and pauses without silently caching wrong uploaded captions on low credits", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { resolve } = await import("node:path");
+    const ytSrc = readFileSync(resolve(process.cwd(), "src/lib/youtube-captions.ts"), "utf8");
+    const routeSrc = readFileSync(
+      resolve(process.cwd(), "src/app/api/watch/captions/route.ts"),
+      "utf8"
+    );
+    const viewSrc = readFileSync(
+      resolve(process.cwd(), "src/components/desk/WatchVideoView.tsx"),
+      "utf8"
+    );
+
+    expect(ytSrc).toContain("for (let attempt = 0; attempt < 22; attempt++)");
+    expect(routeSrc).toContain('reason: "low_credits"');
+    expect(routeSrc).toContain("transcribePausedLowCredits: true");
+    expect(routeSrc).not.toContain('effectiveMode = "auto";');
+    expect(viewSrc).toContain('captionsUnavailableReason === "low_credits"');
+    expect(viewSrc).toContain('void fetchCaptions("generate", true, { forceRefresh: true });');
+    expect(viewSrc).toContain("<WatchSubtitleLinesList");
+  });
 });

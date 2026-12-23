@@ -176,6 +176,9 @@ export function WatchVideoView({
   const [trackKind, setTrackKind] = useState<CaptionTrackKind>("unknown");
   const [transcribing, setTranscribing] = useState(false);
   const [transcribeError, setTranscribeError] = useState<string | null>(null);
+  const [captionsUnavailableReason, setCaptionsUnavailableReason] = useState<
+    "low_credits" | "unavailable" | null
+  >(null);
   const [highlightEnabled, setHighlightEnabled] = useState<boolean>(() =>
     loadWatchHighlightEnabled()
   );
@@ -278,7 +281,7 @@ export function WatchVideoView({
     async (
       mode: "auto" | "generate",
       hasExistingCues: boolean,
-      options?: { silent?: boolean }
+      options?: { silent?: boolean; forceRefresh?: boolean }
     ) => {
       if (!aiAllowed) return;
       const isManualTranscribe =
@@ -287,6 +290,7 @@ export function WatchVideoView({
         setTranscribing(true);
         setTranscribeError(null);
       } else if (!hasExistingCues) {
+        setCaptionsUnavailableReason(null);
         setCaptionsStatus("loading");
       }
       try {
@@ -298,17 +302,20 @@ export function WatchVideoView({
             language: video.language,
             mode,
             uiLocale: locale,
+            ...(options?.forceRefresh ? { forceRefresh: true } : {}),
           }),
         });
         if (!mountedRef.current) return;
         const data = (await res.json().catch(() => null)) as {
           status?: string;
+          reason?: string;
           cues?: SubtitleCue[];
           source?: "cache" | "youtube" | "supadata";
           trackKind?: CaptionTrackKind;
           languageCode?: string | null;
           furiganaReady?: boolean;
           wordGlosses?: WatchWordGloss[];
+          transcribePausedLowCredits?: boolean;
           error?: string;
         } | null;
         if (res.ok && data?.status === "ready" && Array.isArray(data.cues) && data.cues.length > 0) {
@@ -320,6 +327,7 @@ export function WatchVideoView({
           }
           setTrackKind(nextTrackKind);
           setCaptionsStatus("ready");
+          setCaptionsUnavailableReason(null);
           setTranscribeError(null);
           saveCachedWatchCaptions(video.youtubeId, video.language, {
             cues: data.cues,
@@ -330,15 +338,27 @@ export function WatchVideoView({
             ...(nextGlosses.length > 0 ? { wordGlosses: nextGlosses } : {}),
             cachedAt: new Date().toISOString(),
           });
-        } else if (isManualTranscribe) {
-          setTranscribeError(
-            (typeof data?.error === "string" && data.error.trim()) ||
-              (isPt
-                ? "Não foi possível transcrever agora."
-                : "Could not transcribe right now.")
+        } else {
+          const isLowCredits = Boolean(
+            data?.transcribePausedLowCredits ||
+              data?.reason === "low_credits" ||
+              data?.reason === "quota_exceeded"
           );
-        } else if (!hasExistingCues) {
-          setCaptionsStatus("unavailable");
+          if (isManualTranscribe) {
+            setTranscribeError(
+              isLowCredits
+                ? isPt
+                  ? "Créditos de transcrição baixos no momento (veja em Configurações)."
+                  : "Transcription credits are low right now (check Settings)."
+                : (typeof data?.error === "string" && data.error.trim()) ||
+                    (isPt
+                      ? "Não foi possível transcrever agora."
+                      : "Could not transcribe right now.")
+            );
+          } else if (!hasExistingCues) {
+            setCaptionsUnavailableReason(isLowCredits ? "low_credits" : "unavailable");
+            setCaptionsStatus("unavailable");
+          }
         }
       } catch {
         if (!mountedRef.current) return;
@@ -349,6 +369,7 @@ export function WatchVideoView({
               : "Could not transcribe right now."
           );
         } else if (!hasExistingCues) {
+          setCaptionsUnavailableReason("unavailable");
           setCaptionsStatus("unavailable");
         }
       } finally {
@@ -362,7 +383,7 @@ export function WatchVideoView({
 
   const handleTranscribeAudio = useCallback(() => {
     if (transcribing) return;
-    void fetchCaptions("generate", true);
+    void fetchCaptions("generate", true, { forceRefresh: true });
   }, [fetchCaptions, transcribing]);
 
   useEffect(() => {
@@ -371,6 +392,7 @@ export function WatchVideoView({
     setTrackKind("unknown");
     setTranscribing(false);
     setTranscribeError(null);
+    setCaptionsUnavailableReason(null);
     setCurrentTimeSec(initialStartSeconds);
     setIsPlaying(false);
     clockRef.current = { baseSec: initialStartSeconds, basePerfMs: performance.now() };
@@ -394,7 +416,7 @@ export function WatchVideoView({
     }
 
     if (!aiAllowed) {
-      if (hasCached && cached) {
+      if (hasCached && cached && !preferTranscribe) {
         setCues(cached.cues);
         setWordGlosses(cached.wordGlosses ?? []);
         setTrackKind(cached.trackKind);
@@ -405,13 +427,20 @@ export function WatchVideoView({
       return;
     }
 
+    // For dubbed channels (e.g. TED-Ed), do not display a stale non-generated uploaded track
+    // while upgrading; request verbatim transcription directly instead.
+    if (preferTranscribe) {
+      void fetchCaptions("generate", false, { forceRefresh: hasCached });
+      return;
+    }
+
     if (hasCached && cached) {
       setCues(cached.cues);
       setWordGlosses(cached.wordGlosses ?? []);
       setTrackKind(cached.trackKind);
       setCaptionsStatus("ready");
     }
-    void fetchCaptions(preferTranscribe ? "generate" : "auto", hasCached);
+    void fetchCaptions("auto", hasCached);
   }, [aiAllowed, fetchCaptions, initialStartSeconds, video.channel, video.language, video.title, video.youtubeId]);
 
   // Forward exact YouTube play/pause state to ActiveStudyTimeTracker & sync subtitle currentTime
@@ -1416,20 +1445,25 @@ export function WatchVideoView({
             {captionsStatus === "unavailable" && cues.length === 0 && aiAllowed && (
               <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2.5 text-xs text-[var(--nook-ink-muted)]">
                 <span>
-                  {isPt
-                    ? "Não foi possível carregar as legendas agora."
-                    : "Could not load synced subtitles right now."}
+                  {captionsUnavailableReason === "low_credits"
+                    ? isPt
+                      ? "Créditos de transcrição baixos no momento (veja em Configurações)."
+                      : "Transcription credits are low right now (check Settings)."
+                    : isPt
+                      ? "Não foi possível carregar as legendas agora."
+                      : "Could not load synced subtitles right now."}
                 </span>
                 <button
                   type="button"
-                  onClick={() =>
-                    void fetchCaptions(
-                      shouldAutoTranscribeWatchVideo(video.channel, video.title)
-                        ? "generate"
-                        : "auto",
-                      false
-                    )
-                  }
+                  onClick={() => {
+                    const preferTranscribe = shouldAutoTranscribeWatchVideo(
+                      video.channel,
+                      video.title
+                    );
+                    void fetchCaptions(preferTranscribe ? "generate" : "auto", false, {
+                      forceRefresh: preferTranscribe,
+                    });
+                  }}
                   className="font-medium text-[var(--nook-accent)] underline underline-offset-2 hover:opacity-80"
                 >
                   {isPt ? "Tentar novamente" : "Try again"}
