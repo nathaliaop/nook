@@ -12,6 +12,12 @@ import React, {
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { trimAskLogsForLocalCache } from "@/lib/ask-logs";
 import { normalizeClozeStudyItem } from "@/lib/cloze-normalize";
+import {
+  computeWatchResumeStartSec,
+  toWatchProgressAtKey,
+  toWatchProgressDurKey,
+  toWatchProgressTimeKey,
+} from "@/lib/watch-subtitles";
 import { retireCompetingActiveUnits } from "@/lib/unit-limits";
 import {
   writeCounterClozeProgress,
@@ -993,6 +999,7 @@ interface NookContextValue {
     meta?: { title?: string; language?: Language }
   ) => void;
   saveReadingChapter: (readingId: string, chapterIndex: number) => void;
+  saveWatchProgress: (videoId: string, timeSec: number, durationSec?: number) => void;
   completeGradedReading: (reading: {
     id: string;
     title: string;
@@ -8566,9 +8573,16 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       const set = new Set(prev.completedIds);
       if (completed) set.add(key);
       else set.delete(key);
+      const nextChapterProgress = { ...prev.chapterProgress };
+      if (completed) {
+        delete nextChapterProgress[toWatchProgressTimeKey(videoId)];
+        delete nextChapterProgress[toWatchProgressDurKey(videoId)];
+        delete nextChapterProgress[toWatchProgressAtKey(videoId)];
+      }
       const next: ReadingProgressState = {
         ...prev,
         completedIds: Array.from(set),
+        chapterProgress: nextChapterProgress,
       };
       readingProgressRef.current = next;
       setReadingProgress(next);
@@ -8720,6 +8734,83 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           ...prev.chapterProgress,
           [readingId]: clamped,
         },
+      };
+      readingProgressRef.current = next;
+      setReadingProgress(next);
+      persistCloudMutations([
+        {
+          id: createUuid(),
+          createdAt: new Date().toISOString(),
+          kind: "upsert_reading_progress",
+          progress: next,
+        },
+      ]);
+    },
+    [persistCloudMutations]
+  );
+
+  const saveWatchProgress = useCallback(
+    (videoId: string, timeSec: number, durationSec?: number) => {
+      if (!videoId || !Number.isFinite(timeSec)) return;
+      const prev = readingProgressRef.current;
+      const timeKey = toWatchProgressTimeKey(videoId);
+      const durKey = toWatchProgressDurKey(videoId);
+      const atKey = toWatchProgressAtKey(videoId);
+      const resumeStart = computeWatchResumeStartSec(timeSec, durationSec);
+
+      if (resumeStart <= 0) {
+        if (
+          !Object.hasOwn(prev.chapterProgress, timeKey) &&
+          !Object.hasOwn(prev.chapterProgress, durKey) &&
+          !Object.hasOwn(prev.chapterProgress, atKey)
+        ) {
+          return;
+        }
+        const nextChapterProgress = { ...prev.chapterProgress };
+        delete nextChapterProgress[timeKey];
+        delete nextChapterProgress[durKey];
+        delete nextChapterProgress[atKey];
+        const next: ReadingProgressState = {
+          ...prev,
+          chapterProgress: nextChapterProgress,
+        };
+        readingProgressRef.current = next;
+        setReadingProgress(next);
+        persistCloudMutations([
+          {
+            id: createUuid(),
+            createdAt: new Date().toISOString(),
+            kind: "upsert_reading_progress",
+            progress: next,
+          },
+        ]);
+        return;
+      }
+
+      const flooredTime = Math.floor(timeSec);
+      const roundedDur =
+        typeof durationSec === "number" && Number.isFinite(durationSec) && durationSec > 0
+          ? Math.round(durationSec)
+          : undefined;
+      const prevTime = Object.hasOwn(prev.chapterProgress, timeKey)
+        ? prev.chapterProgress[timeKey]
+        : -1;
+      const prevDur = Object.hasOwn(prev.chapterProgress, durKey)
+        ? prev.chapterProgress[durKey]
+        : undefined;
+      if (Math.abs(prevTime - flooredTime) < 2 && prevDur === roundedDur) return;
+
+      const nextChapterProgress: Record<string, number> = {
+        ...prev.chapterProgress,
+        [timeKey]: flooredTime,
+        [atKey]: Math.floor(Date.now() / 1000),
+      };
+      if (roundedDur !== undefined) {
+        nextChapterProgress[durKey] = roundedDur;
+      }
+      const next: ReadingProgressState = {
+        ...prev,
+        chapterProgress: nextChapterProgress,
       };
       readingProgressRef.current = next;
       setReadingProgress(next);
@@ -9923,6 +10014,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         deleteCustomVideo,
         toggleWatchVideoCompleted,
         saveReadingChapter,
+        saveWatchProgress,
         completeGradedReading,
         toggleReadingCompleted,
         toggleReadingChapterCompleted,

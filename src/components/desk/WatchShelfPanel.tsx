@@ -31,9 +31,12 @@ import {
 } from "@/lib/custom-videos";
 import { DESK_CLOSE_ITEM_EVENT, saveLastDeskPath } from "@/lib/session-nav";
 import {
+  formatSubtitleTimestamp,
   loadCachedWatchCaptions,
+  resolveWatchVideoProgress,
   saveCachedWatchCaptions,
   shouldAutoTranscribeWatchVideo,
+  type WatchVideoProgressInfo,
   type WatchWordGloss,
 } from "@/lib/watch-subtitles";
 import type { SubtitleCue } from "@/lib/youtube-captions";
@@ -576,6 +579,29 @@ export function WatchShelfPanel() {
       shelfTab === "watched" ? isVideoWatched(v.id) : !isVideoWatched(v.id)
     );
   }, [allVideos, isVideoWatched, langFilter, shelfTab]);
+
+  const { inProgressEntries, libraryVideos } = useMemo(() => {
+    if (shelfTab !== "unwatched" || !hydrated) {
+      return {
+        inProgressEntries: [] as Array<{ video: WatchVideoItem; progress: WatchVideoProgressInfo }>,
+        libraryVideos: visibleVideos,
+      };
+    }
+    const inProgress: Array<{ video: WatchVideoItem; progress: WatchVideoProgressInfo }> = [];
+    const rest: WatchVideoItem[] = [];
+    for (const video of visibleVideos) {
+      const progress = resolveWatchVideoProgress(video, readingProgress.chapterProgress);
+      if (progress) {
+        inProgress.push({ video, progress });
+      } else {
+        rest.push(video);
+      }
+    }
+    inProgress.sort((a, b) => b.progress.updatedAt - a.progress.updatedAt);
+    return { inProgressEntries: inProgress, libraryVideos: rest };
+    // Include openVideoId so closing a video immediately reflects its fresh local resume timestamp
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hydrated, openVideoId, readingProgress.chapterProgress, shelfTab, visibleVideos]);
 
   const totalForLang = useMemo(
     () =>
@@ -1388,66 +1414,103 @@ export function WatchShelfPanel() {
                 ? `Você já assistiu a todos os vídeos desta estante. Reveja qualquer vídeo em ${t.desk.archive} ou adicione um novo link do YouTube.`
                 : `You’ve watched everything on this shelf. Revisit any favorite under ${t.desk.archive} or add a new YouTube link.`}
         </div>
-      ) : (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          {visibleVideos.map((video) => {
-            const watched = isVideoWatched(video.id);
-            const subtitle = isPt
-              ? video.portugueseTitle ?? video.englishTitle
-              : video.englishTitle;
-            const showSubtitle =
-              Boolean(subtitle) &&
-              subtitle.trim().toLowerCase() !== video.title.trim().toLowerCase() &&
-              subtitle.trim().toLowerCase() !== video.channel.trim().toLowerCase();
+      ) : (() => {
+        const renderVideoCard = (
+          video: WatchVideoItem,
+          progress: WatchVideoProgressInfo | null
+        ) => {
+          const watched = isVideoWatched(video.id);
+          const subtitle = isPt
+            ? video.portugueseTitle ?? video.englishTitle
+            : video.englishTitle;
+          const showSubtitle =
+            Boolean(subtitle) &&
+            subtitle.trim().toLowerCase() !== video.title.trim().toLowerCase() &&
+            subtitle.trim().toLowerCase() !== video.channel.trim().toLowerCase();
+          const inProgress = Boolean(progress);
+          const totalLabel = progress?.durationSec
+            ? formatSubtitleTimestamp(progress.durationSec)
+            : video.durationLabel;
 
-            return (
-              <button
-                key={video.id}
-                type="button"
-                onClick={() => openVideo(video.id)}
-                className="group overflow-hidden rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] text-left transition-colors hover:border-[var(--nook-border-strong)] hover:bg-[var(--nook-surface-2)]"
-              >
-                {/* 16:9 YouTube thumbnail */}
-                <div className="relative aspect-video w-full overflow-hidden bg-[var(--nook-bg)]">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={getYoutubeThumbnailUrl(video.youtubeId)}
-                    alt={video.title}
-                    loading="lazy"
-                    className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
-                  />
+          return (
+            <button
+              key={video.id}
+              type="button"
+              onClick={() => openVideo(video.id)}
+              className={`group overflow-hidden rounded-2xl border bg-[var(--nook-surface)] text-left transition-colors hover:bg-[var(--nook-surface-2)] ${
+                inProgress
+                  ? "border-[var(--nook-accent-border)]"
+                  : "border-[var(--nook-border)] hover:border-[var(--nook-border-strong)]"
+              }`}
+            >
+              {/* 16:9 YouTube thumbnail */}
+              <div className="relative aspect-video w-full overflow-hidden bg-[var(--nook-bg)]">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={getYoutubeThumbnailUrl(video.youtubeId)}
+                  alt={video.title}
+                  loading="lazy"
+                  className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+                />
 
-                  {/* Subtle center play badge */}
-                  <div
-                    className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/15 transition-colors group-hover:bg-black/25"
-                    aria-hidden="true"
-                  >
-                    <span className="flex h-10 w-10 items-center justify-center rounded-full bg-black/65 text-white shadow-sm backdrop-blur-[2px] transition-transform group-hover:scale-105">
-                      <svg
-                        className="ml-0.5 h-4 w-4"
-                        viewBox="0 0 24 24"
-                        fill="currentColor"
-                      >
-                        <polygon points="6 4 20 12 6 20 6 4" />
-                      </svg>
+                {/* Subtle center play badge */}
+                <div
+                  className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/15 transition-colors group-hover:bg-black/25"
+                  aria-hidden="true"
+                >
+                  <span className="flex h-10 w-10 items-center justify-center rounded-full bg-black/65 text-white shadow-sm backdrop-blur-[2px] transition-transform group-hover:scale-105">
+                    <svg
+                      className="ml-0.5 h-4 w-4"
+                      viewBox="0 0 24 24"
+                      fill="currentColor"
+                    >
+                      <polygon points="6 4 20 12 6 20 6 4" />
+                    </svg>
+                  </span>
+                </div>
+
+                {/* Resume / duration pill */}
+                {progress ? (
+                  <span className="pointer-events-none absolute bottom-2.5 right-2 rounded-md bg-black/80 px-1.5 py-0.5 font-mono text-[11px] font-medium leading-none text-white tabular-nums">
+                    <span className="text-[#9AD1B0]">
+                      {formatSubtitleTimestamp(progress.timeSec)}
                     </span>
-                  </div>
-
-                  {/* Quiet duration pill */}
-                  {video.durationLabel && (
+                    {totalLabel ? ` / ${totalLabel}` : ""}
+                  </span>
+                ) : (
+                  video.durationLabel && (
                     <span className="pointer-events-none absolute bottom-2 right-2 rounded-md bg-black/75 px-1.5 py-0.5 text-[11px] font-medium leading-none text-white">
                       {video.durationLabel}
                     </span>
-                  )}
-                </div>
+                  )
+                )}
 
-                {/* Card metadata */}
-                <div className="space-y-1 p-3.5">
-                  <div className="flex items-center justify-between gap-2 text-xs">
-                    <span className="truncate font-medium text-[var(--nook-accent)]">
-                      {langFilter === "ALL" ? `${video.language} / ` : ""}
-                      {video.channel}
+                {/* Flush sage progress bar on in-progress thumbnails */}
+                {progress && progress.pct !== null && (
+                  <div
+                    className="pointer-events-none absolute inset-x-0 bottom-0 h-1 bg-black/60"
+                    aria-hidden="true"
+                  >
+                    <div
+                      className="h-full bg-[var(--nook-accent)]"
+                      style={{ width: `${progress.pct}%` }}
+                    />
+                  </div>
+                )}
+              </div>
+
+              {/* Card metadata */}
+              <div className="space-y-1 p-3.5">
+                <div className="flex items-center justify-between gap-2 text-xs">
+                  <span className="truncate font-medium text-[var(--nook-accent)]">
+                    {langFilter === "ALL" ? `${video.language} / ` : ""}
+                    {video.channel}
+                  </span>
+                  {progress && progress.pct !== null ? (
+                    <span className="shrink-0 font-medium tabular-nums text-[var(--nook-accent)]">
+                      {progress.pct}%
                     </span>
+                  ) : (
                     <span className="shrink-0 text-[var(--nook-ink-muted)]">
                       {watched
                         ? isPt
@@ -1459,23 +1522,53 @@ export function WatchShelfPanel() {
                             ? "Seu link"
                             : "Your link"}
                     </span>
-                  </div>
-
-                  <div className="line-clamp-2 text-sm font-semibold leading-snug text-[var(--nook-ink)]">
-                    {video.title}
-                  </div>
-
-                  {showSubtitle && (
-                    <div className="truncate text-xs text-[var(--nook-ink-muted)]">
-                      {subtitle}
-                    </div>
                   )}
                 </div>
-              </button>
-            );
-          })}
-        </div>
-      )}
+
+                <div className="line-clamp-2 text-sm font-semibold leading-snug text-[var(--nook-ink)]">
+                  {video.title}
+                </div>
+
+                {showSubtitle && (
+                  <div className="truncate text-xs text-[var(--nook-ink-muted)]">
+                    {subtitle}
+                  </div>
+                )}
+              </div>
+            </button>
+          );
+        };
+
+        return (
+          <div className="space-y-4">
+            {inProgressEntries.length > 0 && (
+              <div className="space-y-2">
+                <div className="px-0.5 text-xs font-medium text-[var(--nook-accent)]">
+                  {isPt ? "Continuar assistindo" : "Continue watching"}
+                </div>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  {inProgressEntries.map(({ video, progress }) =>
+                    renderVideoCard(video, progress)
+                  )}
+                </div>
+              </div>
+            )}
+
+            {libraryVideos.length > 0 && (
+              <div className="space-y-2">
+                {inProgressEntries.length > 0 && (
+                  <div className="px-0.5 text-xs font-medium text-[var(--nook-ink-muted)]">
+                    {isPt ? "Biblioteca" : "Library"}
+                  </div>
+                )}
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  {libraryVideos.map((video) => renderVideoCard(video, null))}
+                </div>
+              </div>
+            )}
+          </div>
+        );
+      })()}
     </div>
   );
 }
