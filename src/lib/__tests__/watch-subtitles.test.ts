@@ -573,5 +573,32 @@ describe("Watch interactive subtitles (Round 1)", () => {
         )
       ).toBeNull();
     });
+
+    it("uses the deep essay model and generous maxTokens for all Watch caption AI passes", async () => {
+      const { readFileSync } = await import("node:fs");
+      const { resolve } = await import("node:path");
+      const openrouterSrc = readFileSync(
+        resolve(process.cwd(), "src/lib/ai/openrouter.ts"),
+        "utf8"
+      );
+      const furiganaSlice = openrouterSrc.slice(
+        openrouterSrc.indexOf("export async function annotateJapaneseCaptionFurigana"),
+        openrouterSrc.indexOf("export async function proofreadWatchCaptions")
+      );
+      const proofreadSlice = openrouterSrc.slice(
+        openrouterSrc.indexOf("export async function proofreadWatchCaptions"),
+        openrouterSrc.indexOf("export async function generateWatchWordGlosses")
+      );
+      const glossesSlice = openrouterSrc.slice(
+        openrouterSrc.indexOf("export async function generateWatchWordGlosses")
+      );
+
+      for (const slice of [furiganaSlice, proofreadSlice, glossesSlice]) {
+        expect(slice).toContain("model: getEssayModel()");
+        expect(slice).not.toContain("model: getFlashModel()");
+        expect(slice).not.toContain("model: getFastModel()");
+        expect(slice).toMatch(/maxTokens:\s*(?:4096|6144)/);
+      }
+    });
   });
 });
