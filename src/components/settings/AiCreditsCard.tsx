@@ -661,21 +661,29 @@ export function AiCreditsCard() {
         const totalUsed = cap.usedCredits ?? loggedCredits;
         const untrackedUsed = Math.max(0, totalUsed - loggedCredits);
 
+        const usedForReadout =
+          cap.usedCredits ?? (remCr !== null ? Math.max(0, maxCr - remCr) : loggedCredits);
+
         return (
           <div className="space-y-2.5 border-t border-[var(--nook-border)] pt-3.5">
-            <div className="flex items-baseline justify-between gap-2">
+            <div className="flex items-start justify-between gap-3">
               <span className="text-xs font-semibold text-[var(--nook-ink)]">
                 {isPt ? "Legendas (Supadata)" : "Captions (Supadata)"}
               </span>
               {remCr !== null ? (
-                <span
-                  className="font-mono text-xs font-semibold tabular-nums"
-                  style={{ color: capAccent }}
-                >
-                  {isPt
-                    ? `${remCr} de ${maxCr} restantes`
-                    : `${remCr} of ${maxCr} left`}
-                </span>
+                <div className="text-right">
+                  <div
+                    className="font-mono text-sm font-semibold tabular-nums leading-none"
+                    style={{ color: capAccent }}
+                  >
+                    {isPt ? `${remCr} restantes` : `${remCr} left`}
+                  </div>
+                  <div className="mt-1 font-mono text-[11px] tabular-nums text-[var(--nook-ink-muted)]">
+                    {isPt
+                      ? `${usedForReadout} / ${maxCr} usados`
+                      : `${usedForReadout} / ${maxCr} used`}
+                  </div>
+                </div>
               ) : (
                 <span className="font-mono text-xs tabular-nums text-[var(--nook-ink-muted)]">
                   {isPt ? `${loggedCredits} cr este mês` : `${loggedCredits} cr this month`}
