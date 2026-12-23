@@ -711,7 +711,7 @@ export function VoiceMonologuePanel({
               <span className="text-[11px] font-medium uppercase tracking-wide text-[var(--nook-accent)]">
                 {isPt ? "Prática concluída" : "Speaking complete"}
               </span>
-              <span className="rounded-md border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--nook-accent)]">
+              <span className="rounded-md border border-[var(--nook-border)] bg-[var(--nook-bg)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--nook-ink-muted)]">
                 {tierMeta.badge}
               </span>
             </div>
@@ -812,16 +812,11 @@ export function VoiceMonologuePanel({
       )}
 
       <div className="space-y-3 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-3.5 sm:p-5">
-        {/* Single slim top row: language + exact level pill on left, 3-step progress bars on right */}
+        {/* Single slim top row: exact level pill on left, 3-step progress bars on right */}
         <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5">
-            <span className="rounded-md border border-[var(--nook-border)] bg-[var(--nook-bg)] px-1.5 py-0.5 text-[11px] font-semibold text-[var(--nook-ink-muted)]">
-              {language}
-            </span>
-            <span className="rounded-md border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-2 py-0.5 text-[11px] font-semibold text-[var(--nook-accent)]">
-              {tierMeta.badge}
-            </span>
-          </div>
+          <span className="rounded-md border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2 py-0.5 text-[11px] font-semibold text-[var(--nook-ink-muted)]">
+            {tierMeta.badge}
+          </span>
 
           <div
             className="flex items-center gap-1.5"
