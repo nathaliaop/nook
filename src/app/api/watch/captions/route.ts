@@ -380,8 +380,8 @@ export async function POST(req: Request) {
       }
     }
 
-    // Background prewarm never starts a paid Supadata transcription
-    if (body.cacheOnly && body.mode === "generate") {
+    // Cache-only revalidation never calls YouTube or spends Supadata credits
+    if (body.cacheOnly) {
       return NextResponse.json({ status: "miss", cues: [] });
     }
 
