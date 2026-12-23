@@ -117,18 +117,16 @@ export function WatchWordPopup({
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--nook-border)] pt-2.5">
           <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-[11.5px]">
             {addedVocabId ? (
-              <>
-                <span className="font-medium text-[var(--nook-accent)]">
-                  {isPt ? "Salvo ✓" : "Saved ✓"}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => onUndoSave(addedVocabId)}
-                  className="text-[var(--nook-ink-subtle)] underline decoration-dotted underline-offset-2 transition-colors hover:text-[var(--nook-ink)]"
-                >
-                  {isPt ? "Desfazer" : "Undo"}
-                </button>
-              </>
+              <button
+                type="button"
+                aria-pressed={true}
+                onClick={() => onUndoSave(addedVocabId)}
+                aria-label={isPt ? "Remover do Estudar" : "Remove from Study"}
+                title={isPt ? "Remover do Estudar" : "Remove from Study"}
+                className="rounded-lg border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-2.5 py-1 text-[11.5px] font-semibold text-[var(--nook-accent)] transition-opacity hover:opacity-80"
+              >
+                {isPt ? "Salvo ✓" : "Saved ✓"}
+              </button>
             ) : matchingStudyItem ? (
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className="text-[var(--nook-ink-subtle)]">

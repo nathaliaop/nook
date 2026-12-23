@@ -740,6 +740,15 @@ describe("Watch interactive subtitles (Round 1)", () => {
       expect(viewSrc).toContain('"Replay line"');
       expect(viewSrc).not.toContain("Previous line (");
       expect(viewSrc).not.toContain("Replay line (");
+
+      // Both Watch and Desk Read word popups use a clickable Saved toggle pill with no separate Undo/Desfazer link
+      const watchPopupSrc = read("src/components/desk/WatchWordPopup.tsx");
+      const readerSrc = read("src/components/desk/GradedReaderView.tsx");
+      expect(watchPopupSrc).toContain('"Salvo ✓"');
+      expect(watchPopupSrc).toContain("onClick={() => onUndoSave(addedVocabId)}");
+      expect(watchPopupSrc).not.toContain("Desfazer");
+      expect(readerSrc).toContain('"Salvo ✓"');
+      expect(readerSrc).not.toContain("Desfazer");
     });
   });
 });

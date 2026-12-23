@@ -2494,25 +2494,29 @@ export function GradedReaderView({
                     const createdId = activePopover.addedVocabId;
                     return (
                       <div className="mt-2 flex items-center justify-between gap-2 border-t border-[var(--nook-border)] pt-2 text-[11px]">
-                        <div className="flex items-center gap-2">
-                          <span className="font-medium text-[var(--nook-accent)]">
-                            {locale === "pt"
-                              ? "Adicionado ao Estudo ✓"
-                              : "Added to Study ✓"}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              removeCustomVocabItem(createdId);
-                              setActivePopover((prev) =>
-                                prev ? { ...prev, addedVocabId: null } : null
-                              );
-                            }}
-                            className="text-[var(--nook-ink-subtle)] transition-colors hover:text-[var(--nook-ink)]"
-                          >
-                            {locale === "pt" ? "Desfazer" : "Undo"}
-                          </button>
-                        </div>
+                        <button
+                          type="button"
+                          aria-pressed={true}
+                          onClick={() => {
+                            removeCustomVocabItem(createdId);
+                            setActivePopover((prev) =>
+                              prev ? { ...prev, addedVocabId: null } : null
+                            );
+                          }}
+                          aria-label={
+                            locale === "pt"
+                              ? "Remover do Estudar"
+                              : "Remove from Study"
+                          }
+                          title={
+                            locale === "pt"
+                              ? "Remover do Estudar"
+                              : "Remove from Study"
+                          }
+                          className="inline-flex items-center gap-1 rounded-lg border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-2 py-0.5 font-medium text-[var(--nook-accent)] transition-opacity hover:opacity-80"
+                        >
+                          {locale === "pt" ? "Salvo ✓" : "Saved ✓"}
+                        </button>
                         {levelBadge}
                       </div>
                     );
