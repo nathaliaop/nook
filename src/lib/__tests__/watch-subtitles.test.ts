@@ -443,8 +443,59 @@ describe("Watch interactive subtitles (Round 1)", () => {
       expect(viewSrc).not.toContain("forceRefresh: preferTranscribe");
       expect(viewSrc).toContain('data?.status === "pending"');
       expect(viewSrc).toContain("isFullscreen={inFullscreen}");
+      expect(routeSrc).toContain("proofreadWatchCaptions");
+      expect(routeSrc).toContain(":proofread");
+      expect(viewSrc).toContain("proofreadReady");
       const subSrc = read("src/components/desk/WatchSubtitles.tsx");
       expect(subSrc).toContain("text-[clamp(1.375rem,3vw,2.25rem)]");
+    });
+
+    it("applies sparse ASR typo fixes safely while preserving timings and rejecting truncated rewrites", async () => {
+      const { applyWatchCaptionProofreadFixes } = await import("@/lib/watch-subtitles");
+      const cues: SubtitleCue[] = [
+        {
+          startSec: 10,
+          durationSec: 3,
+          text: "Les falaines voient dans le noir",
+          words: [
+            { text: "Les", startSec: 10, endSec: 10.4 },
+            { text: "falaines", startSec: 10.4, endSec: 11.1 },
+            { text: "voient", startSec: 11.1, endSec: 11.6 },
+            { text: "dans", startSec: 11.6, endSec: 12.0 },
+            { text: "le", startSec: 12.0, endSec: 12.3 },
+            { text: "noir", startSec: 12.3, endSec: 13.0 },
+          ],
+        },
+        {
+          startSec: 13,
+          durationSec: 2,
+          text: "Un texte très long qui ne doit pas être tronqué par le modèle",
+        },
+        {
+          startSec: 15,
+          durationSec: 2,
+          text: "科学の力",
+          rubyText: "科学[かがく]の力[ちから]",
+        },
+      ];
+
+      const { cues: out, changedIndices } = applyWatchCaptionProofreadFixes(
+        cues,
+        new Map([
+          [0, "Les phalènes voient dans le noir"],
+          [1, "Court"], // truncated outlier must be rejected
+          [2, "化学の力"], // JP homophone fix must clear stale rubyText
+        ])
+      );
+
+      expect(changedIndices).toEqual([0, 2]);
+      expect(out[0].text).toBe("Les phalènes voient dans le noir");
+      expect(out[0].words?.[1]).toEqual({ text: "phalènes", startSec: 10.4, endSec: 11.1 });
+      // Rejected outlier stays untouched
+      expect(out[1]).toBe(cues[1]);
+      // Changed JP cue drops stale rubyText so furigana is re-annotated cleanly
+      expect(out[2].text).toBe("化学の力");
+      expect(out[2].rubyText).toBeUndefined();
     });
   });
 });

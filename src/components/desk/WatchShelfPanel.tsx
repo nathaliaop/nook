@@ -303,10 +303,16 @@ export function WatchShelfPanel() {
         const hasWordGlosses = Boolean(
           localCached?.wordGlosses && localCached.wordGlosses.length > 0
         );
+        const needsProofreadUpgrade = Boolean(
+          localCached &&
+            (localCached.trackKind === "generated" || localCached.trackKind === "asr") &&
+            !localCached.proofreadReady
+        );
         if (
           localCached &&
           localCached.cues.length > 0 &&
           hasWordGlosses &&
+          !needsProofreadUpgrade &&
           (!preferTranscribe || localCached.trackKind === "generated")
         ) {
           prewarmedWatchCaptionKeys.add(warmKey);
@@ -323,6 +329,7 @@ export function WatchShelfPanel() {
             trackKind?: "asr" | "manual" | "generated" | "unknown";
             languageCode?: string | null;
             furiganaReady?: boolean;
+            proofreadReady?: boolean;
             wordGlosses?: WatchWordGloss[];
             transcribePausedLowCredits?: boolean;
           };
@@ -368,6 +375,7 @@ export function WatchShelfPanel() {
               trackKind: data.trackKind ?? "unknown",
               languageCode: data.languageCode ?? null,
               furiganaReady: Boolean(data.furiganaReady),
+              proofreadReady: Boolean(data.proofreadReady),
               ...(Array.isArray(data.wordGlosses) && data.wordGlosses.length > 0
                 ? { wordGlosses: data.wordGlosses }
                 : {}),

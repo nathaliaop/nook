@@ -303,6 +303,7 @@ export function WatchVideoView({
           trackKind?: CaptionTrackKind;
           languageCode?: string | null;
           furiganaReady?: boolean;
+          proofreadReady?: boolean;
           wordGlosses?: WatchWordGloss[];
           transcribePausedLowCredits?: boolean;
           error?: string;
@@ -351,6 +352,7 @@ export function WatchVideoView({
             trackKind: nextTrackKind,
             languageCode: data.languageCode ?? null,
             furiganaReady: Boolean(data.furiganaReady),
+            proofreadReady: Boolean(data.proofreadReady),
             ...(nextGlosses.length > 0 ? { wordGlosses: nextGlosses } : {}),
             cachedAt: new Date().toISOString(),
           });
@@ -425,7 +427,10 @@ export function WatchVideoView({
       setWordGlosses(cached.wordGlosses ?? []);
       setTrackKind(cached.trackKind);
       setCaptionsStatus("ready");
-      if (aiAllowed && !hasCachedGlosses) {
+      const needsProofreadUpgrade =
+        (cached.trackKind === "generated" || cached.trackKind === "asr") &&
+        !cached.proofreadReady;
+      if (aiAllowed && (!hasCachedGlosses || needsProofreadUpgrade)) {
         void fetchCaptions(preferTranscribe ? "generate" : "auto", true, { silent: true });
       }
       return;

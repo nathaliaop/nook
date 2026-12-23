@@ -33,6 +33,7 @@ export interface CachedClientWatchCaptions {
   trackKind: CaptionTrackKind;
   languageCode: string | null;
   furiganaReady: boolean;
+  proofreadReady?: boolean;
   wordGlosses?: WatchWordGloss[];
   cachedAt: string;
 }
@@ -272,12 +273,62 @@ export function loadCachedWatchCaptions(
           : "unknown",
       languageCode: typeof parsed.languageCode === "string" ? parsed.languageCode : null,
       furiganaReady: Boolean(parsed.furiganaReady),
+      proofreadReady: Boolean(parsed.proofreadReady),
       ...(wordGlosses ? { wordGlosses } : {}),
       cachedAt: typeof parsed.cachedAt === "string" ? parsed.cachedAt : new Date().toISOString(),
     };
   } catch {
     return null;
   }
+}
+
+/**
+ * Safely apply sparse ASR typo fixes (e.g. `falaines` -> `phalènes`) to subtitle cues while
+ * preserving timestamps and rejecting hallucinated/truncated rewrites.
+ */
+export function applyWatchCaptionProofreadFixes(
+  cues: SubtitleCue[],
+  fixes: ReadonlyMap<number, string>
+): { cues: SubtitleCue[]; changedIndices: number[] } {
+  if (fixes.size === 0 || cues.length === 0) {
+    return { cues, changedIndices: [] };
+  }
+  const changedIndices: number[] = [];
+  const nextCues = cues.map((cue, idx) => {
+    const rawFix = fixes.get(idx);
+    if (typeof rawFix !== "string") return cue;
+    const fixed = rawFix.replace(/\s+/g, " ").trim();
+    const orig = cue.text.replace(/\s+/g, " ").trim();
+    if (!fixed || fixed === orig) return cue;
+    // Reject dramatic length shifts so the model cannot drop or invent clauses
+    const minLen = Math.max(1, Math.floor(orig.length * 0.6));
+    const maxLen = Math.max(orig.length + 6, Math.ceil(orig.length * 1.45));
+    if (fixed.length < minLen || fixed.length > maxLen) return cue;
+
+    let nextWords = cue.words;
+    if (Array.isArray(cue.words) && cue.words.length > 0) {
+      const splitFixed = fixed.split(/\s+/).filter(Boolean);
+      if (splitFixed.length === cue.words.length) {
+        nextWords = cue.words.map((w, wIdx) => ({ ...w, text: splitFixed[wIdx] }));
+      } else {
+        nextWords = undefined;
+      }
+    }
+
+    changedIndices.push(idx);
+    const updated: SubtitleCue = {
+      startSec: cue.startSec,
+      durationSec: cue.durationSec,
+      text: fixed,
+      ...(nextWords ? { words: nextWords } : {}),
+    };
+    return updated;
+  });
+
+  return {
+    cues: changedIndices.length > 0 ? nextCues : cues,
+    changedIndices,
+  };
 }
 
 export function saveCachedWatchCaptions(
