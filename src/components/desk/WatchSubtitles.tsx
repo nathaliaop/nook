@@ -28,6 +28,7 @@ interface WatchSubtitleLineProps {
   language: Language;
   highlightEnabled: boolean;
   variant: "overlay" | "bar";
+  isFullscreen?: boolean;
   studiedKanji: Set<string>;
   masteredWords: MasteredJapaneseWords;
   emptyLabel: string;
@@ -45,6 +46,7 @@ export function WatchSubtitleLine({
   language,
   highlightEnabled,
   variant,
+  isFullscreen = false,
   studiedKanji,
   masteredWords,
   emptyLabel,
@@ -74,9 +76,13 @@ export function WatchSubtitleLine({
 
   const isOverlay = variant === "overlay";
   const baseTextClass = isOverlay
-    ? language === "JP"
-      ? "text-lg leading-[1.95] text-[#F2F3F5]"
-      : "text-lg leading-snug text-[#F2F3F5]"
+    ? isFullscreen
+      ? language === "JP"
+        ? "text-[clamp(1.375rem,3vw,2.25rem)] leading-[1.85] text-[#F2F3F5]"
+        : "text-[clamp(1.375rem,3vw,2.25rem)] leading-snug text-[#F2F3F5]"
+      : language === "JP"
+        ? "text-lg leading-[1.95] text-[#F2F3F5]"
+        : "text-lg leading-snug text-[#F2F3F5]"
     : language === "JP"
       ? "text-base leading-[2.05] text-[var(--nook-ink)]"
       : "text-base leading-relaxed text-[var(--nook-ink)]";
@@ -128,7 +134,7 @@ export function WatchSubtitleLine({
               e.stopPropagation();
               if (onWordClick) onWordClick(buildEvent(e.currentTarget));
             }}
-            className={`inline cursor-pointer rounded px-0.5 transition-colors duration-100 ${wordClass}`}
+            className={`inline cursor-pointer rounded ${isFullscreen ? "px-1" : "px-0.5"} transition-colors duration-100 ${wordClass}`}
           >
             {language === "JP" ? (
               <RubyText
@@ -147,7 +153,13 @@ export function WatchSubtitleLine({
 
   if (isOverlay) {
     return (
-      <div className="pointer-events-auto max-w-[90%] rounded-xl bg-black/75 px-4 py-2 shadow-lg backdrop-blur-xs">
+      <div
+        className={`pointer-events-auto bg-black/75 shadow-lg backdrop-blur-xs ${
+          isFullscreen
+            ? "max-w-[92%] rounded-2xl px-5 py-2.5 sm:px-6 sm:py-3"
+            : "max-w-[90%] rounded-xl px-4 py-2"
+        }`}
+      >
         {content}
       </div>
     );

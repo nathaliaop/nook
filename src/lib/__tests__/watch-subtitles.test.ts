@@ -441,6 +441,9 @@ describe("Watch interactive subtitles (Round 1)", () => {
       expect(viewSrc).not.toContain("forceRefresh: hasCached");
       expect(viewSrc).not.toContain("forceRefresh: preferTranscribe");
       expect(viewSrc).toContain('data?.status === "pending"');
+      expect(viewSrc).toContain("isFullscreen={inFullscreen}");
+      const subSrc = read("src/components/desk/WatchSubtitles.tsx");
+      expect(subSrc).toContain("text-[clamp(1.375rem,3vw,2.25rem)]");
     });
   });
 });
