@@ -512,11 +512,11 @@ export function pluralizeUnit(noun: string, count: number): string {
   return `${noun}s`;
 }
 
-/** Finishing a graded Short Read or chapter awards +15 pts (up to 2×/week). */
-export const SHORT_READ_EFFORT_POINTS = 15;
-/** Watching a Desk Watch video awards +15 pts (up to 2×/week). */
-export const WATCH_VIDEO_EFFORT_POINTS = 15;
-/** Completing a Desk Voice Chat awards +35 pts (up to 1×/week). */
+/** Finishing a graded Short Read or chapter awards +30 pts (1×/week). */
+export const SHORT_READ_EFFORT_POINTS = 30;
+/** Watching a Desk Watch video awards +30 pts (1×/week). */
+export const WATCH_VIDEO_EFFORT_POINTS = 30;
+/** Completing a Desk Voice Chat awards +35 pts (1×/week). */
 export const VOICE_CHAT_EFFORT_POINTS = 35;
 /** Completing a Desk Essay awards +40 pts. */
 export const ESSAY_EFFORT_POINTS = 40;
@@ -1281,8 +1281,8 @@ export function getActiveGardenPlants(
   });
 }
 
-export const WEEKLY_READ_GOAL = 2;
-export const WEEKLY_WATCH_GOAL = 2;
+export const WEEKLY_READ_GOAL = 1;
+export const WEEKLY_WATCH_GOAL = 1;
 export const WEEKLY_CHAT_GOAL = 1;
 export const MIN_COMPLETED_CHAT_TURNS = 4;
 export const ESSAY_BLOOM_MIN_SCORE = 80;

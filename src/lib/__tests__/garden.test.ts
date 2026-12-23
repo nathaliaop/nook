@@ -90,14 +90,14 @@ describe("Living Garden effort, 7-stage growth, 18-species catalog & 4-tier cond
     expect(getExerciseEffortPoints("cloze")).toBe(2);
     expect(getExerciseEffortPoints("transform")).toBe(3);
     expect(getExerciseEffortPoints("produce")).toBe(3);
-    expect(getExerciseEffortPoints("short_read")).toBe(15);
-    expect(getExerciseEffortPoints("watch_video")).toBe(15);
+    expect(getExerciseEffortPoints("short_read")).toBe(30);
+    expect(getExerciseEffortPoints("watch_video")).toBe(30);
     expect(getExerciseEffortPoints("voice_chat")).toBe(35);
     expect(getExerciseEffortPoints("essay")).toBe(40);
     expect(DAILY_EFFORT_TARGET).toBe(60);
     expect(PLANT_STAGE_EFFORT).toBe(120);
-    expect(SHORT_READ_EFFORT_POINTS).toBe(15);
-    expect(WATCH_VIDEO_EFFORT_POINTS).toBe(15);
+    expect(SHORT_READ_EFFORT_POINTS).toBe(30);
+    expect(WATCH_VIDEO_EFFORT_POINTS).toBe(30);
     expect(VOICE_CHAT_EFFORT_POINTS).toBe(35);
     expect(ESSAY_EFFORT_POINTS).toBe(40);
   });
@@ -158,20 +158,21 @@ describe("Living Garden effort, 7-stage growth, 18-species catalog & 4-tier cond
     const date = new Date("2026-12-01T14:00:00Z");
     const rRead = applyStudyEffort(bonusDaily, bonusActive, "short_read", date, { language: "JP" });
     expect(rRead.dailyEffort.effortPoints).toBe(0);
-    expect(rRead.gardenActive.effortInStage).toBe(15);
+    expect(rRead.gardenActive.effortInStage).toBe(30);
     const rWatch = applyStudyEffort(rRead.dailyEffort, rRead.gardenActive, "watch_video", date, {
       language: "JP",
     });
-    expect(rWatch.gardenActive.effortInStage).toBe(30);
+    expect(rWatch.gardenActive.effortInStage).toBe(60);
     const rChat = applyStudyEffort(rWatch.dailyEffort, rWatch.gardenActive, "voice_chat", date, {
       language: "JP",
     });
-    expect(rChat.gardenActive.effortInStage).toBe(65);
+    expect(rChat.gardenActive.effortInStage).toBe(95);
     const rEssay = applyStudyEffort(rChat.dailyEffort, rChat.gardenActive, "essay", date, {
       language: "JP",
     });
     expect(rEssay.dailyEffort.effortPoints).toBe(0);
-    expect(rEssay.gardenActive.effortInStage).toBe(105);
+    expect(rEssay.gardenActive.stage).toBe(1);
+    expect(rEssay.gardenActive.effortInStage).toBe(15);
   });
 
   it("evolves specimens across 4 tiers (1-2, 3-5, 6-11, 12+) and ALWAYS shows exact total counts", () => {
@@ -697,8 +698,8 @@ describe("Living Garden effort, 7-stage growth, 18-species catalog & 4-tier cond
   });
 
   it("counts weekly readings and videos within the current Monday-Sunday ISO week", () => {
-    expect(WEEKLY_READ_GOAL).toBe(2);
-    expect(WEEKLY_WATCH_GOAL).toBe(2);
+    expect(WEEKLY_READ_GOAL).toBe(1);
+    expect(WEEKLY_WATCH_GOAL).toBe(1);
 
     // 2026-12-06 is a Sunday -> ISO week starts Monday 2026-11-30
     const cal = {
@@ -940,16 +941,12 @@ describe("Living Garden effort, 7-stage growth, 18-species catalog & 4-tier cond
       })
     ).toBe(true);
 
-    // Missing 1 watch -> true
+    // Missing watch -> true
     expect(
       hasPendingWeeklyDeskActions({
         studyCalendar: {
           "2026-12-14": {
-            activities: [
-              { kind: "read" as const },
-              { kind: "read" as const },
-              { kind: "watch" as const },
-            ],
+            activities: [{ kind: "read" as const }],
           },
         },
         compositions: fullCompositions,

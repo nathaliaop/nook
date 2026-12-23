@@ -293,8 +293,8 @@ export default function AboutPage() {
           <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2.5">
             <span className="text-xs text-[var(--nook-ink-muted)]">
               {locale === "pt"
-                ? "Leitura ou capítulo (até 2× / semana)"
-                : "Reading or chapter (up to 2× / week)"}
+                ? "Leitura ou capítulo (1× / semana)"
+                : "Reading or chapter (1× / week)"}
             </span>
             <span className="shrink-0 whitespace-nowrap font-mono text-xs font-medium text-[var(--nook-accent)]">
               +{SHORT_READ_EFFORT_POINTS} pts
@@ -304,8 +304,8 @@ export default function AboutPage() {
           <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2.5">
             <span className="text-xs text-[var(--nook-ink-muted)]">
               {locale === "pt"
-                ? "Vídeo assistido (até 2× / semana)"
-                : "Video watched (up to 2× / week)"}
+                ? "Vídeo assistido (1× / semana)"
+                : "Video watched (1× / week)"}
             </span>
             <span className="shrink-0 whitespace-nowrap font-mono text-xs font-medium text-[var(--nook-accent)]">
               +{WATCH_VIDEO_EFFORT_POINTS} pts
