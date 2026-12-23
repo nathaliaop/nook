@@ -206,17 +206,23 @@ export function ChatTabPanel() {
                   className="space-y-4 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-5"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--nook-ink-muted)]">
-                    <span className="font-mono">
-                      {entry.language},{" "}
-                      {new Date(entry.createdAt).toLocaleDateString(
-                        locale === "pt" ? "pt-BR" : undefined,
-                        {
-                          month: "short",
-                          day: "numeric",
-                          year: "numeric",
-                        }
+                    <div className="flex items-center gap-2">
+                      {entry.grading.levelBadge && (
+                        <span className="rounded-md border border-[var(--nook-border)] bg-[var(--nook-bg)] px-1.5 py-0.5 text-[11px] font-semibold text-[var(--nook-ink-muted)]">
+                          {entry.grading.levelBadge}
+                        </span>
                       )}
-                    </span>
+                      <span className="font-mono">
+                        {new Date(entry.createdAt).toLocaleDateString(
+                          locale === "pt" ? "pt-BR" : undefined,
+                          {
+                            month: "short",
+                            day: "numeric",
+                            year: "numeric",
+                          }
+                        )}
+                      </span>
+                    </div>
                     <span className="font-medium text-[var(--nook-accent)]">
                       {entry.grading.accuracyScore}/100
                     </span>

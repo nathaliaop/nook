@@ -37,6 +37,8 @@ export interface SpeakTopic {
   /** Three pre-authored theme prompts (Step 1 main prompt + Steps 2 and 3 follow-ups). */
   questions: [SpeakThemeQuestion, SpeakThemeQuestion, SpeakThemeQuestion];
   usefulWords?: Array<{ term: string; meaning: string; meaningPt: string }>;
+  /** Topic-matched grammar patterns shown with soft sage highlight alongside usefulWords. */
+  grammarPoints?: Array<{ term: string; meaning: string; meaningPt: string }>;
 }
 
 export interface SpeakTierMeta {
@@ -224,11 +226,22 @@ export function pickNextUncompletedSpeakTopicIndex(
     completedSpeakCount += 1;
   }
 
+  const legacyAliasesByTopicId: Record<string, string[]> = {
+    "jp-weekly-diary": ["diário de voz da semana", "今週のボイス日記"],
+    "fr-journal-semaine": ["meu diário de voz da semana", "mon journal vocal de la semaine"],
+  };
+
   for (let i = 0; i < topics.length; i++) {
     const enTitle = topics[i].title.trim().toLowerCase();
     const ptTitle = topics[i].titlePt.trim().toLowerCase();
     const plainEn = stripRubyBrackets(enTitle).trim().toLowerCase();
-    if (!completed.has(enTitle) && !completed.has(ptTitle) && !completed.has(plainEn)) {
+    const aliases = legacyAliasesByTopicId[topics[i].id] ?? [];
+    const alreadyDone =
+      completed.has(enTitle) ||
+      completed.has(ptTitle) ||
+      completed.has(plainEn) ||
+      aliases.some((alias) => completed.has(alias));
+    if (!alreadyDone) {
       return i;
     }
   }
@@ -269,10 +282,12 @@ export const SPEAK_TOPICS: Record<Language, SpeakTopic[]> = {
         },
       ],
       usefulWords: [
-        { term: "je tiens à souligner", meaning: "I want to emphasize", meaningPt: "faço questão de destacar" },
         { term: "en revanche", meaning: "on the other hand", meaningPt: "por outro lado" },
-        { term: "en effet", meaning: "indeed, in fact", meaningPt: "de fato" },
-        { term: "pourtant", meaning: "however, yet", meaningPt: "porém" },
+        { term: "un esprit critique", meaning: "critical thinking", meaningPt: "senso crítico" },
+      ],
+      grammarPoints: [
+        { term: "ne ... que", meaning: "only", meaningPt: "só, apenas" },
+        { term: "je ne pense pas que + subj.", meaning: "I don't think that", meaningPt: "não acho que" },
       ],
     },
     {
@@ -308,8 +323,10 @@ export const SPEAK_TOPICS: Record<Language, SpeakTopic[]> = {
       usefulWords: [
         { term: "d'un côté ... de l'autre", meaning: "on one hand ... on the other", meaningPt: "por um lado ... por outro" },
         { term: "prendre du recul", meaning: "to step back", meaningPt: "dar um passo atrás" },
-        { term: "à mon avis", meaning: "in my opinion", meaningPt: "na minha opinião" },
-        { term: "il faut que", meaning: "it is necessary that", meaningPt: "é preciso que" },
+      ],
+      grammarPoints: [
+        { term: "il faut que + subj.", meaning: "it is necessary that", meaningPt: "é preciso que" },
+        { term: "si + imp., cond.", meaning: "if ... would", meaningPt: "se ... faria" },
       ],
     },
     {
@@ -345,7 +362,10 @@ export const SPEAK_TOPICS: Record<Language, SpeakTopic[]> = {
       usefulWords: [
         { term: "avoir tendance à", meaning: "to tend to", meaningPt: "ter tendência a" },
         { term: "se déconnecter", meaning: "to unplug", meaningPt: "desconectar-se" },
-        { term: "malgré tout", meaning: "despite everything", meaningPt: "apesar de tudo" },
+      ],
+      grammarPoints: [
+        { term: "il vaut mieux + inf.", meaning: "it is better to", meaningPt: "é melhor + inf." },
+        { term: "bien que + subj.", meaning: "although", meaningPt: "embora" },
       ],
     },
     {
@@ -381,7 +401,10 @@ export const SPEAK_TOPICS: Record<Language, SpeakTopic[]> = {
       usefulWords: [
         { term: "à son propre rythme", meaning: "at one's own pace", meaningPt: "no próprio ritmo" },
         { term: "faire des compromis", meaning: "to compromise", meaningPt: "fazer concessões" },
+      ],
+      grammarPoints: [
         { term: "tandis que", meaning: "whereas", meaningPt: "enquanto que" },
+        { term: "j'aimerais + inf.", meaning: "I would like to", meaningPt: "eu gostaria de" },
       ],
     },
     {
@@ -416,8 +439,11 @@ export const SPEAK_TOPICS: Record<Language, SpeakTopic[]> = {
       ],
       usefulWords: [
         { term: "la qualité de vie", meaning: "quality of life", meaningPt: "qualidade de vida" },
-        { term: "être entouré de", meaning: "to be surrounded by", meaningPt: "estar cercado de" },
         { term: "au bout du compte", meaning: "in the end", meaningPt: "no fim das contas" },
+      ],
+      grammarPoints: [
+        { term: "ce qui / ce que", meaning: "what (subject / object)", meaningPt: "o que" },
+        { term: "même si + ind.", meaning: "even if", meaningPt: "mesmo que" },
       ],
     },
     {
@@ -453,7 +479,10 @@ export const SPEAK_TOPICS: Record<Language, SpeakTopic[]> = {
       usefulWords: [
         { term: "gagner du temps", meaning: "to save time", meaningPt: "ganhar tempo" },
         { term: "rester vigilant", meaning: "to stay careful", meaningPt: "continuar atento" },
+      ],
+      grammarPoints: [
         { term: "d'autant plus que", meaning: "especially since", meaningPt: "ainda mais porque" },
+        { term: "craindre que + subj.", meaning: "to fear that", meaningPt: "temer que" },
       ],
     },
     {
@@ -489,7 +518,10 @@ export const SPEAK_TOPICS: Record<Language, SpeakTopic[]> = {
       usefulWords: [
         { term: "retenir", meaning: "to retain, remember", meaningPt: "reter, memorizar" },
         { term: "se compléter", meaning: "to complement each other", meaningPt: "complementar-se" },
-        { term: "selon le moment", meaning: "depending on the moment", meaningPt: "conforme o momento" },
+      ],
+      grammarPoints: [
+        { term: "afin de + inf.", meaning: "in order to", meaningPt: "a fim de" },
+        { term: "en + part. présent", meaning: "by doing...", meaningPt: "fazendo..." },
       ],
     },
     {
@@ -525,6 +557,9 @@ export const SPEAK_TOPICS: Record<Language, SpeakTopic[]> = {
       usefulWords: [
         { term: "le commerce de proximité", meaning: "local neighborhood shop", meaningPt: "comércio de bairro" },
         { term: "pratique", meaning: "convenient", meaningPt: "prático" },
+      ],
+      grammarPoints: [
+        { term: "plutôt que + inf.", meaning: "rather than", meaningPt: "em vez de" },
         { term: "cependant", meaning: "however", meaningPt: "no entanto" },
       ],
     },
@@ -559,15 +594,18 @@ export const SPEAK_TOPICS: Record<Language, SpeakTopic[]> = {
         },
       ],
       usefulWords: [
-        { term: "au-delà de", meaning: "beyond", meaningPt: "além de" },
         { term: "saisir les nuances", meaning: "to catch nuances", meaningPt: "captar as nuances" },
         { term: "valoir la peine", meaning: "to be worth the effort", meaningPt: "valer a pena" },
+      ],
+      grammarPoints: [
+        { term: "au-delà de", meaning: "beyond", meaningPt: "além de" },
+        { term: "dont (pronom relatif)", meaning: "whose / of which", meaningPt: "cujo / de que" },
       ],
     },
     {
       id: "fr-journal-semaine",
-      title: "Mon journal vocal de la semaine",
-      titlePt: "Meu diário de voz da semana",
+      title: "Ma semaine en résumé",
+      titlePt: "Resumo da minha semana",
       questions: [
         {
           prompt:
@@ -597,15 +635,18 @@ export const SPEAK_TOPICS: Record<Language, SpeakTopic[]> = {
       usefulWords: [
         { term: "récemment", meaning: "recently", meaningPt: "recentemente" },
         { term: "du coup", meaning: "so, as a result", meaningPt: "então, por isso" },
+      ],
+      grammarPoints: [
         { term: "ce qui m'a marqué", meaning: "what stood out to me", meaningPt: "o que me marcou" },
+        { term: "avoir hâte de + inf.", meaning: "to look forward to", meaningPt: "estar animado para" },
       ],
     },
   ],
   JP: [
     {
       id: "jp-weekly-diary",
-      title: "今週[こんしゅう]のボイス日記[にっき]",
-      titlePt: "Diário de voz da semana",
+      title: "今週[こんしゅう]あったこと",
+      titlePt: "O que aconteceu esta semana",
       questions: [
         {
           prompt: "今週[こんしゅう]あったことで、一番[いちばん]印象[いんしょう]に残[のこ]っていることを話[はな]してください。",
@@ -626,7 +667,10 @@ export const SPEAK_TOPICS: Record<Language, SpeakTopic[]> = {
       usefulWords: [
         { term: "最近[さいきん]", meaning: "recently", meaningPt: "recentemente" },
         { term: "それで", meaning: "so, because of that", meaningPt: "então, por isso" },
+      ],
+      grammarPoints: [
         { term: "〜と思[おも]います", meaning: "I think that...", meaningPt: "eu acho que..." },
+        { term: "〜予定[よてい]です", meaning: "plan to...", meaningPt: "planejo..." },
       ],
     },
     {
@@ -652,8 +696,11 @@ export const SPEAK_TOPICS: Record<Language, SpeakTopic[]> = {
       ],
       usefulWords: [
         { term: "たとえば", meaning: "for example", meaningPt: "por exemplo" },
-        { term: "〜ほうが好[す]き", meaning: "prefer doing...", meaningPt: "prefiro..." },
         { term: "リラックスする", meaning: "to relax", meaningPt: "relaxar" },
+      ],
+      grammarPoints: [
+        { term: "〜ほうが好[す]き", meaning: "prefer doing...", meaningPt: "prefiro..." },
+        { term: "もし〜なら", meaning: "if...", meaningPt: "se..." },
       ],
     },
     {
@@ -679,8 +726,11 @@ export const SPEAK_TOPICS: Record<Language, SpeakTopic[]> = {
       ],
       usefulWords: [
         { term: "習慣[しゅうかん]", meaning: "habit", meaningPt: "hábito" },
-        { term: "集中[しゅうちゅう]できる", meaning: "can focus", meaningPt: "consigo focar" },
         { term: "なるべく", meaning: "as much as possible", meaningPt: "o máximo possível" },
+      ],
+      grammarPoints: [
+        { term: "〜ことができる", meaning: "can / be able to", meaningPt: "conseguir" },
+        { term: "〜てみたい", meaning: "want to try doing", meaningPt: "quero tentar" },
       ],
     },
     {
@@ -706,8 +756,11 @@ export const SPEAK_TOPICS: Record<Language, SpeakTopic[]> = {
       ],
       usefulWords: [
         { term: "自由[じゆう]に", meaning: "freely", meaningPt: "livremente" },
-        { term: "〜てみたい", meaning: "want to try doing", meaningPt: "quero experimentar" },
         { term: "思[おも]い出[で]", meaning: "memory", meaningPt: "lembrança" },
+      ],
+      grammarPoints: [
+        { term: "〜てみたい", meaning: "want to try doing", meaningPt: "quero experimentar" },
+        { term: "〜の中[なか]で一番[いちばん]", meaning: "the most among...", meaningPt: "o mais ... entre" },
       ],
     },
     {
@@ -733,8 +786,11 @@ export const SPEAK_TOPICS: Record<Language, SpeakTopic[]> = {
       ],
       usefulWords: [
         { term: "便利[べんり]だけど", meaning: "convenient, but...", meaningPt: "prático, mas..." },
-        { term: "つい〜てしまう", meaning: "end up doing without meaning to", meaningPt: "acabo fazendo sem querer" },
         { term: "気[き]をつける", meaning: "to be careful", meaningPt: "tomar cuidado" },
+      ],
+      grammarPoints: [
+        { term: "つい〜てしまう", meaning: "end up doing unintentionally", meaningPt: "acabo fazendo sem querer" },
+        { term: "〜ために", meaning: "in order to", meaningPt: "para" },
       ],
     },
     {
@@ -759,9 +815,12 @@ export const SPEAK_TOPICS: Record<Language, SpeakTopic[]> = {
         },
       ],
       usefulWords: [
-        { term: "時間[じかん]がないとき", meaning: "when there is no time", meaningPt: "quando falta tempo" },
         { term: "健康[けんこう]のために", meaning: "for one's health", meaningPt: "pela saúde" },
         { term: "たまには", meaning: "once in a while", meaningPt: "de vez em quando" },
+      ],
+      grammarPoints: [
+        { term: "〜とき", meaning: "when...", meaningPt: "quando..." },
+        { term: "〜たり〜たりする", meaning: "do things like...", meaningPt: "fazer coisas como..." },
       ],
     },
     {
@@ -788,7 +847,10 @@ export const SPEAK_TOPICS: Record<Language, SpeakTopic[]> = {
       usefulWords: [
         { term: "続[つづ]ける", meaning: "to keep going", meaningPt: "continuar" },
         { term: "難[むずか]しいけれど", meaning: "difficult, yet...", meaningPt: "difícil, porém..." },
+      ],
+      grammarPoints: [
         { term: "〜ようになりたい", meaning: "want to become able to", meaningPt: "quero conseguir" },
+        { term: "〜ようと思[おも]う", meaning: "decide / intend to", meaningPt: "decidir / pensar em" },
       ],
     },
     {
@@ -815,7 +877,10 @@ export const SPEAK_TOPICS: Record<Language, SpeakTopic[]> = {
       usefulWords: [
         { term: "印象[いんしょう]に残[のこ]る", meaning: "leave an impression", meaningPt: "marcar, ficar na memória" },
         { term: "おすすめ", meaning: "recommendation", meaningPt: "recomendação" },
-        { term: "とくに", meaning: "especially", meaningPt: "especialmente" },
+      ],
+      grammarPoints: [
+        { term: "〜ので", meaning: "because / since", meaningPt: "porque / já que" },
+        { term: "〜てほしい / おすすめしたい", meaning: "want someone to / want to recommend", meaningPt: "quero recomendar" },
       ],
     },
   ],
@@ -846,10 +911,10 @@ export function resolveSpeakPromptsForEntry(
   if (!key) return [];
 
   const legacyAliasMap: Record<string, string> = {
-    "diário de voz da semana": "jp-weekly-journal",
-    "今週のボイス日記": "jp-weekly-journal",
-    "meu diário de voz da semana": "fr-weekly-journal",
-    "mon journal vocal de la semaine": "fr-weekly-journal",
+    "diário de voz da semana": "jp-weekly-diary",
+    "今週のボイス日記": "jp-weekly-diary",
+    "meu diário de voz da semana": "fr-journal-semaine",
+    "mon journal vocal de la semaine": "fr-journal-semaine",
   };
   const aliasId = legacyAliasMap[key];
 

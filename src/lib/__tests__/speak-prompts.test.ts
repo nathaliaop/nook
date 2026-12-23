@@ -173,5 +173,14 @@ describe("speak-prompts", () => {
     );
     expect(clean.stepPrompts).toEqual(["Q1", "Q2"]);
     expect(clean.levelBadge).toBe("B1");
+
+    // Every FR and JP topic includes both usefulWords and grammarPoints, and weekly topics use subject titles
+    for (const lang of ["FR", "JP"] as const) {
+      for (const topic of SPEAK_TOPICS[lang]) {
+        expect(topic.usefulWords?.length).toBeGreaterThanOrEqual(2);
+        expect(topic.grammarPoints?.length).toBeGreaterThanOrEqual(2);
+        expect(topic.titlePt.toLowerCase()).not.toContain("diário de voz");
+      }
+    }
   });
 });
