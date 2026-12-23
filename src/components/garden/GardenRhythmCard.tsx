@@ -183,17 +183,15 @@ export function GardenRhythmCard() {
               href="/desk?tab=read"
               icon="sun"
               label={isPt ? "Luz do sol" : "Sunlight"}
-              sublabel={isPt ? "Leituras" : "Readings"}
+              sublabel={isPt ? "Leitura" : "Reading"}
               done={readsDone}
-              meta={`${Math.min(readsThisWeek, WEEKLY_READ_GOAL)}/${WEEKLY_READ_GOAL}`}
             />
             <RhythmRow
               href="/desk?tab=watch"
               icon="air"
               label={isPt ? "Ar fresco" : "Fresh air"}
-              sublabel={isPt ? "Vídeos" : "Videos"}
+              sublabel={isPt ? "Vídeo" : "Video"}
               done={watchesDone}
-              meta={`${Math.min(watchesThisWeek, WEEKLY_WATCH_GOAL)}/${WEEKLY_WATCH_GOAL}`}
             />
             <RhythmRow
               href="/desk?tab=chat"
@@ -201,7 +199,6 @@ export function GardenRhythmCard() {
               label={isPt ? "Poda" : "Pruning"}
               sublabel={isPt ? "Fala" : "Speaking"}
               done={chatsDone}
-              meta={`${Math.min(chatsThisWeek, WEEKLY_CHAT_GOAL)}/${WEEKLY_CHAT_GOAL}`}
             />
             <RhythmRow
               href="/desk?tab=essays"
@@ -209,7 +206,6 @@ export function GardenRhythmCard() {
               label={isPt ? "Adubo" : "Compost"}
               sublabel={isPt ? "Redação" : "Essay"}
               done={essayDone}
-              meta={`${Math.min(essaysThisWeek, 1)}/1`}
             />
           </div>
         </div>
