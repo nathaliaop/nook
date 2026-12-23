@@ -53,6 +53,21 @@ export interface WatchCaptionsMonthBreakdown {
   ytDirectAttempts: number;
 }
 
+export interface SupadataBillingCycleInfo {
+  resetDay: number;
+  nextResetYear: number;
+  nextResetMonthIndex: number; // 0..11
+  daysUntilReset: number;
+  elapsedDaysInCycle: number;
+  totalDaysInCycle: number;
+}
+
+export interface SupadataMonthlyPace {
+  monthlyCredits: number;
+  isProjected: boolean;
+  completedCycles: number;
+}
+
 export interface WatchCaptionsCreditsSnapshot {
   configured: boolean;
   plan: string | null;
@@ -60,6 +75,7 @@ export interface WatchCaptionsCreditsSnapshot {
   usedCredits: number | null;
   remainingCredits: number | null;
   month: WatchCaptionsMonthBreakdown;
+  monthlyPace?: SupadataMonthlyPace | null;
 }
 
 export interface AiFeatureSpendRow {
@@ -70,6 +86,12 @@ export interface AiFeatureSpendRow {
 export interface AiPeriodBreakdown {
   totalUsd: number;
   rows: AiFeatureSpendRow[];
+}
+
+export interface AiMonthlyPace {
+  monthlyUsd: number;
+  isProjected: boolean;
+  trackedDays: number;
 }
 
 export type OpenRouterBalanceSource = "credits" | "key_spend_only" | "none";
@@ -94,6 +116,7 @@ export interface AiCreditsSnapshot {
     week: AiPeriodBreakdown;
     month: AiPeriodBreakdown;
   };
+  monthlyPace?: AiMonthlyPace | null;
   captions?: WatchCaptionsCreditsSnapshot;
   trackingActive: boolean;
   fetchedAt: string;
@@ -429,6 +452,7 @@ export function aggregateAiUsageByPeriod(
   adjustedLimitUsd: number | null;
   adjustedSpentUsd: number;
   adjustedIsLow: boolean;
+  monthlyPace: AiMonthlyPace | null;
   periods: {
     today: AiPeriodBreakdown;
     week: AiPeriodBreakdown;
@@ -443,10 +467,14 @@ export function aggregateAiUsageByPeriod(
   const todayEvents: AiUsageEventRecord[] = [];
   const weekEvents: AiUsageEventRecord[] = [];
   const monthEvents: AiUsageEventRecord[] = [];
+  let minEventMs: number | null = null;
 
   for (const e of events) {
     const ts = Date.parse(e.createdAt);
     if (!Number.isFinite(ts)) continue;
+    if (minEventMs === null || ts < minEventMs) {
+      minEventMs = ts;
+    }
     if (ts >= monthStartMs) {
       monthEvents.push(e);
       if (ts >= weekStartMs) {
@@ -490,11 +518,24 @@ export function aggregateAiUsageByPeriod(
   const sumRows = (rows: AiFeatureSpendRow[]) =>
     rows.reduce((s, r) => s + r.costUsd, 0);
 
+  let monthlyPace: AiMonthlyPace | null = null;
+  if (trackedWalletSum > 0 && minEventMs !== null) {
+    const rawDays = (nowMs - minEventMs) / 86_400_000;
+    if (rawDays >= 2) {
+      monthlyPace = {
+        monthlyUsd: (trackedWalletSum / rawDays) * 30.4375,
+        isProjected: rawDays < 30,
+        trackedDays: Math.round(rawDays),
+      };
+    }
+  }
+
   return {
     walletRows,
     adjustedLimitUsd,
     adjustedSpentUsd,
     adjustedIsLow,
+    monthlyPace,
     periods: {
       today: {
         totalUsd: sumRows(todayRows),
@@ -626,6 +667,108 @@ export function aggregateWatchCaptionMonthStats(
   return out;
 }
 
+export const SUPADATA_RESET_DAY = 2;
+
+export function getSupadataBillingCycleInfo(
+  now: Date = new Date(),
+  options?: { utc?: boolean }
+): SupadataBillingCycleInfo {
+  const useUtc = Boolean(options?.utc);
+  const year = useUtc ? now.getUTCFullYear() : now.getFullYear();
+  const month = useUtc ? now.getUTCMonth() : now.getMonth();
+  const day = useUtc ? now.getUTCDate() : now.getDate();
+
+  let cycleStartYear = year;
+  let cycleStartMonth = month;
+  let nextResetYear = year;
+  let nextResetMonth = month;
+
+  if (day >= SUPADATA_RESET_DAY) {
+    nextResetMonth += 1;
+    if (nextResetMonth > 11) {
+      nextResetMonth = 0;
+      nextResetYear += 1;
+    }
+  } else {
+    cycleStartMonth -= 1;
+    if (cycleStartMonth < 0) {
+      cycleStartMonth = 11;
+      cycleStartYear -= 1;
+    }
+  }
+
+  const todayUtcMs = Date.UTC(year, month, day);
+  const startUtcMs = Date.UTC(cycleStartYear, cycleStartMonth, SUPADATA_RESET_DAY);
+  const nextResetUtcMs = Date.UTC(nextResetYear, nextResetMonth, SUPADATA_RESET_DAY);
+
+  const daysUntilReset = Math.max(0, Math.round((nextResetUtcMs - todayUtcMs) / 86_400_000));
+  const totalDaysInCycle = Math.max(1, Math.round((nextResetUtcMs - startUtcMs) / 86_400_000));
+  const elapsedDaysInCycle = Math.max(0, Math.round((todayUtcMs - startUtcMs) / 86_400_000));
+
+  return {
+    resetDay: SUPADATA_RESET_DAY,
+    nextResetYear,
+    nextResetMonthIndex: nextResetMonth,
+    daysUntilReset,
+    elapsedDaysInCycle,
+    totalDaysInCycle,
+  };
+}
+
+export function aggregateSupadataMonthlyPace(
+  events: WatchCaptionEventRecord[],
+  currentCycleUsedCredits: number | null,
+  now: Date = new Date()
+): SupadataMonthlyPace | null {
+  const cycleIndexForUtc = (d: Date): number => {
+    const y = d.getUTCFullYear();
+    const m = d.getUTCMonth();
+    const day = d.getUTCDate();
+    return y * 12 + (day >= SUPADATA_RESET_DAY ? m : m - 1);
+  };
+
+  const currentCycleIndex = cycleIndexForUtc(now);
+  const priorCycles = new Map<number, number>();
+
+  for (const ev of events) {
+    if (!Number.isFinite(ev.creditsUsed) || ev.creditsUsed <= 0) continue;
+    const ts = Date.parse(ev.createdAt);
+    if (!Number.isFinite(ts)) continue;
+    const idx = cycleIndexForUtc(new Date(ts));
+    if (idx < currentCycleIndex) {
+      priorCycles.set(idx, (priorCycles.get(idx) ?? 0) + ev.creditsUsed);
+    }
+  }
+
+  if (priorCycles.size >= 1) {
+    let total = 0;
+    for (const cr of priorCycles.values()) total += cr;
+    return {
+      monthlyCredits: Math.round(total / priorCycles.size),
+      isProjected: false,
+      completedCycles: priorCycles.size,
+    };
+  }
+
+  const cycleInfo = getSupadataBillingCycleInfo(now, { utc: true });
+  if (
+    currentCycleUsedCredits !== null &&
+    Number.isFinite(currentCycleUsedCredits) &&
+    currentCycleUsedCredits > 0 &&
+    cycleInfo.elapsedDaysInCycle >= 2
+  ) {
+    return {
+      monthlyCredits: Math.round(
+        (currentCycleUsedCredits / cycleInfo.elapsedDaysInCycle) * cycleInfo.totalDaysInCycle
+      ),
+      isProjected: true,
+      completedCycles: 0,
+    };
+  }
+
+  return null;
+}
+
 export async function loadAdminAiCreditsSnapshot(
   uiLocale?: UiLocale
 ): Promise<AiCreditsSnapshot> {
@@ -705,8 +848,23 @@ export async function loadAdminAiCreditsSnapshot(
     }
   }
 
-  const aggregated = aggregateAiUsageByPeriod(events, keyStatus);
-  const captionsMonth = aggregateWatchCaptionMonthStats(captionEvents);
+  const now = new Date();
+  const aggregated = aggregateAiUsageByPeriod(events, keyStatus, now);
+  const captionsMonth = aggregateWatchCaptionMonthStats(captionEvents, now);
+  const loggedMonthCredits =
+    captionsMonth.transcribedCredits +
+    captionsMonth.nativeFetchCredits +
+    captionsMonth.failedCredits;
+  const supadataUsedForPace =
+    supadataAccount.usedCredits ??
+    (supadataAccount.remainingCredits !== null
+      ? Math.max(0, (supadataAccount.maxCredits ?? 100) - supadataAccount.remainingCredits)
+      : loggedMonthCredits);
+  const captionsMonthlyPace = aggregateSupadataMonthlyPace(
+    captionEvents,
+    supadataUsedForPace,
+    now
+  );
 
   return {
     keyStatus: {
@@ -717,6 +875,7 @@ export async function loadAdminAiCreditsSnapshot(
     },
     walletRows: aggregated.walletRows,
     periods: aggregated.periods,
+    monthlyPace: aggregated.monthlyPace,
     captions: {
       configured: supadataAccount.configured,
       plan: supadataAccount.plan,
@@ -724,8 +883,9 @@ export async function loadAdminAiCreditsSnapshot(
       usedCredits: supadataAccount.usedCredits,
       remainingCredits: supadataAccount.remainingCredits,
       month: captionsMonth,
+      monthlyPace: captionsMonthlyPace,
     },
     trackingActive,
-    fetchedAt: new Date().toISOString(),
+    fetchedAt: now.toISOString(),
   };
 }
