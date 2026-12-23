@@ -574,7 +574,7 @@ describe("Watch interactive subtitles (Round 1)", () => {
       ).toBeNull();
     });
 
-    it("uses the deep essay model and generous maxTokens for all Watch caption AI passes", async () => {
+    it("uses the flash model and generous maxTokens for all Watch caption AI passes", async () => {
       const { readFileSync } = await import("node:fs");
       const { resolve } = await import("node:path");
       const openrouterSrc = readFileSync(
@@ -594,8 +594,7 @@ describe("Watch interactive subtitles (Round 1)", () => {
       );
 
       for (const slice of [furiganaSlice, proofreadSlice, glossesSlice]) {
-        expect(slice).toContain("model: getEssayModel()");
-        expect(slice).not.toContain("model: getFlashModel()");
+        expect(slice).toContain("model: getFlashModel()");
         expect(slice).not.toContain("model: getFastModel()");
         expect(slice).toMatch(/maxTokens:\s*(?:4096|6144)/);
       }
