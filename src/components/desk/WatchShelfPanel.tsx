@@ -322,6 +322,8 @@ export function WatchShelfPanel() {
               language: video.language,
               mode,
               uiLocale: locale,
+              // Never spend Supadata credits in the background: only pick up an existing transcription
+              ...(mode === "generate" ? { cacheOnly: true } : {}),
             }),
           });
           if (cancelled || controller.signal.aborted) break;
