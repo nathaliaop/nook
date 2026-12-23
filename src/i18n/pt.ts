@@ -46,8 +46,8 @@ export const PT_MESSAGES: Messages = {
     aiInviteOnly: "IA (por convite)",
   },
   study: {
-    askNookTitle: "Perguntar ao nook",
-    askPlaceholder: "Pergunte algo ao nook...",
+    askNookTitle: "Tutor",
+    askPlaceholder: "Pergunte algo ao Tutor...",
     thinking: "Pensando...",
     anotherWay: "Alternativa",
     typePlaceholder: "digite...",

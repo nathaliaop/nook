@@ -105,7 +105,7 @@ function formatUsd(amount: number): string {
 function getFeatureLabel(id: AiCreditFeatureId, isPt: boolean): string {
   switch (id) {
     case "ask":
-      return isPt ? "Perguntar ao nook" : "Ask nook";
+      return isPt ? "Tutor" : "Ask nook";
     case "essay":
       return isPt ? "Redações" : "Essays";
     case "chat":
