@@ -771,6 +771,7 @@ describe("Watch interactive subtitles (Round 1)", () => {
       expect(viewSrc).toContain('sendYoutubeCommand("unloadModule", ["captions"])');
       expect(viewSrc).toContain('e.pointerType !== "mouse"');
       expect(viewSrc).toContain("handleVideoSurfaceClick");
+      expect(viewSrc).toContain("onAllAnswered={handleQuizComplete}");
       expect(subSrc).toContain("export function WatchPlayerBar");
       expect(subSrc).not.toContain("setPlaybackRate");
       expect(subSrc).not.toContain("Mute");
