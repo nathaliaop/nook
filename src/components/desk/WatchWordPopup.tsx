@@ -125,12 +125,12 @@ export function WatchWordPopup({
                 title={isPt ? "Remover do Estudar" : "Remove from Study"}
                 className="rounded-lg border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-2.5 py-1 text-[11.5px] font-semibold text-[var(--nook-accent)] transition-opacity hover:opacity-80"
               >
-                {isPt ? "Salvo ✓" : "Saved ✓"}
+                {isPt ? "Salvo" : "Saved"}
               </button>
             ) : matchingStudyItem ? (
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className="text-[var(--nook-ink-subtle)]">
-                  {isPt ? "Já no Estudar ✓" : "Already in Study ✓"}
+                  {isPt ? "Já no Estudar" : "Already in Study"}
                 </span>
                 {lessonBadge && (
                   <span className="rounded-md border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--nook-accent)]">
@@ -144,7 +144,7 @@ export function WatchWordPopup({
                 onClick={() => onSaveToStudy(studyWord, entry, contextSentence)}
                 className="rounded-lg bg-[var(--nook-accent)] px-2.5 py-1 text-[11.5px] font-semibold text-[var(--nook-accent-ink)] transition-opacity hover:opacity-90"
               >
-                {isPt ? "+ Salvar no Estudar" : "+ Save to Study"}
+                {isPt ? "Salvar no Estudar" : "Save to Study"}
               </button>
             ) : null}
 
