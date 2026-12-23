@@ -24,6 +24,7 @@ import {
   isCalendarDayActive,
   parseDateKey,
   summarizeCalendarRange,
+  summarizeCalendarTimeRange,
 } from "@/lib/study-calendar";
 import {
   CalendarDayIconStack,
@@ -41,7 +42,18 @@ const DOW_EN = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const DOW_PT = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 
 export function StudyCalendarView() {
-  const { state, hydrated, hasLocalCache, cloudSyncReady, units, allItems, langFilter, nowMs, aiAllowed } = useNook();
+  const {
+    state,
+    hydrated,
+    hasLocalCache,
+    cloudSyncReady,
+    units,
+    allItems,
+    langFilter,
+    nowMs,
+    aiAllowed,
+    isAdmin,
+  } = useNook();
   const { locale } = useMessages();
   const searchParams = useSearchParams();
   const isPt = locale === "pt";
@@ -133,6 +145,11 @@ export function StudyCalendarView() {
 
   const activeSummary = useMemo(
     () => summarizeCalendarRange(daysMap, activePeriodKeys),
+    [daysMap, activePeriodKeys]
+  );
+
+  const activeTimeSummary = useMemo(
+    () => summarizeCalendarTimeRange(daysMap, activePeriodKeys),
     [daysMap, activePeriodKeys]
   );
 
@@ -385,8 +402,13 @@ export function StudyCalendarView() {
           )}
         </div>
 
-        {/* Unified 3 stat cards (Option A) across both Month and Year */}
-        <CalendarStatsCards summary={activeSummary} locale={locale} />
+        {/* Unified stat header across both Month and Year */}
+        <CalendarStatsCards
+          summary={activeSummary}
+          timeSummary={activeTimeSummary}
+          isAdmin={isAdmin}
+          locale={locale}
+        />
 
         {/* Month view */}
         {viewMode === "month" ? (
