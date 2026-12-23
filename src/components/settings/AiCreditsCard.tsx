@@ -300,8 +300,8 @@ export function AiCreditsCard() {
     return (
       <section className="rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] px-5 py-4">
         <div className="flex items-center justify-between">
-          <span className="text-sm font-medium text-[var(--nook-ink)]">
-            {isPt ? "Créditos de IA" : "AI Credits"}
+          <span className="text-sm font-semibold text-[var(--nook-ink)]">
+            OpenRouter
           </span>
           <span className="text-xs text-[var(--nook-ink-muted)]">
             {isPt ? "Carregando…" : "Loading…"}
@@ -315,8 +315,8 @@ export function AiCreditsCard() {
     return (
       <section className="space-y-2 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] px-5 py-4">
         <div className="flex items-center justify-between gap-3">
-          <span className="text-sm font-medium text-[var(--nook-ink)]">
-            {isPt ? "Créditos de IA" : "AI Credits"}
+          <span className="text-sm font-semibold text-[var(--nook-ink)]">
+            OpenRouter
           </span>
           <button
             type="button"
@@ -423,8 +423,8 @@ export function AiCreditsCard() {
     <section className="space-y-4 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] px-5 py-4">
       {/* Header: title on left, balance readout on right */}
       <div className="flex items-start justify-between gap-3">
-        <span className="text-sm font-medium text-[var(--nook-ink)]">
-          {isPt ? "Créditos de IA" : "AI Credits"}
+        <span className="text-sm font-semibold text-[var(--nook-ink)]">
+          OpenRouter
         </span>
 
         <div className="text-right">
@@ -667,7 +667,7 @@ export function AiCreditsCard() {
         return (
           <div className="space-y-2.5 border-t border-[var(--nook-border)] pt-3.5">
             <div className="flex items-start justify-between gap-3">
-              <span className="text-xs font-semibold text-[var(--nook-ink)]">
+              <span className="text-sm font-semibold text-[var(--nook-ink)]">
                 Supadata
               </span>
               {remCr !== null ? (
