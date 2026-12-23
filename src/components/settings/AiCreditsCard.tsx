@@ -598,7 +598,7 @@ export function AiCreditsCard() {
         )}
       </div>
 
-      {/* Captions (Supadata) section */}
+      {/* Supadata section */}
       {snapshot.captions && snapshot.captions.configured && (() => {
         const cap = snapshot.captions;
         const maxCr = cap.maxCredits ?? 100;
@@ -613,62 +613,19 @@ export function AiCreditsCard() {
             ? "#3F6E54"
             : "#86B89A";
 
-        const month = cap.month;
-        const breakdownRows = [
-          {
-            key: "transcribed",
-            color: getAdaptiveShade(0, isTight, isLightTheme),
-            bold: isPt ? "Transcritos" : "Transcribed",
-            rest: isPt ? "palavra por palavra" : "word for word",
-            countLabel:
-              month.transcribedVideos === 1
-                ? isPt
-                  ? "1 vídeo"
-                  : "1 video"
-                : isPt
-                  ? `${month.transcribedVideos} vídeos`
-                  : `${month.transcribedVideos} videos`,
-            credits: month.transcribedCredits,
-          },
-          {
-            key: "native",
-            color: getAdaptiveShade(2, isTight, isLightTheme),
-            bold: isPt ? "Busca de legendas" : "Caption fetch",
-            rest: "",
-            countLabel:
-              month.nativeFetchVideos === 1
-                ? isPt
-                  ? "1 vídeo"
-                  : "1 video"
-                : isPt
-                  ? `${month.nativeFetchVideos} vídeos`
-                  : `${month.nativeFetchVideos} videos`,
-            credits: month.nativeFetchCredits,
-          },
-          {
-            key: "failed",
-            color: isLightTheme ? "#A36B0C" : "#E2B86B",
-            bold: isPt ? "Tentativas falhas" : "Failed attempts",
-            rest: "",
-            countLabel: String(month.failedAttempts),
-            credits: month.failedCredits,
-          },
-        ];
-
         const loggedCredits =
-          month.transcribedCredits + month.nativeFetchCredits + month.failedCredits;
-        const meterDenom = Math.max(maxCr, loggedCredits, 1);
-        const totalUsed = cap.usedCredits ?? loggedCredits;
-        const untrackedUsed = Math.max(0, totalUsed - loggedCredits);
-
+          cap.month.transcribedCredits +
+          cap.month.nativeFetchCredits +
+          cap.month.failedCredits;
         const usedForReadout =
           cap.usedCredits ?? (remCr !== null ? Math.max(0, maxCr - remCr) : loggedCredits);
+        const usedPct = Math.min(100, Math.max(0, (usedForReadout / Math.max(maxCr, 1)) * 100));
 
         return (
           <div className="space-y-2.5 border-t border-[var(--nook-border)] pt-3.5">
             <div className="flex items-start justify-between gap-3">
               <span className="text-xs font-semibold text-[var(--nook-ink)]">
-                {isPt ? "Legendas (Supadata)" : "Captions (Supadata)"}
+                Supadata
               </span>
               {remCr !== null ? (
                 <div className="text-right">
@@ -691,25 +648,13 @@ export function AiCreditsCard() {
               )}
             </div>
 
-            <div className="flex h-2 w-full gap-[1.5px] overflow-hidden rounded-full bg-[var(--nook-bg)]">
-              {breakdownRows
-                .filter((r) => r.credits > 0)
-                .map((r) => (
-                  <div
-                    key={r.key}
-                    className="h-full"
-                    style={{
-                      width: `${Math.min(100, (r.credits / meterDenom) * 100)}%`,
-                      backgroundColor: r.color,
-                    }}
-                  />
-                ))}
-              {untrackedUsed > 0 && (
+            <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--nook-bg)]">
+              {usedPct > 0 && (
                 <div
-                  className="h-full"
+                  className="h-full rounded-full"
                   style={{
-                    width: `${Math.min(100, (untrackedUsed / meterDenom) * 100)}%`,
-                    backgroundColor: getAdaptiveShade(4, isTight, isLightTheme),
+                    width: `${usedPct}%`,
+                    backgroundColor: capAccent,
                   }}
                 />
               )}
@@ -717,40 +662,21 @@ export function AiCreditsCard() {
 
             <p className="text-[11px] text-[var(--nook-ink-muted)]">
               {isPt
-                ? "Plano gratuito. Renova todo mês. Créditos não acumulam."
-                : "Free plan. Resets monthly. Unused credits do not carry over."}
+                ? "Plano gratuito. Renova todo dia 2. Créditos não acumulam."
+                : "Free plan. Resets on the 2nd of every month. Unused credits do not carry over."}
             </p>
 
             {isTight && (
               <div className="rounded-xl border border-[var(--nook-warn-border)] bg-[var(--nook-warn-soft)] px-3 py-2 text-xs text-[var(--nook-warn)]">
                 {isTranscribePaused
                   ? isPt
-                    ? "Transcrição pausada até a renovação mensal. Vídeos novos continuam buscando legendas por 1 crédito."
-                    : "Transcribe is paused until the monthly reset. New videos still get a normal caption fetch for 1 credit."
+                    ? "Transcrição pausada até o dia 2. Vídeos novos continuam buscando legendas por 1 crédito."
+                    : "Transcribe is paused until the 2nd. New videos still get a normal caption fetch for 1 credit."
                   : isPt
                     ? "Créditos baixos. Uma transcrição de 5 minutos custa cerca de 10 créditos."
                     : "Running low. A 5 minute transcription costs about 10 credits."}
               </div>
             )}
-
-            <div className="space-y-1.5">
-              {breakdownRows.map((r) => (
-                <div key={r.key} className="flex items-center gap-2.5 text-xs">
-                  <span
-                    className="h-2 w-2 shrink-0 rounded-full"
-                    style={{ backgroundColor: r.color }}
-                  />
-                  <span className="min-w-0 flex-1 truncate text-[var(--nook-ink-muted)]">
-                    <span className="font-medium text-[var(--nook-ink)]">{r.bold}</span>
-                    {r.rest ? ` ${r.rest}` : ""}{" "}
-                    <span className="text-[var(--nook-ink-subtle)]">({r.countLabel})</span>
-                  </span>
-                  <span className="shrink-0 font-mono text-xs tabular-nums text-[var(--nook-ink)]">
-                    {r.credits} cr
-                  </span>
-                </div>
-              ))}
-            </div>
           </div>
         );
       })()}
