@@ -174,12 +174,6 @@ export function AiCreditsCard() {
   const error = resolveCreditsError(errorState, locale);
   const [period, setPeriod] = useState<CreditPeriod>("month");
 
-  const mainBarWrapRef = useRef<HTMLDivElement | null>(null);
-  const [mainPop, setMainPop] = useState<{
-    id: AiCreditFeatureId;
-    x: number;
-  } | null>(null);
-
   const [rowPop, setRowPop] = useState<{
     id: AiCreditFeatureId;
     x: number;
@@ -342,7 +336,7 @@ export function AiCreditsCard() {
     return null;
   }
 
-  const { keyStatus, walletRows, periods } = snapshot;
+  const { keyStatus, periods } = snapshot;
   const isLow = keyStatus.isLow;
   const activePeriod = periods[period];
 
@@ -364,10 +358,9 @@ export function AiCreditsCard() {
     keyStatus.limitUsd && keyStatus.limitUsd > 0
       ? keyStatus.limitUsd
       : Math.max(keyStatus.spentUsd, 0.001);
-  const walletTotal = Math.max(
-    walletRows.reduce((s, r) => s + r.costUsd, 0),
-    keyStatus.spentUsd,
-    0.0001
+  const walletUsedPct = Math.min(
+    100,
+    Math.max(0, (keyStatus.spentUsd / totalBarDenominator) * 100)
   );
 
   const maxRowCost = Math.max(
@@ -398,26 +391,6 @@ export function AiCreditsCard() {
     { key: "week", label: isPt ? "Semana" : "This week" },
     { key: "month", label: isPt ? "Mês" : "This month" },
   ];
-
-  let activeMainPop: {
-    name: string;
-    value: string;
-    hex: string;
-    x: number;
-  } | null = null;
-  if (mainPop) {
-    const idx = walletRows.findIndex((r) => r.id === mainPop.id);
-    if (idx >= 0) {
-      const row = walletRows[idx];
-      const sharePct = Math.round((row.costUsd / walletTotal) * 100);
-      activeMainPop = {
-        name: getFeatureLabel(row.id, isPt),
-        value: `${formatUsd(row.costUsd)} (${sharePct}%)`,
-        hex: getAdaptiveShade(idx, isLow, isLightTheme),
-        x: mainPop.x,
-      };
-    }
-  }
 
   return (
     <section className="space-y-4 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] px-5 py-4">
@@ -462,56 +435,22 @@ export function AiCreditsCard() {
         </div>
       </div>
 
-      {/* Main stacked balance bar with cursor-following popover */}
-      <div ref={mainBarWrapRef} className="relative pt-1">
-        {activeMainPop && (
-          <div
-            className="pointer-events-none absolute -top-8 z-20 flex -translate-x-1/2 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[var(--nook-border)] bg-[var(--nook-surface-2)] px-2.5 py-1 text-[11px] text-[var(--nook-ink)] shadow-lg"
-            style={{ left: `${activeMainPop.x}px` }}
-          >
-            <span
-              className="h-2 w-2 shrink-0 rounded-full"
-              style={{ backgroundColor: activeMainPop.hex }}
+      {/* Main solid balance bar (matching Supadata) */}
+      <div className="space-y-2">
+        <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--nook-bg)]">
+          {walletUsedPct > 0 && (
+            <div
+              className="h-full rounded-full"
+              style={{
+                width: `${walletUsedPct.toFixed(2)}%`,
+                backgroundColor: accentHex,
+              }}
             />
-            <span className="font-medium">{activeMainPop.name}</span>
-            <span className="font-mono tabular-nums text-[var(--nook-ink-muted)]">
-              {activeMainPop.value}
-            </span>
-          </div>
-        )}
-
-        <div className="flex h-3 w-full gap-[1.5px] overflow-hidden rounded-full bg-[var(--nook-bg)]">
-          {walletRows.map((row, idx) => {
-            const widthPct = Math.min(
-              100,
-              Math.max(1.5, (row.costUsd / totalBarDenominator) * 100)
-            );
-            const hex = getAdaptiveShade(idx, isLow, isLightTheme);
-
-            const updatePos = (clientX: number) => {
-              const rect = mainBarWrapRef.current?.getBoundingClientRect();
-              if (!rect) return;
-              const rawX = clientX - rect.left;
-              const clampedX = Math.max(82, Math.min(rect.width - 82, rawX));
-              setMainPop({ id: row.id, x: clampedX });
-            };
-
-            return (
-              <div
-                key={row.id}
-                role="presentation"
-                className="h-full cursor-pointer transition-[filter] duration-150 hover:brightness-110"
-                style={{ width: `${widthPct.toFixed(2)}%`, backgroundColor: hex }}
-                onMouseMove={(e) => updatePos(e.clientX)}
-                onMouseLeave={() => setMainPop(null)}
-                onClick={(e) => updatePos(e.clientX)}
-              />
-            );
-          })}
+          )}
         </div>
 
         {snapshot.monthlyPace && (
-          <p className="mt-2 font-mono text-[11px] tabular-nums text-[var(--nook-ink-muted)]">
+          <p className="font-mono text-[11px] tabular-nums text-[var(--nook-ink-muted)]">
             {snapshot.monthlyPace.isProjected
               ? isPt
                 ? `Ritmo: ~${formatUsd(snapshot.monthlyPace.monthlyUsd)}/mês`
