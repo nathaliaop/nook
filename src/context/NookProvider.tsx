@@ -141,11 +141,14 @@ import {
 import {
   addSavedForLaterForDate,
   applySkippedStudyCardsDelta,
+  applyStudyStreamLock,
   areStudyStreamLocksEqual,
   clearLegacySavedForLaterIds,
   getActiveSavedForLaterIds,
   getActiveSkippedStudyCards,
   getStudyStreamLockTimestamp,
+  isLanguageNewCardsLocked,
+  isStudyFilterNewCardsFullyLocked,
   mergeStudyStreamLocks,
   readLegacySavedForLaterIds,
   readLocalPinnedStudyCards,
@@ -1187,6 +1190,10 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   const syncDownInFlightTokensRef = useRef<Map<symbol, string>>(new Map());
   const repUndoRef = useRef<RepUndoSnapshot | null>(null);
   const lastQueueCompletedDateRef = useRef<string | null>(null);
+  const lastQueueCompletedPrevLockRef = useRef<{
+    date: string;
+    prev: StudyStreamLockState | undefined;
+  } | null>(null);
   const [dailyNewCards, setDailyNewCards] = useState<DailyNewCardsTracker>({
     date: "",
     regular: 0,
@@ -1466,6 +1473,8 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       setPendingWeeklyBoost(null);
       setDayCompleteVisible(false);
       setFocusUnitId(null);
+      lastQueueCompletedDateRef.current = null;
+      lastQueueCompletedPrevLockRef.current = null;
       setPendingOfflineCount(0);
       setSyncError(null);
       dailyNewCardsRef.current = { date: "", regular: 0, koreader: 0 };
@@ -2901,6 +2910,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
 
       try {
         const rawNewCards = window.localStorage.getItem(DAILY_NEW_CARDS_KEY);
+        let parsedNewCards: DailyNewCardsTracker | null = null;
         if (rawNewCards) {
           const parsed = JSON.parse(rawNewCards) as {
             date?: string;
@@ -2909,15 +2919,35 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
             koreader?: number;
           };
           if (isCurrentLocalDate(parsed?.date)) {
-            const hydratedNewCards: DailyNewCardsTracker = {
+            parsedNewCards = {
               date: parsed.date,
               regular: Math.max(0, Number(parsed.regular) || 0),
               classNotes: Math.max(0, Number(parsed.classNotes) || 0),
               koreader: Math.max(0, Number(parsed.koreader) || 0),
             };
-            dailyNewCardsRef.current = hydratedNewCards;
-            setDailyNewCards(hydratedNewCards);
           }
+        }
+        const calNew = stateRef.current.settings.studyCalendar?.[activeStudyDate]?.newCards;
+        const targetDate = parsedNewCards?.date ?? activeStudyDate;
+        const sameDateAsCal = targetDate === activeStudyDate;
+        if (parsedNewCards || calNew) {
+          const hydratedNewCards: DailyNewCardsTracker = {
+            date: targetDate,
+            regular: Math.max(
+              parsedNewCards?.regular ?? 0,
+              sameDateAsCal ? Math.max(0, Math.floor(calNew?.regular ?? 0)) : 0
+            ),
+            classNotes: Math.max(
+              parsedNewCards?.classNotes ?? 0,
+              sameDateAsCal ? Math.max(0, Math.floor(calNew?.classNotes ?? 0)) : 0
+            ),
+            koreader: Math.max(
+              parsedNewCards?.koreader ?? 0,
+              sameDateAsCal ? Math.max(0, Math.floor(calNew?.koreader ?? 0)) : 0
+            ),
+          };
+          dailyNewCardsRef.current = hydratedNewCards;
+          setDailyNewCards(hydratedNewCards);
         }
       } catch {
         // Ignore storage access errors
@@ -4285,12 +4315,19 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     gradingSavedCardBackfillOtherIds,
   } = useMemo(() => {
     const effectiveToday = todayKey;
-    const usedRegularNew =
-      dailyNewCards.date === effectiveToday ? dailyNewCards.regular : 0;
-    const usedClassNotesNew =
-      dailyNewCards.date === effectiveToday ? (dailyNewCards.classNotes ?? 0) : 0;
-    const usedKoreaderNew =
-      dailyNewCards.date === effectiveToday ? dailyNewCards.koreader : 0;
+    const calTodayNew = state.settings.studyCalendar?.[effectiveToday]?.newCards;
+    const usedRegularNew = Math.max(
+      dailyNewCards.date === effectiveToday ? dailyNewCards.regular : 0,
+      calTodayNew?.regular ?? 0
+    );
+    const usedClassNotesNew = Math.max(
+      dailyNewCards.date === effectiveToday ? (dailyNewCards.classNotes ?? 0) : 0,
+      calTodayNew?.classNotes ?? 0
+    );
+    const usedKoreaderNew = Math.max(
+      dailyNewCards.date === effectiveToday ? dailyNewCards.koreader : 0,
+      calTodayNew?.koreader ?? 0
+    );
     const tripModeActive = Boolean(state.settings.tripModeStartedAt);
     const totalRemainingNew = computeAutoAdjustedDailyNewBudgets({
       used: {
@@ -4328,6 +4365,9 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     const getLockedAtMs = activeStreamLock
       ? (coreLanguage: Language | null) =>
           getStudyStreamLockTimestamp(activeStreamLock, effectiveToday, coreLanguage)
+      : undefined;
+    const isNewCardLocked = activeStreamLock
+      ? (lang: Language) => isLanguageNewCardsLocked(activeStreamLock, effectiveToday, lang)
       : undefined;
 
     const textbookItems = allItems.filter(
@@ -4413,24 +4453,58 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         getLockedAtMs,
       });
 
+      const filterNewLocked = isStudyFilterNewCardsFullyLocked(
+        activeStreamLock,
+        effectiveToday,
+        targetFilter
+      );
+      const unlockedClassNotesNew = filterNewLocked
+        ? []
+        : activeStreamLock
+          ? rawClassNotes.newItems.filter(
+              (item) => !isLanguageNewCardsLocked(activeStreamLock, effectiveToday, item.language)
+            )
+          : rawClassNotes.newItems;
+
       // Interleave Reader and Kindle unseen cards under the shared External/KOReader bucket
       const rawReadingNew: StudyItem[] = [];
-      const maxExtLen = Math.max(rawReader.newItems.length, rawKoreader.newItems.length);
-      for (let i = 0; i < maxExtLen; i += 1) {
-        if (i < rawReader.newItems.length) rawReadingNew.push(rawReader.newItems[i]);
-        if (i < rawKoreader.newItems.length) rawReadingNew.push(rawKoreader.newItems[i]);
+      if (!filterNewLocked) {
+        const maxExtLen = Math.max(rawReader.newItems.length, rawKoreader.newItems.length);
+        for (let i = 0; i < maxExtLen; i += 1) {
+          if (i < rawReader.newItems.length) {
+            const readerItem = rawReader.newItems[i];
+            if (
+              !activeStreamLock ||
+              !isLanguageNewCardsLocked(activeStreamLock, effectiveToday, readerItem.language)
+            ) {
+              rawReadingNew.push(readerItem);
+            }
+          }
+          if (i < rawKoreader.newItems.length) {
+            const koItem = rawKoreader.newItems[i];
+            const koCoreLang = koreaderCardMatchesCoreLanguage(koItem.koreaderMeta?.bcp47 ?? "");
+            if (
+              !activeStreamLock ||
+              !isLanguageNewCardsLocked(activeStreamLock, effectiveToday, koCoreLang)
+            ) {
+              rawReadingNew.push(koItem);
+            }
+          }
+        }
       }
 
-      const budgets = computeAutoAdjustedDailyNewBudgets({
-        used: {
-          regular: usedRegularNew + (usedDelta?.regular ?? 0),
-          classNotes: usedClassNotesNew + (usedDelta?.classNotes ?? 0),
-          koreader: usedKoreaderNew + (usedDelta?.koreader ?? 0),
-        },
-        availableClassNotesNew: rawClassNotes.newItems.length,
-        availableExternalNew: rawReadingNew.length,
-        tripModeActive,
-      });
+      const budgets = filterNewLocked
+        ? { regular: 0, classNotes: 0, koreader: 0, totalRemaining: 0 }
+        : computeAutoAdjustedDailyNewBudgets({
+            used: {
+              regular: usedRegularNew + (usedDelta?.regular ?? 0),
+              classNotes: usedClassNotesNew + (usedDelta?.classNotes ?? 0),
+              koreader: usedKoreaderNew + (usedDelta?.koreader ?? 0),
+            },
+            availableClassNotesNew: unlockedClassNotesNew.length,
+            availableExternalNew: rawReadingNew.length,
+            tripModeActive,
+          });
 
       const textbookResult = buildStudyQueueDetailed({
         units,
@@ -4449,10 +4523,11 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         effectiveStudyDate: effectiveToday,
         now: clientNow,
         getLockedAtMs,
+        isNewCardLocked,
         promoteLearnAhead: false,
       });
 
-      const classNotesNew = rawClassNotes.newItems.slice(0, budgets.classNotes);
+      const classNotesNew = unlockedClassNotesNew.slice(0, budgets.classNotes);
       const readingNew = rawReadingNew.slice(0, budgets.koreader);
       const readingDue = [...rawKoreader.due, ...rawReader.due];
       const sideLearnAhead = [
@@ -4788,6 +4863,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     savedForLaterIds,
     skippedStudyCards,
     state.settings.studyStreamLock,
+    state.settings.studyCalendar,
     state.settings.tripModeStartedAt,
     state.settings.showAllLang,
     allItems,
@@ -5321,6 +5397,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           ...(nextNewCards.classNotes ? { classNotes: nextNewCards.classNotes } : {}),
           koreader: nextNewCards.koreader,
         },
+        ...(wasNewCard ? { newCardItem: { kind: newCardKind, itemId: item.id } } : {}),
       }),
     };
     if (cleanedSavedForLater) {
@@ -5454,6 +5531,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     }
 
     lastQueueCompletedDateRef.current = null;
+    lastQueueCompletedPrevLockRef.current = null;
     const incrementedNewCard = lastIncrementedNewCardRef.current;
     const prevPlantGrowth = prevDailyPlantGrowthRef.current;
     clearRepUndo();
@@ -5507,19 +5585,35 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       const prevEffort = sameDayPrev ? snap.prevDailyEffort.effortPoints : 0;
       const nextCardsReviewed = Math.max(0, (prevCalDay.cardsReviewed ?? 0) - 1);
       let nextCalNewCards = prevCalDay.newCards;
+      let nextCalNewCardIds = prevCalDay.newCardIds;
       let newCardsChanged = false;
-      if (incrementedNewCard && incrementedNewCard.date === snapDate && prevCalDay.newCards) {
-        const prevKindCount = prevCalDay.newCards[incrementedNewCard.kind] ?? 0;
-        if (prevKindCount > 0) {
-          const updatedNewCards = { ...prevCalDay.newCards };
-          if (prevKindCount <= 1) {
-            delete updatedNewCards[incrementedNewCard.kind];
+      if (incrementedNewCard && incrementedNewCard.date === snapDate) {
+        if (prevCalDay.newCardIds?.[incrementedNewCard.kind]?.includes(snap.itemId)) {
+          const remainingIds = prevCalDay.newCardIds[incrementedNewCard.kind]!.filter(
+            (id) => id !== snap.itemId
+          );
+          const updatedIds = { ...prevCalDay.newCardIds };
+          if (remainingIds.length > 0) {
+            updatedIds[incrementedNewCard.kind] = remainingIds;
           } else {
-            updatedNewCards[incrementedNewCard.kind] = prevKindCount - 1;
+            delete updatedIds[incrementedNewCard.kind];
           }
-          nextCalNewCards =
-            Object.keys(updatedNewCards).length > 0 ? updatedNewCards : undefined;
+          nextCalNewCardIds = Object.keys(updatedIds).length > 0 ? updatedIds : undefined;
           newCardsChanged = true;
+        }
+        if (prevCalDay.newCards) {
+          const prevKindCount = prevCalDay.newCards[incrementedNewCard.kind] ?? 0;
+          if (prevKindCount > 0) {
+            const updatedNewCards = { ...prevCalDay.newCards };
+            if (prevKindCount <= 1) {
+              delete updatedNewCards[incrementedNewCard.kind];
+            } else {
+              updatedNewCards[incrementedNewCard.kind] = prevKindCount - 1;
+            }
+            nextCalNewCards =
+              Object.keys(updatedNewCards).length > 0 ? updatedNewCards : undefined;
+            newCardsChanged = true;
+          }
         }
       }
       const hasGraduatedUnitToRemove = Boolean(
@@ -5545,7 +5639,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
             effortDelta: Math.max(0, (prevCalDay.effortPoints ?? 0) - prevEffort),
             cardsDelta: 1,
             ...(incrementedNewCard && incrementedNewCard.date === snapDate
-              ? { newCardKind: incrementedNewCard.kind }
+              ? { newCardKind: incrementedNewCard.kind, itemId: snap.itemId }
               : {}),
           },
         };
@@ -5558,10 +5652,14 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           cardsReviewed: nextCardsReviewed,
           dailyGoalReached: prevGoal,
           ...(nextCalNewCards ? { newCards: nextCalNewCards } : {}),
+          ...(nextCalNewCardIds ? { newCardIds: nextCalNewCardIds } : {}),
           ...(nextGradIds && nextGradIds.length > 0 ? { graduatedUnitIds: nextGradIds } : {}),
         };
         if (!nextCalNewCards) {
           delete nextDayRecord.newCards;
+        }
+        if (!nextCalNewCardIds) {
+          delete nextDayRecord.newCardIds;
         }
         if (!nextGradIds || nextGradIds.length === 0) {
           delete nextDayRecord.graduatedUnitIds;
@@ -5928,9 +6026,20 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       effortPoints: nextDailyEffort.effortPoints,
       dailyGoalReached: true,
     });
+    const nextStreamLock = applyStudyStreamLock(
+      prev.settings.studyStreamLock,
+      today,
+      "ALL",
+      now.getTime()
+    );
+    const streamLockChanged = !areStudyStreamLocksEqual(
+      prev.settings.studyStreamLock,
+      nextStreamLock
+    );
     const nextSettings: UserSettings = {
       ...prev.settings,
       studyCalendar: nextCalendar,
+      ...(streamLockChanged && nextStreamLock ? { studyStreamLock: nextStreamLock } : {}),
     };
     const nextState: NookStoreState = {
       ...prev,
@@ -5938,6 +6047,9 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       settings: nextSettings,
     };
     lastQueueCompletedDateRef.current = today;
+    lastQueueCompletedPrevLockRef.current = streamLockChanged
+      ? { date: today, prev: prev.settings.studyStreamLock }
+      : null;
     stateRef.current = nextState;
     setState(nextState);
     setClientNow(now);
@@ -5949,7 +6061,8 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         createdAt: nowIso,
         kind: "upsert_settings",
         settings: nextSettings,
-        columns: ["study_calendar"],
+        columns: streamLockChanged ? ["study_calendar", "saved_for_later"] : ["study_calendar"],
+        ...(streamLockChanged ? { savedForLaterField: "studyStreamLock" as const } : {}),
       },
     ]);
   }, [persistCloudMutations]);
@@ -5958,8 +6071,10 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     const prev = stateRef.current;
     const now = new Date();
     const completedDate = lastQueueCompletedDateRef.current;
+    const savedPrevLock = lastQueueCompletedPrevLockRef.current;
     const resolved = resolveRevertDailyQueueCompleteTarget(prev, now, completedDate);
     lastQueueCompletedDateRef.current = null;
+    lastQueueCompletedPrevLockRef.current = null;
     if (!resolved) {
       return;
     }
@@ -5967,6 +6082,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
 
     const nowIso = now.toISOString();
     const prevCalDay = prev.settings.studyCalendar?.[targetDate];
+    const shouldRevertLock = Boolean(savedPrevLock && savedPrevLock.date === targetDate);
     const nextSettings: UserSettings = prevCalDay
       ? {
           ...prev.settings,
@@ -5978,7 +6094,14 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
             },
           },
         }
-      : prev.settings;
+      : { ...prev.settings };
+    if (shouldRevertLock) {
+      if (savedPrevLock?.prev) {
+        nextSettings.studyStreamLock = savedPrevLock.prev;
+      } else {
+        delete nextSettings.studyStreamLock;
+      }
+    }
     const nextState: NookStoreState = {
       ...prev,
       dailyEffort: nextDailyEffort,
@@ -6015,6 +6138,17 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         settings: nextSettings,
         columns: ["study_calendar"],
         studyCalendarDelta: { date: targetDate, setDailyGoalReached: false },
+      });
+    }
+    if (shouldRevertLock) {
+      mutations.push({
+        id: createUuid(),
+        createdAt: nowIso,
+        kind: "upsert_settings",
+        settings: nextSettings,
+        columns: ["saved_for_later"],
+        savedForLaterField: "studyStreamLock",
+        replaceStudyStreamLock: true,
       });
     }
     persistCloudMutations(mutations);

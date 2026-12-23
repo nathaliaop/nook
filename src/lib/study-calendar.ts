@@ -337,6 +337,43 @@ export function sanitizeStudyCalendarLog(raw: unknown): StudyCalendarLog {
       if (Object.keys(cleanNc).length > 0) newCards = cleanNc;
     }
 
+    let newCardIds: { regular?: string[]; classNotes?: string[]; koreader?: string[] } | undefined;
+    if (obj.newCardIds && typeof obj.newCardIds === "object" && !Array.isArray(obj.newCardIds)) {
+      const rawIds = obj.newCardIds as Record<string, unknown>;
+      const cleanBucket = (arr: unknown): string[] | undefined => {
+        if (!Array.isArray(arr)) return undefined;
+        const set = new Set<string>();
+        for (const id of arr) {
+          if (typeof id === "string") {
+            const trimmed = id.trim();
+            if (trimmed) set.add(trimmed);
+          }
+          if (set.size >= 64) break;
+        }
+        return set.size > 0 ? Array.from(set) : undefined;
+      };
+      const regIds = cleanBucket(rawIds.regular);
+      const notesIds = cleanBucket(rawIds.classNotes);
+      const koIds = cleanBucket(rawIds.koreader);
+      const cleanIds: { regular?: string[]; classNotes?: string[]; koreader?: string[] } = {
+        ...(regIds ? { regular: regIds } : {}),
+        ...(notesIds ? { classNotes: notesIds } : {}),
+        ...(koIds ? { koreader: koIds } : {}),
+      };
+      if (Object.keys(cleanIds).length > 0) {
+        newCardIds = cleanIds;
+        const reconciledNc: { regular?: number; classNotes?: number; koreader?: number } = {
+          ...(newCards ?? {}),
+        };
+        if (regIds) reconciledNc.regular = Math.max(reconciledNc.regular ?? 0, regIds.length);
+        if (notesIds) {
+          reconciledNc.classNotes = Math.max(reconciledNc.classNotes ?? 0, notesIds.length);
+        }
+        if (koIds) reconciledNc.koreader = Math.max(reconciledNc.koreader ?? 0, koIds.length);
+        if (Object.keys(reconciledNc).length > 0) newCards = reconciledNc;
+      }
+    }
+
     const tripDay = obj.tripDay === true ? true : undefined;
     const rawDevSec =
       typeof obj.devSeconds === "number" && Number.isFinite(obj.devSeconds) && obj.devSeconds > 0
@@ -352,6 +389,7 @@ export function sanitizeStudyCalendarLog(raw: unknown): StudyCalendarLog {
       (activities && activities.length > 0) ||
       timeSeconds ||
       newCards ||
+      newCardIds ||
       tripDay ||
       devSeconds
     ) {
@@ -367,6 +405,7 @@ export function sanitizeStudyCalendarLog(raw: unknown): StudyCalendarLog {
         ...(timeSeconds ? { timeSeconds } : {}),
         ...(timeByDevice ? { timeByDevice } : {}),
         ...(newCards ? { newCards } : {}),
+        ...(newCardIds ? { newCardIds } : {}),
         ...(tripDay ? { tripDay: true } : {}),
         ...(devSeconds ? { devSeconds } : {}),
       };
@@ -454,10 +493,37 @@ export function mergeStudyCalendarLogs(
     const graduatedUnitIds = gradSet.size > 0 ? Array.from(gradSet) : undefined;
     const activities = actMap.size > 0 ? Array.from(actMap.values()) : undefined;
 
+    const unionIds = (left?: string[], right?: string[]): string[] | undefined => {
+      if (!left?.length && !right?.length) return undefined;
+      const set = new Set<string>([...(left ?? []), ...(right ?? [])]);
+      const arr = Array.from(set).slice(0, 64);
+      return arr.length > 0 ? arr : undefined;
+    };
+    const mergedRegIds = unionIds(a.newCardIds?.regular, b.newCardIds?.regular);
+    const mergedNotesIds = unionIds(a.newCardIds?.classNotes, b.newCardIds?.classNotes);
+    const mergedKoIds = unionIds(a.newCardIds?.koreader, b.newCardIds?.koreader);
+    const mergedNewCardIds: { regular?: string[]; classNotes?: string[]; koreader?: string[] } = {
+      ...(mergedRegIds ? { regular: mergedRegIds } : {}),
+      ...(mergedNotesIds ? { classNotes: mergedNotesIds } : {}),
+      ...(mergedKoIds ? { koreader: mergedKoIds } : {}),
+    };
+
     const mergedNewCards: { regular?: number; classNotes?: number; koreader?: number } = {};
-    const maxReg = Math.max(a.newCards?.regular ?? 0, b.newCards?.regular ?? 0);
-    const maxNotes = Math.max(a.newCards?.classNotes ?? 0, b.newCards?.classNotes ?? 0);
-    const maxKo = Math.max(a.newCards?.koreader ?? 0, b.newCards?.koreader ?? 0);
+    const maxReg = Math.max(
+      a.newCards?.regular ?? 0,
+      b.newCards?.regular ?? 0,
+      mergedRegIds?.length ?? 0
+    );
+    const maxNotes = Math.max(
+      a.newCards?.classNotes ?? 0,
+      b.newCards?.classNotes ?? 0,
+      mergedNotesIds?.length ?? 0
+    );
+    const maxKo = Math.max(
+      a.newCards?.koreader ?? 0,
+      b.newCards?.koreader ?? 0,
+      mergedKoIds?.length ?? 0
+    );
     if (maxReg > 0) mergedNewCards.regular = maxReg;
     if (maxNotes > 0) mergedNewCards.classNotes = maxNotes;
     if (maxKo > 0) mergedNewCards.koreader = maxKo;
@@ -474,6 +540,7 @@ export function mergeStudyCalendarLogs(
       ...(mergedTime ? { timeSeconds: mergedTime } : {}),
       ...(keepByDevice ? { timeByDevice: mergedByDevice } : {}),
       ...(Object.keys(mergedNewCards).length > 0 ? { newCards: mergedNewCards } : {}),
+      ...(Object.keys(mergedNewCardIds).length > 0 ? { newCardIds: mergedNewCardIds } : {}),
       ...(a.tripDay || b.tripDay ? { tripDay: true } : {}),
       ...(maxDevSeconds > 0 ? { devSeconds: maxDevSeconds } : {}),
     };
@@ -625,6 +692,7 @@ export function recordStudyCalendarEffort(
     dailyGoalReached?: boolean;
     graduatedUnitId?: string;
     newCards?: { regular?: number; classNotes?: number; koreader?: number };
+    newCardItem?: { kind: "regular" | "classNotes" | "koreader"; itemId: string };
   }
 ): StudyCalendarLog {
   if (!parseDateKey(dateKey)) return log ?? {};
@@ -633,6 +701,21 @@ export function recordStudyCalendarEffort(
   if (params.language) langSet.add(params.language);
   const gradSet = new Set<string>(prev?.graduatedUnitIds ?? []);
   if (params.graduatedUnitId) gradSet.add(params.graduatedUnitId);
+
+  const nextNewCardIds: { regular?: string[]; classNotes?: string[]; koreader?: string[] } = {
+    ...(prev?.newCardIds?.regular ? { regular: [...prev.newCardIds.regular] } : {}),
+    ...(prev?.newCardIds?.classNotes ? { classNotes: [...prev.newCardIds.classNotes] } : {}),
+    ...(prev?.newCardIds?.koreader ? { koreader: [...prev.newCardIds.koreader] } : {}),
+  };
+  if (params.newCardItem) {
+    const cleanItemId = params.newCardItem.itemId.trim();
+    if (cleanItemId) {
+      const bucket = nextNewCardIds[params.newCardItem.kind] ?? [];
+      if (!bucket.includes(cleanItemId) && bucket.length < 64) {
+        nextNewCardIds[params.newCardItem.kind] = [...bucket, cleanItemId];
+      }
+    }
+  }
 
   const nextNewCards: { regular?: number; classNotes?: number; koreader?: number } = {
     ...(prev?.newCards ?? {}),
@@ -663,6 +746,18 @@ export function recordStudyCalendarEffort(
       }
     }
   }
+  if (nextNewCardIds.regular?.length) {
+    nextNewCards.regular = Math.max(nextNewCards.regular ?? 0, nextNewCardIds.regular.length);
+  }
+  if (nextNewCardIds.classNotes?.length) {
+    nextNewCards.classNotes = Math.max(
+      nextNewCards.classNotes ?? 0,
+      nextNewCardIds.classNotes.length
+    );
+  }
+  if (nextNewCardIds.koreader?.length) {
+    nextNewCards.koreader = Math.max(nextNewCards.koreader ?? 0, nextNewCardIds.koreader.length);
+  }
 
   const safeEffort = Number.isFinite(params.effortPoints) ? Math.round(params.effortPoints) : 0;
   const safeCardsDelta =
@@ -688,12 +783,35 @@ export function recordStudyCalendarEffort(
       ? { timeByDevice: prev.timeByDevice }
       : {}),
     ...(Object.keys(nextNewCards).length > 0 ? { newCards: nextNewCards } : {}),
+    ...(Object.keys(nextNewCardIds).length > 0 ? { newCardIds: nextNewCardIds } : {}),
     ...(prev?.tripDay ? { tripDay: true } : {}),
     ...(prev?.devSeconds && prev.devSeconds > 0 ? { devSeconds: prev.devSeconds } : {}),
   };
 
+  // Prune newCardIds older than 7 days so study_calendar JSONB stays compact over time.
+  const baseLog: StudyCalendarLog = {};
+  const parsedCurrent = parseDateKey(dateKey);
+  const currentDateMs = parsedCurrent
+    ? Date.UTC(parsedCurrent.year, parsedCurrent.monthIndex, parsedCurrent.day)
+    : 0;
+  const pruneBeforeMs = currentDateMs - 7 * 24 * 60 * 60 * 1000;
+  for (const [k, rec] of Object.entries(log ?? {})) {
+    if (k === dateKey) continue;
+    if (rec?.newCardIds) {
+      const parsedK = parseDateKey(k);
+      const kMs = parsedK ? Date.UTC(parsedK.year, parsedK.monthIndex, parsedK.day) : 0;
+      if (kMs > 0 && kMs < pruneBeforeMs) {
+        const rest = { ...rec };
+        delete rest.newCardIds;
+        baseLog[k] = rest;
+        continue;
+      }
+    }
+    baseLog[k] = rec;
+  }
+
   return {
-    ...(log ?? {}),
+    ...baseLog,
     [dateKey]: nextDay,
   };
 }
@@ -743,6 +861,9 @@ export function recordStudyCalendarActivity(
       ...(prev?.newCards && Object.keys(prev.newCards).length > 0
         ? { newCards: prev.newCards }
         : {}),
+      ...(prev?.newCardIds && Object.keys(prev.newCardIds).length > 0
+        ? { newCardIds: prev.newCardIds }
+        : {}),
       ...(prev?.tripDay ? { tripDay: true } : {}),
       ...(prev?.devSeconds && prev.devSeconds > 0 ? { devSeconds: prev.devSeconds } : {}),
       activities: nextActivities,
@@ -769,6 +890,12 @@ export function removeStudyCalendarActivity(
         (prev.newCards.classNotes ?? 0) > 0 ||
         (prev.newCards.koreader ?? 0) > 0)
   );
+  const hasNewCardIds = Boolean(
+    prev.newCardIds &&
+      ((prev.newCardIds.regular?.length ?? 0) > 0 ||
+        (prev.newCardIds.classNotes?.length ?? 0) > 0 ||
+        (prev.newCardIds.koreader?.length ?? 0) > 0)
+  );
   const hasTimeByDevice = Boolean(
     prev.timeByDevice && Object.keys(prev.timeByDevice).length > 0
   );
@@ -780,6 +907,7 @@ export function removeStudyCalendarActivity(
     (!prev.graduatedUnitIds || prev.graduatedUnitIds.length === 0) &&
     (!prev.timeSeconds || Object.keys(prev.timeSeconds).length === 0) &&
     !hasNewCards &&
+    !hasNewCardIds &&
     !hasTimeByDevice &&
     !prev.tripDay &&
     !(prev.devSeconds && prev.devSeconds > 0)
@@ -816,6 +944,7 @@ export function applyStudyCalendarDelta(
       effortDelta: number;
       cardsDelta: number;
       newCardKind?: "regular" | "classNotes" | "koreader";
+      itemId?: string;
     };
   }
 ): StudyCalendarLog {
@@ -843,15 +972,29 @@ export function applyStudyCalendarDelta(
           : 0;
       updated.effortPoints = Math.max(0, updated.effortPoints - effortSub);
       updated.cardsReviewed = Math.max(0, updated.cardsReviewed - cardsSub);
-      if (delta.revertRep.newCardKind && updated.newCards) {
-        const nextNc = { ...updated.newCards };
-        const prevCount = nextNc[delta.revertRep.newCardKind] ?? 0;
-        if (prevCount <= 1) {
-          delete nextNc[delta.revertRep.newCardKind];
-        } else {
-          nextNc[delta.revertRep.newCardKind] = prevCount - 1;
+      if (delta.revertRep.newCardKind) {
+        const kind = delta.revertRep.newCardKind;
+        const removeId = delta.revertRep.itemId?.trim();
+        if (removeId && updated.newCardIds?.[kind]?.length) {
+          const remaining = updated.newCardIds[kind]!.filter((id) => id !== removeId);
+          const nextIds = { ...updated.newCardIds };
+          if (remaining.length > 0) {
+            nextIds[kind] = remaining;
+          } else {
+            delete nextIds[kind];
+          }
+          updated.newCardIds = Object.keys(nextIds).length > 0 ? nextIds : undefined;
         }
-        updated.newCards = Object.keys(nextNc).length > 0 ? nextNc : undefined;
+        if (updated.newCards) {
+          const nextNc = { ...updated.newCards };
+          const prevCount = nextNc[kind] ?? 0;
+          if (prevCount <= 1) {
+            delete nextNc[kind];
+          } else {
+            nextNc[kind] = prevCount - 1;
+          }
+          updated.newCards = Object.keys(nextNc).length > 0 ? nextNc : undefined;
+        }
       }
     }
     if (delta.removeGraduatedUnitId && updated.graduatedUnitIds?.length) {

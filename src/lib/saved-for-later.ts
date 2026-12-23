@@ -281,6 +281,35 @@ export function getStudyStreamLockTimestamp(
   return null;
 }
 
+/**
+ * Returns true when new cards for the given core language (or non-core reading card with `null`)
+ * are frozen for the rest of `activeStudyDate` because that stream scope was already finished.
+ */
+export function isLanguageNewCardsLocked(
+  lock: StudyStreamLockState | undefined,
+  activeStudyDate: string,
+  coreLanguage: Language | null
+): boolean {
+  return getStudyStreamLockTimestamp(lock, activeStudyDate, coreLanguage) !== null;
+}
+
+/**
+ * Returns true when every language visible under `langFilter` is already locked for `activeStudyDate`,
+ * so no new cards should be allocated for that filter until tomorrow (or until undone).
+ */
+export function isStudyFilterNewCardsFullyLocked(
+  lock: StudyStreamLockState | undefined,
+  activeStudyDate: string,
+  langFilter: LanguageFilter
+): boolean {
+  if (!lock || lock.date !== activeStudyDate) return false;
+  if (getStudyStreamLockTimestamp(lock, activeStudyDate, null) !== null) return true;
+  if (langFilter === "JP" || langFilter === "FR") {
+    return getStudyStreamLockTimestamp(lock, activeStudyDate, langFilter) !== null;
+  }
+  return false;
+}
+
 function isSameLockObject(
   raw: StudyStreamLockState | undefined,
   clean: StudyStreamLockState | undefined

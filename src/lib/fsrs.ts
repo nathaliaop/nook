@@ -1340,6 +1340,8 @@ export interface BuildStudyQueueParams {
   now?: Date;
   /** Optional same-day stream completion cutoff (epoch ms) per core language (or null for non-core reading cards). */
   getLockedAtMs?: (language: Language | null) => number | null;
+  /** Optional predicate returning true when unseen/new cards for a language are frozen because that stream finished today. */
+  isNewCardLocked?: (language: Language) => boolean;
   /** Whether to promote waiting learn-ahead cards immediately when due and new buckets are empty (default true). */
   promoteLearnAhead?: boolean;
 }
@@ -1464,7 +1466,9 @@ export function buildStudyQueueDetailed(params: BuildStudyQueueParams): StudyQue
       const reviewBucket = status === "vocab_prep" ? vocabPrepReview : sprintReview;
       const newBucket = status === "vocab_prep" ? vocabPrepNew : sprintNew;
       if (!rev || (rev.sprintRightCount === 0 && rev.lapseCount === 0)) {
-        newBucket.push(item);
+        if (!params.isNewCardLocked?.(item.language)) {
+          newBucket.push(item);
+        }
       } else {
         const card = hydrateCard(rev.fsrsCard);
         const evalNowMs = getEvalNowMs(item, rev, card);
@@ -1481,7 +1485,9 @@ export function buildStudyQueueDetailed(params: BuildStudyQueueParams): StudyQue
         isNewStudyItem(rev) &&
         (rev.fsrsCard?.scheduled_days ?? 0) === 0)
     ) {
-      trickle.push(item);
+      if (!params.isNewCardLocked?.(item.language)) {
+        trickle.push(item);
+      }
     } else {
       const card = hydrateCard(rev.fsrsCard);
       const evalNowMs = getEvalNowMs(item, rev, card);

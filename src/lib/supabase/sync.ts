@@ -22,8 +22,9 @@ import {
 } from "@/lib/custom-videos";
 import {
   decodeDefiLessonsFromDb,
+  decodeDefiVocabPrepFromDb,
   encodeDefiLessonsForDb,
-  sanitizeDefiLessonIndexMap,
+  encodeDefiVocabPrepForDb,
 } from "@/lib/defi-lessons";
 import { SEED_STUDY_ITEMS } from "@/data/curriculum-seed";
 import { sanitizeWeeklyDocSyncSchedule } from "@/lib/doc-sync-schedule";
@@ -938,6 +939,11 @@ export async function loadOrBootstrapCloudState(
       ? decodeDefiLessonsFromDb(settingsRes.data.defi_unlocked_lessons)
       : null;
 
+  const decodedVocabPrep =
+    settingsRes.data && "defi_vocab_prep_lessons" in settingsRes.data
+      ? decodeDefiVocabPrepFromDb(settingsRes.data.defi_vocab_prep_lessons)
+      : null;
+
   const decodedSaved =
     settingsRes.data && "saved_for_later" in settingsRes.data
       ? decodeSavedForLaterFromDb(settingsRes.data.saved_for_later)
@@ -1068,14 +1074,17 @@ export async function loadOrBootstrapCloudState(
         lastDocsSyncedAt: latestDocSyncIso,
         defiUnlockedLessons: decodedDefi
           ? decodedDefi.defiUnlockedLessons
-          : localState.settings.defiUnlockedLessons,
+          : decodedVocabPrep?.hasPackedDefiState
+            ? decodedVocabPrep.defiUnlockedLessons
+            : localState.settings.defiUnlockedLessons,
         defiSprintLessons: decodedDefi
           ? decodedDefi.defiSprintLessons
-          : localState.settings.defiSprintLessons,
-        defiVocabPrepLessons:
-          "defi_vocab_prep_lessons" in settingsRes.data
-            ? sanitizeDefiLessonIndexMap(settingsRes.data.defi_vocab_prep_lessons)
-            : localState.settings.defiVocabPrepLessons,
+          : decodedVocabPrep?.hasPackedDefiState
+            ? decodedVocabPrep.defiSprintLessons
+            : localState.settings.defiSprintLessons,
+        defiVocabPrepLessons: decodedVocabPrep
+          ? decodedVocabPrep.defiVocabPrepLessons
+          : localState.settings.defiVocabPrepLessons,
         savedForLater: decodedSaved
           ? decodedSaved.savedForLater
           : localState.settings.savedForLater,
@@ -2110,7 +2119,11 @@ export async function upsertUserSettings(
       settings.defiUnlockedLessons,
       settings.defiSprintLessons
     ),
-    defi_vocab_prep_lessons: settings.defiVocabPrepLessons ?? {},
+    defi_vocab_prep_lessons: encodeDefiVocabPrepForDb(
+      settings.defiVocabPrepLessons,
+      settings.defiUnlockedLessons,
+      settings.defiSprintLessons
+    ),
     saved_for_later: encodeSavedForLaterForDb(
       settings.savedForLater,
       settings.pinnedStudyCards,
@@ -2141,6 +2154,9 @@ export async function upsertUserSettings(
       if (Object.hasOwn(row, col) && col !== "user_id") {
         partialRow[col] = row[col];
       }
+    }
+    if ("defi_unlocked_lessons" in partialRow && !("defi_vocab_prep_lessons" in partialRow)) {
+      partialRow.defi_vocab_prep_lessons = row.defi_vocab_prep_lessons;
     }
 
     // Merge-safe JSONB writes: read latest cloud study_calendar / saved_for_later / koreader_sync_settings
@@ -3717,6 +3733,11 @@ export async function fetchCloudBackupPayload(
       ? decodeDefiLessonsFromDb(settingsRes.data.defi_unlocked_lessons)
       : null;
 
+  const decodedVocabPrep =
+    settingsRes.data && "defi_vocab_prep_lessons" in settingsRes.data
+      ? decodeDefiVocabPrepFromDb(settingsRes.data.defi_vocab_prep_lessons)
+      : null;
+
   const decodedSaved =
     settingsRes.data && "saved_for_later" in settingsRes.data
       ? decodeSavedForLaterFromDb(settingsRes.data.saved_for_later)
@@ -3790,12 +3811,15 @@ export async function fetchCloudBackupPayload(
           defiUnlockedLessons: decodedDefi.defiUnlockedLessons,
           defiSprintLessons: decodedDefi.defiSprintLessons,
         }
-      : {}),
-    ...(settingsRes.data && "defi_vocab_prep_lessons" in settingsRes.data
+      : decodedVocabPrep?.hasPackedDefiState
+        ? {
+            defiUnlockedLessons: decodedVocabPrep.defiUnlockedLessons,
+            defiSprintLessons: decodedVocabPrep.defiSprintLessons,
+          }
+        : {}),
+    ...(decodedVocabPrep
       ? {
-          defiVocabPrepLessons: sanitizeDefiLessonIndexMap(
-            settingsRes.data.defi_vocab_prep_lessons
-          ),
+          defiVocabPrepLessons: decodedVocabPrep.defiVocabPrepLessons,
         }
       : {}),
     ...(decodedSaved
