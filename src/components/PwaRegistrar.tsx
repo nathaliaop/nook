@@ -69,7 +69,10 @@ export function PwaRegistrar() {
     const checkAppVersion = async (force = false) => {
       if (disposed || versionCheckInFlight) return;
       if (typeof navigator !== "undefined" && navigator.onLine === false) return;
-      if (pendingBuildIdRef.current) {
+      if (
+        pendingBuildIdRef.current &&
+        !hasAttemptedReloadForBuild(window.sessionStorage, pendingBuildIdRef.current)
+      ) {
         tryApplyPendingUpdate();
         return;
       }

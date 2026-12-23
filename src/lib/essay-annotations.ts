@@ -450,12 +450,13 @@ export function trimSharedCorrectionAffixes(
 
   const origParts = original.split(/(\s+)/).filter((p) => p.length > 0);
   const suggParts = suggestion.split(/(\s+)/).filter((p) => p.length > 0);
+  const normToken = (token: string) => token.replace(/[\u2018\u2019\u02bc]/g, "'");
 
   let prefixCount = 0;
   while (
     prefixCount < origParts.length &&
     prefixCount < suggParts.length &&
-    origParts[prefixCount] === suggParts[prefixCount]
+    normToken(origParts[prefixCount]) === normToken(suggParts[prefixCount])
   ) {
     prefixCount += 1;
   }
@@ -464,8 +465,8 @@ export function trimSharedCorrectionAffixes(
   while (
     suffixCount < origParts.length - prefixCount &&
     suffixCount < suggParts.length - prefixCount &&
-    origParts[origParts.length - 1 - suffixCount] ===
-      suggParts[suggParts.length - 1 - suffixCount]
+    normToken(origParts[origParts.length - 1 - suffixCount]) ===
+      normToken(suggParts[suggParts.length - 1 - suffixCount])
   ) {
     suffixCount += 1;
   }

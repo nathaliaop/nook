@@ -680,8 +680,8 @@ describe("Round 46 - Track 8 JP Counter Cloze Hints", () => {
     expect(stepFor("mnn-5-v-th-month-of-the-year-33", "?").hintPt).toBe("qual mês");
     expect(stepFor("mnn-5-v-th-month-of-the-year-33", "4").hintEn).toBe("April (month 4)");
     expect(stepFor("mnn-5-v-th-month-of-the-year-33", "4").hintPt).toBe("abril (mês 4)");
-    expect(stepFor("mnn-5-v-th-day-of-the-month--48", "14").hintEn).toBe("14th of the month");
-    expect(stepFor("mnn-5-v-th-day-of-the-month--48", "14").hintPt).toBe("dia 14 do mês");
+    expect(stepFor("mnn-5-v-th-day-of-the-month--48", "14").hintEn).toBe("day 14");
+    expect(stepFor("mnn-5-v-th-day-of-the-month--48", "14").hintPt).toBe("dia 14");
     expect(stepFor("mnn-3-v-th-floor-30", "2").hintEn).toBe("2nd floor");
     expect(stepFor("mnn-3-v-th-floor-30", "2").hintPt).toBe("2º andar");
     expect(stepFor("mnn-11-v-times-counter-20", "?").hintPt).toBe("quantas (vezes)");

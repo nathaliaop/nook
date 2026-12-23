@@ -15,7 +15,7 @@ import {
   type SubtitleCue,
   type YoutubeTimedCaptionsResult,
 } from "@/lib/youtube-captions";
-import type { Language, UiLocale } from "@/types/nook";
+import type { Language } from "@/types/nook";
 
 // Supadata answers short `generate` requests synchronously and can take ~100s; an aborted request
 // is still billed, so give transcription room to finish (Fluid compute allows up to 300s).
@@ -50,6 +50,35 @@ interface CachedWatchCaptions {
   updatedAt: string;
 }
 
+type CaptionsRouteResponsePayload =
+  | {
+      status: "pending";
+      jobId: string;
+      cues: SubtitleCue[];
+      transcribePausedLowCredits: boolean;
+    }
+  | {
+      status: "unavailable";
+      reason: string;
+      cues: SubtitleCue[];
+      source: "youtube" | "supadata" | "cache" | "none";
+      trackKind: CaptionTrackKind;
+      languageCode: string | null;
+      furiganaReady: boolean;
+      transcribePausedLowCredits: boolean;
+    }
+  | {
+      status: "ready";
+      cues: SubtitleCue[];
+      source: "cache" | "youtube" | "supadata" | "none";
+      trackKind: CaptionTrackKind;
+      languageCode: string | null;
+      furiganaReady: boolean;
+      proofreadReady: boolean;
+      wordGlosses: [];
+      transcribePausedLowCredits: boolean;
+    };
+
 function needsAsrProofread(trackKind: CaptionTrackKind): boolean {
   return trackKind === "generated" || trackKind === "asr";
 }
@@ -69,8 +98,8 @@ function parsePersistedSource(raw: unknown): {
 
 const MAX_MEMORY_CACHE_ENTRIES = 60;
 const memoryCache = new Map<string, CachedWatchCaptions>();
-/** One paid transcription per video at a time: concurrent requests share the same promise. */
-const inflightGenerate = new Map<string, Promise<YoutubeTimedCaptionsResult>>();
+/** One paid transcription + post-processing pipeline per video at a time: concurrent requests share the same promise. */
+const inflightGenerate = new Map<string, Promise<CaptionsRouteResponsePayload>>();
 /** Unfinished Supadata job per video so a fresh request resumes it instead of paying again. */
 const pendingGenerateJobs = new Map<string, { jobId: string; startedAt: number }>();
 const PENDING_JOB_TTL_MS = 50 * 60 * 1000;
@@ -237,14 +266,18 @@ export async function POST(req: Request) {
                   uiLocale: body.uiLocale,
                 });
                 const updated = [...activeCues];
+                let allChangedAnnotated = true;
                 proofread.changedIndices.forEach((cueIdx, pos) => {
                   const ruby = rubyLines[pos];
-                  if (ruby && updated[cueIdx]) {
-                    updated[cueIdx] = { ...updated[cueIdx], rubyText: ruby };
+                  const cue = updated[cueIdx];
+                  if (ruby && cue) {
+                    updated[cueIdx] = { ...cue, rubyText: ruby };
+                  } else if (cue && /[\u4e00-\u9fff々]/.test(cue.text)) {
+                    allChangedAnnotated = false;
                   }
                 });
                 activeCues = updated;
-                activeFuriganaReady = true;
+                activeFuriganaReady = cached.furiganaReady && allChangedAnnotated;
               }
               await writePersistentCache(key, {
                 ...cached,
@@ -307,135 +340,148 @@ export async function POST(req: Request) {
     const effectiveMode: "auto" | "generate" = body.mode;
     const transcribePausedLowCredits = false;
 
-    let fetched: YoutubeTimedCaptionsResult;
+    const runFetchAndProcess = async (
+      fetchPromise: Promise<YoutubeTimedCaptionsResult>
+    ): Promise<CaptionsRouteResponsePayload> => {
+      const fetched = await fetchPromise;
+
+      if (fetched.pendingJobId) {
+        // Supadata is still transcribing: the client resumes this job for free on its next request
+        if (!pendingGenerateJobs.has(key)) {
+          pendingGenerateJobs.set(key, { jobId: fetched.pendingJobId, startedAt });
+        }
+        return {
+          status: "pending",
+          jobId: fetched.pendingJobId,
+          cues: [],
+          transcribePausedLowCredits: false,
+        };
+      }
+      if (effectiveMode === "generate") {
+        pendingGenerateJobs.delete(key);
+      }
+
+      await recordWatchCaptionEvent({
+        youtubeId: videoId,
+        language: body.language,
+        source: fetched.source === "youtube" ? "youtube" : "supadata",
+        trackKind: fetched.trackKind,
+        ytDirectStatus: fetched.ytDirectStatus,
+        supadataMode: fetched.supadataMode,
+        creditsUsed: fetched.creditsUsed,
+        cueCount: fetched.cues.length,
+        available: fetched.available,
+        failureReason: fetched.reason,
+      });
+
+      if (!fetched.available || fetched.cues.length === 0) {
+        return {
+          status: "unavailable",
+          reason: fetched.reason ?? "no_captions",
+          cues: [],
+          source: fetched.source,
+          trackKind: fetched.trackKind,
+          languageCode: fetched.languageCode,
+          furiganaReady: false,
+          transcribePausedLowCredits,
+        };
+      }
+
+      let finalCues = fetched.cues;
+      let furiganaReady = body.language !== "JP";
+      let proofreadReady = !needsAsrProofread(fetched.trackKind);
+
+      // One-time ASR typo proofread (e.g. FR falaines -> phalènes) before furigana, cache, and glosses
+      if (
+        needsAsrProofread(fetched.trackKind) &&
+        ROUTE_BUDGET_MS - (Date.now() - startedAt) >= 40_000
+      ) {
+        const proofread = await proofreadWatchCaptions({
+          language: body.language,
+          cues: finalCues,
+          uiLocale: body.uiLocale,
+        });
+        if (proofread.proofreadOk) {
+          finalCues = proofread.cues;
+          proofreadReady = true;
+        }
+      }
+
+      // Option B for Japanese: add contextual inline bracket furigana once per video and cache it
+      if (body.language === "JP") {
+        const rubyLines = await annotateJapaneseCaptionFurigana({
+          lines: finalCues.map((c) => c.text),
+          uiLocale: body.uiLocale,
+        });
+        let annotatedCount = 0;
+        finalCues = finalCues.map((cue, idx) => {
+          const ruby = rubyLines[idx];
+          if (ruby) {
+            annotatedCount += 1;
+            return { ...cue, rubyText: ruby };
+          }
+          return cue;
+        });
+        furiganaReady =
+          annotatedCount > 0 || finalCues.every((c) => !/[\u4e00-\u9fff々]/.test(c.text));
+      }
+
+      const rawSource: "youtube" | "supadata" =
+        fetched.source === "youtube" ? "youtube" : "supadata";
+      await writePersistentCache(key, {
+        youtubeId: videoId,
+        language: body.language,
+        source: rawSource,
+        rawSource,
+        trackKind: fetched.trackKind,
+        languageCode: fetched.languageCode,
+        cues: finalCues,
+        furiganaReady,
+        proofreadReady,
+        updatedAt: new Date().toISOString(),
+      });
+
+      return {
+        status: "ready",
+        cues: finalCues,
+        source: fetched.source,
+        trackKind: fetched.trackKind,
+        languageCode: fetched.languageCode,
+        furiganaReady,
+        proofreadReady,
+        wordGlosses: [],
+        transcribePausedLowCredits,
+      };
+    };
+
+    let responsePayload: CaptionsRouteResponsePayload;
     if (effectiveMode === "generate") {
-      // Share one paid transcription between concurrent requests for the same video
+      // Share the entire paid transcription + credit log + proofread + furigana + cache pipeline
       let inflight = inflightGenerate.get(key);
       if (!inflight) {
-        inflight = fetchYoutubeTimedCaptions(videoId, body.language, {
-          mode: "generate",
-          preferAsr: true,
-          deadlineAt: startedAt + GENERATE_BUDGET_MS,
-          jobId: resumeJobId,
-        }).finally(() => {
+        inflight = runFetchAndProcess(
+          fetchYoutubeTimedCaptions(videoId, body.language, {
+            mode: "generate",
+            preferAsr: true,
+            deadlineAt: startedAt + GENERATE_BUDGET_MS,
+            jobId: resumeJobId,
+          })
+        ).finally(() => {
           inflightGenerate.delete(key);
         });
         inflightGenerate.set(key, inflight);
       }
-      fetched = await inflight;
+      responsePayload = await inflight;
     } else {
-      fetched = await fetchYoutubeTimedCaptions(videoId, body.language, {
-        mode: effectiveMode,
-        preferAsr: true,
-      });
+      responsePayload = await runFetchAndProcess(
+        fetchYoutubeTimedCaptions(videoId, body.language, {
+          mode: effectiveMode,
+          preferAsr: true,
+        })
+      );
     }
 
-    if (fetched.pendingJobId) {
-      // Supadata is still transcribing: the client resumes this job for free on its next request
-      if (!pendingGenerateJobs.has(key)) {
-        pendingGenerateJobs.set(key, { jobId: fetched.pendingJobId, startedAt });
-      }
-      return NextResponse.json({
-        status: "pending",
-        jobId: fetched.pendingJobId,
-        cues: [],
-        transcribePausedLowCredits: false,
-      });
-    }
-    if (effectiveMode === "generate") {
-      pendingGenerateJobs.delete(key);
-    }
-
-    await recordWatchCaptionEvent({
-      youtubeId: videoId,
-      language: body.language,
-      source: fetched.source === "youtube" ? "youtube" : "supadata",
-      trackKind: fetched.trackKind,
-      ytDirectStatus: fetched.ytDirectStatus,
-      supadataMode: fetched.supadataMode,
-      creditsUsed: fetched.creditsUsed,
-      cueCount: fetched.cues.length,
-      available: fetched.available,
-      failureReason: fetched.reason,
-    });
-
-    if (!fetched.available || fetched.cues.length === 0) {
-      return NextResponse.json({
-        status: "unavailable",
-        reason: fetched.reason ?? "no_captions",
-        cues: [],
-        source: fetched.source,
-        trackKind: fetched.trackKind,
-        languageCode: fetched.languageCode,
-        furiganaReady: false,
-        transcribePausedLowCredits,
-      });
-    }
-
-    let finalCues = fetched.cues;
-    let furiganaReady = body.language !== "JP";
-    let proofreadReady = !needsAsrProofread(fetched.trackKind);
-
-    // One-time ASR typo proofread (e.g. FR falaines -> phalènes) before furigana, cache, and glosses
-    if (
-      needsAsrProofread(fetched.trackKind) &&
-      ROUTE_BUDGET_MS - (Date.now() - startedAt) >= 40_000
-    ) {
-      const proofread = await proofreadWatchCaptions({
-        language: body.language,
-        cues: finalCues,
-        uiLocale: body.uiLocale,
-      });
-      if (proofread.proofreadOk) {
-        finalCues = proofread.cues;
-        proofreadReady = true;
-      }
-    }
-
-    // Option B for Japanese: add contextual inline bracket furigana once per video and cache it
-    if (body.language === "JP") {
-      const rubyLines = await annotateJapaneseCaptionFurigana({
-        lines: finalCues.map((c) => c.text),
-        uiLocale: body.uiLocale,
-      });
-      let annotatedCount = 0;
-      finalCues = finalCues.map((cue, idx) => {
-        const ruby = rubyLines[idx];
-        if (ruby) {
-          annotatedCount += 1;
-          return { ...cue, rubyText: ruby };
-        }
-        return cue;
-      });
-      furiganaReady = annotatedCount > 0 || finalCues.every((c) => !/[\u4e00-\u9fff々]/.test(c.text));
-    }
-
-    const rawSource: "youtube" | "supadata" =
-      fetched.source === "youtube" ? "youtube" : "supadata";
-    await writePersistentCache(key, {
-      youtubeId: videoId,
-      language: body.language,
-      source: rawSource,
-      rawSource,
-      trackKind: fetched.trackKind,
-      languageCode: fetched.languageCode,
-      cues: finalCues,
-      furiganaReady,
-      proofreadReady,
-      updatedAt: new Date().toISOString(),
-    });
-
-    return NextResponse.json({
-      status: "ready",
-      cues: finalCues,
-      source: fetched.source,
-      trackKind: fetched.trackKind,
-      languageCode: fetched.languageCode,
-      furiganaReady,
-      proofreadReady,
-      wordGlosses: [],
-      transcribePausedLowCredits,
-    });
+    return NextResponse.json(responsePayload);
   } catch (err) {
     if (err instanceof z.ZodError) {
       return NextResponse.json(

@@ -9,6 +9,7 @@ import type {
   PlantStage,
 } from "@/types/nook";
 import {
+  DAY_GRACE_CUTOFF_HOUR_BRT,
   EARLY_TOMORROW_START_HOUR,
   getLocalHour,
   isoDateStartMs,
@@ -808,7 +809,8 @@ export function sanitizeDailyPlantGrowth(raw: unknown): DailyPlantGrowthRecord |
  */
 export function mergeDailyPlantGrowthRecords(
   a: DailyPlantGrowthRecord | undefined,
-  b: DailyPlantGrowthRecord | undefined
+  b: DailyPlantGrowthRecord | undefined,
+  preferredSpeciesByLang?: Partial<Record<Language, BotanicalSpeciesId>>
 ): DailyPlantGrowthRecord | undefined {
   const cleanA = sanitizeDailyPlantGrowth(a);
   const cleanB = sanitizeDailyPlantGrowth(b);
@@ -838,10 +840,18 @@ export function mergeDailyPlantGrowthRecords(
     const sa = cleanA.seen?.[lang];
     const sb = cleanB.seen?.[lang];
     if (sa && sb) {
-      seen[lang] =
-        sa.speciesId === sb.speciesId
-          ? { speciesId: sa.speciesId, toStage: Math.max(sa.toStage, sb.toStage) }
-          : sb;
+      if (sa.speciesId === sb.speciesId) {
+        seen[lang] = { speciesId: sa.speciesId, toStage: Math.max(sa.toStage, sb.toStage) };
+      } else {
+        const preferred = preferredSpeciesByLang?.[lang];
+        if (preferred && sa.speciesId === preferred) {
+          seen[lang] = sa;
+        } else if (preferred && sb.speciesId === preferred) {
+          seen[lang] = sb;
+        } else {
+          seen[lang] = sb;
+        }
+      }
     } else if (sa) {
       seen[lang] = sa;
     } else if (sb) {
@@ -1309,6 +1319,9 @@ export function isSeedPlantedOnStudyDate(params: {
   const earlyTomorrowCalendarDate = isEarlyTomorrowWindow
     ? todayIsoDate(now, timeZone)
     : null;
+  const isMidnightOpenedWindow =
+    getLocalHour(now, timeZone) < DAY_GRACE_CUTOFF_HOUR_BRT &&
+    todayIsoDate(now, timeZone) === studyDate;
 
   const matchesStudyDate = (iso?: string): boolean => {
     if (!iso) return false;
@@ -1320,6 +1333,13 @@ export function isSeedPlantedOnStudyDate(params: {
       earlyTomorrowCalendarDate !== null &&
       todayIsoDate(d, timeZone) === earlyTomorrowCalendarDate &&
       getLocalHour(d, timeZone) >= EARLY_TOMORROW_START_HOUR
+    ) {
+      return true;
+    }
+    if (
+      isMidnightOpenedWindow &&
+      todayIsoDate(d, timeZone) === studyDate &&
+      getLocalHour(d, timeZone) < DAY_GRACE_CUTOFF_HOUR_BRT
     ) {
       return true;
     }
@@ -1547,7 +1567,7 @@ export function shouldAwardCompositionMilestoneBloom(params: {
   const getEssayScore = (c: { accuracyScore?: number; grading?: { accuracyScore?: number } }) =>
     c.accuracyScore ?? c.grading?.accuracyScore ?? 0;
 
-  if (newComp.prompt.startsWith("[Chat] ")) {
+  if (!isEssayEntry(newComp)) {
     return null;
   }
 

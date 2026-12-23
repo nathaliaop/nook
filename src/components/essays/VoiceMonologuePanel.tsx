@@ -21,12 +21,14 @@ import {
   type VoiceRecordingHandle,
 } from "@/lib/audio/recorder";
 import { isTtsSupported, speakText, stopSpeaking } from "@/lib/audio/tts";
+import { parseEssayGradingApiPayload } from "@/lib/backup";
 import { getNextAlternatingLanguage, SPEAK_PROMPT_PREFIX } from "@/lib/garden";
 import {
   buildSpeakSessionSteps,
   pickNextUncompletedSpeakTopicIndex,
   resolveSpeakProfile,
   SPEAK_TOPICS,
+  stripRubyBrackets,
   type SpeakStepPrompt,
 } from "@/lib/speak-prompts";
 import type { VoiceMonologueGradingResult } from "@/lib/ai/openrouter";
@@ -103,29 +105,53 @@ function RedoIcon() {
   );
 }
 
+function partitionMonologueClipsIntoBatches(
+  clips: RecordedStepClip[],
+  maxBatchChars = MAX_SINGLE_REQUEST_BASE64_CHARS
+): RecordedStepClip[][] {
+  const batches: RecordedStepClip[][] = [];
+  let current: RecordedStepClip[] = [];
+  let currentChars = 0;
+  for (const clip of clips) {
+    const clipLen = clip.base64Wav.length;
+    if (current.length > 0 && currentChars + clipLen > maxBatchChars) {
+      batches.push(current);
+      current = [clip];
+      currentChars = clipLen;
+    } else {
+      current.push(clip);
+      currentChars += clipLen;
+    }
+  }
+  if (current.length > 0) {
+    batches.push(current);
+  }
+  return batches;
+}
+
 function mergeMonologueBatchResults(
-  first: VoiceMonologueGradingResult,
-  second: VoiceMonologueGradingResult
+  batches: VoiceMonologueGradingResult[]
 ): VoiceMonologueGradingResult {
-  const transcript = [first.transcript.trim(), second.transcript.trim()]
+  if (batches.length === 1) return batches[0];
+  const transcript = batches
+    .map((b) => b.transcript.trim())
     .filter(Boolean)
     .join("\n\n");
-  const accuracyScore = Math.round(
-    (first.grading.accuracyScore + second.grading.accuracyScore) / 2
-  );
-  const naturalnessSummary = [
-    first.grading.naturalnessSummary.trim(),
-    second.grading.naturalnessSummary.trim(),
-  ]
+  const scoreSum = batches.reduce((acc, b) => acc + b.grading.accuracyScore, 0);
+  const accuracyScore = Math.round(scoreSum / Math.max(1, batches.length));
+  const naturalnessSummary = batches
+    .map((b) => b.grading.naturalnessSummary.trim())
     .filter(Boolean)
     .join(" ");
   const patternsSeen = new Set<string>();
   const patternsUsed: string[] = [];
-  for (const p of [...first.grading.patternsUsed, ...second.grading.patternsUsed]) {
-    const key = p.toLowerCase();
-    if (!patternsSeen.has(key)) {
-      patternsSeen.add(key);
-      patternsUsed.push(p);
+  for (const batch of batches) {
+    for (const p of batch.grading.patternsUsed) {
+      const key = p.toLowerCase();
+      if (!patternsSeen.has(key)) {
+        patternsSeen.add(key);
+        patternsUsed.push(p);
+      }
     }
   }
 
@@ -134,10 +160,7 @@ function mergeMonologueBatchResults(
     grading: {
       accuracyScore,
       naturalnessSummary,
-      corrections: [
-        ...first.grading.corrections,
-        ...second.grading.corrections,
-      ].slice(0, 10),
+      corrections: batches.flatMap((b) => b.grading.corrections).slice(0, 10),
       patternsUsed: patternsUsed.slice(0, 8),
       kanjiUsed: [],
       kanaForLearnedKanji: [],
@@ -163,7 +186,7 @@ interface VoiceMonologuePanelProps {
       grading: EssayGradingResult;
     },
     expectedUserId?: string | null
-  ) => void;
+  ) => boolean | void;
   renderFeedback: (
     lang: Language,
     grading: EssayGradingResult,
@@ -240,6 +263,9 @@ export function VoiceMonologuePanel({
   }, [cloudUser?.id]);
 
   const recorderRef = useRef<VoiceRecordingHandle | null>(null);
+  const startingMicRef = useRef(false);
+  const stoppingClipRef = useRef(false);
+  const submittingRef = useRef(false);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const secondsRef = useRef(0);
   const abortRef = useRef<AbortController | null>(null);
@@ -257,6 +283,9 @@ export function VoiceMonologuePanel({
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
+      startingMicRef.current = false;
+      stoppingClipRef.current = false;
+      submittingRef.current = false;
       abortRef.current?.abort();
       if (timerRef.current) clearInterval(timerRef.current);
       recorderRef.current?.cancel();
@@ -280,6 +309,7 @@ export function VoiceMonologuePanel({
       : 0;
   const currentTopic = promptDeck[activeIndex] ?? SPEAK_TOPICS[language][0];
   const resolvedTitle = isPt ? currentTopic.titlePt : currentTopic.title;
+  const plainResolvedTitle = stripRubyBrackets(resolvedTitle);
 
   const sessionSteps = useMemo<SpeakStepPrompt[]>(
     () => buildSpeakSessionSteps(currentTopic, language, speakTier),
@@ -298,7 +328,7 @@ export function VoiceMonologuePanel({
       setPageContext({
         label: `${t.nav.desk}: ${t.desk.chat}`,
         threadKey: getDeskChatLobbyThreadKey(language),
-        contextText: `Desk -> Voice Monologue (${language}, ${tierMeta.badge}). Topic: "${resolvedTitle}". Current prompt: "${currentStep.speechText}".`,
+        contextText: `Desk -> Voice Monologue (${language}, ${tierMeta.badge}). Topic: "${plainResolvedTitle}". Current prompt: "${currentStep.speechText}".`,
         language,
         quickPrompts: isPt
           ? [
@@ -315,12 +345,13 @@ export function VoiceMonologuePanel({
       return () => setPageContext(null);
     }
 
+    const plainTopicTitle = stripRubyBrackets(activePromptTitle || resolvedTitle);
     setPageContext({
-      label: `${t.desk.chat}: ${activePromptTitle || resolvedTitle}`,
-      threadKey: getDeskChatTopicThreadKey(language, activePromptTitle || resolvedTitle),
+      label: `${t.desk.chat}: ${plainTopicTitle}`,
+      threadKey: getDeskChatTopicThreadKey(language, plainTopicTitle),
       contextText: [
         `Desk -> Voice Monologue (${language}, ${tierMeta.badge})`,
-        `Topic: ${activePromptTitle || resolvedTitle}`,
+        `Topic: ${plainTopicTitle}`,
         `Transcript: ${result.transcript.slice(0, 1200)}`,
         `Feedback: ${result.grading.naturalnessSummary.slice(0, 400)}`,
       ].join("\n"),
@@ -343,6 +374,7 @@ export function VoiceMonologuePanel({
     currentStep.speechText,
     isPt,
     language,
+    plainResolvedTitle,
     resolvedTitle,
     result,
     setPageContext,
@@ -363,8 +395,13 @@ export function VoiceMonologuePanel({
       if (!isTtsSupported() || !text.trim()) return;
       setPlayingClipUrl(null);
       stopSpeaking();
-      setSpeakingTtsKey(key);
+      setSpeakingTtsKey(null);
       const started = speakText(text, language, {
+        onStart: () => {
+          if (mountedRef.current) {
+            setSpeakingTtsKey(key);
+          }
+        },
         onEnd: () => {
           if (mountedRef.current) {
             setSpeakingTtsKey((prev) => (prev === key ? null : prev));
@@ -422,7 +459,15 @@ export function VoiceMonologuePanel({
       } catch {
         data = {};
       }
-      if (!res.ok || !data.transcript || !data.grading) {
+      const validatedGrading = data.grading
+        ? parseEssayGradingApiPayload(data.grading, language)
+        : null;
+      if (
+        !res.ok ||
+        typeof data.transcript !== "string" ||
+        !data.transcript.trim() ||
+        !validatedGrading
+      ) {
         throw new Error(
           typeof data.error === "string" && data.error.trim()
             ? data.error.trim()
@@ -432,8 +477,8 @@ export function VoiceMonologuePanel({
         );
       }
       return {
-        transcript: data.transcript,
-        grading: data.grading,
+        transcript: data.transcript.trim(),
+        grading: validatedGrading,
         pronunciationNote: data.pronunciationNote,
         naturalVersion: data.naturalVersion,
         suggestedVocab: Array.isArray(data.suggestedVocab) ? data.suggestedVocab : [],
@@ -444,8 +489,15 @@ export function VoiceMonologuePanel({
 
   const submitSessionClips = useCallback(
     async (clips: RecordedStepClip[]) => {
-      if (clips.length === 0) return;
+      if (clips.length === 0) {
+        submittingRef.current = false;
+        setSubmitting(false);
+        return;
+      }
       if (typeof navigator !== "undefined" && !navigator.onLine) {
+        setLastSubmittedClips(clips);
+        submittingRef.current = false;
+        setSubmitting(false);
         setError(
           localizeClientError(new TypeError("offline"), locale, {
             en: "Connection error. Please check your internet and try again.",
@@ -458,6 +510,7 @@ export function VoiceMonologuePanel({
       abortRef.current?.abort();
       const controller = new AbortController();
       abortRef.current = controller;
+      submittingRef.current = true;
       setSubmitting(true);
       setError(null);
       setLastSubmittedClips(clips);
@@ -466,23 +519,22 @@ export function VoiceMonologuePanel({
       const topicLabel = resolvedTitle.slice(0, 120);
 
       try {
-        const totalChars = clips.reduce((sum, c) => sum + c.base64Wav.length, 0);
-        let finalResult: VoiceMonologueGradingResult;
+        const batches = partitionMonologueClipsIntoBatches(
+          clips,
+          MAX_SINGLE_REQUEST_BASE64_CHARS
+        );
+        const batchResults = await Promise.all(
+          batches.map((batch) => postGradeBatch(batch, topicLabel, controller))
+        );
+        const finalResult = mergeMonologueBatchResults(batchResults);
 
-        if (totalChars <= MAX_SINGLE_REQUEST_BASE64_CHARS || clips.length === 1) {
-          finalResult = await postGradeBatch(clips, topicLabel, controller);
-        } else {
-          // Safeguard for long B2/C1 sessions so no single serverless request exceeds body limits
-          const firstBatch = clips.slice(0, 1);
-          const secondBatch = clips.slice(1);
-          const [firstRes, secondRes] = await Promise.all([
-            postGradeBatch(firstBatch, topicLabel, controller),
-            postGradeBatch(secondBatch, topicLabel, controller),
-          ]);
-          finalResult = mergeMonologueBatchResults(firstRes, secondRes);
+        if (
+          controller.signal.aborted ||
+          !mountedRef.current ||
+          cloudUserIdRef.current !== expectedUserId
+        ) {
+          return;
         }
-
-        if (controller.signal.aborted || !mountedRef.current) return;
 
         const stepPrompts = clips
           .map((c) => sessionSteps[c.stepIndex]?.prompt ?? c.prompt)
@@ -497,11 +549,7 @@ export function VoiceMonologuePanel({
           grading: enrichedGrading,
         };
 
-        setActivePromptTitle(topicLabel);
-        setResult(enrichedResult);
-        setLastSubmittedClips(null);
-
-        onSaveCompletedMonologue(
+        const saved = onSaveCompletedMonologue(
           {
             language,
             prompt: `${SPEAK_PROMPT_PREFIX}${topicLabel}`,
@@ -510,8 +558,21 @@ export function VoiceMonologuePanel({
           },
           expectedUserId
         );
+        if (saved === false || cloudUserIdRef.current !== expectedUserId) {
+          return;
+        }
+
+        setActivePromptTitle(topicLabel);
+        setResult(enrichedResult);
+        setLastSubmittedClips(null);
       } catch (err) {
-        if (controller.signal.aborted || !mountedRef.current) return;
+        if (
+          controller.signal.aborted ||
+          !mountedRef.current ||
+          cloudUserIdRef.current !== expectedUserId
+        ) {
+          return;
+        }
         setError(
           localizeClientError(err, locale, {
             en: "Could not grade your session right now. Tap Retry to try again.",
@@ -520,7 +581,12 @@ export function VoiceMonologuePanel({
         );
       } finally {
         if (abortRef.current === controller) abortRef.current = null;
-        if (mountedRef.current && !controller.signal.aborted) {
+        if (
+          mountedRef.current &&
+          !controller.signal.aborted &&
+          cloudUserIdRef.current === expectedUserId
+        ) {
+          submittingRef.current = false;
           setSubmitting(false);
         }
       }
@@ -538,7 +604,8 @@ export function VoiceMonologuePanel({
 
   const captureCurrentRecording = useCallback(async (): Promise<RecordedStepClip | null> => {
     const handle = recorderRef.current;
-    if (!handle) return null;
+    if (!handle || stoppingClipRef.current) return null;
+    stoppingClipRef.current = true;
     clearMainTimer();
     recorderRef.current = null;
     setRecState("idle");
@@ -574,6 +641,7 @@ export function VoiceMonologuePanel({
       }
       return null;
     } finally {
+      stoppingClipRef.current = false;
       if (mountedRef.current) {
         setStoppingClip(false);
       }
@@ -581,21 +649,33 @@ export function VoiceMonologuePanel({
   }, [clampedStepIdx, clearMainTimer, currentStep.speechText, locale]);
 
   const handleNextOrFinish = useCallback(async () => {
-    if (submitting || stoppingClip) return;
+    if (submittingRef.current || stoppingClipRef.current) return;
     setError(null);
     stopSpeaking();
     setSpeakingTtsKey(null);
     if (isLastStep) {
+      submittingRef.current = true;
       setSubmitting(true);
     }
 
     const clip = await captureCurrentRecording();
     if (!clip || !mountedRef.current) {
-      if (isLastStep && mountedRef.current) setSubmitting(false);
+      if (isLastStep) {
+        submittingRef.current = false;
+        if (mountedRef.current) setSubmitting(false);
+      }
       return;
     }
 
-    const nextClips = [...recordedClips, clip];
+    const replacedClips = recordedClips.filter((c) => c.stepIndex === clip.stepIndex);
+    for (const oldClip of replacedClips) {
+      URL.revokeObjectURL(oldClip.audioUrl);
+      clipAudioUrlsRef.current = clipAudioUrlsRef.current.filter((u) => u !== oldClip.audioUrl);
+    }
+    const nextClips = [
+      ...recordedClips.filter((c) => c.stepIndex !== clip.stepIndex),
+      clip,
+    ].sort((a, b) => a.stepIndex - b.stepIndex);
     setRecordedClips(nextClips);
 
     if (!isLastStep) {
@@ -615,9 +695,7 @@ export function VoiceMonologuePanel({
     playPromptTts,
     recordedClips,
     sessionSteps,
-    stoppingClip,
     submitSessionClips,
-    submitting,
   ]);
 
   const startTicking = useCallback(
@@ -636,8 +714,18 @@ export function VoiceMonologuePanel({
   );
 
   const handleStartRecording = useCallback(async () => {
-    if (!aiAllowed || submitting || startingMic || stoppingClip || recState !== "idle") return;
+    if (
+      !aiAllowed ||
+      submittingRef.current ||
+      startingMicRef.current ||
+      stoppingClipRef.current ||
+      recorderRef.current ||
+      recState !== "idle"
+    ) {
+      return;
+    }
     setError(null);
+    setLastSubmittedClips(null);
     stopSpeaking();
     setSpeakingTtsKey(null);
 
@@ -650,6 +738,7 @@ export function VoiceMonologuePanel({
       return;
     }
 
+    startingMicRef.current = true;
     setStartingMic(true);
     try {
       const handle = await startVoiceRecording({
@@ -672,7 +761,7 @@ export function VoiceMonologuePanel({
           );
         },
       });
-      if (!mountedRef.current) {
+      if (!mountedRef.current || recorderRef.current) {
         handle.cancel();
         return;
       }
@@ -696,6 +785,7 @@ export function VoiceMonologuePanel({
         )
       );
     } finally {
+      startingMicRef.current = false;
       if (mountedRef.current) setStartingMic(false);
     }
   }, [
@@ -707,10 +797,7 @@ export function VoiceMonologuePanel({
     language,
     locale,
     recState,
-    startingMic,
     startTicking,
-    stoppingClip,
-    submitting,
   ]);
 
   const handleRedoCurrentStep = useCallback(() => {
@@ -738,7 +825,7 @@ export function VoiceMonologuePanel({
               </span>
             </div>
             <h3 className="mt-0.5 text-sm font-semibold text-[var(--nook-ink)]">
-              {language === "JP" && !isPt ? (
+              {language === "JP" ? (
                 <RubyText
                   text={activePromptTitle || resolvedTitle}
                   studiedKanji={studiedKanji}

@@ -2378,6 +2378,7 @@ export async function runConversationTurn(params: {
  */
 function normalizeSpokenForDiff(text: string): string {
   return text
+    .replace(/\[[^\]\s]{1,24}\]/g, "")
     .toLowerCase()
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
@@ -2769,13 +2770,15 @@ export async function gradeVoiceMonologue(params: {
       : "Listen carefully to the attached WAV recording of the learner's voice.",
     CLEAN_TYPOGRAPHY_RULE,
     isMultiStep
-      ? `1. \`transcript\`: Transcribe faithfully what the learner actually spoke across all ${audioWavs.length} recordings in order, separating each recording's response with a blank line (\\n\\n) and plain text only (NO numbering prefixes like "1." and NO bracketed furigana). Keep any grammar errors, hesitations, or code-switched English/Portuguese words verbatim so the coach can correct them. Return an empty string if silent or unintelligible.`
+      ? `1. \`transcripts\`: Return an array of exactly ${audioWavs.length} strings (one per recording in exact order, plain text only, NO numbering prefixes like "1." and NO bracketed furigana). Transcribe faithfully what the learner actually spoke, keeping any grammar errors, hesitations, or code-switched English/Portuguese words verbatim so the coach can correct them. Use an empty string "" for any silent recording.`
       : "1. `transcript`: Transcribe faithfully what the learner actually spoke in natural target-language script (plain text, NO bracketed furigana). Keep any grammar errors or code-switched English/Portuguese words verbatim so the coach can correct them. Return an empty string if silent or unintelligible.",
     params.language === "JP"
       ? "SCRIPT RULE: Write every Japanese word in Japanese script (kanji/hiragana, katakana for loanwords), never romaji. Only keep deliberately spoken English or Portuguese words in Latin letters."
       : "SCRIPT RULE: Write French in standard spelling with accents, and only keep deliberately spoken English or Portuguese words as spoken.",
     `2. \`pronunciationObservation\`: If something specific and genuinely actionable stood out in the actual audio (e.g. French vowel quality, silent endings, liaisons, English-accented words, or Japanese long vowels, double consonants っ, pitch/cadence), write 1 brief sentence in ${fbLang}. Otherwise return an empty string "".`,
-    'Return valid JSON only: {"transcript": string, "pronunciationObservation": string}.',
+    isMultiStep
+      ? 'Return valid JSON only: {"transcripts": [string], "pronunciationObservation": string}.'
+      : 'Return valid JSON only: {"transcript": string, "pronunciationObservation": string}.',
   ].join("\n");
 
   const transcribeUserText = JSON.stringify({
@@ -2804,16 +2807,27 @@ export async function gradeVoiceMonologue(params: {
 
   const parsedTranscription = parseAiJsonOrThrow<{
     transcript?: unknown;
+    transcripts?: unknown;
     pronunciationObservation?: unknown;
   }>(rawTranscription, {
     surface: "chat",
     uiLocale: params.uiLocale,
   });
 
-  const transcript =
-    typeof parsedTranscription.transcript === "string"
+  const transcript = (() => {
+    if (Array.isArray(parsedTranscription.transcripts)) {
+      const perClip = parsedTranscription.transcripts
+        .filter((s): s is string => typeof s === "string")
+        .map((s) => s.replace(/\r?\n[ \t]*\r?\n+/g, "\n").trim())
+        .filter((s) => s.length > 0);
+      if (perClip.length > 0) {
+        return perClip.join("\n\n");
+      }
+    }
+    return typeof parsedTranscription.transcript === "string"
       ? parsedTranscription.transcript.trim()
       : "";
+  })();
   if (!transcript) {
     throw new AiUpstreamError(
       isPt
@@ -2892,20 +2906,26 @@ export async function gradeVoiceMonologue(params: {
     uiLocale: params.uiLocale,
   });
 
-  const rawScore =
-    typeof parsedGrade.accuracyScore === "number"
-      ? parsedGrade.accuracyScore
-      : Number(parsedGrade.accuracyScore);
-  const accuracyScore = Number.isFinite(rawScore)
-    ? Math.max(0, Math.min(100, Math.round(rawScore)))
-    : 75;
+  const rawScore = parseFiniteScore(parsedGrade.accuracyScore);
+  const parsedSummary =
+    typeof parsedGrade.naturalnessSummary === "string"
+      ? parsedGrade.naturalnessSummary.trim()
+      : "";
+  if (rawScore === null && !parsedSummary) {
+    throw new AiUpstreamError(
+      isPt
+        ? "O tutor retornou uma avaliação incompleta. Tente novamente."
+        : "The AI coach returned an incomplete evaluation. Please try again."
+    );
+  }
+  const accuracyScore =
+    rawScore !== null ? Math.max(0, Math.min(100, Math.round(rawScore))) : 75;
 
   const naturalnessSummary =
-    typeof parsedGrade.naturalnessSummary === "string" && parsedGrade.naturalnessSummary.trim()
-      ? parsedGrade.naturalnessSummary.trim()
-      : isPt
-        ? "Boa prática de fala! Continue organizando suas ideias com conectores naturais."
-        : "Solid speaking practice! Keep organizing your points with natural connectors.";
+    parsedSummary ||
+    (isPt
+      ? "Boa prática de fala! Continue organizando suas ideias com conectores naturais."
+      : "Solid speaking practice! Keep organizing your points with natural connectors.");
 
   const rawCorrections = Array.isArray(parsedGrade.corrections)
     ? parsedGrade.corrections

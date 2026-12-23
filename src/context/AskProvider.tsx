@@ -148,7 +148,7 @@ interface AskContextValue {
   setQuotedText: (value: string | null) => void;
   pageContext: AskPageContext;
   setPageContext: (ctx: AskPageContext | null) => void;
-  clearThread: (threadKey: string) => void;
+  clearThread: (threadKey: string, options?: { cancelInFlight?: boolean }) => void;
   messages: AskMessage[];
   loading: boolean;
   error: string | null;
@@ -336,6 +336,9 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
     if (openForPath !== null) setOpenForPath(null);
   }
   const threadGenRef = useRef<Record<string, number>>({});
+  const cancelledThreadGenRef = useRef<Record<string, number>>({});
+  const askSessionEpochRef = useRef(0);
+  const deletedLogIdsRef = useRef<Set<string>>(new Set());
   const lastOpenThreadKeyRef = useRef<string | null>(null);
 
   // Older chats loaded on demand from Supabase (kept in memory only, never bloating localStorage)
@@ -377,6 +380,9 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
     localAskLogsRef.current = localAskLogs;
     if (localAskLogs === ownedLocalAskLogsRef.current) return;
     ownedLocalAskLogsRef.current = localAskLogs;
+    askSessionEpochRef.current += 1;
+    deletedLogIdsRef.current.clear();
+    cancelledThreadGenRef.current = {};
     preSyncUpsertedIdsRef.current.clear();
     askLogsSyncReqIdRef.current += 1;
     askLogsSyncInFlightRef.current = false;
@@ -385,6 +391,8 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
     loadingOlderLogsRef.current = false;
     olderRemoteLogsRef.current = [];
     lastAskLogsSyncMsRef.current = 0;
+    unreadBackgroundLogIdRef.current = null;
+    unreadBackgroundMessageIdRef.current = null;
     const keysToBump = new Set<string>([
       ...Object.keys(threadsByKeyRef.current),
       ...Object.keys(activeLogIdByKeyRef.current),
@@ -403,6 +411,8 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
     let cancelled = false;
     queueMicrotask(() => {
       if (cancelled) return;
+      setHasUnreadBackgroundAnswer(false);
+      setPendingFocusMessageId(null);
       setThreadsByKey({});
       setActiveLogIdByKey({});
       setOpenedLogSnapshots({});
@@ -555,6 +565,9 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
     let cancelled = false;
     if (prevUserId !== userId) {
       activeAskUserIdRef.current = userId;
+      askSessionEpochRef.current += 1;
+      deletedLogIdsRef.current.clear();
+      cancelledThreadGenRef.current = {};
       askLogsSyncReqIdRef.current += 1;
       askLogsSyncInFlightRef.current = false;
       pendingAskWriteCountRef.current = 0;
@@ -565,8 +578,6 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
       loadingOlderLogsRef.current = false;
       unreadBackgroundLogIdRef.current = null;
       unreadBackgroundMessageIdRef.current = null;
-      setHasUnreadBackgroundAnswer(false);
-      setPendingFocusMessageId(null);
       const switchedFromSignedInUser = prevUserId !== null;
       skipInitialBackfillRef.current =
         switchedFromSignedInUser || (userId !== null && hasAskLogsSyncedForUser(userId));
@@ -598,6 +609,8 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
           ownedLocalAskLogsRef.current = empty;
           saveAskLogs(empty);
         }
+        setHasUnreadBackgroundAnswer(false);
+        setPendingFocusMessageId(null);
         setOpenForPath(null);
         setThreadsByKey({});
         setLoadingByKey({});
@@ -750,43 +763,50 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
     [pathname]
   );
 
-  const clearThread = useCallback((threadKey: string) => {
-    threadGenRef.current[threadKey] = (threadGenRef.current[threadKey] ?? 0) + 1;
-    inFlightByKeyRef.current.delete(threadKey);
-    const nextThreads = clearThreadFromStore(threadsByKeyRef.current, threadKey);
-    threadsByKeyRef.current = nextThreads;
-    setThreadsByKey(nextThreads);
-    if (threadKey in activeLogIdByKeyRef.current) {
-      const nextIds = { ...activeLogIdByKeyRef.current };
-      delete nextIds[threadKey];
-      activeLogIdByKeyRef.current = nextIds;
-      setActiveLogIdByKey(nextIds);
-    }
-    if (threadKey in openedLogSnapshotByKeyRef.current) {
-      const nextSnapshots = { ...openedLogSnapshotByKeyRef.current };
-      delete nextSnapshots[threadKey];
-      openedLogSnapshotByKeyRef.current = nextSnapshots;
-      setOpenedLogSnapshots(nextSnapshots);
-    }
-    setLoadingByKey((prev) => {
-      if (!prev[threadKey]) return prev;
-      const next = { ...prev };
-      delete next[threadKey];
-      return next;
-    });
-    setErrorByKey((prev) => {
-      if (!(threadKey in prev)) return prev;
-      const next = { ...prev };
-      delete next[threadKey];
-      return next;
-    });
-    if (threadKey in lastFailedByKeyRef.current) {
-      const nextFailed = { ...lastFailedByKeyRef.current };
-      delete nextFailed[threadKey];
-      lastFailedByKeyRef.current = nextFailed;
-      setLastFailedByKey(nextFailed);
-    }
-  }, []);
+  const clearThread = useCallback(
+    (threadKey: string, options?: { cancelInFlight?: boolean }) => {
+      const nextGen = (threadGenRef.current[threadKey] ?? 0) + 1;
+      threadGenRef.current[threadKey] = nextGen;
+      if (options?.cancelInFlight) {
+        cancelledThreadGenRef.current[threadKey] = nextGen;
+      }
+      inFlightByKeyRef.current.delete(threadKey);
+      const nextThreads = clearThreadFromStore(threadsByKeyRef.current, threadKey);
+      threadsByKeyRef.current = nextThreads;
+      setThreadsByKey(nextThreads);
+      if (threadKey in activeLogIdByKeyRef.current) {
+        const nextIds = { ...activeLogIdByKeyRef.current };
+        delete nextIds[threadKey];
+        activeLogIdByKeyRef.current = nextIds;
+        setActiveLogIdByKey(nextIds);
+      }
+      if (threadKey in openedLogSnapshotByKeyRef.current) {
+        const nextSnapshots = { ...openedLogSnapshotByKeyRef.current };
+        delete nextSnapshots[threadKey];
+        openedLogSnapshotByKeyRef.current = nextSnapshots;
+        setOpenedLogSnapshots(nextSnapshots);
+      }
+      setLoadingByKey((prev) => {
+        if (!prev[threadKey]) return prev;
+        const next = { ...prev };
+        delete next[threadKey];
+        return next;
+      });
+      setErrorByKey((prev) => {
+        if (!(threadKey in prev)) return prev;
+        const next = { ...prev };
+        delete next[threadKey];
+        return next;
+      });
+      if (threadKey in lastFailedByKeyRef.current) {
+        const nextFailed = { ...lastFailedByKeyRef.current };
+        delete nextFailed[threadKey];
+        lastFailedByKeyRef.current = nextFailed;
+        setLastFailedByKey(nextFailed);
+      }
+    },
+    []
+  );
 
   const commitAskLogs = useCallback(
     (
@@ -1036,6 +1056,12 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
 
   const deleteLog = useCallback(
     (logId: string) => {
+      deletedLogIdsRef.current.add(logId);
+      if (unreadBackgroundLogIdRef.current === logId) {
+        unreadBackgroundLogIdRef.current = null;
+        unreadBackgroundMessageIdRef.current = null;
+        setHasUnreadBackgroundAnswer(false);
+      }
       const nextLogs = deleteAskLogEntry(askLogsRef.current, logId);
       commitAskLogs(nextLogs, { deletedIds: [logId] });
 
@@ -1048,7 +1074,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
       }
       for (const [key, mappedLogId] of Object.entries(activeLogIdByKeyRef.current)) {
         if (mappedLogId === logId) {
-          clearThread(key);
+          clearThread(key, { cancelInFlight: true });
         }
       }
       let snapsChanged = false;
@@ -1107,7 +1133,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
 
   const startNewChat = useCallback(() => {
     setQuotedText(null);
-    clearThread(activeThreadKey);
+    clearThread(activeThreadKey, { cancelInFlight: true });
   }, [activeThreadKey, clearThread]);
 
   const openAsk = useCallback(
@@ -1252,6 +1278,9 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
       }
 
       const requestGen = threadGenRef.current[requestKey] ?? 0;
+      const capturedEpoch = askSessionEpochRef.current;
+      const capturedUserId = activeAskUserIdRef.current;
+      const capturedLogId = activeLogIdByKeyRef.current[requestKey];
       inFlightByKeyRef.current.add(requestKey);
       const priorFailed = lastFailedByKeyRef.current[requestKey];
       const baseStore =
@@ -1312,9 +1341,6 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
           throw new TypeError("offline");
         }
 
-        const capturedUserId = activeAskUserIdRef.current;
-        const capturedLogId = activeLogIdByKeyRef.current[requestKey];
-
         const res = await fetch("/api/ai/ask", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -1333,7 +1359,12 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
           }),
         });
         const data = (await res.json().catch(() => ({}))) as { answer?: string; error?: string };
-        if (activeAskUserIdRef.current !== capturedUserId) return;
+        const isInvalidated =
+          askSessionEpochRef.current !== capturedEpoch ||
+          activeAskUserIdRef.current !== capturedUserId ||
+          (cancelledThreadGenRef.current[requestKey] ?? 0) > requestGen ||
+          Boolean(capturedLogId && deletedLogIdsRef.current.has(capturedLogId));
+        if (isInvalidated) return;
         const stillActive = (threadGenRef.current[requestKey] ?? 0) === requestGen;
         if (!res.ok) {
           if (!stillActive) return;
@@ -1385,7 +1416,13 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
           }
         }
       } catch (err) {
-        if ((threadGenRef.current[requestKey] ?? 0) !== requestGen) return;
+        if (
+          askSessionEpochRef.current !== capturedEpoch ||
+          activeAskUserIdRef.current !== capturedUserId ||
+          (threadGenRef.current[requestKey] ?? 0) !== requestGen
+        ) {
+          return;
+        }
         lastFailedByKeyRef.current = {
           ...lastFailedByKeyRef.current,
           [requestKey]: {
@@ -1402,7 +1439,10 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
           [requestKey]: buildAskError(err, isPt),
         }));
       } finally {
-        if ((threadGenRef.current[requestKey] ?? 0) === requestGen) {
+        if (
+          askSessionEpochRef.current === capturedEpoch &&
+          (threadGenRef.current[requestKey] ?? 0) === requestGen
+        ) {
           inFlightByKeyRef.current.delete(requestKey);
           setLoadingByKey((prev) => {
             if (!prev[requestKey]) return prev;
@@ -1436,6 +1476,9 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
       }
 
       const requestGen = threadGenRef.current[requestKey] ?? 0;
+      const capturedEpoch = askSessionEpochRef.current;
+      const capturedUserId = activeAskUserIdRef.current;
+      const capturedLogId = activeLogIdByKeyRef.current[requestKey];
       inFlightByKeyRef.current.add(requestKey);
       const priorFailed = lastFailedByKeyRef.current[requestKey];
       const baseStore =
@@ -1483,9 +1526,6 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
           throw new TypeError("offline");
         }
 
-        const capturedUserId = activeAskUserIdRef.current;
-        const capturedLogId = activeLogIdByKeyRef.current[requestKey];
-
         const res = await fetch("/api/ai/ask", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -1509,7 +1549,12 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
           answer?: string;
           error?: string;
         };
-        if (activeAskUserIdRef.current !== capturedUserId) return;
+        const isInvalidated =
+          askSessionEpochRef.current !== capturedEpoch ||
+          activeAskUserIdRef.current !== capturedUserId ||
+          (cancelledThreadGenRef.current[requestKey] ?? 0) > requestGen ||
+          Boolean(capturedLogId && deletedLogIdsRef.current.has(capturedLogId));
+        if (isInvalidated) return;
         const stillActive = (threadGenRef.current[requestKey] ?? 0) === requestGen;
         if (!res.ok) {
           if (!stillActive) return;
@@ -1580,7 +1625,13 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
           }
         }
       } catch (err) {
-        if ((threadGenRef.current[requestKey] ?? 0) !== requestGen) return;
+        if (
+          askSessionEpochRef.current !== capturedEpoch ||
+          activeAskUserIdRef.current !== capturedUserId ||
+          (threadGenRef.current[requestKey] ?? 0) !== requestGen
+        ) {
+          return;
+        }
         const nextThreads = removeMessageFromThread(
           threadsByKeyRef.current,
           requestKey,
@@ -1602,7 +1653,10 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
           [requestKey]: buildAskError(err, isPt),
         }));
       } finally {
-        if ((threadGenRef.current[requestKey] ?? 0) === requestGen) {
+        if (
+          askSessionEpochRef.current === capturedEpoch &&
+          (threadGenRef.current[requestKey] ?? 0) === requestGen
+        ) {
           inFlightByKeyRef.current.delete(requestKey);
           setLoadingByKey((prev) => {
             if (!prev[requestKey]) return prev;
@@ -1647,6 +1701,9 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
     }
 
     const requestGen = threadGenRef.current[requestKey] ?? 0;
+    const capturedEpoch = askSessionEpochRef.current;
+    const capturedUserId = activeAskUserIdRef.current;
+    const capturedLogId = activeLogIdByKeyRef.current[requestKey];
     inFlightByKeyRef.current.add(requestKey);
     const historyPayload = failed.baseMessages
       .filter((m) => !m.transcribing)
@@ -1676,9 +1733,6 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
         throw new TypeError("offline");
       }
 
-      const capturedUserId = activeAskUserIdRef.current;
-      const capturedLogId = activeLogIdByKeyRef.current[requestKey];
-
       const res = await fetch("/api/ai/ask", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -1697,7 +1751,12 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
         }),
       });
       const data = (await res.json().catch(() => ({}))) as { answer?: string; error?: string };
-      if (activeAskUserIdRef.current !== capturedUserId) return;
+      const isInvalidated =
+        askSessionEpochRef.current !== capturedEpoch ||
+        activeAskUserIdRef.current !== capturedUserId ||
+        (cancelledThreadGenRef.current[requestKey] ?? 0) > requestGen ||
+        Boolean(capturedLogId && deletedLogIdsRef.current.has(capturedLogId));
+      if (isInvalidated) return;
       const stillActive = (threadGenRef.current[requestKey] ?? 0) === requestGen;
       if (!res.ok) {
         if (!stillActive) return;
@@ -1752,7 +1811,13 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
         }
       }
     } catch (err) {
-      if ((threadGenRef.current[requestKey] ?? 0) !== requestGen) return;
+      if (
+        askSessionEpochRef.current !== capturedEpoch ||
+        activeAskUserIdRef.current !== capturedUserId ||
+        (threadGenRef.current[requestKey] ?? 0) !== requestGen
+      ) {
+        return;
+      }
       lastFailedByKeyRef.current = { ...lastFailedByKeyRef.current, [requestKey]: failed };
       setLastFailedByKey(lastFailedByKeyRef.current);
       setErrorByKey((prev) => ({
@@ -1760,7 +1825,10 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
         [requestKey]: buildAskError(err, isPt),
       }));
     } finally {
-      if ((threadGenRef.current[requestKey] ?? 0) === requestGen) {
+      if (
+        askSessionEpochRef.current === capturedEpoch &&
+        (threadGenRef.current[requestKey] ?? 0) === requestGen
+      ) {
         inFlightByKeyRef.current.delete(requestKey);
         setLoadingByKey((prev) => {
           if (!prev[requestKey]) return prev;

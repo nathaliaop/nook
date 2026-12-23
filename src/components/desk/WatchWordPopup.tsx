@@ -180,20 +180,20 @@ export function WatchWordPopup({
           left: `${active.anchorLeft ?? 16}px`,
           bottom: `${active.anchorBottom ?? 92}px`,
         }}
-        className="pointer-events-auto absolute z-30 w-[290px] max-w-[calc(100%-24px)] rounded-2xl border border-[var(--nook-accent-border)] bg-[var(--nook-surface)] p-3.5 shadow-2xl"
+        className="pointer-events-auto absolute z-30 max-h-[calc(100%-24px)] w-[290px] max-w-[calc(100%-24px)] overflow-y-auto rounded-2xl border border-[var(--nook-accent-border)] bg-[var(--nook-surface)] p-3.5 shadow-2xl"
       >
         {innerContent}
       </div>
     );
   }
 
-  // Mobile bottom sheet (also works inside Android landscape fullscreen)
+  // Mobile bottom sheet (also works inside Android landscape fullscreen and tablets >= 640px)
   return (
     <div
       className={
         insideFullscreen
           ? "pointer-events-auto absolute inset-0 z-40 flex items-end justify-center p-2"
-          : "fixed inset-0 z-50 flex items-end justify-center sm:hidden"
+          : "fixed inset-0 z-50 flex items-end justify-center"
       }
     >
       <button

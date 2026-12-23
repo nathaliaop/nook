@@ -25,6 +25,7 @@ import {
   clampPlantStage,
   isBotanicalSpeciesId,
   isEssayEntry,
+  sanitizeDailyPlantGrowth,
   sanitizeGardenWaitingQueue,
 } from "@/lib/garden";
 import { sanitizeReadingProgress, type ReadingProgressState } from "@/lib/reading-progress";
@@ -622,6 +623,12 @@ export function parseBackupPayload(
       ? (() => {
           const q = sanitizeGardenWaitingQueue(rawSettings.gardenWaitingQueue);
           return q ? { gardenWaitingQueue: q } : {};
+        })()
+      : {}),
+    ...(rawSettings.dailyPlantGrowth !== undefined
+      ? (() => {
+          const g = sanitizeDailyPlantGrowth(rawSettings.dailyPlantGrowth);
+          return g ? { dailyPlantGrowth: g } : {};
         })()
       : {}),
     autoGuidedKanji:

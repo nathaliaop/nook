@@ -148,8 +148,8 @@ export default function WeakSpotsPage() {
   }, [filter, weakSpots]);
 
   const groupedWeakSpots = useMemo(
-    () => groupWeakSpots(filteredWeakSpots, unitById, allItems),
-    [filteredWeakSpots, unitById, allItems]
+    () => groupWeakSpots(filteredWeakSpots, unitById, allItems, locale),
+    [filteredWeakSpots, unitById, allItems, locale]
   );
 
   const filterOptions: Array<{ key: WeakSpotFilter; label: string }> = [

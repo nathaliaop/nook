@@ -56,7 +56,6 @@ export function ReadShelfPanel() {
   const {
     state,
     units,
-    allItems,
     langFilter,
     weakSpots,
     readingProgress,
@@ -66,9 +65,7 @@ export function ReadShelfPanel() {
     aiAllowed,
     isAdmin,
     aiStatusLoaded,
-    hydrated,
     cloudUser,
-    cloudSyncReady,
   } = useNook();
   const canAccessTadoku = aiAllowed || isAdmin;
   const { setPageContext, clearThread } = useAsk();
@@ -865,7 +862,7 @@ export function ReadShelfPanel() {
   };
 
   const handleDeleteCustom = (id: string) => {
-    clearThread(getDeskStoryThreadKey(id));
+    clearThread(getDeskStoryThreadKey(id), { cancelInFlight: true });
     deleteCustomReading(id);
     closeStory();
   };

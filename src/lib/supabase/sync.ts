@@ -69,6 +69,7 @@ import {
   BOTANICAL_SPECIES,
   clampPlantStage,
   GARDEN_SCALE_VERSION,
+  getActiveGardenPlants,
   isBotanicalSpeciesId,
   mergeDailyPlantGrowthRecords,
   migrateGardenScaleToV2,
@@ -96,7 +97,6 @@ import type {
   CompositionEntry,
   CurriculumUnit,
   DailyEffortState,
-  EssayGradingResult,
   GardenActiveState,
   GardenBloomEvent,
   Language,
@@ -1054,9 +1054,56 @@ export async function loadOrBootstrapCloudState(
                     (rawKs as { _dailyPlantGrowth?: unknown })._dailyPlantGrowth
                   )
                 : undefined;
+            const preferredSpecies: Partial<Record<Language, BotanicalSpeciesId>> = {
+              [gardenActive.language]: gardenActive.speciesId,
+            };
+            if (gardenActive.secondarySpeciesId) {
+              preferredSpecies[BOTANICAL_SPECIES[gardenActive.secondarySpeciesId].language] =
+                gardenActive.secondarySpeciesId;
+            }
+            const localActiveByLang = new Map(
+              getActiveGardenPlants(localState.gardenActive, ["JP", "FR"]).map((p) => [
+                p.language,
+                p,
+              ])
+            );
+            const cloudActiveByLang = new Map(
+              getActiveGardenPlants(gardenActive, ["JP", "FR"]).map((p) => [p.language, p])
+            );
+            let localGrowth = sanitizeDailyPlantGrowth(localState.settings.dailyPlantGrowth);
+            if (localGrowth && rawActiveRow) {
+              const keptGrowths: NonNullable<typeof localGrowth>["growths"] = {};
+              const keptSeen: NonNullable<NonNullable<typeof localGrowth>["seen"]> = {};
+              for (const lang of ["JP", "FR"] as const) {
+                const lp = localActiveByLang.get(lang);
+                const cp = cloudActiveByLang.get(lang);
+                const samePlantedAt =
+                  lp?.plantedAt === cp?.plantedAt ||
+                  (lp?.plantedAt != null &&
+                    cp?.plantedAt != null &&
+                    Number.isFinite(Date.parse(lp.plantedAt)) &&
+                    Date.parse(lp.plantedAt) === Date.parse(cp.plantedAt));
+                const replaced =
+                  !lp ||
+                  !cp ||
+                  lp.speciesId !== cp.speciesId ||
+                  !samePlantedAt ||
+                  cp.stage < lp.stage;
+                if (!replaced) {
+                  if (localGrowth.growths[lang]) keptGrowths[lang] = localGrowth.growths[lang];
+                  if (localGrowth.seen?.[lang]) keptSeen[lang] = localGrowth.seen[lang];
+                }
+              }
+              localGrowth = sanitizeDailyPlantGrowth({
+                date: localGrowth.date,
+                growths: keptGrowths,
+                ...(Object.keys(keptSeen).length > 0 ? { seen: keptSeen } : {}),
+              });
+            }
             return mergeDailyPlantGrowthRecords(
-              localState.settings.dailyPlantGrowth,
-              cloudGrowth
+              localGrowth,
+              cloudGrowth,
+              preferredSpecies
             );
           }
           return sanitizeDailyPlantGrowth(localState.settings.dailyPlantGrowth);
@@ -2076,6 +2123,7 @@ export async function upsertUserSettings(
     koreaderSettingsField?: "koreaderSync" | "orchard" | "gardenScaleVersion" | "gardenWaitingQueue" | "devTimerStartedAt" | "dailyPlantGrowth";
     replaceOrchard?: boolean;
     replaceStudyStreamLock?: boolean;
+    replaceDailyPlantGrowth?: boolean;
   }
 ) {
   const row: Record<string, unknown> = {
@@ -2440,10 +2488,12 @@ export async function upsertUserSettings(
               : undefined;
           const nextDailyPlantGrowth =
             options.koreaderSettingsField === "dailyPlantGrowth"
-              ? mergeDailyPlantGrowthRecords(
-                  cloudDailyPlantGrowth,
-                  settings.dailyPlantGrowth
-                )
+              ? options.replaceDailyPlantGrowth
+                ? sanitizeDailyPlantGrowth(settings.dailyPlantGrowth)
+                : mergeDailyPlantGrowthRecords(
+                    cloudDailyPlantGrowth,
+                    settings.dailyPlantGrowth
+                  )
               : cloudDailyPlantGrowth;
           partialRow.koreader_sync_settings = {
             ...nextBase,
@@ -2949,7 +2999,8 @@ export async function replayOfflineMutation(
           mutation.studyCalendarDelta ||
           mutation.koreaderSettingsField ||
           mutation.replaceOrchard ||
-          mutation.replaceStudyStreamLock
+          mutation.replaceStudyStreamLock ||
+          mutation.replaceDailyPlantGrowth
           ? {
               ...(mutation.savedForLaterField
                 ? { savedForLaterField: mutation.savedForLaterField }
@@ -2980,6 +3031,9 @@ export async function replayOfflineMutation(
               ...(mutation.replaceOrchard ? { replaceOrchard: mutation.replaceOrchard } : {}),
               ...(mutation.replaceStudyStreamLock
                 ? { replaceStudyStreamLock: mutation.replaceStudyStreamLock }
+                : {}),
+              ...(mutation.replaceDailyPlantGrowth
+                ? { replaceDailyPlantGrowth: mutation.replaceDailyPlantGrowth }
                 : {}),
             }
           : undefined

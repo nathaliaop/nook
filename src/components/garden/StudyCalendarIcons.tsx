@@ -390,14 +390,14 @@ export function CalendarStatsCards({
       )
     : [];
 
-  const avgMobileText = hasStudyTime ? formatStudyDuration(avgStudySeconds) : "—";
+  const avgMobileText = hasStudyTime ? formatStudyDuration(avgStudySeconds) : "\u2013";
   const avgDesktopText = hasStudyTime
     ? `${formatStudyDuration(avgStudySeconds)}${isPt ? "/dia" : "/day"}`
-    : "—";
+    : "\u2013";
 
   const devRowLabel = isPt
-    ? `Dev · ${devDays} ${devDays === 1 ? "dia" : "dias"}`
-    : `Dev · ${devDays} ${devDays === 1 ? "day" : "days"}`;
+    ? `Dev (${devDays} ${devDays === 1 ? "dia" : "dias"})`
+    : `Dev (${devDays} ${devDays === 1 ? "day" : "days"})`;
 
   const breakdownDrawer = isOpen ? (
     <div className="space-y-2 rounded-xl border border-[var(--nook-accent-border)] bg-[var(--nook-bg)] px-3.5 py-2.5 text-xs">
@@ -416,7 +416,7 @@ export function CalendarStatsCards({
           {categoryRows.length > 0 && (
             <div className="space-y-1.5">
               {categoryRows.map((entry) => {
-                const avgCatSeconds = Math.round(entry.seconds / studyDays);
+                const avgCatSeconds = entry.seconds / studyDays;
                 return (
                   <div
                     key={entry.key}
@@ -504,25 +504,25 @@ export function CalendarStatsCards({
               type="button"
               onClick={() => setDrawerOpen((v) => !v)}
               aria-expanded={isOpen}
-              className={`min-w-0 rounded-xl border border-[var(--nook-border)] px-2.5 py-1.5 text-left transition-colors ${
+              className={`min-w-0 rounded-xl border border-[var(--nook-border)] px-2 py-1.5 text-left transition-colors min-[360px]:px-2.5 ${
                 isOpen
                   ? "bg-[var(--nook-accent-soft)]"
                   : "bg-[var(--nook-bg)] hover:border-[var(--nook-border-strong)]"
               }`}
             >
               <div className="flex items-center justify-between gap-1">
-                <div className="flex min-w-0 items-center gap-1.5">
+                <div className="flex min-w-0 items-center gap-1 min-[360px]:gap-1.5">
                   <CalendarGlyph
                     type="clock"
                     size={12}
-                    className="shrink-0 text-[var(--nook-accent)]"
+                    className="hidden shrink-0 text-[var(--nook-accent)] min-[360px]:inline-block"
                   />
                   <span className="truncate font-mono text-xs font-semibold leading-tight tabular-nums text-[var(--nook-ink)]">
                     {avgMobileText}
                   </span>
                 </div>
                 <span className="shrink-0 text-[var(--nook-accent)]">
-                  <DisclosureChevron open={isOpen} size={12} />
+                  <DisclosureChevron open={isOpen} size={11} />
                 </span>
               </div>
               <div className="mt-0.5 truncate text-[11px] leading-tight text-[var(--nook-ink-muted)]">
@@ -538,7 +538,7 @@ export function CalendarStatsCards({
                   className="shrink-0 text-[var(--nook-ink-subtle)]"
                 />
                 <span className="font-mono text-xs font-semibold leading-tight tabular-nums text-[var(--nook-ink-muted)]">
-                  —
+                  {"\u2013"}
                 </span>
               </div>
               <div className="mt-0.5 truncate text-[11px] leading-tight text-[var(--nook-ink-muted)]">
@@ -648,7 +648,7 @@ export function CalendarStatsCards({
               </span>
               <div className="min-w-0">
                 <div className="font-mono text-sm font-semibold leading-tight tabular-nums text-[var(--nook-ink-muted)]">
-                  —
+                  {"\u2013"}
                 </div>
                 <div className="truncate text-xs leading-tight text-[var(--nook-ink-muted)]">
                   {isPt ? "Média diária" : "Daily avg"}
@@ -866,12 +866,12 @@ export function buildStudyTimeBreakdownEntries(
     },
     {
       key: "watch",
-      label: isPt ? "Assistir" : "Watch",
+      label: isPt ? "Vídeos" : "Videos",
       seconds: timeSeconds.watch ?? 0,
     },
     {
       key: "chat",
-      label: isPt ? "Conversa" : "Chat",
+      label: isPt ? "Fala" : "Speaking",
       seconds: timeSeconds.chat ?? 0,
     },
     {

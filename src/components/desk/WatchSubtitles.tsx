@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { RubyText } from "@/components/study/RubyText";
 import type { MasteredJapaneseWords } from "@/lib/furigana";
 import {
@@ -437,6 +437,44 @@ export function WatchPlayerBar({
   const [dragSec, setDragSec] = useState<number | null>(null);
   const draggingRef = useRef(false);
   const latestDragSecRef = useRef(0);
+  const onSeekRef = useRef(onSeek);
+  const onScrubStateChangeRef = useRef(onScrubStateChange);
+
+  useEffect(() => {
+    onSeekRef.current = onSeek;
+    onScrubStateChangeRef.current = onScrubStateChange;
+  }, [onSeek, onScrubStateChange]);
+
+  const finishScrub = useCallback(() => {
+    if (!draggingRef.current) return;
+    draggingRef.current = false;
+    onScrubStateChangeRef.current?.(false);
+    const target = latestDragSecRef.current;
+    setDragSec(null);
+    onSeekRef.current(target);
+  }, []);
+
+  useEffect(() => {
+    if (dragSec === null) return;
+    const onGlobalEnd = () => finishScrub();
+    window.addEventListener("pointerup", onGlobalEnd);
+    window.addEventListener("pointercancel", onGlobalEnd);
+    window.addEventListener("blur", onGlobalEnd);
+    return () => {
+      window.removeEventListener("pointerup", onGlobalEnd);
+      window.removeEventListener("pointercancel", onGlobalEnd);
+      window.removeEventListener("blur", onGlobalEnd);
+    };
+  }, [dragSec, finishScrub]);
+
+  useEffect(() => {
+    return () => {
+      if (draggingRef.current) {
+        draggingRef.current = false;
+        onScrubStateChangeRef.current?.(false);
+      }
+    };
+  }, []);
 
   const isOverlay = variant === "fullscreen";
   const safeDuration =
@@ -474,29 +512,20 @@ export function WatchPlayerBar({
   const sizeLevel = subtitleSize === "sm" ? 1 : subtitleSize === "lg" ? 3 : 2;
 
   const secondaryBtnClass = isOverlay
-    ? "group relative inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/15 bg-black/65 text-white/90 backdrop-blur-xs transition-colors hover:border-[#86B89A]/60 hover:text-[#86B89A]"
-    : "group relative inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] text-[var(--nook-ink)] transition-colors hover:border-[var(--nook-accent-border)] hover:text-[var(--nook-accent)]";
+    ? "group relative inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-white/15 bg-black/65 text-white/90 backdrop-blur-xs transition-colors hover:border-[#86B89A]/60 hover:text-[#86B89A] min-[390px]:h-8 min-[390px]:w-8"
+    : "group relative inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] text-[var(--nook-ink)] transition-colors hover:border-[var(--nook-accent-border)] hover:text-[var(--nook-accent)]";
 
   const highlightBtnClass = highlightEnabled
     ? isOverlay
-      ? "group relative inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#86B89A]/50 bg-[#86B89A]/20 text-[#86B89A] backdrop-blur-xs transition-colors"
-      : "group relative inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-accent)] transition-colors"
+      ? "group relative inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-[#86B89A]/50 bg-[#86B89A]/20 text-[#86B89A] backdrop-blur-xs transition-colors min-[390px]:h-8 min-[390px]:w-8"
+      : "group relative inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-accent)] transition-colors"
     : isOverlay
-      ? "group relative inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/15 bg-black/65 text-white/75 backdrop-blur-xs transition-colors hover:border-[#86B89A]/60 hover:text-white"
-      : "group relative inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] text-[var(--nook-ink-muted)] transition-colors hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-ink)]";
+      ? "group relative inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-white/15 bg-black/65 text-white/75 backdrop-blur-xs transition-colors hover:border-[#86B89A]/60 hover:text-white min-[390px]:h-8 min-[390px]:w-8"
+      : "group relative inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] text-[var(--nook-ink-muted)] transition-colors hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-ink)]";
 
   const playBtnClass = isOverlay
-    ? "group relative inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#86B89A] text-[#121315] transition-opacity hover:opacity-90"
-    : "group relative inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--nook-accent)] text-[var(--nook-accent-ink)] transition-opacity hover:opacity-90";
-
-  const finishScrub = () => {
-    if (!draggingRef.current) return;
-    draggingRef.current = false;
-    onScrubStateChange?.(false);
-    const target = latestDragSecRef.current;
-    setDragSec(null);
-    onSeek(target);
-  };
+    ? "group relative inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#86B89A] text-[#121315] transition-opacity hover:opacity-90 min-[390px]:h-8 min-[390px]:w-8"
+    : "group relative inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--nook-accent)] text-[var(--nook-accent-ink)] transition-opacity hover:opacity-90";
 
   return (
     <div
@@ -506,7 +535,7 @@ export function WatchPlayerBar({
       onPointerDown={onInteract}
       className={
         isOverlay
-          ? `absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-black/92 via-black/75 to-transparent px-4 pt-6 pb-[max(0.75rem,env(safe-area-inset-bottom))] transition-opacity duration-200 sm:px-5 ${
+          ? `absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-black/92 via-black/75 to-transparent px-2.5 pt-6 pb-[max(0.75rem,env(safe-area-inset-bottom))] transition-opacity duration-200 min-[390px]:px-4 sm:px-5 ${
               visible
                 ? "opacity-100"
                 : "pointer-events-none opacity-0"
@@ -526,9 +555,15 @@ export function WatchPlayerBar({
             disabled={safeDuration <= 0}
             aria-label={isPt ? "Linha do tempo do vídeo" : "Video timeline"}
             style={{ ["--nook-audio-pct" as string]: `${pct}%` }}
-            onPointerDown={() => {
+            onPointerDown={(e) => {
+              try {
+                e.currentTarget.setPointerCapture(e.pointerId);
+              } catch {
+                // Ignore if pointer capture is unsupported
+              }
               draggingRef.current = true;
               latestDragSecRef.current = displayedSec;
+              setDragSec(displayedSec);
               onScrubStateChange?.(true);
               onInteract?.();
             }}
@@ -544,6 +579,7 @@ export function WatchPlayerBar({
             }}
             onPointerUp={finishScrub}
             onPointerCancel={finishScrub}
+            onLostPointerCapture={finishScrub}
             className={`nook-audio-range w-full disabled:cursor-default disabled:opacity-45 ${
               isOverlay ? "nook-audio-range-overlay" : ""
             }`}
@@ -551,8 +587,8 @@ export function WatchPlayerBar({
         </div>
 
         {/* Controls row */}
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex min-w-0 flex-1 items-center gap-1.5 sm:flex-initial">
+        <div className="flex items-center justify-between gap-1.5 min-[390px]:gap-2">
+          <div className="flex min-w-0 flex-1 items-center gap-1 min-[390px]:gap-1.5 sm:flex-initial">
             <button
               type="button"
               onClick={() => {
@@ -627,10 +663,10 @@ export function WatchPlayerBar({
             )}
 
             <span
-              className={`font-mono text-xs tabular-nums ${
+              className={`whitespace-nowrap font-mono tabular-nums ${
                 isOverlay
-                  ? "ml-1.5 text-white/85"
-                  : "ml-auto text-[var(--nook-ink-muted)] sm:ml-1.5"
+                  ? "ml-0.5 text-[11px] text-white/85 min-[390px]:ml-1.5 min-[390px]:text-xs"
+                  : "ml-auto text-xs text-[var(--nook-ink-muted)] sm:ml-1.5"
               }`}
             >
               {formatSubtitleTimestamp(displayedSec)}
@@ -641,8 +677,8 @@ export function WatchPlayerBar({
           <div
             className={
               isOverlay
-                ? "flex items-center gap-1.5"
-                : "hidden items-center gap-1.5 sm:flex"
+                ? "flex shrink-0 items-center gap-1 min-[390px]:gap-1.5"
+                : "hidden shrink-0 items-center gap-1.5 sm:flex"
             }
           >
             <button

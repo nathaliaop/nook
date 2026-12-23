@@ -234,7 +234,7 @@ export function SpeakCard({
           englishGloss,
           acceptedKeywords,
           audioBase64Wav: base64Wav,
-          recallMode: hasRecallPrompt && !peeked,
+          recallMode: hasRecallPrompt && !peeked && gradedPassed === null,
           uiLocale: locale,
         }),
       });

@@ -58,12 +58,12 @@ describe("Desk Watch video helpers and curated catalog", () => {
       "https://i.ytimg.com/vi/4yggy1N3jQ8/mqdefault.jpg"
     );
     expect(getYoutubeEmbedUrl("4yggy1N3jQ8")).toBe(
-      "https://www.youtube-nocookie.com/embed/4yggy1N3jQ8?rel=0&modestbranding=1"
+      "https://www.youtube-nocookie.com/embed/4yggy1N3jQ8?rel=0&modestbranding=1&playsinline=1"
     );
     expect(
       getYoutubeEmbedUrl("D8A2q3awnsU", { startSeconds: 8, endSeconds: 188 })
     ).toBe(
-      "https://www.youtube-nocookie.com/embed/D8A2q3awnsU?rel=0&modestbranding=1&start=8&end=188"
+      "https://www.youtube-nocookie.com/embed/D8A2q3awnsU?rel=0&modestbranding=1&playsinline=1&start=8&end=188"
     );
     expect(getYoutubeWatchUrl("4yggy1N3jQ8")).toBe(
       "https://www.youtube.com/watch?v=4yggy1N3jQ8"

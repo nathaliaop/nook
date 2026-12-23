@@ -130,6 +130,14 @@ button.nook-glossary-word {
   opacity: 0;
   transition: opacity 140ms ease;
   user-select: none;
+  -webkit-user-select: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  [data-nook-sentence] button {
+    user-select: text;
+    -webkit-user-select: text;
+  }
 }
 
 .furi-word.shown rt {

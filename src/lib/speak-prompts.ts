@@ -175,7 +175,7 @@ export function getSpeakTierMeta(tier: SpeakTier, language: Language): SpeakTier
     tier,
     badge: language === "FR" ? "B2 / C1" : "N2+",
     stepGoals: [
-      { minSec: 90, maxSec: 180, barMaxSec: 210, hardMaxSec: 240 },
+      { minSec: 90, maxSec: 180, barMaxSec: 185, hardMaxSec: 190 },
       { minSec: 45, maxSec: 60, barMaxSec: 85, hardMaxSec: 110 },
       { minSec: 45, maxSec: 60, barMaxSec: 85, hardMaxSec: 110 },
     ],
@@ -804,7 +804,7 @@ export const SPEAK_TOPICS: Record<Language, SpeakTopic[]> = {
           translationPt: "No dia a dia, você cozinha mais em casa ou come fora?",
         },
         {
-          prompt: "よく作[つく]る料理[りょうり]、または好[す]きな料理[りょうり]を一つ紹介[しょうかい]してください。",
+          prompt: "よく作[つく]る料理[りょうり]、または好[す]きな料理[りょうり]を一[ひと]つ紹介[しょうかい]してください。",
           translationEn: "Tell me about one dish you often make or love eating.",
           translationPt: "Apresente um prato que você costuma fazer ou gosta muito de comer.",
         },
@@ -864,7 +864,7 @@ export const SPEAK_TOPICS: Record<Language, SpeakTopic[]> = {
           translationPt: "Conte sobre um vídeo que você assistiu ou um livro/texto que leu recentemente.",
         },
         {
-          prompt: "その中で、とくに面白[おもしろ]かったり印象[いんしょう]に残[のこ]ったりした場面[ばめん]はどこですか。",
+          prompt: "その中[なか]で、とくに面白[おもしろ]かったり印象[いんしょう]に残[のこ]ったりした場面[ばめん]はどこですか。",
           translationEn: "Which part stood out as especially interesting or memorable?",
           translationPt: "Qual parte chamou mais atenção ou ficou mais marcada?",
         },
@@ -880,7 +880,7 @@ export const SPEAK_TOPICS: Record<Language, SpeakTopic[]> = {
       ],
       grammarPoints: [
         { term: "〜ので", meaning: "because / since", meaningPt: "porque / já que" },
-        { term: "〜てほしい / おすすめしたい", meaning: "want someone to / want to recommend", meaningPt: "quero recomendar" },
+        { term: "〜てほしい / おすすめしたい", meaning: "want someone to / want to recommend", meaningPt: "querer que alguém faça / quero recomendar" },
       ],
     },
   ],
