@@ -16,6 +16,7 @@ import type {
   ReviewState,
   StudyItem,
   UnitStatus,
+  WeakSpotEpisode,
   WeakSpotMemory,
 } from "@/types/nook";
 
@@ -26,6 +27,7 @@ export const WEAK_SPOT_ENTER_MISSES = 3; // 3 Maintenance misses -> Recent weak 
 export const WEAK_SPOT_CLEAR_RIGHTS = 3; // 3 consecutive Maintenance Rights -> clears Recent
 export const WEAK_SPOT_RECURRING_ENTRIES = 2; // 2 total entries into Recent -> Recurring
 export const WEAK_SPOT_RECURRING_CLEAR_RIGHTS = 6; // 6 consecutive Maintenance Rights -> clears Recurring
+export const MAX_WEAK_SPOT_HISTORY_EPISODES = 50;
 
 export interface WeakSpotEntry {
   item: StudyItem;
@@ -410,6 +412,85 @@ export function hydrateCard(raw: Card): Card {
   };
 }
 
+function sanitizeWeakSpotHistory(raw: unknown): WeakSpotEpisode[] {
+  if (!Array.isArray(raw) || raw.length === 0) return [];
+  const episodes: WeakSpotEpisode[] = [];
+  for (let i = 0; i < raw.length; i += 1) {
+    const entry = raw[i];
+    if (!entry || typeof entry !== "object" || Array.isArray(entry)) continue;
+    const obj = entry as Record<string, unknown>;
+    const enteredAt =
+      typeof obj.enteredAt === "string" && obj.enteredAt.trim()
+        ? obj.enteredAt.trim()
+        : null;
+    if (!enteredAt) continue;
+    const exitedAt =
+      typeof obj.exitedAt === "string" && obj.exitedAt.trim()
+        ? obj.exitedAt.trim()
+        : null;
+    const recurringClearedAt =
+      typeof obj.recurringClearedAt === "string" && obj.recurringClearedAt.trim()
+        ? obj.recurringClearedAt.trim()
+        : undefined;
+    const episodeNumber =
+      typeof obj.episodeNumber === "number" &&
+      Number.isFinite(obj.episodeNumber) &&
+      obj.episodeNumber >= 1
+        ? Math.floor(obj.episodeNumber)
+        : episodes.length + 1;
+    const missesInEpisode =
+      typeof obj.missesInEpisode === "number" &&
+      Number.isFinite(obj.missesInEpisode) &&
+      obj.missesInEpisode >= 1
+        ? Math.floor(obj.missesInEpisode)
+        : WEAK_SPOT_ENTER_MISSES;
+    const mistakeTags = sanitizeGrammarMistakeTags(obj.mistakeTags);
+    episodes.push({
+      enteredAt,
+      exitedAt,
+      ...(recurringClearedAt ? { recurringClearedAt } : {}),
+      recurring: obj.recurring === true,
+      episodeNumber,
+      missesInEpisode,
+      ...(mistakeTags.length > 0 ? { mistakeTags } : {}),
+    });
+  }
+  return episodes.length > MAX_WEAK_SPOT_HISTORY_EPISODES
+    ? episodes.slice(-MAX_WEAK_SPOT_HISTORY_EPISODES)
+    : episodes;
+}
+
+function cloneWeakSpotHistory(history?: WeakSpotEpisode[]): WeakSpotEpisode[] {
+  if (!history || history.length === 0) return [];
+  return history.map((ep) => ({
+    ...ep,
+    ...(ep.mistakeTags && ep.mistakeTags.length > 0
+      ? { mistakeTags: [...ep.mistakeTags] }
+      : {}),
+  }));
+}
+
+function mergeEpisodeMistakeTags(
+  existing?: string[],
+  incoming?: string[]
+): string[] | undefined {
+  const combined = new Set<string>();
+  for (const tag of existing ?? []) combined.add(tag);
+  for (const tag of incoming ?? []) combined.add(tag);
+  return combined.size > 0 ? Array.from(combined) : undefined;
+}
+
+function nextLifetimeEpisodeNumber(
+  history: WeakSpotEpisode[],
+  nextEntryCount: number
+): number {
+  let maxSeen = 0;
+  for (const ep of history) {
+    if (ep.episodeNumber > maxSeen) maxSeen = ep.episodeNumber;
+  }
+  return Math.max(maxSeen + 1, nextEntryCount, history.length + 1);
+}
+
 export function sanitizeWeakSpotMemory(raw: unknown): WeakSpotMemory | undefined {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return undefined;
   const obj = raw as Record<string, unknown>;
@@ -421,6 +502,7 @@ export function sanitizeWeakSpotMemory(raw: unknown): WeakSpotMemory | undefined
   const enteredAt =
     typeof obj.enteredAt === "string" && obj.enteredAt.trim() ? obj.enteredAt.trim() : null;
   const mistakeTags = sanitizeGrammarMistakeTags(obj.mistakeTags);
+  const history = sanitizeWeakSpotHistory(obj.history);
   return {
     active: obj.active === true,
     recurring: obj.recurring === true,
@@ -429,6 +511,7 @@ export function sanitizeWeakSpotMemory(raw: unknown): WeakSpotMemory | undefined
     rightStreak,
     enteredAt,
     ...(mistakeTags.length > 0 ? { mistakeTags } : {}),
+    ...(history.length > 0 ? { history } : {}),
   };
 }
 
@@ -483,6 +566,17 @@ export function updateWeakSpotMemory(
           enteredAt: null,
         };
 
+  const history = cloneWeakSpotHistory(current.history);
+  const withHistory = (list: WeakSpotEpisode[]): { history?: WeakSpotEpisode[] } =>
+    list.length > 0
+      ? {
+          history:
+            list.length > MAX_WEAK_SPOT_HISTORY_EPISODES
+              ? list.slice(-MAX_WEAK_SPOT_HISTORY_EPISODES)
+              : list,
+        }
+      : {};
+
   if (isRight) {
     const nextStreak = current.rightStreak + 1;
     let nextActive = current.active;
@@ -503,6 +597,48 @@ export function updateWeakSpotMemory(
         ? current.mistakeTags
         : undefined;
 
+    // Record exit timestamp when active weak-spot clears
+    if (current.active && !nextActive) {
+      const last = history[history.length - 1];
+      if (last && last.exitedAt === null) {
+        last.exitedAt = nowIso;
+        if (current.recurring) last.recurring = true;
+      } else {
+        history.push({
+          enteredAt: current.enteredAt ?? legacyLastMissedAt ?? nowIso,
+          exitedAt: nowIso,
+          recurring: current.recurring,
+          episodeNumber: Math.max(1, current.entryCount, history.length + 1),
+          missesInEpisode: WEAK_SPOT_ENTER_MISSES,
+          ...(current.mistakeTags && current.mistakeTags.length > 0
+            ? { mistakeTags: [...current.mistakeTags] }
+            : {}),
+        });
+      }
+    }
+
+    // Record recurring-cleared timestamp when recurring status clears
+    if (current.recurring && !nextRecurring) {
+      const last = history[history.length - 1];
+      if (last) {
+        last.recurring = true;
+        if (last.exitedAt === null) last.exitedAt = nowIso;
+        last.recurringClearedAt = nowIso;
+      } else {
+        history.push({
+          enteredAt: current.enteredAt ?? legacyLastMissedAt ?? nowIso,
+          exitedAt: nowIso,
+          recurringClearedAt: nowIso,
+          recurring: true,
+          episodeNumber: Math.max(1, current.entryCount, 1),
+          missesInEpisode: WEAK_SPOT_ENTER_MISSES,
+          ...(current.mistakeTags && current.mistakeTags.length > 0
+            ? { mistakeTags: [...current.mistakeTags] }
+            : {}),
+        });
+      }
+    }
+
     return {
       active: nextActive,
       recurring: nextRecurring,
@@ -511,6 +647,7 @@ export function updateWeakSpotMemory(
       rightStreak: nextStreak,
       enteredAt: current.enteredAt ?? null,
       ...(keepTags ? { mistakeTags: keepTags } : {}),
+      ...withHistory(history),
     };
   }
 
@@ -519,6 +656,23 @@ export function updateWeakSpotMemory(
   const nextTagsField = cleanNextTags.length > 0 ? { mistakeTags: cleanNextTags } : {};
 
   if (current.active) {
+    const last = history[history.length - 1];
+    if (last && last.exitedAt === null) {
+      last.missesInEpisode += 1;
+      last.recurring = last.recurring || current.recurring;
+      const mergedTags = mergeEpisodeMistakeTags(last.mistakeTags, cleanNextTags);
+      if (mergedTags) last.mistakeTags = mergedTags;
+    } else {
+      const mergedTags = mergeEpisodeMistakeTags(current.mistakeTags, cleanNextTags);
+      history.push({
+        enteredAt: current.enteredAt ?? legacyLastMissedAt ?? nowIso,
+        exitedAt: null,
+        recurring: current.recurring,
+        episodeNumber: Math.max(1, current.entryCount, history.length + 1),
+        missesInEpisode: WEAK_SPOT_ENTER_MISSES + 1,
+        ...(mergedTags ? { mistakeTags: mergedTags } : {}),
+      });
+    }
     return {
       active: current.active,
       recurring: current.recurring,
@@ -527,20 +681,35 @@ export function updateWeakSpotMemory(
       rightStreak: 0,
       enteredAt: nowIso,
       ...nextTagsField,
+      ...withHistory(history),
     };
   }
 
   const nextMissCount = current.missCount + 1;
   if (nextMissCount >= WEAK_SPOT_ENTER_MISSES) {
     const nextEntryCount = current.entryCount + 1;
+    const nextRecurring = current.recurring || nextEntryCount >= WEAK_SPOT_RECURRING_ENTRIES;
+    const last = history[history.length - 1];
+    if (last && last.exitedAt === null) {
+      last.exitedAt = nowIso;
+    }
+    history.push({
+      enteredAt: nowIso,
+      exitedAt: null,
+      recurring: nextRecurring,
+      episodeNumber: nextLifetimeEpisodeNumber(history, nextEntryCount),
+      missesInEpisode: nextMissCount,
+      ...(cleanNextTags.length > 0 ? { mistakeTags: cleanNextTags } : {}),
+    });
     return {
       active: true,
-      recurring: current.recurring || nextEntryCount >= WEAK_SPOT_RECURRING_ENTRIES,
+      recurring: nextRecurring,
       missCount: 0,
       entryCount: nextEntryCount,
       rightStreak: 0,
       enteredAt: nowIso,
       ...nextTagsField,
+      ...withHistory(history),
     };
   }
 
@@ -552,6 +721,7 @@ export function updateWeakSpotMemory(
     rightStreak: 0,
     enteredAt: current.enteredAt ?? null,
     ...nextTagsField,
+    ...withHistory(history),
   };
 }
 
@@ -1563,6 +1733,89 @@ export function getWeakSpots(
     const bTime = Date.parse(bEnteredAt ?? b.review.lastMissedAt ?? "") || 0;
     if (bTime !== aTime) return bTime - aTime;
     return b.review.lapseCount - a.review.lapseCount;
+  });
+}
+
+export interface WeakSpotHistoryRecord {
+  itemId: string;
+  language?: Language;
+  unitId?: string;
+  exerciseType?: StudyItem["exerciseType"];
+  enteredAt: string;
+  exitedAt: string | null;
+  recurringClearedAt?: string | null;
+  recurring: boolean;
+  episodeNumber: number;
+  missesInEpisode: number;
+  mistakeTags?: string[];
+  isCurrentlyActive: boolean;
+}
+
+/**
+ * Flatten lifetime weak-spot episodes across all review states, sorted newest first.
+ * Includes a synthesized open record for legacy active cards that entered before history tracking existed.
+ */
+export function collectWeakSpotHistory(
+  reviewStates: Record<string, ReviewState>,
+  items?: StudyItem[]
+): WeakSpotHistoryRecord[] {
+  const itemById = new Map<string, StudyItem>();
+  for (const item of items ?? []) {
+    itemById.set(item.id, item);
+  }
+  const records: WeakSpotHistoryRecord[] = [];
+  for (const [itemId, rev] of Object.entries(reviewStates)) {
+    const clean = sanitizeWeakSpotMemory(rev.weakSpot);
+    if (!clean) continue;
+    const item = itemById.get(itemId);
+    const meta = item
+      ? {
+          language: item.language,
+          unitId: item.unitId,
+          exerciseType: item.exerciseType,
+        }
+      : {};
+    if (clean.history && clean.history.length > 0) {
+      for (const ep of clean.history) {
+        records.push({
+          itemId,
+          ...meta,
+          enteredAt: ep.enteredAt,
+          exitedAt: ep.exitedAt,
+          ...(ep.recurringClearedAt ? { recurringClearedAt: ep.recurringClearedAt } : {}),
+          recurring: ep.recurring,
+          episodeNumber: ep.episodeNumber,
+          missesInEpisode: ep.missesInEpisode,
+          ...(ep.mistakeTags && ep.mistakeTags.length > 0
+            ? { mistakeTags: [...ep.mistakeTags] }
+            : {}),
+          isCurrentlyActive: clean.active && ep.exitedAt === null,
+        });
+      }
+    } else if (clean.active || clean.recurring) {
+      const enteredAt = clean.enteredAt ?? rev.lastMissedAt;
+      if (enteredAt) {
+        records.push({
+          itemId,
+          ...meta,
+          enteredAt,
+          exitedAt: clean.active ? null : enteredAt,
+          recurring: clean.recurring,
+          episodeNumber: Math.max(1, clean.entryCount),
+          missesInEpisode: WEAK_SPOT_ENTER_MISSES,
+          ...(clean.mistakeTags && clean.mistakeTags.length > 0
+            ? { mistakeTags: [...clean.mistakeTags] }
+            : {}),
+          isCurrentlyActive: clean.active,
+        });
+      }
+    }
+  }
+  return records.sort((a, b) => {
+    const bTime = Date.parse(b.enteredAt) || 0;
+    const aTime = Date.parse(a.enteredAt) || 0;
+    if (bTime !== aTime) return bTime - aTime;
+    return b.episodeNumber - a.episodeNumber;
   });
 }
 

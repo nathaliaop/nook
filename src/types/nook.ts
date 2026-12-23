@@ -210,6 +210,23 @@ export interface StudyItem {
   koreaderMeta?: KoreaderCardMeta;
 }
 
+export interface WeakSpotEpisode {
+  /** ISO timestamp when this weak-spot episode began. */
+  enteredAt: string;
+  /** ISO timestamp when active weak-spot status cleared (null while still active). */
+  exitedAt: string | null;
+  /** ISO timestamp when recurring status cleared after this episode, if applicable. */
+  recurringClearedAt?: string | null;
+  /** True if this episode was recurring (on entry or while active). */
+  recurring: boolean;
+  /** 1-based lifetime episode number for this card (monotonic across recurring clears). */
+  episodeNumber: number;
+  /** Total misses recorded during this episode. */
+  missesInEpisode: number;
+  /** Distinct canonical grammar concept IDs missed during this episode (AI-graded cards). */
+  mistakeTags?: string[];
+}
+
 export interface WeakSpotMemory {
   active: boolean;
   recurring: boolean;
@@ -219,6 +236,8 @@ export interface WeakSpotMemory {
   enteredAt?: string | null;
   /** Canonical grammar concept IDs missed on the latest wrong attempt (AI-graded cards). */
   mistakeTags?: string[];
+  /** Chronological lifetime log of weak-spot episodes persisted in backend and backups. */
+  history?: WeakSpotEpisode[];
 }
 
 export interface ReviewState {

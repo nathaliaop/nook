@@ -5,10 +5,16 @@ import { BUNDLED_READER_VOCAB_ITEMS } from "@/data/bundled-reader-vocab";
 import { loadStudyItemPtOverlays, localizeStudyItem } from "@/i18n/localize";
 import { isOfflineOrNetworkMessage } from "@/lib/audio/recorder";
 import {
+  collectWeakSpotHistory,
   createInitialReviewState,
   gradeBinaryReview,
   sanitizeWeakSpotMemory,
+  updateWeakSpotMemory,
 } from "@/lib/fsrs";
+import {
+  mapDbReviewRowToState,
+  mapStateToDbReviewRow,
+} from "@/lib/supabase/sync";
 import {
   getGrammarMistakeTaxonomyForLanguage,
   sanitizeGrammarMistakeTags,
@@ -408,5 +414,171 @@ describe("Service Worker offline route precaching & Settings/Garden/Copy invaria
       /studiedLanguages\.length > 1 && effectiveTextbookLangFilter !== "ALL"/g
     );
     expect(matches?.length).toBeGreaterThanOrEqual(2);
+  });
+});
+
+describe("Weak-spot lifetime episode history (backend + backup persistence)", () => {
+  it("tracks enter date, repeat misses, exit date, recurring re-entry, recurring clear, and monotonic episode numbers", () => {
+    let ws = updateWeakSpotMemory(undefined, 0, null, false, "2026-12-01T10:00:00.000Z");
+    ws = updateWeakSpotMemory(ws, 1, "2026-12-01T10:00:00.000Z", false, "2026-12-02T10:00:00.000Z");
+    expect(ws.active).toBe(false);
+    expect(ws.history).toBeUndefined();
+
+    // 3rd miss enters weak spots (episode 1)
+    ws = updateWeakSpotMemory(ws, 2, "2026-12-02T10:00:00.000Z", false, "2026-12-03T10:00:00.000Z", [
+      "fr_subjonctif_present",
+    ]);
+    expect(ws.active).toBe(true);
+    expect(ws.recurring).toBe(false);
+    expect(ws.history).toEqual([
+      {
+        enteredAt: "2026-12-03T10:00:00.000Z",
+        exitedAt: null,
+        recurring: false,
+        episodeNumber: 1,
+        missesInEpisode: 3,
+        mistakeTags: ["fr_subjonctif_present"],
+      },
+    ]);
+
+    // Extra miss while already active increments missesInEpisode, merges tags, preserves original episode enteredAt
+    ws = updateWeakSpotMemory(ws, 3, "2026-12-03T10:00:00.000Z", false, "2026-12-04T10:00:00.000Z", [
+      "fr_conditionnel_present",
+    ]);
+    expect(ws.enteredAt).toBe("2026-12-04T10:00:00.000Z");
+    expect(ws.history?.[0]).toEqual({
+      enteredAt: "2026-12-03T10:00:00.000Z",
+      exitedAt: null,
+      recurring: false,
+      episodeNumber: 1,
+      missesInEpisode: 4,
+      mistakeTags: ["fr_subjonctif_present", "fr_conditionnel_present"],
+    });
+
+    // 3 consecutive Rights exit episode 1
+    ws = updateWeakSpotMemory(ws, 4, "2026-12-04T10:00:00.000Z", true, "2026-12-05T10:00:00.000Z");
+    ws = updateWeakSpotMemory(ws, 4, "2026-12-04T10:00:00.000Z", true, "2026-12-06T10:00:00.000Z");
+    ws = updateWeakSpotMemory(ws, 4, "2026-12-04T10:00:00.000Z", true, "2026-12-07T10:00:00.000Z");
+    expect(ws.active).toBe(false);
+    expect(ws.history?.[0]?.exitedAt).toBe("2026-12-07T10:00:00.000Z");
+
+    // 3 more misses re-enter as recurring (episode 2)
+    ws = updateWeakSpotMemory(ws, 4, "2026-12-04T10:00:00.000Z", false, "2026-12-10T10:00:00.000Z");
+    ws = updateWeakSpotMemory(ws, 5, "2026-12-10T10:00:00.000Z", false, "2026-12-11T10:00:00.000Z");
+    ws = updateWeakSpotMemory(ws, 6, "2026-12-11T10:00:00.000Z", false, "2026-12-12T10:00:00.000Z");
+    expect(ws.active).toBe(true);
+    expect(ws.recurring).toBe(true);
+    expect(ws.history).toHaveLength(2);
+    expect(ws.history?.[1]).toEqual({
+      enteredAt: "2026-12-12T10:00:00.000Z",
+      exitedAt: null,
+      recurring: true,
+      episodeNumber: 2,
+      missesInEpisode: 3,
+    });
+
+    // 3 Rights clear active (exitedAt), 3 more Rights clear recurring (recurringClearedAt) while keeping history intact
+    for (let day = 13; day <= 15; day += 1) {
+      ws = updateWeakSpotMemory(ws, 7, "2026-12-12T10:00:00.000Z", true, `2026-12-${day}T10:00:00.000Z`);
+    }
+    expect(ws.active).toBe(false);
+    expect(ws.recurring).toBe(true);
+    expect(ws.history?.[1]?.exitedAt).toBe("2026-12-15T10:00:00.000Z");
+    expect(ws.history?.[1]?.recurringClearedAt).toBeUndefined();
+
+    for (let day = 16; day <= 18; day += 1) {
+      ws = updateWeakSpotMemory(ws, 7, "2026-12-12T10:00:00.000Z", true, `2026-12-${day}T10:00:00.000Z`);
+    }
+    expect(ws.recurring).toBe(false);
+    expect(ws.entryCount).toBe(0);
+    expect(ws.history).toHaveLength(2);
+    expect(ws.history?.[1]?.recurringClearedAt).toBe("2026-12-18T10:00:00.000Z");
+
+    // A later 3rd entry continues monotonic episode numbering at 3 even though entryCount reset to 0
+    ws = updateWeakSpotMemory(ws, 7, "2026-12-12T10:00:00.000Z", false, "2026-12-20T10:00:00.000Z");
+    ws = updateWeakSpotMemory(ws, 8, "2026-12-20T10:00:00.000Z", false, "2026-12-21T10:00:00.000Z");
+    ws = updateWeakSpotMemory(ws, 9, "2026-12-21T10:00:00.000Z", false, "2026-12-22T10:00:00.000Z");
+    expect(ws.history).toHaveLength(3);
+    expect(ws.history?.[2]?.episodeNumber).toBe(3);
+  });
+
+  it("backfills legacy active weak spots on exit, sanitizes corrupted history, and survives Supabase row round-trip", () => {
+    const legacyActive = {
+      active: true,
+      recurring: false,
+      missCount: 0,
+      entryCount: 1,
+      rightStreak: 2,
+      enteredAt: "2026-12-01T08:00:00.000Z",
+    };
+    const exited = updateWeakSpotMemory(
+      legacyActive,
+      3,
+      "2026-12-01T08:00:00.000Z",
+      true,
+      "2026-12-10T08:00:00.000Z"
+    );
+    expect(exited.active).toBe(false);
+    expect(exited.history).toEqual([
+      {
+        enteredAt: "2026-12-01T08:00:00.000Z",
+        exitedAt: "2026-12-10T08:00:00.000Z",
+        recurring: false,
+        episodeNumber: 1,
+        missesInEpisode: 3,
+      },
+    ]);
+
+    // Round-trip through Supabase review_states row serialization
+    const rev = createInitialReviewState("defi-3-5-c1", {
+      now: new Date("2026-12-10T08:00:00.000Z"),
+    });
+    rev.weakSpot = exited;
+    const dbRow = mapStateToDbReviewRow("user-1", rev);
+    const restored = mapDbReviewRowToState(dbRow);
+    expect(restored.weakSpot?.history).toEqual(exited.history);
+
+    // collectWeakSpotHistory flattens episodes across cards
+    const collected = collectWeakSpotHistory({ "defi-3-5-c1": restored });
+    expect(collected).toHaveLength(1);
+    expect(collected[0]).toMatchObject({
+      itemId: "defi-3-5-c1",
+      enteredAt: "2026-12-01T08:00:00.000Z",
+      exitedAt: "2026-12-10T08:00:00.000Z",
+      recurring: false,
+      episodeNumber: 1,
+      isCurrentlyActive: false,
+    });
+
+    // Corrupted history entries are safely dropped by sanitizeWeakSpotMemory
+    const sanitized = sanitizeWeakSpotMemory({
+      active: false,
+      recurring: false,
+      missCount: 0,
+      entryCount: 0,
+      rightStreak: 3,
+      history: [
+        null,
+        { enteredAt: "   " },
+        {
+          enteredAt: "2026-12-01T08:00:00.000Z",
+          exitedAt: "2026-12-05T08:00:00.000Z",
+          recurring: "yes",
+          episodeNumber: 2,
+          missesInEpisode: 4,
+          mistakeTags: ["jp_particles", "bogus"],
+        },
+      ],
+    });
+    expect(sanitized?.history).toEqual([
+      {
+        enteredAt: "2026-12-01T08:00:00.000Z",
+        exitedAt: "2026-12-05T08:00:00.000Z",
+        recurring: false,
+        episodeNumber: 2,
+        missesInEpisode: 4,
+        mistakeTags: ["jp_particles"],
+      },
+    ]);
   });
 });
