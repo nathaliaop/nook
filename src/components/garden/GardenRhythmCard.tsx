@@ -67,10 +67,9 @@ interface RhythmRowProps {
   label: string;
   sublabel: string;
   done: boolean;
-  meta?: string | null;
 }
 
-function RhythmRow({ href, icon, label, sublabel, done, meta }: RhythmRowProps) {
+function RhythmRow({ href, icon, label, sublabel, done }: RhythmRowProps) {
   return (
     <Link
       href={href}
@@ -89,28 +88,23 @@ function RhythmRow({ href, icon, label, sublabel, done, meta }: RhythmRowProps) 
         </span>
         <RhythmIcon kind={icon} done={done} />
         <span
-          className={`truncate ${
-            done ? "line-through decoration-[var(--nook-border-strong)]" : ""
+          className={`truncate font-medium transition-colors ${
+            done
+              ? "text-[var(--nook-ink-muted)] line-through decoration-[var(--nook-border-strong)]"
+              : "text-[var(--nook-ink)] group-hover:text-[var(--nook-accent)]"
           }`}
         >
-          <span
-            className={`font-medium transition-colors ${
-              done
-                ? "text-[var(--nook-ink-muted)]"
-                : "text-[var(--nook-ink)] group-hover:text-[var(--nook-accent)]"
-            }`}
-          >
-            {label}
-          </span>{" "}
-          <span className="text-[var(--nook-ink-muted)]">{sublabel}</span>
+          {label}
         </span>
       </span>
 
-      {meta ? (
-        <span className="shrink-0 font-mono text-[11px] tabular-nums text-[var(--nook-ink-subtle)]">
-          {meta}
-        </span>
-      ) : null}
+      <span
+        className={`shrink-0 transition-colors ${
+          done ? "text-[var(--nook-ink-subtle)]" : "text-[var(--nook-ink-muted)]"
+        }`}
+      >
+        {sublabel}
+      </span>
     </Link>
   );
 }
