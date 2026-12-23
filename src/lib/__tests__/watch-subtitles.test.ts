@@ -297,10 +297,9 @@ describe("Watch interactive subtitles (Round 1)", () => {
     expect(computeWatchResumeStartSec(175, 180)).toBe(0);
   });
 
-  it("polls Supadata transcription up to 44s and pauses without silently caching wrong uploaded captions on low credits", async () => {
+  it("pauses without silently caching wrong uploaded captions on low credits", async () => {
     const { readFileSync } = await import("node:fs");
     const { resolve } = await import("node:path");
-    const ytSrc = readFileSync(resolve(process.cwd(), "src/lib/youtube-captions.ts"), "utf8");
     const routeSrc = readFileSync(
       resolve(process.cwd(), "src/app/api/watch/captions/route.ts"),
       "utf8"
@@ -310,12 +309,138 @@ describe("Watch interactive subtitles (Round 1)", () => {
       "utf8"
     );
 
-    expect(ytSrc).toContain("for (let attempt = 0; attempt < 22; attempt++)");
     expect(routeSrc).toContain('reason: "low_credits"');
     expect(routeSrc).toContain("transcribePausedLowCredits: true");
     expect(routeSrc).not.toContain('effectiveMode = "auto";');
     expect(viewSrc).toContain('captionsUnavailableReason === "low_credits"');
     expect(viewSrc).toContain('void fetchCaptions("generate", true, { forceRefresh: true });');
     expect(viewSrc).toContain("<WatchSubtitleLinesList");
+  });
+
+  describe("Supadata generate (TED-Ed transcription)", () => {
+    const jsonResponse = (status: number, body: unknown) =>
+      new Response(JSON.stringify(body), {
+        status,
+        headers: { "Content-Type": "application/json" },
+      });
+    const completedPayload = {
+      lang: "fr",
+      content: [
+        { text: "Comment les animaux voient-ils dans l'obscurité ?", offset: 0, duration: 3000 },
+        { text: "Le chat a un tapis réfléchissant.", offset: 3000, duration: 3000 },
+      ],
+    };
+
+    it("keeps a slow synchronous transcription open instead of aborting after 15s (aborted requests are still billed)", async () => {
+      const { fetchSupadataTimedCaptions } = await import("@/lib/youtube-captions");
+      let capturedSignal: AbortSignal | undefined;
+      let requestedUrl = "";
+      const fetchImpl = (async (input: RequestInfo | URL, init?: RequestInit) => {
+        requestedUrl = String(input);
+        capturedSignal = init?.signal ?? undefined;
+        return jsonResponse(200, completedPayload);
+      }) as typeof fetch;
+
+      const t0 = 1_000_000;
+      const result = await fetchSupadataTimedCaptions("88SsGv5LdCY", "FR", {
+        apiKey: "test",
+        mode: "generate",
+        fetchImpl,
+        now: () => t0,
+        deadlineAt: t0 + 200_000,
+      });
+      expect(result.available).toBe(true);
+      expect(result.trackKind).toBe("generated");
+      expect(result.cues).toHaveLength(2);
+      expect(requestedUrl).toContain("mode=generate");
+      // Signal must not be already aborted and must allow far longer than the old 15s cap
+      expect(capturedSignal?.aborted).toBe(false);
+    });
+
+    it("hands back a pending job id at the deadline and resumes the same job without starting a new one", async () => {
+      const { fetchSupadataTimedCaptions } = await import("@/lib/youtube-captions");
+      let clock = 0;
+      const calls: string[] = [];
+      const pendingFetch = (async (input: RequestInfo | URL) => {
+        const url = String(input);
+        calls.push(url);
+        if (url.includes("/transcript?")) return jsonResponse(202, { jobId: "job-123" });
+        return jsonResponse(200, { status: "active" });
+      }) as typeof fetch;
+
+      const first = await fetchSupadataTimedCaptions("88SsGv5LdCY", "FR", {
+        apiKey: "test",
+        mode: "generate",
+        fetchImpl: pendingFetch,
+        now: () => clock,
+        sleep: async (ms) => {
+          clock += ms;
+        },
+        deadlineAt: 10_000,
+      });
+      expect(first.available).toBe(false);
+      expect(first.pendingJobId).toBe("job-123");
+      expect(first.creditsUsed).toBe(0);
+      expect(calls.filter((u) => u.includes("/transcript?"))).toHaveLength(1);
+
+      const resumeCalls: string[] = [];
+      const doneFetch = (async (input: RequestInfo | URL) => {
+        const url = String(input);
+        resumeCalls.push(url);
+        return jsonResponse(200, { status: "completed", ...completedPayload });
+      }) as typeof fetch;
+      clock = 0;
+      const resumed = await fetchSupadataTimedCaptions("88SsGv5LdCY", "FR", {
+        apiKey: "test",
+        mode: "generate",
+        fetchImpl: doneFetch,
+        jobId: "job-123",
+        now: () => clock,
+        sleep: async (ms) => {
+          clock += ms;
+        },
+        deadlineAt: 10_000,
+      });
+      expect(resumed.available).toBe(true);
+      expect(resumed.cues).toHaveLength(2);
+      // Only polled the existing job: no new (billed) transcription request
+      expect(resumeCalls.every((u) => u.endsWith("/transcript/job-123"))).toBe(true);
+    });
+
+    it("treats an expired job (404) as unavailable instead of polling forever", async () => {
+      const { fetchSupadataTimedCaptions } = await import("@/lib/youtube-captions");
+      let clock = 0;
+      const result = await fetchSupadataTimedCaptions("88SsGv5LdCY", "FR", {
+        apiKey: "test",
+        mode: "generate",
+        fetchImpl: (async () => jsonResponse(404, { error: "not-found" })) as typeof fetch,
+        jobId: "job-old",
+        now: () => clock,
+        sleep: async (ms) => {
+          clock += ms;
+        },
+        deadlineAt: 60_000,
+      });
+      expect(result.available).toBe(false);
+      expect(result.pendingJobId).toBeUndefined();
+      expect(clock).toBeLessThan(5_000);
+    });
+
+    it("never starts paid transcriptions from shelf prewarm or forces one on open/retry", async () => {
+      const { readFileSync } = await import("node:fs");
+      const { resolve } = await import("node:path");
+      const read = (p: string) => readFileSync(resolve(process.cwd(), p), "utf8");
+      const routeSrc = read("src/app/api/watch/captions/route.ts");
+      const shelfSrc = read("src/components/desk/WatchShelfPanel.tsx");
+      const viewSrc = read("src/components/desk/WatchVideoView.tsx");
+
+      expect(routeSrc).toContain("export const maxDuration = 300;");
+      expect(routeSrc).toContain('return NextResponse.json({ status: "miss", cues: [] });');
+      expect(routeSrc).toContain('status: "pending"');
+      expect(shelfSrc).toContain('...(mode === "generate" ? { cacheOnly: true } : {})');
+      expect(viewSrc).not.toContain("forceRefresh: hasCached");
+      expect(viewSrc).not.toContain("forceRefresh: preferTranscribe");
+      expect(viewSrc).toContain('data?.status === "pending"');
+    });
   });
 });

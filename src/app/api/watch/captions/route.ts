@@ -17,16 +17,29 @@ import {
   fetchYoutubeTimedCaptions,
   type CaptionTrackKind,
   type SubtitleCue,
+  type YoutubeTimedCaptionsResult,
 } from "@/lib/youtube-captions";
 import type { Language, UiLocale } from "@/types/nook";
 
-export const maxDuration = 60;
+// Supadata answers short `generate` requests synchronously and can take ~100s; an aborted request
+// is still billed, so give transcription room to finish (Fluid compute allows up to 300s).
+export const maxDuration = 300;
+
+/** Supadata generate budget per invocation; longer jobs return `status: "pending"` with a job id. */
+const GENERATE_BUDGET_MS = 200_000;
+/** Skip building word glosses in the same invocation when less than this remains. */
+const GLOSS_MIN_REMAINING_MS = 60_000;
+const ROUTE_BUDGET_MS = maxDuration * 1000;
 
 const payloadSchema = z.object({
   youtubeId: z.string().trim().min(1).max(200),
   language: z.enum(["JP", "FR"]),
   mode: z.enum(["auto", "generate"]).optional().default("auto"),
   forceRefresh: z.boolean().optional().default(false),
+  /** Resume polling a Supadata transcription job returned by an earlier `pending` response. */
+  jobId: z.string().trim().min(1).max(200).optional(),
+  /** Background prewarm: return cached captions only, never start a paid transcription. */
+  cacheOnly: z.boolean().optional().default(false),
   uiLocale: z.enum(["en", "pt"]).optional(),
 });
 
@@ -44,6 +57,11 @@ interface CachedWatchCaptions {
 const MAX_MEMORY_CACHE_ENTRIES = 60;
 const memoryCache = new Map<string, CachedWatchCaptions>();
 const glossMemoryCache = new Map<string, WatchWordGloss[]>();
+/** One paid transcription per video at a time: concurrent requests share the same promise. */
+const inflightGenerate = new Map<string, Promise<YoutubeTimedCaptionsResult>>();
+/** Unfinished Supadata job per video so a fresh request resumes it instead of paying again. */
+const pendingGenerateJobs = new Map<string, { jobId: string; startedAt: number }>();
+const PENDING_JOB_TTL_MS = 50 * 60 * 1000;
 
 function getServiceClient() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
@@ -259,10 +277,11 @@ export async function POST(req: Request) {
       );
     }
 
+    const startedAt = Date.now();
     const key = cacheKeyFor(videoId, body.language);
 
     // Reuse cached captions unless the learner explicitly requests refresh or verbatim transcription upgrade
-    if (!body.forceRefresh) {
+    if (!body.forceRefresh || body.cacheOnly) {
       const cached = await readPersistentCache(key);
       if (cached) {
         const alreadySatisfiesMode =
@@ -288,9 +307,24 @@ export async function POST(req: Request) {
       }
     }
 
-    // If Transcribe (mode=generate) was requested, check Supadata balance first:
+    // Background prewarm never starts a paid Supadata transcription
+    if (body.cacheOnly && body.mode === "generate") {
+      return NextResponse.json({ status: "miss", cues: [] });
+    }
+
+    const pendingJob = pendingGenerateJobs.get(key);
+    if (pendingJob && startedAt - pendingJob.startedAt > PENDING_JOB_TTL_MS) {
+      pendingGenerateJobs.delete(key);
+    }
+    const resumeJobId =
+      body.mode === "generate"
+        ? body.jobId ?? pendingGenerateJobs.get(key)?.jobId
+        : undefined;
+
+    // If Transcribe (mode=generate) starts a new job, check Supadata balance first:
     // below 10 remaining credits, pause Transcribe without silently caching mismatched uploaded captions.
-    if (body.mode === "generate") {
+    // Resuming or joining an already-paid job skips the check.
+    if (body.mode === "generate" && !resumeJobId && !inflightGenerate.has(key)) {
       const account = await fetchSupadataAccountStatus();
       if (account.remainingCredits !== null && account.remainingCredits < 10) {
         return NextResponse.json({
@@ -309,10 +343,44 @@ export async function POST(req: Request) {
     const effectiveMode: "auto" | "generate" = body.mode;
     const transcribePausedLowCredits = false;
 
-    const fetched = await fetchYoutubeTimedCaptions(videoId, body.language, {
-      mode: effectiveMode,
-      preferAsr: true,
-    });
+    let fetched: YoutubeTimedCaptionsResult;
+    if (effectiveMode === "generate") {
+      // Share one paid transcription between concurrent requests for the same video
+      let inflight = inflightGenerate.get(key);
+      if (!inflight) {
+        inflight = fetchYoutubeTimedCaptions(videoId, body.language, {
+          mode: "generate",
+          preferAsr: true,
+          deadlineAt: startedAt + GENERATE_BUDGET_MS,
+          jobId: resumeJobId,
+        }).finally(() => {
+          inflightGenerate.delete(key);
+        });
+        inflightGenerate.set(key, inflight);
+      }
+      fetched = await inflight;
+    } else {
+      fetched = await fetchYoutubeTimedCaptions(videoId, body.language, {
+        mode: effectiveMode,
+        preferAsr: true,
+      });
+    }
+
+    if (fetched.pendingJobId) {
+      // Supadata is still transcribing: the client resumes this job for free on its next request
+      if (!pendingGenerateJobs.has(key)) {
+        pendingGenerateJobs.set(key, { jobId: fetched.pendingJobId, startedAt });
+      }
+      return NextResponse.json({
+        status: "pending",
+        jobId: fetched.pendingJobId,
+        cues: [],
+        transcribePausedLowCredits: false,
+      });
+    }
+    if (effectiveMode === "generate") {
+      pendingGenerateJobs.delete(key);
+    }
 
     await recordWatchCaptionEvent({
       youtubeId: videoId,
@@ -372,13 +440,19 @@ export async function POST(req: Request) {
       updatedAt: new Date().toISOString(),
     });
 
-    const wordGlosses = await resolveOrBuildWordGlosses({
-      videoId,
-      language: body.language,
-      cues: finalCues,
-      forceRebuild: body.forceRefresh || fetched.trackKind === "generated",
-      uiLocale: body.uiLocale,
-    });
+    // Captions are cached above; if a long transcription used most of the budget, return them now
+    // and let the next (cache-hit) request build word glosses instead of risking a timeout.
+    const remainingMs = ROUTE_BUDGET_MS - (Date.now() - startedAt);
+    const wordGlosses =
+      remainingMs < GLOSS_MIN_REMAINING_MS
+        ? []
+        : await resolveOrBuildWordGlosses({
+            videoId,
+            language: body.language,
+            cues: finalCues,
+            forceRebuild: body.forceRefresh || fetched.trackKind === "generated",
+            uiLocale: body.uiLocale,
+          });
 
     return NextResponse.json({
       status: "ready",

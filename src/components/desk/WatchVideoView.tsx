@@ -294,21 +294,10 @@ export function WatchVideoView({
         setCaptionsStatus("loading");
       }
       try {
-        const res = await fetch("/api/watch/captions", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            youtubeId: video.youtubeId,
-            language: video.language,
-            mode,
-            uiLocale: locale,
-            ...(options?.forceRefresh ? { forceRefresh: true } : {}),
-          }),
-        });
-        if (!mountedRef.current) return;
-        const data = (await res.json().catch(() => null)) as {
+        type CaptionsResponse = {
           status?: string;
           reason?: string;
+          jobId?: string;
           cues?: SubtitleCue[];
           source?: "cache" | "youtube" | "supadata";
           trackKind?: CaptionTrackKind;
@@ -317,7 +306,34 @@ export function WatchVideoView({
           wordGlosses?: WatchWordGloss[];
           transcribePausedLowCredits?: boolean;
           error?: string;
-        } | null;
+        };
+        let res: Response | null = null;
+        let data: CaptionsResponse | null = null;
+        let resumeJobId: string | undefined;
+        // A long transcription can outlive one server invocation: resume the same Supadata job
+        // (free to poll) until it finishes instead of failing or paying for a new one.
+        for (let round = 0; round < 6; round++) {
+          res = await fetch("/api/watch/captions", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              youtubeId: video.youtubeId,
+              language: video.language,
+              mode,
+              uiLocale: locale,
+              ...(options?.forceRefresh ? { forceRefresh: true } : {}),
+              ...(resumeJobId ? { jobId: resumeJobId } : {}),
+            }),
+          });
+          if (!mountedRef.current) return;
+          data = (await res.json().catch(() => null)) as CaptionsResponse | null;
+          if (res.ok && data?.status === "pending" && typeof data.jobId === "string") {
+            resumeJobId = data.jobId;
+            continue;
+          }
+          break;
+        }
+        if (!res) return;
         if (res.ok && data?.status === "ready" && Array.isArray(data.cues) && data.cues.length > 0) {
           const nextTrackKind: CaptionTrackKind = data.trackKind ?? "unknown";
           const nextGlosses = Array.isArray(data.wordGlosses) ? data.wordGlosses : [];
@@ -428,9 +444,10 @@ export function WatchVideoView({
     }
 
     // For dubbed channels (e.g. TED-Ed), do not display a stale non-generated uploaded track
-    // while upgrading; request verbatim transcription directly instead.
+    // while upgrading; request verbatim transcription directly instead. No forceRefresh: the
+    // server already skips non-generated cache in generate mode and reuses a generated one.
     if (preferTranscribe) {
-      void fetchCaptions("generate", false, { forceRefresh: hasCached });
+      void fetchCaptions("generate", false);
       return;
     }
 
@@ -1433,8 +1450,8 @@ export function WatchVideoView({
                 <span>
                   {shouldAutoTranscribeWatchVideo(video.channel, video.title)
                     ? isPt
-                      ? "Transcrevendo áudio pela primeira vez (fica em cache depois)..."
-                      : "Transcribing audio for the first time (cached after)..."
+                      ? "Transcrevendo o áudio pela primeira vez, pode levar 1 ou 2 minutos (fica salvo depois)..."
+                      : "Transcribing the audio for the first time, this can take 1 or 2 minutes (saved after)..."
                     : isPt
                       ? "Carregando legendas sincronizadas..."
                       : "Loading synced subtitles..."}
@@ -1460,9 +1477,7 @@ export function WatchVideoView({
                       video.channel,
                       video.title
                     );
-                    void fetchCaptions(preferTranscribe ? "generate" : "auto", false, {
-                      forceRefresh: preferTranscribe,
-                    });
+                    void fetchCaptions(preferTranscribe ? "generate" : "auto", false);
                   }}
                   className="font-medium text-[var(--nook-accent)] underline underline-offset-2 hover:opacity-80"
                 >

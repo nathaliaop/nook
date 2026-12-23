@@ -60,6 +60,12 @@ export interface YoutubeTimedCaptionsResult {
   supadataMode?: "native" | "generate";
   creditsUsed: number;
   reason?: YoutubeCaptionFailureReason;
+  /**
+   * Set when a Supadata AI transcription job is still running at the caller's deadline.
+   * Resume with `fetchSupadataTimedCaptions(..., { jobId })` instead of starting a new
+   * (and newly billed) transcription.
+   */
+  pendingJobId?: string;
 }
 
 export interface SupadataAccountStatus {
@@ -905,6 +911,11 @@ function estimateGenerateCredits(cues: SubtitleCue[]): number {
   return mins * 2;
 }
 
+/** Default wall-clock budget for one Supadata `generate` call inside a single route invocation. */
+export const SUPADATA_GENERATE_DEFAULT_BUDGET_MS = 110_000;
+const SUPADATA_NATIVE_TIMEOUT_MS = 15_000;
+const SUPADATA_POLL_INTERVAL_MS = 1_500;
+
 export async function fetchSupadataTimedCaptions(
   youtubeId: string,
   language: Language,
@@ -913,167 +924,131 @@ export async function fetchSupadataTimedCaptions(
     mode?: "native" | "generate";
     ytDirectStatus?: YoutubeDirectStatus;
     fetchImpl?: typeof fetch;
+    /**
+     * Absolute epoch ms by which this call must return. Supadata answers short `generate`
+     * requests synchronously and can take up to ~100s; aborting early still bills the full
+     * transcription, so the request is kept open until this deadline.
+     */
+    deadlineAt?: number;
+    /** Resume polling an already-started Supadata job instead of starting a new one. */
+    jobId?: string;
+    /** Injectable clock and sleep for tests. */
+    now?: () => number;
+    sleep?: (ms: number) => Promise<void>;
   }
 ): Promise<YoutubeTimedCaptionsResult> {
   const mode = options?.mode ?? "native";
   const ytDirectStatus = options?.ytDirectStatus ?? "skipped";
   const apiKey = (options?.apiKey ?? process.env.SUPADATA_API_KEY ?? "").trim();
-  if (!apiKey) {
-    return {
-      available: false,
-      cues: [],
-      languageCode: null,
-      source: "supadata",
-      trackKind: "unknown",
-      ytDirectStatus,
-      supadataMode: mode,
-      creditsUsed: 0,
-      reason: "unavailable",
-    };
-  }
+  const now = options?.now ?? (() => Date.now());
+  const sleep =
+    options?.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
+  const deadlineAt =
+    options?.deadlineAt ??
+    now() + (mode === "generate" ? SUPADATA_GENERATE_DEFAULT_BUDGET_MS : SUPADATA_NATIVE_TIMEOUT_MS);
+
+  const fail = (
+    reason: YoutubeCaptionFailureReason,
+    creditsUsed = 0,
+    extra?: Partial<YoutubeTimedCaptionsResult>
+  ): YoutubeTimedCaptionsResult => ({
+    available: false,
+    cues: [],
+    languageCode: null,
+    source: "supadata",
+    trackKind: "unknown",
+    ytDirectStatus,
+    supadataMode: mode,
+    creditsUsed,
+    reason,
+    ...extra,
+  });
+
+  if (!apiKey) return fail("unavailable");
 
   const fetchImpl = options?.fetchImpl ?? fetch;
-  const endpoint = new URL(SUPADATA_TRANSCRIPT_ENDPOINT);
-  endpoint.searchParams.set("url", `https://www.youtube.com/watch?v=${youtubeId}`);
-  if (mode === "native") {
-    endpoint.searchParams.set("lang", language === "JP" ? "ja" : "fr");
-  }
-  endpoint.searchParams.set("mode", mode);
-  endpoint.searchParams.set("text", "false");
+  const headers = { "x-api-key": apiKey, Accept: "application/json" };
 
-  try {
-    const res = await fetchImpl(endpoint.toString(), {
-      method: "GET",
-      headers: {
-        "x-api-key": apiKey,
-        Accept: "application/json",
-      },
-      cache: "no-store",
-      signal: AbortSignal.timeout(15_000),
-    });
-
-    if (res.status === 206) {
-      return {
-        available: false,
-        cues: [],
-        languageCode: null,
-        source: "supadata",
-        trackKind: "unknown",
-        ytDirectStatus,
-        supadataMode: mode,
-        creditsUsed: mode === "native" ? 1 : 0,
-        reason: "no_captions",
-      };
-    }
-
-    if (res.status === 402 || res.status === 429) {
-      return {
-        available: false,
-        cues: [],
-        languageCode: null,
-        source: "supadata",
-        trackKind: "unknown",
-        ytDirectStatus,
-        supadataMode: mode,
-        creditsUsed: 0,
-        reason: "quota_exceeded",
-      };
-    }
-
-    let payload: unknown = null;
-
-    if (res.status === 202) {
-      const jobData = (await res.json().catch(() => null)) as { jobId?: unknown } | null;
-      const jobId = typeof jobData?.jobId === "string" ? jobData.jobId.trim() : "";
-      if (!jobId) {
-        return {
-          available: false,
-          cues: [],
-          languageCode: null,
-          source: "supadata",
-          trackKind: "unknown",
-          ytDirectStatus,
-          supadataMode: mode,
-          creditsUsed: 0,
-          reason: "unavailable",
-        };
-      }
-      // Poll async transcription job up to ~44s (inside the 60s route maxDuration) so 4-5 min
-      // dubbed videos complete on the first try and cache once instead of timing out early.
-      for (let attempt = 0; attempt < 22; attempt++) {
-        await new Promise((r) => setTimeout(r, 2000));
-        const pollRes = await fetchImpl(`${SUPADATA_TRANSCRIPT_ENDPOINT}/${encodeURIComponent(jobId)}`, {
+  const pollJob = async (
+    jobId: string
+  ): Promise<{ payload: unknown } | { result: YoutubeTimedCaptionsResult }> => {
+    while (now() + SUPADATA_POLL_INTERVAL_MS < deadlineAt) {
+      await sleep(SUPADATA_POLL_INTERVAL_MS);
+      let pollRes: Response;
+      try {
+        pollRes = await fetchImpl(`${SUPADATA_TRANSCRIPT_ENDPOINT}/${encodeURIComponent(jobId)}`, {
           method: "GET",
-          headers: {
-            "x-api-key": apiKey,
-            Accept: "application/json",
-          },
+          headers,
           cache: "no-store",
           signal: AbortSignal.timeout(8_000),
         });
-        if (!pollRes.ok) continue;
-        const pollJson = (await pollRes.json().catch(() => null)) as Record<string, unknown> | null;
-        if (!pollJson) continue;
-        if (pollJson.status === "completed" || Array.isArray(pollJson.content)) {
-          payload = pollJson;
-          break;
-        }
-        if (pollJson.status === "failed") {
-          return {
-            available: false,
-            cues: [],
-            languageCode: null,
-            source: "supadata",
-            trackKind: "unknown",
-            ytDirectStatus,
-            supadataMode: mode,
-            creditsUsed: 1,
-            reason: "unavailable",
-          };
-        }
+      } catch {
+        continue;
       }
-      if (!payload) {
-        return {
-          available: false,
-          cues: [],
-          languageCode: null,
-          source: "supadata",
-          trackKind: "unknown",
-          ytDirectStatus,
-          supadataMode: mode,
-          creditsUsed: 0,
-          reason: "unavailable",
-        };
+      // Job results expire 1 hour after completion; a missing job cannot be resumed.
+      if (pollRes.status === 404) return { result: fail("unavailable") };
+      if (!pollRes.ok) continue;
+      const pollJson = (await pollRes.json().catch(() => null)) as Record<string, unknown> | null;
+      if (!pollJson) continue;
+      if (pollJson.status === "failed") return { result: fail("unavailable") };
+      if (pollJson.status === "completed" || Array.isArray(pollJson.content)) {
+        return { payload: pollJson };
       }
-    } else if (!res.ok) {
-      return {
-        available: false,
-        cues: [],
-        languageCode: null,
-        source: "supadata",
-        trackKind: "unknown",
-        ytDirectStatus,
-        supadataMode: mode,
-        creditsUsed: 0,
-        reason: "unavailable",
-      };
+    }
+    // Still queued or active: hand the job id back so the next request resumes it for free.
+    return { result: fail("unavailable", 0, { pendingJobId: jobId }) };
+  };
+
+  let payload: unknown = null;
+
+  try {
+    const resumeJobId = options?.jobId?.trim();
+    if (resumeJobId) {
+      const polled = await pollJob(resumeJobId);
+      if ("result" in polled) return polled.result;
+      payload = polled.payload;
     } else {
-      payload = (await res.json()) as unknown;
+      const endpoint = new URL(SUPADATA_TRANSCRIPT_ENDPOINT);
+      endpoint.searchParams.set("url", `https://www.youtube.com/watch?v=${youtubeId}`);
+      // Supadata ignores `lang` in generate mode (it transcribes the video's own audio language).
+      if (mode === "native") {
+        endpoint.searchParams.set("lang", language === "JP" ? "ja" : "fr");
+      }
+      endpoint.searchParams.set("mode", mode);
+      endpoint.searchParams.set("text", "false");
+
+      const initialTimeoutMs = Math.max(5_000, deadlineAt - now());
+      const res = await fetchImpl(endpoint.toString(), {
+        method: "GET",
+        headers,
+        cache: "no-store",
+        signal: AbortSignal.timeout(initialTimeoutMs),
+      });
+
+      if (res.status === 206) {
+        return fail("no_captions", mode === "native" ? 1 : 0);
+      }
+      if (res.status === 402 || res.status === 429) {
+        return fail("quota_exceeded");
+      }
+
+      if (res.status === 202) {
+        const jobData = (await res.json().catch(() => null)) as { jobId?: unknown } | null;
+        const jobId = typeof jobData?.jobId === "string" ? jobData.jobId.trim() : "";
+        if (!jobId) return fail("unavailable");
+        const polled = await pollJob(jobId);
+        if ("result" in polled) return polled.result;
+        payload = polled.payload;
+      } else if (!res.ok) {
+        return fail("unavailable");
+      } else {
+        payload = (await res.json()) as unknown;
+      }
     }
 
     const { cues, languageCode } = parseSupadataTimedCues(payload);
     if (cues.length === 0) {
-      return {
-        available: false,
-        cues: [],
-        languageCode,
-        source: "supadata",
-        trackKind: "unknown",
-        ytDirectStatus,
-        supadataMode: mode,
-        creditsUsed: mode === "native" ? 1 : 0,
-        reason: "no_captions",
-      };
+      return fail("no_captions", mode === "native" ? 1 : 0, { languageCode });
     }
 
     const trackKind: CaptionTrackKind =
@@ -1091,17 +1066,7 @@ export async function fetchSupadataTimedCaptions(
       creditsUsed,
     };
   } catch {
-    return {
-      available: false,
-      cues: [],
-      languageCode: null,
-      source: "supadata",
-      trackKind: "unknown",
-      ytDirectStatus,
-      supadataMode: mode,
-      creditsUsed: 0,
-      reason: "unavailable",
-    };
+    return fail("unavailable");
   }
 }
 
@@ -1120,6 +1085,10 @@ export async function fetchYoutubeTimedCaptions(
     supadataApiKey?: string;
     allowSupadata?: boolean;
     fetchImpl?: typeof fetch;
+    /** Generate mode only: absolute epoch ms by which Supadata must answer or hand back a job id. */
+    deadlineAt?: number;
+    /** Generate mode only: resume an already-started Supadata job. */
+    jobId?: string;
   }
 ): Promise<YoutubeTimedCaptionsResult> {
   const fetchImpl = options?.fetchImpl ?? fetch;
@@ -1137,6 +1106,8 @@ export async function fetchYoutubeTimedCaptions(
       mode: "generate",
       ytDirectStatus: "skipped",
       fetchImpl,
+      deadlineAt: options?.deadlineAt,
+      jobId: options?.jobId,
     });
   }
 
