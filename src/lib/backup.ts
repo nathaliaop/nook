@@ -236,6 +236,16 @@ export function sanitizeEssayGradingResult(
       });
     }
   }
+  const stepPrompts = Array.isArray(g.stepPrompts)
+    ? g.stepPrompts
+        .filter((p): p is string => typeof p === "string" && p.trim().length > 0)
+        .map((p) => p.trim())
+        .slice(0, 10)
+    : [];
+  const levelBadge =
+    typeof g.levelBadge === "string" && g.levelBadge.trim()
+      ? g.levelBadge.trim().slice(0, 12)
+      : undefined;
   return {
     accuracyScore,
     ...(aspectScores ? { aspectScores } : {}),
@@ -244,6 +254,8 @@ export function sanitizeEssayGradingResult(
     patternsUsed,
     kanjiUsed,
     kanaForLearnedKanji,
+    ...(stepPrompts.length > 0 ? { stepPrompts } : {}),
+    ...(levelBadge ? { levelBadge } : {}),
   };
 }
 

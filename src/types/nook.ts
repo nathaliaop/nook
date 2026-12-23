@@ -391,6 +391,10 @@ export interface EssayGradingResult {
   patternsUsed: string[];
   kanjiUsed: string[];
   kanaForLearnedKanji: Array<{ kana: string; kanji: string; unitCode: string }>;
+  /** Spoken question prompts for multi-step voice monologues. */
+  stepPrompts?: string[];
+  /** CEFR/JLPT level badge captured when the speaking session was completed. */
+  levelBadge?: string;
 }
 
 export interface CompositionEntry {
