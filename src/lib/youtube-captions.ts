@@ -998,8 +998,9 @@ export async function fetchSupadataTimedCaptions(
           reason: "unavailable",
         };
       }
-      // Poll async transcription job briefly (up to ~18s)
-      for (let attempt = 0; attempt < 9; attempt++) {
+      // Poll async transcription job up to ~44s (inside the 60s route maxDuration) so 4-5 min
+      // dubbed videos complete on the first try and cache once instead of timing out early.
+      for (let attempt = 0; attempt < 22; attempt++) {
         await new Promise((r) => setTimeout(r, 2000));
         const pollRes = await fetchImpl(`${SUPADATA_TRANSCRIPT_ENDPOINT}/${encodeURIComponent(jobId)}`, {
           method: "GET",

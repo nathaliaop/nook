@@ -289,16 +289,25 @@ export async function POST(req: Request) {
     }
 
     // If Transcribe (mode=generate) was requested, check Supadata balance first:
-    // below 10 remaining credits, pause Transcribe and fall back to a 1-credit native fetch.
-    let effectiveMode: "auto" | "generate" = body.mode;
-    let transcribePausedLowCredits = false;
-    if (effectiveMode === "generate") {
+    // below 10 remaining credits, pause Transcribe without silently caching mismatched uploaded captions.
+    if (body.mode === "generate") {
       const account = await fetchSupadataAccountStatus();
       if (account.remainingCredits !== null && account.remainingCredits < 10) {
-        effectiveMode = "auto";
-        transcribePausedLowCredits = true;
+        return NextResponse.json({
+          status: "unavailable",
+          reason: "low_credits",
+          cues: [],
+          source: "supadata",
+          trackKind: "unknown",
+          languageCode: null,
+          furiganaReady: false,
+          transcribePausedLowCredits: true,
+        });
       }
     }
+
+    const effectiveMode: "auto" | "generate" = body.mode;
+    const transcribePausedLowCredits = false;
 
     const fetched = await fetchYoutubeTimedCaptions(videoId, body.language, {
       mode: effectiveMode,
