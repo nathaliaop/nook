@@ -75,6 +75,16 @@ export interface CalendarRangeSummary {
   activitiesTotal: number;
 }
 
+export interface CalendarTimeRangeSummary {
+  totalStudySeconds: number;
+  studyDaysWithTime: number;
+  avgStudySecondsPerDay: number;
+  categorySeconds: Partial<Record<StudyTimeCategory, number>>;
+  totalDevSeconds: number;
+  devDaysWithTime: number;
+  avgDevSecondsPerDay: number;
+}
+
 export interface KnownSoFarSummary {
   words: { total: number; gained: number };
   kanji: { total: number; gained: number };
@@ -1220,6 +1230,51 @@ export function summarizeCalendarRange(
     activeDays,
     counts,
     activitiesTotal: counts.essay + counts.chat + counts.read + counts.watch,
+  };
+}
+
+export function summarizeCalendarTimeRange(
+  daysMap: Map<string, ResolvedCalendarDay>,
+  dateKeys: string[]
+): CalendarTimeRangeSummary {
+  let totalStudySeconds = 0;
+  let studyDaysWithTime = 0;
+  let totalDevSeconds = 0;
+  let devDaysWithTime = 0;
+  const categorySeconds: Partial<Record<StudyTimeCategory, number>> = {};
+
+  for (const key of dateKeys) {
+    const day = daysMap.get(key);
+    if (!day) continue;
+
+    if (day.totalStudySeconds >= 1) {
+      totalStudySeconds += day.totalStudySeconds;
+      studyDaysWithTime += 1;
+      for (const cat of STUDY_TIME_CATEGORIES) {
+        const secs = day.timeSeconds[cat] ?? 0;
+        if (secs >= 1) {
+          categorySeconds[cat] = (categorySeconds[cat] ?? 0) + secs;
+        }
+      }
+    }
+
+    const devSecs = day.devSeconds ?? 0;
+    if (devSecs >= 1) {
+      totalDevSeconds += devSecs;
+      devDaysWithTime += 1;
+    }
+  }
+
+  return {
+    totalStudySeconds,
+    studyDaysWithTime,
+    avgStudySecondsPerDay:
+      studyDaysWithTime > 0 ? Math.round(totalStudySeconds / studyDaysWithTime) : 0,
+    categorySeconds,
+    totalDevSeconds,
+    devDaysWithTime,
+    avgDevSecondsPerDay:
+      devDaysWithTime > 0 ? Math.round(totalDevSeconds / devDaysWithTime) : 0,
   };
 }
 

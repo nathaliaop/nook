@@ -10,9 +10,10 @@ import {
   splitBottomAnchoredIcons,
   type CalendarActivityType,
   type CalendarRangeSummary,
+  type CalendarTimeRangeSummary,
   type ResolvedCalendarDay,
 } from "@/lib/study-calendar";
-import type { UiLocale } from "@/types/nook";
+import type { StudyTimeCategory, UiLocale } from "@/types/nook";
 
 export function useIsLightTheme(): boolean {
   const { state } = useNook();
@@ -76,10 +77,29 @@ export function CalendarGlyph({
   size = 14,
   className = "",
 }: {
-  type: CalendarActivityType | "calendar" | "trip" | "dev";
+  type: CalendarActivityType | "calendar" | "clock" | "trip" | "dev";
   size?: number;
   className?: string;
 }) {
+  if (type === "clock") {
+    return (
+      <svg
+        width={size}
+        height={size}
+        viewBox="0 0 16 16"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.45"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className={className}
+        aria-hidden="true"
+      >
+        <circle cx="8" cy="8" r="5.8" />
+        <path d="M8 4.9v3.2l2.2 1.3" />
+      </svg>
+    );
+  }
   if (type === "dev") {
     return (
       <svg
@@ -303,17 +323,44 @@ export function CalendarDayIconStack({
   );
 }
 
+function DisclosureChevron({ open, size = 12 }: { open: boolean; size?: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className={`transition-transform duration-150 ${open ? "rotate-180" : ""}`}
+    >
+      <path d="M4.2 6.2 8 10l3.8-3.8" />
+    </svg>
+  );
+}
+
 /**
- * Unified 3-card stat header (Option A), identical across Month and Year views.
+ * Unified stat header across Month and Year views:
+ * - Mobile (< sm): 3-up top row (Active days · Avg/day · Full blooms) + expandable time drawer + Activities strip
+ * - Desktop (sm+): 4-up row + expandable time drawer
  */
 export function CalendarStatsCards({
   summary,
+  timeSummary,
+  isAdmin = false,
   locale,
 }: {
   summary: CalendarRangeSummary;
+  timeSummary?: CalendarTimeRangeSummary;
+  isAdmin?: boolean;
   locale: UiLocale;
 }) {
   const isPt = locale === "pt";
+  const [drawerOpen, setDrawerOpen] = useState(false);
+
   const activityTypes: Array<{
     id: "read" | "watch" | "chat" | "essay";
     label: string;
@@ -324,63 +371,337 @@ export function CalendarStatsCards({
     { id: "essay", label: isPt ? "Redações" : "Essays" },
   ];
 
-  return (
-    <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3 sm:gap-2.5">
-      <div className="flex min-w-0 items-center gap-2 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2.5 py-1.5 sm:gap-3 sm:px-3.5 sm:py-2.5">
-        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[var(--nook-accent-soft)] text-[var(--nook-accent)] sm:h-8 sm:w-8">
-          <CalendarGlyph type="calendar" size={14} />
+  const studyDays = timeSummary?.studyDaysWithTime ?? 0;
+  const totalStudySeconds = timeSummary?.totalStudySeconds ?? 0;
+  const avgStudySeconds = timeSummary?.avgStudySecondsPerDay ?? 0;
+  const hasStudyTime = studyDays > 0 && totalStudySeconds >= 1;
+
+  const devDays = timeSummary?.devDaysWithTime ?? 0;
+  const totalDevSeconds = timeSummary?.totalDevSeconds ?? 0;
+  const avgDevSeconds = timeSummary?.avgDevSecondsPerDay ?? 0;
+  const showDevRow = Boolean(isAdmin && devDays > 0 && totalDevSeconds >= 1);
+
+  const canExpand = hasStudyTime || showDevRow;
+  const isOpen = canExpand && drawerOpen;
+
+  const categoryRows = hasStudyTime
+    ? buildStudyTimeBreakdownEntries(timeSummary?.categorySeconds ?? {}, locale).sort(
+        (a, b) => b.seconds - a.seconds
+      )
+    : [];
+
+  const avgMobileText = hasStudyTime ? formatStudyDuration(avgStudySeconds) : "—";
+  const avgDesktopText = hasStudyTime
+    ? `${formatStudyDuration(avgStudySeconds)}${isPt ? "/dia" : "/day"}`
+    : "—";
+
+  const devRowLabel = isPt
+    ? `Dev · ${devDays} ${devDays === 1 ? "dia" : "dias"}`
+    : `Dev · ${devDays} ${devDays === 1 ? "day" : "days"}`;
+
+  const breakdownDrawer = isOpen ? (
+    <div className="space-y-2 rounded-xl border border-[var(--nook-accent-border)] bg-[var(--nook-bg)] px-3.5 py-2.5 text-xs">
+      <div className="grid grid-cols-[1fr_auto_auto] items-center gap-x-4 border-b border-[var(--nook-border)] pb-1.5">
+        <span aria-hidden="true" />
+        <span className="w-16 text-right font-medium text-[var(--nook-ink-subtle)]">
+          {isPt ? "Média/dia" : "Avg/day"}
         </span>
-        <div className="min-w-0">
-          <div className="font-mono text-xs font-semibold leading-tight tabular-nums text-[var(--nook-ink)] sm:text-sm">
-            {summary.activeDays}
-          </div>
-          <div className="truncate text-[11px] leading-tight text-[var(--nook-ink-muted)] sm:text-xs">
-            {isPt ? "Dias ativos" : "Active days"}
-          </div>
-        </div>
+        <span className="w-14 text-right font-medium text-[var(--nook-ink-subtle)]">
+          Total
+        </span>
       </div>
 
-      <div className="flex min-w-0 items-center gap-2 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2.5 py-1.5 sm:gap-3 sm:px-3.5 sm:py-2.5">
-        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[var(--nook-accent-soft)] text-[var(--nook-accent)] sm:h-8 sm:w-8">
-          <CalendarGlyph type="bloom" size={15} />
-        </span>
-        <div className="min-w-0">
-          <div className="font-mono text-xs font-semibold leading-tight tabular-nums text-[var(--nook-ink)] sm:text-sm">
-            {summary.counts.bloom}
-          </div>
-          <div className="truncate text-[11px] leading-tight text-[var(--nook-ink-muted)] sm:text-xs">
-            {isPt ? "Florações" : "Full blooms"}
-          </div>
-        </div>
-      </div>
+      {hasStudyTime && (
+        <>
+          {categoryRows.length > 0 && (
+            <div className="space-y-1.5">
+              {categoryRows.map((entry) => {
+                const avgCatSeconds = Math.round(entry.seconds / studyDays);
+                return (
+                  <div
+                    key={entry.key}
+                    className="grid grid-cols-[1fr_auto_auto] items-center gap-x-4 tabular-nums"
+                  >
+                    <span className="truncate text-[var(--nook-ink)]">
+                      {entry.label}
+                    </span>
+                    <span className="w-16 text-right font-mono font-medium text-[var(--nook-accent)]">
+                      {formatStudyDuration(avgCatSeconds)}
+                    </span>
+                    <span className="w-14 text-right font-mono text-[var(--nook-ink-muted)]">
+                      {formatStudyDuration(entry.seconds)}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          )}
 
-      <div className="col-span-2 flex min-w-0 flex-row flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2.5 py-1.5 sm:col-span-1 sm:flex-col sm:flex-nowrap sm:items-stretch sm:justify-center sm:gap-1 sm:px-3.5 sm:py-2.5">
-        <div className="flex items-baseline gap-1.5 sm:justify-between sm:gap-2">
-          <span className="font-mono text-xs font-semibold leading-tight tabular-nums text-[var(--nook-ink)] sm:text-sm">
-            {summary.activitiesTotal}
-          </span>
-          <span className="text-[11px] text-[var(--nook-ink-muted)] sm:text-xs">
-            {isPt ? "Atividades" : "Activities"}
-          </span>
-        </div>
-        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[var(--nook-ink-muted)] sm:flex-nowrap sm:justify-between sm:gap-2">
-          {activityTypes.map((act) => (
-            <span
-              key={act.id}
-              title={act.label}
-              className="inline-flex items-center gap-1"
-            >
-              <CalendarGlyph
-                type={act.id}
-                size={12}
-                className="text-[var(--nook-accent)]"
-              />
-              <span className="font-mono font-medium tabular-nums text-[var(--nook-ink)]">
-                {summary.counts[act.id]}
-              </span>
+          <div className="grid grid-cols-[1fr_auto_auto] items-center gap-x-4 border-t border-[var(--nook-border)] pt-1.5 font-semibold tabular-nums">
+            <span className="text-[var(--nook-ink-muted)]">
+              {showDevRow ? (isPt ? "Total estudo" : "Study total") : "Total"}
             </span>
-          ))}
+            <span className="w-16 text-right font-mono text-[var(--nook-accent)]">
+              {formatStudyDuration(avgStudySeconds)}
+            </span>
+            <span className="w-14 text-right font-mono text-[var(--nook-ink)]">
+              {formatStudyDuration(totalStudySeconds)}
+            </span>
+          </div>
+        </>
+      )}
+
+      {showDevRow && (
+        <div
+          className={`grid grid-cols-[1fr_auto_auto] items-center gap-x-4 tabular-nums ${
+            hasStudyTime
+              ? "border-t border-dashed border-[var(--nook-border-strong)] pt-1.5"
+              : ""
+          }`}
+        >
+          <span className="inline-flex min-w-0 items-center gap-1.5 text-[var(--nook-ink-muted)]">
+            <CalendarGlyph
+              type="dev"
+              size={12}
+              className="shrink-0 text-[var(--nook-ink-subtle)]"
+            />
+            <span className="truncate">{devRowLabel}</span>
+          </span>
+          <span className="w-16 text-right font-mono text-[var(--nook-ink-muted)]">
+            {formatStudyDuration(avgDevSeconds)}
+          </span>
+          <span className="w-14 text-right font-mono font-medium text-[var(--nook-ink)]">
+            {formatStudyDuration(totalDevSeconds)}
+          </span>
         </div>
+      )}
+    </div>
+  ) : null;
+
+  return (
+    <div>
+      {/* Mobile (< sm): 3-up top row + drawer + Activities strip */}
+      <div className="space-y-1.5 sm:hidden">
+        <div className="grid grid-cols-3 gap-1.5">
+          <div className="min-w-0 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2.5 py-1.5">
+            <div className="flex items-center gap-1.5">
+              <CalendarGlyph
+                type="calendar"
+                size={12}
+                className="shrink-0 text-[var(--nook-accent)]"
+              />
+              <span className="font-mono text-xs font-semibold leading-tight tabular-nums text-[var(--nook-ink)]">
+                {summary.activeDays}
+              </span>
+            </div>
+            <div className="mt-0.5 truncate text-[11px] leading-tight text-[var(--nook-ink-muted)]">
+              {isPt ? "Dias ativos" : "Active days"}
+            </div>
+          </div>
+
+          {canExpand ? (
+            <button
+              type="button"
+              onClick={() => setDrawerOpen((v) => !v)}
+              aria-expanded={isOpen}
+              className={`min-w-0 rounded-xl border border-[var(--nook-accent-border)] px-2.5 py-1.5 text-left transition-colors ${
+                isOpen
+                  ? "bg-[var(--nook-accent-soft)]"
+                  : "bg-[var(--nook-bg)] hover:bg-[var(--nook-accent-soft)]"
+              }`}
+            >
+              <div className="flex items-center justify-between gap-1">
+                <div className="flex min-w-0 items-center gap-1.5">
+                  <CalendarGlyph
+                    type="clock"
+                    size={12}
+                    className="shrink-0 text-[var(--nook-accent)]"
+                  />
+                  <span className="truncate font-mono text-xs font-semibold leading-tight tabular-nums text-[var(--nook-ink)]">
+                    {avgMobileText}
+                  </span>
+                </div>
+                <span className="shrink-0 text-[var(--nook-accent)]">
+                  <DisclosureChevron open={isOpen} size={12} />
+                </span>
+              </div>
+              <div className="mt-0.5 truncate text-[11px] leading-tight text-[var(--nook-ink-muted)]">
+                {isPt ? "Média/dia" : "Avg/day"}
+              </div>
+            </button>
+          ) : (
+            <div className="min-w-0 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2.5 py-1.5">
+              <div className="flex items-center gap-1.5">
+                <CalendarGlyph
+                  type="clock"
+                  size={12}
+                  className="shrink-0 text-[var(--nook-ink-subtle)]"
+                />
+                <span className="font-mono text-xs font-semibold leading-tight tabular-nums text-[var(--nook-ink-muted)]">
+                  —
+                </span>
+              </div>
+              <div className="mt-0.5 truncate text-[11px] leading-tight text-[var(--nook-ink-muted)]">
+                {isPt ? "Média/dia" : "Avg/day"}
+              </div>
+            </div>
+          )}
+
+          <div className="min-w-0 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2.5 py-1.5">
+            <div className="flex items-center gap-1.5">
+              <CalendarGlyph
+                type="bloom"
+                size={13}
+                className="shrink-0 text-[var(--nook-accent)]"
+              />
+              <span className="font-mono text-xs font-semibold leading-tight tabular-nums text-[var(--nook-ink)]">
+                {summary.counts.bloom}
+              </span>
+            </div>
+            <div className="mt-0.5 truncate text-[11px] leading-tight text-[var(--nook-ink-muted)]">
+              {isPt ? "Florações" : "Full blooms"}
+            </div>
+          </div>
+        </div>
+
+        {breakdownDrawer}
+
+        <div className="flex min-w-0 flex-row flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2.5 py-1.5">
+          <div className="flex items-baseline gap-1.5">
+            <span className="font-mono text-xs font-semibold leading-tight tabular-nums text-[var(--nook-ink)]">
+              {summary.activitiesTotal}
+            </span>
+            <span className="text-[11px] text-[var(--nook-ink-muted)]">
+              {isPt ? "Atividades" : "Activities"}
+            </span>
+          </div>
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[var(--nook-ink-muted)]">
+            {activityTypes.map((act) => (
+              <span
+                key={act.id}
+                title={act.label}
+                className="inline-flex items-center gap-1"
+              >
+                <CalendarGlyph
+                  type={act.id}
+                  size={12}
+                  className="text-[var(--nook-accent)]"
+                />
+                <span className="font-mono font-medium tabular-nums text-[var(--nook-ink)]">
+                  {summary.counts[act.id]}
+                </span>
+              </span>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Desktop (sm+): 4-up row + drawer */}
+      <div className="hidden space-y-2.5 sm:block">
+        <div className="grid grid-cols-4 gap-2.5">
+          <div className="flex min-w-0 items-center gap-2.5 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3 py-2.5">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]">
+              <CalendarGlyph type="calendar" size={14} />
+            </span>
+            <div className="min-w-0">
+              <div className="font-mono text-sm font-semibold leading-tight tabular-nums text-[var(--nook-ink)]">
+                {summary.activeDays}
+              </div>
+              <div className="truncate text-xs leading-tight text-[var(--nook-ink-muted)]">
+                {isPt ? "Dias ativos" : "Active days"}
+              </div>
+            </div>
+          </div>
+
+          {canExpand ? (
+            <button
+              type="button"
+              onClick={() => setDrawerOpen((v) => !v)}
+              aria-expanded={isOpen}
+              className={`flex min-w-0 items-center justify-between gap-2 rounded-xl border border-[var(--nook-accent-border)] px-3 py-2.5 text-left transition-colors ${
+                isOpen
+                  ? "bg-[var(--nook-accent-soft)]"
+                  : "bg-[var(--nook-bg)] hover:bg-[var(--nook-accent-soft)]"
+              }`}
+            >
+              <div className="flex min-w-0 items-center gap-2.5">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]">
+                  <CalendarGlyph type="clock" size={14} />
+                </span>
+                <div className="min-w-0">
+                  <div className="truncate font-mono text-sm font-semibold leading-tight tabular-nums text-[var(--nook-ink)]">
+                    {avgDesktopText}
+                  </div>
+                  <div className="truncate text-xs leading-tight text-[var(--nook-ink-muted)]">
+                    {isPt ? "Média diária" : "Daily avg"}
+                  </div>
+                </div>
+              </div>
+              <span className="shrink-0 text-[var(--nook-accent)]">
+                <DisclosureChevron open={isOpen} size={13} />
+              </span>
+            </button>
+          ) : (
+            <div className="flex min-w-0 items-center gap-2.5 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3 py-2.5">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--nook-surface)] text-[var(--nook-ink-subtle)]">
+                <CalendarGlyph type="clock" size={14} />
+              </span>
+              <div className="min-w-0">
+                <div className="font-mono text-sm font-semibold leading-tight tabular-nums text-[var(--nook-ink-muted)]">
+                  —
+                </div>
+                <div className="truncate text-xs leading-tight text-[var(--nook-ink-muted)]">
+                  {isPt ? "Média diária" : "Daily avg"}
+                </div>
+              </div>
+            </div>
+          )}
+
+          <div className="flex min-w-0 items-center gap-2.5 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3 py-2.5">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]">
+              <CalendarGlyph type="bloom" size={15} />
+            </span>
+            <div className="min-w-0">
+              <div className="font-mono text-sm font-semibold leading-tight tabular-nums text-[var(--nook-ink)]">
+                {summary.counts.bloom}
+              </div>
+              <div className="truncate text-xs leading-tight text-[var(--nook-ink-muted)]">
+                {isPt ? "Florações" : "Full blooms"}
+              </div>
+            </div>
+          </div>
+
+          <div className="flex min-w-0 flex-col justify-center gap-1 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2.5">
+            <div className="flex items-baseline justify-between gap-2">
+              <span className="font-mono text-sm font-semibold leading-tight tabular-nums text-[var(--nook-ink)]">
+                {summary.activitiesTotal}
+              </span>
+              <span className="truncate text-xs text-[var(--nook-ink-muted)]">
+                {isPt ? "Atividades" : "Activities"}
+              </span>
+            </div>
+            <div className="flex items-center justify-between gap-2 text-xs text-[var(--nook-ink-muted)]">
+              {activityTypes.map((act) => (
+                <span
+                  key={act.id}
+                  title={act.label}
+                  className="inline-flex items-center gap-1"
+                >
+                  <CalendarGlyph
+                    type={act.id}
+                    size={12}
+                    className="text-[var(--nook-accent)]"
+                  />
+                  <span className="font-mono font-medium tabular-nums text-[var(--nook-ink)]">
+                    {summary.counts[act.id]}
+                  </span>
+                </span>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {breakdownDrawer}
       </div>
     </div>
   );
@@ -517,27 +838,26 @@ export function CalendarTooltipCard({
   );
 }
 
-export function getStudyTimeBreakdownEntries(
-  day: ResolvedCalendarDay | undefined,
+export function buildStudyTimeBreakdownEntries(
+  timeSeconds: Partial<Record<StudyTimeCategory, number>>,
   locale: UiLocale
 ): Array<{ key: string; label: string; seconds: number }> {
-  if (!day) return [];
   const isPt = locale === "pt";
   const lessonsSeconds =
-    (day.timeSeconds.lesson_recap ?? 0) +
-    (day.timeSeconds.lesson_practice ?? 0) +
-    (day.timeSeconds.weak_spots ?? 0);
+    (timeSeconds.lesson_recap ?? 0) +
+    (timeSeconds.lesson_practice ?? 0) +
+    (timeSeconds.weak_spots ?? 0);
 
   return [
     {
       key: "study",
       label: isPt ? "Estudo" : "Study",
-      seconds: day.timeSeconds.study ?? 0,
+      seconds: timeSeconds.study ?? 0,
     },
     {
       key: "extra_study",
       label: isPt ? "Estudo extra" : "Extra study",
-      seconds: day.timeSeconds.extra_study ?? 0,
+      seconds: timeSeconds.extra_study ?? 0,
     },
     {
       key: "lessons",
@@ -547,29 +867,37 @@ export function getStudyTimeBreakdownEntries(
     {
       key: "read",
       label: isPt ? "Leitura" : "Read",
-      seconds: day.timeSeconds.read ?? 0,
+      seconds: timeSeconds.read ?? 0,
     },
     {
       key: "watch",
       label: isPt ? "Assistir" : "Watch",
-      seconds: day.timeSeconds.watch ?? 0,
+      seconds: timeSeconds.watch ?? 0,
     },
     {
       key: "chat",
       label: isPt ? "Conversa" : "Chat",
-      seconds: day.timeSeconds.chat ?? 0,
+      seconds: timeSeconds.chat ?? 0,
     },
     {
       key: "essay",
       label: isPt ? "Redação" : "Essays",
-      seconds: day.timeSeconds.essay ?? 0,
+      seconds: timeSeconds.essay ?? 0,
     },
     {
       key: "ask",
       label: isPt ? "Tutor" : "Ask nook",
-      seconds: day.timeSeconds.ask ?? 0,
+      seconds: timeSeconds.ask ?? 0,
     },
   ].filter((e) => e.seconds >= 1);
+}
+
+export function getStudyTimeBreakdownEntries(
+  day: ResolvedCalendarDay | undefined,
+  locale: UiLocale
+): Array<{ key: string; label: string; seconds: number }> {
+  if (!day) return [];
+  return buildStudyTimeBreakdownEntries(day.timeSeconds, locale);
 }
 
 /**

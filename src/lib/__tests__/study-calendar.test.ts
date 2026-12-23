@@ -789,4 +789,77 @@ describe("Study Calendar log, aggregation, and layout helpers", () => {
       maxYear: 2028,
     });
   });
+
+  it("summarizes study time averages over timed days only and tracks dev time separately", async () => {
+    const { summarizeCalendarTimeRange } = await import("@/lib/study-calendar");
+    const base = makeBaseState();
+    const state = makeBaseState({
+      settings: {
+        ...base.settings,
+        studyCalendar: {
+          // Legacy active day with no timer recorded -> excluded from study average denominator
+          "2026-12-01": { effortPoints: 40, cardsReviewed: 20 },
+          // Day 2: 30m study + 10m read = 40m (2400s), plus 60m dev (3600s)
+          "2026-12-02": {
+            effortPoints: 50,
+            cardsReviewed: 25,
+            timeSeconds: { study: 1800, read: 600 },
+            devSeconds: 3600,
+          },
+          // Day 3: 40m study + 10m watch = 50m (3000s), no dev
+          "2026-12-03": {
+            effortPoints: 60,
+            cardsReviewed: 30,
+            timeSeconds: { study: 2400, watch: 600 },
+          },
+          // Day 4: dev-only day (30m dev = 1800s), no study
+          "2026-12-04": {
+            effortPoints: 0,
+            cardsReviewed: 0,
+            devSeconds: 1800,
+          },
+        },
+      },
+    });
+
+    const map = buildStudyCalendarMap({
+      state,
+      langFilter: "ALL",
+      locale: "pt",
+      now: new Date("2026-12-05T12:00:00-03:00"),
+    });
+
+    const summary = summarizeCalendarTimeRange(map, [
+      "2026-12-01",
+      "2026-12-02",
+      "2026-12-03",
+      "2026-12-04",
+      "2026-12-05",
+    ]);
+
+    expect(summary).toEqual({
+      totalStudySeconds: 5400, // 2400 + 3000
+      studyDaysWithTime: 2, // Dec 2 & Dec 3 only (Dec 1 legacy untimed excluded)
+      avgStudySecondsPerDay: 2700, // 45m/day
+      categorySeconds: {
+        study: 4200,
+        read: 600,
+        watch: 600,
+      },
+      totalDevSeconds: 5400, // 3600 + 1800
+      devDaysWithTime: 2, // Dec 2 & Dec 4
+      avgDevSecondsPerDay: 2700, // 45m/dev day
+    });
+
+    // Empty / pre-timer period degrades cleanly to zeros
+    expect(summarizeCalendarTimeRange(map, ["2026-12-01", "2026-12-05"])).toEqual({
+      totalStudySeconds: 0,
+      studyDaysWithTime: 0,
+      avgStudySecondsPerDay: 0,
+      categorySeconds: {},
+      totalDevSeconds: 0,
+      devDaysWithTime: 0,
+      avgDevSecondsPerDay: 0,
+    });
+  });
 });
