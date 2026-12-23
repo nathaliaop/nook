@@ -175,9 +175,10 @@ describe("Audio-first Listening exercises", () => {
       )
     ).toBe("毎日三十分歩きます。");
 
-    // Keeps kanji when pure kana would introduce a false particle sequence like には/では
-    expect(resolveVocabSpeechText("中に入る", "なかにはいる", "JP")).toBe("中に入る");
-    expect(resolveVocabSpeechText("外で走る", "そとではしる", "JP")).toBe("外で走る");
+    // Converts pre-particle kanji to kana while keeping post-particle kanji intact so TTS
+    // neither misreads には/では as compound particles nor misreads 中 as ちゅう
+    expect(resolveVocabSpeechText("中に入る", "なかにはいる", "JP")).toBe("なかに入る");
+    expect(resolveVocabSpeechText("外で走る", "そとではしる", "JP")).toBe("そとで走る");
     expect(
       resolveVocabExampleSpeechText(
         "雨が降ってきたので中に入ることができる。",
@@ -185,7 +186,23 @@ describe("Audio-first Listening exercises", () => {
         "なかにはいる",
         "JP"
       )
-    ).toBe("雨が降ってきたので中に入ることができる。");
+    ).toBe("雨が降ってきたのでなかに入ることができる。");
+    expect(
+      resolveVocabExampleSpeechText(
+        "雨が降ってきたので中に入りましょう。",
+        "中に入る",
+        "なかにはいる",
+        "JP"
+      )
+    ).toBe("雨が降ってきたのでなかに入りましょう。");
+    expect(
+      resolveVocabExampleSpeechText(
+        "雨[あめ]が降[ふ]ってきたので中[なか]に入[はい]りましょう。",
+        "中に入る",
+        "なかにはいる",
+        "JP"
+      )
+    ).toBe("雨[あめ]が降[ふ]ってきたのでなかに入[はい]りましょう。");
 
     // Genuine compound particles like 今では still use kana reading
     expect(resolveVocabSpeechText("今では", "いまでは", "JP")).toBe("いまでは");

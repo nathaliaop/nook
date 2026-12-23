@@ -313,6 +313,11 @@ export function speakText(
 const PURE_JP_KANA_RE = /^[\u3040-\u309f\u30a0-\u30ffー〜～・\s、。！？?!「」『』]+$/;
 const HAS_KANJI_RE = /[\u4e00-\u9fff]/;
 const FALSE_KANA_PARTICLE_SEQ_RE = /[にでとをがもへ][はへ]/g;
+const FALSE_KANA_PARTICLE_BOUNDARY_RE = /([にでとをがもへ])([\u4e00-\u9fff])/g;
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, (ch) => `\\${ch}`);
+}
 
 /**
  * Detect when flattening a kanji phrase to pure kana introduces a new compound
@@ -329,6 +334,66 @@ function createsFalseKanaParticleBoundary(word: string, cleanReading: string): b
   if (readingHits === 0) return false;
   const wordHits = plainWord.match(FALSE_KANA_PARTICLE_SEQ_RE)?.length ?? 0;
   return readingHits > wordHits;
+}
+
+interface FalseParticleBoundarySplit {
+  kanjiPrefix: string;
+  kanaPrefix: string;
+  particle: string;
+  suffix: string;
+  postParticleKanji: string;
+}
+
+/**
+ * When flattening a kanji phrase to pure kana would create a false compound
+ * particle like には / では (e.g. 中に入る -> なかにはいる), keep only the
+ * post-particle kanji intact and convert the pre-particle kanji prefix to kana
+ * (なかに入る). Keeping 中 in kanji causes Android/Google TTS to misread it as
+ * ちゅう ("chuu ni hairu") instead of なか ("naka ni hairu").
+ */
+function splitFalseKanaParticleBoundary(
+  word: string,
+  cleanReading: string
+): FalseParticleBoundarySplit | null {
+  const plainWord = word
+    .replace(/([\u4e00-\u9faf\u3005\u30f5\u30f6]+)\[[^\]]*\]/g, "$1")
+    .replace(/[\[\]]/g, "")
+    .trim();
+  if (!createsFalseKanaParticleBoundary(plainWord, cleanReading)) return null;
+
+  FALSE_KANA_PARTICLE_BOUNDARY_RE.lastIndex = 0;
+  let match: RegExpExecArray | null;
+  while ((match = FALSE_KANA_PARTICLE_BOUNDARY_RE.exec(plainWord)) !== null) {
+    const particle = match[1];
+    const splitIdx = match.index;
+    const kanjiPrefix = plainWord.slice(0, splitIdx);
+    const suffix = plainWord.slice(splitIdx + 1);
+    if (!kanjiPrefix || !HAS_KANJI_RE.test(kanjiPrefix)) continue;
+
+    const postParticleKanjiMatch = suffix.match(/^[\u4e00-\u9fff\u3005]+/);
+    if (!postParticleKanjiMatch) continue;
+    const postParticleKanji = postParticleKanjiMatch[0];
+    const suffixOkurigana = suffix.slice(postParticleKanji.length);
+
+    const readingRe = new RegExp(`${escapeRegExp(particle)}[はへ]`, "g");
+    let rMatch: RegExpExecArray | null;
+    while ((rMatch = readingRe.exec(cleanReading)) !== null) {
+      const kanaPrefix = cleanReading.slice(0, rMatch.index);
+      const readingSuffix = cleanReading.slice(rMatch.index + 1);
+      if (!kanaPrefix) continue;
+      if (suffixOkurigana && !readingSuffix.endsWith(suffixOkurigana)) continue;
+      if (readingSuffix.length <= suffixOkurigana.length) continue;
+      if (createsFalseKanaParticleBoundary(kanjiPrefix, kanaPrefix)) continue;
+      return {
+        kanjiPrefix,
+        kanaPrefix,
+        particle,
+        suffix,
+        postParticleKanji,
+      };
+    }
+  }
+  return null;
 }
 
 function cleanJpReadingForSpeech(reading: string | undefined, keepSlashes: boolean): string | null {
@@ -352,9 +417,11 @@ function cleanJpReadingForSpeech(reading: string | undefined, keepSlashes: boole
 /**
  * Resolve the safest string to pass to TTS for a Vocab card.
  * For Japanese, prefer the kana reading when available so homographs like
- * 十分 (じゅうぶん "enough" vs じゅっぷん "10 minutes") are pronounced accurately,
- * except when pure kana introduces a false particle sequence like には in
- * 中に入る (なかにはいる -> misread as 中にはいる "naka ni wa iru").
+ * 十分 (じゅうぶん "enough" vs じゅっぷん "10 minutes") are pronounced accurately.
+ * When pure kana would introduce a false compound particle like には in
+ * 中に入る (なかにはいる -> misread as 中にはいる "naka ni wa iru"), keep only
+ * the post-particle kanji intact (なかに入る) so leading kanji like 中 are not
+ * misread as ちゅう ("chuu ni hairu").
  */
 export function resolveVocabSpeechText(
   word: string,
@@ -365,6 +432,10 @@ export function resolveVocabSpeechText(
   const wordHasMultipleTerms = /[\/／・]|(?:\s+と\s+)/.test(word);
   const cleanReading = cleanJpReadingForSpeech(reading, wordHasMultipleTerms);
   if (cleanReading && !wordHasMultipleTerms && createsFalseKanaParticleBoundary(word, cleanReading)) {
+    const split = splitFalseKanaParticleBoundary(word, cleanReading);
+    if (split) {
+      return `${split.kanaPrefix}${split.particle}${split.suffix}`;
+    }
     return word.trim();
   }
   return cleanReading ?? word;
@@ -374,6 +445,8 @@ export function resolveVocabSpeechText(
  * Resolve a Vocab example sentence for TTS, substituting a multi-character kanji
  * target word with its kana reading when standalone (not bordered by other kanji)
  * so TTS does not misread homographs like 十分 in 時間はまだ十分ありますから.
+ * For false-particle phrases like 中に入る, replaces the pre-particle kanji prefix
+ * (中 -> なか before に入) even across verb conjugations such as 中に入りましょう.
  */
 export function resolveVocabExampleSpeechText(
   exampleSentence: string,
@@ -387,11 +460,19 @@ export function resolveVocabExampleSpeechText(
     return exampleSentence;
   }
   const cleanReading = cleanJpReadingForSpeech(reading, false);
-  if (!cleanReading || createsFalseKanaParticleBoundary(cleanWord, cleanReading)) {
-    return exampleSentence;
+  if (!cleanReading) return exampleSentence;
+
+  if (createsFalseKanaParticleBoundary(cleanWord, cleanReading)) {
+    const split = splitFalseKanaParticleBoundary(cleanWord, cleanReading);
+    if (!split) return exampleSentence;
+    const prefixRe = new RegExp(
+      `(?<![\\u4e00-\\u9fff])${escapeRegExp(split.kanjiPrefix)}(?:\\[[^\\]\\s]{1,24}\\])?(?=${escapeRegExp(split.particle)}${escapeRegExp(split.postParticleKanji)})`,
+      "g"
+    );
+    return exampleSentence.replace(prefixRe, split.kanaPrefix);
   }
 
-  const escaped = cleanWord.replace(/[.*+?^${}()|[\]\\]/g, (ch) => `\\${ch}`);
+  const escaped = escapeRegExp(cleanWord);
   const re = new RegExp(
     `(?<![\\u4e00-\\u9fff])${escaped}(?:\\[[^\\]\\s]{1,24}\\])?(?![\\u4e00-\\u9fff])`,
     "g"
