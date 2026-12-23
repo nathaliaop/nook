@@ -661,9 +661,7 @@ export function AiCreditsCard() {
             </div>
 
             <p className="text-[11px] text-[var(--nook-ink-muted)]">
-              {isPt
-                ? "Plano gratuito. Renova todo dia 2. Créditos não acumulam."
-                : "Free plan. Resets on the 2nd of every month. Unused credits do not carry over."}
+              {isPt ? "Renova todo dia 2." : "Resets on the 2nd."}
             </p>
 
             {isTight && (
