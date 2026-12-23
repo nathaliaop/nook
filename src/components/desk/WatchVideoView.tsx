@@ -293,7 +293,7 @@ export function WatchVideoView({
     async (
       mode: "auto" | "generate",
       hasExistingCues: boolean,
-      options?: { silent?: boolean; forceRefresh?: boolean }
+      options?: { silent?: boolean; forceRefresh?: boolean; cacheOnly?: boolean }
     ) => {
       if (!aiAllowed) return;
       const isManualTranscribe =
@@ -335,6 +335,7 @@ export function WatchVideoView({
               mode,
               uiLocale: locale,
               ...(options?.forceRefresh ? { forceRefresh: true } : {}),
+              ...(options?.cacheOnly ? { cacheOnly: true } : {}),
               ...(resumeJobId ? { jobId: resumeJobId } : {}),
             }),
           });
@@ -442,8 +443,16 @@ export function WatchVideoView({
       const needsProofreadUpgrade =
         (cached.trackKind === "generated" || cached.trackKind === "asr") &&
         !cached.proofreadReady;
-      if (aiAllowed && (!hasCachedGlosses || needsProofreadUpgrade)) {
-        void fetchCaptions(preferTranscribe ? "generate" : "auto", true, { silent: true });
+      if (aiAllowed) {
+        if (!hasCachedGlosses || needsProofreadUpgrade) {
+          void fetchCaptions(preferTranscribe ? "generate" : "auto", true, { silent: true });
+        } else {
+          // Silently pick up any server-side prewarmed or patched captions from Supabase (0 credits)
+          void fetchCaptions(preferTranscribe ? "generate" : "auto", true, {
+            silent: true,
+            cacheOnly: true,
+          });
+        }
       }
       return;
     }
