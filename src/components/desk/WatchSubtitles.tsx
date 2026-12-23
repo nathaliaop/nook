@@ -309,35 +309,17 @@ export function WatchSubtitleControls({
   onToggleFullscreen,
 }: WatchSubtitleControlsProps) {
   const highlightLabel = isPt
-    ? highlightEnabled
-      ? "Destacar palavra falada: Ativo"
-      : "Destacar palavra falada: Desativado"
-    : highlightEnabled
-      ? "Highlight spoken word: On"
-      : "Highlight spoken word: Off";
+    ? "Destacar palavra falada"
+    : "Highlight spoken word";
   const sizeLevel = subtitleSize === "sm" ? 1 : subtitleSize === "lg" ? 3 : 2;
-  const sizeName =
-    subtitleSize === "sm"
-      ? isPt
-        ? "Pequeno"
-        : "Small"
-      : subtitleSize === "lg"
-        ? isPt
-          ? "Grande"
-          : "Large"
-        : isPt
-          ? "Médio"
-          : "Medium";
-  const sizeLabel = isPt
-    ? `Tamanho da legenda: ${sizeName}`
-    : `Subtitle size: ${sizeName}`;
+  const sizeLabel = isPt ? "Tamanho da legenda" : "Subtitle size";
   const fullscreenLabel = isFullscreen
     ? isPt
       ? "Sair da tela cheia"
       : "Exit fullscreen"
     : isPt
-      ? "Tela cheia com legendas"
-      : "Fullscreen with subtitles";
+      ? "Entrar na tela cheia"
+      : "Enter fullscreen";
 
   return (
     <div className="flex items-center justify-between gap-2">

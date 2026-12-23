@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { RubyText } from "@/components/study/RubyText";
@@ -54,6 +55,13 @@ const COMPACT_MOBILE_HEIGHT_DVH = 56;
 const MIN_MOBILE_HEIGHT_DVH = 30;
 const MAX_MOBILE_HEIGHT_DVH = 88;
 const DISMISS_MOBILE_HEIGHT_DVH = 22;
+
+function getActiveFullscreenElement(): HTMLElement | null {
+  if (typeof document === "undefined") return null;
+  const doc = document as Document & { webkitFullscreenElement?: Element | null };
+  const el = doc.fullscreenElement ?? doc.webkitFullscreenElement ?? null;
+  return el instanceof HTMLElement ? el : null;
+}
 
 interface HistoryOriginContext {
   badge: string;
@@ -782,10 +790,24 @@ export function AskDrawer() {
   const startingMicRef = useRef(false);
   const stoppingRef = useRef(false);
   const recordingGenRef = useRef(0);
+  const [fullscreenHost, setFullscreenHost] = useState<HTMLElement | null>(null);
   const askOpenRef = useRef(askOpen);
   const mountedRef = useRef(true);
   useEffect(() => {
     askOpenRef.current = askOpen;
+  }, [askOpen]);
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    const syncFullscreenHost = () => {
+      setFullscreenHost(getActiveFullscreenElement());
+    };
+    syncFullscreenHost();
+    document.addEventListener("fullscreenchange", syncFullscreenHost);
+    document.addEventListener("webkitfullscreenchange", syncFullscreenHost);
+    return () => {
+      document.removeEventListener("fullscreenchange", syncFullscreenHost);
+      document.removeEventListener("webkitfullscreenchange", syncFullscreenHost);
+    };
   }, [askOpen]);
   useEffect(() => {
     mountedRef.current = true;
@@ -1012,6 +1034,14 @@ export function AskDrawer() {
         return;
       }
       e.preventDefault();
+      if (getActiveFullscreenElement()) {
+        const doc = document as Document & { webkitExitFullscreen?: () => Promise<void> | void };
+        if (typeof doc.exitFullscreen === "function") {
+          void doc.exitFullscreen().catch(() => {});
+        } else if (typeof doc.webkitExitFullscreen === "function") {
+          void Promise.resolve(doc.webkitExitFullscreen()).catch(() => {});
+        }
+      }
       handleClose();
       router.push(href);
     },
@@ -1107,7 +1137,10 @@ export function AskDrawer() {
     const active = document.activeElement;
     previouslyFocusedRef.current = active instanceof HTMLElement ? active : null;
     const timer = window.setTimeout(() => {
-      if (window.matchMedia("(min-width: 640px)").matches) {
+      if (
+        window.matchMedia("(min-width: 640px)").matches &&
+        !window.matchMedia("(pointer: coarse)").matches
+      ) {
         inputRef.current?.focus({ preventScroll: true });
       }
     }, 60);
@@ -1169,8 +1202,9 @@ export function AskDrawer() {
 
   // Freeze the underlying page at its exact reading scroll position while Ask nook is open
   // so mobile keyboard opening or sheet scrolling never nudges the text behind it.
+  // Skip when portaled into a native fullscreen element so we do not disturb fullscreen layout.
   useEffect(() => {
-    if (!askOpen || typeof window === "undefined") return;
+    if (!askOpen || typeof window === "undefined" || fullscreenHost) return;
     const body = document.body;
     const savedScrollY = window.scrollY;
     const lockedUrl = `${window.location.pathname}${window.location.search}`;
@@ -1207,7 +1241,7 @@ export function AskDrawer() {
         window.scrollTo(0, savedScrollY);
       }
     };
-  }, [askOpen]);
+  }, [askOpen, fullscreenHost]);
 
   const prevThreadVisibleRef = useRef(false);
 
@@ -1295,10 +1329,17 @@ export function AskDrawer() {
   const isNearCap = recordingSec >= MAX_ASK_VOICE_SECONDS - 5;
   const recordingPct = Math.min(100, (recordingSec / MAX_ASK_VOICE_SECONDS) * 100);
   const busy = loading || encodingAudio || startingMic;
+  const portalHost =
+    fullscreenHost && fullscreenHost.isConnected
+      ? fullscreenHost
+      : getActiveFullscreenElement();
+  const inFullscreenPortal = Boolean(portalHost);
 
-  return (
+  const drawerContent = (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-end px-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:items-stretch sm:p-0"
+      className={`${
+        inFullscreenPortal ? "absolute" : "fixed"
+      } inset-0 z-[60] flex items-end justify-end px-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:items-stretch sm:p-0`}
       role="dialog"
       aria-modal="true"
       aria-label={t.study.askNookTitle}
@@ -1309,14 +1350,16 @@ export function AskDrawer() {
         tabIndex={-1}
         aria-label={t.common.close}
         onClick={handleClose}
-        className="fixed inset-0 bg-black/20 transition-opacity sm:bg-black/35"
+        className={`${
+          inFullscreenPortal ? "absolute" : "fixed"
+        } inset-0 bg-black/20 transition-opacity sm:bg-black/35`}
       />
 
       {/* Mobile draggable floating card / Desktop right slide-over panel */}
       <aside
         ref={drawerPanelRef}
         style={{ ["--ask-mobile-h" as string]: `${mobileHeightDvh}dvh` }}
-        className={`relative z-10 flex h-[var(--ask-mobile-h,56dvh)] max-h-[88dvh] w-full flex-col overflow-hidden rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] shadow-2xl sm:h-full sm:max-h-none sm:max-w-md sm:rounded-none sm:border-0 sm:border-l ${
+        className={`relative z-10 flex h-[var(--ask-mobile-h,56dvh)] max-h-[88dvh] w-full flex-col overflow-hidden rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] shadow-2xl sm:h-full sm:max-h-none sm:max-w-[min(28rem,88vw)] sm:rounded-none sm:border-0 sm:border-l ${
           draggingSheet ? "" : "transition-[height] duration-150 ease-out"
         }`}
       >
@@ -1335,7 +1378,7 @@ export function AskDrawer() {
             <span className="h-1 w-9 rounded-full bg-[var(--nook-border-strong)]" />
           </div>
 
-          <div className="flex items-center justify-between gap-2 px-4 pb-2.5 pt-0.5 sm:px-5 sm:py-3.5">
+          <div className="flex items-center justify-between gap-2 px-4 pb-2.5 pt-0.5 sm:px-5 sm:py-3.5 [@media(max-height:500px)]:py-2">
             <div className="flex items-center gap-2.5 min-w-0">
               {showLogs ? (
                 <>
@@ -1467,9 +1510,21 @@ export function AskDrawer() {
                   }}
                   aria-label={isPt ? "Nova conversa" : "New chat"}
                   title={isPt ? "Nova conversa" : "New chat"}
-                  className="rounded-lg px-2 py-1 text-xs font-medium text-[var(--nook-ink-muted)] transition-colors hover:bg-[var(--nook-bg)] hover:text-[var(--nook-ink)]"
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[var(--nook-ink-muted)] transition-colors hover:bg-[var(--nook-bg)] hover:text-[var(--nook-ink)]"
                 >
-                  {isPt ? "Nova" : "New"}
+                  <svg
+                    className="h-4 w-4"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+                    <path d="M18.375 2.625a1 1 0 0 1 3 3l-9.013 9.014a2 2 0 0 1-.853.505l-2.873.84a.5.5 0 0 1-.62-.62l.84-2.873a2 2 0 0 1 .506-.852z" />
+                  </svg>
                 </button>
               )}
 
@@ -2386,4 +2441,6 @@ export function AskDrawer() {
       </aside>
     </div>
   );
+
+  return portalHost ? createPortal(drawerContent, portalHost) : drawerContent;
 }
