@@ -604,11 +604,27 @@ export function computeWatchResumeStartSec(
   return Math.max(0, Math.floor(timeSec - WATCH_RESUME_REWIND_SEC));
 }
 
-export function loadWatchResumeSeconds(youtubeId: string): number {
-  if (!youtubeId) return 0;
+export function loadWatchResumeEntry(
+  youtubeId: string
+): { timeSec: number; durationSec?: number; updatedAt: number } | null {
+  if (!youtubeId) return null;
   const store = readWatchResumeStore();
   const entry = store[youtubeId];
-  if (!entry || typeof entry.timeSec !== "number") return 0;
+  if (!entry || typeof entry.timeSec !== "number") return null;
+  const resumeStart = computeWatchResumeStartSec(entry.timeSec, entry.durationSec);
+  if (resumeStart <= 0) return null;
+  return {
+    timeSec: entry.timeSec,
+    ...(typeof entry.durationSec === "number" && entry.durationSec > 0
+      ? { durationSec: entry.durationSec }
+      : {}),
+    updatedAt: typeof entry.updatedAt === "number" ? entry.updatedAt : 0,
+  };
+}
+
+export function loadWatchResumeSeconds(youtubeId: string): number {
+  const entry = loadWatchResumeEntry(youtubeId);
+  if (!entry) return 0;
   return computeWatchResumeStartSec(entry.timeSec, entry.durationSec);
 }
 
@@ -643,4 +659,116 @@ export function clearWatchResumeSeconds(youtubeId: string): void {
   if (!(youtubeId in store)) return;
   delete store[youtubeId];
   writeWatchResumeStore(store);
+}
+
+export function toWatchProgressTimeKey(videoId: string): string {
+  return `watch:${videoId}`;
+}
+
+export function toWatchProgressDurKey(videoId: string): string {
+  return `watch_dur:${videoId}`;
+}
+
+export function toWatchProgressAtKey(videoId: string): string {
+  return `watch_at:${videoId}`;
+}
+
+/** Parse curated duration labels like "4 min 07", "4 min", "12:34", or "1:02:05" into seconds. */
+export function parseWatchDurationLabelSec(label?: string): number | undefined {
+  if (!label) return undefined;
+  const trimmed = label.trim();
+  const minSec = /^(\d+)\s*min(?:\s*(\d+))?$/i.exec(trimmed);
+  if (minSec) {
+    const mins = Number(minSec[1]);
+    const secs = minSec[2] ? Number(minSec[2]) : 0;
+    const total = mins * 60 + secs;
+    return total > 0 ? total : undefined;
+  }
+  const colonParts = trimmed.split(":").map((p) => Number(p));
+  if (
+    (colonParts.length === 2 || colonParts.length === 3) &&
+    colonParts.every((n) => Number.isInteger(n) && n >= 0)
+  ) {
+    const total =
+      colonParts.length === 3
+        ? colonParts[0] * 3600 + colonParts[1] * 60 + colonParts[2]
+        : colonParts[0] * 60 + colonParts[1];
+    return total > 0 ? total : undefined;
+  }
+  return undefined;
+}
+
+export interface WatchVideoProgressInfo {
+  timeSec: number;
+  resumeStartSec: number;
+  durationSec?: number;
+  pct: number | null;
+  updatedAt: number;
+}
+
+/**
+ * Resolve the freshest in-progress watch state for a video by merging cloud-synced
+ * `readingProgress.chapterProgress` (`watch:<id>`, `watch_dur:<id>`, `watch_at:<id>`)
+ * with any local device resume timestamp (newer `updatedAt` wins).
+ */
+export function resolveWatchVideoProgress(
+  video: { id: string; youtubeId: string; durationLabel?: string },
+  chapterProgress: Record<string, number>,
+  localEntryOverride?: { timeSec: number; durationSec?: number; updatedAt: number } | null
+): WatchVideoProgressInfo | null {
+  const timeKey = toWatchProgressTimeKey(video.id);
+  const durKey = toWatchProgressDurKey(video.id);
+  const atKey = toWatchProgressAtKey(video.id);
+
+  const syncedTime = Object.hasOwn(chapterProgress, timeKey) ? chapterProgress[timeKey] : 0;
+  const syncedDur = Object.hasOwn(chapterProgress, durKey) ? chapterProgress[durKey] : 0;
+  const syncedAtSec = Object.hasOwn(chapterProgress, atKey) ? chapterProgress[atKey] : 0;
+  const fallbackDur = parseWatchDurationLabelSec(video.durationLabel);
+
+  const syncedCandidate =
+    syncedTime > 0
+      ? {
+          timeSec: syncedTime,
+          durationSec: syncedDur > 0 ? syncedDur : fallbackDur,
+          updatedAt: syncedAtSec > 0 ? syncedAtSec * 1000 : 1,
+        }
+      : null;
+
+  const localRaw =
+    localEntryOverride !== undefined
+      ? localEntryOverride
+      : loadWatchResumeEntry(video.youtubeId);
+  const localCandidate = localRaw
+    ? {
+        timeSec: localRaw.timeSec,
+        durationSec:
+          localRaw.durationSec && localRaw.durationSec > 0
+            ? localRaw.durationSec
+            : fallbackDur,
+        updatedAt: localRaw.updatedAt,
+      }
+    : null;
+
+  let chosen = syncedCandidate;
+  if (localCandidate && (!chosen || localCandidate.updatedAt > chosen.updatedAt)) {
+    chosen = localCandidate;
+  }
+  if (!chosen) return null;
+
+  const resumeStartSec = computeWatchResumeStartSec(chosen.timeSec, chosen.durationSec);
+  if (resumeStartSec <= 0) return null;
+
+  const durationSec = chosen.durationSec && chosen.durationSec > 0 ? chosen.durationSec : undefined;
+  const pct =
+    durationSec && durationSec > 0
+      ? Math.min(99, Math.max(1, Math.round((chosen.timeSec / durationSec) * 100)))
+      : null;
+
+  return {
+    timeSec: chosen.timeSec,
+    resumeStartSec,
+    ...(durationSec ? { durationSec } : {}),
+    pct,
+    updatedAt: chosen.updatedAt,
+  };
 }

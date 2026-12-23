@@ -33,8 +33,8 @@ import {
   findMatchingStudyItem,
   loadCachedWatchCaptions,
   loadWatchHighlightEnabled,
-  loadWatchResumeSeconds,
   readSharedWordLookupCache,
+  resolveWatchVideoProgress,
   saveCachedWatchCaptions,
   saveWatchHighlightEnabled,
   saveWatchResumeSeconds,
@@ -103,6 +103,8 @@ export function WatchVideoView({
     isAdmin,
     addCustomVocabItem,
     removeCustomVocabItem,
+    readingProgress,
+    saveWatchProgress,
     toggleWatchVideoCompleted,
   } = useNook();
   const { setPageContext, openAsk, canAsk } = useAsk();
@@ -222,9 +224,19 @@ export function WatchVideoView({
 
   const durationRef = useRef<number>(0);
   const lastResumeSaveMsRef = useRef<number>(0);
+  const lastCloudResumeSaveMsRef = useRef<number>(0);
+  const chapterProgressRef = useRef(readingProgress.chapterProgress);
+  chapterProgressRef.current = readingProgress.chapterProgress;
+  const saveWatchProgressRef = useRef(saveWatchProgress);
+  saveWatchProgressRef.current = saveWatchProgress;
   const initialStartSeconds = useMemo(
-    () => (isWatchedRef.current ? 0 : loadWatchResumeSeconds(video.youtubeId)),
-    [video.youtubeId]
+    () =>
+      isWatchedRef.current
+        ? 0
+        : (resolveWatchVideoProgress(video, chapterProgressRef.current)?.resumeStartSec ?? 0),
+    // Intentionally keyed only to video identity so live progress saves never reload the YouTube iframe
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [video.id, video.youtubeId]
   );
 
   const embedUrl = useMemo(
@@ -470,6 +482,7 @@ export function WatchVideoView({
     dispatchWatchPlayback(false);
     durationRef.current = 0;
     lastResumeSaveMsRef.current = 0;
+    lastCloudResumeSaveMsRef.current = 0;
     let handshakeConfirmed = false;
     let hasStartedPlayback = false;
     let hasPlaybackSample = false;
@@ -480,6 +493,7 @@ export function WatchVideoView({
       const nowSec = clockRef.current.baseSec;
       const dur = durationRef.current > 0 ? durationRef.current : undefined;
       saveWatchResumeSeconds(video.youtubeId, nowSec, dur);
+      saveWatchProgressRef.current(video.id, nowSec, dur);
     };
 
     const retryId = window.setInterval(() => {
@@ -545,10 +559,14 @@ export function WatchVideoView({
               if (hasStartedPlayback) {
                 hasPlaybackSample = true;
                 const nowMs = Date.now();
+                const dur = durationRef.current > 0 ? durationRef.current : undefined;
                 if (!isWatchedRef.current && nowMs - lastResumeSaveMsRef.current >= 4_000) {
                   lastResumeSaveMsRef.current = nowMs;
-                  const dur = durationRef.current > 0 ? durationRef.current : undefined;
                   saveWatchResumeSeconds(video.youtubeId, payload.info.currentTime, dur);
+                }
+                if (!isWatchedRef.current && nowMs - lastCloudResumeSaveMsRef.current >= 15_000) {
+                  lastCloudResumeSaveMsRef.current = nowMs;
+                  saveWatchProgressRef.current(video.id, payload.info.currentTime, dur);
                 }
               }
             }
@@ -562,6 +580,7 @@ export function WatchVideoView({
           dispatchWatchPlayback(playingNow);
           if (playerState === 0) {
             clearWatchResumeSeconds(video.youtubeId);
+            saveWatchProgressRef.current(video.id, 0);
           } else if (playerState === 2) {
             persistCurrentPosition();
           }
@@ -588,7 +607,7 @@ export function WatchVideoView({
       window.removeEventListener("pagehide", persistCurrentPosition);
       dispatchWatchPlayback(false);
     };
-  }, [initialStartSeconds, subscribeYoutubeEvents, video.youtubeId]);
+  }, [initialStartSeconds, subscribeYoutubeEvents, video.id, video.youtubeId]);
 
   // Smooth local clock interpolation between YouTube infoDelivery ticks (~250ms)
   useEffect(() => {

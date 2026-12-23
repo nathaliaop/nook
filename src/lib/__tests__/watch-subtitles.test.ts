@@ -497,5 +497,81 @@ describe("Watch interactive subtitles (Round 1)", () => {
       expect(out[2].text).toBe("化学の力");
       expect(out[2].rubyText).toBeUndefined();
     });
+
+    it("parses Watch duration labels and merges synced cloud progress with local device progress (newer wins)", async () => {
+      const {
+        parseWatchDurationLabelSec,
+        resolveWatchVideoProgress,
+        toWatchProgressAtKey,
+        toWatchProgressDurKey,
+        toWatchProgressTimeKey,
+      } = await import("@/lib/watch-subtitles");
+
+      expect(parseWatchDurationLabelSec("4 min 07")).toBe(247);
+      expect(parseWatchDurationLabelSec("4 min")).toBe(240);
+      expect(parseWatchDurationLabelSec("12:34")).toBe(754);
+      expect(parseWatchDurationLabelSec("1:02:05")).toBe(3725);
+      expect(parseWatchDurationLabelSec("")).toBeUndefined();
+
+      const video = {
+        id: "fr-teded-obscurite",
+        youtubeId: "88SsGv5LdCY",
+        durationLabel: "4 min 07",
+      };
+
+      // Synced progress alone resolves percentage from durationLabel fallback
+      const syncedOnly = resolveWatchVideoProgress(
+        video,
+        {
+          [toWatchProgressTimeKey(video.id)]: 134,
+          [toWatchProgressAtKey(video.id)]: 1_700_000_200,
+        },
+        null
+      );
+      expect(syncedOnly).toMatchObject({
+        timeSec: 134,
+        resumeStartSec: 132,
+        durationSec: 247,
+        pct: 54,
+      });
+
+      // Newer local progress overrides older synced progress
+      const localNewer = resolveWatchVideoProgress(
+        video,
+        {
+          [toWatchProgressTimeKey(video.id)]: 60,
+          [toWatchProgressDurKey(video.id)]: 247,
+          [toWatchProgressAtKey(video.id)]: 1_700_000_100,
+        },
+        { timeSec: 180, durationSec: 247, updatedAt: 1_700_000_500_000 }
+      );
+      expect(localNewer?.timeSec).toBe(180);
+      expect(localNewer?.pct).toBe(73);
+
+      // Newer synced progress overrides older local progress (cross-device resume!)
+      const cloudNewer = resolveWatchVideoProgress(
+        video,
+        {
+          [toWatchProgressTimeKey(video.id)]: 200,
+          [toWatchProgressDurKey(video.id)]: 247,
+          [toWatchProgressAtKey(video.id)]: 1_700_000_900,
+        },
+        { timeSec: 90, durationSec: 247, updatedAt: 1_700_000_500_000 }
+      );
+      expect(cloudNewer?.timeSec).toBe(200);
+      expect(cloudNewer?.pct).toBe(81);
+
+      // Near-end timestamp (< 10s left) returns null so finished videos leave Continue watching
+      expect(
+        resolveWatchVideoProgress(
+          video,
+          {
+            [toWatchProgressTimeKey(video.id)]: 242,
+            [toWatchProgressDurKey(video.id)]: 247,
+          },
+          null
+        )
+      ).toBeNull();
+    });
   });
 });
