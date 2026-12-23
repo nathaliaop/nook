@@ -2457,7 +2457,7 @@ export function GradedReaderView({
                       return (
                         <div className="mt-2 flex items-center justify-between gap-2 border-t border-[var(--nook-border)] pt-2 text-[11px] text-[var(--nook-ink-subtle)]">
                           <span>
-                            {locale === "pt" ? "Nas lições ✓" : "In lessons ✓"}
+                            {locale === "pt" ? "Nas lições" : "In lessons"}
                           </span>
                           {levelBadge}
                         </div>
@@ -2515,7 +2515,7 @@ export function GradedReaderView({
                           }
                           className="inline-flex items-center gap-1 rounded-lg border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-2 py-0.5 font-medium text-[var(--nook-accent)] transition-opacity hover:opacity-80"
                         >
-                          {locale === "pt" ? "Salvo ✓" : "Saved ✓"}
+                          {locale === "pt" ? "Salvo" : "Saved"}
                         </button>
                         {levelBadge}
                       </div>
@@ -2527,8 +2527,8 @@ export function GradedReaderView({
                       <div className="mt-2 flex items-center justify-between gap-2 border-t border-[var(--nook-border)] pt-2 text-[11px] text-[var(--nook-ink-subtle)]">
                         <span>
                           {locale === "pt"
-                            ? "Já está no Estudo ✓"
-                            : "Already in Study ✓"}
+                            ? "Já está no Estudo"
+                            : "Already in Study"}
                         </span>
                         {levelBadge}
                       </div>
@@ -2565,11 +2565,11 @@ export function GradedReaderView({
                         <span>
                           {hasDistinctLemma
                             ? locale === "pt"
-                              ? `+ Adicionar "${studyWord}" ao Estudo`
-                              : `+ Add "${studyWord}" to Study`
+                              ? `Adicionar "${studyWord}" ao Estudo`
+                              : `Add "${studyWord}" to Study`
                             : locale === "pt"
-                              ? "+ Adicionar ao Estudo"
-                              : "+ Add to Study"}
+                              ? "Adicionar ao Estudo"
+                              : "Add to Study"}
                         </span>
                       </button>
                       {levelBadge}
