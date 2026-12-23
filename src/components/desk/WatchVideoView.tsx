@@ -52,6 +52,7 @@ import type { CaptionTrackKind, SubtitleCue } from "@/lib/youtube-captions";
 import { ReadingComprehensionPanel } from "./ReadingComprehensionPanel";
 import {
   WatchControlTooltip,
+  WatchPlayerBar,
   WatchPrevCueIcon,
   WatchReplayCueIcon,
   WatchSubtitleControls,
@@ -198,6 +199,11 @@ export function WatchVideoView({
   const [isPlaying, setIsPlaying] = useState(false);
   const isPlayingRef = useRef(false);
   const [currentTimeSec, setCurrentTimeSec] = useState(0);
+  const [durationSec, setDurationSec] = useState(0);
+  const [hasPlayedOnce, setHasPlayedOnce] = useState(false);
+  const [isScrubbing, setIsScrubbing] = useState(false);
+  const isScrubbingRef = useRef(false);
+  const seekLockUntilMsRef = useRef(0);
   const clockRef = useRef<{ baseSec: number; basePerfMs: number }>({
     baseSec: 0,
     basePerfMs: 0,
@@ -216,6 +222,10 @@ export function WatchVideoView({
   const [isNativeFullscreen, setIsNativeFullscreen] = useState(false);
   const [pseudoFullscreen, setPseudoFullscreen] = useState(false);
   const inFullscreen = isNativeFullscreen || pseudoFullscreen;
+  const [fsControlsVisible, setFsControlsVisible] = useState(true);
+  const fsHideTimerRef = useRef<number | null>(null);
+  const [useYoutubeControls, setUseYoutubeControls] = useState(false);
+  const [controlsSwitchStartSec, setControlsSwitchStartSec] = useState<number | null>(null);
 
   const subtitle = isPt
     ? video.portugueseTitle ?? video.englishTitle
@@ -250,15 +260,36 @@ export function WatchVideoView({
     [video.id, video.youtubeId]
   );
 
+  // Reset per-video player state cleanly when switching videos
+  useEffect(() => {
+    durationRef.current = 0;
+    setDurationSec(0);
+    setHasPlayedOnce(false);
+    setIsScrubbing(false);
+    isScrubbingRef.current = false;
+    setUseYoutubeControls(false);
+    setControlsSwitchStartSec(null);
+    setFsControlsVisible(true);
+    clockRef.current = { baseSec: initialStartSeconds, basePerfMs: performance.now() };
+    setCurrentTimeSec(initialStartSeconds);
+  }, [initialStartSeconds, video.youtubeId]);
+
+  const embedStartSeconds =
+    controlsSwitchStartSec !== null
+      ? controlsSwitchStartSec
+      : initialStartSeconds;
+
   const embedUrl = useMemo(
     () =>
       getYoutubeEmbedUrl(video.youtubeId, {
-        startSeconds: initialStartSeconds > 0 ? initialStartSeconds : undefined,
+        startSeconds: embedStartSeconds > 0 ? embedStartSeconds : undefined,
         enableJsApi: true,
         disableCaptions: true,
         disableFullscreen: true,
+        disableControls: !useYoutubeControls,
+        language: video.language,
       }),
-    [initialStartSeconds, video.youtubeId]
+    [embedStartSeconds, useYoutubeControls, video.language, video.youtubeId]
   );
   const watchUrl = useMemo(
     () => getYoutubeWatchUrl(video.youtubeId),
@@ -278,6 +309,11 @@ export function WatchVideoView({
     }
   }, []);
 
+  const disableYoutubeCaptions = useCallback(() => {
+    sendYoutubeCommand("unloadModule", ["captions"]);
+    sendYoutubeCommand("unloadModule", ["cc"]);
+  }, [sendYoutubeCommand]);
+
   const subscribeYoutubeEvents = useCallback(() => {
     const win = iframeRef.current?.contentWindow;
     if (!win) return;
@@ -294,10 +330,11 @@ export function WatchVideoView({
         }),
         "*"
       );
+      disableYoutubeCaptions();
     } catch {
       // Ignore cross-origin postMessage errors
     }
-  }, []);
+  }, [disableYoutubeCaptions]);
 
   // Load timed captions and preprocessed word glosses from client cache or /api/watch/captions
   const fetchCaptions = useCallback(
@@ -531,6 +568,9 @@ export function WatchVideoView({
           info?: number | { playerState?: number; currentTime?: number; duration?: number };
         };
         if (payload.event) {
+          if (!handshakeConfirmed) {
+            disableYoutubeCaptions();
+          }
           handshakeConfirmed = true;
           window.clearInterval(retryId);
         }
@@ -547,6 +587,8 @@ export function WatchVideoView({
         }
         if (playerState === 1) {
           hasStartedPlayback = true;
+          setHasPlayedOnce(true);
+          disableYoutubeCaptions();
         }
 
         if (
@@ -560,14 +602,17 @@ export function WatchVideoView({
             payload.info.duration > 0
           ) {
             durationRef.current = payload.info.duration;
+            setDurationSec(payload.info.duration);
           }
           if (
             typeof payload.info.currentTime === "number" &&
             Number.isFinite(payload.info.currentTime)
           ) {
             const isPrePlayZeroTick =
-              !hasStartedPlayback && initialStartSeconds > 0 && payload.info.currentTime < 1;
-            if (!isPrePlayZeroTick) {
+              !hasStartedPlayback && embedStartSeconds > 0 && payload.info.currentTime < 1;
+            const isLockedByLocalSeek =
+              isScrubbingRef.current || performance.now() < seekLockUntilMsRef.current;
+            if (!isPrePlayZeroTick && !isLockedByLocalSeek) {
               clockRef.current = {
                 baseSec: payload.info.currentTime,
                 basePerfMs: performance.now(),
@@ -624,18 +669,24 @@ export function WatchVideoView({
       window.removeEventListener("pagehide", persistCurrentPosition);
       dispatchWatchPlayback(false);
     };
-  }, [initialStartSeconds, subscribeYoutubeEvents, video.id, video.youtubeId]);
+  }, [
+    disableYoutubeCaptions,
+    embedStartSeconds,
+    subscribeYoutubeEvents,
+    video.id,
+    video.youtubeId,
+  ]);
 
   // Smooth local clock interpolation between YouTube infoDelivery ticks (~250ms)
   useEffect(() => {
-    if (!isPlaying || cues.length === 0) return;
+    if (!isPlaying || isScrubbing) return;
     const id = window.setInterval(() => {
       const { baseSec, basePerfMs } = clockRef.current;
       const elapsed = Math.max(0, (performance.now() - basePerfMs) / 1000);
       setCurrentTimeSec(baseSec + Math.min(elapsed, 2));
     }, 100);
     return () => window.clearInterval(id);
-  }, [cues.length, isPlaying]);
+  }, [isPlaying, isScrubbing]);
 
   const activeCueIndex = useMemo(
     () => findActiveCueIndex(cues, currentTimeSec),
@@ -1170,9 +1221,25 @@ export function WatchVideoView({
     [closeLookupPopup, isPt, openAsk, sendYoutubeCommand]
   );
 
+  const effectiveDurationSec = useMemo(() => {
+    if (durationSec > 0) return durationSec;
+    if (cues.length > 0) {
+      const last = cues[cues.length - 1];
+      const cueEnd = last.startSec + Math.max(1, last.durationSec);
+      if (Number.isFinite(cueEnd) && cueEnd > 0) return cueEnd;
+    }
+    const minsMatch = video.durationLabel?.match(/(\d+(?:\.\d+)?)/);
+    if (minsMatch) {
+      const mins = Number(minsMatch[1]);
+      if (Number.isFinite(mins) && mins > 0) return Math.round(mins * 60);
+    }
+    return 0;
+  }, [cues, durationSec, video.durationLabel]);
+
   const handleSeekToCue = useCallback(
     (cue: SubtitleCue) => {
       closeLookupPopup(false);
+      seekLockUntilMsRef.current = performance.now() + 450;
       clockRef.current = { baseSec: cue.startSec, basePerfMs: performance.now() };
       setCurrentTimeSec(cue.startSec);
       sendYoutubeCommand("seekTo", [cue.startSec, true]);
@@ -1180,6 +1247,25 @@ export function WatchVideoView({
     },
     [closeLookupPopup, sendYoutubeCommand]
   );
+
+  const handleSeekToSec = useCallback(
+    (sec: number) => {
+      const clamped = Math.max(
+        0,
+        effectiveDurationSec > 0 ? Math.min(effectiveDurationSec, sec) : sec
+      );
+      seekLockUntilMsRef.current = performance.now() + 450;
+      clockRef.current = { baseSec: clamped, basePerfMs: performance.now() };
+      setCurrentTimeSec(clamped);
+      sendYoutubeCommand("seekTo", [clamped, true]);
+    },
+    [effectiveDurationSec, sendYoutubeCommand]
+  );
+
+  const handleScrubStateChange = useCallback((scrubbing: boolean) => {
+    isScrubbingRef.current = scrubbing;
+    setIsScrubbing(scrubbing);
+  }, []);
 
   const getLivePlaybackSec = useCallback(() => {
     const { baseSec, basePerfMs } = clockRef.current;
@@ -1213,6 +1299,79 @@ export function WatchVideoView({
       sendYoutubeCommand("playVideo");
     }
   }, [closeLookupPopup, isPlaying, sendYoutubeCommand]);
+
+  const clearFsHideTimer = useCallback(() => {
+    if (fsHideTimerRef.current !== null) {
+      window.clearTimeout(fsHideTimerRef.current);
+      fsHideTimerRef.current = null;
+    }
+  }, []);
+
+  const scheduleFsHide = useCallback(() => {
+    clearFsHideTimer();
+    if (!inFullscreen || !isPlaying || isScrubbing || activeLookup || !hasPlayedOnce) {
+      return;
+    }
+    fsHideTimerRef.current = window.setTimeout(() => {
+      fsHideTimerRef.current = null;
+      setFsControlsVisible(false);
+    }, 3000);
+  }, [activeLookup, clearFsHideTimer, hasPlayedOnce, inFullscreen, isPlaying, isScrubbing]);
+
+  const bumpFsControls = useCallback(() => {
+    setFsControlsVisible(true);
+    scheduleFsHide();
+  }, [scheduleFsHide]);
+
+  useEffect(() => {
+    if (!inFullscreen) {
+      clearFsHideTimer();
+      setFsControlsVisible(true);
+      return;
+    }
+    if (!isPlaying || isScrubbing || activeLookup || !hasPlayedOnce) {
+      clearFsHideTimer();
+      setFsControlsVisible(true);
+      return;
+    }
+    scheduleFsHide();
+    return clearFsHideTimer;
+  }, [
+    activeLookup,
+    clearFsHideTimer,
+    hasPlayedOnce,
+    inFullscreen,
+    isPlaying,
+    isScrubbing,
+    scheduleFsHide,
+  ]);
+
+  const handleFullscreenSurfaceClick = useCallback(() => {
+    const isTouch =
+      typeof window !== "undefined" &&
+      window.matchMedia("(pointer: coarse)").matches;
+    if (isTouch) {
+      setFsControlsVisible((prev) => {
+        const next = !prev;
+        if (next) {
+          scheduleFsHide();
+        } else {
+          clearFsHideTimer();
+        }
+        return next;
+      });
+      return;
+    }
+    bumpFsControls();
+    handleTogglePlay();
+  }, [bumpFsControls, clearFsHideTimer, handleTogglePlay, scheduleFsHide]);
+
+  const handleToggleYoutubeControls = useCallback(() => {
+    const liveSec = Math.floor(getLivePlaybackSec());
+    setControlsSwitchStartSec(liveSec);
+    setHasPlayedOnce(false);
+    setUseYoutubeControls((prev) => !prev);
+  }, [getLivePlaybackSec]);
 
   // Desktop keyboard shortcuts on the Watch view:
   // Space = play/pause, ArrowLeft = previous subtitle line, R = replay current line.
@@ -1341,6 +1500,28 @@ export function WatchVideoView({
         >
           ← {t.desk.watch}
         </button>
+        <button
+          type="button"
+          onClick={handleToggleYoutubeControls}
+          className="text-[11px] text-[var(--nook-ink-subtle)] transition-colors hover:text-[var(--nook-ink)]"
+          title={
+            useYoutubeControls
+              ? isPt
+                ? "Voltar para a barra de controles do Nook"
+                : "Switch back to Nook player bar"
+              : isPt
+                ? "Mostrar barra nativa do YouTube para trocar qualidade ou faixa de áudio"
+                : "Show YouTube controls to change video quality or audio track"
+          }
+        >
+          {useYoutubeControls
+            ? isPt
+              ? "Usar controles do Nook"
+              : "Use Nook controls"
+            : isPt
+              ? "Controles do YouTube"
+              : "YouTube controls"}
+        </button>
       </div>
 
       {/* Main video + study surface */}
@@ -1349,6 +1530,7 @@ export function WatchVideoView({
         <div
           ref={playerWrapRef}
           tabIndex={-1}
+          onMouseMove={inFullscreen && !useYoutubeControls ? bumpFsControls : undefined}
           className={
             pseudoFullscreen
               ? "fixed inset-0 z-50 flex h-dvh w-screen items-center justify-center bg-black outline-none"
@@ -1375,8 +1557,42 @@ export function WatchVideoView({
             referrerPolicy="strict-origin-when-cross-origin"
           />
 
-          {/* Subtle left (prev/replay line, clear of YT channel icon) and bottom-right (exit fullscreen) controls inside Nook fullscreen */}
-          {inFullscreen && (
+          {/* Transparent fullscreen tap/hover layer once playback has started so users can reveal/hide Nook controls */}
+          {inFullscreen && !useYoutubeControls && hasPlayedOnce && (
+            <div
+              onClick={handleFullscreenSurfaceClick}
+              onMouseMove={bumpFsControls}
+              className="absolute inset-0 z-[5] cursor-pointer"
+              aria-hidden="true"
+            />
+          )}
+
+          {/* Fullscreen controls: unified auto-hiding Nook bar (default) or fallback overlay when YouTube controls are enabled */}
+          {inFullscreen && !useYoutubeControls && (
+            <WatchPlayerBar
+              variant="fullscreen"
+              visible={fsControlsVisible}
+              isPt={isPt}
+              isPlaying={isPlaying}
+              currentTimeSec={currentTimeSec}
+              durationSec={effectiveDurationSec}
+              hasCues={cues.length > 0}
+              highlightEnabled={highlightEnabled}
+              subtitleSize={subtitleSize}
+              isFullscreen={inFullscreen}
+              onTogglePlay={handleTogglePlay}
+              onPrevCue={handlePrevCue}
+              onReplayCue={handleReplayCue}
+              onSeek={handleSeekToSec}
+              onScrubStateChange={handleScrubStateChange}
+              onToggleHighlight={handleToggleHighlight}
+              onCycleSubtitleSize={handleCycleSubtitleSize}
+              onToggleFullscreen={handleToggleFullscreen}
+              onInteract={bumpFsControls}
+            />
+          )}
+
+          {inFullscreen && useYoutubeControls && (
             <>
               {cues.length > 0 && (
                 <div className="absolute left-3 top-16 z-20 flex items-center gap-1.5">
@@ -1441,13 +1657,17 @@ export function WatchVideoView({
             </>
           )}
 
-          {/* Live subtitles overlay: bottom-anchored above YouTube's scrubber bar for all subtitle sizes */}
+          {/* Live subtitles overlay: bottom-anchored above controls for all subtitle sizes */}
           {cues.length > 0 && (
             <div
-              className={`pointer-events-none absolute inset-x-0 z-10 justify-center px-4 sm:px-6 ${
+              className={`pointer-events-none absolute inset-x-0 z-10 justify-center px-4 transition-[bottom] duration-200 sm:px-6 ${
                 inFullscreen
-                  ? "bottom-24 flex"
-                  : "bottom-[76px] hidden sm:flex"
+                  ? !useYoutubeControls && !fsControlsVisible
+                    ? "bottom-6 flex"
+                    : "bottom-24 flex"
+                  : useYoutubeControls
+                    ? "bottom-[76px] hidden sm:flex"
+                    : "bottom-5 hidden sm:flex"
               }`}
             >
               <WatchSubtitleLine
@@ -1511,9 +1731,32 @@ export function WatchVideoView({
           )}
         </div>
 
+        {/* Unified Nook player bar docked directly beneath the video in normal mode */}
+        {!useYoutubeControls && (
+          <WatchPlayerBar
+            variant="docked"
+            isPt={isPt}
+            isPlaying={isPlaying}
+            currentTimeSec={currentTimeSec}
+            durationSec={effectiveDurationSec}
+            hasCues={cues.length > 0}
+            highlightEnabled={highlightEnabled}
+            subtitleSize={subtitleSize}
+            isFullscreen={inFullscreen}
+            onTogglePlay={handleTogglePlay}
+            onPrevCue={handlePrevCue}
+            onReplayCue={handleReplayCue}
+            onSeek={handleSeekToSec}
+            onScrubStateChange={handleScrubStateChange}
+            onToggleHighlight={handleToggleHighlight}
+            onCycleSubtitleSize={handleCycleSubtitleSize}
+            onToggleFullscreen={handleToggleFullscreen}
+          />
+        )}
+
         <div className="space-y-4 p-4 sm:p-5">
-          {/* Interactive timed subtitles (Android portrait bar + shared controls + scrollable lines list) */}
-          <div className="space-y-2.5">
+          {/* Interactive timed subtitles (Android portrait bar + mobile/fallback controls + scrollable lines list) */}
+          <div className="flex flex-col gap-2.5">
             {/* Mobile portrait: subtitle bar directly below the video */}
             {cues.length > 0 && (
               <div className="sm:hidden">
@@ -1539,15 +1782,17 @@ export function WatchVideoView({
               </div>
             )}
 
-            <WatchSubtitleControls
-              isPt={isPt}
-              highlightEnabled={highlightEnabled}
-              subtitleSize={subtitleSize}
-              isFullscreen={inFullscreen}
-              onToggleHighlight={handleToggleHighlight}
-              onCycleSubtitleSize={handleCycleSubtitleSize}
-              onToggleFullscreen={handleToggleFullscreen}
-            />
+            <div className={useYoutubeControls ? undefined : "sm:hidden"}>
+              <WatchSubtitleControls
+                isPt={isPt}
+                highlightEnabled={highlightEnabled}
+                subtitleSize={subtitleSize}
+                isFullscreen={inFullscreen}
+                onToggleHighlight={handleToggleHighlight}
+                onCycleSubtitleSize={handleCycleSubtitleSize}
+                onToggleFullscreen={handleToggleFullscreen}
+              />
+            </div>
 
             {captionsStatus === "loading" && cues.length === 0 && (
               <div className="flex items-center gap-2 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2.5 text-xs text-[var(--nook-ink-muted)]">

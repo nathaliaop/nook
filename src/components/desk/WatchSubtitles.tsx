@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { RubyText } from "@/components/study/RubyText";
 import type { MasteredJapaneseWords } from "@/lib/furigana";
 import {
@@ -387,6 +387,369 @@ export function WatchSubtitleControls({
         </svg>
         <WatchControlTooltip label={fullscreenLabel} align="right" />
       </button>
+    </div>
+  );
+}
+
+interface WatchPlayerBarProps {
+  variant: "docked" | "fullscreen";
+  visible?: boolean;
+  isPt: boolean;
+  isPlaying: boolean;
+  currentTimeSec: number;
+  durationSec: number;
+  hasCues: boolean;
+  highlightEnabled: boolean;
+  subtitleSize: WatchSubtitleSize;
+  isFullscreen: boolean;
+  onTogglePlay: () => void;
+  onPrevCue: () => void;
+  onReplayCue: () => void;
+  onSeek: (sec: number) => void;
+  onScrubStateChange?: (scrubbing: boolean) => void;
+  onToggleHighlight: () => void;
+  onCycleSubtitleSize: () => void;
+  onToggleFullscreen: () => void;
+  onInteract?: () => void;
+}
+
+export function WatchPlayerBar({
+  variant,
+  visible = true,
+  isPt,
+  isPlaying,
+  currentTimeSec,
+  durationSec,
+  hasCues,
+  highlightEnabled,
+  subtitleSize,
+  isFullscreen,
+  onTogglePlay,
+  onPrevCue,
+  onReplayCue,
+  onSeek,
+  onScrubStateChange,
+  onToggleHighlight,
+  onCycleSubtitleSize,
+  onToggleFullscreen,
+  onInteract,
+}: WatchPlayerBarProps) {
+  const [dragSec, setDragSec] = useState<number | null>(null);
+  const draggingRef = useRef(false);
+  const latestDragSecRef = useRef(0);
+
+  const isOverlay = variant === "fullscreen";
+  const safeDuration =
+    Number.isFinite(durationSec) && durationSec > 0 ? durationSec : 0;
+  const clampedCurrent = Math.max(
+    0,
+    safeDuration > 0 ? Math.min(safeDuration, currentTimeSec) : currentTimeSec
+  );
+  const displayedSec = dragSec !== null ? dragSec : clampedCurrent;
+  const pct =
+    safeDuration > 0
+      ? Math.max(0, Math.min(100, (displayedSec / safeDuration) * 100))
+      : 0;
+
+  const playLabel = isPlaying
+    ? isPt
+      ? "Pausar"
+      : "Pause"
+    : isPt
+      ? "Reproduzir"
+      : "Play";
+  const prevLabel = isPt ? "Legenda anterior" : "Previous line";
+  const replayLabel = isPt ? "Repetir legenda" : "Replay line";
+  const highlightLabel = isPt
+    ? "Destacar palavra falada"
+    : "Highlight spoken word";
+  const sizeLabel = isPt ? "Tamanho da legenda" : "Subtitle size";
+  const fullscreenLabel = isFullscreen
+    ? isPt
+      ? "Sair da tela cheia"
+      : "Exit fullscreen"
+    : isPt
+      ? "Entrar na tela cheia"
+      : "Enter fullscreen";
+  const sizeLevel = subtitleSize === "sm" ? 1 : subtitleSize === "lg" ? 3 : 2;
+
+  const secondaryBtnClass = isOverlay
+    ? "group relative inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/15 bg-black/65 text-white/90 backdrop-blur-xs transition-colors hover:border-[#86B89A]/60 hover:text-[#86B89A]"
+    : "group relative inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] text-[var(--nook-ink)] transition-colors hover:border-[var(--nook-accent-border)] hover:text-[var(--nook-accent)]";
+
+  const highlightBtnClass = highlightEnabled
+    ? isOverlay
+      ? "group relative inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#86B89A]/50 bg-[#86B89A]/20 text-[#86B89A] backdrop-blur-xs transition-colors"
+      : "group relative inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-accent)] transition-colors"
+    : isOverlay
+      ? "group relative inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/15 bg-black/65 text-white/75 backdrop-blur-xs transition-colors hover:border-[#86B89A]/60 hover:text-white"
+      : "group relative inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] text-[var(--nook-ink-muted)] transition-colors hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-ink)]";
+
+  const playBtnClass = isOverlay
+    ? "group relative inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#86B89A] text-[#121315] transition-opacity hover:opacity-90"
+    : "group relative inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--nook-accent)] text-[var(--nook-accent-ink)] transition-opacity hover:opacity-90";
+
+  const finishScrub = () => {
+    if (!draggingRef.current) return;
+    draggingRef.current = false;
+    onScrubStateChange?.(false);
+    const target = latestDragSecRef.current;
+    setDragSec(null);
+    onSeek(target);
+  };
+
+  return (
+    <div
+      onMouseMove={onInteract}
+      onPointerDown={onInteract}
+      className={
+        isOverlay
+          ? `absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-black/92 via-black/75 to-transparent px-4 pt-6 pb-[max(0.75rem,env(safe-area-inset-bottom))] transition-opacity duration-200 sm:px-5 ${
+              visible
+                ? "opacity-100"
+                : "pointer-events-none opacity-0"
+            }`
+          : "border-t border-[var(--nook-border)] bg-[var(--nook-surface-muted,var(--nook-surface))] px-3.5 pt-1.5 pb-2.5 sm:px-4"
+      }
+    >
+      <div className="space-y-1.5">
+        {/* Nook sage scrubber */}
+        <div className="flex items-center">
+          <input
+            type="range"
+            min={0}
+            max={safeDuration > 0 ? Math.ceil(safeDuration) : 100}
+            step={0.5}
+            value={safeDuration > 0 ? displayedSec : 0}
+            disabled={safeDuration <= 0}
+            aria-label={isPt ? "Linha do tempo do vídeo" : "Video timeline"}
+            style={{ ["--nook-audio-pct" as string]: `${pct}%` }}
+            onPointerDown={() => {
+              draggingRef.current = true;
+              latestDragSecRef.current = displayedSec;
+              onScrubStateChange?.(true);
+              onInteract?.();
+            }}
+            onChange={(e) => {
+              const next = Number(e.target.value);
+              latestDragSecRef.current = next;
+              onInteract?.();
+              if (draggingRef.current) {
+                setDragSec(next);
+              } else {
+                onSeek(next);
+              }
+            }}
+            onPointerUp={finishScrub}
+            onPointerCancel={finishScrub}
+            className={`nook-audio-range w-full disabled:cursor-default disabled:opacity-45 ${
+              isOverlay ? "nook-audio-range-overlay" : ""
+            }`}
+          />
+        </div>
+
+        {/* Controls row */}
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex min-w-0 flex-1 items-center gap-1.5 sm:flex-initial">
+            <button
+              type="button"
+              onClick={() => {
+                onInteract?.();
+                onTogglePlay();
+              }}
+              aria-label={playLabel}
+              className={playBtnClass}
+            >
+              {isPlaying ? (
+                <svg
+                  className="h-3.5 w-3.5"
+                  viewBox="0 0 24 24"
+                  fill="currentColor"
+                  aria-hidden="true"
+                >
+                  <rect x="6" y="4" width="4" height="16" rx="1" />
+                  <rect x="14" y="4" width="4" height="16" rx="1" />
+                </svg>
+              ) : (
+                <svg
+                  className="ml-0.5 h-3.5 w-3.5"
+                  viewBox="0 0 24 24"
+                  fill="currentColor"
+                  aria-hidden="true"
+                >
+                  <polygon points="6 4 20 12 6 20 6 4" />
+                </svg>
+              )}
+              <WatchControlTooltip
+                label={playLabel}
+                align="left"
+                overlay={isOverlay}
+              />
+            </button>
+
+            {hasCues && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onInteract?.();
+                    onPrevCue();
+                  }}
+                  aria-label={prevLabel}
+                  className={secondaryBtnClass}
+                >
+                  <WatchPrevCueIcon />
+                  <WatchControlTooltip
+                    label={prevLabel}
+                    align="left"
+                    overlay={isOverlay}
+                  />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onInteract?.();
+                    onReplayCue();
+                  }}
+                  aria-label={replayLabel}
+                  className={secondaryBtnClass}
+                >
+                  <WatchReplayCueIcon />
+                  <WatchControlTooltip
+                    label={replayLabel}
+                    align="left"
+                    overlay={isOverlay}
+                  />
+                </button>
+              </>
+            )}
+
+            <span
+              className={`font-mono text-xs tabular-nums ${
+                isOverlay
+                  ? "ml-1.5 text-white/85"
+                  : "ml-auto text-[var(--nook-ink-muted)] sm:ml-1.5"
+              }`}
+            >
+              {formatSubtitleTimestamp(displayedSec)}
+              {safeDuration > 0 ? ` / ${formatSubtitleTimestamp(safeDuration)}` : ""}
+            </span>
+          </div>
+
+          <div
+            className={
+              isOverlay
+                ? "flex items-center gap-1.5"
+                : "hidden items-center gap-1.5 sm:flex"
+            }
+          >
+            <button
+              type="button"
+              aria-pressed={highlightEnabled}
+              aria-label={highlightLabel}
+              onClick={() => {
+                onInteract?.();
+                onToggleHighlight();
+              }}
+              className={highlightBtnClass}
+            >
+              <WordHighlightIcon enabled={highlightEnabled} />
+              <WatchControlTooltip
+                label={highlightLabel}
+                align="right"
+                overlay={isOverlay}
+              />
+            </button>
+
+            <button
+              type="button"
+              aria-label={sizeLabel}
+              onClick={() => {
+                onInteract?.();
+                onCycleSubtitleSize();
+              }}
+              className={`${secondaryBtnClass} flex-col gap-0.5`}
+            >
+              <span
+                className="text-[11px] font-semibold leading-none tracking-tight"
+                aria-hidden="true"
+              >
+                Aa
+              </span>
+              <span className="flex items-center gap-0.5" aria-hidden="true">
+                {[1, 2, 3].map((step) => (
+                  <span
+                    key={step}
+                    className={`h-1 w-1 rounded-full ${
+                      step <= sizeLevel
+                        ? isOverlay
+                          ? "bg-[#86B89A]"
+                          : "bg-[var(--nook-accent)]"
+                        : isOverlay
+                          ? "bg-white/35"
+                          : "bg-[var(--nook-ink-muted)]/35"
+                    }`}
+                  />
+                ))}
+              </span>
+              <WatchControlTooltip
+                label={sizeLabel}
+                align="right"
+                overlay={isOverlay}
+              />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                onInteract?.();
+                onToggleFullscreen();
+              }}
+              aria-label={fullscreenLabel}
+              className={secondaryBtnClass}
+            >
+              {isFullscreen ? (
+                <svg
+                  className="h-3.5 w-3.5"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <polyline points="4 14 10 14 10 20" />
+                  <polyline points="20 10 14 10 14 4" />
+                  <line x1="14" y1="10" x2="21" y2="3" />
+                  <line x1="3" y1="21" x2="10" y2="14" />
+                </svg>
+              ) : (
+                <svg
+                  className="h-3.5 w-3.5"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <polyline points="15 3 21 3 21 9" />
+                  <polyline points="9 21 3 21 3 15" />
+                  <line x1="21" y1="3" x2="14" y2="10" />
+                  <line x1="3" y1="21" x2="10" y2="14" />
+                </svg>
+              )}
+              <WatchControlTooltip
+                label={fullscreenLabel}
+                align="right"
+                overlay={isOverlay}
+              />
+            </button>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

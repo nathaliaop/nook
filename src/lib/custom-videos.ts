@@ -73,11 +73,14 @@ export function getYoutubeEmbedUrl(
     enableJsApi?: boolean;
     disableCaptions?: boolean;
     disableFullscreen?: boolean;
+    disableControls?: boolean;
+    language?: Language;
   }
 ): string {
   const url = new URL(`https://www.youtube-nocookie.com/embed/${youtubeId}`);
   url.searchParams.set("rel", "0");
   url.searchParams.set("modestbranding", "1");
+  url.searchParams.set("playsinline", "1");
   if (options?.enableJsApi) {
     url.searchParams.set("enablejsapi", "1");
   }
@@ -86,6 +89,13 @@ export function getYoutubeEmbedUrl(
   }
   if (options?.disableFullscreen) {
     url.searchParams.set("fs", "0");
+  }
+  if (options?.disableControls) {
+    url.searchParams.set("controls", "0");
+    url.searchParams.set("iv_load_policy", "3");
+  }
+  if (options?.language) {
+    url.searchParams.set("hl", options.language === "JP" ? "ja" : "fr");
   }
 
   const start =

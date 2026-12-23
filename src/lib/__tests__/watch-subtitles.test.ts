@@ -741,14 +741,37 @@ describe("Watch interactive subtitles (Round 1)", () => {
       expect(viewSrc).not.toContain("Previous line (");
       expect(viewSrc).not.toContain("Replay line (");
 
-      // Both Watch and Desk Read word popups use a clickable Saved toggle pill with no separate Undo/Desfazer link
+      // Both Watch and Desk Read word popups use a clickable Saved toggle pill with no + / ✓ / Desfazer
       const watchPopupSrc = read("src/components/desk/WatchWordPopup.tsx");
       const readerSrc = read("src/components/desk/GradedReaderView.tsx");
-      expect(watchPopupSrc).toContain('"Salvo ✓"');
+      expect(watchPopupSrc).toContain('"Salvo"');
+      expect(watchPopupSrc).toContain('"Salvar no Estudar"');
       expect(watchPopupSrc).toContain("onClick={() => onUndoSave(addedVocabId)}");
+      expect(watchPopupSrc).not.toContain("Salvo ✓");
+      expect(watchPopupSrc).not.toContain("+ Salvar");
       expect(watchPopupSrc).not.toContain("Desfazer");
-      expect(readerSrc).toContain('"Salvo ✓"');
+      expect(readerSrc).toContain('"Salvo"');
+      expect(readerSrc).not.toContain("Salvo ✓");
+      expect(readerSrc).not.toContain("+ Adicionar");
       expect(readerSrc).not.toContain("Desfazer");
+
+      // Custom Nook WatchPlayerBar uses controls=0, unloads YT captions, and omits mute/speed controls
+      const customUrl = getYoutubeEmbedUrl("88SsGv5LdCY", {
+        enableJsApi: true,
+        disableCaptions: true,
+        disableFullscreen: true,
+        disableControls: true,
+        language: "FR",
+      });
+      expect(customUrl).toContain("controls=0");
+      expect(customUrl).toContain("iv_load_policy=3");
+      expect(customUrl).toContain("playsinline=1");
+      expect(customUrl).toContain("hl=fr");
+      expect(viewSrc).toContain("<WatchPlayerBar");
+      expect(viewSrc).toContain('sendYoutubeCommand("unloadModule", ["captions"])');
+      expect(subSrc).toContain("export function WatchPlayerBar");
+      expect(subSrc).not.toContain("setPlaybackRate");
+      expect(subSrc).not.toContain("Mute");
     });
   });
 });
