@@ -1396,7 +1396,7 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
     sourceRef: "Défi 3 U6 and discours-raporte-au-passe.pdf",
     payload: {
       prompt:
-        "In a formal written news article (discours rapporté au passé), how is « l’année prochaine » best reported when contrasting register between « suivante » and « d’après »?",
+        "In a formal written news article (discours rapporté au passé), how is « l’année prochaine » best reported when contrasting formality between « suivante » and « d’après »?",
       options: [
         {
           text: "Le blogueur a annoncé qu’un jeune Français traverserait l’Atlantique l’année suivante.",
@@ -1418,7 +1418,7 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
         },
       ],
       askHint:
-        "Register nuance in discours rapporté au passé: suivant(e) is more formal/written and agrees in gender (le mois suivant, la semaine suivante), while d’après is more everyday/spoken and invariable (le mois d’après, la semaine d’après).",
+        "Formality nuance in discours rapporté au passé: suivant(e) is more formal/written and agrees in gender (le mois suivant, la semaine suivante), while d’après is more everyday/spoken and invariable (le mois d’après, la semaine d’après).",
     },
   },
   {
@@ -1430,7 +1430,7 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
     sourceRef: "Défi 3 U6 and discours-raporte-au-passe.pdf",
     payload: {
       prompt:
-        "In a formal written news report (discours rapporté au passé), how is « la semaine dernière » best reported when contrasting register between « précédente » and « d’avant »?",
+        "In a formal written news report (discours rapporté au passé), how is « la semaine dernière » best reported when contrasting formality between « précédente » and « d’avant »?",
       options: [
         {
           text: "Le journaliste a déclaré qu’un avion avait disparu la semaine précédente.",
@@ -1452,7 +1452,7 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
         },
       ],
       askHint:
-        "Register nuance in discours rapporté au passé: précédent(e) is more formal/written and agrees in gender (le mois précédent, la semaine précédente), while d’avant is more everyday/spoken and invariable (le mois d’avant, la semaine d’avant).",
+        "Formality nuance in discours rapporté au passé: précédent(e) is more formal/written and agrees in gender (le mois précédent, la semaine précédente), while d’avant is more everyday/spoken and invariable (le mois d’avant, la semaine d’avant).",
     },
   },
   {

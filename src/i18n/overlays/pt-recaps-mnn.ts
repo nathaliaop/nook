@@ -80,7 +80,7 @@ export const PT_MNN_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
       },
       {
         summary:
-          "Os quatro tempos verbais no registro polido: presente/futuro afirmativo e negativo, e passado afirmativo e negativo.",
+          "Os quatro tempos verbais na forma polida: presente/futuro afirmativo e negativo, e passado afirmativo e negativo.",
         formation:
           "Troque a terminação após o radical de V-ます (ex.: 起きます → radical 起き-): Presente/Futuro (+ / −): 起きます, 起きません | Passado (+ / −): 起きました, 起きませんでした.",
         exampleTranslations: [
@@ -240,7 +240,7 @@ export const PT_MNN_RECAP_OVERLAYS: Record<string, LessonRecapPtOverlay> = {
   },
   "mnn-12": {
     overview:
-      "Passado dos adjetivos e substantivos no registro polido, além de comparações (より・のほうが) e superlativo com いちばん.",
+      "Passado dos adjetivos e substantivos na forma polida, além de comparações (より・のほうが) e superlativo com いちばん.",
     grammarPoints: [
       {
         summary:
