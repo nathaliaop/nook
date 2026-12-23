@@ -1373,11 +1373,11 @@ export function WatchVideoView({
             referrerPolicy="strict-origin-when-cross-origin"
           />
 
-          {/* Subtle top-left (prev/replay line) and bottom-right (exit fullscreen) controls inside Nook fullscreen */}
+          {/* Subtle left (prev/replay line, clear of YT channel icon) and bottom-right (exit fullscreen) controls inside Nook fullscreen */}
           {inFullscreen && (
             <>
               {cues.length > 0 && (
-                <div className="absolute left-3 top-3 z-20 flex items-center gap-1.5">
+                <div className="absolute left-3 top-16 z-20 flex items-center gap-1.5">
                   <button
                     type="button"
                     onClick={handlePrevCue}
@@ -1424,13 +1424,13 @@ export function WatchVideoView({
             </>
           )}
 
-          {/* Live subtitles overlay: lifted clear of YouTube's scrubber bar */}
+          {/* Live subtitles overlay: bottom-anchored above YouTube's scrubber bar for all subtitle sizes */}
           {cues.length > 0 && (
             <div
               className={`pointer-events-none absolute inset-x-0 z-10 justify-center px-4 sm:px-6 ${
                 inFullscreen
-                  ? "bottom-16 flex [@media(min-height:600px)]:bottom-20"
-                  : "bottom-[72px] hidden sm:flex"
+                  ? "bottom-24 flex"
+                  : "bottom-[76px] hidden sm:flex"
               }`}
             >
               <WatchSubtitleLine

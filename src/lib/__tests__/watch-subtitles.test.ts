@@ -690,8 +690,9 @@ describe("Watch interactive subtitles (Round 1)", () => {
         resolve(process.cwd(), "src/components/desk/WatchSubtitles.tsx"),
         "utf8"
       );
-      expect(viewSrc).toContain("bottom-16 flex [@media(min-height:600px)]:bottom-20");
-      expect(viewSrc).toContain("bottom-[72px] hidden sm:flex");
+      expect(viewSrc).toContain("bottom-24 flex");
+      expect(viewSrc).toContain("bottom-[76px] hidden sm:flex");
+      expect(viewSrc).toContain("left-3 top-16 z-20");
       expect(viewSrc).toContain("<WatchPrevCueIcon />");
       expect(viewSrc).toContain("<WatchReplayCueIcon />");
       // Highlight precedes Aa size control inside WatchSubtitleControls
