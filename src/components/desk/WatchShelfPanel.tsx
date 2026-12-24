@@ -724,6 +724,7 @@ export function WatchShelfPanel() {
                 reason?: unknown;
                 comprehension?: unknown;
                 keyPhrases?: unknown;
+                levelBadge?: unknown;
               })
             : null;
         if (
@@ -751,6 +752,9 @@ export function WatchShelfPanel() {
               Array.isArray(data.keyPhrases) && data.keyPhrases.length > 0
                 ? data.keyPhrases
                 : current.keyPhrases,
+            ...(typeof data.levelBadge === "string" && data.levelBadge.trim()
+              ? { levelBadge: data.levelBadge }
+              : {}),
           });
           if (!sanitized?.comprehension || sanitized.comprehension.length === 0) {
             setQuizStatusByVideoId((prev) => ({ ...prev, [video.id]: "error" }));

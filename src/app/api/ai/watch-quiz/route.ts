@@ -103,6 +103,7 @@ export async function POST(req: Request) {
       transcriptSource,
       comprehension: quiz.comprehension,
       keyPhrases: quiz.keyPhrases,
+      ...(quiz.levelBadge ? { levelBadge: quiz.levelBadge } : {}),
     });
   } catch (err) {
     if (err instanceof z.ZodError) {
