@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import { useAsk } from "@/context/AskProvider";
+import { useNook } from "@/context/NookProvider";
 import {
   VERSION_CHECK_THROTTLE_MS,
   clearStaleAutoReloadGuard,
@@ -20,21 +21,32 @@ const SW_UPDATE_THROTTLE_MS = 5 * 60 * 1000;
 
 export function PwaRegistrar() {
   const pathname = usePathname();
+  const { isAdmin } = useNook();
   const { loading: askLoading } = useAsk();
+  const isAdminRef = useRef(isAdmin);
   const askLoadingRef = useRef(askLoading);
   const pendingBuildIdRef = useRef<string | null>(null);
   const prevPathnameRef = useRef<string | null>(pathname);
+
+  useEffect(() => {
+    isAdminRef.current = isAdmin;
+    if (!isAdmin) {
+      pendingBuildIdRef.current = null;
+    }
+  }, [isAdmin]);
 
   useEffect(() => {
     askLoadingRef.current = askLoading;
   }, [askLoading]);
 
   const tryApplyPendingUpdate = () => {
+    if (!isAdminRef.current) return false;
     const targetBuildId = pendingBuildIdRef.current;
     if (!targetBuildId) return false;
     if (typeof window === "undefined" || typeof document === "undefined") return false;
     if (hasAttemptedReloadForBuild(window.sessionStorage, targetBuildId)) return false;
     const safe = isSafeToAutoReload(document, {
+      isAdmin: isAdminRef.current,
       online: typeof navigator === "undefined" ? true : navigator.onLine,
       isRecording: isVoiceRecordingActive(),
       isAskLoading: askLoadingRef.current,
@@ -69,7 +81,7 @@ export function PwaRegistrar() {
     let disposed = false;
 
     const checkAppVersion = async (force = false) => {
-      if (disposed || versionCheckInFlight) return;
+      if (disposed || versionCheckInFlight || !isAdminRef.current) return;
       if (typeof navigator !== "undefined" && navigator.onLine === false) return;
       if (
         pendingBuildIdRef.current &&
