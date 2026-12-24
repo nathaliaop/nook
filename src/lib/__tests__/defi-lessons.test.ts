@@ -27,7 +27,8 @@ import {
   SPRINT_MASTERY_THRESHOLD,
 } from "@/lib/fsrs";
 import { applyRepUndo, type RepUndoSnapshot } from "@/lib/undo";
-import type { NookStoreState, ReviewState, UnitStatus } from "@/types/nook";
+import { loadStudyItemPtOverlays, localizeStudyItem } from "@/i18n/localize";
+import type { ClozePayload, NookStoreState, ReviewState, UnitStatus } from "@/types/nook";
 
 describe("Défi grammar-point lesson structure", () => {
   it("maps every Défi unit (1–3) cleanly onto its 4 real grammar-point lessons with zero generic Dossier rows and 100% item coverage", () => {
@@ -571,6 +572,35 @@ describe("Défi grammar-point lesson structure", () => {
 
     const u3Items = SEED_STUDY_ITEMS.filter((i) => i.unitId === "defi-3-3");
     expect(u3Items.some((i) => i.id === "notes-fr-transform-si-passe")).toBe(false);
+  });
+
+  it("serves defi31-transform-2 (envisager de) as a Cloze card mapped to Défi 3 U1 L67 with PT overlay and Cloze variants", async () => {
+    await loadStudyItemPtOverlays();
+    const item = SEED_STUDY_ITEMS.find((i) => i.id === "defi31-transform-2");
+    expect(item).toBeDefined();
+    expect(item!.unitId).toBe("defi-3-1");
+    expect(item!.exerciseType).toBe("cloze");
+    expect(item!.isQuickEligible).toBe(false);
+
+    const payload = item!.payload as ClozePayload;
+    expect(payload.before).toBe("J’");
+    expect(payload.baseVerb).toBe("envisager");
+    expect(payload.acceptedAnswers).toContain("envisage de");
+    expect(payload.variants?.length).toBeGreaterThanOrEqual(2);
+    expect(payload.variants?.[0]?.acceptedAnswers).toContain("envisageons d’ouvrir");
+    expect(payload.variants?.[1]?.acceptedAnswers).toContain("envisage de");
+
+    const localizedPt = localizeStudyItem(item!, "pt");
+    const ptPayload = localizedPt.payload as ClozePayload;
+    expect(ptPayload.cue).toMatch(/plano futuro/i);
+    expect(ptPayload.cue).not.toMatch(/envisager de/i);
+
+    const u1Items = SEED_STUDY_ITEMS.filter((i) => i.unitId === "defi-3-1");
+    const sub = findDefiSubLessonForItem("defi-3-1", "defi31-transform-2", u1Items);
+    expect(sub).not.toBeNull();
+    expect(sub!.index).toBe(2);
+    expect(sub!.code).toBe("L67");
+    expect(sub!.topic).toMatch(/envisager de/i);
   });
 });
 

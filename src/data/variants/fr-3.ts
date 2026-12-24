@@ -226,29 +226,27 @@ export const FR_VARIANTS_3: ExerciseVariantsRegistry = {
   },
 
   "defi31-transform-2": {
-    exerciseType: "transform",
+    exerciseType: "cloze",
     variants: [
       {
-        cue: "Rewrite this project using envisager de + infinitif (considering doing)",
-        sourceSentence:
-          "Nous pensons ouvrir une petite librairie dans le centre-ville.",
-        placeholder: "Type the rewritten French sentence...",
-        sampleAnswer:
-          "Nous envisageons d’ouvrir une petite librairie dans le centre-ville.",
-        requiredKeywords: ["envisageons d", "ouvrir"],
+        cue: "Complete this future plan (present tense + preposition if needed)",
+        before: "Nous",
+        baseVerb: "envisager + ouvrir",
+        after: "une petite librairie dans le centre-ville.",
+        acceptedAnswers: ["envisageons d’ouvrir", "envisageons d'ouvrir"],
+        answerDisplay: "envisageons d’ouvrir",
         explanation:
-          "envisager de + infinitif (with elision d’ouvrir before a vowel) expresses a serious plan clearly.",
+          "envisager keeps the e before -ons (nous envisageons) to preserve the soft /ʒ/ sound, and de elides to d’ before a vowel (d’ouvrir).",
       },
       {
-        cue: "Rewrite this project using envisager de + infinitif (considering doing)",
-        sourceSentence:
-          "Elle pense suivre une formation en design à l’automne.",
-        placeholder: "Type the rewritten French sentence...",
-        sampleAnswer:
-          "Elle envisage de suivre une formation en design à l’automne.",
-        requiredKeywords: ["envisage de", "suivre"],
+        cue: "Complete this future plan (present tense + preposition if needed)",
+        before: "Elle",
+        baseVerb: "envisager",
+        after: "suivre une formation en design à l’automne.",
+        acceptedAnswers: ["envisage de"],
+        answerDisplay: "envisage de",
         explanation:
-          "Replace penser + infinitif with envisager de + infinitif (envisage de suivre) for a concrete future plan.",
+          "envisager de + infinitif (elle envisage de suivre) expresses a concrete future plan and requires the preposition de before an infinitive.",
       },
     ],
   },
