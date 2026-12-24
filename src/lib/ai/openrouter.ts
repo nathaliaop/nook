@@ -642,6 +642,36 @@ function checkFrenchBienArriveMismatch(params: {
   return { passed: false, feedback, modelAnswer };
 }
 
+function stripQuotedAndCurriculumCodes(text: string): string {
+  return text
+    .replace(
+      /[「『][^」』]*[」』]|"[^"]*"|“[^”]*”|‘[^’]*’|`[^`]*`|(?<!\p{Script=Latin})'[^'\n]*'(?!\p{Script=Latin})/gu,
+      " "
+    )
+    .replace(
+      /(?<!\p{Script=Latin})(?:MNN|BKB|JLPT)(?:\s*L?\d+|N[1-5])?(?!\p{Script=Latin})/giu,
+      " "
+    );
+}
+
+/**
+ * Returns true when JP tutor feedback drifted into Japanese prose instead of
+ * the UI language (PT-BR or EN), including when an unquoted Latin term such as
+ * "na-adjective" appears inside predominantly Japanese sentences.
+ */
+export function isJapaneseProseDrift(feedbackText: string): boolean {
+  if (!feedbackText || !/[\u3040-\u30ff\u4e00-\u9fff]/.test(feedbackText)) {
+    return false;
+  }
+  const unquoted = stripQuotedAndCurriculumCodes(feedbackText);
+  if (!/\p{Script=Latin}{3,}/u.test(unquoted)) {
+    return true;
+  }
+  const jpCount = (unquoted.match(/[\u3040-\u30ff\u4e00-\u9fff]/g) ?? []).length;
+  const latinCount = (unquoted.match(/\p{Script=Latin}/gu) ?? []).length;
+  return jpCount >= 8 && jpCount > latinCount;
+}
+
 export async function evaluateProductionAnswer(params: {
   language: Language;
   exerciseType?: "transform" | "produce";
@@ -703,11 +733,11 @@ export async function evaluateProductionAnswer(params: {
         params.language === "JP"
           ? `When \`passed\` is true with no minor slips and no correction or nuance needed (e.g., matching wording or plain synonym choice), set \`feedback\` to "よくできました！". However, when \`passed\` is true and \`learnerAnswer\` differs from \`referenceAnswer\` in a genuinely instructive grammar, tense, or register nuance (for example, using extra-polite "〜まして" mid-sentence where everyday polite Japanese normally uses "〜て"), write 1 crisp sentence in the UI language explaining why the learner's phrasing is valid and how it differs from \`referenceAnswer\`. Whenever \`passed\` is false or giving any explanation, slip note, or correction, write \`feedback\` as a brief explanation in the UI language (NEVER output only a target-language sentence as \`feedback\`).`
           : `When \`passed\` is true with no minor slips and no correction or nuance needed (e.g., matching wording or plain synonym choice), set \`feedback\` to "Bien joué !". However, when \`passed\` is true and \`learnerAnswer\` differs from \`referenceAnswer\` in a genuinely instructive grammar, tense, or register nuance (for example, keeping the present tense after a past reporting verb for a fact still true now instead of shifting to the imparfait for concordance des temps), write 1 crisp sentence in the UI language explaining why the learner's phrasing is valid and how it differs from \`referenceAnswer\`. Whenever \`passed\` is false or giving any explanation, slip note, or correction, write \`feedback\` as a brief explanation in the UI language (NEVER output only a target-language sentence as \`feedback\`).`;
-      const systemPrompt = isProduce
-        ? `You are nook, a calm Japanese and French language tutor. The learner is expressing a given idea naturally in ${params.language === "JP" ? "Japanese" : "French"} with no grammar hint. Accept ANY natural, grammatically accurate phrasing that faithfully expresses the meaning of \`prompt\`, even if it uses different valid vocabulary or grammar than \`referenceAnswer\`. Only mark \`passed\` as false if the meaning is inaccurate, incomplete, or clearly ungrammatical. Keep \`feedback\` to 1-2 crisp sentences without repeating the full modelAnswer. ${cleanPraiseRule} ${genderAndRegisterRule} ${minorSlipRule}${frenchAdverbOrderRule} ${minimalWrongFixRule} ${mistakeTagRule} ${feedbackLanguageRule(params.uiLocale, params.language)} For Japanese, accept answers written in romaji, hiragana, katakana, or kanji, judging grammar and naturalness rather than script choice (treat romaji particle 'wa' or 'ha' as は and 'o' or 'wo' as を when natural in context). Return strict JSON: {"passed": boolean, "feedback": string, "modelAnswer": string, ${params.language === "JP" ? '"modelAnswerKana": string, ' : ""}"minorSlips": [{"typed": string, "corrected": string}], "mistakeTags": [string]} where \`modelAnswer\` is \`referenceAnswer\` when \`passed\` is true.${kanaReadingRule}`
-        : `You are nook, a calm Japanese and French language tutor. Check that the learner accurately uses the requested target grammar pattern (do not pass paraphrases that avoid the target pattern). Keep \`feedback\` to 1-2 crisp sentences without repeating the full modelAnswer. ${cleanPraiseRule} ${genderAndRegisterRule} ${minorSlipRule}${frenchAdverbOrderRule} ${minimalWrongFixRule} ${mistakeTagRule} ${feedbackLanguageRule(params.uiLocale, params.language)} For Japanese, accept answers written in romaji, hiragana, katakana, or kanji, judging grammar and naturalness rather than script choice (treat romaji particle 'wa' or 'ha' as は and 'o' or 'wo' as を when natural in context). Return strict JSON: {"passed": boolean, "feedback": string, "modelAnswer": string, ${params.language === "JP" ? '"modelAnswerKana": string, ' : ""}"minorSlips": [{"typed": string, "corrected": string}], "mistakeTags": [string]}.${kanaReadingRule}`;
-
       const requiredFeedbackLanguage = isPt ? "Brazilian Portuguese (PT-BR)" : "English";
+      const systemPrompt = isProduce
+        ? `You are nook, a calm Japanese and French language tutor. The learner is expressing a given idea naturally in ${params.language === "JP" ? "Japanese" : "French"} with no grammar hint. Accept ANY natural, grammatically accurate phrasing that faithfully expresses the meaning of \`prompt\`, even if it uses different valid vocabulary or grammar than \`referenceAnswer\`. Only mark \`passed\` as false if the meaning is inaccurate, incomplete, or clearly ungrammatical. Keep \`feedback\` to 1-2 crisp sentences without repeating the full modelAnswer. ${cleanPraiseRule} ${genderAndRegisterRule} ${minorSlipRule}${frenchAdverbOrderRule} ${minimalWrongFixRule} ${mistakeTagRule} ${feedbackLanguageRule(params.uiLocale, params.language)} For Japanese, accept answers written in romaji, hiragana, katakana, or kanji, judging grammar and naturalness rather than script choice (treat romaji particle 'wa' or 'ha' as は and 'o' or 'wo' as を when natural in context). Return strict JSON: {"passed": boolean, "feedback": string (written in ${requiredFeedbackLanguage}${params.language === "JP" ? ', never Japanese prose except exact "よくできました！" on clean pass' : ""}), "modelAnswer": string, ${params.language === "JP" ? '"modelAnswerKana": string, ' : ""}"minorSlips": [{"typed": string, "corrected": string}], "mistakeTags": [string]} where \`modelAnswer\` is \`referenceAnswer\` when \`passed\` is true.${kanaReadingRule}`
+        : `You are nook, a calm Japanese and French language tutor. Check that the learner accurately uses the requested target grammar pattern (do not pass paraphrases that avoid the target pattern). Keep \`feedback\` to 1-2 crisp sentences without repeating the full modelAnswer. ${cleanPraiseRule} ${genderAndRegisterRule} ${minorSlipRule}${frenchAdverbOrderRule} ${minimalWrongFixRule} ${mistakeTagRule} ${feedbackLanguageRule(params.uiLocale, params.language)} For Japanese, accept answers written in romaji, hiragana, katakana, or kanji, judging grammar and naturalness rather than script choice (treat romaji particle 'wa' or 'ha' as は and 'o' or 'wo' as を when natural in context). Return strict JSON: {"passed": boolean, "feedback": string (written in ${requiredFeedbackLanguage}${params.language === "JP" ? ', never Japanese prose except exact "よくできました！" on clean pass' : ""}), "modelAnswer": string, ${params.language === "JP" ? '"modelAnswerKana": string, ' : ""}"minorSlips": [{"typed": string, "corrected": string}], "mistakeTags": [string]}.${kanaReadingRule}`;
+
       const userPayload = isProduce
         ? {
             language: params.language,
@@ -782,49 +812,35 @@ export async function evaluateProductionAnswer(params: {
         feedbackText = "よくできました！";
       }
 
-      const stripQuotedAndCurriculumCodes = (text: string): string =>
-        text
-          .replace(
-            /[「『][^」』]*[」』]|"[^"]*"|“[^”]*”|‘[^’]*’|`[^`]*`|(?<!\p{Script=Latin})'[^'\n]*'(?!\p{Script=Latin})/gu,
-            " "
-          )
-          .replace(
-            /(?<!\p{Script=Latin})(?:MNN|BKB|JLPT)(?:\s*L?\d+|N[1-5])?(?!\p{Script=Latin})/giu,
-            " "
-          );
-
       // Guard against the model drifting into Japanese prose for `feedback`
-      if (
-        params.language === "JP" &&
-        !isCleanJpPraise &&
-        feedbackText &&
-        /[\u3040-\u30ff\u4e00-\u9fff]/.test(feedbackText) &&
-        !/\p{Script=Latin}{3,}/u.test(stripQuotedAndCurriculumCodes(feedbackText))
-      ) {
-        try {
-          const translatedRaw = await callOpenRouter({
-            model: getFlashModel(),
-            timeoutMs: 10_000,
-            maxTokens: 300,
-            jsonMode: true,
-            surface: isProduce ? "produce" : "transform",
-            uiLocale: params.uiLocale,
-            system: `Rewrite the given Japanese tutor feedback into 1-2 crisp sentences in ${requiredFeedbackLanguage}. Keep quoted Japanese words/phrases in Japanese script, and write all surrounding explanation strictly in ${requiredFeedbackLanguage}. ${CLEAN_TYPOGRAPHY_RULE} Return strict JSON: {"feedback": string}.`,
-            user: JSON.stringify({ feedback: feedbackText }),
-          });
-          const translated = parseAiJsonOrThrow<{ feedback?: unknown }>(translatedRaw, {
-            surface: isProduce ? "produce" : "transform",
-            uiLocale: params.uiLocale,
-          });
-          const rewritten = asTrimmedString(translated.feedback);
-          if (
-            rewritten &&
-            /\p{Script=Latin}{3,}/u.test(stripQuotedAndCurriculumCodes(rewritten))
-          ) {
-            feedbackText = rewritten;
+      if (params.language === "JP" && !isCleanJpPraise && isJapaneseProseDrift(feedbackText)) {
+        const rewriteModels = [getFlashModel(), getFastModel()].filter(
+          (model, idx, arr) => arr.indexOf(model) === idx
+        );
+        for (const rewriteModel of rewriteModels) {
+          try {
+            const translatedRaw = await callOpenRouter({
+              model: rewriteModel,
+              timeoutMs: 15_000,
+              maxTokens: 1024,
+              jsonMode: true,
+              surface: isProduce ? "produce" : "transform",
+              uiLocale: params.uiLocale,
+              system: `Rewrite the given Japanese tutor feedback into 1-2 crisp sentences in ${requiredFeedbackLanguage}. Keep quoted Japanese words/phrases in Japanese script, and write all surrounding explanation strictly in ${requiredFeedbackLanguage}. ${CLEAN_TYPOGRAPHY_RULE} Return strict JSON: {"feedback": string}.`,
+              user: JSON.stringify({ feedback: feedbackText }),
+            });
+            const translated = parseAiJsonOrThrow<{ feedback?: unknown }>(translatedRaw, {
+              surface: isProduce ? "produce" : "transform",
+              uiLocale: params.uiLocale,
+            });
+            const rewritten = asTrimmedString(translated.feedback);
+            if (rewritten && !isJapaneseProseDrift(rewritten)) {
+              feedbackText = rewritten;
+              break;
+            }
+          } catch {
+            // Try fallback rewrite model if primary reasoning model fails or truncates
           }
-        } catch {
-          // Fall back cleanly if rewrite fails
         }
       }
 
