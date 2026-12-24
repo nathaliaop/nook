@@ -12,6 +12,7 @@ import { usePathname } from "next/navigation";
 import { useNook } from "@/context/NookProvider";
 import { useMessages } from "@/i18n/useMessages";
 import { AI_INPUT_LIMITS } from "@/lib/ai/input-limits";
+import { probeAskConnectivity } from "@/lib/ask-connectivity";
 import {
   deleteAskLogEntry,
   deriveAskLogTitle,
@@ -1465,8 +1466,12 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
   );
 
   const sendVoiceQuestion = useCallback(
-    async (audioBase64Wav: string, overrideQuote?: string | null) => {
-      const requestKey = activeThreadKey;
+    async (
+      audioBase64Wav: string,
+      overrideQuote?: string | null,
+      overrideThreadKey?: string
+    ) => {
+      const requestKey = overrideThreadKey ?? activeThreadKey;
       if (!audioBase64Wav || inFlightByKeyRef.current.has(requestKey) || !aiAllowed) return;
 
       const activeQuote =
@@ -1695,27 +1700,47 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
       return;
     }
 
-    if (failed.kind === "voice") {
-      await sendVoiceQuestion(failed.audioBase64Wav, failed.activeQuote);
-      return;
-    }
-
     const requestGen = threadGenRef.current[requestKey] ?? 0;
     const capturedEpoch = askSessionEpochRef.current;
     const capturedUserId = activeAskUserIdRef.current;
     const capturedLogId = activeLogIdByKeyRef.current[requestKey];
     inFlightByKeyRef.current.add(requestKey);
-    const historyPayload = failed.baseMessages
-      .filter((m) => !m.transcribing)
-      .slice(-14)
-      .map((m) => ({
-        role: m.role,
-        text: m.text,
-      }));
-
     setLoadingByKey((prev) => ({ ...prev, [requestKey]: true }));
+    let delegatedToVoice = false;
 
     try {
+      const reachable = await probeAskConnectivity();
+      const isProbeInvalidated =
+        askSessionEpochRef.current !== capturedEpoch ||
+        activeAskUserIdRef.current !== capturedUserId ||
+        (cancelledThreadGenRef.current[requestKey] ?? 0) > requestGen ||
+        Boolean(capturedLogId && deletedLogIdsRef.current.has(capturedLogId)) ||
+        (threadGenRef.current[requestKey] ?? 0) !== requestGen;
+      if (isProbeInvalidated) return;
+
+      if (!reachable) {
+        throw new TypeError("offline");
+      }
+
+      if (failed.kind === "voice") {
+        inFlightByKeyRef.current.delete(requestKey);
+        delegatedToVoice = true;
+        await sendVoiceQuestion(failed.audioBase64Wav, failed.activeQuote, requestKey);
+        return;
+      }
+
+      // Network is confirmed reachable: dismiss the error banner so the retry arrow
+      // stops spinning and the regular "Answering..." bubble shows while the AI replies.
+      setErrorByKey((prev) => ({ ...prev, [requestKey]: null }));
+
+      const historyPayload = failed.baseMessages
+        .filter((m) => !m.transcribing)
+        .slice(-14)
+        .map((m) => ({
+          role: m.role,
+          text: m.text,
+        }));
+
       const {
         effectiveLang,
         weakList,
@@ -1826,6 +1851,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
       }));
     } finally {
       if (
+        !delegatedToVoice &&
         askSessionEpochRef.current === capturedEpoch &&
         (threadGenRef.current[requestKey] ?? 0) === requestGen
       ) {
