@@ -33,6 +33,7 @@ import {
   type KoreaderClientCard,
 } from "@/lib/koreader-study";
 import { stripInlineRuby } from "@/lib/reading-progress";
+import { stripStrayIntrawordAsterisks } from "@/lib/typography";
 import type {
   AskLogEntry,
   ClozePayload,
@@ -456,18 +457,19 @@ export function createAskInlineMdRe(): RegExp {
 }
 
 function AskInlineFormatted({ text, depth = 0 }: { text: string; depth?: number }) {
+  const cleanText = depth === 0 ? stripStrayIntrawordAsterisks(text) : text;
   const inlineMdRe = createAskInlineMdRe();
   const nodes: React.ReactNode[] = [];
   let lastIdx = 0;
   let match: RegExpExecArray | null;
 
-  while ((match = inlineMdRe.exec(text)) !== null) {
+  while ((match = inlineMdRe.exec(cleanText)) !== null) {
     if (match.index > lastIdx) {
       nodes.push(
-        <RubyText key={`t-${lastIdx}`} text={text.slice(lastIdx, match.index)} showAll />
+        <RubyText key={`t-${lastIdx}`} text={cleanText.slice(lastIdx, match.index)} showAll />
       );
     }
-    const afterToken = text.slice(match.index + match[0].length);
+    const afterToken = cleanText.slice(match.index + match[0].length);
     const hasTrailingReading = ASK_TRAILING_KANA_PAREN_RE.test(afterToken);
     const renderLeaf = (content: string) =>
       hasTrailingReading && ASK_PURE_JP_TOKEN_RE.test(content.trim()) ? (
@@ -517,8 +519,8 @@ function AskInlineFormatted({ text, depth = 0 }: { text: string; depth?: number 
     lastIdx = match.index + match[0].length;
   }
 
-  if (lastIdx < text.length) {
-    nodes.push(<RubyText key={`t-${lastIdx}`} text={text.slice(lastIdx)} showAll />);
+  if (lastIdx < cleanText.length) {
+    nodes.push(<RubyText key={`t-${lastIdx}`} text={cleanText.slice(lastIdx)} showAll />);
   }
 
   return <>{nodes}</>;

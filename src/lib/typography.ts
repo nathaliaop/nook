@@ -24,3 +24,21 @@ export function normalizeCardDefinition(text: string): string {
   }
   return normalizedLines.join("\n");
 }
+
+/**
+ * Strips stray single asterisks emitted mid-word by LLM tokenizers (e.g.
+ * "relaç*ão", "diferenç*a") while preserving bold ("**word**"), ungrammatical
+ * markers ("*si j'aurais"), standard markdown italics ("*word*"), and balanced
+ * intraword emphasis ("re*la*ção").
+ */
+export function stripStrayIntrawordAsterisks(text: string): string {
+  if (!text || !text.includes("*")) return text;
+  return text.replace(
+    /\p{Script=Latin}+(?:(?<!\*)\*(?!\*)\p{Script=Latin}+)+/gu,
+    (token) => {
+      const singleStarCount = (token.match(/\*/g) ?? []).length;
+      return singleStarCount === 1 ? token.replace("*", "") : token;
+    }
+  );
+}
+

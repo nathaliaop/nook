@@ -22,7 +22,10 @@ import {
 } from "@/lib/grammar-concept-links";
 import { sanitizeMinorSlips, type MinorSlip } from "@/lib/minor-slips";
 import { finalizeJapaneseRomaji } from "@/lib/romaji";
-import { normalizeCardDefinition } from "@/lib/typography";
+import {
+  normalizeCardDefinition,
+  stripStrayIntrawordAsterisks,
+} from "@/lib/typography";
 import { isGrammarPatternVocabWord } from "@/lib/vocab-filter";
 import { applyWatchCaptionProofreadFixes } from "@/lib/watch-subtitles";
 import type { SubtitleCue } from "@/lib/youtube-captions";
@@ -846,7 +849,7 @@ export async function evaluateProductionAnswer(params: {
 
       return {
         passed,
-        feedback: feedbackText || params.explanation,
+        feedback: stripStrayIntrawordAsterisks(feedbackText || params.explanation),
         modelAnswer: asTrimmedString(parsed.modelAnswer) || params.sampleAnswer,
         ...(modelAnswerKana && !/[\u4e00-\u9fff]/.test(modelAnswerKana) ? { modelAnswerKana } : {}),
         ...(minorSlips.length > 0 ? { minorSlips } : {}),
@@ -1408,21 +1411,23 @@ export async function askNookTutor(params: {
           ? params.question.trim() || (isPt ? "Pode continuar explicando?" : "Could you elaborate?")
           : params.question.trim() || (isPt ? "Explique este ponto brevemente." : "Explain this briefly.");
 
-      return await callOpenRouterAskWithTools({
-        model: getAskModel(),
-        defaultLanguage: params.language,
-        source: params.source,
-        uiLocale: params.uiLocale,
-        system: buildAskNookSystemPrompt({
-          language: params.language,
-          boundary,
-          cardContext: params.cardContext,
-          weakSpots: params.weakSpots,
+      return stripStrayIntrawordAsterisks(
+        await callOpenRouterAskWithTools({
+          model: getAskModel(),
+          defaultLanguage: params.language,
+          source: params.source,
           uiLocale: params.uiLocale,
-        }),
-        history,
-        userContent: userPrompt,
-      });
+          system: buildAskNookSystemPrompt({
+            language: params.language,
+            boundary,
+            cardContext: params.cardContext,
+            weakSpots: params.weakSpots,
+            uiLocale: params.uiLocale,
+          }),
+          history,
+          userContent: userPrompt,
+        })
+      );
     } catch (err) {
       if (err instanceof AiUpstreamError) throw err;
       // Fallback below
@@ -1517,7 +1522,7 @@ export async function askNookTutorWithAudio(params: {
     surface: "ask",
     uiLocale: params.uiLocale,
   });
-  const answer = asTrimmedString(parsed.answer);
+  const answer = stripStrayIntrawordAsterisks(asTrimmedString(parsed.answer));
   if (!answer) {
     throw new AiUpstreamError(
       formatOpenRouterErrorMessage({
