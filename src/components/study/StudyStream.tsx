@@ -5127,64 +5127,76 @@ export function StudyStream() {
                               {rawReading}
                             </div>
                           )}
-                        <div className="whitespace-pre-line text-base font-medium leading-relaxed text-[var(--nook-ink)]">
-                          {normalizeCardDefinition(
+                        {(() => {
+                          const displayMeaning = normalizeCardDefinition(
                             overrideMeaning ||
                               koreaderMeta?.nativeDefinition?.trim() ||
                               rawMeaning
-                          )}
-                        </div>
-                        {(hasExample || rawExampleEnglish) && (
-                          <div className="space-y-1 pt-2 text-sm leading-relaxed text-[var(--nook-ink-muted)]">
-                            {hasExample && (
-                              <div className="flex items-center justify-center gap-1.5 text-sm leading-loose text-[var(--nook-ink)] sm:text-base">
-                                <span>
-                                  {currentItem.language === "JP" ? (
-                                    <RubyText text={rawExampleSentence} showAll />
-                                  ) : (
-                                    rawExampleSentence
+                          );
+                          const cleanExampleTranslation = rawExampleEnglish.trim();
+                          const showExampleTranslation =
+                            Boolean(cleanExampleTranslation) &&
+                            normalizeCardDefinition(cleanExampleTranslation).toLowerCase() !==
+                              displayMeaning.toLowerCase();
+                          return (
+                            <>
+                              <div className="whitespace-pre-line text-base font-medium leading-relaxed text-[var(--nook-ink)]">
+                                {displayMeaning}
+                              </div>
+                              {(hasExample || showExampleTranslation) && (
+                                <div className="space-y-1 pt-2 text-sm leading-relaxed text-[var(--nook-ink-muted)]">
+                                  {hasExample && (
+                                    <div className="flex items-center justify-center gap-1.5 text-sm leading-loose text-[var(--nook-ink)] sm:text-base">
+                                      <span>
+                                        {currentItem.language === "JP" ? (
+                                          <RubyText text={rawExampleSentence} showAll />
+                                        ) : (
+                                          rawExampleSentence
+                                        )}
+                                      </span>
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          speakText(
+                                            resolveVocabExampleSpeechText(
+                                              rawExampleSentence,
+                                              displayWord,
+                                              effectiveReading,
+                                              currentItem.language
+                                            ),
+                                            currentItem.language,
+                                            koreaderBcp47 ? { bcp47: koreaderBcp47 } : undefined
+                                          )
+                                        }
+                                        title={
+                                          locale === "pt"
+                                            ? "Ouvir frase de exemplo"
+                                            : "Listen to example sentence"
+                                        }
+                                        aria-label={
+                                          locale === "pt"
+                                            ? "Ouvir frase de exemplo"
+                                            : "Listen to example sentence"
+                                        }
+                                        className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[var(--nook-ink-subtle)] transition-colors hover:bg-[var(--nook-surface-2)] hover:text-[var(--nook-accent)]"
+                                      >
+                                        <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                                          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                                          <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+                                        </svg>
+                                      </button>
+                                    </div>
                                   )}
-                                </span>
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    speakText(
-                                      resolveVocabExampleSpeechText(
-                                        rawExampleSentence,
-                                        displayWord,
-                                        effectiveReading,
-                                        currentItem.language
-                                      ),
-                                      currentItem.language,
-                                      koreaderBcp47 ? { bcp47: koreaderBcp47 } : undefined
-                                    )
-                                  }
-                                    title={
-                                      locale === "pt"
-                                        ? "Ouvir frase de exemplo"
-                                        : "Listen to example sentence"
-                                    }
-                                    aria-label={
-                                      locale === "pt"
-                                        ? "Ouvir frase de exemplo"
-                                        : "Listen to example sentence"
-                                    }
-                                    className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[var(--nook-ink-subtle)] transition-colors hover:bg-[var(--nook-surface-2)] hover:text-[var(--nook-accent)]"
-                                  >
-                                    <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                                      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
-                                      <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
-                                    </svg>
-                                  </button>
-                              </div>
-                            )}
-                            {rawExampleEnglish && (
-                              <div className="text-[var(--nook-ink-subtle)]">
-                                {rawExampleEnglish}
-                              </div>
-                            )}
-                          </div>
-                        )}
+                                  {showExampleTranslation && (
+                                    <div className="text-[var(--nook-ink-subtle)]">
+                                      {rawExampleEnglish}
+                                    </div>
+                                  )}
+                                </div>
+                              )}
+                            </>
+                          );
+                        })()}
                       </div>
                     )}
                   </div>
