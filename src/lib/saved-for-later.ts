@@ -74,7 +74,7 @@ export function getSecondPinnedStudySlotKey(slot: string): string {
 
 export function getStudyModePinnedSlotKey(
   baseSlot: string,
-  mode: "normal" | "quick" | "online"
+  mode: "normal" | "quick" | "online" | "write"
 ): string {
   return mode === "normal" ? baseSlot : `${baseSlot}:${mode}`;
 }
