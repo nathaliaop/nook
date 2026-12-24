@@ -113,6 +113,7 @@ describe("Saved for later queue helpers", () => {
     expect(getStudyModePinnedSlotKey("ALL:all:stream", "normal")).toBe("ALL:all:stream");
     expect(getStudyModePinnedSlotKey("ALL:all:stream", "quick")).toBe("ALL:all:stream:quick");
     expect(getStudyModePinnedSlotKey("ALL:all:stream", "online")).toBe("ALL:all:stream:online");
+    expect(getStudyModePinnedSlotKey("ALL:all:stream", "write")).toBe("ALL:all:stream:write");
     expect(
       decodeSavedForLaterFromDb(
         encodeSavedForLaterForDb(undefined, {

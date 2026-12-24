@@ -75,9 +75,12 @@ import {
   type OfflineAiDraftMap,
 } from "@/lib/offline-drafts";
 import {
+  countStreamStudyModeRemaining,
   isOnlineFirstCardType,
   isQuickModeExcludedType,
+  isWriteFirstCardType,
   prioritizeOnlineAiItems,
+  prioritizeWriteItems,
 } from "@/lib/study-prefs";
 import {
   applyStudyStreamLock,
@@ -421,6 +424,8 @@ export function StudyStream() {
     setQuickMode,
     onlineFirstMode,
     setOnlineFirstMode,
+    writeFirstMode,
+    setWriteFirstMode,
     focusUnitId,
     setFocusUnitId,
     setDayCompleteVisible,
@@ -768,13 +773,23 @@ export function StudyStream() {
     ]
   );
   const skippedIdSet = useMemo(() => new Set(skippedIds), [skippedIds]);
+  const writeFirstAvailable =
+    (state.settings.studyLanguages ?? "BOTH") !== "FR" && langFilter !== "FR";
   const activeQuickMode = quickMode && !focusUnitId;
   const activeOnlineFirst = onlineFirstMode && aiAllowed && !focusUnitId && !activeQuickMode;
-  const activeStudyMode: "normal" | "quick" | "online" = activeQuickMode
+  const activeWriteFirst =
+    writeFirstMode &&
+    writeFirstAvailable &&
+    !focusUnitId &&
+    !activeQuickMode &&
+    !activeOnlineFirst;
+  const activeStudyMode: "normal" | "quick" | "online" | "write" = activeQuickMode
     ? "quick"
     : activeOnlineFirst
       ? "online"
-      : "normal";
+      : activeWriteFirst
+        ? "write"
+        : "normal";
   const baseStreamCardStorageKey = `${langFilter}:${focusUnitId ?? "all"}:stream`;
   const baseSavedCardStorageKey = `${langFilter}:${focusUnitId ?? "all"}:saved`;
   const streamCardStorageKey = getStudyModePinnedSlotKey(
@@ -810,10 +825,14 @@ export function StudyStream() {
     if (activeQuickMode) {
       return baseVisibleSavedItems.filter((item) => !isQuickModeExcludedType(item.exerciseType));
     }
-    return activeOnlineFirst
-      ? prioritizeOnlineAiItems(baseVisibleSavedItems)
-      : baseVisibleSavedItems;
-  }, [activeOnlineFirst, activeQuickMode, baseVisibleSavedItems]);
+    if (activeOnlineFirst) {
+      return prioritizeOnlineAiItems(baseVisibleSavedItems);
+    }
+    if (activeWriteFirst) {
+      return prioritizeWriteItems(baseVisibleSavedItems);
+    }
+    return baseVisibleSavedItems;
+  }, [activeOnlineFirst, activeQuickMode, activeWriteFirst, baseVisibleSavedItems]);
   const { visibleItems: visibleSavedItems, heldDraftItems: heldDraftSavedItems } = useMemo(
     () =>
       partitionOfflineHeldDrafts({
@@ -975,10 +994,14 @@ export function StudyStream() {
     if (activeQuickMode) {
       return unfilteredRegularQueue.filter((item) => !isQuickModeExcludedType(item.exerciseType));
     }
-    return activeOnlineFirst
-      ? prioritizeOnlineAiItems(unfilteredRegularQueue)
-      : unfilteredRegularQueue;
-  }, [activeOnlineFirst, activeQuickMode, unfilteredRegularQueue]);
+    if (activeOnlineFirst) {
+      return prioritizeOnlineAiItems(unfilteredRegularQueue);
+    }
+    if (activeWriteFirst) {
+      return prioritizeWriteItems(unfilteredRegularQueue);
+    }
+    return unfilteredRegularQueue;
+  }, [activeOnlineFirst, activeQuickMode, activeWriteFirst, unfilteredRegularQueue]);
   const { visibleItems: regularQueue, heldDraftItems: heldDraftRegularItems } = useMemo(
     () =>
       partitionOfflineHeldDrafts({
@@ -1019,6 +1042,16 @@ export function StudyStream() {
     return { due, newCards, total: due + newCards };
   }, [regularQueue, waitingLearnAheadQueue, state.reviewStates, activeQuickMode]);
 
+  const activeModeRemainingCount = useMemo(() => {
+    if (effectiveSavedMode) return null;
+    if (activeStudyMode !== "online" && activeStudyMode !== "write") return null;
+    return countStreamStudyModeRemaining(
+      regularQueue,
+      waitingLearnAheadQueue,
+      activeStudyMode
+    );
+  }, [effectiveSavedMode, activeStudyMode, regularQueue, waitingLearnAheadQueue]);
+
   const studiedBkbKanji = useMemo(
     () => getStudiedBkbKanjiSet(state.unitStates, allItems),
     [state.unitStates, allItems]
@@ -1052,11 +1085,21 @@ export function StudyStream() {
       ? persistedNextPinnedId
       : null;
 
-  const hasOnlineFirstItem = useMemo(
+  const matchesActivePriorityMode = useCallback(
+    (type: StudyItem["exerciseType"]) =>
+      activeOnlineFirst
+        ? isOnlineFirstCardType(type)
+        : activeWriteFirst
+          ? isWriteFirstCardType(type)
+          : false,
+    [activeOnlineFirst, activeWriteFirst]
+  );
+
+  const hasPriorityFirstItem = useMemo(
     () =>
-      activeOnlineFirst &&
-      activeQueue.some((item) => isOnlineFirstCardType(item.exerciseType)),
-    [activeOnlineFirst, activeQueue]
+      (activeOnlineFirst || activeWriteFirst) &&
+      activeQueue.some((item) => matchesActivePriorityMode(item.exerciseType)),
+    [activeOnlineFirst, activeWriteFirst, activeQueue, matchesActivePriorityMode]
   );
 
   const activeIndex = useMemo(() => {
@@ -1069,7 +1112,7 @@ export function StudyStream() {
       const idx = activeQueue.findIndex((item) => item.id === effectivePinnedId);
       if (
         idx >= 0 &&
-        (!hasOnlineFirstItem || isOnlineFirstCardType(activeQueue[idx].exerciseType))
+        (!hasPriorityFirstItem || matchesActivePriorityMode(activeQueue[idx].exerciseType))
       ) {
         return idx;
       }
@@ -1078,7 +1121,7 @@ export function StudyStream() {
       const idx = activeQueue.findIndex((item) => item.id === effectiveNextPinnedId);
       if (
         idx >= 0 &&
-        (!hasOnlineFirstItem || isOnlineFirstCardType(activeQueue[idx].exerciseType))
+        (!hasPriorityFirstItem || matchesActivePriorityMode(activeQueue[idx].exerciseType))
       ) {
         return idx;
       }
@@ -1090,7 +1133,8 @@ export function StudyStream() {
     studyCardStorageKey,
     effectivePinnedId,
     effectiveNextPinnedId,
-    hasOnlineFirstItem,
+    hasPriorityFirstItem,
+    matchesActivePriorityMode,
     cursor,
   ]);
   const rawCurrentItem = activeQueue.length > 0 ? activeQueue[activeIndex] : null;
@@ -1100,14 +1144,21 @@ export function StudyStream() {
       const nextPinnedItem = activeQueue.find((item) => item.id === effectiveNextPinnedId);
       if (
         nextPinnedItem &&
-        (!hasOnlineFirstItem || isOnlineFirstCardType(nextPinnedItem.exerciseType))
+        (!hasPriorityFirstItem || matchesActivePriorityMode(nextPinnedItem.exerciseType))
       ) {
         return effectiveNextPinnedId;
       }
     }
     const nextItem = activeQueue[(activeIndex + 1) % activeQueue.length];
     return nextItem && nextItem.id !== rawCurrentItem.id ? nextItem.id : null;
-  }, [activeIndex, activeQueue, effectiveNextPinnedId, hasOnlineFirstItem, rawCurrentItem]);
+  }, [
+    activeIndex,
+    activeQueue,
+    effectiveNextPinnedId,
+    hasPriorityFirstItem,
+    matchesActivePriorityMode,
+    rawCurrentItem,
+  ]);
   const liveVariantSlot = useMemo(
     () =>
       rawCurrentItem
@@ -1430,8 +1481,9 @@ export function StudyStream() {
   );
 
   const handleSelectStudyMode = useCallback(
-    (nextMode: "normal" | "quick" | "online") => {
+    (nextMode: "normal" | "quick" | "online" | "write") => {
       setStudyModeMenuOpen(false);
+      if (nextMode === "write" && !writeFirstAvailable) return;
       if (nextMode === activeStudyMode) return;
 
       const baseSlot = effectiveSavedMode
@@ -1445,27 +1497,36 @@ export function StudyStream() {
 
       setQuickMode(nextMode === "quick");
       setOnlineFirstMode(nextMode === "online");
+      setWriteFirstMode(nextMode === "write");
       if (pendingAdvance) return;
 
       const currentExcludedByQuick =
         nextMode === "quick" &&
         Boolean(currentItem && isQuickModeExcludedType(currentItem.exerciseType));
-      const onlineCandidatePool = effectiveSavedMode
+      const candidatePool = effectiveSavedMode
         ? baseVisibleSavedItems
         : unfilteredRegularQueue;
       const hasAnyOnlineFirstCandidate =
         nextMode === "online" &&
-        onlineCandidatePool.some((item) => isOnlineFirstCardType(item.exerciseType));
+        candidatePool.some((item) => isOnlineFirstCardType(item.exerciseType));
       const currentNotOnlineForOnlineFirst =
         nextMode === "online" &&
         hasAnyOnlineFirstCandidate &&
         Boolean(currentItem && !isOnlineFirstCardType(currentItem.exerciseType));
+      const hasAnyWriteFirstCandidate =
+        nextMode === "write" &&
+        candidatePool.some((item) => isWriteFirstCardType(item.exerciseType));
+      const currentNotWriteForWriteFirst =
+        nextMode === "write" &&
+        hasAnyWriteFirstCandidate &&
+        Boolean(currentItem && !isWriteFirstCardType(currentItem.exerciseType));
 
       if (
         nextMode !== "normal" &&
         currentItem &&
         !currentExcludedByQuick &&
-        !currentNotOnlineForOnlineFirst
+        !currentNotOnlineForOnlineFirst &&
+        !currentNotWriteForWriteFirst
       ) {
         setPinnedStudyCard(nextSlot, currentItem.id);
         setDismissedPin(null);
@@ -1499,8 +1560,10 @@ export function StudyStream() {
       setOnlineFirstMode,
       setPinnedStudyCard,
       setQuickMode,
+      setWriteFirstMode,
       state.settings.pinnedStudyCards,
       unfilteredRegularQueue,
+      writeFirstAvailable,
     ]
   );
 
@@ -3592,7 +3655,26 @@ export function StudyStream() {
               </svg>
             );
 
-            if (!aiAllowed) {
+            const writeIcon = (
+              <svg
+                width="12"
+                height="12"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M12 2L6 13l3 4h6l3-4L12 2z" />
+                <path d="M12 2v8" />
+                <circle cx="12" cy="11.5" r="1.2" fill="currentColor" stroke="none" />
+                <path d="M8.5 21h7" />
+              </svg>
+            );
+
+            if (!aiAllowed && !writeFirstAvailable) {
               const quickLabel = isPt
                 ? activeQuickMode
                   ? "Desativar modo rápido (Pular Escrita, Produção e Reescrita)"
@@ -3619,6 +3701,17 @@ export function StudyStream() {
               );
             }
 
+            const remainingSuffix =
+              activeModeRemainingCount === null
+                ? ""
+                : activeModeRemainingCount === 0
+                  ? isPt
+                    ? " · concluídos"
+                    : " · all done"
+                  : isPt
+                    ? ` · ${activeModeRemainingCount} ${activeModeRemainingCount === 1 ? "restante" : "restantes"}`
+                    : ` · ${activeModeRemainingCount} left`;
+
             const modeTriggerTitle =
               activeStudyMode === "quick"
                 ? isPt
@@ -3626,14 +3719,18 @@ export function StudyStream() {
                   : "Study mode: Quick mode (Skip Write, Produce, and Transform)"
                 : activeStudyMode === "online"
                   ? isPt
-                    ? "Modo de estudo: Online primeiro (Puxar cartões avaliados online, Produção e Reescrita, antes de ficar offline)"
-                    : "Study mode: Online cards first (Pull online-graded cards, Produce and Transform, first before going offline)"
-                  : isPt
-                    ? "Modo de estudo: Normal"
-                    : "Study mode: Normal";
+                    ? `Modo de estudo: Online primeiro${remainingSuffix}`
+                    : `Study mode: Online cards first${remainingSuffix}`
+                  : activeStudyMode === "write"
+                    ? isPt
+                      ? `Modo de estudo: Escrita primeiro${remainingSuffix}`
+                      : `Study mode: Write first${remainingSuffix}`
+                    : isPt
+                      ? "Modo de estudo: Normal"
+                      : "Study mode: Normal";
 
             const modeOptions: Array<{
-              id: "normal" | "quick" | "online";
+              id: "normal" | "quick" | "online" | "write";
               label: string;
               description: string;
               icon: React.ReactNode;
@@ -3654,15 +3751,41 @@ export function StudyStream() {
                   : "Skip Write, Produce, and Transform",
                 icon: boltIcon,
               },
-              {
-                id: "online",
-                label: isPt ? "Online primeiro" : "Online cards first",
-                description: isPt
-                  ? "Puxar cartões avaliados online (Produção e Reescrita) antes de ficar offline"
-                  : "Pull online-graded cards (Produce and Transform) first before going offline",
-                icon: wifiIcon,
-              },
+              ...(aiAllowed
+                ? [
+                    {
+                      id: "online" as const,
+                      label: isPt ? "Online primeiro" : "Online cards first",
+                      description: isPt
+                        ? "Puxar cartões avaliados online (Produção e Reescrita) antes de ficar offline"
+                        : "Pull online-graded cards (Produce and Transform) first before going offline",
+                      icon: wifiIcon,
+                    },
+                  ]
+                : []),
+              ...(writeFirstAvailable
+                ? [
+                    {
+                      id: "write" as const,
+                      label: isPt ? "Escrita primeiro" : "Write first",
+                      description: isPt
+                        ? "Puxar cartões de Escrita (kanji e kana) primeiro"
+                        : "Pull Write cards (kanji and kana) first",
+                      icon: writeIcon,
+                    },
+                  ]
+                : []),
             ];
+
+            const activeModeIcon =
+              activeStudyMode === "quick"
+                ? boltIcon
+                : activeStudyMode === "online"
+                  ? wifiIcon
+                  : activeStudyMode === "write"
+                    ? writeIcon
+                    : slidersIcon;
+            const showPriorityPill = activeModeRemainingCount !== null;
 
             return (
               <div ref={studyModeMenuRef} className="sm:relative">
@@ -3675,17 +3798,24 @@ export function StudyStream() {
                   aria-expanded={studyModeMenuOpen}
                   aria-label={modeTriggerTitle}
                   title={modeTriggerTitle}
-                  className={`inline-flex h-[26px] w-[26px] shrink-0 items-center justify-center rounded-full border transition-colors ${
-                    activeStudyMode !== "normal"
-                      ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-accent)] hover:bg-[var(--nook-accent-row)]"
-                      : "border-[var(--nook-border)] bg-[var(--nook-surface)] text-[var(--nook-ink-muted)] hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-ink)]"
-                  }`}
+                  className={
+                    showPriorityPill
+                      ? `inline-flex h-[26px] shrink-0 items-center gap-1 rounded-full border px-2 font-mono text-[11px] font-medium tabular-nums whitespace-nowrap transition-colors ${
+                          activeModeRemainingCount === 0
+                            ? "border-[var(--nook-border-strong)] bg-[var(--nook-surface-2)] text-[var(--nook-accent)] hover:bg-[var(--nook-accent-row)]"
+                            : "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-accent)] hover:bg-[var(--nook-accent-row)]"
+                        }`
+                      : `inline-flex h-[26px] w-[26px] shrink-0 items-center justify-center rounded-full border transition-colors ${
+                          activeStudyMode !== "normal"
+                            ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-accent)] hover:bg-[var(--nook-accent-row)]"
+                            : "border-[var(--nook-border)] bg-[var(--nook-surface)] text-[var(--nook-ink-muted)] hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-ink)]"
+                        }`
+                  }
                 >
-                  {activeStudyMode === "quick"
-                    ? boltIcon
-                    : activeStudyMode === "online"
-                      ? wifiIcon
-                      : slidersIcon}
+                  {activeModeIcon}
+                  {showPriorityPill && (
+                    <span>{activeModeRemainingCount > 0 ? activeModeRemainingCount : "✓"}</span>
+                  )}
                 </button>
                 {studyModeMenuOpen && (
                   <div

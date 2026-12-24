@@ -125,6 +125,7 @@ import {
   readStudyTogglePrefs,
   resolveOnlineFirstActive,
   resolveQuickModeActive,
+  resolveWriteFirstActive,
   SPEAK_SNOOZE_MS,
   writeStudyTogglePrefs,
 } from "@/lib/study-prefs";
@@ -838,6 +839,8 @@ interface NookContextValue {
   setQuickMode: (active: boolean) => void;
   onlineFirstMode: boolean;
   setOnlineFirstMode: (active: boolean) => void;
+  writeFirstMode: boolean;
+  setWriteFirstMode: (active: boolean) => void;
   focusUnitId: string | null;
   setFocusUnitId: (unitId: string | null) => void;
   dayCompleteVisible: boolean;
@@ -1119,6 +1122,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   const [listenSnoozedUntil, setListenSnoozedUntil] = useState<number | null>(null);
   const [quickModeDate, setQuickModeDate] = useState<string | null>(null);
   const [onlineFirstDate, setOnlineFirstDate] = useState<string | null>(null);
+  const [writeFirstDate, setWriteFirstDate] = useState<string | null>(null);
   const [focusUnitId, setFocusUnitId] = useState<string | null>(null);
   const [dayCompleteVisible, setDayCompleteVisible] = useState(false);
   const [pendingSpecialBlooms, setPendingSpecialBlooms] = useState<GardenBloomEvent[]>([]);
@@ -1356,18 +1360,28 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   const quickMode = resolveQuickModeActive(quickModeDate, currentEffectiveStudyDate);
   const onlineFirstMode =
     !quickMode && resolveOnlineFirstActive(onlineFirstDate, currentEffectiveStudyDate);
+  const writeFirstMode =
+    !quickMode &&
+    !onlineFirstMode &&
+    resolveWriteFirstActive(writeFirstDate, currentEffectiveStudyDate);
 
   const setQuickMode = useCallback((active: boolean) => {
     const studyDate = resolveEffectiveStudyDate(stateRef.current.dailyEffort, new Date());
     setQuickModeDate(active ? studyDate : null);
-    if (active) setOnlineFirstDate(null);
+    if (active) {
+      setOnlineFirstDate(null);
+      setWriteFirstDate(null);
+    }
   }, []);
 
   const toggleQuickMode = useCallback(() => {
     const studyDate = resolveEffectiveStudyDate(stateRef.current.dailyEffort, new Date());
     setQuickModeDate((prev) => {
       const nextActive = !resolveQuickModeActive(prev, studyDate);
-      if (nextActive) setOnlineFirstDate(null);
+      if (nextActive) {
+        setOnlineFirstDate(null);
+        setWriteFirstDate(null);
+      }
       return nextActive ? studyDate : null;
     });
   }, []);
@@ -1375,7 +1389,19 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   const setOnlineFirstMode = useCallback((active: boolean) => {
     const studyDate = resolveEffectiveStudyDate(stateRef.current.dailyEffort, new Date());
     setOnlineFirstDate(active ? studyDate : null);
-    if (active) setQuickModeDate(null);
+    if (active) {
+      setQuickModeDate(null);
+      setWriteFirstDate(null);
+    }
+  }, []);
+
+  const setWriteFirstMode = useCallback((active: boolean) => {
+    const studyDate = resolveEffectiveStudyDate(stateRef.current.dailyEffort, new Date());
+    setWriteFirstDate(active ? studyDate : null);
+    if (active) {
+      setQuickModeDate(null);
+      setOnlineFirstDate(null);
+    }
   }, []);
 
   const isAdminRef = useRef(isAdmin);
@@ -2963,6 +2989,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       setListenSnoozedUntil(savedPrefs.listenSnoozedUntil);
       setQuickModeDate(savedPrefs.quickModeDate ?? null);
       setOnlineFirstDate(savedPrefs.onlineFirstDate ?? null);
+      setWriteFirstDate(savedPrefs.writeFirstDate ?? null);
 
       const today = todayIsoDate(liveNow);
       const yesterday = previousIsoDate(liveNow);
@@ -3978,7 +4005,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     restoreCompletedVersion,
   ]);
 
-  // Persist Study session toggles (Can speak, Speak snooze, Can listen, Listen snooze, Quick mode, Online first) across refreshes
+  // Persist Study session toggles (Can speak, Speak snooze, Can listen, Listen snooze, Quick mode, Online first, Write first) across refreshes
   useEffect(() => {
     if (!hydrated) return;
     writeStudyTogglePrefs({
@@ -3988,6 +4015,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       listenSnoozedUntil,
       quickModeDate,
       onlineFirstDate,
+      writeFirstDate,
     });
   }, [
     canSpeak,
@@ -3996,6 +4024,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     listenSnoozedUntil,
     quickModeDate,
     onlineFirstDate,
+    writeFirstDate,
     hydrated,
   ]);
 
@@ -10287,6 +10316,8 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         setQuickMode,
         onlineFirstMode,
         setOnlineFirstMode,
+        writeFirstMode,
+        setWriteFirstMode,
         focusUnitId,
         setFocusUnitId,
         dayCompleteVisible,

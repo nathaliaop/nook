@@ -4,11 +4,15 @@ import { describe, expect, it } from "vitest";
 import { createInitialReviewState, gradeBinaryReview } from "@/lib/fsrs";
 import { applyStudyEffort } from "@/lib/garden";
 import {
+  countStreamStudyModeRemaining,
   DEFAULT_STUDY_TOGGLE_PREFS,
   isOnlineFirstCardType,
+  isWriteFirstCardType,
   prioritizeOnlineAiItems,
+  prioritizeWriteItems,
   readStudyTogglePrefs,
   resolveOnlineFirstActive,
+  resolveWriteFirstActive,
   STUDY_PREFS_STORAGE_KEY,
   writeStudyTogglePrefs,
 } from "@/lib/study-prefs";
@@ -297,5 +301,95 @@ describe("Study UX: Rep Undo & Toggle Persistence", () => {
 
     const gardenSrc = fs.readFileSync(path.join(repoRoot, "src/app/garden/page.tsx"), "utf8");
     expect(gardenSrc).toMatch(/isAdmin\s*&&\s*langFilter\s*===\s*"ALL"/);
+  });
+
+  it("persists writeFirstDate cleanly, front-loads kanji Write cards, and resets next study day", () => {
+    const map = new Map<string, string>();
+    const fakeStorage = {
+      getItem: (k: string) => map.get(k) ?? null,
+      setItem: (k: string, v: string) => {
+        map.set(k, v);
+      },
+    };
+
+    writeStudyTogglePrefs(
+      {
+        ...DEFAULT_STUDY_TOGGLE_PREFS,
+        writeFirstDate: "2026-12-24",
+      },
+      fakeStorage
+    );
+    const read = readStudyTogglePrefs(fakeStorage, 1_765_000_000_000);
+    expect(read.writeFirstDate).toBe("2026-12-24");
+    expect(resolveWriteFirstActive(read.writeFirstDate, "2026-12-24")).toBe(true);
+    expect(resolveWriteFirstActive(read.writeFirstDate, "2026-12-25")).toBe(false);
+    expect(resolveWriteFirstActive(null, "2026-12-24")).toBe(false);
+
+    map.set(
+      STUDY_PREFS_STORAGE_KEY,
+      JSON.stringify({ ...DEFAULT_STUDY_TOGGLE_PREFS, writeFirstDate: "invalid" })
+    );
+    expect(readStudyTogglePrefs(fakeStorage, 1_765_000_000_000).writeFirstDate).toBeUndefined();
+
+    expect(isWriteFirstCardType("kanji")).toBe(true);
+    expect(isWriteFirstCardType("kanji_read")).toBe(false);
+    expect(isWriteFirstCardType("vocab")).toBe(false);
+    expect(isWriteFirstCardType("produce")).toBe(false);
+    expect(isWriteFirstCardType("transform")).toBe(false);
+
+    const queue: Array<{ id: string; exerciseType: ExerciseType }> = [
+      { id: "v1", exerciseType: "vocab" },
+      { id: "p1", exerciseType: "produce" },
+      { id: "k1", exerciseType: "kanji" },
+      { id: "kr1", exerciseType: "kanji_read" },
+      { id: "k2", exerciseType: "kanji" },
+      { id: "t1", exerciseType: "transform" },
+    ];
+    expect(prioritizeWriteItems(queue).map((item) => item.id)).toEqual([
+      "k1",
+      "k2",
+      "v1",
+      "p1",
+      "kr1",
+      "t1",
+    ]);
+
+    const noWrite: Array<{ id: string; exerciseType: ExerciseType }> = [
+      { id: "v1", exerciseType: "vocab" },
+      { id: "kr1", exerciseType: "kanji_read" },
+    ];
+    expect(prioritizeWriteItems(noWrite)).toBe(noWrite);
+  });
+
+  it("counts remaining Stream due+new cards per priority mode and gates Write first to ALL/JP only", () => {
+    const regular: Array<{ id: string; exerciseType: ExerciseType }> = [
+      { id: "v1", exerciseType: "vocab" },
+      { id: "p1", exerciseType: "produce" },
+      { id: "k1", exerciseType: "kanji" },
+      { id: "t1", exerciseType: "transform" },
+      { id: "k2", exerciseType: "kanji" },
+    ];
+    const learnAhead: Array<{ id: string; exerciseType: ExerciseType }> = [
+      { id: "k2", exerciseType: "kanji" }, // duplicate in regularQueue -> not double-counted
+      { id: "k3", exerciseType: "kanji" },
+      { id: "p2", exerciseType: "produce" },
+      { id: "v2", exerciseType: "vocab" },
+    ];
+
+    expect(countStreamStudyModeRemaining(regular, learnAhead, "online")).toBe(3);
+    expect(countStreamStudyModeRemaining(regular, learnAhead, "write")).toBe(3);
+    expect(countStreamStudyModeRemaining([], learnAhead, "write")).toBe(0);
+
+    const repoRoot = process.cwd();
+    const streamSrc = fs.readFileSync(
+      path.join(repoRoot, "src/components/study/StudyStream.tsx"),
+      "utf8"
+    );
+    expect(streamSrc).toContain(
+      '(state.settings.studyLanguages ?? "BOTH") !== "FR" && langFilter !== "FR"'
+    );
+    expect(streamSrc).toContain('label: isPt ? "Escrita primeiro" : "Write first"');
+    expect(streamSrc).toContain("if (effectiveSavedMode) return null;");
+    expect(streamSrc).toContain('<path d="M12 2L6 13l3 4h6l3-4L12 2z" />');
   });
 });
