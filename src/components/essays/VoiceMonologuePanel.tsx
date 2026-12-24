@@ -32,6 +32,7 @@ import {
   type SpeakStepPrompt,
 } from "@/lib/speak-prompts";
 import type { VoiceMonologueGradingResult } from "@/lib/ai/openrouter";
+import { useAutoReloadHold } from "@/lib/use-auto-reload-hold";
 import type {
   CurriculumUnit,
   EssayGradingResult,
@@ -257,6 +258,16 @@ export function VoiceMonologuePanel({
   const [speakingTtsKey, setSpeakingTtsKey] = useState<string | null>(null);
   const [playingClipUrl, setPlayingClipUrl] = useState<string | null>(null);
 
+  // Recorded clips and in-flight grading live only in memory: block PWA auto-reload meanwhile.
+  useAutoReloadHold(
+    !result &&
+      (recordedClips.length > 0 ||
+        recState !== "idle" ||
+        stoppingClip ||
+        submitting ||
+        lastSubmittedClips !== null)
+  );
+
   const cloudUserIdRef = useRef<string | null>(cloudUser?.id ?? null);
   useEffect(() => {
     cloudUserIdRef.current = cloudUser?.id ?? null;
@@ -286,7 +297,9 @@ export function VoiceMonologuePanel({
       startingMicRef.current = false;
       stoppingClipRef.current = false;
       submittingRef.current = false;
-      abortRef.current?.abort();
+      // Do not abort an in-flight grade on unmount (Archive tab, Desk tab or JP/FR filter
+      // switch, route change): the clips exist only in memory, so let the request finish and
+      // save the completed session to the archive via the provider instead of losing it.
       if (timerRef.current) clearInterval(timerRef.current);
       recorderRef.current?.cancel();
       stopSpeaking();
@@ -528,11 +541,7 @@ export function VoiceMonologuePanel({
         );
         const finalResult = mergeMonologueBatchResults(batchResults);
 
-        if (
-          controller.signal.aborted ||
-          !mountedRef.current ||
-          cloudUserIdRef.current !== expectedUserId
-        ) {
+        if (controller.signal.aborted || cloudUserIdRef.current !== expectedUserId) {
           return;
         }
 
@@ -558,7 +567,11 @@ export function VoiceMonologuePanel({
           },
           expectedUserId
         );
-        if (saved === false || cloudUserIdRef.current !== expectedUserId) {
+        if (
+          saved === false ||
+          !mountedRef.current ||
+          cloudUserIdRef.current !== expectedUserId
+        ) {
           return;
         }
 

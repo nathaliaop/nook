@@ -2722,6 +2722,22 @@ export interface VoiceMonologueGradingResult {
  * 2. Claude Sonnet (same model as Desk Write) grades the transcript, produces minimal-span spoken
  *    corrections, and folds any notable pronunciation catch cleanly into the Feedback summary.
  */
+/**
+ * Joins per-clip Speak transcripts into one paragraph per clip (silent clips become a
+ * placeholder) so the client can pair stepPrompts[i] with the i-th paragraph in results
+ * and the archive. Internal blank lines are collapsed in both the multi and single paths.
+ */
+export function buildMonologueTranscript(transcripts: unknown, transcript: unknown): string {
+  const collapse = (s: string) => s.replace(/\r?\n[ \t]*\r?\n+/g, "\n").trim();
+  if (Array.isArray(transcripts)) {
+    const perClip = transcripts.map((s) => (typeof s === "string" ? collapse(s) : ""));
+    if (perClip.some((s) => s.length > 0)) {
+      return perClip.map((s) => (s.length > 0 ? s : "\u2026")).join("\n\n");
+    }
+  }
+  return typeof transcript === "string" ? collapse(transcript) : "";
+}
+
 export async function gradeVoiceMonologue(params: {
   language: Language;
   topic: string;
@@ -2814,20 +2830,10 @@ export async function gradeVoiceMonologue(params: {
     uiLocale: params.uiLocale,
   });
 
-  const transcript = (() => {
-    if (Array.isArray(parsedTranscription.transcripts)) {
-      const perClip = parsedTranscription.transcripts
-        .filter((s): s is string => typeof s === "string")
-        .map((s) => s.replace(/\r?\n[ \t]*\r?\n+/g, "\n").trim())
-        .filter((s) => s.length > 0);
-      if (perClip.length > 0) {
-        return perClip.join("\n\n");
-      }
-    }
-    return typeof parsedTranscription.transcript === "string"
-      ? parsedTranscription.transcript.trim()
-      : "";
-  })();
+  const transcript = buildMonologueTranscript(
+    parsedTranscription.transcripts,
+    parsedTranscription.transcript
+  );
   if (!transcript) {
     throw new AiUpstreamError(
       isPt
