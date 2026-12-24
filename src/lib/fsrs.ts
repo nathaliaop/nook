@@ -1344,12 +1344,51 @@ export interface BuildStudyQueueParams {
   isNewCardLocked?: (language: Language) => boolean;
   /** Whether to promote waiting learn-ahead cards immediately when due and new buckets are empty (default true). */
   promoteLearnAhead?: boolean;
+  /** Optional stabilized daily new-card IDs so completing new cards out of order (e.g. Online-first / Write-first) drains today's chosen set instead of backfilling replacement cards of the same exercise type from deeper in the backlog. */
+  preferredNewCardIds?: readonly string[];
 }
 
 export interface StudyQueueDetailed {
   queue: StudyItem[];
   /** Missed Learning/Relearning cards due within 10 minutes that are waiting behind the active queue. */
   waitingLearnAhead: StudyItem[];
+  /** Ordered IDs of the capped unseen/new textbook cards included in `queue`. */
+  selectedNewIds?: string[];
+}
+
+/**
+ * Selects up to `maxNewCards` items from `rawNewQueue`. When `preferredNewCardIds`
+ * is provided (today's stabilized daily new-card pool), already-chosen cards still
+ * present in `rawNewQueue` are kept first so completing new cards out of order
+ * drains today's chosen set monotonically instead of pulling replacement cards of
+ * the same exercise type from deeper in the interleaved backlog.
+ */
+export function selectCappedNewQueue<T extends { id: string }>(
+  rawNewQueue: readonly T[],
+  maxNewCards: number | undefined,
+  preferredNewCardIds?: readonly string[]
+): T[] {
+  if (maxNewCards === undefined) return [...rawNewQueue];
+  const limit = Math.max(0, Math.floor(maxNewCards));
+  if (limit === 0 || rawNewQueue.length === 0) return [];
+  if (!preferredNewCardIds || preferredNewCardIds.length === 0) {
+    return rawNewQueue.slice(0, limit);
+  }
+
+  const preferredSet = new Set(preferredNewCardIds);
+  const kept: T[] = [];
+  const rest: T[] = [];
+  for (const item of rawNewQueue) {
+    if (preferredSet.has(item.id)) {
+      kept.push(item);
+    } else {
+      rest.push(item);
+    }
+  }
+  if (kept.length >= limit) {
+    return kept.slice(0, limit);
+  }
+  return [...kept, ...rest.slice(0, limit - kept.length)];
 }
 
 /**
@@ -1561,10 +1600,12 @@ export function buildStudyQueueDetailed(params: BuildStudyQueueParams): StudyQue
     interleaveTier(sprintNew),
     interleaveTier(orderedTrickle)
   );
-  const cappedNewQueue =
-    params.maxNewCards !== undefined
-      ? rawNewQueue.slice(0, Math.max(0, Math.floor(params.maxNewCards)))
-      : rawNewQueue;
+  const cappedNewQueue = selectCappedNewQueue(
+    rawNewQueue,
+    params.maxNewCards,
+    params.preferredNewCardIds
+  );
+  const selectedNewIds = cappedNewQueue.map((item) => item.id);
 
   learnAhead.sort((a, b) => a.dueMs - b.dueMs);
   const sortedLearnAhead = learnAhead.map((entry) => entry.item);
@@ -1575,12 +1616,13 @@ export function buildStudyQueueDetailed(params: BuildStudyQueueParams): StudyQue
     cappedNewQueue.length === 0 &&
     sortedLearnAhead.length > 0
   ) {
-    return { queue: sortedLearnAhead, waitingLearnAhead: [] };
+    return { queue: sortedLearnAhead, waitingLearnAhead: [], selectedNewIds: [] };
   }
 
   return {
     queue: weaveNewIntoReviews(dueQueue, cappedNewQueue),
     waitingLearnAhead: sortedLearnAhead,
+    selectedNewIds,
   };
 }
 

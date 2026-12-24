@@ -257,6 +257,7 @@ import type {
 const STORAGE_KEY = "nook_v1_state";
 const DAILY_PLANT_GROWTH_KEY = "nook_daily_plant_growth_v1";
 const DAILY_NEW_CARDS_KEY = "nook_daily_new_cards_v1";
+const DAILY_NEW_POOL_STORAGE_KEY = "nook_daily_new_pool_v1";
 const LAST_REP_UNDO_KEY = "nook_last_rep_undo_v1";
 const KOREADER_CARDS_CACHE_KEY = "nook_koreader_cards_v1";
 const LAST_CLOUD_USER_KEY = "nook_cloud_user_v1";
@@ -272,6 +273,7 @@ const PER_USER_LOCAL_STORAGE_KEYS = [
   DAILY_PLANT_GROWTH_KEY,
   STAGE_GROWTH_SEEN_KEY,
   DAILY_NEW_CARDS_KEY,
+  DAILY_NEW_POOL_STORAGE_KEY,
   LAST_REP_UNDO_KEY,
   WEEKLY_AWARDED_ACTIVITIES_KEY,
   PENDING_GARDEN_MIG_STORAGE_KEY,
@@ -1073,6 +1075,10 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   const [isAdmin, setIsAdmin] = useState(false);
   const [koreaderCards, setKoreaderCards] = useState<KoreaderClientCard[]>([]);
   const [koreaderCardsLoaded, setKoreaderCardsLoaded] = useState(false);
+  const [dailyNewPool, setDailyNewPool] = useState<{ key: string; ids: string[] }>({
+    key: "",
+    ids: [],
+  });
   const cloudDocSyncCursorsRef = useRef<DocSyncCursorBackup[]>([]);
   const cloudAllAskLogsRef = useRef<AskLogEntry[]>([]);
   const deletedAskLogIdsRef = useRef<Set<string>>(new Set());
@@ -3043,6 +3049,27 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       }
 
       try {
+        const rawNewPool = window.localStorage.getItem(DAILY_NEW_POOL_STORAGE_KEY);
+        if (rawNewPool) {
+          const parsedPool = JSON.parse(rawNewPool) as { key?: unknown; ids?: unknown };
+          if (
+            typeof parsedPool?.key === "string" &&
+            parsedPool.key.length > 0 &&
+            Array.isArray(parsedPool.ids)
+          ) {
+            const cleanIds = parsedPool.ids.filter(
+              (id): id is string => typeof id === "string" && id.trim().length > 0
+            );
+            if (cleanIds.length > 0) {
+              setDailyNewPool({ key: parsedPool.key, ids: cleanIds });
+            }
+          }
+        }
+      } catch {
+        // Ignore storage access errors
+      }
+
+      try {
         const rawLastUndo = window.localStorage.getItem(LAST_REP_UNDO_KEY);
         if (rawLastUndo) {
           const parsedUndo = JSON.parse(rawLastUndo) as {
@@ -4391,9 +4418,46 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     [state.settings.skippedStudyCards, clientNow, todayKey]
   );
 
+  const dailyNewPoolKey = useMemo(
+    () =>
+      JSON.stringify({
+        user: cloudUser?.id ?? "local",
+        date: todayKey,
+        langFilter,
+        canSpeak,
+        canListen,
+        aiAllowed,
+        unitStates: state.unitStates,
+        defiUnlocked: state.settings.defiUnlockedLessons ?? null,
+        defiSprint: state.settings.defiSprintLessons ?? null,
+        defiVocabPrep: state.settings.defiVocabPrepLessons ?? null,
+      }),
+    [
+      cloudUser?.id,
+      todayKey,
+      langFilter,
+      canSpeak,
+      canListen,
+      aiAllowed,
+      state.unitStates,
+      state.settings.defiUnlockedLessons,
+      state.settings.defiSprintLessons,
+      state.settings.defiVocabPrepLessons,
+    ]
+  );
+
+  const activePreferredNewIds = useMemo(
+    () =>
+      dailyNewPool.key === dailyNewPoolKey && dailyNewPool.ids.length > 0
+        ? dailyNewPool.ids
+        : undefined,
+    [dailyNewPool, dailyNewPoolKey]
+  );
+
   const {
     studyQueue,
     waitingLearnAheadQueue,
+    primarySelectedNewIds,
     otherLanguageQueue,
     snoozedAudioPending,
     deletingLastCardBackfills,
@@ -4470,7 +4534,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       excludeItemId?: string,
       usedDelta?: { regular?: number; classNotes?: number; koreader?: number },
       audioOverride?: { canSpeak: boolean; canListen: boolean }
-    ): { queue: StudyItem[]; waitingLearnAhead: StudyItem[] } => {
+    ): { queue: StudyItem[]; waitingLearnAhead: StudyItem[]; selectedNewIds?: string[] } => {
       const effectiveCanSpeak = audioOverride ? audioOverride.canSpeak : canSpeak;
       const effectiveCanListen = audioOverride ? audioOverride.canListen : canListen;
       const scopedTextbookItems = excludeItemId
@@ -4616,6 +4680,8 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         getLockedAtMs,
         isNewCardLocked,
         promoteLearnAhead: false,
+        preferredNewCardIds:
+          targetFilter === langFilter ? activePreferredNewIds : undefined,
       });
 
       const classNotesNew = unlockedClassNotesNew.slice(0, budgets.classNotes);
@@ -4660,7 +4726,11 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
                 const msB = dueB ? new Date(dueB).getTime() : Number.POSITIVE_INFINITY;
                 return msA - msB;
               });
-      return resolveActiveStudyQueue(combined, combinedLearnAhead, hiddenIds);
+      const resolved = resolveActiveStudyQueue(combined, combinedLearnAhead, hiddenIds);
+      return {
+        ...resolved,
+        selectedNewIds: textbookResult.selectedNewIds ?? [],
+      };
     };
 
     const primary = buildForFilter(langFilter);
@@ -4927,6 +4997,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     return {
       studyQueue: primary.queue,
       waitingLearnAheadQueue: primary.waitingLearnAhead,
+      primarySelectedNewIds: primary.selectedNewIds ?? [],
       otherLanguageQueue: otherQueue,
       snoozedAudioPending: {
         speak: snoozedSpeakCount,
@@ -4976,6 +5047,43 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     isAdmin,
     activeKoreaderCards,
     uiLocale,
+    activePreferredNewIds,
+  ]);
+
+  // Stabilize today's chosen textbook new-card IDs once hydrated and cloud-synced so
+  // completing new cards out of order (Online-first / Write-first) drains today's set
+  // monotonically instead of backfilling replacement cards of the same type from deeper
+  // in the interleaved backlog.
+  useEffect(() => {
+    if (!hydrated || !cloudSyncReady || !aiStatusLoaded || focusUnitId) return;
+    if (primarySelectedNewIds.length === 0) return;
+
+    setDailyNewPool((prev) => {
+      let next: { key: string; ids: string[] } | null = null;
+      if (prev.key !== dailyNewPoolKey) {
+        next = { key: dailyNewPoolKey, ids: primarySelectedNewIds };
+      } else {
+        const existingSet = new Set(prev.ids);
+        const additions = primarySelectedNewIds.filter((id) => !existingSet.has(id));
+        if (additions.length > 0) {
+          next = { key: prev.key, ids: [...prev.ids, ...additions] };
+        }
+      }
+      if (!next) return prev;
+      try {
+        window.localStorage.setItem(DAILY_NEW_POOL_STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // Ignore storage write errors
+      }
+      return next;
+    });
+  }, [
+    aiStatusLoaded,
+    cloudSyncReady,
+    dailyNewPoolKey,
+    focusUnitId,
+    hydrated,
+    primarySelectedNewIds,
   ]);
 
   const weakSpots = useMemo(
@@ -10024,10 +10132,12 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       setDailyNewCards(nextDailyNew);
       dailyPlantGrowthRef.current = { date: "", growths: {} };
       setDailyPlantGrowthRecord({ date: "", growths: {} });
+      setDailyNewPool({ key: "", ids: [] });
       weeklyAwardedRef.current = null;
       writeLocalPinnedStudyCards(restored.settings.pinnedStudyCards, restoreNow.getTime());
       try {
         window.localStorage.setItem(DAILY_NEW_CARDS_KEY, JSON.stringify(nextDailyNew));
+        window.localStorage.removeItem(DAILY_NEW_POOL_STORAGE_KEY);
         window.localStorage.removeItem(DAILY_PLANT_GROWTH_KEY);
         window.localStorage.removeItem(STAGE_GROWTH_SEEN_KEY);
         window.localStorage.removeItem(WEEKLY_AWARDED_ACTIVITIES_KEY);
