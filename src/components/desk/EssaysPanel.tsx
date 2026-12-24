@@ -50,6 +50,7 @@ import {
   finalizeJapaneseRomaji,
 } from "@/lib/romaji";
 import type { EssayGradingResult, Language, UiLocale } from "@/types/nook";
+import { useAutoReloadHold } from "@/lib/use-auto-reload-hold";
 
 function jpPromptToPlainText(prompt: StructuredJpEssayPrompt): string {
   return prompt.tokens.map((t) => ("text" in t ? t.text : t.word)).join("");
@@ -494,6 +495,8 @@ export function EssaysPanel() {
 
   const promptIdx = promptIdxByLang[activeLang];
   const submitting = submittingByLang[activeLang];
+  // Block PWA auto-reload while any essay grading request is in flight.
+  useAutoReloadHold(submittingByLang.JP || submittingByLang.FR);
   const error = errorByLang[activeLang];
   const essayText = drafts[activeLang];
   const essayTextareaRef = useRef<HTMLTextAreaElement | null>(null);

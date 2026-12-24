@@ -28,11 +28,14 @@ import {
   type WordDefinitionEntry,
 } from "@/lib/reading-helpers";
 import { normalizeCardDefinition } from "@/lib/typography";
+import { useAutoReloadHold } from "@/lib/use-auto-reload-hold";
 import {
   clearWatchResumeSeconds,
   cycleWatchSubtitleSize,
   findActiveCueIndex,
   findMatchingStudyItem,
+  getInflightWatchCaptionPrewarm,
+  getWatchCaptionPrewarmKey,
   loadCachedWatchCaptions,
   loadWatchHighlightEnabled,
   loadWatchSubtitleSize,
@@ -206,6 +209,8 @@ export function WatchVideoView({
     loadWatchSubtitleSize()
   );
   const [isPlaying, setIsPlaying] = useState(false);
+  // The YouTube iframe is invisible to the DOM media check: block PWA auto-reload while playing.
+  useAutoReloadHold(isPlaying);
   const isPlayingRef = useRef(false);
   const videoIdentityKey = `${video.id}:${video.youtubeId}`;
   const [trackedVideoKey, setTrackedVideoKey] = useState(videoIdentityKey);
@@ -393,6 +398,36 @@ export function WatchVideoView({
         setCaptionsStatus("loading");
       }
       try {
+        // Join a still-running shelf prewarm for this video instead of sending a second
+        // (possibly paid Supadata) request that could land on another server instance.
+        if (!options?.forceRefresh && !options?.cacheOnly) {
+          const pendingPrewarm = getInflightWatchCaptionPrewarm(
+            getWatchCaptionPrewarmKey(video.youtubeId, video.language)
+          );
+          if (pendingPrewarm) {
+            await pendingPrewarm;
+            if (
+              controller.signal.aborted ||
+              !mountedRef.current ||
+              captionsReqIdRef.current !== reqId
+            ) {
+              return;
+            }
+            const warmed = loadCachedWatchCaptions(video.youtubeId, video.language);
+            if (
+              warmed &&
+              warmed.cues.length > 0 &&
+              (mode !== "generate" || warmed.trackKind === "generated")
+            ) {
+              setCues(warmed.cues);
+              setWordGlosses(warmed.wordGlosses ?? []);
+              setTrackKind(warmed.trackKind);
+              setCaptionsStatus("ready");
+              setCaptionsUnavailableReason(null);
+              return;
+            }
+          }
+        }
         type CaptionsResponse = {
           status?: string;
           reason?: string;
@@ -695,7 +730,9 @@ export function WatchVideoView({
                   lastResumeSaveMsRef.current = nowMs;
                   saveWatchResumeSeconds(video.youtubeId, payload.info.currentTime, dur);
                 }
-                if (!isWatchedRef.current && nowMs - lastCloudResumeSaveMsRef.current >= 15_000) {
+                // Cloud saves upsert the whole reading-progress doc (last-write-wins), so keep
+                // periodic writes sparse: pause/hide/pagehide/unmount already persist position.
+                if (!isWatchedRef.current && nowMs - lastCloudResumeSaveMsRef.current >= 300_000) {
                   lastCloudResumeSaveMsRef.current = nowMs;
                   saveWatchProgressRef.current(video.id, payload.info.currentTime, dur);
                 }

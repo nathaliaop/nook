@@ -9,6 +9,7 @@ import {
   fetchServerBuildId,
   getClientBuildId,
   hasAttemptedReloadForBuild,
+  hasAutoReloadHolds,
   isNewerBuildAvailable,
   isSafeToAutoReload,
   markAutoReloadAttempted,
@@ -37,6 +38,7 @@ export function PwaRegistrar() {
       online: typeof navigator === "undefined" ? true : navigator.onLine,
       isRecording: isVoiceRecordingActive(),
       isAskLoading: askLoadingRef.current,
+      hasHolds: hasAutoReloadHolds(),
     });
     if (!safe) return false;
     markAutoReloadAttempted(window.sessionStorage, targetBuildId);

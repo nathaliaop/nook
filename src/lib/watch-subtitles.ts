@@ -251,6 +251,29 @@ function sanitizeCachedWatchWordGlosses(raw: unknown): WatchWordGloss[] | undefi
   return out.length > 0 ? out : undefined;
 }
 
+// In-flight shelf caption prewarms keyed by `${language}:${youtubeId}`. Opening a video while
+// its prewarm request is still running joins that request instead of sending a second
+// (potentially paid Supadata) /api/watch/captions call that may land on another instance.
+const inflightWatchCaptionPrewarms = new Map<string, Promise<void>>();
+
+export function getWatchCaptionPrewarmKey(youtubeId: string, language: Language): string {
+  return `${language}:${youtubeId}`;
+}
+
+export function trackWatchCaptionPrewarm(key: string, work: Promise<void>): Promise<void> {
+  const tracked = work.catch(() => undefined).finally(() => {
+    if (inflightWatchCaptionPrewarms.get(key) === tracked) {
+      inflightWatchCaptionPrewarms.delete(key);
+    }
+  });
+  inflightWatchCaptionPrewarms.set(key, tracked);
+  return tracked;
+}
+
+export function getInflightWatchCaptionPrewarm(key: string): Promise<void> | null {
+  return inflightWatchCaptionPrewarms.get(key) ?? null;
+}
+
 export function loadCachedWatchCaptions(
   youtubeId: string,
   language: Language

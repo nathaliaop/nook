@@ -32,10 +32,13 @@ import {
 import { DESK_CLOSE_ITEM_EVENT, saveLastDeskPath } from "@/lib/session-nav";
 import {
   formatSubtitleTimestamp,
+  getInflightWatchCaptionPrewarm,
+  getWatchCaptionPrewarmKey,
   loadCachedWatchCaptions,
   resolveWatchVideoProgress,
   saveCachedWatchCaptions,
   shouldAutoTranscribeWatchVideo,
+  trackWatchCaptionPrewarm,
   type WatchVideoProgressInfo,
   type WatchWordGloss,
 } from "@/lib/watch-subtitles";
@@ -280,27 +283,54 @@ export function WatchShelfPanel() {
     [watchedSet]
   );
 
+  // Primitive (string) queue key so foreground syncs that only replace array identities
+  // (customVideos, readingProgress) do not restart the prewarm loop mid-request.
+  const prewarmQueueJson = useMemo(
+    () =>
+      JSON.stringify(
+        allVideos
+          .filter((v) => !isVideoWatched(v.id))
+          .map((v) => ({
+            youtubeId: v.youtubeId,
+            language: v.language,
+            channel: v.channel,
+            title: v.title,
+          }))
+      ),
+    [allVideos, isVideoWatched]
+  );
+  const cloudUserId = cloudUser?.id ?? null;
+
   // Quietly pre-warm captions for unwatched videos one at a time while on the Watch shelf
   // so opening any unwatched video loads synced subtitles immediately from cache.
   useEffect(() => {
     if (!hydrated || !urlSynced || !aiAllowed || openVideoId) return;
-    if (cloudUser && !cloudSyncReady) return;
+    if (cloudUserId && !cloudSyncReady) return;
 
-    const unwatchedQueue = allVideos.filter((v) => !isVideoWatched(v.id));
+    type PrewarmTarget = Pick<WatchVideoItem, "youtubeId" | "language" | "channel" | "title">;
+    let unwatchedQueue: PrewarmTarget[] = [];
+    try {
+      unwatchedQueue = JSON.parse(prewarmQueueJson) as PrewarmTarget[];
+    } catch {
+      unwatchedQueue = [];
+    }
     if (unwatchedQueue.length === 0) return;
 
-    const controller = new AbortController();
+    // Cleanup only stops the loop: an in-flight (possibly paid Supadata) request is never
+    // aborted, so it finishes, writes the local cache, and can be joined by WatchVideoView.
     let cancelled = false;
 
     void (async () => {
       let generatePausedLowCredits = false;
       for (const video of unwatchedQueue) {
-        if (cancelled || controller.signal.aborted) break;
+        if (cancelled) break;
         const preferTranscribe = shouldAutoTranscribeWatchVideo(video.channel, video.title);
         const mode: "auto" | "generate" = preferTranscribe ? "generate" : "auto";
         if (mode === "generate" && generatePausedLowCredits) continue;
         const warmKey = `${video.language}:${video.youtubeId}:${mode}`;
         if (prewarmedWatchCaptionKeys.has(warmKey)) continue;
+        const inflightKey = getWatchCaptionPrewarmKey(video.youtubeId, video.language);
+        if (getInflightWatchCaptionPrewarm(inflightKey)) continue;
 
         const localCached = loadCachedWatchCaptions(video.youtubeId, video.language);
         const needsProofreadUpgrade = Boolean(
@@ -319,7 +349,8 @@ export function WatchShelfPanel() {
         }
 
         prewarmedWatchCaptionKeys.add(warmKey);
-        try {
+        let authOrQuotaBreak = false;
+        const work = (async () => {
           type PrewarmResponse = {
             status?: string;
             jobId?: string;
@@ -335,13 +366,11 @@ export function WatchShelfPanel() {
           let res: Response | null = null;
           let data: PrewarmResponse | null = null;
           let resumeJobId: string | undefined;
-          let authOrQuotaBreak = false;
 
           for (let round = 0; round < 6; round++) {
             res = await fetch("/api/watch/captions", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
-              signal: controller.signal,
               body: JSON.stringify({
                 youtubeId: video.youtubeId,
                 language: video.language,
@@ -350,7 +379,6 @@ export function WatchShelfPanel() {
                 ...(resumeJobId ? { jobId: resumeJobId } : {}),
               }),
             });
-            if (cancelled || controller.signal.aborted) break;
             if (res.status === 401 || res.status === 402 || res.status === 429) {
               authOrQuotaBreak = true;
               break;
@@ -364,11 +392,11 @@ export function WatchShelfPanel() {
             break;
           }
 
-          if (cancelled || controller.signal.aborted || authOrQuotaBreak) {
+          if (authOrQuotaBreak) {
             prewarmedWatchCaptionKeys.delete(warmKey);
-            break;
+            return;
           }
-          if (!res || !res.ok) continue;
+          if (!res || !res.ok) return;
 
           if (data?.status === "ready" && Array.isArray(data.cues) && data.cues.length > 0) {
             saveCachedWatchCaptions(video.youtubeId, video.language, {
@@ -387,28 +415,23 @@ export function WatchShelfPanel() {
           if (data?.transcribePausedLowCredits) {
             generatePausedLowCredits = true;
           }
-        } catch {
-          if (cancelled || controller.signal.aborted) {
-            prewarmedWatchCaptionKeys.delete(warmKey);
-            break;
-          }
-        }
+        })();
+        await trackWatchCaptionPrewarm(inflightKey, work);
+        if (authOrQuotaBreak) break;
       }
     })();
 
     return () => {
       cancelled = true;
-      controller.abort();
     };
   }, [
     aiAllowed,
-    allVideos,
     cloudSyncReady,
-    cloudUser,
+    cloudUserId,
     hydrated,
-    isVideoWatched,
     locale,
     openVideoId,
+    prewarmQueueJson,
     urlSynced,
   ]);
 

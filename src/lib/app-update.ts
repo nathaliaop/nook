@@ -65,10 +65,26 @@ export function clearStaleAutoReloadGuard(
   }
 }
 
+// Components holding unsaved in-memory work (recorded Speak clips, in-flight AI grading,
+// playing YouTube iframes, detached TTS audio) register a hold so a newer deploy is never
+// applied via window.location.reload() underneath them.
+const autoReloadHolds = new Set<string>();
+
+export function setAutoReloadHold(key: string, active: boolean): void {
+  if (!key) return;
+  if (active) autoReloadHolds.add(key);
+  else autoReloadHolds.delete(key);
+}
+
+export function hasAutoReloadHolds(): boolean {
+  return autoReloadHolds.size > 0;
+}
+
 export interface AutoReloadSafetyOptions {
   online?: boolean;
   isRecording?: boolean;
   isAskLoading?: boolean;
+  hasHolds?: boolean;
 }
 
 export function isSafeToAutoReload(
@@ -78,12 +94,13 @@ export function isSafeToAutoReload(
   if (options.online === false) return false;
   if (options.isRecording) return false;
   if (options.isAskLoading) return false;
+  if (options.hasHolds) return false;
   if (!doc) return true;
 
   const active = doc.activeElement as HTMLElement | null;
   if (active) {
     const tag = active.tagName?.toUpperCase();
-    if (tag === "TEXTAREA" || tag === "SELECT") return false;
+    if (tag === "TEXTAREA" || tag === "SELECT" || tag === "IFRAME") return false;
     if (tag === "INPUT") {
       const inputType = (active.getAttribute("type") || "text").toLowerCase();
       if (!NON_TEXT_INPUT_TYPES.has(inputType)) return false;

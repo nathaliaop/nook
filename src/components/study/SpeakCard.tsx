@@ -18,6 +18,7 @@ import { isTtsSupported, speakText, stopSpeaking } from "@/lib/audio/tts";
 import { useMessages } from "@/i18n/useMessages";
 import { RubyText } from "./RubyText";
 import type { Language, SpeakPayload } from "@/types/nook";
+import { useAutoReloadHold } from "@/lib/use-auto-reload-hold";
 
 interface SpeakCardProps {
   language: Language;
@@ -62,6 +63,7 @@ export function SpeakCard({
   const [activeMicMode, setActiveMicMode] = useState<"ai" | "browser" | null>(null);
   const [recordSeconds, setRecordSeconds] = useState(0);
   const [checking, setChecking] = useState(false);
+  useAutoReloadHold(checking);
   const [transcript, setTranscript] = useState("");
   const [result, setResult] = useState<SpokenCheckResult | null>(null);
   // Once graded (right or wrong), gradedPassed stays locked as the official SRS grade,
