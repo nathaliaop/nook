@@ -1,7 +1,12 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { createInitialReviewState, gradeBinaryReview } from "@/lib/fsrs";
+import {
+  buildStudyQueueDetailed,
+  createInitialReviewState,
+  gradeBinaryReview,
+  selectCappedNewQueue,
+} from "@/lib/fsrs";
 import { applyStudyEffort } from "@/lib/garden";
 import {
   countStreamStudyModeRemaining,
@@ -525,6 +530,143 @@ describe("Study UX: Rep Undo & Toggle Persistence", () => {
     // Empty regularQueue stays empty
     expect(prioritizeStreamQueueWithLearnAhead([], learnAhead, "online")).toEqual([]);
   });
+
+  it("drains today's Online-first and Write-first new cards monotonically without backfilling replacement cards of the same type", () => {
+    const now = new Date("2026-12-24T14:00:00Z");
+    const units = [
+      { id: "mnn-26", language: "JP" as const, track: "mnn" as const, code: "MNN L26", title: "L26", sortOrder: 26 },
+      { id: "mnn-25", language: "JP" as const, track: "mnn" as const, code: "MNN L25", title: "L25", sortOrder: 25 },
+      { id: "mnn-24", language: "JP" as const, track: "mnn" as const, code: "MNN L24", title: "L24", sortOrder: 24 },
+      { id: "mnn-23", language: "JP" as const, track: "mnn" as const, code: "MNN L23", title: "L23", sortOrder: 23 },
+      { id: "mnn-22", language: "JP" as const, track: "mnn" as const, code: "MNN L22", title: "L22", sortOrder: 22 },
+    ];
+    const unitStates = Object.fromEntries(units.map((u) => [u.id, "maintenance" as const]));
+
+    // Build a realistic Maintenance backlog with many vocab, kanji, and produce cards
+    const items = units.flatMap((u) => [
+      { id: `${u.id}-v-1`, unitId: u.id, language: "JP" as const, exerciseType: "vocab" as const, isQuickEligible: true, payload: { word: "a", reading: "a", meaning: "a", contextSentence: "a", exampleSentence: "a", exampleEnglish: "a" } },
+      { id: `${u.id}-v-2`, unitId: u.id, language: "JP" as const, exerciseType: "vocab" as const, isQuickEligible: true, payload: { word: "b", reading: "b", meaning: "b", contextSentence: "b", exampleSentence: "b", exampleEnglish: "b" } },
+      { id: `${u.id}-k-1`, unitId: u.id, language: "JP" as const, exerciseType: "kanji" as const, isQuickEligible: false, payload: { promptKana: "[ひ]", promptMeaning: "day", targetKanji: "日", fullWord: "日", strokeCount: 4 } },
+      { id: `${u.id}-k-2`, unitId: u.id, language: "JP" as const, exerciseType: "kanji" as const, isQuickEligible: false, payload: { promptKana: "[つき]", promptMeaning: "month", targetKanji: "月", fullWord: "月", strokeCount: 4 } },
+      { id: `${u.id}-p-1`, unitId: u.id, language: "JP" as const, exerciseType: "produce" as const, isQuickEligible: false, payload: { cue: "say", patternHint: "", placeholder: "", sampleAnswer: "x", requiredKeywords: [], explanation: "" } },
+    ]);
+
+    let reviewStates: NookStoreState["reviewStates"] = {};
+    let remainingNew = 10;
+
+    // Initial daily draw chooses today's balanced 10-card pool (4 vocab, 4 kanji, 2 produce)
+    const initial = buildStudyQueueDetailed({
+      units,
+      unitStates,
+      items,
+      reviewStates,
+      langFilter: "JP",
+      maxNewCards: remainingNew,
+      now,
+      effectiveStudyDate: "2026-12-24",
+    });
+    const pinnedNewIds = initial.selectedNewIds ?? [];
+    expect(pinnedNewIds).toHaveLength(10);
+    const initialOnlineIds = initial.queue
+      .filter((i) => isOnlineFirstCardType(i.exerciseType))
+      .map((i) => i.id);
+    expect(initialOnlineIds.length).toBeGreaterThanOrEqual(2);
+
+    // 1. Missing the first new online card moves it to waitingLearnAhead without pulling a replacement online card
+    const firstOnlineId = initialOnlineIds[0];
+    reviewStates = {
+      ...reviewStates,
+      [firstOnlineId]: gradeBinaryReview(undefined, firstOnlineId, false, {
+        unitStatus: "maintenance",
+        isBacklogTrickle: true,
+        now,
+      }),
+    };
+    remainingNew -= 1;
+    const afterMiss = buildStudyQueueDetailed({
+      units,
+      unitStates,
+      items,
+      reviewStates,
+      langFilter: "JP",
+      maxNewCards: remainingNew,
+      now,
+      effectiveStudyDate: "2026-12-24",
+      preferredNewCardIds: pinnedNewIds,
+      promoteLearnAhead: false,
+    });
+    expect(
+      countStreamStudyModeRemaining(afterMiss.queue, afterMiss.waitingLearnAhead, "online")
+    ).toBe(initialOnlineIds.length);
+
+    // 2. Passing the missed card and then every remaining initial online card drains count strictly to 0
+    reviewStates = {
+      ...reviewStates,
+      [firstOnlineId]: gradeBinaryReview(reviewStates[firstOnlineId], firstOnlineId, true, {
+        unitStatus: "maintenance",
+        now: new Date(now.getTime() + 65_000),
+      }),
+    };
+    let expectedLeft = initialOnlineIds.length - 1;
+    for (const id of initialOnlineIds.slice(1)) {
+      const mid = buildStudyQueueDetailed({
+        units,
+        unitStates,
+        items,
+        reviewStates,
+        langFilter: "JP",
+        maxNewCards: remainingNew,
+        now: new Date(now.getTime() + 70_000),
+        effectiveStudyDate: "2026-12-24",
+        preferredNewCardIds: pinnedNewIds,
+        promoteLearnAhead: false,
+      });
+      expect(countStreamStudyModeRemaining(mid.queue, mid.waitingLearnAhead, "online")).toBe(
+        expectedLeft
+      );
+      reviewStates = {
+        ...reviewStates,
+        [id]: gradeBinaryReview(undefined, id, true, {
+          unitStatus: "maintenance",
+          isBacklogTrickle: true,
+          now: new Date(now.getTime() + 75_000),
+        }),
+      };
+      remainingNew -= 1;
+      expectedLeft -= 1;
+    }
+
+    const afterAllOnlineCleared = buildStudyQueueDetailed({
+      units,
+      unitStates,
+      items,
+      reviewStates,
+      langFilter: "JP",
+      maxNewCards: remainingNew,
+      now: new Date(now.getTime() + 80_000),
+      effectiveStudyDate: "2026-12-24",
+      preferredNewCardIds: pinnedNewIds,
+      promoteLearnAhead: false,
+    });
+    expect(
+      countStreamStudyModeRemaining(
+        afterAllOnlineCleared.queue,
+        afterAllOnlineCleared.waitingLearnAhead,
+        "online"
+      )
+    ).toBe(0);
+    // Remaining new cards stay intact (vocab + kanji from today's original balanced slice)
+    expect(afterAllOnlineCleared.queue).toHaveLength(remainingNew);
+
+    // selectCappedNewQueue backfills cleanly if a preferred card was deleted
+    const backfilled = selectCappedNewQueue(
+      [{ id: "a" }, { id: "b" }, { id: "c" }, { id: "d" }],
+      3,
+      ["a", "deleted-id", "c"]
+    );
+    expect(backfilled.map((x) => x.id)).toEqual(["a", "c", "b"]);
+  });
 });
+
 
 
