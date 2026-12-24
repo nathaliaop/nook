@@ -7,6 +7,7 @@ import {
   computeDefiSubLessonToggle,
   decodeDefiLessonsFromDb,
   encodeDefiLessonsForDb,
+  findDefiSubLessonForItem,
   findDefiSubLessonIndexByLabel,
   formatDefiLessonTitle,
   getDefiSprintLessonIndices,
@@ -555,5 +556,22 @@ describe("Défi grammar-point lesson structure", () => {
       )
     ).toBe("vocab_prep");
   });
+
+  it("places notes-fr-transform-si-passe in Défi 3 U9 (conditionnel passé) rather than Défi 3 U3 (L75 conditionnel présent)", () => {
+    const item = SEED_STUDY_ITEMS.find((i) => i.id === "notes-fr-transform-si-passe");
+    expect(item).toBeDefined();
+    expect(item!.unitId).toBe("defi-3-9");
+
+    const u9Items = SEED_STUDY_ITEMS.filter((i) => i.unitId === "defi-3-9");
+    const sub = findDefiSubLessonForItem("defi-3-9", "notes-fr-transform-si-passe", u9Items);
+    expect(sub).not.toBeNull();
+    expect(sub!.index).toBe(0);
+    expect(sub!.code).toBe("L94");
+    expect(sub!.topic).toMatch(/conditionnel passé/i);
+
+    const u3Items = SEED_STUDY_ITEMS.filter((i) => i.unitId === "defi-3-3");
+    expect(u3Items.some((i) => i.id === "notes-fr-transform-si-passe")).toBe(false);
+  });
 });
+
 
