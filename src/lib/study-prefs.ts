@@ -35,6 +35,25 @@ export function isQuickModeExcludedType(type: ExerciseType): boolean {
   return type === "produce" || type === "transform" || type === "kanji";
 }
 
+export type PriorityStudyMode = "quick" | "online" | "write";
+
+/**
+ * Quick cards first front-loads lightweight cards (everything except Write,
+ * Produce, and Transform) while keeping heavy cards right behind them in order.
+ */
+export function isQuickFirstCardType(type: ExerciseType): boolean {
+  return !isQuickModeExcludedType(type);
+}
+
+export function matchesPriorityStudyMode(
+  mode: PriorityStudyMode,
+  type: ExerciseType
+): boolean {
+  if (mode === "quick") return isQuickFirstCardType(type);
+  if (mode === "online") return isOnlineFirstCardType(type);
+  return isWriteFirstCardType(type);
+}
+
 /**
  * Online cards first front-loads AI-graded writing exercises (produce and transform)
  * while leaving Speak, Listen, and offline recall/writing cards in their original order.
@@ -82,6 +101,25 @@ export function resolveWriteFirstActive(
 }
 
 /**
+ * Stably partition a Study queue so lightweight Quick cards come first
+ * without disturbing relative order inside either half.
+ */
+export function prioritizeQuickItems<T extends { exerciseType: ExerciseType }>(
+  items: T[]
+): T[] {
+  const quick: T[] = [];
+  const rest: T[] = [];
+  for (const item of items) {
+    if (isQuickFirstCardType(item.exerciseType)) {
+      quick.push(item);
+    } else {
+      rest.push(item);
+    }
+  }
+  return quick.length === 0 || rest.length === 0 ? items : [...quick, ...rest];
+}
+
+/**
  * Stably partition a Study queue so AI-graded Produce and Transform cards come first
  * without disturbing relative order inside either half.
  */
@@ -120,7 +158,7 @@ export function prioritizeWriteItems<T extends { exerciseType: ExerciseType }>(
 }
 
 /**
- * Prioritize matching cards for a priority Study mode ("online" or "write").
+ * Prioritize matching cards for a priority Study mode ("quick", "online", or "write").
  * When at least one matching card is already due/ready in `regularQueue`, missed
  * cards in `waitingLearnAheadQueue` stay behind them for natural spacing. Once
  * zero ready priority cards remain in `regularQueue`, any matching missed cards
@@ -132,15 +170,16 @@ export function prioritizeStreamQueueWithLearnAhead<
 >(
   regularQueue: T[],
   waitingLearnAheadQueue: T[],
-  mode: "online" | "write"
+  mode: PriorityStudyMode
 ): T[] {
-  const matches = mode === "online" ? isOnlineFirstCardType : isWriteFirstCardType;
   const partitioned =
-    mode === "online"
-      ? prioritizeOnlineAiItems(regularQueue)
-      : prioritizeWriteItems(regularQueue);
+    mode === "quick"
+      ? prioritizeQuickItems(regularQueue)
+      : mode === "online"
+        ? prioritizeOnlineAiItems(regularQueue)
+        : prioritizeWriteItems(regularQueue);
   if (regularQueue.length === 0) return partitioned;
-  if (partitioned.some((item) => matches(item.exerciseType))) {
+  if (partitioned.some((item) => matchesPriorityStudyMode(mode, item.exerciseType))) {
     return partitioned;
   }
 
@@ -148,7 +187,7 @@ export function prioritizeStreamQueueWithLearnAhead<
   const promoted: T[] = [];
   for (const item of waitingLearnAheadQueue) {
     if (existingIds.has(item.id)) continue;
-    if (matches(item.exerciseType)) {
+    if (matchesPriorityStudyMode(mode, item.exerciseType)) {
       existingIds.add(item.id);
       promoted.push(item);
     }
@@ -158,21 +197,20 @@ export function prioritizeStreamQueueWithLearnAhead<
 
 /**
  * Counts remaining Stream cards (due + new, matching queuePhaseCounts) for a
- * priority Study mode ("online" or "write"), excluding Saved mode items.
+ * priority Study mode ("quick", "online", or "write"), excluding Saved mode items.
  */
 export function countStreamStudyModeRemaining<
   T extends { id: string; exerciseType: ExerciseType },
 >(
   regularQueue: T[],
   waitingLearnAheadQueue: T[],
-  mode: "online" | "write"
+  mode: PriorityStudyMode
 ): number {
-  const matches = mode === "online" ? isOnlineFirstCardType : isWriteFirstCardType;
   let count = 0;
   const seenIds = new Set<string>();
   for (const item of regularQueue) {
     seenIds.add(item.id);
-    if (matches(item.exerciseType)) {
+    if (matchesPriorityStudyMode(mode, item.exerciseType)) {
       count += 1;
     }
   }
@@ -180,7 +218,7 @@ export function countStreamStudyModeRemaining<
     for (const item of waitingLearnAheadQueue) {
       if (seenIds.has(item.id)) continue;
       seenIds.add(item.id);
-      if (matches(item.exerciseType)) {
+      if (matchesPriorityStudyMode(mode, item.exerciseType)) {
         count += 1;
       }
     }
@@ -189,19 +227,19 @@ export function countStreamStudyModeRemaining<
 }
 
 export interface AutoExitedPriorityModeUndo {
-  mode: "online" | "write";
+  mode: PriorityStudyMode;
   itemId: string;
 }
 
 /**
- * Returns true once a priority Study mode ("online" or "write") has no remaining
+ * Returns true once a priority Study mode ("quick", "online", or "write") has no remaining
  * matching cards in the active Stream queue and should quietly return to Normal.
  */
 export function shouldAutoExitPriorityStudyMode(params: {
   hydrated: boolean;
   effectiveSavedMode: boolean;
   pendingAdvance: boolean;
-  activeStudyMode: "normal" | "quick" | "online" | "write";
+  activeStudyMode: "normal" | PriorityStudyMode;
   activeModeRemainingCount: number | null;
 }): boolean {
   const {
@@ -212,45 +250,37 @@ export function shouldAutoExitPriorityStudyMode(params: {
     activeModeRemainingCount,
   } = params;
   if (!hydrated || effectiveSavedMode || pendingAdvance) return false;
-  if (activeStudyMode !== "online" && activeStudyMode !== "write") return false;
+  if (activeStudyMode === "normal") return false;
   return activeModeRemainingCount === 0;
 }
 
 /**
- * When undoing the card that caused Online-first or Write-first to auto-return
- * to Normal, returns the priority mode to restore (or null otherwise).
+ * When undoing the card that caused Quick-first, Online-first, or Write-first
+ * to auto-return to Normal, returns the priority mode to restore (or null otherwise).
  */
 export function resolveRestoredPriorityStudyMode(
   record: AutoExitedPriorityModeUndo | null,
   undoneItemId: string | null,
   restoredExerciseType: ExerciseType | null | undefined,
   restoredToSaved: boolean
-): "online" | "write" | null {
+): PriorityStudyMode | null {
   if (!record || !undoneItemId || restoredToSaved) return null;
   if (record.itemId !== undoneItemId) return null;
   if (
-    record.mode === "online" &&
     restoredExerciseType &&
-    isOnlineFirstCardType(restoredExerciseType)
+    matchesPriorityStudyMode(record.mode, restoredExerciseType)
   ) {
-    return "online";
-  }
-  if (
-    record.mode === "write" &&
-    restoredExerciseType &&
-    isWriteFirstCardType(restoredExerciseType)
-  ) {
-    return "write";
+    return record.mode;
   }
   return null;
 }
 
 /**
  * Resolves the active index in `activeQueue` while honoring undo, pins, and
- * priority Study modes ("online" or "write"). Whenever at least one matching
- * priority card remains in `activeQueue`, cursor wrap-around stays strictly
- * inside the priority subset so advancing past the last priority card never
- * leaks into non-priority cards (e.g. vocab) before the priority queue is empty.
+ * priority Study modes ("quick", "online", or "write"). Whenever at least one
+ * matching priority card remains in `activeQueue`, cursor wrap-around stays
+ * strictly inside the priority subset so advancing past the last priority card
+ * never leaks into non-priority cards before the priority queue is empty.
  */
 export function resolveActiveQueueIndex<
   T extends { id: string; exerciseType: ExerciseType },
@@ -260,7 +290,7 @@ export function resolveActiveQueueIndex<
   pendingUndoItemId?: string | null;
   effectivePinnedId?: string | null;
   effectiveNextPinnedId?: string | null;
-  priorityMode?: "online" | "write" | null;
+  priorityMode?: PriorityStudyMode | null;
 }): number {
   const {
     activeQueue,
@@ -277,17 +307,10 @@ export function resolveActiveQueueIndex<
     if (idx >= 0) return idx;
   }
 
-  const matchesPriority =
-    priorityMode === "online"
-      ? isOnlineFirstCardType
-      : priorityMode === "write"
-        ? isWriteFirstCardType
-        : null;
-
   const priorityIndices: number[] = [];
-  if (matchesPriority) {
+  if (priorityMode) {
     for (let i = 0; i < activeQueue.length; i += 1) {
-      if (matchesPriority(activeQueue[i].exerciseType)) {
+      if (matchesPriorityStudyMode(priorityMode, activeQueue[i].exerciseType)) {
         priorityIndices.push(i);
       }
     }
@@ -296,14 +319,20 @@ export function resolveActiveQueueIndex<
 
   if (effectivePinnedId) {
     const idx = activeQueue.findIndex((item) => item.id === effectivePinnedId);
-    if (idx >= 0 && (!hasPriority || matchesPriority!(activeQueue[idx].exerciseType))) {
+    if (
+      idx >= 0 &&
+      (!hasPriority || matchesPriorityStudyMode(priorityMode!, activeQueue[idx].exerciseType))
+    ) {
       return idx;
     }
   }
 
   if (effectiveNextPinnedId) {
     const idx = activeQueue.findIndex((item) => item.id === effectiveNextPinnedId);
-    if (idx >= 0 && (!hasPriority || matchesPriority!(activeQueue[idx].exerciseType))) {
+    if (
+      idx >= 0 &&
+      (!hasPriority || matchesPriorityStudyMode(priorityMode!, activeQueue[idx].exerciseType))
+    ) {
       return idx;
     }
   }
@@ -316,9 +345,10 @@ export function resolveActiveQueueIndex<
 }
 
 /**
- * Resolves the lookahead `#2` pinned card ID. When a priority mode ("online" or
- * "write") has more than one matching card left in `activeQueue`, wraps within
- * the priority subset rather than pointing `#2` at the first non-priority card.
+ * Resolves the lookahead `#2` pinned card ID. When a priority mode ("quick",
+ * "online", or "write") has more than one matching card left in `activeQueue`,
+ * wraps within the priority subset rather than pointing `#2` at the first
+ * non-priority card.
  */
 export function resolveNextStudyCardId<
   T extends { id: string; exerciseType: ExerciseType },
@@ -326,23 +356,16 @@ export function resolveNextStudyCardId<
   activeQueue: readonly T[];
   activeIndex: number;
   effectiveNextPinnedId?: string | null;
-  priorityMode?: "online" | "write" | null;
+  priorityMode?: PriorityStudyMode | null;
 }): string | null {
   const { activeQueue, activeIndex, effectiveNextPinnedId, priorityMode } = params;
   const current = activeQueue[activeIndex];
   if (!current || activeQueue.length <= 1) return null;
 
-  const matchesPriority =
-    priorityMode === "online"
-      ? isOnlineFirstCardType
-      : priorityMode === "write"
-        ? isWriteFirstCardType
-        : null;
-
   const priorityIndices: number[] = [];
-  if (matchesPriority) {
+  if (priorityMode) {
     for (let i = 0; i < activeQueue.length; i += 1) {
-      if (matchesPriority(activeQueue[i].exerciseType)) {
+      if (matchesPriorityStudyMode(priorityMode, activeQueue[i].exerciseType)) {
         priorityIndices.push(i);
       }
     }
@@ -351,7 +374,10 @@ export function resolveNextStudyCardId<
 
   if (effectiveNextPinnedId && effectiveNextPinnedId !== current.id) {
     const nextPinnedItem = activeQueue.find((item) => item.id === effectiveNextPinnedId);
-    if (nextPinnedItem && (!hasPriority || matchesPriority!(nextPinnedItem.exerciseType))) {
+    if (
+      nextPinnedItem &&
+      (!hasPriority || matchesPriorityStudyMode(priorityMode!, nextPinnedItem.exerciseType))
+    ) {
       return effectiveNextPinnedId;
     }
   }
