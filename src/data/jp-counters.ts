@@ -416,8 +416,8 @@ const SHUUKAN_GUIDE: JpCounterGuide = {
   clozePrompt: {
     before: "日本に",
     after: "います。",
-    objectEn: "weeks",
-    objectPt: "semanas",
+    objectEn: "weeks (duration)",
+    objectPt: "semanas (duração)",
   },
   forms: [
     { num: "1", reading: "いっしゅうかん", irregular: true },
@@ -442,8 +442,8 @@ const KAGETSU_GUIDE: JpCounterGuide = {
   clozePrompt: {
     before: "日本語を",
     after: "勉強しました。",
-    objectEn: "months",
-    objectPt: "meses",
+    objectEn: "months (duration)",
+    objectPt: "meses (duração)",
   },
   forms: [
     { num: "1", reading: "いっかげつ", irregular: true },
@@ -862,8 +862,18 @@ const COUNTER_HINT_OVERRIDES: Record<
     questionEn: "how many hours (duration)",
     questionPt: "quantas horas (duração)",
   },
-  週間: { singularEn: "week", singularPt: "semana", questionPt: "quantas (semanas)" },
-  か月: { singularEn: "month", singularPt: "mês" },
+  週間: {
+    singularEn: "week (duration)",
+    singularPt: "semana (duração)",
+    questionEn: "how many weeks (duration)",
+    questionPt: "quantas semanas (duração)",
+  },
+  か月: {
+    singularEn: "month (duration)",
+    singularPt: "mês (duração)",
+    questionEn: "how many months (duration)",
+    questionPt: "quantos meses (duração)",
+  },
   年: {
     singularEn: "year (duration)",
     singularPt: "ano (duração)",
