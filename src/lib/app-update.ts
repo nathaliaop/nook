@@ -81,6 +81,7 @@ export function hasAutoReloadHolds(): boolean {
 }
 
 export interface AutoReloadSafetyOptions {
+  isAdmin?: boolean;
   online?: boolean;
   isRecording?: boolean;
   isAskLoading?: boolean;
@@ -91,6 +92,7 @@ export function isSafeToAutoReload(
   doc: Document | null | undefined,
   options: AutoReloadSafetyOptions = {}
 ): boolean {
+  if (options.isAdmin === false) return false;
   if (options.online === false) return false;
   if (options.isRecording) return false;
   if (options.isAskLoading) return false;

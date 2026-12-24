@@ -123,4 +123,22 @@ describe("app auto-refresh helpers", () => {
     expect(typeof body.buildId).toBe("string");
     expect((body.buildId ?? "").length).toBeGreaterThan(0);
   });
+
+  it("restricts auto-refresh on update strictly to admin users", async () => {
+    const idleDoc = createFakeDoc({});
+    expect(isSafeToAutoReload(idleDoc, { isAdmin: false, online: true })).toBe(false);
+    expect(isSafeToAutoReload(idleDoc, { isAdmin: true, online: true })).toBe(true);
+
+    const fs = await import("node:fs");
+    const path = await import("node:path");
+    const pwaSrc = fs.readFileSync(
+      path.join(process.cwd(), "src/components/PwaRegistrar.tsx"),
+      "utf8"
+    );
+    expect(pwaSrc).toContain("const { isAdmin } = useNook();");
+    expect(pwaSrc).toContain("if (!isAdminRef.current) return false;");
+    expect(pwaSrc).toContain("isAdmin: isAdminRef.current");
+    expect(pwaSrc).toContain("if (disposed || versionCheckInFlight || !isAdminRef.current) return;");
+  });
 });
+
