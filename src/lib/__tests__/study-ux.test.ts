@@ -11,6 +11,8 @@ import {
   prioritizeOnlineAiItems,
   prioritizeWriteItems,
   readStudyTogglePrefs,
+  resolveActiveQueueIndex,
+  resolveNextStudyCardId,
   resolveOnlineFirstActive,
   resolveWriteFirstActive,
   STUDY_PREFS_STORAGE_KEY,
@@ -392,4 +394,85 @@ describe("Study UX: Rep Undo & Toggle Persistence", () => {
     expect(streamSrc).toContain("if (effectiveSavedMode) return null;");
     expect(streamSrc).toContain('<path d="M12 2L6 13l3 4h6l3-4L12 2z" />');
   });
+
+  it("keeps cursor wrap-around and #2 lookahead inside priority cards while Online-first or Write-first cards remain", () => {
+    // Reproduces: 4th online card at index 3 answered Right -> 3 online cards remain (0..2),
+    // vocab card shifts into index 3, advance(false) sets cursor = 3, stale #2 pin was vocab.
+    const queueAfterCompletingIndex3: Array<{ id: string; exerciseType: ExerciseType }> = [
+      { id: "mnn27-produce-1", exerciseType: "produce" },
+      { id: "mnn26-produce-1", exerciseType: "produce" },
+      { id: "defi36-transform-1", exerciseType: "transform" },
+      { id: "bkb-17-v-1", exerciseType: "vocab" },
+      { id: "bkb-17-v-2", exerciseType: "vocab" },
+    ];
+
+    expect(
+      resolveActiveQueueIndex({
+        activeQueue: queueAfterCompletingIndex3,
+        cursor: 3,
+        effectivePinnedId: null,
+        effectiveNextPinnedId: "bkb-17-v-1",
+        priorityMode: "online",
+      })
+    ).toBe(0);
+
+    // Lookahead #2 on the last online card (index 2) wraps to the first online card (index 0), not vocab (index 3)
+    expect(
+      resolveNextStudyCardId({
+        activeQueue: queueAfterCompletingIndex3,
+        activeIndex: 2,
+        effectiveNextPinnedId: "bkb-17-v-1",
+        priorityMode: "online",
+      })
+    ).toBe("mnn27-produce-1");
+
+    // Once only 1 online card remains, #2 naturally peeks at the next regular card
+    const oneOnlineLeft: Array<{ id: string; exerciseType: ExerciseType }> = [
+      { id: "mnn27-produce-1", exerciseType: "produce" },
+      { id: "bkb-17-v-1", exerciseType: "vocab" },
+    ];
+    expect(
+      resolveNextStudyCardId({
+        activeQueue: oneOnlineLeft,
+        activeIndex: 0,
+        priorityMode: "online",
+      })
+    ).toBe("bkb-17-v-1");
+
+    // Once 0 online cards remain, cursor transitions cleanly into regular vocab cards
+    const noOnlineLeft: Array<{ id: string; exerciseType: ExerciseType }> = [
+      { id: "bkb-17-v-1", exerciseType: "vocab" },
+      { id: "bkb-17-v-2", exerciseType: "vocab" },
+    ];
+    expect(
+      resolveActiveQueueIndex({
+        activeQueue: noOnlineLeft,
+        cursor: 0,
+        priorityMode: "online",
+      })
+    ).toBe(0);
+
+    // Same guarantee for Write-first mode (kanji cards stay prioritized over vocab)
+    const writeQueue: Array<{ id: string; exerciseType: ExerciseType }> = [
+      { id: "k1", exerciseType: "kanji" },
+      { id: "k2", exerciseType: "kanji" },
+      { id: "v1", exerciseType: "vocab" },
+    ];
+    expect(
+      resolveActiveQueueIndex({
+        activeQueue: writeQueue,
+        cursor: 2,
+        effectiveNextPinnedId: "v1",
+        priorityMode: "write",
+      })
+    ).toBe(0);
+    expect(
+      resolveNextStudyCardId({
+        activeQueue: writeQueue,
+        activeIndex: 1,
+        priorityMode: "write",
+      })
+    ).toBe("k1");
+  });
 });
+

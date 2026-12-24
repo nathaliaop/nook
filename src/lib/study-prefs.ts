@@ -151,6 +151,131 @@ export function countStreamStudyModeRemaining<
   return count;
 }
 
+/**
+ * Resolves the active index in `activeQueue` while honoring undo, pins, and
+ * priority Study modes ("online" or "write"). Whenever at least one matching
+ * priority card remains in `activeQueue`, cursor wrap-around stays strictly
+ * inside the priority subset so advancing past the last priority card never
+ * leaks into non-priority cards (e.g. vocab) before the priority queue is empty.
+ */
+export function resolveActiveQueueIndex<
+  T extends { id: string; exerciseType: ExerciseType },
+>(params: {
+  activeQueue: readonly T[];
+  cursor: number;
+  pendingUndoItemId?: string | null;
+  effectivePinnedId?: string | null;
+  effectiveNextPinnedId?: string | null;
+  priorityMode?: "online" | "write" | null;
+}): number {
+  const {
+    activeQueue,
+    cursor,
+    pendingUndoItemId,
+    effectivePinnedId,
+    effectiveNextPinnedId,
+    priorityMode,
+  } = params;
+  if (activeQueue.length === 0) return 0;
+
+  if (pendingUndoItemId) {
+    const idx = activeQueue.findIndex((item) => item.id === pendingUndoItemId);
+    if (idx >= 0) return idx;
+  }
+
+  const matchesPriority =
+    priorityMode === "online"
+      ? isOnlineFirstCardType
+      : priorityMode === "write"
+        ? isWriteFirstCardType
+        : null;
+
+  const priorityIndices: number[] = [];
+  if (matchesPriority) {
+    for (let i = 0; i < activeQueue.length; i += 1) {
+      if (matchesPriority(activeQueue[i].exerciseType)) {
+        priorityIndices.push(i);
+      }
+    }
+  }
+  const hasPriority = priorityIndices.length > 0;
+
+  if (effectivePinnedId) {
+    const idx = activeQueue.findIndex((item) => item.id === effectivePinnedId);
+    if (idx >= 0 && (!hasPriority || matchesPriority!(activeQueue[idx].exerciseType))) {
+      return idx;
+    }
+  }
+
+  if (effectiveNextPinnedId) {
+    const idx = activeQueue.findIndex((item) => item.id === effectiveNextPinnedId);
+    if (idx >= 0 && (!hasPriority || matchesPriority!(activeQueue[idx].exerciseType))) {
+      return idx;
+    }
+  }
+
+  const safeCursor = Number.isFinite(cursor) && cursor >= 0 ? Math.floor(cursor) : 0;
+  if (hasPriority) {
+    return priorityIndices[safeCursor % priorityIndices.length];
+  }
+  return safeCursor % activeQueue.length;
+}
+
+/**
+ * Resolves the lookahead `#2` pinned card ID. When a priority mode ("online" or
+ * "write") has more than one matching card left in `activeQueue`, wraps within
+ * the priority subset rather than pointing `#2` at the first non-priority card.
+ */
+export function resolveNextStudyCardId<
+  T extends { id: string; exerciseType: ExerciseType },
+>(params: {
+  activeQueue: readonly T[];
+  activeIndex: number;
+  effectiveNextPinnedId?: string | null;
+  priorityMode?: "online" | "write" | null;
+}): string | null {
+  const { activeQueue, activeIndex, effectiveNextPinnedId, priorityMode } = params;
+  const current = activeQueue[activeIndex];
+  if (!current || activeQueue.length <= 1) return null;
+
+  const matchesPriority =
+    priorityMode === "online"
+      ? isOnlineFirstCardType
+      : priorityMode === "write"
+        ? isWriteFirstCardType
+        : null;
+
+  const priorityIndices: number[] = [];
+  if (matchesPriority) {
+    for (let i = 0; i < activeQueue.length; i += 1) {
+      if (matchesPriority(activeQueue[i].exerciseType)) {
+        priorityIndices.push(i);
+      }
+    }
+  }
+  const hasPriority = priorityIndices.length > 0;
+
+  if (effectiveNextPinnedId && effectiveNextPinnedId !== current.id) {
+    const nextPinnedItem = activeQueue.find((item) => item.id === effectiveNextPinnedId);
+    if (nextPinnedItem && (!hasPriority || matchesPriority!(nextPinnedItem.exerciseType))) {
+      return effectiveNextPinnedId;
+    }
+  }
+
+  if (hasPriority && priorityIndices.length > 1) {
+    const pos = priorityIndices.indexOf(activeIndex);
+    const nextPriorityIndex =
+      pos >= 0 ? priorityIndices[(pos + 1) % priorityIndices.length] : priorityIndices[0];
+    const nextPriorityItem = activeQueue[nextPriorityIndex];
+    if (nextPriorityItem && nextPriorityItem.id !== current.id) {
+      return nextPriorityItem.id;
+    }
+  }
+
+  const nextItem = activeQueue[(activeIndex + 1) % activeQueue.length];
+  return nextItem && nextItem.id !== current.id ? nextItem.id : null;
+}
+
 export interface ResolvedSpeakState {
   canSpeak: boolean;
   speakSnoozedUntil: number | null;
