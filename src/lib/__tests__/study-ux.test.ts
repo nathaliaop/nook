@@ -9,6 +9,7 @@ import {
   isOnlineFirstCardType,
   isWriteFirstCardType,
   prioritizeOnlineAiItems,
+  prioritizeStreamQueueWithLearnAhead,
   prioritizeWriteItems,
   readStudyTogglePrefs,
   resolveActiveQueueIndex,
@@ -474,5 +475,56 @@ describe("Study UX: Rep Undo & Toggle Persistence", () => {
       })
     ).toBe("k1");
   });
+
+  it("promotes missed Online-first and Write-first learn-ahead cards immediately once no other priority cards are ready", () => {
+    // When another online card is still ready, keep the missed online card behind it for spacing
+    const regularWithReadyOnline: Array<{ id: string; exerciseType: ExerciseType }> = [
+      { id: "v1", exerciseType: "vocab" },
+      { id: "p-ready", exerciseType: "produce" },
+    ];
+    const learnAhead: Array<{ id: string; exerciseType: ExerciseType }> = [
+      { id: "v-missed", exerciseType: "vocab" },
+      { id: "p-missed-1", exerciseType: "produce" },
+      { id: "t-missed-2", exerciseType: "transform" },
+      { id: "k-missed-1", exerciseType: "kanji" },
+    ];
+    expect(
+      prioritizeStreamQueueWithLearnAhead(regularWithReadyOnline, learnAhead, "online").map(
+        (i) => i.id
+      )
+    ).toEqual(["p-ready", "v1"]);
+
+    // Once zero ready online cards remain, promote ONLY matching online learn-ahead cards ahead of vocab
+    const regularVocabOnly: Array<{ id: string; exerciseType: ExerciseType }> = [
+      { id: "v1", exerciseType: "vocab" },
+      { id: "v2", exerciseType: "vocab" },
+    ];
+    const promotedOnline = prioritizeStreamQueueWithLearnAhead(
+      regularVocabOnly,
+      learnAhead,
+      "online"
+    );
+    expect(promotedOnline.map((i) => i.id)).toEqual([
+      "p-missed-1",
+      "t-missed-2",
+      "v1",
+      "v2",
+    ]);
+    // Remaining-count helper deduplicates promoted learn-ahead cards cleanly (no double-count)
+    expect(countStreamStudyModeRemaining(promotedOnline, learnAhead, "online")).toBe(2);
+
+    // Same behavior for Write-first mode: promotes only missed kanji Write cards
+    const promotedWrite = prioritizeStreamQueueWithLearnAhead(
+      regularVocabOnly,
+      learnAhead,
+      "write"
+    );
+    expect(promotedWrite.map((i) => i.id)).toEqual(["k-missed-1", "v1", "v2"]);
+    expect(countStreamStudyModeRemaining(promotedWrite, learnAhead, "write")).toBe(1);
+
+    // Empty regularQueue stays empty
+    expect(prioritizeStreamQueueWithLearnAhead([], learnAhead, "online")).toEqual([]);
+  });
 });
+
 
