@@ -3663,8 +3663,8 @@ export function StudyStream() {
             if (!aiAllowed && !writeFirstAvailable) {
               const quickLabel = isPt
                 ? activeQuickMode
-                  ? "Desativar modo rápido (Pular Escrita, Produção e Reescrita)"
-                  : "Ativar modo rápido (Pular Escrita, Produção e Reescrita)"
+                  ? "Desativar modo rápido (pular escrita, produção e reescrita)"
+                  : "Ativar modo rápido (pular escrita, produção e reescrita)"
                 : activeQuickMode
                   ? "Turn off Quick mode (Skip Write, Produce, and Transform)"
                   : "Turn on Quick mode (Skip Write, Produce, and Transform)";
@@ -3701,7 +3701,7 @@ export function StudyStream() {
             const modeTriggerTitle =
               activeStudyMode === "quick"
                 ? isPt
-                  ? "Modo de estudo: Modo rápido (Pular Escrita, Produção e Reescrita)"
+                  ? "Modo de estudo: Modo rápido (pular escrita, produção e reescrita)"
                   : "Study mode: Quick mode (Skip Write, Produce, and Transform)"
                 : activeStudyMode === "online"
                   ? isPt
@@ -3733,7 +3733,7 @@ export function StudyStream() {
                 id: "quick",
                 label: isPt ? "Modo rápido" : "Quick mode",
                 description: isPt
-                  ? "Pular Escrita, Produção e Reescrita"
+                  ? "Pular escrita, produção e reescrita"
                   : "Skip Write, Produce, and Transform",
                 icon: boltIcon,
               },
@@ -3743,7 +3743,7 @@ export function StudyStream() {
                       id: "online" as const,
                       label: isPt ? "Online primeiro" : "Online cards first",
                       description: isPt
-                        ? "Puxar cartões avaliados online (Produção e Reescrita) antes de ficar offline"
+                        ? "Puxar cartões corrigidos online (produção e reescrita) antes de ficar offline"
                         : "Pull online-graded cards (Produce and Transform) first before going offline",
                       icon: wifiIcon,
                     },
@@ -3755,7 +3755,7 @@ export function StudyStream() {
                       id: "write" as const,
                       label: isPt ? "Escrita primeiro" : "Write first",
                       description: isPt
-                        ? "Puxar cartões de Escrita (kanji e kana) primeiro"
+                        ? "Puxar cartões de escrita (kanji e kana) primeiro"
                         : "Pull Write cards (kanji and kana) first",
                       icon: writeIcon,
                     },
