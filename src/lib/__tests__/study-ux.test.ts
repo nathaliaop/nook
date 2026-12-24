@@ -20,7 +20,9 @@ import {
   resolveActiveQueueIndex,
   resolveNextStudyCardId,
   resolveOnlineFirstActive,
+  resolveRestoredPriorityStudyMode,
   resolveWriteFirstActive,
+  shouldAutoExitPriorityStudyMode,
   STUDY_PREFS_STORAGE_KEY,
   writeStudyTogglePrefs,
 } from "@/lib/study-prefs";
@@ -665,6 +667,135 @@ describe("Study UX: Rep Undo & Toggle Persistence", () => {
       ["a", "deleted-id", "c"]
     );
     expect(backfilled.map((x) => x.id)).toEqual(["a", "c", "b"]);
+  });
+
+  it("silently auto-exits Online-first and Write-first when 0 matching cards remain and restores on Undo", () => {
+    // Online-first and Write-first auto-exit once hydrated, not in Saved mode, not mid-advance, and count hits 0
+    expect(
+      shouldAutoExitPriorityStudyMode({
+        hydrated: true,
+        effectiveSavedMode: false,
+        pendingAdvance: false,
+        activeStudyMode: "online",
+        activeModeRemainingCount: 0,
+      })
+    ).toBe(true);
+    expect(
+      shouldAutoExitPriorityStudyMode({
+        hydrated: true,
+        effectiveSavedMode: false,
+        pendingAdvance: false,
+        activeStudyMode: "write",
+        activeModeRemainingCount: 0,
+      })
+    ).toBe(true);
+
+    // Guards: never auto-exit before hydration, while cards remain, during pendingAdvance, in Saved mode, or for Normal/Quick
+    expect(
+      shouldAutoExitPriorityStudyMode({
+        hydrated: false,
+        effectiveSavedMode: false,
+        pendingAdvance: false,
+        activeStudyMode: "online",
+        activeModeRemainingCount: 0,
+      })
+    ).toBe(false);
+    expect(
+      shouldAutoExitPriorityStudyMode({
+        hydrated: true,
+        effectiveSavedMode: false,
+        pendingAdvance: false,
+        activeStudyMode: "online",
+        activeModeRemainingCount: 1,
+      })
+    ).toBe(false);
+    expect(
+      shouldAutoExitPriorityStudyMode({
+        hydrated: true,
+        effectiveSavedMode: false,
+        pendingAdvance: true,
+        activeStudyMode: "write",
+        activeModeRemainingCount: 0,
+      })
+    ).toBe(false);
+    expect(
+      shouldAutoExitPriorityStudyMode({
+        hydrated: true,
+        effectiveSavedMode: true,
+        pendingAdvance: false,
+        activeStudyMode: "online",
+        activeModeRemainingCount: 0,
+      })
+    ).toBe(false);
+    expect(
+      shouldAutoExitPriorityStudyMode({
+        hydrated: true,
+        effectiveSavedMode: false,
+        pendingAdvance: false,
+        activeStudyMode: "quick",
+        activeModeRemainingCount: 0,
+      })
+    ).toBe(false);
+    expect(
+      shouldAutoExitPriorityStudyMode({
+        hydrated: true,
+        effectiveSavedMode: false,
+        pendingAdvance: false,
+        activeStudyMode: "online",
+        activeModeRemainingCount: null,
+      })
+    ).toBe(false);
+
+    // Undo restores the matching priority mode only for the exact card that triggered auto-exit
+    expect(
+      resolveRestoredPriorityStudyMode(
+        { mode: "online", itemId: "p-1" },
+        "p-1",
+        "produce",
+        false
+      )
+    ).toBe("online");
+    expect(
+      resolveRestoredPriorityStudyMode(
+        { mode: "online", itemId: "t-1" },
+        "t-1",
+        "transform",
+        false
+      )
+    ).toBe("online");
+    expect(
+      resolveRestoredPriorityStudyMode(
+        { mode: "write", itemId: "k-1" },
+        "k-1",
+        "kanji",
+        false
+      )
+    ).toBe("write");
+    // Mismatched ID, non-matching exercise type, or Saved mode restore -> null
+    expect(
+      resolveRestoredPriorityStudyMode(
+        { mode: "online", itemId: "p-1" },
+        "p-2",
+        "produce",
+        false
+      )
+    ).toBeNull();
+    expect(
+      resolveRestoredPriorityStudyMode(
+        { mode: "online", itemId: "v-1" },
+        "v-1",
+        "vocab",
+        false
+      )
+    ).toBeNull();
+    expect(
+      resolveRestoredPriorityStudyMode(
+        { mode: "write", itemId: "k-1" },
+        "k-1",
+        "kanji",
+        true
+      )
+    ).toBeNull();
   });
 });
 
