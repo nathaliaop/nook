@@ -803,5 +803,29 @@ describe("OpenRouter AI client resilience and JSON parsing", () => {
     expect(requestBodies[2].model).toBe(DEFAULT_FAST_MODEL);
     expect(Number(requestBodies[2].max_tokens)).toBeGreaterThanOrEqual(1024);
   });
+
+  it("strips stray intraword LLM tokenizer asterisks like relaç*ão and diferenç*a without breaking markdown or ungrammatical markers", async () => {
+    const { stripStrayIntrawordAsterisks } = await import("@/lib/typography");
+
+    expect(
+      stripStrayIntrawordAsterisks(
+        "A forma **住[す]んでいたい** está correta, mas muda o sentido em relaç*ão a **住[す]みたい**."
+      )
+    ).toBe(
+      "A forma **住[す]んでいたい** está correta, mas muda o sentido em relação a **住[す]みたい**."
+    );
+    expect(
+      stripStrayIntrawordAsterisks("A diferenç*a principal em relaç*ão a **所[ところ]**")
+    ).toBe("A diferença principal em relação a **所[ところ]**");
+
+    // Preserves valid markdown bold, italics, ungrammatical markers, and balanced intraword italics
+    expect(stripStrayIntrawordAsterisks("Evite *si j'aurais*, use *si j'avais*.")).toBe(
+      "Evite *si j'aurais*, use *si j'avais*."
+    );
+    expect(stripStrayIntrawordAsterisks("Use **re**lação ou re*la*ção")).toBe(
+      "Use **re**lação ou re*la*ção"
+    );
+  });
 });
+
 
