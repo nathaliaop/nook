@@ -71,13 +71,13 @@ export const DEFI_EXERCISES_2: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "Défi 3 U1 - Transform",
     payload: {
-      cue: "Combine these two ideas into a past narrative using imparfait for the scene and passé composé for the interruption",
-      sourceSentence: "Nous dînions sur la terrasse. L’orage a éclaté d’un coup.",
+      cue: "Rewrite and combine these two sentences into a single past narrative.",
+      sourceSentence: "Nous dînons sur la terrasse. L’orage éclate d’un coup.",
       placeholder: "Type the rewritten French sentence...",
       sampleAnswer: "Nous dînions sur la terrasse quand l’orage a éclaté d’un coup.",
       requiredKeywords: ["dînions", "quand", "a éclaté"],
       explanation:
-        "Use quand (or lorsque) to link the ongoing background scene in the imparfait (dînions) with the sudden event in the passé composé (a éclaté).",
+        "Use the imparfait for the ongoing background scene (dînions), passé composé for the sudden interruption (a éclaté), and quand (or lorsque) to link them.",
       askHint: "Imparfait (background scene) + quand + passé composé (sudden event).",
     },
   },

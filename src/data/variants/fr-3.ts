@@ -93,9 +93,9 @@ export const FR_VARIANTS_3: ExerciseVariantsRegistry = {
     exerciseType: "transform",
     variants: [
       {
-        cue: "Combine these two ideas into a past narrative using imparfait for the scene and passé composé for the interruption",
+        cue: "Rewrite and combine these two sentences into a single past narrative.",
         sourceSentence:
-          "Je marchais le long du canal. J’ai croisé mon ancien professeur.",
+          "Je marche le long du canal. Je croise mon ancien professeur.",
         placeholder: "Type the rewritten French sentence...",
         sampleAnswer:
           "Je marchais le long du canal quand j’ai croisé mon ancien professeur.",
@@ -104,9 +104,9 @@ export const FR_VARIANTS_3: ExerciseVariantsRegistry = {
           "Link the ongoing action in the imparfait (marchais) with the sudden encounter in the passé composé (ai croisé) using quand.",
       },
       {
-        cue: "Combine these two ideas into a past narrative using imparfait for the scene and passé composé for the interruption",
+        cue: "Rewrite and combine these two sentences into a single past narrative.",
         sourceSentence:
-          "Les enfants jouaient dans le jardin. La pluie a commencé à tomber.",
+          "Les enfants jouent dans le jardin. La pluie commence à tomber.",
         placeholder: "Type the rewritten French sentence...",
         sampleAnswer:
           "Les enfants jouaient dans le jardin quand la pluie a commencé à tomber.",

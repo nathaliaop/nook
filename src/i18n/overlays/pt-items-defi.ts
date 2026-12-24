@@ -1096,10 +1096,10 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Mesmo sujeito = être heureux de + infinitif, sujeitos diferentes = être heureux que + subjonctif.",
   },
   "defi31-transform-1": {
-    cue: "Una estas duas ideias em uma narrativa no passado usando o imparfait para o cenário e o passé composé para a interrupção",
+    cue: "Reescreva e una estas duas frases em uma narrativa no passado.",
     placeholder: TRANSFORM_PLACEHOLDER_PT,
     explanation:
-      "Use quand (ou lorsque) para ligar a cena em andamento no imparfait (dînions = “jantávamos”) ao evento repentino no passé composé (a éclaté = “caiu / estourou”).",
+      "Use o imparfait para a cena em andamento (dînions = “jantávamos”), o passé composé para o evento repentino (a éclaté = “caiu / estourou”) e quand (ou lorsque) para ligá-los.",
     askHint:
       "Imparfait (cena de fundo) + quand + passé composé (fato súbito).",
   },
