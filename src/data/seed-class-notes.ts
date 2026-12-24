@@ -414,11 +414,11 @@ export const CLASS_NOTES_STUDY_ITEMS: StudyItem[] = [
   },
   {
     id: "notes-fr-transform-si-passe",
-    unitId: "defi-3-3",
+    unitId: "defi-3-9",
     language: "FR",
     exerciseType: "transform",
     isQuickEligible: false,
-    sourceRef: "FR Class Notes - Défi 3 U3",
+    sourceRef: "FR Class Notes - Défi 3 U9",
     payload: {
       cue: "Rewrite as a past unreal hypothesis.",
       sourceSentence: "Je n’ai pas connu cet ami, donc je n’ai pas participé au concours.",
