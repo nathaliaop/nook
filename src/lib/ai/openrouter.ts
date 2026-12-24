@@ -1,4 +1,5 @@
 import { after } from "next/server";
+import type { ReadingLevelBadge } from "@/data/graded-reading-types";
 import { LEARNED_KANJI_KANA_MAP } from "@/data/learned-kanji-dict";
 import { recordAiUsageEvent } from "@/lib/ai/credits";
 import {
@@ -6,6 +7,7 @@ import {
   lookupCurriculumSyllabus,
 } from "@/lib/ai/curriculum-syllabus";
 import { normalizeClozeStudyItem } from "@/lib/cloze-normalize";
+import { sanitizeWatchLevelBadge } from "@/lib/custom-videos";
 import {
   computeWeightedEssayScore,
   parseFiniteScore,
@@ -3223,6 +3225,7 @@ export interface GeneratedWatchQuizOutput {
     meaning: string;
     meaningPt?: string;
   }>;
+  levelBadge?: ReadingLevelBadge;
 }
 
 /**
@@ -3246,6 +3249,10 @@ export async function generateWatchVideoQuiz(params: {
   }
 
   const targetLang = params.language === "JP" ? "Japanese" : "French";
+  const levelRule =
+    params.language === "JP"
+      ? '4) Estimate the video\'s spoken Japanese difficulty ("levelBadge"): strictly one of "Easy (N5)", "Steady (N4)", "Stretch (N3)", or "Stretch (N2)".'
+      : '4) Estimate the video\'s spoken French difficulty ("levelBadge"): strictly one of "Easy (A2)", "Steady (B1)", "Stretch (B1+)", or "Stretch (B2)".';
   const furiganaRule =
     params.language === "JP"
       ? "Annotate every kanji word in questions and options with inline bracket furigana like 日本[にほん] or 勉強[べんきょう]."
@@ -3263,9 +3270,10 @@ export async function generateWatchVideoQuiz(params: {
       `1) Exactly 3 comprehension questions in ${targetLang} with 3 answer options each (vary correctIndex across 0, 1, 2).`,
       `2) A concise explanation in English ("explanation") and natural Brazilian Portuguese ("explanationPt") for each question, bridging directly from the target language (never translating literally from English) for all Portuguese fields.`,
       `3) 0 to 6 genuinely useful spoken expressions, idioms, domain terms (like "le sommeil paradoxal" -> "REM sleep"), or false friends actually heard in the transcript ("keyPhrases": term, meaning in English, meaningPt in natural Brazilian Portuguese bridging directly from the target language (never translating literally from English)). Explicitly skip transparent English/Portuguese cognates (like "consolider sa mémoire" or "une prédiction"). If nothing genuinely needs explaining, return an empty array [].`,
+      levelRule,
       furiganaRule,
       CLEAN_TYPOGRAPHY_RULE,
-      'Return strict JSON: {"comprehension": [{"question": string, "options": [string, string, string], "correctIndex": 0|1|2, "explanation": string, "explanationPt": string}], "keyPhrases": [{"term": string, "meaning": string, "meaningPt": string}]}.',
+      'Return strict JSON: {"levelBadge": string, "comprehension": [{"question": string, "options": [string, string, string], "correctIndex": 0|1|2, "explanation": string, "explanationPt": string}], "keyPhrases": [{"term": string, "meaning": string, "meaningPt": string}]}.',
     ].join(" "),
     user: JSON.stringify({
       language: params.language,
@@ -3276,6 +3284,7 @@ export async function generateWatchVideoQuiz(params: {
   });
 
   const parsed = parseAiJsonOrThrow<{
+    levelBadge?: unknown;
     comprehension?: Array<{
       question?: unknown;
       options?: unknown[];
@@ -3331,6 +3340,8 @@ export async function generateWatchVideoQuiz(params: {
         .slice(0, 6)
     : [];
 
+  const levelBadge = sanitizeWatchLevelBadge(parsed.levelBadge, params.language);
+
   if (!Array.isArray(parsed.comprehension) || comprehension.length === 0) {
     throw new AiUpstreamError(
       formatOpenRouterErrorMessage({
@@ -3341,7 +3352,11 @@ export async function generateWatchVideoQuiz(params: {
     );
   }
 
-  return { comprehension, keyPhrases };
+  return {
+    comprehension,
+    keyPhrases,
+    ...(levelBadge ? { levelBadge } : {}),
+  };
 }
 
 export interface TranslatedReadingOutput {

@@ -8,9 +8,11 @@ import {
   getYoutubeEmbedUrl,
   getYoutubeThumbnailUrl,
   getYoutubeWatchUrl,
+  inferDefaultWatchLevelBadge,
   inferWatchVideoLanguage,
   isCustomWatchRowPayload,
   sanitizeCustomWatchVideo,
+  sanitizeWatchLevelBadge,
   toCustomWatchRowPayload,
   toWatchCompletedId,
 } from "@/lib/custom-videos";
@@ -411,5 +413,75 @@ describe("Desk Watch video helpers and curated catalog", () => {
     expect(viaYoutube.available).toBe(true);
     expect(viaYoutube.source).toBe("youtube");
     expect(directCalls.some((u) => u.includes("api.supadata.ai"))).toBe(false);
+  });
+
+  it("infers default level badges for known channels and preserves AI-estimated level badges on custom Watch videos", () => {
+    expect(
+      inferDefaultWatchLevelBadge({
+        language: "FR",
+        channel: "Restons Curieux — TED-Ed",
+        title: "Pourquoi certains oiseaux ne peuvent-ils pas voler ? - Gillian Gibb",
+      })
+    ).toBe("Stretch (B2)");
+    expect(
+      inferDefaultWatchLevelBadge({
+        language: "FR",
+        channel: "1 jour, 1 question",
+        title: "Est-ce que les réserves de la planète sont illimitées ?",
+      })
+    ).toBe("Steady (B1)");
+    expect(
+      inferDefaultWatchLevelBadge({
+        language: "FR",
+        channel: "French Comprehensible Input",
+        title: "Ma routine",
+      })
+    ).toBe("Easy (A2)");
+    expect(
+      inferDefaultWatchLevelBadge({
+        language: "JP",
+        channel: "Bite size Japanese",
+        title: "日常の会話",
+      })
+    ).toBe("Stretch (N3)");
+    expect(
+      inferDefaultWatchLevelBadge({
+        language: "JP",
+        channel: "Random Vlog Channel",
+        title: "My trip",
+      })
+    ).toBeUndefined();
+
+    expect(sanitizeWatchLevelBadge("Steady (B1)", "FR")).toBe("Steady (B1)");
+    expect(sanitizeWatchLevelBadge("Stretch · B2", "FR")).toBe("Stretch (B2)");
+    expect(sanitizeWatchLevelBadge("B1+", "FR")).toBe("Stretch (B1+)");
+    expect(sanitizeWatchLevelBadge("N4", "JP")).toBe("Steady (N4)");
+    expect(sanitizeWatchLevelBadge("Stretch (B2)", "JP")).toBeUndefined();
+
+    // Known channel gets a default badge immediately on buildCustomWatchVideo
+    const pastedTedEd = buildCustomWatchVideo({
+      language: "FR",
+      youtubeId: "dQw4w9WgXcQ",
+      channel: "Restons Curieux — TED-Ed",
+      title: "Pourquoi certains oiseaux ne peuvent-ils pas voler ?",
+    });
+    expect(pastedTedEd.levelBadge).toBe("Stretch (B2)");
+
+    // Legacy stored custom video without levelBadge gets backfilled from known channel on sanitize
+    const backfilled = sanitizeCustomWatchVideo({
+      id: "custom-watch-fr-legacy",
+      language: "FR",
+      youtubeId: "dQw4w9WgXcQ",
+      channel: "Restons Curieux — TED-Ed",
+      title: "Pourquoi certains oiseaux ne peuvent-ils pas voler ?",
+    });
+    expect(backfilled?.levelBadge).toBe("Stretch (B2)");
+
+    // AI-estimated levelBadge overrides channel default and survives sanitization
+    const aiRated = sanitizeCustomWatchVideo({
+      ...backfilled,
+      levelBadge: "Steady (B1)",
+    });
+    expect(aiRated?.levelBadge).toBe("Steady (B1)");
   });
 });

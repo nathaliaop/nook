@@ -1,3 +1,4 @@
+import type { ReadingLevelBadge } from "@/data/graded-reading-types";
 import type { WatchVideoItem } from "@/data/watch-videos";
 import { normalizeCardDefinition } from "@/lib/typography";
 import type { Language } from "@/types/nook";
@@ -278,16 +279,114 @@ export function toWatchCompletedId(videoId: string): string {
     : `${WATCH_COMPLETED_PREFIX}${videoId}`;
 }
 
+const VALID_FR_WATCH_LEVEL_BADGES = new Set<ReadingLevelBadge>([
+  "Easy (A2)",
+  "Steady (B1)",
+  "Stretch (B1+)",
+  "Stretch (B2)",
+]);
+
+const VALID_JP_WATCH_LEVEL_BADGES = new Set<ReadingLevelBadge>([
+  "Easy (N5)",
+  "Steady (N4)",
+  "Stretch (N3)",
+  "Stretch (N2)",
+]);
+
+/**
+ * Validates and normalizes an AI-provided or stored level badge for a Watch video
+ * against the allowed language-specific ReadingLevelBadge values.
+ */
+export function sanitizeWatchLevelBadge(
+  raw: unknown,
+  language: Language
+): ReadingLevelBadge | undefined {
+  if (typeof raw !== "string") return undefined;
+  const cleaned = raw
+    .trim()
+    .replace(/\s*\u00b7\s*([A-Z0-9+]+)$/i, " ($1)")
+    .replace(/\s+/g, " ");
+  if (!cleaned) return undefined;
+
+  const validSet =
+    language === "JP" ? VALID_JP_WATCH_LEVEL_BADGES : VALID_FR_WATCH_LEVEL_BADGES;
+  if (validSet.has(cleaned as ReadingLevelBadge)) {
+    return cleaned as ReadingLevelBadge;
+  }
+
+  const upper = cleaned.toUpperCase();
+  if (language === "FR") {
+    if (/\bB2\b/.test(upper)) return "Stretch (B2)";
+    if (/\bB1\+/.test(upper)) return "Stretch (B1+)";
+    if (/\bB1\b/.test(upper)) return "Steady (B1)";
+    if (/\bA[12]\b/.test(upper)) return "Easy (A2)";
+    return undefined;
+  }
+
+  if (/\bN[12]\b/.test(upper)) return "Stretch (N2)";
+  if (/\bN3\b/.test(upper)) return "Stretch (N3)";
+  if (/\bN4\b/.test(upper)) return "Steady (N4)";
+  if (/\bN5\b/.test(upper)) return "Easy (N5)";
+  return undefined;
+}
+
+const FR_B2_CHANNEL_RE =
+  /\b(?:ted[-\s]?ed|restons\s+curieux|kurzgesagt|tout\s+simplement|arte\b|le\s+monde|brut\b|hugod[ée]crypte)\b/i;
+const FR_B1_CHANNEL_RE =
+  /\b(?:1\s*jour,?\s*1\s*question|1jour1question|1jour1actu|innerfrench|fran[çc]ais\s+authentique|piece\s+of\s+french|easy\s+french)\b/i;
+const FR_A2_CHANNEL_RE =
+  /\b(?:french\s+comprehensible\s+input|alice\s+ayel)\b/i;
+
+const JP_N2_CHANNEL_RE =
+  /\b(?:ted[-\s]?ed|kurzgesagt|nhk\b|annnewsch|tbs\s+news)\b/i;
+const JP_N3_CHANNEL_RE =
+  /\b(?:speak\s+japanese\s+naturally|bite\s*size\s+japanese|japanese\s+with\s+shun|yuyu|sambon\s+juku)\b|あかね的日本語教室|三本塾/i;
+const JP_N4_CHANNEL_RE =
+  /\b(?:comprehensible\s+japanese|cijapanese|nihongo\s+con\s+teppei)\b|日本語の森/i;
+
+/**
+ * Infers a sensible default level badge for well-known French and Japanese
+ * learning/explainer channels before (or without) an AI transcript quiz.
+ */
+export function inferDefaultWatchLevelBadge(params: {
+  language: Language;
+  channel?: string | null;
+  title?: string | null;
+}): ReadingLevelBadge | undefined {
+  const haystack = `${params.channel ?? ""} ${params.title ?? ""}`.trim();
+  if (!haystack) return undefined;
+
+  if (params.language === "FR") {
+    if (FR_B2_CHANNEL_RE.test(haystack)) return "Stretch (B2)";
+    if (FR_B1_CHANNEL_RE.test(haystack)) return "Steady (B1)";
+    if (FR_A2_CHANNEL_RE.test(haystack)) return "Easy (A2)";
+    return undefined;
+  }
+
+  if (JP_N2_CHANNEL_RE.test(haystack)) return "Stretch (N2)";
+  if (JP_N3_CHANNEL_RE.test(haystack)) return "Stretch (N3)";
+  if (JP_N4_CHANNEL_RE.test(haystack)) return "Steady (N4)";
+  return undefined;
+}
+
 export function buildCustomWatchVideo(params: {
   language: Language;
   youtubeId: string;
   title?: string;
   channel?: string;
+  levelBadge?: ReadingLevelBadge;
 }): WatchVideoItem {
   const cleanTitle =
     params.title?.trim() ||
     (params.language === "JP" ? "YouTube動画" : "Vidéo YouTube");
   const cleanChannel = params.channel?.trim() || "YouTube";
+  const levelBadge =
+    sanitizeWatchLevelBadge(params.levelBadge, params.language) ??
+    inferDefaultWatchLevelBadge({
+      language: params.language,
+      channel: cleanChannel,
+      title: cleanTitle,
+    });
   const slug = Math.random().toString(36).slice(2, 8);
   return {
     id: `custom-watch-${params.language.toLowerCase()}-${Date.now()}-${slug}`,
@@ -295,6 +394,7 @@ export function buildCustomWatchVideo(params: {
     origin: "custom",
     youtubeId: params.youtubeId,
     channel: cleanChannel,
+    ...(levelBadge ? { levelBadge } : {}),
     title: cleanTitle,
     englishTitle: cleanChannel,
     keyPhrases: [],
@@ -408,6 +508,9 @@ export function sanitizeCustomWatchVideo(raw: unknown): WatchVideoItem | null {
     hadLegacyTrim && (rawDurationLabel === "3 min" || rawDurationLabel === "3 min clip")
       ? undefined
       : rawDurationLabel;
+  const levelBadge =
+    sanitizeWatchLevelBadge(obj.levelBadge, language) ??
+    inferDefaultWatchLevelBadge({ language, channel, title });
   const keyPhrases = sanitizeKeyPhrases(obj.keyPhrases);
   const comprehension = sanitizeComprehension(obj.comprehension);
   const createdAt =
@@ -422,6 +525,7 @@ export function sanitizeCustomWatchVideo(raw: unknown): WatchVideoItem | null {
     youtubeId,
     channel,
     ...(durationLabel ? { durationLabel } : {}),
+    ...(levelBadge ? { levelBadge } : {}),
     title,
     englishTitle,
     keyPhrases,
