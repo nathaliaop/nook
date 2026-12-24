@@ -403,7 +403,7 @@ export function AiCreditsCard() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <span className="text-xs font-semibold text-[var(--nook-ink)]">
-              {isPt ? "Por recurso" : "By feature"}
+              Total
             </span>
             <span className="font-mono text-xs tabular-nums text-[var(--nook-ink-muted)]">
               {formatUsd(activePeriod.totalUsd)}
