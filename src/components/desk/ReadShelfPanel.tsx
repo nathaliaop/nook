@@ -33,7 +33,10 @@ import {
 import { AI_INPUT_LIMITS } from "@/lib/ai/input-limits";
 import { getDeskStoryThreadKey, getDeskTabThreadKey } from "@/lib/ask-threads";
 import { RubyText } from "@/components/study/RubyText";
-import type { ExtractedArticleLanguage } from "@/lib/article-extract";
+import {
+  detectArticleLanguage,
+  type ExtractedArticleLanguage,
+} from "@/lib/article-extract";
 import { isOfflineOrNetworkMessage, localizeClientError } from "@/lib/audio/recorder";
 import {
   buildPastedReadingItem,
@@ -250,7 +253,6 @@ export function ReadShelfPanel() {
     blurb: string;
     paragraphs: Array<{ text: string; english: string }>;
   } | null>(null);
-  const [pasteTitle, setPasteTitle] = useState("");
   const [pasteBody, setPasteBody] = useState("");
   const [genGenre, setGenGenre] = useState<string>(STORY_GENRES[0].id);
   const [genTopic, setGenTopic] = useState("");
@@ -295,24 +297,42 @@ export function ReadShelfPanel() {
   const activeComposerLang: Language =
     langFilter === "ALL" ? composerLang : langFilter;
 
-  const hasPasteInput = pasteBody.trim().length > 0 || pasteTitle.trim().length > 0;
+  const hasPasteInput = pasteBody.trim().length > 0;
 
   const inferredPasteLang = useMemo<Language | null>(
     () =>
       inferWatchVideoLanguage({
-        title: pasteTitle,
+        title: extractedSource?.title ?? "",
         transcript: pasteBody,
       }),
-    [pasteBody, pasteTitle]
+    [extractedSource?.title, pasteBody]
+  );
+
+  const pastedArticleLang = useMemo<ExtractedArticleLanguage | null>(() => {
+    if (extractedSource) return extractedSource.detectedLanguage;
+    const trimmed = pasteBody.trim();
+    if (trimmed.length < 20) return null;
+    return detectArticleLanguage(trimmed);
+  }, [extractedSource, pasteBody]);
+
+  const needsTranslationPrompt = Boolean(
+    !translatedPreview &&
+      pasteBody.trim().length >= 20 &&
+      (extractedSource
+        ? extractedSource.detectedLanguage !== "JP" &&
+          extractedSource.detectedLanguage !== "FR"
+        : pastedArticleLang === "EN" || pastedArticleLang === "PT")
   );
 
   const resolvedPasteLang: Language | null =
     manualPasteLang ??
     inferredPasteLang ??
-    (langFilter !== "ALL" ? langFilter : null);
+    (langFilter !== "ALL" && !needsTranslationPrompt ? langFilter : null);
 
   const needsPasteLangPick = Boolean(
-    pasteBody.trim().length > 0 && resolvedPasteLang === null
+    !needsTranslationPrompt &&
+      pasteBody.trim().length > 0 &&
+      resolvedPasteLang === null
   );
 
   const allReadings = useMemo(
@@ -516,7 +536,6 @@ export function ReadShelfPanel() {
       const extractedBody = rawBody;
       const sourceHost = typeof data?.sourceHost === "string" ? data.sourceHost : "";
       setTranslatedPreview(null);
-      setPasteTitle(extractedTitle);
       setPasteBody(extractedBody);
       setExtractedSource({
         title: extractedTitle,
@@ -549,9 +568,7 @@ export function ReadShelfPanel() {
 
   const handleTranslateExtracted = async (targetLanguage: Language) => {
     if (!aiAllowed || translatingTo || fetchingUrl) return;
-    const sourceTitle = translatedPreview
-      ? (extractedSource?.title ?? pasteTitle.trim())
-      : pasteTitle.trim();
+    const sourceTitle = extractedSource?.title ?? "";
     const sourceBody = translatedPreview
       ? (extractedSource?.body ?? pasteBody.trim())
       : pasteBody.trim();
@@ -637,7 +654,6 @@ export function ReadShelfPanel() {
         paragraphs: cleanParagraphs,
       });
       setManualPasteLang(targetLanguage);
-      setPasteTitle(nextTitle);
       setPasteBody(plainParagraphs.join("\n\n"));
     } catch (err) {
       if (controller.signal.aborted || !mountedRef.current) return;
@@ -669,7 +685,7 @@ export function ReadShelfPanel() {
         language: lang,
         format: "short",
         origin: "custom",
-        sourceKind: "ai",
+        sourceKind: "translated",
         title: safeTitle,
         ...(translatedPreview.titleRuby ? { titleRuby: translatedPreview.titleRuby } : {}),
         englishTitle: extractedSource?.title || safeTitle,
@@ -694,7 +710,6 @@ export function ReadShelfPanel() {
       });
       if (!sanitized) return;
       addCustomReading(sanitized);
-      setPasteTitle("");
       setPasteBody("");
       setManualPasteLang(null);
       resetUrlImport();
@@ -709,7 +724,7 @@ export function ReadShelfPanel() {
     if (!body || !resolvedPasteLang) return;
     const created = buildPastedReadingItem({
       language: resolvedPasteLang,
-      title: pasteTitle,
+      title: extractedSource?.title,
       rawText: body,
     });
     const sanitized = sanitizeCustomReadingItem(created);
@@ -722,7 +737,6 @@ export function ReadShelfPanel() {
       return;
     }
     addCustomReading(sanitized);
-    setPasteTitle("");
     setPasteBody("");
     setManualPasteLang(null);
     resetUrlImport();
@@ -1183,65 +1197,70 @@ export function ReadShelfPanel() {
                 </button>
               </div>
 
-              {/* Prompt to translate when an extracted article is not in JP or FR */}
-              {extractedSource &&
-                extractedSource.detectedLanguage !== "JP" &&
-                extractedSource.detectedLanguage !== "FR" &&
-                !translatedPreview && (
-                  <div className="space-y-2 rounded-xl border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] p-3 text-xs">
-                    <div className="text-[var(--nook-ink)]">
-                      {extractedSource.detectedLanguage === "EN"
-                        ? isPt
+              {/* Prompt to translate when an extracted or pasted text is not in JP or FR */}
+              {needsTranslationPrompt && (
+                <div className="space-y-2 rounded-xl border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] p-3 text-xs">
+                  <div className="text-[var(--nook-ink)]">
+                    {pastedArticleLang === "EN"
+                      ? isPt
+                        ? extractedSource
                           ? "Este artigo está em inglês. Traduza para ler em:"
-                          : "This article is in English. Translate it to read in:"
-                        : extractedSource.detectedLanguage === "PT"
-                          ? isPt
+                          : "Este texto está em inglês. Traduza para ler em:"
+                        : extractedSource
+                          ? "This article is in English. Translate it to read in:"
+                          : "This text is in English. Translate it to read in:"
+                      : pastedArticleLang === "PT"
+                        ? isPt
+                          ? extractedSource
                             ? "Este artigo está em português. Traduza para ler em:"
-                            : "This article is in Portuguese. Translate it to read in:"
-                          : isPt
-                            ? "Traduza este artigo para ler em:"
-                            : "Translate this article to read in:"}
-                    </div>
-                    {aiAllowed ? (
-                      <div className="flex flex-wrap gap-2">
-                        <button
-                          type="button"
-                          disabled={Boolean(translatingTo) || fetchingUrl || pasteBody.trim().length < 20}
-                          onClick={() => void handleTranslateExtracted("JP")}
-                          className="rounded-lg border border-[var(--nook-accent-border)] bg-[var(--nook-surface)] px-3 py-1.5 font-medium text-[var(--nook-accent)] transition-colors hover:bg-[var(--nook-accent-row)] disabled:opacity-50"
-                        >
-                          {translatingTo === "JP"
-                            ? isPt
-                              ? "Traduzindo para japonês..."
-                              : "Translating to Japanese..."
-                            : isPt
-                              ? "Traduzir para japonês"
-                              : "Translate to Japanese"}
-                        </button>
-                        <button
-                          type="button"
-                          disabled={Boolean(translatingTo) || fetchingUrl || pasteBody.trim().length < 20}
-                          onClick={() => void handleTranslateExtracted("FR")}
-                          className="rounded-lg border border-[var(--nook-accent-border)] bg-[var(--nook-surface)] px-3 py-1.5 font-medium text-[var(--nook-accent)] transition-colors hover:bg-[var(--nook-accent-row)] disabled:opacity-50"
-                        >
-                          {translatingTo === "FR"
-                            ? isPt
-                              ? "Traduzindo para francês..."
-                              : "Translating to French..."
-                            : isPt
-                              ? "Traduzir para francês"
-                              : "Translate to French"}
-                        </button>
-                      </div>
-                    ) : (
-                      <div className="text-[var(--nook-ink-muted)]">
-                        {isPt
-                          ? "A tradução automática usa IA (disponível com acesso de IA)."
-                          : "Automatic translation uses AI (available with AI access)."}
-                      </div>
-                    )}
+                            : "Este texto está em português. Traduza para ler em:"
+                          : extractedSource
+                            ? "This article is in Portuguese. Translate it to read in:"
+                            : "This text is in Portuguese. Translate it to read in:"
+                        : isPt
+                          ? "Traduza este artigo para ler em:"
+                          : "Translate this article to read in:"}
                   </div>
-                )}
+                  {aiAllowed ? (
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        disabled={Boolean(translatingTo) || fetchingUrl || pasteBody.trim().length < 20}
+                        onClick={() => void handleTranslateExtracted("JP")}
+                        className="rounded-lg border border-[var(--nook-accent-border)] bg-[var(--nook-surface)] px-3 py-1.5 font-medium text-[var(--nook-accent)] transition-colors hover:bg-[var(--nook-accent-row)] disabled:opacity-50"
+                      >
+                        {translatingTo === "JP"
+                          ? isPt
+                            ? "Traduzindo para japonês..."
+                            : "Translating to Japanese..."
+                          : isPt
+                            ? "Traduzir para japonês"
+                            : "Translate to Japanese"}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={Boolean(translatingTo) || fetchingUrl || pasteBody.trim().length < 20}
+                        onClick={() => void handleTranslateExtracted("FR")}
+                        className="rounded-lg border border-[var(--nook-accent-border)] bg-[var(--nook-surface)] px-3 py-1.5 font-medium text-[var(--nook-accent)] transition-colors hover:bg-[var(--nook-accent-row)] disabled:opacity-50"
+                      >
+                        {translatingTo === "FR"
+                          ? isPt
+                            ? "Traduzindo para francês..."
+                            : "Translating to French..."
+                          : isPt
+                            ? "Traduzir para francês"
+                            : "Translate to French"}
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="text-[var(--nook-ink-muted)]">
+                      {isPt
+                        ? "A tradução automática usa IA (disponível com acesso de IA)."
+                        : "Automatic translation uses AI (available with AI access)."}
+                    </div>
+                  )}
+                </div>
+              )}
 
               {/* Translated preview card with quick switch between JP and FR */}
               {translatedPreview ? (
@@ -1309,114 +1328,94 @@ export function ReadShelfPanel() {
                   </div>
                 </div>
               ) : (
-                <>
-                  <input
-                    type="text"
-                    value={pasteTitle}
-                    disabled={fetchingUrl || Boolean(translatingTo)}
-                    onChange={(e) => {
-                      const next = e.target.value;
-                      setPasteTitle(next);
-                      setTranslatedPreview(null);
-                      if (!next.trim() && !pasteBody.trim()) {
-                        setManualPasteLang(null);
-                        setExtractedSource(null);
-                      } else {
-                        setExtractedSource((prev) => (prev ? { ...prev, title: next.trim() } : null));
-                      }
-                    }}
-                    placeholder={
-                      isPt ? "Título (opcional)..." : "Title (optional)..."
+                <textarea
+                  rows={5}
+                  value={pasteBody}
+                  disabled={fetchingUrl || Boolean(translatingTo)}
+                  onChange={(e) => {
+                    const next = e.target.value;
+                    setPasteBody(next);
+                    setTranslatedPreview(null);
+                    if (!next.trim()) {
+                      setManualPasteLang(null);
+                      setExtractedSource(null);
+                    } else {
+                      setExtractedSource((prev) => (prev ? { ...prev, body: next.trim() } : null));
                     }
-                    className="w-full rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2 text-xs text-[var(--nook-ink)] placeholder:text-[var(--nook-ink-subtle)] focus:border-[var(--nook-accent-border)] focus:outline-none disabled:opacity-60"
-                  />
-                  <textarea
-                    rows={5}
-                    value={pasteBody}
-                    disabled={fetchingUrl || Boolean(translatingTo)}
-                    onChange={(e) => {
-                      const next = e.target.value;
-                      setPasteBody(next);
-                      setTranslatedPreview(null);
-                      if (!next.trim() && !pasteTitle.trim()) {
-                        setManualPasteLang(null);
-                        setExtractedSource(null);
-                      } else {
-                        setExtractedSource((prev) => (prev ? { ...prev, body: next.trim() } : null));
-                      }
-                    }}
-                    placeholder={
-                      langFilter === "JP"
+                  }}
+                  placeholder={
+                    langFilter === "JP"
+                      ? isPt
+                        ? "Ou cole qualquer texto em japonês (NHK News Web Easy, artigo, conto)..."
+                        : "Or paste any Japanese article, story, or class text (blank lines split paragraphs)..."
+                      : langFilter === "FR"
                         ? isPt
-                          ? "Ou cole qualquer texto em japonês (NHK News Web Easy, artigo, conto)..."
-                          : "Or paste any Japanese article, story, or class text (blank lines split paragraphs)..."
-                        : langFilter === "FR"
-                          ? isPt
-                            ? "Ou cole qualquer texto em francês (RFI Savoirs, artigo, crônica)..."
-                            : "Or paste any French article, story, or class text (blank lines split paragraphs)..."
-                          : isPt
-                            ? "Ou cole qualquer texto em japonês ou francês (linhas em branco separam parágrafos)..."
-                            : "Or paste any Japanese or French article, story, or class text (blank lines split paragraphs)..."
-                    }
-                    className="min-h-[120px] w-full resize-y rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-3.5 text-sm leading-relaxed text-[var(--nook-ink)] placeholder:text-[var(--nook-ink-subtle)] focus:border-[var(--nook-accent-border)] focus:outline-none"
-                  />
-                </>
-              )}
-              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                <div>
-                  {translatedPreview ? null : hasPasteInput && resolvedPasteLang ? (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setManualPasteLang(
-                          resolvedPasteLang === "JP" ? "FR" : "JP"
-                        )
-                      }
-                      title={
-                        isPt
-                          ? "Idioma detectado. Toque para trocar."
-                          : "Detected language. Tap to switch."
-                      }
-                      className={`rounded-md border px-2 py-0.5 text-[11px] font-medium transition-colors ${
-                        langFilter !== "ALL" && resolvedPasteLang !== langFilter
-                          ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
-                          : "border-[var(--nook-border)] bg-[var(--nook-bg)] text-[var(--nook-ink-muted)] hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-ink)]"
-                      }`}
-                    >
-                      {resolvedPasteLang}
-                    </button>
-                  ) : needsPasteLangPick ? (
-                    <div className="inline-flex items-center gap-1.5">
-                      <span className="text-[var(--nook-ink-muted)]">
-                        {isPt ? "Idioma" : "Language"}
-                      </span>
-                      {(["JP", "FR"] as const).map((l) => (
-                        <button
-                          key={l}
-                          type="button"
-                          onClick={() => setManualPasteLang(l)}
-                          className="rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2.5 py-1 text-xs font-medium text-[var(--nook-ink)] transition-colors hover:border-[var(--nook-accent-border)] hover:bg-[var(--nook-accent-soft)] hover:text-[var(--nook-accent)]"
-                        >
-                          {l}
-                        </button>
-                      ))}
-                    </div>
-                  ) : null}
-                </div>
-
-                <button
-                  type="button"
-                  disabled={
-                    Boolean(translatingTo) ||
-                    fetchingUrl ||
-                    (!translatedPreview && (!pasteBody.trim() || needsPasteLangPick))
+                          ? "Ou cole qualquer texto em francês (RFI Savoirs, artigo, crônica)..."
+                          : "Or paste any French article, story, or class text (blank lines split paragraphs)..."
+                        : isPt
+                          ? "Ou cole qualquer texto em japonês ou francês (linhas em branco separam parágrafos)..."
+                          : "Or paste any Japanese or French article, story, or class text (blank lines split paragraphs)..."
                   }
-                  onClick={handleSavePasted}
-                  className="shrink-0 rounded-xl bg-[var(--nook-accent)] px-4 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] disabled:opacity-40"
-                >
-                  {isPt ? "Salvar e ler" : "Save and read"}
-                </button>
-              </div>
+                  className="min-h-[120px] w-full resize-y rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-3.5 text-sm leading-relaxed text-[var(--nook-ink)] placeholder:text-[var(--nook-ink-subtle)] focus:border-[var(--nook-accent-border)] focus:outline-none"
+                />
+              )}
+              {!needsTranslationPrompt && (
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <div>
+                    {translatedPreview ? null : hasPasteInput && resolvedPasteLang ? (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setManualPasteLang(
+                            resolvedPasteLang === "JP" ? "FR" : "JP"
+                          )
+                        }
+                        title={
+                          isPt
+                            ? "Idioma detectado. Toque para trocar."
+                            : "Detected language. Tap to switch."
+                        }
+                        className={`rounded-md border px-2 py-0.5 text-[11px] font-medium transition-colors ${
+                          langFilter !== "ALL" && resolvedPasteLang !== langFilter
+                            ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
+                            : "border-[var(--nook-border)] bg-[var(--nook-bg)] text-[var(--nook-ink-muted)] hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-ink)]"
+                        }`}
+                      >
+                        {resolvedPasteLang}
+                      </button>
+                    ) : needsPasteLangPick ? (
+                      <div className="inline-flex items-center gap-1.5">
+                        <span className="text-[var(--nook-ink-muted)]">
+                          {isPt ? "Idioma" : "Language"}
+                        </span>
+                        {(["JP", "FR"] as const).map((l) => (
+                          <button
+                            key={l}
+                            type="button"
+                            onClick={() => setManualPasteLang(l)}
+                            className="rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2.5 py-1 text-xs font-medium text-[var(--nook-ink)] transition-colors hover:border-[var(--nook-accent-border)] hover:bg-[var(--nook-accent-soft)] hover:text-[var(--nook-accent)]"
+                          >
+                            {l}
+                          </button>
+                        ))}
+                      </div>
+                    ) : null}
+                  </div>
+
+                  <button
+                    type="button"
+                    disabled={
+                      Boolean(translatingTo) ||
+                      fetchingUrl ||
+                      (!translatedPreview && (!pasteBody.trim() || needsPasteLangPick))
+                    }
+                    onClick={handleSavePasted}
+                    className="shrink-0 rounded-xl bg-[var(--nook-accent)] px-4 py-2 text-xs font-semibold text-[var(--nook-accent-ink)] disabled:opacity-40"
+                  >
+                    {isPt ? "Salvar e ler" : "Save and read"}
+                  </button>
+                </div>
+              )}
             </div>
           ) : aiStatusLoaded && !aiAllowed ? (
             <AiInviteNotice

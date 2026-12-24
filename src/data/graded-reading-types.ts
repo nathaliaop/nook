@@ -2,7 +2,7 @@ import type { Language } from "@/types/nook";
 
 export type ReadingFormat = "short" | "book";
 export type ReadingOrigin = "original" | "classic" | "custom";
-export type ReadingSourceKind = "original" | "adapted" | "ai" | "user";
+export type ReadingSourceKind = "original" | "adapted" | "translated" | "ai" | "user";
 
 export type ReadingLevelBadge =
   | "Easy (N5)"

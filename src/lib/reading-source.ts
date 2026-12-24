@@ -2,13 +2,20 @@ import type { GradedReadingItem, ReadingSourceKind } from "@/data/graded-reading
 import type { UiLocale } from "@/types/nook";
 
 export function isValidReadingSourceKind(v: unknown): v is ReadingSourceKind {
-  return v === "original" || v === "adapted" || v === "ai" || v === "user";
+  return (
+    v === "original" ||
+    v === "adapted" ||
+    v === "translated" ||
+    v === "ai" ||
+    v === "user"
+  );
 }
 
 /**
  * Resolve the honest source provenance badge for any Desk -> Read item:
  * - "original": untouched human-written text (Vikidia, Aozora Bunko, Wikisource, or pasted text)
  * - "adapted": public-domain classics rewritten by AI at N4/N3 or A2/B1 ("AI-rewritten")
+ * - "translated": external articles translated into JP/FR by AI ("AI-translated")
  * - "ai": AI-authored built-in graded stories and custom "Write for my level" stories ("AI-authored")
  */
 export function getReadingSourceKind(
@@ -38,6 +45,8 @@ export function getReadingSourceLabel(
         return "Original";
       case "adapted":
         return "Reescrito por IA";
+      case "translated":
+        return "Traduzido por IA";
       case "ai":
         return "Escrito por IA";
     }
@@ -47,6 +56,8 @@ export function getReadingSourceLabel(
       return "Original";
     case "adapted":
       return "AI-rewritten";
+    case "translated":
+      return "AI-translated";
     case "ai":
       return "AI-authored";
   }
