@@ -188,6 +188,63 @@ export function countStreamStudyModeRemaining<
   return count;
 }
 
+export interface AutoExitedPriorityModeUndo {
+  mode: "online" | "write";
+  itemId: string;
+}
+
+/**
+ * Returns true once a priority Study mode ("online" or "write") has no remaining
+ * matching cards in the active Stream queue and should quietly return to Normal.
+ */
+export function shouldAutoExitPriorityStudyMode(params: {
+  hydrated: boolean;
+  effectiveSavedMode: boolean;
+  pendingAdvance: boolean;
+  activeStudyMode: "normal" | "quick" | "online" | "write";
+  activeModeRemainingCount: number | null;
+}): boolean {
+  const {
+    hydrated,
+    effectiveSavedMode,
+    pendingAdvance,
+    activeStudyMode,
+    activeModeRemainingCount,
+  } = params;
+  if (!hydrated || effectiveSavedMode || pendingAdvance) return false;
+  if (activeStudyMode !== "online" && activeStudyMode !== "write") return false;
+  return activeModeRemainingCount === 0;
+}
+
+/**
+ * When undoing the card that caused Online-first or Write-first to auto-return
+ * to Normal, returns the priority mode to restore (or null otherwise).
+ */
+export function resolveRestoredPriorityStudyMode(
+  record: AutoExitedPriorityModeUndo | null,
+  undoneItemId: string | null,
+  restoredExerciseType: ExerciseType | null | undefined,
+  restoredToSaved: boolean
+): "online" | "write" | null {
+  if (!record || !undoneItemId || restoredToSaved) return null;
+  if (record.itemId !== undoneItemId) return null;
+  if (
+    record.mode === "online" &&
+    restoredExerciseType &&
+    isOnlineFirstCardType(restoredExerciseType)
+  ) {
+    return "online";
+  }
+  if (
+    record.mode === "write" &&
+    restoredExerciseType &&
+    isWriteFirstCardType(restoredExerciseType)
+  ) {
+    return "write";
+  }
+  return null;
+}
+
 /**
  * Resolves the active index in `activeQueue` while honoring undo, pins, and
  * priority Study modes ("online" or "write"). Whenever at least one matching
