@@ -1064,15 +1064,59 @@ export function StudyStream() {
     return { due, newCards, total: due + newCards };
   }, [regularQueue, waitingLearnAheadQueue, state.reviewStates, activeQuickMode]);
 
+  const onlineModeRemainingCount = useMemo(() => {
+    if (effectiveSavedMode) {
+      return baseVisibleSavedItems.filter((item) =>
+        isOnlineFirstCardType(item.exerciseType)
+      ).length;
+    }
+    const sourceQueue = activeQuickMode ? unfilteredRegularQueue : regularQueue;
+    return countStreamStudyModeRemaining(
+      sourceQueue,
+      waitingLearnAheadQueue,
+      "online"
+    );
+  }, [
+    activeQuickMode,
+    baseVisibleSavedItems,
+    effectiveSavedMode,
+    regularQueue,
+    unfilteredRegularQueue,
+    waitingLearnAheadQueue,
+  ]);
+
+  const writeModeRemainingCount = useMemo(() => {
+    if (effectiveSavedMode) {
+      return baseVisibleSavedItems.filter((item) =>
+        isWriteFirstCardType(item.exerciseType)
+      ).length;
+    }
+    const sourceQueue = activeQuickMode ? unfilteredRegularQueue : regularQueue;
+    return countStreamStudyModeRemaining(
+      sourceQueue,
+      waitingLearnAheadQueue,
+      "write"
+    );
+  }, [
+    activeQuickMode,
+    baseVisibleSavedItems,
+    effectiveSavedMode,
+    regularQueue,
+    unfilteredRegularQueue,
+    waitingLearnAheadQueue,
+  ]);
+
   const activeModeRemainingCount = useMemo(() => {
     if (effectiveSavedMode) return null;
-    if (activeStudyMode !== "online" && activeStudyMode !== "write") return null;
-    return countStreamStudyModeRemaining(
-      regularQueue,
-      waitingLearnAheadQueue,
-      activeStudyMode
-    );
-  }, [effectiveSavedMode, activeStudyMode, regularQueue, waitingLearnAheadQueue]);
+    if (activeStudyMode === "online") return onlineModeRemainingCount;
+    if (activeStudyMode === "write") return writeModeRemainingCount;
+    return null;
+  }, [
+    activeStudyMode,
+    effectiveSavedMode,
+    onlineModeRemainingCount,
+    writeModeRemainingCount,
+  ]);
 
   const studiedBkbKanji = useMemo(
     () => getStudiedBkbKanjiSet(state.unitStates, allItems),
@@ -1473,17 +1517,8 @@ export function StudyStream() {
       setStudyModeMenuOpen(false);
       if (nextMode === "write" && !writeFirstAvailable) return;
       if (nextMode === activeStudyMode) return;
-      if (
-        !effectiveSavedMode &&
-        (nextMode === "online" || nextMode === "write") &&
-        countStreamStudyModeRemaining(
-          regularQueue,
-          waitingLearnAheadQueue,
-          nextMode
-        ) === 0
-      ) {
-        return;
-      }
+      if (nextMode === "online" && onlineModeRemainingCount === 0) return;
+      if (nextMode === "write" && writeModeRemainingCount === 0) return;
 
       autoExitedPriorityModeRef.current = null;
 
@@ -1558,8 +1593,8 @@ export function StudyStream() {
       currentItem,
       effectiveSavedMode,
       nextCardItemId,
+      onlineModeRemainingCount,
       pendingAdvance,
-      regularQueue,
       resetLocalCard,
       setOnlineFirstMode,
       setPinnedStudyCard,
@@ -1569,6 +1604,7 @@ export function StudyStream() {
       unfilteredRegularQueue,
       waitingLearnAheadQueue,
       writeFirstAvailable,
+      writeModeRemainingCount,
     ]
   );
 
@@ -3832,11 +3868,15 @@ export function StudyStream() {
                       ? "Modo de estudo: Normal"
                       : "Study mode: Normal";
 
+            const onlineModeDisabled = onlineModeRemainingCount === 0;
+            const writeModeDisabled = writeModeRemainingCount === 0;
+
             const modeOptions: Array<{
               id: "normal" | "quick" | "online" | "write";
               label: string;
               description: string;
               icon: React.ReactNode;
+              disabled?: boolean;
             }> = [
               {
                 id: "normal",
@@ -3859,10 +3899,15 @@ export function StudyStream() {
                     {
                       id: "online" as const,
                       label: isPt ? "Online primeiro" : "Online cards first",
-                      description: isPt
-                        ? "Puxar cartões corrigidos online (produção e reescrita) antes de ficar offline"
-                        : "Pull online-graded cards (Produce and Transform) first before going offline",
+                      description: onlineModeDisabled
+                        ? isPt
+                          ? "Nenhum cartão online restante"
+                          : "No online cards left"
+                        : isPt
+                          ? "Puxar cartões corrigidos online (produção e reescrita) antes de ficar offline"
+                          : "Pull online-graded cards (Produce and Transform) first before going offline",
                       icon: wifiIcon,
+                      disabled: onlineModeDisabled,
                     },
                   ]
                 : []),
@@ -3871,10 +3916,15 @@ export function StudyStream() {
                     {
                       id: "write" as const,
                       label: isPt ? "Escrita primeiro" : "Write first",
-                      description: isPt
-                        ? "Puxar cartões de escrita (kanji e kana) primeiro"
-                        : "Pull Write cards (kanji and kana) first",
+                      description: writeModeDisabled
+                        ? isPt
+                          ? "Nenhum cartão de escrita restante"
+                          : "No Write cards left"
+                        : isPt
+                          ? "Puxar cartões de escrita (kanji e kana) primeiro"
+                          : "Pull Write cards (kanji and kana) first",
                       icon: writeIcon,
+                      disabled: writeModeDisabled,
                     },
                   ]
                 : []),
@@ -3922,23 +3972,28 @@ export function StudyStream() {
                     className="absolute left-0 top-full z-40 mt-2 w-64 max-w-[calc(100vw-2rem)] rounded-2xl border border-[var(--nook-border-strong)] bg-[var(--nook-surface)] p-1.5 shadow-xl"
                   >
                     {modeOptions.map((opt) => {
-                      const selected = activeStudyMode === opt.id;
+                      const selected = displayStudyMode === opt.id;
+                      const isDisabled = Boolean(opt.disabled);
                       return (
                         <button
                           key={opt.id}
                           type="button"
                           role="menuitemradio"
                           aria-checked={selected}
+                          aria-disabled={isDisabled || undefined}
+                          disabled={isDisabled}
                           onClick={() => handleSelectStudyMode(opt.id)}
                           className={`flex w-full items-start gap-2.5 rounded-xl px-2.5 py-2 text-left transition-colors ${
-                            selected
-                              ? "bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
-                              : "text-[var(--nook-ink)] hover:bg-[var(--nook-surface-2)]"
+                            isDisabled
+                              ? "cursor-default text-[var(--nook-ink-muted)] opacity-45"
+                              : selected
+                                ? "bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
+                                : "text-[var(--nook-ink)] hover:bg-[var(--nook-surface-2)]"
                           }`}
                         >
                           <span
                             className={`mt-0.5 shrink-0 ${
-                              selected
+                              selected && !isDisabled
                                 ? "text-[var(--nook-accent)]"
                                 : "text-[var(--nook-ink-muted)]"
                             }`}
@@ -3951,7 +4006,7 @@ export function StudyStream() {
                             </span>
                             <span
                               className={`mt-0.5 block text-[11px] leading-snug ${
-                                selected
+                                selected && !isDisabled
                                   ? "text-[var(--nook-accent)]/85"
                                   : "text-[var(--nook-ink-muted)]"
                               }`}
@@ -3959,7 +4014,7 @@ export function StudyStream() {
                               {opt.description}
                             </span>
                           </span>
-                          {selected && (
+                          {selected && !isDisabled && (
                             <svg
                               width="13"
                               height="13"
