@@ -703,4 +703,105 @@ describe("OpenRouter AI client resilience and JSON parsing", () => {
     expect(lastMsgs.some((m) => m.role === "tool")).toBe(false);
     expect(lastMsgs[0].content).toContain("Curriculum syllabus lookup result");
   });
+
+  it("detects Japanese prose drift (even with unquoted Latin terms), uses >=1024 rewrite tokens, and falls back to fast model if Flash truncates", async () => {
+    process.env.OPENROUTER_API_KEY = "sk-or-test-key-123456";
+    const {
+      DEFAULT_FAST_MODEL,
+      SECONDARY_FAST_MODEL,
+      isJapaneseProseDrift,
+    } = await import("@/lib/ai/openrouter");
+
+    expect(
+      isJapaneseProseDrift(
+        "「ひま」はna形容詞なので、「とき」の前は「ひまなとき」が自然です。また「あるいています」は「いま歩いている」という意味になりやすく、「costumo」という習慣は出ません。"
+      )
+    ).toBe(true);
+    expect(
+      isJapaneseProseDrift(
+        "「ひま」はna-adjectiveなので、「とき」の前は「ひまなとき」が自然です。"
+      )
+    ).toBe(true);
+    expect(
+      isJapaneseProseDrift(
+        "Como 「ひま」 é um adjetivo-na, use 「ひまなとき」 antes de 「とき」 e 「よく歩きます」 para expressar hábito."
+      )
+    ).toBe(false);
+
+    const requestBodies: Array<Record<string, unknown>> = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url: string | URL | Request, init?: RequestInit) => {
+        const body = JSON.parse(String(init?.body ?? "{}")) as Record<string, unknown>;
+        requestBodies.push(body);
+        if (requestBodies.length === 1) {
+          // Primary grader drifts into Japanese prose
+          return new Response(
+            JSON.stringify({
+              choices: [
+                {
+                  message: {
+                    content: JSON.stringify({
+                      passed: false,
+                      feedback:
+                        "「ひま」はna形容詞なので、「とき」の前は「ひまなとき」が自然です。「よく」と「あるきます」を使うと習慣を表せます。",
+                      modelAnswer: "ひまなときは、よくこうえんをあるきます。",
+                      modelAnswerKana: "ひまなときは、よくこうえんをあるきます。",
+                      minorSlips: [],
+                    }),
+                  },
+                },
+              ],
+            }),
+            { status: 200, headers: { "Content-Type": "application/json" } }
+          );
+        }
+        if (requestBodies.length === 2) {
+          // Simulate Flash returning truncated JSON
+          return new Response(
+            JSON.stringify({
+              choices: [{ message: { content: '{"feedback": "Como 「ひま」 é um' } }],
+            }),
+            { status: 200, headers: { "Content-Type": "application/json" } }
+          );
+        }
+        // Fallback fast model succeeds cleanly in PT-BR
+        return new Response(
+          JSON.stringify({
+            choices: [
+              {
+                message: {
+                  content: JSON.stringify({
+                    feedback:
+                      "Como 「ひま」 é um adjetivo-na, use 「ひまなとき」 antes de 「とき」, e use 「よく」 com 「あるきます」 para expressar hábito.",
+                  }),
+                },
+              },
+            ],
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        );
+      })
+    );
+
+    const res = await evaluateProductionAnswer({
+      language: "JP",
+      exerciseType: "produce",
+      cue: "Quando tenho tempo livre, costumo caminhar no parque.",
+      userAnswer: "ひまのときは、こうえんをあるいています。",
+      sampleAnswer: "ひまなときは、よくこうえんをあるきます。",
+      requiredKeywords: [],
+      explanation: "Adjetivo-na + とき.",
+      uiLocale: "pt",
+    });
+
+    expect(res.passed).toBe(false);
+    expect(res.feedback).toContain("adjetivo-na");
+    expect(requestBodies).toHaveLength(3);
+    expect(requestBodies[1].model).toBe(SECONDARY_FAST_MODEL);
+    expect(Number(requestBodies[1].max_tokens)).toBeGreaterThanOrEqual(1024);
+    expect(requestBodies[2].model).toBe(DEFAULT_FAST_MODEL);
+    expect(Number(requestBodies[2].max_tokens)).toBeGreaterThanOrEqual(1024);
+  });
 });
+

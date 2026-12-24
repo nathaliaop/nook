@@ -382,6 +382,9 @@ describe("Word-level Smart Furigana mastery (word + conjugations)", () => {
     expect(fmt("予約なしで入れます。")).toContain("入[はい]れます");
     expect(fmt("後ほど資料をお送りいたします。")).toContain("後[のち]ほど");
     expect(fmt("季節を表す美しい表現")).toContain("表[あらわ]す");
+    expect(fmt("習慣を表せます。")).toContain("表[あらわ]せます");
+    expect(fmt("気持ちを表そう。")).toContain("表[あらわ]そう");
+    expect(fmt("na形容詞なので")).toContain("形容詞[けいようし]");
     expect(fmt("いたずらな小ぎつね")).toContain("小[こ]ぎつね");
     expect(fmt("店がいつ開くかわかりません。")).toContain("開[あ]くか");
     expect(fmt("その店は開いていますか。")).toContain("開[あ]いていますか");
