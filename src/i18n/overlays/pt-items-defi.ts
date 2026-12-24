@@ -1940,12 +1940,11 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Lembre-se das contrações com pronomes possessivos: de + le mien → du mien, à + le mien → au mien.",
   },
   "defi31-transform-2": {
-    cue: "Reescreva este plano de mudança usando envisager de + infinitif (“estar pensando em / cogitar fazer”)",
-    placeholder: TRANSFORM_PLACEHOLDER_PT,
+    cue: "Complete este plano futuro (presente + preposição, se necessário)",
     explanation:
-      "envisager de + infinitif (ou avoir l’intention de + infinitif) expressa um projeto futuro concreto com mais precisão do que um simples penser + infinitif.",
+      "envisager de + infinitif (assim como avoir l’intention de + infinitif) expressa um projeto futuro concreto e exige a preposição de antes de um verbo no infinitivo.",
     askHint:
-      "Não se esqueça da preposição de depois de envisager: j’envisage de + infinitif.",
+      "Conjugue envisager no presente e lembre-se da preposição de antes do infinitivo: j’envisage de + infinitif.",
   },
   "defi31-produce-2": {
     cue: "A rotina da minha irmã é mais calma do que a minha: ela mora no interior, enquanto eu trabalho na cidade.",
