@@ -1,6 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useSearchParams } from "next/navigation";
 import { dispatchDeskActivity } from "@/components/ActiveStudyTimeTracker";
 import { useAsk } from "@/context/AskProvider";
@@ -126,6 +133,8 @@ export function WatchShelfPanel() {
   const [openVideoId, setOpenVideoId] = useState<string | null>(null);
   const [urlSynced, setUrlSynced] = useState(false);
   const pushedVideoRef = useRef(false);
+  const shelfScrollYRef = useRef<number | null>(null);
+  const wasOpenVideoRef = useRef(false);
   const customVideosRef = useRef(customVideos);
 
   useEffect(() => {
@@ -200,6 +209,7 @@ export function WatchShelfPanel() {
   }, [searchKey]);
 
   const handleSelectShelfTab = useCallback((nextTab: "unwatched" | "watched") => {
+    shelfScrollYRef.current = null;
     setShelfTab(nextTab);
     try {
       const url = new URL(window.location.href);
@@ -218,8 +228,9 @@ export function WatchShelfPanel() {
   }, []);
 
   const openVideo = useCallback((id: string) => {
-    setOpenVideoId(id);
-    window.scrollTo(0, 0);
+    if (!wasOpenVideoRef.current && typeof window !== "undefined") {
+      shelfScrollYRef.current = window.scrollY;
+    }
     try {
       const url = new URL(window.location.href);
       url.searchParams.set("tab", "watch");
@@ -231,11 +242,26 @@ export function WatchShelfPanel() {
     } catch {
       // Ignore history API errors
     }
+    setOpenVideoId(id);
   }, []);
 
-  useEffect(() => {
-    if (!openVideoId) return;
-    window.scrollTo(0, 0);
+  useLayoutEffect(() => {
+    if (openVideoId) {
+      wasOpenVideoRef.current = true;
+      window.scrollTo(0, 0);
+      return;
+    }
+    if (!wasOpenVideoRef.current) return;
+    wasOpenVideoRef.current = false;
+    const savedY = shelfScrollYRef.current;
+    shelfScrollYRef.current = null;
+    if (savedY !== null && savedY > 0) {
+      window.scrollTo(0, savedY);
+      const rafId = window.requestAnimationFrame(() => {
+        window.scrollTo(0, savedY);
+      });
+      return () => window.cancelAnimationFrame(rafId);
+    }
   }, [openVideoId]);
 
   const closeVideo = useCallback(() => {
