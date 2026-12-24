@@ -14,6 +14,7 @@ import {
   isOnlineFirstCardType,
   isWriteFirstCardType,
   prioritizeOnlineAiItems,
+  prioritizeQuickItems,
   prioritizeStreamQueueWithLearnAhead,
   prioritizeWriteItems,
   readStudyTogglePrefs,
@@ -669,8 +670,55 @@ describe("Study UX: Rep Undo & Toggle Persistence", () => {
     expect(backfilled.map((x) => x.id)).toEqual(["a", "c", "b"]);
   });
 
-  it("silently auto-exits Online-first and Write-first when 0 matching cards remain and restores on Undo", () => {
-    // Online-first and Write-first auto-exit once hydrated, not in Saved mode, not mid-advance, and count hits 0
+  it("silently auto-exits Quick-first, Online-first, and Write-first when 0 matching cards remain and restores on Undo", () => {
+    // Quick-first partitions lightweight cards ahead of Write/Produce/Transform without hiding heavy cards
+    const mixed = [
+      { id: "p-1", exerciseType: "produce" as const },
+      { id: "v-1", exerciseType: "vocab" as const },
+      { id: "k-1", exerciseType: "kanji" as const },
+      { id: "c-1", exerciseType: "cloze" as const },
+    ];
+    expect(prioritizeQuickItems(mixed).map((x) => x.id)).toEqual([
+      "v-1",
+      "c-1",
+      "p-1",
+      "k-1",
+    ]);
+    // Learn-ahead promotion pulls missed quick cards ahead of heavy cards once no ready quick cards remain
+    const promotedQuick = prioritizeStreamQueueWithLearnAhead(
+      [
+        { id: "p-1", exerciseType: "produce" as ExerciseType },
+        { id: "k-1", exerciseType: "kanji" as ExerciseType },
+      ],
+      [{ id: "v-missed", exerciseType: "vocab" as ExerciseType }],
+      "quick"
+    );
+    expect(promotedQuick.map((x) => x.id)).toEqual(["v-missed", "p-1", "k-1"]);
+    expect(
+      countStreamStudyModeRemaining(
+        [{ id: "p-1", exerciseType: "produce" as ExerciseType }],
+        [{ id: "v-missed", exerciseType: "vocab" as ExerciseType }],
+        "quick"
+      )
+    ).toBe(1);
+    expect(
+      resolveActiveQueueIndex({
+        activeQueue: mixed,
+        cursor: 2,
+        priorityMode: "quick",
+      })
+    ).toBe(1);
+
+    // Quick-first, Online-first, and Write-first auto-exit once hydrated, not in Saved mode, not mid-advance, and count hits 0
+    expect(
+      shouldAutoExitPriorityStudyMode({
+        hydrated: true,
+        effectiveSavedMode: false,
+        pendingAdvance: false,
+        activeStudyMode: "quick",
+        activeModeRemainingCount: 0,
+      })
+    ).toBe(true);
     expect(
       shouldAutoExitPriorityStudyMode({
         hydrated: true,
@@ -690,7 +738,7 @@ describe("Study UX: Rep Undo & Toggle Persistence", () => {
       })
     ).toBe(true);
 
-    // Guards: never auto-exit before hydration, while cards remain, during pendingAdvance, in Saved mode, or for Normal/Quick
+    // Guards: never auto-exit before hydration, while cards remain, during pendingAdvance, in Saved mode, or for Normal
     expect(
       shouldAutoExitPriorityStudyMode({
         hydrated: false,
@@ -732,7 +780,7 @@ describe("Study UX: Rep Undo & Toggle Persistence", () => {
         hydrated: true,
         effectiveSavedMode: false,
         pendingAdvance: false,
-        activeStudyMode: "quick",
+        activeStudyMode: "normal",
         activeModeRemainingCount: 0,
       })
     ).toBe(false);
@@ -747,6 +795,14 @@ describe("Study UX: Rep Undo & Toggle Persistence", () => {
     ).toBe(false);
 
     // Undo restores the matching priority mode only for the exact card that triggered auto-exit
+    expect(
+      resolveRestoredPriorityStudyMode(
+        { mode: "quick", itemId: "v-1" },
+        "v-1",
+        "vocab",
+        false
+      )
+    ).toBe("quick");
     expect(
       resolveRestoredPriorityStudyMode(
         { mode: "online", itemId: "p-1" },
@@ -772,6 +828,14 @@ describe("Study UX: Rep Undo & Toggle Persistence", () => {
       )
     ).toBe("write");
     // Mismatched ID, non-matching exercise type, or Saved mode restore -> null
+    expect(
+      resolveRestoredPriorityStudyMode(
+        { mode: "quick", itemId: "p-1" },
+        "p-1",
+        "produce",
+        false
+      )
+    ).toBeNull();
     expect(
       resolveRestoredPriorityStudyMode(
         { mode: "online", itemId: "p-1" },
