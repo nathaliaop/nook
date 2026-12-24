@@ -79,9 +79,9 @@ export const PT_MESSAGES: Messages = {
         `Você atingiu a meta de hoje e ${speciesName} alcançou um novo estágio.`,
       newStage: "Novo estágio",
       stageGrowthSingleSub:
-        "Seu ritmo constante está dando frutos, mais um passo até florescer.",
+        "Seu ritmo constante está dando frutos — um passo mais perto de desabrochar por completo.",
       stageGrowthBothSub:
-        "Seu ritmo constante está dando frutos, as duas estão mais perto de florescer.",
+        "Seu ritmo constante está dando frutos — as duas estão mais perto de desabrochar por completo.",
       plantedToday: (gender) => (gender === "m" ? "Plantado hoje" : "Plantada hoje"),
       grewAndPlantedHeadline: (grewName, plantedName, plantedGender) =>
         `${grewName} cresceu e ${plantedName} foi ${plantedGender === "m" ? "plantado" : "plantada"}`,
