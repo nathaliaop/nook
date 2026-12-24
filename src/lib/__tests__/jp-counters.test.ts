@@ -99,6 +99,27 @@ describe("JP Counter Cloze progression", () => {
     expect(jikan7?.hintEn).toBe("7 hours (duration)");
     expect(jikan7?.hintPt).toBe("7 horas (duração)");
 
+    // Weeks duration (週間) and months duration (か月) also include (duration) / (duração)
+    const shuukan1 = findStepByNum("mnn-11-v-week-s-43", "1");
+    const shuukan7 = findStepByNum("mnn-11-v-week-s-43", "7");
+    const shuukanQ = findStepByNum("mnn-11-v-week-s-43", "?");
+    expect(shuukan1?.hintEn).toBe("1 week (duration)");
+    expect(shuukan1?.hintPt).toBe("1 semana (duração)");
+    expect(shuukan7?.hintEn).toBe("7 weeks (duration)");
+    expect(shuukan7?.hintPt).toBe("7 semanas (duração)");
+    expect(shuukanQ?.hintEn).toBe("how many weeks (duration)");
+    expect(shuukanQ?.hintPt).toBe("quantas semanas (duração)");
+
+    const kagetsu1 = findStepByNum("mnn-11-v-month-s-44", "1");
+    const kagetsu7 = findStepByNum("mnn-11-v-month-s-44", "7");
+    const kagetsuQ = findStepByNum("mnn-11-v-month-s-44", "?");
+    expect(kagetsu1?.hintEn).toBe("1 month (duration)");
+    expect(kagetsu1?.hintPt).toBe("1 mês (duração)");
+    expect(kagetsu7?.hintEn).toBe("7 months (duration)");
+    expect(kagetsu7?.hintPt).toBe("7 meses (duração)");
+    expect(kagetsuQ?.hintEn).toBe("how many months (duration)");
+    expect(kagetsuQ?.hintPt).toBe("quantos meses (duração)");
+
     // Calendar day (日) uses "day N" / "dia N" without mentioning "month"/"mês"
     const nichi8 = findStepByNum(nichiId, "8");
     expect(nichi8?.hintEn).toBe("day 8");
