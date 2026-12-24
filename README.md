@@ -118,3 +118,7 @@ See [`SETUP.md`](./SETUP.md) for full step-by-step Supabase, Google OAuth, and V
 
 - Kanji stroke-order vector data is derived from [KanjiVG](https://kanjivg.tagaini.net/) (Copyright © 2009–2025 Ulrich Apel), licensed under [Creative Commons Attribution-ShareAlike 3.0](https://creativecommons.org/licenses/by-sa/3.0/).
 - Public-domain literary readings include works by Niimi Nankichi (*手袋を買いに*), Ryūnosuke Akutagawa (*蜘蛛の糸*), Alphonse Daudet (*La Chèvre de M. Seguin*), and Guy de Maupassant (*La Parure*).
+- YouTube subtitle and transcript extraction in Desk → Watch is powered by Supadata.
+
+<a href="https://supadata.ai/r/5FNKBKW4" rel="sponsored" target="_blank"><img src="https://supadata.ai/badge/powered-by-supadata-dark.svg" alt="Powered by Supadata" width="232" height="54" /></a>
+
