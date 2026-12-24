@@ -1,6 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useSearchParams } from "next/navigation";
 import { dispatchDeskActivity } from "@/components/ActiveStudyTimeTracker";
 import { AiInviteNotice } from "@/components/essays/AiInviteNotice";
@@ -82,6 +89,8 @@ export function ReadShelfPanel() {
     useState<GradedReadingItem | null>(null);
   const [urlSynced, setUrlSynced] = useState(false);
   const pushedStoryRef = useRef(false);
+  const shelfScrollYRef = useRef<number | null>(null);
+  const wasOpenReadingRef = useRef(false);
   const [builtInReadings, setBuiltInReadings] = useState<GradedReadingItem[]>(
     () => getCachedGradedReadings() ?? []
   );
@@ -137,6 +146,7 @@ export function ReadShelfPanel() {
   }, [searchKey]);
 
   const handleSelectShelfTab = useCallback((nextTab: "unread" | "read") => {
+    shelfScrollYRef.current = null;
     setShelfTab(nextTab);
     try {
       const url = new URL(window.location.href);
@@ -155,11 +165,9 @@ export function ReadShelfPanel() {
   }, []);
 
   const openStory = useCallback((id: string, fallbackItem?: GradedReadingItem) => {
-    if (fallbackItem) {
-      setOpenedCustomReading(fallbackItem);
+    if (!wasOpenReadingRef.current && typeof window !== "undefined") {
+      shelfScrollYRef.current = window.scrollY;
     }
-    setOpenReadingId(id);
-    window.scrollTo(0, 0);
     try {
       const url = new URL(window.location.href);
       url.searchParams.set("tab", "read");
@@ -171,11 +179,29 @@ export function ReadShelfPanel() {
     } catch {
       // Ignore history API errors
     }
+    if (fallbackItem) {
+      setOpenedCustomReading(fallbackItem);
+    }
+    setOpenReadingId(id);
   }, []);
 
-  useEffect(() => {
-    if (!openReadingId) return;
-    window.scrollTo(0, 0);
+  useLayoutEffect(() => {
+    if (openReadingId) {
+      wasOpenReadingRef.current = true;
+      window.scrollTo(0, 0);
+      return;
+    }
+    if (!wasOpenReadingRef.current) return;
+    wasOpenReadingRef.current = false;
+    const savedY = shelfScrollYRef.current;
+    shelfScrollYRef.current = null;
+    if (savedY !== null && savedY > 0) {
+      window.scrollTo(0, savedY);
+      const rafId = window.requestAnimationFrame(() => {
+        window.scrollTo(0, savedY);
+      });
+      return () => window.cancelAnimationFrame(rafId);
+    }
   }, [openReadingId]);
 
   const closeStory = useCallback(() => {
