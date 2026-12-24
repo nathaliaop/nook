@@ -5,6 +5,10 @@ import { RubyText } from "@/components/study/RubyText";
 import { useAsk } from "@/context/AskProvider";
 import { useNook } from "@/context/NookProvider";
 import type { WatchVideoItem } from "@/data/watch-videos";
+import {
+  areStudyItemPtOverlaysLoaded,
+  loadStudyItemPtOverlays,
+} from "@/i18n/localize";
 import { useMessages } from "@/i18n/useMessages";
 import {
   formatInputLimitWarning,
@@ -129,6 +133,24 @@ export function WatchVideoView({
     localeRef.current = { locale, isPt };
   }, [isPt, locale]);
 
+  const [ptStudyReady, setPtStudyReady] = useState(() =>
+    areStudyItemPtOverlaysLoaded()
+  );
+  useEffect(() => {
+    if (locale !== "pt" || ptStudyReady) return;
+    let cancelled = false;
+    void loadStudyItemPtOverlays()
+      .then(() => {
+        if (!cancelled) setPtStudyReady(true);
+      })
+      .catch(() => {
+        if (!cancelled) setPtStudyReady(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [locale, ptStudyReady]);
+
   const studiedKanji = useMemo(
     () => getStudiedBkbKanjiSet(state.unitStates, allItems),
     [state.unitStates, allItems]
@@ -137,16 +159,15 @@ export function WatchVideoView({
     () => getMasteredJapaneseWords(state.reviewStates, allItems),
     [state.reviewStates, allItems]
   );
-  const studyWordLookup = useMemo(
-    () =>
-      buildReadingWordLookup({
-        language: video.language,
-        glossary: [],
-        allItems,
-        uiLocale: locale,
-      }),
-    [allItems, locale, video.language]
-  );
+  const studyWordLookup = useMemo(() => {
+    void ptStudyReady;
+    return buildReadingWordLookup({
+      language: video.language,
+      glossary: [],
+      allItems,
+      uiLocale: locale,
+    });
+  }, [allItems, locale, ptStudyReady, video.language]);
 
   const playerWrapRef = useRef<HTMLDivElement | null>(null);
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
@@ -184,12 +205,14 @@ export function WatchVideoView({
     for (const g of wordGlosses) {
       const key = g.word.trim().toLowerCase();
       if (!key || map.has(key)) continue;
+      const meaning = (isPt ? g.meaningPt : g.meaningEn).trim();
+      if (!meaning) continue;
       map.set(key, {
         key: `${video.language}:${locale}:${key}`,
         word: g.word,
         baseWord: g.baseWord || g.word,
         ...(g.reading ? { reading: g.reading } : {}),
-        meaning: isPt ? g.meaningPt : g.meaningEn,
+        meaning,
         ...(g.level ? { level: g.level } : {}),
         fromGlossary: true,
       });

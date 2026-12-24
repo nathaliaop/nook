@@ -9902,7 +9902,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           meaning: cleanMeaning,
           contextSentence: cleanContext,
           exampleSentence: cleanContext,
-          exampleEnglish: cleanMeaning,
+          exampleEnglish: "",
           ...(cleanSourceTitle
             ? { askHint: `Saved from reading: ${cleanSourceTitle}` }
             : {}),
