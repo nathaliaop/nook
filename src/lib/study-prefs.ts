@@ -231,9 +231,28 @@ export interface AutoExitedPriorityModeUndo {
   itemId: string;
 }
 
+export type PriorityStudyModeAvailability = "available" | "none" | "all_already";
+
+/**
+ * Classifies whether a priority Study mode ("quick", "online", or "write") is
+ * useful to enable in the current queue:
+ * - "none": 0 matching cards remain (also covers an empty queue)
+ * - "all_already": every remaining card already matches this mode (reordering is a no-op)
+ * - "available": a mix of matching and non-matching cards remains
+ */
+export function getPriorityStudyModeAvailability(
+  matchingCount: number,
+  totalCount: number
+): PriorityStudyModeAvailability {
+  if (matchingCount <= 0) return "none";
+  if (totalCount > 0 && matchingCount >= totalCount) return "all_already";
+  return "available";
+}
+
 /**
  * Returns true once a priority Study mode ("quick", "online", or "write") has no remaining
- * matching cards in the active Stream queue and should quietly return to Normal.
+ * matching cards (or every remaining card already matches it) in the active Stream queue
+ * and should quietly return to Normal.
  */
 export function shouldAutoExitPriorityStudyMode(params: {
   hydrated: boolean;
@@ -241,6 +260,7 @@ export function shouldAutoExitPriorityStudyMode(params: {
   pendingAdvance: boolean;
   activeStudyMode: "normal" | PriorityStudyMode;
   activeModeRemainingCount: number | null;
+  totalRemainingCount?: number;
 }): boolean {
   const {
     hydrated,
@@ -248,10 +268,20 @@ export function shouldAutoExitPriorityStudyMode(params: {
     pendingAdvance,
     activeStudyMode,
     activeModeRemainingCount,
+    totalRemainingCount,
   } = params;
   if (!hydrated || effectiveSavedMode || pendingAdvance) return false;
   if (activeStudyMode === "normal") return false;
-  return activeModeRemainingCount === 0;
+  if (activeModeRemainingCount === null) return false;
+  if (activeModeRemainingCount === 0) return true;
+  if (
+    typeof totalRemainingCount === "number" &&
+    totalRemainingCount > 0 &&
+    activeModeRemainingCount >= totalRemainingCount
+  ) {
+    return true;
+  }
+  return false;
 }
 
 /**

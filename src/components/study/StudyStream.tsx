@@ -76,6 +76,7 @@ import {
 } from "@/lib/offline-drafts";
 import {
   countStreamStudyModeRemaining,
+  getPriorityStudyModeAvailability,
   isOnlineFirstCardType,
   isQuickFirstCardType,
   isWriteFirstCardType,
@@ -1119,6 +1120,22 @@ export function StudyStream() {
     writeModeRemainingCount,
   ]);
 
+  const menuTotalRemainingCount = effectiveSavedMode
+    ? baseVisibleSavedItems.length
+    : queuePhaseCounts.total;
+  const quickModeAvailability = getPriorityStudyModeAvailability(
+    quickModeRemainingCount,
+    menuTotalRemainingCount
+  );
+  const onlineModeAvailability = getPriorityStudyModeAvailability(
+    onlineModeRemainingCount,
+    menuTotalRemainingCount
+  );
+  const writeModeAvailability = getPriorityStudyModeAvailability(
+    writeModeRemainingCount,
+    menuTotalRemainingCount
+  );
+
   const studiedBkbKanji = useMemo(
     () => getStudiedBkbKanjiSet(state.unitStates, allItems),
     [state.unitStates, allItems]
@@ -1520,9 +1537,9 @@ export function StudyStream() {
       setStudyModeMenuOpen(false);
       if (nextMode === "write" && !writeFirstAvailable) return;
       if (nextMode === activeStudyMode) return;
-      if (nextMode === "quick" && quickModeRemainingCount === 0) return;
-      if (nextMode === "online" && onlineModeRemainingCount === 0) return;
-      if (nextMode === "write" && writeModeRemainingCount === 0) return;
+      if (nextMode === "quick" && quickModeAvailability !== "available") return;
+      if (nextMode === "online" && onlineModeAvailability !== "available") return;
+      if (nextMode === "write" && writeModeAvailability !== "available") return;
 
       autoExitedPriorityModeRef.current = null;
 
@@ -1601,9 +1618,9 @@ export function StudyStream() {
       currentItem,
       effectiveSavedMode,
       nextCardItemId,
-      onlineModeRemainingCount,
+      onlineModeAvailability,
       pendingAdvance,
-      quickModeRemainingCount,
+      quickModeAvailability,
       resetLocalCard,
       setOnlineFirstMode,
       setPinnedStudyCard,
@@ -1613,7 +1630,7 @@ export function StudyStream() {
       unfilteredRegularQueue,
       waitingLearnAheadQueue,
       writeFirstAvailable,
-      writeModeRemainingCount,
+      writeModeAvailability,
     ]
   );
 
@@ -1625,6 +1642,7 @@ export function StudyStream() {
         pendingAdvance: Boolean(pendingAdvance),
         activeStudyMode,
         activeModeRemainingCount,
+        totalRemainingCount: queuePhaseCounts.total,
       })
     ) {
       return;
@@ -1636,7 +1654,7 @@ export function StudyStream() {
       lastRepUndo?.itemId ??
       null;
     autoExitedPriorityModeRef.current =
-      latestUndoItemId && activeStudyMode !== "normal"
+      latestUndoItemId && activeStudyMode !== "normal" && activeModeRemainingCount === 0
         ? { mode: activeStudyMode, itemId: latestUndoItemId }
         : null;
     if (activeStudyMode === "quick") {
@@ -1656,6 +1674,7 @@ export function StudyStream() {
     hydrated,
     lastRepUndo?.itemId,
     pendingAdvance,
+    queuePhaseCounts.total,
     setOnlineFirstMode,
     setQuickMode,
     setWriteFirstMode,
@@ -3745,26 +3764,37 @@ export function StudyStream() {
               </svg>
             );
 
-            const quickModeDisabled = quickModeRemainingCount === 0;
+            const quickModeDisabled = quickModeAvailability !== "available";
+            const onlineModeDisabled = onlineModeAvailability !== "available";
+            const writeModeDisabled = writeModeAvailability !== "available";
+            const activeModeUnavailable =
+              (activeStudyMode === "quick" && quickModeDisabled) ||
+              (activeStudyMode === "online" && onlineModeDisabled) ||
+              (activeStudyMode === "write" && writeModeDisabled);
 
             if (!aiAllowed && !writeFirstAvailable) {
               const effectiveQuickActive =
-                activeQuickMode && activeModeRemainingCount !== 0;
+                activeQuickMode && !quickModeDisabled;
               const showQuickPill =
                 effectiveQuickActive &&
                 activeModeRemainingCount !== null &&
                 activeModeRemainingCount > 0;
-              const quickLabel = quickModeDisabled
-                ? isPt
-                  ? "Nenhum cartão rápido restante"
-                  : "No quick cards left"
-                : isPt
-                  ? effectiveQuickActive
-                    ? "Desativar rápidos primeiro (puxar cartões rápidos primeiro)"
-                    : "Ativar rápidos primeiro (puxar cartões rápidos primeiro)"
-                  : effectiveQuickActive
-                    ? "Turn off Quick cards first"
-                    : "Turn on Quick cards first";
+              const quickLabel =
+                quickModeAvailability === "none"
+                  ? isPt
+                    ? "Nenhum cartão rápido restante"
+                    : "No quick cards left"
+                  : quickModeAvailability === "all_already"
+                    ? isPt
+                      ? "Todos os cartões restantes já são rápidos"
+                      : "All remaining cards are already quick"
+                    : isPt
+                      ? effectiveQuickActive
+                        ? "Desativar rápidos primeiro (puxar cartões rápidos primeiro)"
+                        : "Ativar rápidos primeiro (puxar cartões rápidos primeiro)"
+                      : effectiveQuickActive
+                        ? "Turn off Quick cards first"
+                        : "Turn on Quick cards first";
               return (
                 <button
                   type="button"
@@ -3795,12 +3825,14 @@ export function StudyStream() {
             }
 
             const displayStudyMode =
-              activeStudyMode !== "normal" && activeModeRemainingCount === 0
+              activeStudyMode !== "normal" && activeModeUnavailable
                 ? "normal"
                 : activeStudyMode;
 
             const remainingSuffix =
-              activeModeRemainingCount !== null && activeModeRemainingCount > 0
+              displayStudyMode !== "normal" &&
+              activeModeRemainingCount !== null &&
+              activeModeRemainingCount > 0
                 ? isPt
                   ? ` · ${activeModeRemainingCount} ${activeModeRemainingCount === 1 ? "restante" : "restantes"}`
                   : ` · ${activeModeRemainingCount} left`
@@ -3823,9 +3855,6 @@ export function StudyStream() {
                       ? "Modo de estudo: Normal"
                       : "Study mode: Normal";
 
-            const onlineModeDisabled = onlineModeRemainingCount === 0;
-            const writeModeDisabled = writeModeRemainingCount === 0;
-
             const modeOptions: Array<{
               id: "normal" | "quick" | "online" | "write";
               label: string;
@@ -3844,13 +3873,18 @@ export function StudyStream() {
               {
                 id: "quick",
                 label: isPt ? "Rápidos primeiro" : "Quick cards first",
-                description: quickModeDisabled
-                  ? isPt
-                    ? "Nenhum cartão rápido restante"
-                    : "No quick cards left"
-                  : isPt
-                    ? "Puxar cartões rápidos (sem escrita, produção ou reescrita) primeiro"
-                    : "Pull quick cards (no Write, Produce, or Transform) first",
+                description:
+                  quickModeAvailability === "none"
+                    ? isPt
+                      ? "Nenhum cartão rápido restante"
+                      : "No quick cards left"
+                    : quickModeAvailability === "all_already"
+                      ? isPt
+                        ? "Todos os cartões restantes já são rápidos"
+                        : "All remaining cards are already quick"
+                      : isPt
+                        ? "Puxar cartões rápidos (sem escrita, produção ou reescrita) primeiro"
+                        : "Pull quick cards (no Write, Produce, or Transform) first",
                 icon: boltIcon,
                 disabled: quickModeDisabled,
               },
@@ -3859,13 +3893,18 @@ export function StudyStream() {
                     {
                       id: "online" as const,
                       label: isPt ? "Online primeiro" : "Online cards first",
-                      description: onlineModeDisabled
-                        ? isPt
-                          ? "Nenhum cartão online restante"
-                          : "No online cards left"
-                        : isPt
-                          ? "Puxar cartões corrigidos online (produção e reescrita) antes de ficar offline"
-                          : "Pull online-graded cards (Produce and Transform) first before going offline",
+                      description:
+                        onlineModeAvailability === "none"
+                          ? isPt
+                            ? "Nenhum cartão online restante"
+                            : "No online cards left"
+                          : onlineModeAvailability === "all_already"
+                            ? isPt
+                              ? "Todos os cartões restantes já são online"
+                              : "All remaining cards are already online"
+                            : isPt
+                              ? "Puxar cartões corrigidos online (produção e reescrita) antes de ficar offline"
+                              : "Pull online-graded cards (Produce and Transform) first before going offline",
                       icon: wifiIcon,
                       disabled: onlineModeDisabled,
                     },
@@ -3876,13 +3915,18 @@ export function StudyStream() {
                     {
                       id: "write" as const,
                       label: isPt ? "Escrita primeiro" : "Write first",
-                      description: writeModeDisabled
-                        ? isPt
-                          ? "Nenhum cartão de escrita restante"
-                          : "No Write cards left"
-                        : isPt
-                          ? "Puxar cartões de escrita (kanji e kana) primeiro"
-                          : "Pull Write cards (kanji and kana) first",
+                      description:
+                        writeModeAvailability === "none"
+                          ? isPt
+                            ? "Nenhum cartão de escrita restante"
+                            : "No Write cards left"
+                          : writeModeAvailability === "all_already"
+                            ? isPt
+                              ? "Todos os cartões restantes já são de escrita"
+                              : "All remaining cards are already Write"
+                            : isPt
+                              ? "Puxar cartões de escrita (kanji e kana) primeiro"
+                              : "Pull Write cards (kanji and kana) first",
                       icon: writeIcon,
                       disabled: writeModeDisabled,
                     },
@@ -3899,7 +3943,9 @@ export function StudyStream() {
                     ? writeIcon
                     : slidersIcon;
             const showPriorityPill =
-              activeModeRemainingCount !== null && activeModeRemainingCount > 0;
+              displayStudyMode !== "normal" &&
+              activeModeRemainingCount !== null &&
+              activeModeRemainingCount > 0;
 
             return (
               <div ref={studyModeMenuRef} className="sm:relative">

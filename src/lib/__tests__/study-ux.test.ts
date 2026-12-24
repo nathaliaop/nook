@@ -11,6 +11,7 @@ import { applyStudyEffort } from "@/lib/garden";
 import {
   countStreamStudyModeRemaining,
   DEFAULT_STUDY_TOGGLE_PREFS,
+  getPriorityStudyModeAvailability,
   isOnlineFirstCardType,
   isWriteFirstCardType,
   prioritizeOnlineAiItems,
@@ -860,6 +861,44 @@ describe("Study UX: Rep Undo & Toggle Persistence", () => {
         true
       )
     ).toBeNull();
+
+    // Priority mode availability: "none", "all_already", and "available"
+    expect(getPriorityStudyModeAvailability(0, 0)).toBe("none");
+    expect(getPriorityStudyModeAvailability(0, 12)).toBe("none");
+    expect(getPriorityStudyModeAvailability(12, 12)).toBe("all_already");
+    expect(getPriorityStudyModeAvailability(4, 12)).toBe("available");
+
+    // Auto-exits cleanly when every remaining card already matches the active priority mode
+    expect(
+      shouldAutoExitPriorityStudyMode({
+        hydrated: true,
+        effectiveSavedMode: false,
+        pendingAdvance: false,
+        activeStudyMode: "quick",
+        activeModeRemainingCount: 10,
+        totalRemainingCount: 10,
+      })
+    ).toBe(true);
+    expect(
+      shouldAutoExitPriorityStudyMode({
+        hydrated: true,
+        effectiveSavedMode: false,
+        pendingAdvance: false,
+        activeStudyMode: "online",
+        activeModeRemainingCount: 3,
+        totalRemainingCount: 3,
+      })
+    ).toBe(true);
+    expect(
+      shouldAutoExitPriorityStudyMode({
+        hydrated: true,
+        effectiveSavedMode: false,
+        pendingAdvance: false,
+        activeStudyMode: "write",
+        activeModeRemainingCount: 2,
+        totalRemainingCount: 5,
+      })
+    ).toBe(false);
   });
 });
 
