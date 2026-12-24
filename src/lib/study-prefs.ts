@@ -120,6 +120,43 @@ export function prioritizeWriteItems<T extends { exerciseType: ExerciseType }>(
 }
 
 /**
+ * Prioritize matching cards for a priority Study mode ("online" or "write").
+ * When at least one matching card is already due/ready in `regularQueue`, missed
+ * cards in `waitingLearnAheadQueue` stay behind them for natural spacing. Once
+ * zero ready priority cards remain in `regularQueue`, any matching missed cards
+ * waiting in `waitingLearnAheadQueue` are immediately promoted to the front so
+ * the remaining-count pill stays monotonically truthful until the mode clears.
+ */
+export function prioritizeStreamQueueWithLearnAhead<
+  T extends { id: string; exerciseType: ExerciseType },
+>(
+  regularQueue: T[],
+  waitingLearnAheadQueue: T[],
+  mode: "online" | "write"
+): T[] {
+  const matches = mode === "online" ? isOnlineFirstCardType : isWriteFirstCardType;
+  const partitioned =
+    mode === "online"
+      ? prioritizeOnlineAiItems(regularQueue)
+      : prioritizeWriteItems(regularQueue);
+  if (regularQueue.length === 0) return partitioned;
+  if (partitioned.some((item) => matches(item.exerciseType))) {
+    return partitioned;
+  }
+
+  const existingIds = new Set(partitioned.map((item) => item.id));
+  const promoted: T[] = [];
+  for (const item of waitingLearnAheadQueue) {
+    if (existingIds.has(item.id)) continue;
+    if (matches(item.exerciseType)) {
+      existingIds.add(item.id);
+      promoted.push(item);
+    }
+  }
+  return promoted.length > 0 ? [...promoted, ...partitioned] : partitioned;
+}
+
+/**
  * Counts remaining Stream cards (due + new, matching queuePhaseCounts) for a
  * priority Study mode ("online" or "write"), excluding Saved mode items.
  */

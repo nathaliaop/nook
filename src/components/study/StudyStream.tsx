@@ -80,6 +80,7 @@ import {
   isQuickModeExcludedType,
   isWriteFirstCardType,
   prioritizeOnlineAiItems,
+  prioritizeStreamQueueWithLearnAhead,
   prioritizeWriteItems,
   resolveActiveQueueIndex,
   resolveNextStudyCardId,
@@ -997,13 +998,27 @@ export function StudyStream() {
       return unfilteredRegularQueue.filter((item) => !isQuickModeExcludedType(item.exerciseType));
     }
     if (activeOnlineFirst) {
-      return prioritizeOnlineAiItems(unfilteredRegularQueue);
+      return prioritizeStreamQueueWithLearnAhead(
+        unfilteredRegularQueue,
+        waitingLearnAheadQueue,
+        "online"
+      );
     }
     if (activeWriteFirst) {
-      return prioritizeWriteItems(unfilteredRegularQueue);
+      return prioritizeStreamQueueWithLearnAhead(
+        unfilteredRegularQueue,
+        waitingLearnAheadQueue,
+        "write"
+      );
     }
     return unfilteredRegularQueue;
-  }, [activeOnlineFirst, activeQuickMode, activeWriteFirst, unfilteredRegularQueue]);
+  }, [
+    activeOnlineFirst,
+    activeQuickMode,
+    activeWriteFirst,
+    unfilteredRegularQueue,
+    waitingLearnAheadQueue,
+  ]);
   const { visibleItems: regularQueue, heldDraftItems: heldDraftRegularItems } = useMemo(
     () =>
       partitionOfflineHeldDrafts({
@@ -1473,7 +1488,9 @@ export function StudyStream() {
         Boolean(currentItem && isQuickModeExcludedType(currentItem.exerciseType));
       const candidatePool = effectiveSavedMode
         ? baseVisibleSavedItems
-        : unfilteredRegularQueue;
+        : unfilteredRegularQueue.length > 0
+          ? [...unfilteredRegularQueue, ...waitingLearnAheadQueue]
+          : unfilteredRegularQueue;
       const hasAnyOnlineFirstCandidate =
         nextMode === "online" &&
         candidatePool.some((item) => isOnlineFirstCardType(item.exerciseType));
@@ -1531,6 +1548,7 @@ export function StudyStream() {
       setWriteFirstMode,
       state.settings.pinnedStudyCards,
       unfilteredRegularQueue,
+      waitingLearnAheadQueue,
       writeFirstAvailable,
     ]
   );
