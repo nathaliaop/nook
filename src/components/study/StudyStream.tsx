@@ -81,6 +81,8 @@ import {
   isWriteFirstCardType,
   prioritizeOnlineAiItems,
   prioritizeWriteItems,
+  resolveActiveQueueIndex,
+  resolveNextStudyCardId,
 } from "@/lib/study-prefs";
 import {
   applyStudyStreamLock,
@@ -1085,80 +1087,46 @@ export function StudyStream() {
       ? persistedNextPinnedId
       : null;
 
-  const matchesActivePriorityMode = useCallback(
-    (type: StudyItem["exerciseType"]) =>
-      activeOnlineFirst
-        ? isOnlineFirstCardType(type)
-        : activeWriteFirst
-          ? isWriteFirstCardType(type)
-          : false,
-    [activeOnlineFirst, activeWriteFirst]
-  );
+  const activePriorityMode: "online" | "write" | null = activeOnlineFirst
+    ? "online"
+    : activeWriteFirst
+      ? "write"
+      : null;
 
-  const hasPriorityFirstItem = useMemo(
+  const activeIndex = useMemo(
     () =>
-      (activeOnlineFirst || activeWriteFirst) &&
-      activeQueue.some((item) => matchesActivePriorityMode(item.exerciseType)),
-    [activeOnlineFirst, activeWriteFirst, activeQueue, matchesActivePriorityMode]
+      resolveActiveQueueIndex({
+        activeQueue,
+        cursor,
+        pendingUndoItemId:
+          pendingUndoItemId && pendingUndoItemId.slot === studyCardStorageKey
+            ? pendingUndoItemId.id
+            : null,
+        effectivePinnedId,
+        effectiveNextPinnedId,
+        priorityMode: activePriorityMode,
+      }),
+    [
+      activePriorityMode,
+      activeQueue,
+      cursor,
+      effectiveNextPinnedId,
+      effectivePinnedId,
+      pendingUndoItemId,
+      studyCardStorageKey,
+    ]
   );
-
-  const activeIndex = useMemo(() => {
-    if (activeQueue.length === 0) return 0;
-    if (pendingUndoItemId && pendingUndoItemId.slot === studyCardStorageKey) {
-      const idx = activeQueue.findIndex((item) => item.id === pendingUndoItemId.id);
-      if (idx >= 0) return idx;
-    }
-    if (effectivePinnedId) {
-      const idx = activeQueue.findIndex((item) => item.id === effectivePinnedId);
-      if (
-        idx >= 0 &&
-        (!hasPriorityFirstItem || matchesActivePriorityMode(activeQueue[idx].exerciseType))
-      ) {
-        return idx;
-      }
-    }
-    if (effectiveNextPinnedId) {
-      const idx = activeQueue.findIndex((item) => item.id === effectiveNextPinnedId);
-      if (
-        idx >= 0 &&
-        (!hasPriorityFirstItem || matchesActivePriorityMode(activeQueue[idx].exerciseType))
-      ) {
-        return idx;
-      }
-    }
-    return cursor % activeQueue.length;
-  }, [
-    activeQueue,
-    pendingUndoItemId,
-    studyCardStorageKey,
-    effectivePinnedId,
-    effectiveNextPinnedId,
-    hasPriorityFirstItem,
-    matchesActivePriorityMode,
-    cursor,
-  ]);
   const rawCurrentItem = activeQueue.length > 0 ? activeQueue[activeIndex] : null;
-  const nextCardItemId = useMemo(() => {
-    if (!rawCurrentItem || activeQueue.length <= 1) return null;
-    if (effectiveNextPinnedId && effectiveNextPinnedId !== rawCurrentItem.id) {
-      const nextPinnedItem = activeQueue.find((item) => item.id === effectiveNextPinnedId);
-      if (
-        nextPinnedItem &&
-        (!hasPriorityFirstItem || matchesActivePriorityMode(nextPinnedItem.exerciseType))
-      ) {
-        return effectiveNextPinnedId;
-      }
-    }
-    const nextItem = activeQueue[(activeIndex + 1) % activeQueue.length];
-    return nextItem && nextItem.id !== rawCurrentItem.id ? nextItem.id : null;
-  }, [
-    activeIndex,
-    activeQueue,
-    effectiveNextPinnedId,
-    hasPriorityFirstItem,
-    matchesActivePriorityMode,
-    rawCurrentItem,
-  ]);
+  const nextCardItemId = useMemo(
+    () =>
+      resolveNextStudyCardId({
+        activeQueue,
+        activeIndex,
+        effectiveNextPinnedId,
+        priorityMode: activePriorityMode,
+      }),
+    [activeIndex, activePriorityMode, activeQueue, effectiveNextPinnedId]
+  );
   const liveVariantSlot = useMemo(
     () =>
       rawCurrentItem
