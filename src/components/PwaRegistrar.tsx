@@ -97,7 +97,7 @@ export function PwaRegistrar() {
       versionCheckInFlight = true;
       try {
         const serverBuildId = await fetchServerBuildId();
-        if (disposed) return;
+        if (disposed || !isAdminRef.current) return;
         if (isNewerBuildAvailable(clientBuildId, serverBuildId) && serverBuildId) {
           pendingBuildIdRef.current = serverBuildId;
           tryApplyPendingUpdate();

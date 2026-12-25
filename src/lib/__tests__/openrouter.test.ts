@@ -868,12 +868,21 @@ describe("OpenRouter AI client resilience and JSON parsing", () => {
       stripStrayIntrawordAsterisks("A diferenç*a principal em relaç*ão a **所[ところ]**")
     ).toBe("A diferença principal em relação a **所[ところ]**");
 
-    // Preserves valid markdown bold, italics, ungrammatical markers, and balanced intraword italics
+    // Preserves valid markdown bold, italics, ungrammatical markers, and balanced/partial-word italics
     expect(stripStrayIntrawordAsterisks("Evite *si j'aurais*, use *si j'avais*.")).toBe(
       "Evite *si j'aurais*, use *si j'avais*."
     );
     expect(stripStrayIntrawordAsterisks("Use **re**lação ou re*la*ção")).toBe(
       "Use **re**lação ou re*la*ção"
+    );
+    expect(stripStrayIntrawordAsterisks("parl*ons*, grand*e*, étudiant*e*")).toBe(
+      "parl*ons*, grand*e*, étudiant*e*"
+    );
+    expect(stripStrayIntrawordAsterisks("*re*faire, *parl*er, **parl*ons***")).toBe(
+      "*re*faire, *parl*er, **parl*ons***"
+    );
+    expect(stripStrayIntrawordAsterisks("**relaç*ão** e **diferenç*a**")).toBe(
+      "**relação** e **diferença**"
     );
   });
 });

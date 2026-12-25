@@ -29,13 +29,14 @@ export function normalizeCardDefinition(text: string): string {
  * Strips stray single asterisks emitted mid-word by LLM tokenizers (e.g.
  * "relaç*ão", "diferenç*a") while preserving bold ("**word**"), ungrammatical
  * markers ("*si j'aurais"), standard markdown italics ("*word*"), and balanced
- * intraword emphasis ("re*la*ção").
+ * intraword emphasis ("re*la*ção", "parl*ons*", "*re*faire", "**parl*ons***").
  */
 export function stripStrayIntrawordAsterisks(text: string): string {
   if (!text || !text.includes("*")) return text;
   return text.replace(
-    /\p{Script=Latin}+(?:(?<!\*)\*(?!\*)\p{Script=Latin}+)+/gu,
+    /(?:(?<!\*)\*(?!\*)|(?<!\*)\*{3}(?!\*))?\p{Script=Latin}+(?:(?<!\*)\*(?!\*)\p{Script=Latin}+)+(?:(?<!\*)\*(?!\*)|(?<!\*)\*{3}(?!\*))?/gu,
     (token) => {
+      if (token.startsWith("*") || token.endsWith("*")) return token;
       const singleStarCount = (token.match(/\*/g) ?? []).length;
       return singleStarCount === 1 ? token.replace("*", "") : token;
     }

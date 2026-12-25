@@ -298,11 +298,13 @@ function addExactWordReading(
 function registerSingleMasteredWord(
   rawWord: string,
   rawReading: string,
-  target: MasteredJapaneseWords
+  target: MasteredJapaneseWords,
+  studiedKanji?: Set<string>
 ): void {
   for (const [variantWord, variantReading] of expandOptionalBracketForms(rawWord, rawReading)) {
     const word = normalizeJapaneseWord(variantWord);
     if (!word || !KANJI_CHAR_RE.test(word)) continue;
+    if (studiedKanji && hasUnstudiedKanji(word, studiedKanji)) continue;
 
     target.exactWords.add(word);
 
@@ -370,7 +372,8 @@ function registerSingleMasteredWord(
 function registerMasteredWord(
   rawWord: string,
   rawReading: string,
-  target: MasteredJapaneseWords
+  target: MasteredJapaneseWords,
+  studiedKanji?: Set<string>
 ): void {
   // Also register any kanji-bearing parenthetical alternatives (e.g. "トイレ（お手洗い）" / "トイレ（おてあらい）")
   const wordParens = [...rawWord.matchAll(/[（(]([^）)]+)[）)]/g)].map((m) => m[1].trim());
@@ -379,7 +382,7 @@ function registerMasteredWord(
     const innerWord = wordParens[i];
     if (!KANJI_CHAR_RE.test(innerWord)) continue;
     const innerReading = readingParens[i] ?? "";
-    registerMasteredWord(innerWord, innerReading, target);
+    registerMasteredWord(innerWord, innerReading, target, studiedKanji);
   }
 
   const withoutParens = rawWord
@@ -401,14 +404,14 @@ function registerMasteredWord(
       .filter(Boolean);
     if (pairedWords.length >= 2 && readingParts.length === pairedWords.length) {
       for (let i = 0; i < pairedWords.length; i += 1) {
-        registerSingleMasteredWord(pairedWords[i], readingParts[i], target);
+        registerSingleMasteredWord(pairedWords[i], readingParts[i], target, studiedKanji);
       }
       return;
     }
   }
 
   if (!/[\/／・、]/.test(withoutParens)) {
-    registerSingleMasteredWord(rawWord, rawReading, target);
+    registerSingleMasteredWord(rawWord, rawReading, target, studiedKanji);
     return;
   }
   const wordParts = withoutParens
@@ -417,7 +420,11 @@ function registerMasteredWord(
     .filter(Boolean);
   if (wordParts.some((p) => /^[0-9０-９]/.test(p))) {
     const intactWord = normalizeJapaneseWord(withoutParens);
-    if (intactWord && KANJI_CHAR_RE.test(intactWord)) {
+    if (
+      intactWord &&
+      KANJI_CHAR_RE.test(intactWord) &&
+      (!studiedKanji || !hasUnstudiedKanji(intactWord, studiedKanji))
+    ) {
       target.exactWords.add(intactWord);
       const cleanRawReading = rawReading
         .replace(/[（(][^）)]*[）)]/g, "")
@@ -441,7 +448,7 @@ function registerMasteredWord(
         : readingParts.length === 1
           ? readingParts[0]
           : "";
-    registerSingleMasteredWord(wordParts[i], pairedReading, target);
+    registerSingleMasteredWord(wordParts[i], pairedReading, target, studiedKanji);
   }
 }
 
@@ -451,7 +458,7 @@ function registerMasteredWord(
  * Used by Smart Furigana on Study cards and Read so furigana only hides on
  * mastered words and their conjugations, never on unmastered compounds sharing a kanji.
  *
- * When `studiedKanji` is provided, mastered `vocab` cards whose kanji have NOT yet
+ * When `studiedKanji` is provided, mastered `vocab` sub-words whose kanji have NOT yet
  * been studied in BKB (e.g. `宝くじ` when `宝` is unstudied) are excluded so furigana
  * stays visible until the learner has actually studied those kanji.
  */
@@ -474,14 +481,12 @@ export function getMasteredJapaneseWords(
     if (item.exerciseType === "vocab" || item.exerciseType === "kanji_read") {
       const payload = item.payload as VocabPayload;
       if (payload.word) {
-        if (
-          item.exerciseType === "vocab" &&
-          studiedKanji &&
-          hasUnstudiedKanji(payload.word, studiedKanji)
-        ) {
-          continue;
-        }
-        registerMasteredWord(payload.word, payload.reading ?? "", result);
+        registerMasteredWord(
+          payload.word,
+          payload.reading ?? "",
+          result,
+          item.exerciseType === "vocab" ? studiedKanji : undefined
+        );
       }
     } else if (item.exerciseType === "kanji") {
       const payload = item.payload as KanjiPayload;

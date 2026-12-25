@@ -514,6 +514,7 @@ export function StudyStream() {
   const [lastDeletedUndo, setLastDeletedUndo] = useState<{
     itemId: string;
     itemLang: LanguageFilter;
+    exerciseType: ExerciseType;
     wasSavedMode: boolean;
     wasInSavedForLater: boolean;
     studyDate: string;
@@ -984,46 +985,67 @@ export function StudyStream() {
       ? studyQueue
       : stabilizeStudyQueueOrder(studyQueue, sessionQueueOrder.ids);
   }, [studyQueue, sessionQueueOrder, streamStructureKey]);
-  const quickFilteredRegularQueue = useMemo(() => {
-    if (activeQuickMode) {
-      return prioritizeStreamQueueWithLearnAhead(
-        unfilteredRegularQueue,
-        waitingLearnAheadQueue,
-        "quick"
-      );
-    }
-    if (activeOnlineFirst) {
-      return prioritizeStreamQueueWithLearnAhead(
-        unfilteredRegularQueue,
-        waitingLearnAheadQueue,
-        "online"
-      );
-    }
-    if (activeWriteFirst) {
-      return prioritizeStreamQueueWithLearnAhead(
-        unfilteredRegularQueue,
-        waitingLearnAheadQueue,
-        "write"
-      );
-    }
-    return unfilteredRegularQueue;
-  }, [
-    activeOnlineFirst,
-    activeQuickMode,
-    activeWriteFirst,
-    unfilteredRegularQueue,
-    waitingLearnAheadQueue,
-  ]);
-  const { visibleItems: regularQueue, heldDraftItems: heldDraftRegularItems } = useMemo(
+  const {
+    visibleItems: visibleUnfilteredRegularQueue,
+    heldDraftItems: heldDraftUnfilteredRegularItems,
+  } = useMemo(
     () =>
       partitionOfflineHeldDrafts({
-        items: quickFilteredRegularQueue,
+        items: unfilteredRegularQueue,
         drafts: offlineDrafts,
         isOnline,
         parkedDraftIds,
         activePinnedItemId: persistedStreamPinnedId,
       }),
-    [quickFilteredRegularQueue, offlineDrafts, isOnline, parkedDraftIds, persistedStreamPinnedId]
+    [unfilteredRegularQueue, offlineDrafts, isOnline, parkedDraftIds, persistedStreamPinnedId]
+  );
+  const {
+    visibleItems: visibleWaitingLearnAheadQueue,
+    heldDraftItems: heldDraftLearnAheadItems,
+  } = useMemo(
+    () =>
+      partitionOfflineHeldDrafts({
+        items: waitingLearnAheadQueue,
+        drafts: offlineDrafts,
+        isOnline,
+        parkedDraftIds,
+        activePinnedItemId: persistedStreamPinnedId,
+      }),
+    [waitingLearnAheadQueue, offlineDrafts, isOnline, parkedDraftIds, persistedStreamPinnedId]
+  );
+  const regularQueue = useMemo(() => {
+    if (activeQuickMode) {
+      return prioritizeStreamQueueWithLearnAhead(
+        visibleUnfilteredRegularQueue,
+        visibleWaitingLearnAheadQueue,
+        "quick"
+      );
+    }
+    if (activeOnlineFirst) {
+      return prioritizeStreamQueueWithLearnAhead(
+        visibleUnfilteredRegularQueue,
+        visibleWaitingLearnAheadQueue,
+        "online"
+      );
+    }
+    if (activeWriteFirst) {
+      return prioritizeStreamQueueWithLearnAhead(
+        visibleUnfilteredRegularQueue,
+        visibleWaitingLearnAheadQueue,
+        "write"
+      );
+    }
+    return visibleUnfilteredRegularQueue;
+  }, [
+    activeOnlineFirst,
+    activeQuickMode,
+    activeWriteFirst,
+    visibleUnfilteredRegularQueue,
+    visibleWaitingLearnAheadQueue,
+  ]);
+  const heldDraftRegularItems = useMemo(
+    () => [...heldDraftUnfilteredRegularItems, ...heldDraftLearnAheadItems],
+    [heldDraftLearnAheadItems, heldDraftUnfilteredRegularItems]
   );
   const heldDraftCount = heldDraftRegularItems.length + heldDraftSavedItems.length;
   const activeQueue = effectiveSavedMode ? visibleSavedItems : regularQueue;
@@ -1043,67 +1065,67 @@ export function StudyStream() {
       }
     }
     if (regularQueue.length > 0) {
-      for (const item of waitingLearnAheadQueue) {
+      for (const item of visibleWaitingLearnAheadQueue) {
         if (!regularIds.has(item.id)) {
           due += 1;
         }
       }
     }
     return { due, newCards, total: due + newCards };
-  }, [regularQueue, waitingLearnAheadQueue, state.reviewStates]);
+  }, [regularQueue, visibleWaitingLearnAheadQueue, state.reviewStates]);
 
   const quickModeRemainingCount = useMemo(() => {
     if (effectiveSavedMode) {
-      return baseVisibleSavedItems.filter((item) =>
+      return visibleSavedItems.filter((item) =>
         isQuickFirstCardType(item.exerciseType)
       ).length;
     }
     return countStreamStudyModeRemaining(
       regularQueue,
-      waitingLearnAheadQueue,
+      visibleWaitingLearnAheadQueue,
       "quick"
     );
   }, [
-    baseVisibleSavedItems,
+    visibleSavedItems,
     effectiveSavedMode,
     regularQueue,
-    waitingLearnAheadQueue,
+    visibleWaitingLearnAheadQueue,
   ]);
 
   const onlineModeRemainingCount = useMemo(() => {
     if (effectiveSavedMode) {
-      return baseVisibleSavedItems.filter((item) =>
+      return visibleSavedItems.filter((item) =>
         isOnlineFirstCardType(item.exerciseType)
       ).length;
     }
     return countStreamStudyModeRemaining(
       regularQueue,
-      waitingLearnAheadQueue,
+      visibleWaitingLearnAheadQueue,
       "online"
     );
   }, [
-    baseVisibleSavedItems,
+    visibleSavedItems,
     effectiveSavedMode,
     regularQueue,
-    waitingLearnAheadQueue,
+    visibleWaitingLearnAheadQueue,
   ]);
 
   const writeModeRemainingCount = useMemo(() => {
     if (effectiveSavedMode) {
-      return baseVisibleSavedItems.filter((item) =>
+      return visibleSavedItems.filter((item) =>
         isWriteFirstCardType(item.exerciseType)
       ).length;
     }
     return countStreamStudyModeRemaining(
       regularQueue,
-      waitingLearnAheadQueue,
+      visibleWaitingLearnAheadQueue,
       "write"
     );
   }, [
-    baseVisibleSavedItems,
+    visibleSavedItems,
     effectiveSavedMode,
     regularQueue,
-    waitingLearnAheadQueue,
+    visibleWaitingLearnAheadQueue,
   ]);
 
   const activeModeRemainingCount = useMemo(() => {
@@ -1121,7 +1143,7 @@ export function StudyStream() {
   ]);
 
   const menuTotalRemainingCount = effectiveSavedMode
-    ? baseVisibleSavedItems.length
+    ? visibleSavedItems.length
     : queuePhaseCounts.total;
   const quickModeAvailability = getPriorityStudyModeAvailability(
     quickModeRemainingCount,
@@ -1488,6 +1510,7 @@ export function StudyStream() {
     prevCloudUserIdRef.current = nextUserId;
     evalAbortRef.current?.abort();
     evalAbortRef.current = null;
+    autoExitedPriorityModeRef.current = null;
     cancelRomajiCaretRaf();
     stopAllAudio();
     let cancelled = false;
@@ -1558,10 +1581,10 @@ export function StudyStream() {
       if (pendingAdvance) return;
 
       const candidatePool = effectiveSavedMode
-        ? baseVisibleSavedItems
-        : unfilteredRegularQueue.length > 0
-          ? [...unfilteredRegularQueue, ...waitingLearnAheadQueue]
-          : unfilteredRegularQueue;
+        ? visibleSavedItems
+        : visibleUnfilteredRegularQueue.length > 0
+          ? [...visibleUnfilteredRegularQueue, ...visibleWaitingLearnAheadQueue]
+          : visibleUnfilteredRegularQueue;
       const hasAnyQuickFirstCandidate =
         nextMode === "quick" &&
         candidatePool.some((item) => isQuickFirstCardType(item.exerciseType));
@@ -1614,7 +1637,6 @@ export function StudyStream() {
       activeStudyMode,
       baseSavedCardStorageKey,
       baseStreamCardStorageKey,
-      baseVisibleSavedItems,
       currentItem,
       effectiveSavedMode,
       nextCardItemId,
@@ -1627,8 +1649,9 @@ export function StudyStream() {
       setQuickMode,
       setWriteFirstMode,
       state.settings.pinnedStudyCards,
-      unfilteredRegularQueue,
-      waitingLearnAheadQueue,
+      visibleSavedItems,
+      visibleUnfilteredRegularQueue,
+      visibleWaitingLearnAheadQueue,
       writeFirstAvailable,
       writeModeAvailability,
     ]
@@ -1637,7 +1660,7 @@ export function StudyStream() {
   useEffect(() => {
     if (
       !shouldAutoExitPriorityStudyMode({
-        hydrated,
+        hydrated: hydrated && cloudSyncReady && aiStatusLoaded && !awaitingKoreaderCards,
         effectiveSavedMode,
         pendingAdvance: Boolean(pendingAdvance),
         activeStudyMode,
@@ -1670,6 +1693,9 @@ export function StudyStream() {
     activeSavedActionUndo?.itemId,
     activeSkippedUndo?.itemId,
     activeStudyMode,
+    aiStatusLoaded,
+    awaitingKoreaderCards,
+    cloudSyncReady,
     effectiveSavedMode,
     hydrated,
     lastRepUndo?.itemId,
@@ -2283,6 +2309,7 @@ export function StudyStream() {
     setLastDeletedUndo({
       itemId: deletedId,
       itemLang: resolveItemSlotLang(currentItem),
+      exerciseType: currentItem.exerciseType,
       wasSavedMode: effectiveSavedMode,
       wasInSavedForLater,
       studyDate: liveToday,
@@ -2390,7 +2417,7 @@ export function StudyStream() {
     }
     const restoredPrioritySlot = restoreAutoExitedPriorityMode(
       restoreId,
-      restoredItem?.exerciseType,
+      restoredItem?.exerciseType ?? lastDeletedUndo.exerciseType,
       lastDeletedUndo.wasSavedMode,
       matchesCurrentLang
     );
@@ -3834,8 +3861,8 @@ export function StudyStream() {
               activeModeRemainingCount !== null &&
               activeModeRemainingCount > 0
                 ? isPt
-                  ? ` · ${activeModeRemainingCount} ${activeModeRemainingCount === 1 ? "restante" : "restantes"}`
-                  : ` · ${activeModeRemainingCount} left`
+                  ? ` (${activeModeRemainingCount} ${activeModeRemainingCount === 1 ? "restante" : "restantes"})`
+                  : ` (${activeModeRemainingCount} left)`
                 : "";
 
             const modeTriggerTitle =

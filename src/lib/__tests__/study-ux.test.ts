@@ -8,6 +8,7 @@ import {
   selectCappedNewQueue,
 } from "@/lib/fsrs";
 import { applyStudyEffort } from "@/lib/garden";
+import { partitionOfflineHeldDrafts } from "@/lib/offline-drafts";
 import {
   countStreamStudyModeRemaining,
   DEFAULT_STUDY_TOGGLE_PREFS,
@@ -29,7 +30,7 @@ import {
   writeStudyTogglePrefs,
 } from "@/lib/study-prefs";
 import { applyRepUndo, type RepUndoSnapshot } from "@/lib/undo";
-import type { ExerciseType, NookStoreState } from "@/types/nook";
+import type { ExerciseType, NookStoreState, StudyItem } from "@/types/nook";
 
 function createMinimalStore(): NookStoreState {
   return {
@@ -899,6 +900,95 @@ describe("Study UX: Rep Undo & Toggle Persistence", () => {
         totalRemainingCount: 5,
       })
     ).toBe(false);
+
+    // Offline-held drafts must be partitioned before priority promotion and counts
+    const p1: StudyItem = {
+      id: "p-1",
+      unitId: "defi-3-1",
+      language: "FR",
+      exerciseType: "produce",
+      isQuickEligible: false,
+      payload: {
+        cue: "test 1",
+        patternHint: "",
+        placeholder: "",
+        sampleAnswer: "test 1",
+        requiredKeywords: [],
+        explanation: "",
+      },
+    };
+    const p2: StudyItem = {
+      id: "p-2",
+      unitId: "defi-3-1",
+      language: "FR",
+      exerciseType: "produce",
+      isQuickEligible: false,
+      payload: {
+        cue: "test 2",
+        patternHint: "",
+        placeholder: "",
+        sampleAnswer: "test 2",
+        requiredKeywords: [],
+        explanation: "",
+      },
+    };
+    const v1: StudyItem = {
+      id: "v-1",
+      unitId: "defi-3-1",
+      language: "FR",
+      exerciseType: "vocab",
+      isQuickEligible: true,
+      payload: {
+        word: "bonjour",
+        reading: "",
+        meaning: "hello",
+        contextSentence: "",
+        exampleSentence: "",
+        exampleEnglish: "",
+      },
+    };
+    const parkedDrafts = {
+      "p-1": {
+        itemId: "p-1",
+        text: "saved draft",
+        savedAt: "2026-12-25T00:00:00Z",
+        studyDate: "2026-12-25",
+      },
+    };
+    const { visibleItems: visRegular } = partitionOfflineHeldDrafts({
+      items: [p1, v1],
+      drafts: parkedDrafts,
+      isOnline: false,
+      parkedDraftIds: new Set(["p-1"]),
+    });
+    const { visibleItems: visLearnAhead } = partitionOfflineHeldDrafts({
+      items: [p2],
+      drafts: parkedDrafts,
+      isOnline: false,
+      parkedDraftIds: new Set(["p-1"]),
+    });
+    const promoted = prioritizeStreamQueueWithLearnAhead(visRegular, visLearnAhead, "online");
+    expect(promoted.map((i) => i.id)).toEqual(["p-2", "v-1"]);
+    expect(countStreamStudyModeRemaining(promoted, visLearnAhead, "online")).toBe(1);
+
+    // When the learn-ahead card itself is parked offline, Online-first remaining count drops to 0
+    const parkedLearnAhead = {
+      "p-2": {
+        itemId: "p-2",
+        text: "saved draft 2",
+        savedAt: "2026-12-25T00:00:00Z",
+        studyDate: "2026-12-25",
+      },
+    };
+    const { visibleItems: visLearnAheadEmpty } = partitionOfflineHeldDrafts({
+      items: [p2],
+      drafts: parkedLearnAhead,
+      isOnline: false,
+      parkedDraftIds: new Set(["p-2"]),
+    });
+    const afterPark = prioritizeStreamQueueWithLearnAhead([v1], visLearnAheadEmpty, "online");
+    expect(afterPark.map((i) => i.id)).toEqual(["v-1"]);
+    expect(countStreamStudyModeRemaining(afterPark, visLearnAheadEmpty, "online")).toBe(0);
   });
 });
 

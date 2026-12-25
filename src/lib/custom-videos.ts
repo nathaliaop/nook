@@ -316,7 +316,7 @@ export function sanitizeWatchLevelBadge(
 
   const upper = cleaned.toUpperCase();
   if (language === "FR") {
-    if (/\bB2\b/.test(upper)) return "Stretch (B2)";
+    if (/\b(?:B2|C[12])\b/.test(upper)) return "Stretch (B2)";
     if (/\bB1\+/.test(upper)) return "Stretch (B1+)";
     if (/\bB1\b/.test(upper)) return "Steady (B1)";
     if (/\bA[12]\b/.test(upper)) return "Easy (A2)";
@@ -332,6 +332,8 @@ export function sanitizeWatchLevelBadge(
 
 const FR_B2_CHANNEL_RE =
   /\b(?:ted[-\s]?ed|restons\s+curieux|kurzgesagt|tout\s+simplement|arte\b|le\s+monde|brut\b|hugod[ée]crypte)\b/i;
+const FR_B2_TITLE_RE =
+  /\b(?:ted[-\s]?ed|restons\s+curieux|kurzgesagt|hugod[ée]crypte)\b/i;
 const FR_B1_CHANNEL_RE =
   /\b(?:1\s*jour,?\s*1\s*question|1jour1question|1jour1actu|innerfrench|fran[çc]ais\s+authentique|piece\s+of\s+french|easy\s+french)\b/i;
 const FR_A2_CHANNEL_RE =
@@ -353,19 +355,34 @@ export function inferDefaultWatchLevelBadge(params: {
   channel?: string | null;
   title?: string | null;
 }): ReadingLevelBadge | undefined {
-  const haystack = `${params.channel ?? ""} ${params.title ?? ""}`.trim();
-  if (!haystack) return undefined;
+  const channel = (params.channel ?? "").trim();
+  const title = (params.title ?? "").trim();
+  if (!channel && !title) return undefined;
 
   if (params.language === "FR") {
-    if (FR_B2_CHANNEL_RE.test(haystack)) return "Stretch (B2)";
-    if (FR_B1_CHANNEL_RE.test(haystack)) return "Steady (B1)";
-    if (FR_A2_CHANNEL_RE.test(haystack)) return "Easy (A2)";
+    if (channel) {
+      if (FR_B2_CHANNEL_RE.test(channel)) return "Stretch (B2)";
+      if (FR_B1_CHANNEL_RE.test(channel)) return "Steady (B1)";
+      if (FR_A2_CHANNEL_RE.test(channel)) return "Easy (A2)";
+    }
+    if (title) {
+      if (FR_B2_TITLE_RE.test(title)) return "Stretch (B2)";
+      if (FR_B1_CHANNEL_RE.test(title)) return "Steady (B1)";
+      if (FR_A2_CHANNEL_RE.test(title)) return "Easy (A2)";
+    }
     return undefined;
   }
 
-  if (JP_N2_CHANNEL_RE.test(haystack)) return "Stretch (N2)";
-  if (JP_N3_CHANNEL_RE.test(haystack)) return "Stretch (N3)";
-  if (JP_N4_CHANNEL_RE.test(haystack)) return "Steady (N4)";
+  if (channel) {
+    if (JP_N2_CHANNEL_RE.test(channel)) return "Stretch (N2)";
+    if (JP_N3_CHANNEL_RE.test(channel)) return "Stretch (N3)";
+    if (JP_N4_CHANNEL_RE.test(channel)) return "Steady (N4)";
+  }
+  if (title) {
+    if (JP_N2_CHANNEL_RE.test(title)) return "Stretch (N2)";
+    if (JP_N3_CHANNEL_RE.test(title)) return "Stretch (N3)";
+    if (JP_N4_CHANNEL_RE.test(title)) return "Steady (N4)";
+  }
   return undefined;
 }
 

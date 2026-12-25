@@ -454,9 +454,34 @@ describe("Desk Watch video helpers and curated catalog", () => {
 
     expect(sanitizeWatchLevelBadge("Steady (B1)", "FR")).toBe("Steady (B1)");
     expect(sanitizeWatchLevelBadge("Stretch · B2", "FR")).toBe("Stretch (B2)");
+    expect(sanitizeWatchLevelBadge("Stretch (C1)", "FR")).toBe("Stretch (B2)");
+    expect(sanitizeWatchLevelBadge("C2", "FR")).toBe("Stretch (B2)");
     expect(sanitizeWatchLevelBadge("B1+", "FR")).toBe("Stretch (B1+)");
     expect(sanitizeWatchLevelBadge("N4", "JP")).toBe("Steady (N4)");
     expect(sanitizeWatchLevelBadge("Stretch (B2)", "JP")).toBeUndefined();
+
+    // Common French title phrases ("tout le monde", "tout simplement") must not override A2/B1 channels or unknown channels
+    expect(
+      inferDefaultWatchLevelBadge({
+        language: "FR",
+        channel: "French Comprehensible Input",
+        title: "Bonjour tout le monde !",
+      })
+    ).toBe("Easy (A2)");
+    expect(
+      inferDefaultWatchLevelBadge({
+        language: "FR",
+        channel: "1 jour, 1 question",
+        title: "Pourquoi tout le monde ne parle pas la même langue ?",
+      })
+    ).toBe("Steady (B1)");
+    expect(
+      inferDefaultWatchLevelBadge({
+        language: "FR",
+        channel: "Beginner Vlog",
+        title: "Parler français tout simplement",
+      })
+    ).toBeUndefined();
 
     // Known channel gets a default badge immediately on buildCustomWatchVideo
     const pastedTedEd = buildCustomWatchVideo({

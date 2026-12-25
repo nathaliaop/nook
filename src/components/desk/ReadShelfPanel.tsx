@@ -198,13 +198,12 @@ export function ReadShelfPanel() {
     wasOpenReadingRef.current = false;
     const savedY = shelfScrollYRef.current;
     shelfScrollYRef.current = null;
-    if (savedY !== null && savedY > 0) {
-      window.scrollTo(0, savedY);
-      const rafId = window.requestAnimationFrame(() => {
-        window.scrollTo(0, savedY);
-      });
-      return () => window.cancelAnimationFrame(rafId);
-    }
+    const targetY = savedY !== null && savedY > 0 ? savedY : 0;
+    window.scrollTo(0, targetY);
+    const rafId = window.requestAnimationFrame(() => {
+      window.scrollTo(0, targetY);
+    });
+    return () => window.cancelAnimationFrame(rafId);
   }, [openReadingId]);
 
   const closeStory = useCallback(() => {
@@ -248,6 +247,7 @@ export function ReadShelfPanel() {
   const [translatingTo, setTranslatingTo] = useState<Language | null>(null);
   const [translatedPreview, setTranslatedPreview] = useState<{
     targetLanguage: Language;
+    sourceBody: string;
     title: string;
     titleRuby?: string;
     blurb: string;
@@ -570,7 +570,7 @@ export function ReadShelfPanel() {
     if (!aiAllowed || translatingTo || fetchingUrl) return;
     const sourceTitle = extractedSource?.title ?? "";
     const sourceBody = translatedPreview
-      ? (extractedSource?.body ?? pasteBody.trim())
+      ? (extractedSource?.body ?? translatedPreview.sourceBody)
       : pasteBody.trim();
     if (sourceBody.length < 20) {
       setComposerError(
@@ -648,6 +648,7 @@ export function ReadShelfPanel() {
       );
       setTranslatedPreview({
         targetLanguage,
+        sourceBody,
         title: nextTitle,
         titleRuby,
         blurb,
@@ -1336,11 +1337,26 @@ export function ReadShelfPanel() {
                     const next = e.target.value;
                     setPasteBody(next);
                     setTranslatedPreview(null);
-                    if (!next.trim()) {
+                    const trimmed = next.trim();
+                    if (!trimmed) {
                       setManualPasteLang(null);
                       setExtractedSource(null);
-                    } else {
-                      setExtractedSource((prev) => (prev ? { ...prev, body: next.trim() } : null));
+                    } else if (extractedSource) {
+                      const nextDetected = detectArticleLanguage(trimmed);
+                      setExtractedSource((prev) =>
+                        prev
+                          ? {
+                              ...prev,
+                              body: trimmed,
+                              detectedLanguage: nextDetected,
+                            }
+                          : null
+                      );
+                      if (nextDetected !== extractedSource.detectedLanguage) {
+                        setManualPasteLang(
+                          nextDetected === "JP" || nextDetected === "FR" ? nextDetected : null
+                        );
+                      }
                     }
                   }}
                   placeholder={
