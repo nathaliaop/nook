@@ -181,11 +181,25 @@ export default function GardenPage() {
   return (
     <div className="space-y-6">
       {isBirthdayBoostActive && (
-        <div className="flex items-center gap-2 rounded-xl border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-3.5 py-2 text-xs text-[var(--nook-accent)]">
-          <span aria-hidden="true">✦</span>
+        <div className="flex items-center gap-2.5 rounded-xl border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-3.5 py-2 text-xs text-[var(--nook-accent)]">
+          <svg
+            className="h-4 w-4 shrink-0"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.9"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <rect x="3" y="8" width="18" height="4" rx="1" />
+            <path d="M12 8v13" />
+            <path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7" />
+            <path d="M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 0 1 0 5" />
+          </svg>
           <span>
             {locale === "pt"
-              ? "Feliz aniversário! Impulso 2× no jardim hoje."
+              ? "Feliz aniversário! Progresso 2× no jardim hoje."
               : "Happy birthday! 2× garden boost today."}
           </span>
         </div>
