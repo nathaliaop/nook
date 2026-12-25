@@ -428,6 +428,56 @@ describe("OpenRouter AI client resilience and JSON parsing", () => {
     expect(aiAlreadyWrong.feedback).toContain("auxiliary soient");
   });
 
+  it("includes general Japanese grammar strictness rules for copula, connectors, conjugations, and particles", async () => {
+    process.env.OPENROUTER_API_KEY = "sk-or-test-key";
+    let capturedSystem = "";
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url: string | URL | Request, init?: RequestInit) => {
+        const body = JSON.parse(String(init?.body ?? "{}")) as {
+          messages?: Array<{ role: string; content: string }>;
+        };
+        capturedSystem = body.messages?.find((m) => m.role === "system")?.content ?? "";
+        return new Response(
+          JSON.stringify({
+            choices: [
+              {
+                message: {
+                  content: JSON.stringify({
+                    passed: false,
+                    feedback: "きれい é um adjetivo-な e precisa de だ antes de と思います.",
+                    modelAnswer: "日本のあきはとてもきれいだとおもいます。",
+                    modelAnswerKana: "にほんのあきはとてもきれいだとおもいます。",
+                    minorSlips: [],
+                    mistakeTags: ["jp_copula"],
+                  }),
+                },
+              },
+            ],
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        );
+      })
+    );
+
+    const res = await evaluateProductionAnswer({
+      language: "JP",
+      exerciseType: "produce",
+      cue: "I think autumn in Japan is very beautiful.",
+      sampleAnswer: "日本の秋はとてもきれいだと思います。",
+      requiredKeywords: ["と思います", "とおもいます"],
+      explanation: "Use と思います to express personal opinions.",
+      userAnswer: "日本のあきはとてもきれいとおもいます。",
+      uiLocale: "pt",
+    });
+
+    expect(capturedSystem).toContain("missing or misplaced copula/connectors");
+    expect(capturedSystem).toContain("きれいだと思います");
+    expect(capturedSystem).toContain("wrong adjective or verb conjugations/stems");
+    expect(capturedSystem).toContain("wrong or missing core particles");
+    expect(res.passed).toBe(false);
+  });
+
   it("derives HTTP-Referer from VERCEL_URL without hardcoding a personal URL", async () => {
     const { getOpenRouterReferer } = await import("@/lib/ai/openrouter");
     expect(getOpenRouterReferer({})).toBeUndefined();
