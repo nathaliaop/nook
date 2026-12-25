@@ -138,7 +138,7 @@ export function ListenCard({
     buildListenSession(payload, repIndex)
   );
   const [pickedIdx, setPickedIdx] = useState<number | null>(null);
-  const [playingMode, setPlayingMode] = useState<null | "normal" | "slow">(null);
+  const [isPlaying, setIsPlaying] = useState(false);
   const hasPlayedRef = useRef(false);
 
   useEffect(() => {
@@ -161,8 +161,8 @@ export function ListenCard({
         fallbackText: typeof session.variant.audioText === "string" ? session.variant.audioText : "",
         language,
         rate,
-        onStart: () => setPlayingMode("normal"),
-        onEnd: () => setPlayingMode((cur) => (cur === "normal" ? null : cur)),
+        onStart: () => setIsPlaying(true),
+        onEnd: () => setIsPlaying(false),
       });
     }, 180);
     return () => {
@@ -179,11 +179,10 @@ export function ListenCard({
   const options = resolveListenSessionOptions(session, payload);
   const revealed = pickedIdx !== null;
 
-  const handlePlay = (mode: "normal" | "slow") => {
+  const handlePlay = () => {
     hasPlayedRef.current = true;
-    setPlayingMode(null);
-    const rate =
-      mode === "slow" ? 0.8 : language === "JP" ? 0.96 : 0.98;
+    setIsPlaying(false);
+    const rate = language === "JP" ? 0.96 : 0.98;
     const objectKey = itemId
       ? getListeningAudioKey(language, itemId, variantIndex)
       : null;
@@ -192,11 +191,11 @@ export function ListenCard({
       fallbackText: typeof variant.audioText === "string" ? variant.audioText : "",
       language,
       rate,
-      onStart: () => setPlayingMode(mode),
-      onEnd: () => setPlayingMode((cur) => (cur === mode ? null : cur)),
+      onStart: () => setIsPlaying(true),
+      onEnd: () => setIsPlaying(false),
     });
     if (!started) {
-      setPlayingMode(null);
+      setIsPlaying(false);
     }
   };
 
@@ -208,11 +207,11 @@ export function ListenCard({
 
   return (
     <div className="space-y-4">
-      {/* Minimal audio-first player: clean Listen button + quiet Play slowly link */}
+      {/* Minimal audio-first player: clean Listen button */}
       <div className="flex flex-col items-center gap-2 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-4 py-5 text-center">
         <button
           type="button"
-          onClick={() => handlePlay("normal")}
+          onClick={handlePlay}
           className="inline-flex items-center gap-2 rounded-xl bg-[var(--nook-accent)] px-5 py-2.5 text-xs font-semibold text-[var(--nook-accent-ink)] transition-opacity hover:opacity-90"
         >
           <svg
@@ -229,7 +228,7 @@ export function ListenCard({
             <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
           </svg>
           <span>
-            {playingMode === "normal"
+            {isPlaying
               ? locale === "pt"
                 ? "Tocando..."
                 : "Playing..."
@@ -237,24 +236,12 @@ export function ListenCard({
           </span>
         </button>
 
-        <button
-          type="button"
-          onClick={() => handlePlay("slow")}
-          className="text-xs text-[var(--nook-ink-subtle)] underline decoration-dotted underline-offset-2 transition-colors hover:text-[var(--nook-ink)]"
-        >
-          {playingMode === "slow"
-            ? locale === "pt"
-              ? "Tocando devagar..."
-              : "Playing slowly..."
-            : t.common.playSlowly}
-        </button>
-
         {!revealed && onCantListenNow && (
           <button
             type="button"
             onClick={() => {
               stopAllAudio();
-              setPlayingMode(null);
+              setIsPlaying(false);
               onCantListenNow();
             }}
             className="pt-1 text-xs text-[var(--nook-ink-muted)] underline decoration-dotted underline-offset-4 transition-colors hover:text-[var(--nook-ink)]"

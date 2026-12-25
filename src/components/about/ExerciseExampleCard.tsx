@@ -694,13 +694,6 @@ export function ExerciseExampleCard({ type }: { type: ExerciseType }) {
                 <SpeakerIcon className="h-4 w-4" />
                 <span>{t.common.listen}</span>
               </button>
-              <button
-                type="button"
-                onClick={() => speakText(audioSentence, "JP", { rate: 0.78 })}
-                className="text-xs text-[var(--nook-ink-subtle)] underline decoration-dotted underline-offset-2 transition-colors hover:text-[var(--nook-ink)]"
-              >
-                {t.common.playSlowly}
-              </button>
             </div>
 
             <div className="space-y-2.5">
