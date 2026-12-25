@@ -1603,14 +1603,23 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     [getWeeklyAwardedIds, isExternalAccountMismatch]
   );
 
-  const getActiveEffortMultiplier = useCallback((now: Date): number => {
-    return isAdminRef.current && isBirthdayToday(adminBirthdayRef.current, now) ? 2 : 1;
-  }, []);
-
-  const isBirthdayBoostActive = useMemo(
-    () => hydrated && isAdmin && isBirthdayToday(adminBirthday, clientNow),
-    [adminBirthday, clientNow, hydrated, isAdmin]
+  const getActiveEffortMultiplier = useCallback(
+    (now: Date, effectiveStudyDate?: string): number => {
+      const activeStudyDate =
+        effectiveStudyDate ?? resolveEffectiveStudyDate(stateRef.current.dailyEffort, now);
+      return isAdminRef.current &&
+        isBirthdayToday(adminBirthdayRef.current, now, activeStudyDate)
+        ? 2
+        : 1;
+    },
+    []
   );
+
+  const isBirthdayBoostActive = useMemo(() => {
+    if (!hydrated || !isAdmin) return false;
+    const activeStudyDate = resolveEffectiveStudyDate(state.dailyEffort, clientNow);
+    return isBirthdayToday(adminBirthday, clientNow, activeStudyDate);
+  }, [adminBirthday, clientNow, hydrated, isAdmin, state.dailyEffort]);
 
   // Check whether the signed-in account is allowlisted for AI features (Transform, Produce, Ask, Essays).
   // Hydrate last-known status from localStorage immediately so the Ask button does not pop in late,

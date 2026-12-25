@@ -112,28 +112,60 @@ function isLeapYear(year: number): boolean {
   return (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
 }
 
-/**
- * Return true when the user's local calendar date matches their birthday month and day.
- * Leap-day (Feb 29) birthdays celebrate on Feb 28 in non-leap years.
- */
-export function isBirthdayToday(
-  birthday: BirthdayMonthDay | null | undefined,
-  now: Date = new Date()
+function matchesBirthdayCalendarDate(
+  birthday: BirthdayMonthDay,
+  year: number,
+  month: number,
+  day: number
 ): boolean {
-  if (!birthday) return false;
-  const month = now.getMonth() + 1;
-  const day = now.getDate();
   if (birthday.month === month && birthday.day === day) {
     return true;
   }
   if (
     birthday.month === 2 &&
     birthday.day === 29 &&
-    !isLeapYear(now.getFullYear()) &&
+    !isLeapYear(year) &&
     month === 2 &&
     day === 28
   ) {
     return true;
+  }
+  return false;
+}
+
+const STUDY_DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+/**
+ * Return true when the user's local calendar date — or their active effective study
+ * date (e.g. when studying tomorrow early after 22:00) — matches their birthday.
+ * Leap-day (Feb 29) birthdays celebrate on Feb 28 in non-leap years.
+ */
+export function isBirthdayToday(
+  birthday: BirthdayMonthDay | null | undefined,
+  now: Date = new Date(),
+  effectiveStudyDate?: string | null
+): boolean {
+  if (!birthday) return false;
+  if (
+    matchesBirthdayCalendarDate(
+      birthday,
+      now.getFullYear(),
+      now.getMonth() + 1,
+      now.getDate()
+    )
+  ) {
+    return true;
+  }
+  if (typeof effectiveStudyDate === "string") {
+    const m = STUDY_DATE_RE.exec(effectiveStudyDate.trim());
+    if (m) {
+      const year = Number(m[1]);
+      const month = Number(m[2]);
+      const day = Number(m[3]);
+      if (matchesBirthdayCalendarDate(birthday, year, month, day)) {
+        return true;
+      }
+    }
   }
   return false;
 }

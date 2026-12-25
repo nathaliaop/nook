@@ -75,6 +75,17 @@ describe("Admin birthday detection and 2x garden boost", () => {
     expect(isBirthdayToday({ month: 2, day: 29 }, new Date(2026, 1, 28, 9, 0))).toBe(true);
     expect(isBirthdayToday({ month: 2, day: 29 }, new Date(2028, 1, 28, 9, 0))).toBe(false);
     expect(isBirthdayToday({ month: 2, day: 29 }, new Date(2028, 1, 29, 9, 0))).toBe(true);
+
+    // Studying tomorrow early (e.g. Dec 24 after 22:00 with effectiveStudyDate = 2026-12-25)
+    expect(
+      isBirthdayToday({ month: 12, day: 25 }, new Date(2026, 11, 24, 22, 50), "2026-12-25")
+    ).toBe(true);
+    expect(
+      isBirthdayToday({ month: 12, day: 25 }, new Date(2026, 11, 24, 22, 50), "2026-12-24")
+    ).toBe(false);
+    expect(
+      isBirthdayToday({ month: 2, day: 29 }, new Date(2026, 1, 27, 22, 30), "2026-02-28")
+    ).toBe(true);
   });
 
   it("doubles daily garden effort with effortMultiplier=2 so daily cap fills twice as fast", () => {
