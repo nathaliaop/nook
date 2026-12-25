@@ -153,6 +153,44 @@ describe("KanjiVG Freestyle validation & Guided invariant", () => {
     expect(han.diagnosis?.wrongUserStrokeIndices).toEqual([]);
   });
 
+  it("highlights the extra top vertical tick on 近 instead of blaming the lower horizontal bar", () => {
+    const geom = KANJI_GEOMETRIES["近"];
+    const toCanvas = (pts: Array<{ x: number; y: number }>) =>
+      pts.map((p) => ({ x: p.x * CANVAS, y: p.y * CANVAS }));
+    // Reproduce drawing 広-style extra top vertical tick + flat upper bar + lower horizontal bar + 辶
+    const attempt = [
+      // 0: extra short vertical tick at top center of 斤
+      toCanvas([
+        { x: 0.61, y: 0.14 },
+        { x: 0.61, y: 0.23 },
+      ]),
+      // 1: upper horizontal bar (corresponding to stroke 1 ↙ of 近, drawn flat and slightly low)
+      toCanvas([
+        { x: 0.46, y: 0.27 },
+        { x: 0.84, y: 0.27 },
+      ]),
+      // 2: left vertical curve (stroke 2)
+      toCanvas(geom.strokes[1].points),
+      // 3: lower horizontal bar (corresponding to stroke 3 → of 近, slightly lower)
+      toCanvas([
+        { x: 0.47, y: 0.48 },
+        { x: 0.78, y: 0.48 },
+      ]),
+      // 4: right vertical (stroke 4)
+      toCanvas(geom.strokes[3].points),
+      // 5..7: 辶 strokes
+      toCanvas(geom.strokes[4].points),
+      toCanvas(geom.strokes[5].points),
+      toCanvas(geom.strokes[6].points),
+    ];
+
+    const res = validateKanjiFreestyle("近", attempt, CANVAS);
+    expect(res.passed).toBe(false);
+    expect(res.diagnosis?.isClose).toBe(true);
+    expect(res.diagnosis?.missingGhostStrokeIndices).toEqual([]);
+    expect(res.diagnosis?.wrongUserStrokeIndices).toEqual([0]);
+  });
+
   it("reports exact swapped stroke numbers and specific stroke directions on failure", () => {
     const geom = KANJI_GEOMETRIES["止"];
     const canonical = geom.strokes.map((s) =>

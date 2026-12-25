@@ -301,21 +301,46 @@ export function validateKanjiFreestyle(
       };
     }
 
-    // Close stroke count: greedily match each user stroke to its closest reference stroke
-    // so we can highlight the exact missing ghost stroke(s) or extra user stroke(s).
-    // Compare both bbox-aligned strokes (handles small/off-center drawing) and raw normalized
-    // strokes (avoids shifting an incomplete drawing when an outer stroke is omitted).
+    // Close stroke count: compute an orientation- and length-aware minimum-cost
+    // maximum-cardinality bipartite matching between drawn and reference strokes
+    // so tiny perpendicular ticks cannot steal full strokes and upper/lower
+    // parallel bars stay globally aligned instead of greedily colliding.
     const rSamplesList = refStrokes.map((pts) => resamplePolyline(pts, 6));
+    const rMetaList = refStrokes.map((pts) => ({
+      len: polylineLength(pts),
+      chord: pts.length >= 2 ? dist(pts[0], pts[pts.length - 1]) : 0,
+      bend: polylineBendRatio(pts),
+      start: pts[0],
+      end: pts[pts.length - 1],
+    }));
+
     const matchCandidate = (candidateUser: Point[][]) => {
+      const uCount = candidateUser.length;
+      const rCount = rSamplesList.length;
       const uSamplesList = candidateUser.map((pts) =>
         pts.length >= 2 ? resamplePolyline(pts, 6) : null
       );
-      const pairs: Array<{ u: number; r: number; drift: number }> = [];
-      for (let u = 0; u < uSamplesList.length; u++) {
+
+      // Build adjacency list of compatible (u, r) stroke pairs with drift + cost.
+      const adj: Array<Array<{ r: number; drift: number; cost: number }>> = Array.from(
+        { length: uCount },
+        () => []
+      );
+      const edgeByPair = new Map<string, { drift: number; cost: number }>();
+
+      for (let u = 0; u < uCount; u++) {
+        const uPts = candidateUser[u];
         const uSamples = uSamplesList[u];
-        if (!uSamples) continue;
-        for (let r = 0; r < rSamplesList.length; r++) {
+        if (!uSamples || uPts.length < 2) continue;
+        const uLen = polylineLength(uPts);
+        const uStart = uPts[0];
+        const uEnd = uPts[uPts.length - 1];
+        const uChord = dist(uStart, uEnd);
+        const uBend = polylineBendRatio(uPts);
+
+        for (let r = 0; r < rCount; r++) {
           const rSamples = rSamplesList[r];
+          const rMeta = rMetaList[r];
           let fwd = 0;
           let rev = 0;
           for (let k = 0; k < rSamples.length; k++) {
@@ -323,32 +348,130 @@ export function validateKanjiFreestyle(
             rev += dist(uSamples[rSamples.length - 1 - k], rSamples[k]);
           }
           const drift = Math.min(fwd, rev) / rSamples.length;
-          if (drift <= 0.19) {
-            pairs.push({ u, r, drift });
+          if (drift > 0.19) continue;
+
+          // Prevent tiny dots/ticks from stealing full-length strokes (or vice versa)
+          const maxLen = Math.max(uLen, rMeta.len, 1e-6);
+          const lenRatio = Math.min(uLen, rMeta.len) / maxLen;
+          if (rMeta.len > 0.14 && lenRatio < 0.42) continue;
+
+          // Prevent perpendicular straight strokes (e.g. a vertical dot on top of a
+          // horizontal/diagonal stroke) from stealing an orthogonal reference stroke.
+          let absCos = 1;
+          if (
+            rMeta.bend < 1.35 &&
+            uBend < 1.35 &&
+            rMeta.chord > 0.12 &&
+            uChord > 0.05
+          ) {
+            absCos = Math.abs(directionCosine(uStart, uEnd, rMeta.start, rMeta.end));
+            if (absCos < 0.55) continue;
           }
+
+          const dirPenalty = rev < fwd && rMeta.chord > 0.12 ? 0.03 : 0;
+          const cost =
+            drift + (1 - absCos) * 0.08 + (1 - lenRatio) * 0.04 + dirPenalty;
+          adj[u].push({ r, drift, cost });
+          edgeByPair.set(`${u}:${r}`, { drift, cost });
         }
       }
-      pairs.sort((a, b) => a.drift - b.drift);
 
-      const matchedUsers = new Set<number>();
-      const matchedRefs = new Set<number>();
-      let totalDrift = 0;
-      for (const pair of pairs) {
-        if (matchedUsers.has(pair.u) || matchedRefs.has(pair.r)) continue;
-        matchedUsers.add(pair.u);
-        matchedRefs.add(pair.r);
-        totalDrift += pair.drift;
+      // Exact min-cost max-cardinality bipartite matching via successive shortest
+      // augmenting paths (Bellman-Ford on the tiny residual graph of size U + R).
+      const matchU = new Array<number>(uCount).fill(-1);
+      const matchR = new Array<number>(rCount).fill(-1);
+      const INF = 1e9;
+      const totalNodes = uCount + rCount;
+
+      while (true) {
+        const distNode = new Array<number>(totalNodes).fill(INF);
+        const parentNode = new Array<number>(totalNodes).fill(-1);
+        for (let u = 0; u < uCount; u++) {
+          if (matchU[u] === -1) distNode[u] = 0;
+        }
+
+        // Relax residual edges up to totalNodes - 1 times
+        for (let iter = 0; iter < totalNodes - 1; iter++) {
+          let updated = false;
+          for (let u = 0; u < uCount; u++) {
+            const du = distNode[u];
+            if (du >= INF / 2) continue;
+            for (const edge of adj[u]) {
+              if (matchU[u] === edge.r) continue;
+              const rNode = uCount + edge.r;
+              const nd = du + edge.cost;
+              if (nd + 1e-9 < distNode[rNode]) {
+                distNode[rNode] = nd;
+                parentNode[rNode] = u;
+                updated = true;
+              }
+            }
+          }
+          for (let r = 0; r < rCount; r++) {
+            const u = matchR[r];
+            if (u === -1) continue;
+            const rNode = uCount + r;
+            const dr = distNode[rNode];
+            if (dr >= INF / 2) continue;
+            const edge = edgeByPair.get(`${u}:${r}`);
+            if (!edge) continue;
+            const nd = dr - edge.cost;
+            if (nd + 1e-9 < distNode[u]) {
+              distNode[u] = nd;
+              parentNode[u] = rNode;
+              updated = true;
+            }
+          }
+          if (!updated) break;
+        }
+
+        // Pick the cheapest reachable unmatched reference stroke
+        let bestR = -1;
+        let bestCost = INF;
+        for (let r = 0; r < rCount; r++) {
+          if (matchR[r] !== -1) continue;
+          const d = distNode[uCount + r];
+          if (d < bestCost) {
+            bestCost = d;
+            bestR = r;
+          }
+        }
+        if (bestR === -1 || bestCost >= INF / 2) break;
+
+        // Augment along the shortest path back to an unmatched user stroke
+        let curR = bestR;
+        while (curR !== -1) {
+          const u = parentNode[uCount + curR];
+          if (u === -1) break;
+          const prevRNode = parentNode[u];
+          const prevR = prevRNode >= uCount ? prevRNode - uCount : -1;
+          matchU[u] = curR;
+          matchR[curR] = u;
+          curR = prevR;
+        }
       }
 
       const missing: number[] = [];
-      for (let r = 0; r < refStrokes.length; r++) {
-        if (!matchedRefs.has(r)) missing.push(r);
+      let totalDrift = 0;
+      let totalCost = 0;
+      let matchedCount = 0;
+      for (let r = 0; r < rCount; r++) {
+        const u = matchR[r];
+        if (u === -1) {
+          missing.push(r);
+        } else {
+          matchedCount += 1;
+          const edge = edgeByPair.get(`${u}:${r}`);
+          if (edge) {
+            totalDrift += edge.drift;
+            totalCost += edge.cost;
+          }
+        }
       }
       const wrong: number[] = [];
-      for (let u = 0; u < rawStrokes.length; u++) {
-        if (!matchedUsers.has(u)) wrong.push(u);
+      for (let u = 0; u < uCount; u++) {
+        if (matchU[u] === -1) wrong.push(u);
       }
-      const matchedCount = matchedRefs.size;
       const avgMatchedDrift = matchedCount > 0 ? totalDrift / matchedCount : 1;
       return {
         missing,
@@ -357,6 +480,7 @@ export function validateKanjiFreestyle(
         avgMatchedDrift,
         totalProblems: missing.length + wrong.length,
         totalDrift,
+        totalCost,
       };
     };
 
@@ -369,7 +493,7 @@ export function validateKanjiFreestyle(
     const bestMatch =
       rawMatch.totalProblems < alignedMatch.totalProblems ||
       (rawMatch.totalProblems === alignedMatch.totalProblems &&
-        rawMatch.totalDrift <= alignedMatch.totalDrift)
+        rawMatch.totalCost <= alignedMatch.totalCost)
         ? rawMatch
         : alignedMatch;
 
