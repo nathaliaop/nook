@@ -580,6 +580,23 @@ export interface EffortUpdateResult {
  * - Each plant stage requires PLANT_STAGE_EFFORT (250 pts; 6 stages = 1,500 pts to Full Bloom).
  * - Missing days never wilts or resets a plant's stage or accumulated effort.
  */
+const GOLDEN_RATIO_CONJUGATE = 0.6180339887498949;
+
+/**
+ * Deterministically convert a fractional plant watering delta (e.g. 1 * 1.29) into
+ * an integer without downward-rounding bias, using a golden-ratio low-discrepancy
+ * sequence seeded on the independent daily effort counter so long-run totals stay
+ * within ~1 pt of exact fractional effort while keeping DB columns pure integers.
+ */
+function roundWateringDelta(rawDelta: number, stepSeed: number): number {
+  if (!Number.isFinite(rawDelta) || rawDelta <= 0) return 0;
+  const whole = Math.floor(rawDelta);
+  const frac = rawDelta - whole;
+  if (frac <= 1e-9) return whole;
+  const threshold = ((Math.abs(Math.floor(stepSeed)) + 1) * GOLDEN_RATIO_CONJUGATE) % 1;
+  return threshold < frac ? whole + 1 : whole;
+}
+
 export function applyStudyEffort(
   currentDaily: DailyEffortState,
   currentActive: GardenActiveState,
@@ -596,6 +613,7 @@ export function applyStudyEffort(
     currentDaily.studyDate === today
       ? { ...currentDaily }
       : { studyDate: today, effortPoints: 0, dailyStageAwarded: false };
+  const prevDailyEffortPoints = daily.effortPoints;
 
   const effortBoost =
     options?.effortMultiplier && options.effortMultiplier > 0
@@ -618,7 +636,9 @@ export function applyStudyEffort(
     options.plantWateringMultiplier > 0
       ? options.plantWateringMultiplier
       : 1;
-  const plantDelta = isDeskBonus ? delta : Math.round(delta * multiplier);
+  const plantDelta = isDeskBonus
+    ? delta
+    : roundWateringDelta(delta * multiplier, prevDailyEffortPoints);
 
   const nextActive: GardenActiveState = { ...currentActive };
   const primaryLang = BOTANICAL_SPECIES[nextActive.speciesId].language;

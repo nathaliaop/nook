@@ -60,6 +60,7 @@ import {
   clampPlantStage,
   GARDEN_SCALE_VERSION,
   getActiveGardenPlants,
+  getExerciseEffortPoints,
   getLanguageWateringMultiplier,
   getMilestoneSpecies,
   getStudiedLanguages,
@@ -5456,15 +5457,16 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     for (const candidate of allItems) {
       if (isStudyStreamExcludedType(candidate.exerciseType)) continue;
       if (!aiAllowed && isAiOnlyExerciseType(candidate.exerciseType)) continue;
-      if (candidate.language === "JP") totalJp += 1;
-      else totalFr += 1;
+      const effortWeight = getExerciseEffortPoints(candidate.exerciseType);
+      if (candidate.language === "JP") totalJp += effortWeight;
+      else totalFr += effortWeight;
       const candidateUnitStatus = Object.hasOwn(prev.unitStates, candidate.unitId)
         ? prev.unitStates[candidate.unitId]
         : "locked";
       if (candidateUnitStatus === "locked") continue;
       if (lockedDefiIds && lockedDefiIds.has(candidate.id)) continue;
-      if (candidate.language === "JP") unlockedJp += 1;
-      else unlockedFr += 1;
+      if (candidate.language === "JP") unlockedJp += effortWeight;
+      else unlockedFr += effortWeight;
     }
     const isDualLanguageMode = sanitizeStudyLanguages(prev.settings.studyLanguages) === "BOTH";
     const cardCountsForRatio =
