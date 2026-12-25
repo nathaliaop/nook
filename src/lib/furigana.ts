@@ -450,10 +450,15 @@ function registerMasteredWord(
  * has actually mastered in FSRS (21+ day interval or masteredAt set).
  * Used by Smart Furigana on Study cards and Read so furigana only hides on
  * mastered words and their conjugations, never on unmastered compounds sharing a kanji.
+ *
+ * When `studiedKanji` is provided, mastered `vocab` cards whose kanji have NOT yet
+ * been studied in BKB (e.g. `宝くじ` when `宝` is unstudied) are excluded so furigana
+ * stays visible until the learner has actually studied those kanji.
  */
 export function getMasteredJapaneseWords(
   reviewStates: Record<string, ReviewState>,
-  items: StudyItem[] = SEED_STUDY_ITEMS
+  items: StudyItem[] = SEED_STUDY_ITEMS,
+  studiedKanji?: Set<string>
 ): MasteredJapaneseWords {
   const result: MasteredJapaneseWords = {
     exactWords: new Set<string>(),
@@ -469,6 +474,13 @@ export function getMasteredJapaneseWords(
     if (item.exerciseType === "vocab" || item.exerciseType === "kanji_read") {
       const payload = item.payload as VocabPayload;
       if (payload.word) {
+        if (
+          item.exerciseType === "vocab" &&
+          studiedKanji &&
+          hasUnstudiedKanji(payload.word, studiedKanji)
+        ) {
+          continue;
+        }
         registerMasteredWord(payload.word, payload.reading ?? "", result);
       }
     } else if (item.exerciseType === "kanji") {
@@ -2015,6 +2027,35 @@ const SENTENCE_FURIGANA_ENTRIES: ReadonlyArray<readonly [string, string, string]
   ["全員", "全員", "ぜんいん"],
   ["七時半", "七時半", "しちじはん"],
   ["九時前", "九時前", "くじまえ"],
+  ["愛は", "愛", "あい"],
+  ["愛を", "愛", "あい"],
+  ["愛が", "愛", "あい"],
+  ["愛する", "愛", "あい"],
+  ["愛し", "愛", "あい"],
+  ["永遠", "永遠", "えいえん"],
+  ["毎週末", "毎週末", "まいしゅうまつ"],
+  ["週末", "週末", "しゅうまつ"],
+  ["時速", "時速", "じそく"],
+  ["百キロ", "百", "ひゃく"],
+  ["年をと", "年", "とし"],
+  ["行事", "行事", "ぎょうじ"],
+  ["決まる", "決", "き"],
+  ["決まり", "決", "き"],
+  ["決まっ", "決", "き"],
+  ["決まら", "決", "き"],
+  ["秘密", "秘密", "ひみつ"],
+  ["上司", "上司", "じょうし"],
+  ["命令", "命令", "めいれい"],
+  ["従う", "従", "したが"],
+  ["従わ", "従", "したが"],
+  ["従い", "従", "したが"],
+  ["従っ", "従", "したが"],
+  ["撮影", "撮影", "さつえい"],
+  ["食べ放題", "食べ放題", "たべほうだい"],
+  ["飲み放題", "飲み放題", "のみほうだい"],
+  ["放題", "放題", "ほうだい"],
+  ["刑事", "刑事", "けいじ"],
+  ["携帯", "携帯", "けいたい"],
 ];
 
 interface DictEntry {

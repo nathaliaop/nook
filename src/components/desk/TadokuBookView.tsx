@@ -33,8 +33,8 @@ export function TadokuBookView({
     [state.unitStates, allItems]
   );
   const masteredWords = useMemo(
-    () => getMasteredJapaneseWords(state.reviewStates, allItems),
-    [state.reviewStates, allItems]
+    () => getMasteredJapaneseWords(state.reviewStates, allItems, studiedBkbKanji),
+    [state.reviewStates, allItems, studiedBkbKanji]
   );
 
   const subtitle = isPt ? book.portugueseTitle : book.englishTitle;

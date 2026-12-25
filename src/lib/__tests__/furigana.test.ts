@@ -851,5 +851,89 @@ describe("Homophone vocab headwords show kanji with furigana", () => {
     expect(fmt("明日の会議には全員が出席します。")).toContain("全員[ぜんいん]");
     expect(fmt("毎朝七時半に家を出ます。")).toContain("七時半[しちじはん]");
     expect(fmt("九時前に駅に着く予定です。")).toContain("九時前[くじまえ]");
+    expect(fmt("二人の愛は永遠に続くと信じています。")).toContain("愛[あい]は永遠[えいえん]に");
+    expect(fmt("毎週末、友達と会います。")).toContain("毎週末[まいしゅうまつ]");
+    expect(fmt("電車は時速百キロで走っています。")).toContain("時速[じそく]百[ひゃく]キロ");
+    expect(fmt("年をとっても、毎日歩きます。")).toContain("年[とし]をとっても");
+    expect(fmt("みんなで遠くへ出かける行事")).toContain("行事[ぎょうじ]");
+    expect(fmt("会議の日が決まりました。")).toContain("決[き]まりました");
+    expect(fmt("彼女の秘密を教えてください。")).toContain("秘密[ひみつ]");
+    expect(fmt("上司の命令には従わなければなりません。")).toBe(
+      "上司[じょうし]の命令[めいれい]には従[したが]わなければなりません。"
+    );
+    expect(fmt("ここでは写真撮影は禁止です。")).toContain("撮影[さつえい]");
+    expect(fmt("今日は焼き肉の食べ放題に行きます。")).toContain("食べ放題[たべほうだい]");
+    expect(fmt("刑事が事件について調べています。")).toContain("刑事[けいじ]");
+    expect(fmt("携帯をマナーモードにしてください。")).toContain("携帯[けいたい]");
+  });
+
+  it("keeps furigana visible on mastered vocab words whose kanji have not been studied in BKB yet", () => {
+    const masteredState = (itemId: string): ReviewState => ({
+      itemId,
+      fsrsCard: {
+        due: new Date("2027-01-26T00:00:00.000Z"),
+        stability: 32,
+        difficulty: 3,
+        scheduled_days: 32,
+        learning_steps: 0,
+        reps: 1,
+        lapses: 0,
+        state: 2,
+      },
+      sprintRightCount: 1,
+      isBacklogTrickle: false,
+      deferredUntil: null,
+      lapseCount: 0,
+      lastMissedAt: null,
+      masteredAt: "2026-12-25",
+    });
+
+    const items: StudyItem[] = [
+      {
+        id: "mnn-32-v-lottery-50",
+        unitId: "mnn-32",
+        language: "JP",
+        exerciseType: "vocab",
+        isQuickEligible: true,
+        payload: {
+          word: "宝くじ",
+          reading: "たからくじ",
+          meaning: "lottery",
+          contextSentence: "",
+          exampleSentence: "",
+          exampleEnglish: "",
+        },
+      },
+      {
+        id: "mnn-world",
+        unitId: "mnn-10",
+        language: "JP",
+        exerciseType: "vocab",
+        isQuickEligible: true,
+        payload: {
+          word: "世界",
+          reading: "せかい",
+          meaning: "world",
+          contextSentence: "",
+          exampleSentence: "",
+          exampleEnglish: "",
+        },
+      },
+    ];
+
+    const reviews = {
+      "mnn-32-v-lottery-50": masteredState("mnn-32-v-lottery-50"),
+      "mnn-world": masteredState("mnn-world"),
+    };
+    const studiedKanji = new Set(["世", "界"]);
+    const mastered = getMasteredJapaneseWords(reviews, items, studiedKanji);
+
+    // 宝 is NOT studied in BKB, so 宝くじ keeps furigana even though its MNN vocab card hit 32d
+    const lotterySegs = annotateJapaneseText("もし宝くじに", studiedKanji, false, mastered);
+    expect(lotterySegs).toContainEqual({ text: "宝", furigana: "たから" });
+
+    // 世 and 界 ARE studied in BKB and 世界 is mastered, so 世界 hides furigana
+    const worldSegs = annotateJapaneseText("世界へ行く", studiedKanji, false, mastered);
+    expect(worldSegs.find((s) => s.text.includes("世界"))?.furigana).toBeUndefined();
   });
 });

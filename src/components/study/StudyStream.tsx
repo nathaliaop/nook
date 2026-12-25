@@ -1141,8 +1141,8 @@ export function StudyStream() {
     [state.unitStates, allItems]
   );
   const masteredWords = useMemo(
-    () => getMasteredJapaneseWords(state.reviewStates, allItems),
-    [state.reviewStates, allItems]
+    () => getMasteredJapaneseWords(state.reviewStates, allItems, studiedBkbKanji),
+    [state.reviewStates, allItems, studiedBkbKanji]
   );
   const studyCardStorageKey = effectiveSavedMode
     ? savedCardStorageKey

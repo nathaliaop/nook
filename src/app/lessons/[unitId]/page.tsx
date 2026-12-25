@@ -873,8 +873,8 @@ function LessonRecapContent() {
     [state.unitStates, allItems]
   );
   const masteredWords = useMemo(
-    () => getMasteredJapaneseWords(state.reviewStates, allItems),
-    [state.reviewStates, allItems]
+    () => getMasteredJapaneseWords(state.reviewStates, allItems, studiedKanji),
+    [state.reviewStates, allItems, studiedKanji]
   );
 
   const [ptRecapsReady, setPtRecapsReady] = useState(() =>
