@@ -156,8 +156,8 @@ export function WatchVideoView({
     [state.unitStates, allItems]
   );
   const masteredWords = useMemo(
-    () => getMasteredJapaneseWords(state.reviewStates, allItems),
-    [state.reviewStates, allItems]
+    () => getMasteredJapaneseWords(state.reviewStates, allItems, studiedKanji),
+    [state.reviewStates, allItems, studiedKanji]
   );
   const studyWordLookup = useMemo(() => {
     void ptStudyReady;
