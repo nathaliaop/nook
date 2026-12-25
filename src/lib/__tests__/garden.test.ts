@@ -473,12 +473,42 @@ describe("Living Garden effort, 7-stage growth, 18-species catalog & 4-tier cond
       active = r.gardenActive;
     }
 
-    // 24 * round(3 * 1.25) = 24 * 4 = 96 JP, 6 * round(2 * 5) = 60 FR
+    // 24 * (3 * 1.25) = 90 exact JP (unbiased integer dithering -> 92, within 2 pts), 6 * (2 * 5) = 60 exact FR
     expect(daily.effortPoints).toBe(84);
     expect(active.stage).toBe(0);
-    expect(active.effortInStage).toBe(96);
+    expect(active.effortInStage).toBeGreaterThanOrEqual(89);
+    expect(active.effortInStage).toBeLessThanOrEqual(92);
     expect(active.secondaryStage).toBe(0);
     expect(active.secondaryEffortInStage).toBe(60);
+
+    // 1-pt JP recall cards at 1.29x should not lose 22% to Math.round(1.29) === 1
+    let jpRecallDaily: DailyEffortState = {
+      studyDate: "2026-12-11",
+      effortPoints: 0,
+      dailyStageAwarded: false,
+    };
+    let jpRecallActive: GardenActiveState = {
+      speciesId: "camellia",
+      language: "JP",
+      stage: 0,
+      effortInStage: 0,
+      secondarySpeciesId: "lavender",
+      secondaryStage: 0,
+      secondaryEffortInStage: 0,
+    };
+    const date2 = new Date("2026-12-11T14:00:00Z");
+    for (let i = 0; i < 100; i++) {
+      const r = applyStudyEffort(jpRecallDaily, jpRecallActive, "vocab", date2, {
+        language: "JP",
+        plantWateringMultiplier: 1.29,
+      });
+      jpRecallDaily = r.dailyEffort;
+      jpRecallActive = r.gardenActive;
+    }
+    const jpTotalWater =
+      jpRecallActive.stage * PLANT_STAGE_EFFORT + (jpRecallActive.effortInStage ?? 0);
+    expect(jpTotalWater).toBeGreaterThanOrEqual(128);
+    expect(jpTotalWater).toBeLessThanOrEqual(130);
   });
 
   it("keeps unfinished previous day open until 04:00 BRT, while starting a new day at 00:00 BRT if yesterday was already finished", () => {
