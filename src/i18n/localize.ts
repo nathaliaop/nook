@@ -233,6 +233,14 @@ const BUNDLED_READER_VOCAB_PT_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     askHint:
       "dehors = advérbio sozinho (Il fait froid dehors, Les enfants jouent dehors). en dehors de (+ substantivo) = preposição para limite físico, de tempo ou figurado (en dehors du quartier, en dehors des heures d'ouverture).",
   },
+  "read-vocab-jp-1798167900000-spell-tanjoubi": {
+    cue: "Escreva “aniversário” em hiragana",
+    baseVerb: "aniversário (hiragana)",
+    explanation:
+      "たんじょうび tem ょ pequeno e vogal longa じょう (た・ん・じょ・う・び, não たんじょび).",
+    askHint:
+      "Pegadinha de hiragana: たん + じょう (vogal longa com う) + び = たんじょうび.",
+  },
 };
 
 let vocabPtTuples: Record<string, VocabPtTuple> = {};
