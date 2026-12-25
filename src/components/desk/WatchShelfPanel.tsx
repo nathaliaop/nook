@@ -255,13 +255,12 @@ export function WatchShelfPanel() {
     wasOpenVideoRef.current = false;
     const savedY = shelfScrollYRef.current;
     shelfScrollYRef.current = null;
-    if (savedY !== null && savedY > 0) {
-      window.scrollTo(0, savedY);
-      const rafId = window.requestAnimationFrame(() => {
-        window.scrollTo(0, savedY);
-      });
-      return () => window.cancelAnimationFrame(rafId);
-    }
+    const targetY = savedY !== null && savedY > 0 ? savedY : 0;
+    window.scrollTo(0, targetY);
+    const rafId = window.requestAnimationFrame(() => {
+      window.scrollTo(0, targetY);
+    });
+    return () => window.cancelAnimationFrame(rafId);
   }, [openVideoId]);
 
   const closeVideo = useCallback(() => {

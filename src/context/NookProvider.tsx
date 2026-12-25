@@ -1517,6 +1517,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       setSyncError(null);
       dailyNewCardsRef.current = { date: "", regular: 0, koreader: 0 };
       setDailyNewCards({ date: "", regular: 0, koreader: 0 });
+      setDailyNewPool({ key: "", ids: [] });
       dailyPlantGrowthRef.current = { date: "", growths: {} };
       setDailyPlantGrowthRecord({ date: "", growths: {} });
       isAdminRef.current = false;
@@ -4691,7 +4692,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         isNewCardLocked,
         promoteLearnAhead: false,
         preferredNewCardIds:
-          targetFilter === langFilter ? activePreferredNewIds : undefined,
+          targetFilter === langFilter && !audioOverride ? activePreferredNewIds : undefined,
       });
 
       const classNotesNew = unlockedClassNotesNew.slice(0, budgets.classNotes);
@@ -5068,25 +5069,32 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     if (!hydrated || !cloudSyncReady || !aiStatusLoaded || focusUnitId) return;
     if (primarySelectedNewIds.length === 0) return;
 
-    setDailyNewPool((prev) => {
-      let next: { key: string; ids: string[] } | null = null;
-      if (prev.key !== dailyNewPoolKey) {
-        next = { key: dailyNewPoolKey, ids: primarySelectedNewIds };
-      } else {
-        const existingSet = new Set(prev.ids);
-        const additions = primarySelectedNewIds.filter((id) => !existingSet.has(id));
-        if (additions.length > 0) {
-          next = { key: prev.key, ids: [...prev.ids, ...additions] };
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (cancelled) return;
+      setDailyNewPool((prev) => {
+        let next: { key: string; ids: string[] } | null = null;
+        if (prev.key !== dailyNewPoolKey) {
+          next = { key: dailyNewPoolKey, ids: primarySelectedNewIds };
+        } else {
+          const existingSet = new Set(prev.ids);
+          const additions = primarySelectedNewIds.filter((id) => !existingSet.has(id));
+          if (additions.length > 0) {
+            next = { key: prev.key, ids: [...prev.ids, ...additions] };
+          }
         }
-      }
-      if (!next) return prev;
-      try {
-        window.localStorage.setItem(DAILY_NEW_POOL_STORAGE_KEY, JSON.stringify(next));
-      } catch {
-        // Ignore storage write errors
-      }
-      return next;
+        if (!next) return prev;
+        try {
+          window.localStorage.setItem(DAILY_NEW_POOL_STORAGE_KEY, JSON.stringify(next));
+        } catch {
+          // Ignore storage write errors
+        }
+        return next;
+      });
     });
+    return () => {
+      cancelled = true;
+    };
   }, [
     aiStatusLoaded,
     cloudSyncReady,

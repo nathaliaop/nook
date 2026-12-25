@@ -936,4 +936,71 @@ describe("Homophone vocab headwords show kanji with furigana", () => {
     const worldSegs = annotateJapaneseText("世界へ行く", studiedKanji, false, mastered);
     expect(worldSegs.find((s) => s.text.includes("世界"))?.furigana).toBeUndefined();
   });
+
+  it("keeps studied halves of paired or parenthetical MNN vocab cards mastered while keeping furigana on unstudied halves", () => {
+    const masteredState = (itemId: string): ReviewState => ({
+      itemId,
+      fsrsCard: {
+        due: new Date("2027-01-26T00:00:00.000Z"),
+        stability: 32,
+        difficulty: 3,
+        scheduled_days: 32,
+        learning_steps: 0,
+        reps: 1,
+        lapses: 0,
+        state: 2,
+      },
+      sprintRightCount: 1,
+      isBacklogTrickle: false,
+      deferredUntil: null,
+      lapseCount: 0,
+      lastMissedAt: null,
+      masteredAt: "2026-12-25",
+    });
+
+    const items: StudyItem[] = [
+      {
+        id: "mnn-1-v-person",
+        unitId: "mnn-1",
+        language: "JP",
+        exerciseType: "vocab",
+        isQuickEligible: true,
+        payload: {
+          word: "あの人（あの方）",
+          reading: "あのひと（あのかた）",
+          meaning: "that person",
+          contextSentence: "",
+          exampleSentence: "",
+          exampleEnglish: "",
+        },
+      },
+      {
+        id: "mnn-48-v-unload",
+        unitId: "mnn-48",
+        language: "JP",
+        exerciseType: "vocab",
+        isQuickEligible: true,
+        payload: {
+          word: "降ろす・下ろす",
+          reading: "おろす",
+          meaning: "to unload, to take down",
+          contextSentence: "",
+          exampleSentence: "",
+          exampleEnglish: "",
+        },
+      },
+    ];
+
+    const reviews = {
+      "mnn-1-v-person": masteredState("mnn-1-v-person"),
+      "mnn-48-v-unload": masteredState("mnn-48-v-unload"),
+    };
+    const studiedKanji = new Set(["人", "下"]);
+    const mastered = getMasteredJapaneseWords(reviews, items, studiedKanji);
+
+    expect(mastered.exactWords.has("あの人")).toBe(true);
+    expect(mastered.exactWords.has("あの方")).toBe(false);
+    expect(mastered.exactWords.has("下ろす")).toBe(true);
+    expect(mastered.exactWords.has("降ろす")).toBe(false);
+  });
 });
