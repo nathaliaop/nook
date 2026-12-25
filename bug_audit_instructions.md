@@ -3,7 +3,7 @@
 Concise, diff-scoped bug audit workflow for `nathaliaop/nook`.
 
 - **Last audited commit:** `3aec252` (Round 100: Pass 1 `35ba7e2` + Pass 2 `3aec252` verified the `c072de2..3aec252` feature batch, 1,375 passing tests. Full historical archive lives in git history at `git show c072de2:bug_audit_log.md` and does **not** need to be read).
-- **Current status:** Clean after Pass 2 (`3aec252`). Next batch: audit `git diff 3aec252..HEAD`.
+- **Current status:** Pass 1 complete (`0942398`) — ready for Pass 2 verification (`git diff 3aec252..HEAD`, 1,397 passing tests).
 - **Known Low leftovers (non-blocking):** `study_calendar` `newCardIds` 7-day prune is undone by `mergeStudyCalendarLogs` union (slow JSONB growth); `undoLastRep` does not restore a prev ALL stream lock set by `markDailyQueueComplete`; `upsert_reading_progress` remains whole-doc last-write-wins across devices; finishing a video on one device does not clear another device's local "Continue watching" entry; `hasPendingWeeklyDeskActions` docstring still says 2x/week.
 
 ---
