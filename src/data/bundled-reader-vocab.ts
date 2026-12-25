@@ -945,6 +945,26 @@ export const BUNDLED_READER_VOCAB_ITEMS: StudyItem[] = [
       ],
     },
   },
+  {
+    id: "read-vocab-jp-1798167900000-spell-tanjoubi",
+    unitId: READER_VOCAB_UNIT_ID,
+    language: "JP",
+    exerciseType: "cloze",
+    isQuickEligible: true,
+    sourceRef: "Stories",
+    payload: {
+      cue: "Spell “birthday” in hiragana",
+      before: "友達の",
+      baseVerb: "birthday (hiragana)",
+      after: "にケーキを作りました。",
+      acceptedAnswers: ["たんじょうび"],
+      answerDisplay: "たんじょうび",
+      explanation:
+        "たんじょうび has small ょ and a long vowel じょう (た・ん・じょ・う・び, not たんじょび).",
+      askHint:
+        "Hiragana spelling trap: たん + じょう (long vowel with う) + び = たんじょうび.",
+    },
+  },
 ];
 
 
