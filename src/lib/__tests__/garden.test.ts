@@ -33,6 +33,7 @@ import {
   MILESTONE_ONLY_SPECIES,
   parseSeenStageGrowths,
   pickLanguageMatchedSeeds,
+  pickStableSeedsForBloom,
   PLANT_STAGE_EFFORT,
   SHORT_READ_EFFORT_POINTS,
   shouldAwardCompositionMilestoneBloom,
@@ -257,6 +258,48 @@ describe("Living Garden effort, 7-stage growth, 18-species catalog & 4-tier cond
       expect(allPair[0]).not.toBe(allPair[1]);
       expect(allPair).not.toContain("sakura");
     }
+  });
+
+  it("picks deterministic bloom seed choices that survive refreshes, timezone formatting, and bloom-list updates", () => {
+    const first = pickStableSeedsForBloom("FR", {
+      speciesId: "fig",
+      plantedAt: "2026-12-20T14:22:11.500Z",
+    }, 3);
+    const afterRefresh = pickStableSeedsForBloom("FR", {
+      speciesId: "fig",
+      plantedAt: "2026-12-20T14:22:11.500Z",
+    }, 3);
+    const afterSupabaseSync = pickStableSeedsForBloom("FR", {
+      speciesId: "fig",
+      plantedAt: "2026-12-20T14:22:11.500+00:00",
+    }, 4);
+
+    expect(first).toHaveLength(2);
+    expect(first[0]).not.toBe(first[1]);
+    expect(first).not.toContain("fig");
+    expect(BOTANICAL_SPECIES[first[0]].language).toBe("FR");
+    expect(BOTANICAL_SPECIES[first[1]].language).toBe("FR");
+    expect(afterRefresh).toEqual(first);
+    expect(afterSupabaseSync).toEqual(first);
+
+    // Different plantedAt timestamps across subsequent blooms vary across the pool
+    const seenPairs = new Set<string>();
+    for (let day = 1; day <= 20; day++) {
+      const pair = pickStableSeedsForBloom("FR", {
+        speciesId: "fig",
+        plantedAt: `2026-12-${String(day).padStart(2, "0")}T10:00:00.000Z`,
+      });
+      expect(pair).not.toContain("fig");
+      expect(pair[0]).not.toBe(pair[1]);
+      seenPairs.add(pair.join(","));
+    }
+    expect(seenPairs.size).toBeGreaterThan(2);
+
+    // Legacy plants without plantedAt still stay stable for the same bloom count
+    const legacyA = pickStableSeedsForBloom("JP", { speciesId: "bonsai" }, 7);
+    const legacyB = pickStableSeedsForBloom("JP", { speciesId: "bonsai" }, 7);
+    expect(legacyA).toEqual(legacyB);
+    expect(legacyA).not.toContain("bonsai");
   });
 
   it("provides 8 unique steady botanical facts per species (128 total) and rotates only when growing that species again", () => {

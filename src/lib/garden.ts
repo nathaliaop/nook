@@ -1156,6 +1156,45 @@ export function pickLanguageMatchedSeeds(
   return [pool[0], pool[1]];
 }
 
+function createSeededRng(seedKey: string): () => number {
+  let h = 2166136261 >>> 0;
+  for (let i = 0; i < seedKey.length; i++) {
+    h ^= seedKey.charCodeAt(i);
+    h = Math.imul(h, 16777619) >>> 0;
+  }
+  let state = h || 0x9e3779b9;
+  return () => {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(state ^ (state >>> 15), 1 | state);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/**
+ * Deterministically pick 2 distinct language-matched next-seed choices for a specific
+ * blooming plant instance. Keyed on the plant's language, speciesId, and normalized
+ * plantedAt timestamp (with bloom count fallback for legacy plants without plantedAt) so
+ * refreshes, auto-updates, snoozes, and cross-device syncs always present the exact same
+ * two options until a new seed is planted.
+ */
+export function pickStableSeedsForBloom(
+  lang: Language,
+  plant: { speciesId: BotanicalSpeciesId; plantedAt?: string } | null | undefined,
+  fallbackBloomCount = 0
+): [BotanicalSpeciesId, BotanicalSpeciesId] {
+  const rawPlantedAt = plant?.plantedAt?.trim();
+  let instanceKey: string;
+  if (rawPlantedAt) {
+    const parsedMs = Date.parse(rawPlantedAt);
+    instanceKey = Number.isFinite(parsedMs) ? String(parsedMs) : rawPlantedAt;
+  } else {
+    instanceKey = `b${Math.max(0, Math.floor(fallbackBloomCount))}`;
+  }
+  const seedKey = `${lang}:${plant?.speciesId ?? "none"}:${instanceKey}`;
+  return pickLanguageMatchedSeeds(lang, plant?.speciesId, createSeededRng(seedKey));
+}
+
 export const DEFAULT_ACTIVE_SPECIES_BY_LANG: Record<Language, BotanicalSpeciesId> = {
   JP: "camellia",
   FR: "lavender",

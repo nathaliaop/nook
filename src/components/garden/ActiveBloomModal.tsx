@@ -10,7 +10,7 @@ import {
   buildGardenModalSignature,
   getActiveGardenPlants,
   MAX_PLANT_STAGE,
-  pickLanguageMatchedSeeds,
+  pickStableSeedsForBloom,
   readDismissedGardenModalSignature,
   resolveGardenModalVisibility,
   writeDismissedGardenModalSignature,
@@ -123,12 +123,12 @@ function ActiveBloomModalInner({
   const frBloom = bloomingPlants.find((p) => p.language === "FR");
 
   const jpChoices = useMemo<[BotanicalSpeciesId, BotanicalSpeciesId]>(
-    () => pickLanguageMatchedSeeds("JP", jpBloom?.speciesId),
-    [jpBloom?.speciesId]
+    () => pickStableSeedsForBloom("JP", jpBloom, state.gardenBlooms.length),
+    [jpBloom, state.gardenBlooms.length]
   );
   const frChoices = useMemo<[BotanicalSpeciesId, BotanicalSpeciesId]>(
-    () => pickLanguageMatchedSeeds("FR", frBloom?.speciesId),
-    [frBloom?.speciesId]
+    () => pickStableSeedsForBloom("FR", frBloom, state.gardenBlooms.length),
+    [frBloom, state.gardenBlooms.length]
   );
 
   const { isGardenVisible, isOrchardVisible } = resolveGardenModalVisibility({
