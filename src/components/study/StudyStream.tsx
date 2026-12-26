@@ -5748,13 +5748,25 @@ export function StudyStream() {
                           type="button"
                           disabled={evaluating}
                           onClick={() => void checkClozeOrProduction()}
-                          className="shrink-0 rounded-lg border border-[var(--nook-border)] bg-[var(--nook-surface)] px-2.5 py-1 font-medium text-[var(--nook-ink)] transition-opacity hover:opacity-85 disabled:opacity-50"
+                          title={evaluating ? t.common.checking : t.common.retry}
+                          aria-label={evaluating ? t.common.checking : t.common.retry}
+                          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[var(--nook-border)] bg-[var(--nook-surface)] text-[var(--nook-ink)] transition-opacity hover:opacity-85 disabled:opacity-50"
                         >
-                          {evaluating
-                            ? t.common.checking
-                            : locale === "pt"
-                              ? "Tentar"
-                              : t.common.retry}
+                          <svg
+                            width="15"
+                            height="15"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            className={evaluating ? "animate-spin" : undefined}
+                            aria-hidden="true"
+                          >
+                            <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+                            <polyline points="21 3 21 9 15 9" />
+                          </svg>
                         </button>
                       </div>
                     )}

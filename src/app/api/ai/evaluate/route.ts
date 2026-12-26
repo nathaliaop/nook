@@ -52,8 +52,8 @@ export async function POST(req: Request) {
           err instanceof AiUpstreamError
             ? err.message
             : isPt
-              ? "Não foi possível verificar sua resposta agora. Toque em Tentar novamente."
-              : "AI grading is temporarily unavailable. Please tap Retry.",
+              ? "Não foi possível verificar sua resposta agora. Tente novamente."
+              : "AI grading is temporarily unavailable. Please try again.",
       },
       { status: 503 }
     );

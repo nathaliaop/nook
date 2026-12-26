@@ -318,8 +318,8 @@ export function formatOpenRouterErrorMessage(params: {
     case "transform":
     case "produce":
       return isPt
-        ? "Não foi possível verificar sua resposta agora. Toque em Tentar novamente."
-        : "AI check could not respond right now. Please tap Retry.";
+        ? "Não foi possível verificar sua resposta agora. Tente novamente."
+        : "AI check could not respond right now. Please try again.";
     case "essay":
       return isPt
         ? "Não foi possível concluir a correção agora. Seu rascunho está salvo e seu crédito semanal não foi usado."
@@ -865,8 +865,8 @@ export async function evaluateProductionAnswer(params: {
       if (err instanceof AiUpstreamError) throw err;
       throw new Error(
         isPt
-          ? "Não foi possível verificar sua resposta agora. Toque em Tentar novamente."
-          : "AI check could not respond right now. Tap Retry to check your answer."
+          ? "Não foi possível verificar sua resposta agora. Tente novamente."
+          : "AI check could not respond right now. Please try again."
       );
     }
   }
