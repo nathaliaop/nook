@@ -304,7 +304,7 @@ export const JP_VARIANTS_1: ExerciseVariantsRegistry = {
       {
         cue: "Use the nominalizer の + particle (“I forgot to turn off the air conditioner”)",
         before: "家を出るとき、エアコンを消す",
-        baseVerb: "の + particle",
+        baseVerb: "nominalizer + particle",
         after: "忘れました。",
         acceptedAnswers: ["のを"],
         answerDisplay: "のを",
@@ -314,7 +314,7 @@ export const JP_VARIANTS_1: ExerciseVariantsRegistry = {
       {
         cue: "Use the nominalizer の + particle (“Did you know that Sato is moving next month?”)",
         before: "佐藤さんが来月引っ越す",
-        baseVerb: "の + particle",
+        baseVerb: "nominalizer + particle",
         after: "知っていますか。",
         acceptedAnswers: ["のを"],
         answerDisplay: "のを",
@@ -397,7 +397,7 @@ export const JP_VARIANTS_1: ExerciseVariantsRegistry = {
       {
         cue: "Connect a noun reason politely using 〜ので (“Since today is a holiday”)",
         before: "今日は",
-        baseVerb: "休み (N) + ので",
+        baseVerb: "休み",
         after: "、銀行は閉まっています。",
         acceptedAnswers: ["休みなので", "やすみなので"],
         answerDisplay: "休みなので (やすみなので)",
@@ -407,7 +407,7 @@ export const JP_VARIANTS_1: ExerciseVariantsRegistry = {
       {
         cue: "Connect a な-adjective reason politely using 〜ので (“Since the train is convenient”)",
         before: "この駅は",
-        baseVerb: "便利 (な-adj) + ので",
+        baseVerb: "便利",
         after: "、毎日利用しています。",
         acceptedAnswers: ["便利なので", "べんりなので"],
         answerDisplay: "便利なので (べんりなので)",

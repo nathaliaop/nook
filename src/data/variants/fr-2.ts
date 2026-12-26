@@ -777,9 +777,9 @@ export const FR_VARIANTS_2: ExerciseVariantsRegistry = {
     exerciseType: "cloze",
     variants: [
       {
-        cue: "Insert the interrogative pronoun matching masculine singular “un plat” (which one?)",
+        cue: "Insert the interrogative pronoun matching “plats” (which one?)",
         before: "Parmi ces deux plats épicés,",
-        baseVerb: "lequel (m. sg.)",
+        baseVerb: "lequel",
         after: "veux-tu goûter en premier ?",
         acceptedAnswers: ["lequel"],
         answerDisplay: "lequel",
@@ -787,9 +787,9 @@ export const FR_VARIANTS_2: ExerciseVariantsRegistry = {
           "Because un plat is masculine singular, “which one?” takes lequel.",
       },
       {
-        cue: "Insert the interrogative pronoun matching feminine plural “des épices” (which ones?)",
+        cue: "Insert the interrogative pronoun matching “épices” (which ones?)",
         before: "Voici trois épices différentes :",
-        baseVerb: "lequel (f. pl.)",
+        baseVerb: "lequel",
         after: "utilises-tu pour cette sauce ?",
         acceptedAnswers: ["lesquelles"],
         answerDisplay: "lesquelles",

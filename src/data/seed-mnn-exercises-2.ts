@@ -1286,7 +1286,7 @@ export const MNN_EXERCISES_2: StudyItem[] = [
     payload: {
       cue: "Stack reasons using plain form + し (“This room is quiet, close to the station, and very nice”)",
       before: "この部屋は",
-      baseVerb: "静かだ",
+      baseVerb: "静か",
       after: "、駅からも近いし、とてもいいです。",
       acceptedAnswers: ["静かだし", "しずかだし"],
       answerDisplay: "静かだし (しずかだし)",

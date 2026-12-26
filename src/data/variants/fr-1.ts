@@ -1207,7 +1207,7 @@ export const FR_VARIANTS_1: ExerciseVariantsRegistry = {
       {
         cue: "Choose the agreed interrogative adjective (quel / quelle / quels / quelles)",
         before: "",
-        baseVerb: "quel (féminin singulier)",
+        baseVerb: "quel",
         after: "est ta ville préférée en France ?",
         acceptedAnswers: ["Quelle", "quelle"],
         answerDisplay: "Quelle",
@@ -1217,7 +1217,7 @@ export const FR_VARIANTS_1: ExerciseVariantsRegistry = {
       {
         cue: "Choose the agreed interrogative adjective (quel / quelle / quels / quelles)",
         before: "",
-        baseVerb: "quel (masculin pluriel)",
+        baseVerb: "quel (pluriel)",
         after: "pays veux-tu visiter cette année ?",
         acceptedAnswers: ["Quels", "quels"],
         answerDisplay: "Quels",

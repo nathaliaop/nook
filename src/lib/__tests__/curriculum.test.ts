@@ -6,7 +6,12 @@ import {
   SEED_STUDY_ITEMS,
 } from "@/data/curriculum-seed";
 import { KANJI_GEOMETRIES } from "@/lib/kanjivg";
-import type { KanjiPayload } from "@/types/nook";
+import { JP_VARIANTS_1 } from "@/data/variants/jp-1";
+import { JP_VARIANTS_2 } from "@/data/variants/jp-2";
+import { JP_VARIANTS_3 } from "@/data/variants/jp-3";
+import { JP_VARIANTS_4 } from "@/data/variants/jp-4";
+import { JP_VARIANTS_5 } from "@/data/variants/jp-5";
+import type { ClozePayload, KanjiPayload } from "@/types/nook";
 
 describe("Curriculum seed integrity & clean starting state", () => {
   it("contains all 107 syllabus units (textbooks + Kana) with unique IDs", () => {
@@ -145,6 +150,33 @@ describe("Curriculum seed integrity & clean starting state", () => {
     expect(INITIAL_GARDEN_BLOOMS).toEqual([]);
     for (const unit of CURRICULUM_UNITS) {
       expect(INITIAL_UNIT_STATES[unit.id]).toBe("locked");
+    }
+  });
+
+  it("does not leak JP copulas (だ) or target grammar suffixes inside cloze baseVerb prompts", () => {
+    const checkJpBaseVerb = (label: string, baseVerb?: string) => {
+      if (!baseVerb) return;
+      const trimmed = baseVerb.trim();
+      expect(trimmed, `${label} baseVerb "${trimmed}" should not spoil だ`).not.toMatch(/だ$/);
+      expect(trimmed, `${label} baseVerb "${trimmed}" should not spell out + ので`).not.toContain("+ ので");
+      expect(trimmed, `${label} baseVerb "${trimmed}" should not spell out + てください`).not.toContain("+ てください");
+      expect(trimmed, `${label} baseVerb "${trimmed}" should not spell out の +`).not.toMatch(/^の\s*\+/);
+    };
+
+    for (const item of SEED_STUDY_ITEMS) {
+      if (item.language === "JP" && item.exerciseType === "cloze") {
+        checkJpBaseVerb(item.id, (item.payload as ClozePayload).baseVerb);
+      }
+    }
+
+    const jpVariantMaps = [JP_VARIANTS_1, JP_VARIANTS_2, JP_VARIANTS_3, JP_VARIANTS_4, JP_VARIANTS_5];
+    for (const map of jpVariantMaps) {
+      for (const [id, entry] of Object.entries(map)) {
+        if (entry.exerciseType !== "cloze") continue;
+        entry.variants.forEach((v, idx) => {
+          checkJpBaseVerb(`${id}[${idx}]`, (v as Partial<ClozePayload>).baseVerb);
+        });
+      }
     }
   });
 });

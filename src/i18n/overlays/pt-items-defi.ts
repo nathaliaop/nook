@@ -1717,7 +1717,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
       "Lembre-se: lui serve tanto para ele quanto para ela com verbos indiretos como prescrire à e conseiller à.",
   },
   "defi23-cloze-2": {
-    cue: "Insira o pronome interrogativo concordando com o feminino singular “une recette” (qual?)",
+    cue: "Insira o pronome interrogativo concordando com “recettes” (qual?)",
     explanation:
       "Como une recette é feminino singular, “qual?” toma a forma feminina singular laquelle.",
     askHint:

@@ -419,7 +419,7 @@ export const JP_VARIANTS_2: ExerciseVariantsRegistry = {
       {
         cue: "Put 書く into the て-form for a polite request (“Please write your name here”)",
         before: "ここにお名前を",
-        baseVerb: "書きます + てください",
+        baseVerb: "書きます",
         after: "。",
         acceptedAnswers: ["書いてください", "かいてください"],
         answerDisplay: "書いてください (かいてください)",
@@ -429,7 +429,7 @@ export const JP_VARIANTS_2: ExerciseVariantsRegistry = {
       {
         cue: "Put 待つ into the て-form for a polite request (“Please wait a moment”)",
         before: "すみません、ちょっと",
-        baseVerb: "待ちます + てください",
+        baseVerb: "待ちます",
         after: "。",
         acceptedAnswers: ["待ってください", "まってください"],
         answerDisplay: "待ってください (まってください)",

@@ -312,7 +312,7 @@ export const DEFI_1_EXERCISES: StudyItem[] = [
     payload: {
       cue: "Choose the agreed interrogative adjective (quel / quelle / quels / quelles)",
       before: "",
-      baseVerb: "quel (féminin pluriel)",
+      baseVerb: "quel",
       after: "langues parles-tu à la maison ?",
       acceptedAnswers: ["Quelles", "quelles"],
       answerDisplay: "Quelles",

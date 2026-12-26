@@ -569,9 +569,9 @@ export const DEFI_EXERCISES_1: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "Défi 2 U3 - Cloze",
     payload: {
-      cue: "Insert the interrogative pronoun matching feminine singular “une recette” (which one?)",
+      cue: "Insert the interrogative pronoun matching “recettes” (which one?)",
       before: "Parmi ces deux recettes camerounaises,",
-      baseVerb: "lequel (f. sg.)",
+      baseVerb: "lequel",
       after: "préfères-tu ?",
       acceptedAnswers: ["laquelle"],
       answerDisplay: "laquelle",

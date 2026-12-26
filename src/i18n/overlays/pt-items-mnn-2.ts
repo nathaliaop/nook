@@ -1090,7 +1090,7 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
   // =========================================================================
   "mnn38-cloze-no-wo": {
     cue: "Use o nominalizador の + partícula (“Esqueci de trancar a porta”)",
-    baseVerb: "の + partícula",
+    baseVerb: "nominalizador + partícula",
     explanation:
       "忘れる pede objeto direto marcado por を → V-辞書形 + のを忘れました.",
     askHint:
@@ -1196,7 +1196,6 @@ export const PT_MNN_2_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
   // =========================================================================
   "mnn39-cloze-node": {
     cue: "Conecte o motivo de forma educada usando 〜ので (“Como este procedimento é complicado”)",
-    baseVerb: "複雑 (adj. な) + ので",
     explanation:
       "Adjetivos-な e substantivos inserem な antes de ので (複雑なので, 雨なので).",
     askHint: "Igual a んです: adj-な / substantivo + なので.",

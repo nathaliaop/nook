@@ -347,7 +347,7 @@ export const JP_VARIANTS_4: ExerciseVariantsRegistry = {
       {
         cue: "Stack reasons using plain form + し (“Mr. Sato is kind, good at cooking, and popular”)",
         before: "佐藤さんは",
-        baseVerb: "親切だ",
+        baseVerb: "親切",
         after: "、料理も上手だし、人気があります。",
         acceptedAnswers: ["親切だし", "しんせつだし"],
         answerDisplay: "親切だし (しんせつだし)",

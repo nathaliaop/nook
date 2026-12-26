@@ -267,7 +267,7 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
     payload: {
       cue: "Use the nominalizer の + particle (“I forgot to lock the door”)",
       before: "出かけるとき、ドアに鍵を掛ける",
-      baseVerb: "の + particle",
+      baseVerb: "nominalizer + particle",
       after: "忘れました。",
       acceptedAnswers: ["のを"],
       answerDisplay: "のを",
@@ -344,7 +344,7 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
     payload: {
       cue: "Connect a な-adjective reason politely using 〜ので (“Since this procedure is complicated”)",
       before: "この手続きは",
-      baseVerb: "複雑 (な-adj) + ので",
+      baseVerb: "複雑",
       after: "、少し時間がかかります。",
       acceptedAnswers: ["複雑なので", "ふくざつなので"],
       answerDisplay: "複雑なので (ふくざつなので)",
@@ -1854,7 +1854,7 @@ export const MNN_GRAMMAR_STUDY_ITEMS: StudyItem[] = [
     payload: {
       cue: "Put 話す into the て-form for a polite request (“Please speak more slowly”)",
       before: "すみませんが、もう少しゆっくり",
-      baseVerb: "話します + てください",
+      baseVerb: "話します",
       after: "。",
       acceptedAnswers: ["話してください", "はなしてください"],
       answerDisplay: "話してください (はなしてください)",
