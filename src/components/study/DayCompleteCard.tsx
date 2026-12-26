@@ -13,7 +13,7 @@ import {
   getActiveGardenPlants,
   isSeedPlantedOnStudyDate,
   MAX_PLANT_STAGE,
-  pickLanguageMatchedSeeds,
+  pickStableSeedsForBloom,
 } from "@/lib/garden";
 import { SpecimenSvg, StageBotanicalSvg } from "@/components/garden/BotanicalSvg";
 import type {
@@ -109,16 +109,16 @@ export function DayCompleteCard({
   const jpWaiting = gardenWaitingQueue?.JP?.[0] ?? null;
   const frWaiting = gardenWaitingQueue?.FR?.[0] ?? null;
 
-  const jpSpeciesId = activePlants.find((p) => p.language === "JP")?.speciesId;
-  const frSpeciesId = activePlants.find((p) => p.language === "FR")?.speciesId;
+  const jpPlant = activePlants.find((p) => p.language === "JP");
+  const frPlant = activePlants.find((p) => p.language === "FR");
 
   const jpChoices = useMemo<[BotanicalSpeciesId, BotanicalSpeciesId]>(
-    () => pickLanguageMatchedSeeds("JP", jpSpeciesId),
-    [jpSpeciesId]
+    () => pickStableSeedsForBloom("JP", jpPlant, gardenBlooms?.length ?? 0),
+    [jpPlant, gardenBlooms?.length]
   );
   const frChoices = useMemo<[BotanicalSpeciesId, BotanicalSpeciesId]>(
-    () => pickLanguageMatchedSeeds("FR", frSpeciesId),
-    [frSpeciesId]
+    () => pickStableSeedsForBloom("FR", frPlant, gardenBlooms?.length ?? 0),
+    [frPlant, gardenBlooms?.length]
   );
   const [pickedJp, setPickedJp] = useState<BotanicalSpeciesId | null>(null);
   const [pickedFr, setPickedFr] = useState<BotanicalSpeciesId | null>(null);
