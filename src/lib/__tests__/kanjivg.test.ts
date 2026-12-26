@@ -228,6 +228,42 @@ describe("KanjiVG Freestyle validation & Guided invariant", () => {
     expect(res.reasonPt).toContain("faltou o traço 4");
   });
 
+  it("pinpoints missing vertical trunk (stroke 14 of 薬) when 大 is drawn instead of 木", () => {
+    const pt = (x: number, y: number) => ({ x: x * CANVAS, y: y * CANVAS });
+    const line = (x1: number, y1: number, x2: number, y2: number, n = 6) =>
+      Array.from({ length: n }, (_, k) => {
+        const t = k / (n - 1);
+        return pt(x1 + (x2 - x1) * t, y1 + (y2 - y1) * t);
+      });
+
+    // 15-stroke 薬 with all 12 upper strokes intact, but bottom drawn as 大 (missing stroke 14 vertical trunk of 木)
+    const attempt = [
+      line(0.32, 0.29, 0.63, 0.28),
+      line(0.38, 0.24, 0.41, 0.32),
+      line(0.54, 0.24, 0.51, 0.32),
+      line(0.45, 0.33, 0.47, 0.38),
+      line(0.41, 0.41, 0.41, 0.52),
+      [pt(0.41, 0.41), pt(0.53, 0.41), pt(0.53, 0.52)],
+      line(0.41, 0.46, 0.53, 0.46),
+      line(0.41, 0.52, 0.53, 0.52),
+      line(0.28, 0.38, 0.34, 0.42),
+      line(0.27, 0.51, 0.33, 0.47),
+      line(0.67, 0.37, 0.60, 0.41),
+      line(0.59, 0.47, 0.66, 0.53),
+      line(0.30, 0.61, 0.63, 0.60),
+      [pt(0.47, 0.54), pt(0.46, 0.62), pt(0.40, 0.70), pt(0.28, 0.72)],
+      [pt(0.46, 0.63), pt(0.49, 0.70), pt(0.53, 0.76), pt(0.58, 0.78)],
+    ];
+
+    const res = validateKanjiFreestyle("薬", attempt, CANVAS);
+    expect(res.passed).toBe(false);
+    expect(res.diagnosis?.isClose).toBe(true);
+    expect(res.diagnosis?.wrongUserStrokeIndices).toEqual([]);
+    expect(res.diagnosis?.missingGhostStrokeIndices).toEqual([13]);
+    expect(res.reason).toContain("stroke 14 missing");
+    expect(res.reasonPt).toContain("faltou o traço 14");
+  });
+
   it("reports exact swapped stroke numbers and specific stroke directions on failure", () => {
     const geom = KANJI_GEOMETRIES["止"];
     const canonical = geom.strokes.map((s) =>

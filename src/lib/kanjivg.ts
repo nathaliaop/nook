@@ -380,7 +380,7 @@ export function validateKanjiFreestyle(
           const dirPenalty = rev < fwd && rMeta.chord > 0.12 ? 0.03 : 0;
           const bendPenalty = bendDiff > 0.15 ? (bendDiff - 0.15) * 0.12 : 0;
           const cost =
-            drift + (1 - absCos) * 0.08 + (1 - lenRatio) * 0.04 + dirPenalty + bendPenalty;
+            drift + (1 - absCos) * 0.24 + (1 - lenRatio) * 0.04 + dirPenalty + bendPenalty;
           adj[u].push({ r, drift, cost });
           edgeByPair.set(`${u}:${r}`, { drift, cost });
         }
