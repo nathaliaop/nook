@@ -670,6 +670,32 @@ describe("Study UX: Rep Undo & Toggle Persistence", () => {
       ["a", "deleted-id", "c"]
     );
     expect(backfilled.map((x) => x.id)).toEqual(["a", "c", "b"]);
+
+    // Stabilizing interleaved Class Notes prevents completing an FR online card from
+    // evicting an unselected-yet JP vocab card and backfilling another FR online card
+    const initialClassNotes = [
+      { id: "doc-jp-1", exerciseType: "vocab" as ExerciseType },
+      { id: "doc-fr-1", exerciseType: "transform" as ExerciseType },
+      { id: "doc-jp-2", exerciseType: "vocab" as ExerciseType },
+      { id: "doc-fr-2", exerciseType: "transform" as ExerciseType },
+    ];
+    const initialSlice = selectCappedNewQueue(initialClassNotes, 3);
+    expect(initialSlice.map((x) => x.id)).toEqual(["doc-jp-1", "doc-fr-1", "doc-jp-2"]);
+    expect(countStreamStudyModeRemaining(initialSlice, [], "online")).toBe(1);
+
+    // After doc-fr-1 is completed, remaining Class Notes re-interleave as [jp-1, fr-2, jp-2]
+    const reinterleaved = [
+      { id: "doc-jp-1", exerciseType: "vocab" as ExerciseType },
+      { id: "doc-fr-2", exerciseType: "transform" as ExerciseType },
+      { id: "doc-jp-2", exerciseType: "vocab" as ExerciseType },
+    ];
+    const stabilizedAfterOnline = selectCappedNewQueue(
+      reinterleaved,
+      2,
+      initialSlice.map((x) => x.id)
+    );
+    expect(stabilizedAfterOnline.map((x) => x.id)).toEqual(["doc-jp-1", "doc-jp-2"]);
+    expect(countStreamStudyModeRemaining(stabilizedAfterOnline, [], "online")).toBe(0);
   });
 
   it("silently auto-exits Quick-first, Online-first, and Write-first when 0 matching cards remain and restores on Undo", () => {

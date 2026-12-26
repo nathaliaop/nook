@@ -1003,4 +1003,99 @@ describe("Homophone vocab headwords show kanji with furigana", () => {
     expect(mastered.exactWords.has("下ろす")).toBe(true);
     expect(mastered.exactWords.has("降ろす")).toBe(false);
   });
+
+  it("keeps furigana on mastered kanji_read and kanji compounds containing unstudied BKB kanji", () => {
+    const masteredState = (itemId: string): ReviewState => ({
+      itemId,
+      fsrsCard: {
+        due: new Date("2027-01-26T00:00:00.000Z"),
+        stability: 32,
+        difficulty: 3,
+        scheduled_days: 32,
+        learning_steps: 0,
+        reps: 1,
+        lapses: 0,
+        state: 2,
+      },
+      sprintRightCount: 1,
+      isBacklogTrickle: false,
+      deferredUntil: null,
+      lapseCount: 0,
+      lastMissedAt: null,
+      masteredAt: "2026-12-25",
+    });
+
+    const items: StudyItem[] = [
+      {
+        id: "bkb-16-v-air-mail-24",
+        unitId: "bkb-16",
+        language: "JP",
+        exerciseType: "kanji_read",
+        isQuickEligible: true,
+        payload: {
+          word: "航空便",
+          reading: "こうくうびん",
+          meaning: "air mail",
+          contextSentence: "",
+          exampleSentence: "",
+          exampleEnglish: "",
+        },
+      },
+      {
+        id: "bkb-16-v-weather-4",
+        unitId: "bkb-16",
+        language: "JP",
+        exerciseType: "kanji_read",
+        isQuickEligible: true,
+        payload: {
+          word: "天気",
+          reading: "てんき",
+          meaning: "weather",
+          contextSentence: "",
+          exampleSentence: "",
+          exampleEnglish: "",
+        },
+      },
+      {
+        id: "bkb-16-kanji-ri",
+        unitId: "bkb-16",
+        language: "JP",
+        exerciseType: "kanji",
+        isQuickEligible: false,
+        payload: {
+          targetKanji: "利",
+          fullWord: "利用する",
+          promptKana: "[り]ようする",
+          promptMeaning: "to use",
+          strokeCount: 7,
+        },
+      },
+    ];
+
+    const reviews = {
+      "bkb-16-v-air-mail-24": masteredState("bkb-16-v-air-mail-24"),
+      "bkb-16-v-weather-4": masteredState("bkb-16-v-weather-4"),
+      "bkb-16-kanji-ri": masteredState("bkb-16-kanji-ri"),
+    };
+
+    // BKB L16 studied: 便, 気, 利 are studied, while 航, 空, 天, 用 are not yet studied
+    const studiedAtL16 = new Set(["便", "気", "利"]);
+    const masteredAtL16 = getMasteredJapaneseWords(reviews, items, studiedAtL16);
+    expect(masteredAtL16.exactWords.has("航空便")).toBe(false);
+    expect(masteredAtL16.exactWords.has("天気")).toBe(false);
+    expect(masteredAtL16.exactWords.has("利用")).toBe(false);
+    expect(masteredAtL16.exactWords.has("利用する")).toBe(false);
+
+    const airMailSegs = annotateJapaneseText("航空便で送ります。", studiedAtL16, false, masteredAtL16);
+    expect(airMailSegs.some((s) => s.text.includes("航空便") && s.furigana === "こうくうびん")).toBe(
+      true
+    );
+
+    // Once 天 and 用 are studied too, 天気 and 利用 hide furigana while 航空便 still keeps it
+    const studiedLater = new Set(["便", "気", "利", "天", "用"]);
+    const masteredLater = getMasteredJapaneseWords(reviews, items, studiedLater);
+    expect(masteredLater.exactWords.has("天気")).toBe(true);
+    expect(masteredLater.exactWords.has("利用")).toBe(true);
+    expect(masteredLater.exactWords.has("航空便")).toBe(false);
+  });
 });

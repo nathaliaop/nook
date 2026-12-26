@@ -49,6 +49,9 @@ import {
   getReadingSourceBadgeClass,
   getReadingSourceKind,
   getReadingSourceLabel,
+  reconcileExtractedSourceOnBodyChange,
+  shouldPromptReadingTranslation,
+  type ExtractedReadingSourceState,
 } from "@/lib/reading-source";
 import { DESK_CLOSE_ITEM_EVENT, saveLastDeskPath } from "@/lib/session-nav";
 import type { Language } from "@/types/nook";
@@ -238,12 +241,9 @@ export function ReadShelfPanel() {
   const [manualPasteLang, setManualPasteLang] = useState<Language | null>(null);
   const [articleUrl, setArticleUrl] = useState("");
   const [fetchingUrl, setFetchingUrl] = useState(false);
-  const [extractedSource, setExtractedSource] = useState<{
-    title: string;
-    body: string;
-    detectedLanguage: ExtractedArticleLanguage;
-    sourceHost: string;
-  } | null>(null);
+  const [extractedSource, setExtractedSource] = useState<ExtractedReadingSourceState | null>(null);
+  const [bypassTranslationPrompt, setBypassTranslationPrompt] = useState(false);
+  const replaceOnNextChangeRef = useRef(false);
   const [translatingTo, setTranslatingTo] = useState<Language | null>(null);
   const [translatedPreview, setTranslatedPreview] = useState<{
     targetLanguage: Language;
@@ -315,14 +315,13 @@ export function ReadShelfPanel() {
     return detectArticleLanguage(trimmed);
   }, [extractedSource, pasteBody]);
 
-  const needsTranslationPrompt = Boolean(
-    !translatedPreview &&
-      pasteBody.trim().length >= 20 &&
-      (extractedSource
-        ? extractedSource.detectedLanguage !== "JP" &&
-          extractedSource.detectedLanguage !== "FR"
-        : pastedArticleLang === "EN" || pastedArticleLang === "PT")
-  );
+  const needsTranslationPrompt = shouldPromptReadingTranslation({
+    hasTranslatedPreview: Boolean(translatedPreview),
+    bypassTranslationPrompt,
+    pasteBody,
+    extractedSource,
+    pastedArticleLang,
+  });
 
   const resolvedPasteLang: Language | null =
     manualPasteLang ??
@@ -469,6 +468,7 @@ export function ReadShelfPanel() {
   const resetUrlImport = () => {
     setArticleUrl("");
     setExtractedSource(null);
+    setBypassTranslationPrompt(false);
     setTranslatedPreview(null);
     setTranslatingTo(null);
   };
@@ -536,6 +536,7 @@ export function ReadShelfPanel() {
       const extractedBody = rawBody;
       const sourceHost = typeof data?.sourceHost === "string" ? data.sourceHost : "";
       setTranslatedPreview(null);
+      setBypassTranslationPrompt(false);
       setPasteBody(extractedBody);
       setExtractedSource({
         title: extractedTitle,
@@ -1252,12 +1253,30 @@ export function ReadShelfPanel() {
                             ? "Traduzir para francês"
                             : "Translate to French"}
                       </button>
+                      <button
+                        type="button"
+                        disabled={Boolean(translatingTo) || fetchingUrl}
+                        onClick={() => setBypassTranslationPrompt(true)}
+                        className="rounded-lg border border-[var(--nook-border)] bg-[var(--nook-surface)] px-3 py-1.5 font-medium text-[var(--nook-ink-muted)] transition-colors hover:text-[var(--nook-ink)] disabled:opacity-50"
+                      >
+                        {isPt ? "Manter original" : "Keep as original"}
+                      </button>
                     </div>
                   ) : (
-                    <div className="text-[var(--nook-ink-muted)]">
-                      {isPt
-                        ? "A tradução automática usa IA (disponível com acesso de IA)."
-                        : "Automatic translation uses AI (available with AI access)."}
+                    <div className="space-y-2">
+                      <div className="text-[var(--nook-ink-muted)]">
+                        {isPt
+                          ? "A tradução automática usa IA (disponível com acesso de IA)."
+                          : "Automatic translation uses AI (available with AI access)."}
+                      </div>
+                      <button
+                        type="button"
+                        disabled={fetchingUrl}
+                        onClick={() => setBypassTranslationPrompt(true)}
+                        className="rounded-lg border border-[var(--nook-border)] bg-[var(--nook-surface)] px-3 py-1.5 font-medium text-[var(--nook-ink-muted)] transition-colors hover:text-[var(--nook-ink)] disabled:opacity-50"
+                      >
+                        {isPt ? "Manter original" : "Keep as original"}
+                      </button>
                     </div>
                   )}
                 </div>
@@ -1333,30 +1352,35 @@ export function ReadShelfPanel() {
                   rows={5}
                   value={pasteBody}
                   disabled={fetchingUrl || Boolean(translatingTo)}
+                  onPaste={(e) => {
+                    const el = e.currentTarget;
+                    replaceOnNextChangeRef.current =
+                      el.value.length > 0 &&
+                      el.selectionStart === 0 &&
+                      el.selectionEnd === el.value.length;
+                  }}
                   onChange={(e) => {
                     const next = e.target.value;
+                    const replacedEntireBody = replaceOnNextChangeRef.current;
+                    replaceOnNextChangeRef.current = false;
                     setPasteBody(next);
                     setTranslatedPreview(null);
                     const trimmed = next.trim();
-                    if (!trimmed) {
-                      setManualPasteLang(null);
-                      setExtractedSource(null);
-                    } else if (extractedSource) {
-                      const nextDetected = detectArticleLanguage(trimmed);
-                      setExtractedSource((prev) =>
-                        prev
-                          ? {
-                              ...prev,
-                              body: trimmed,
-                              detectedLanguage: nextDetected,
-                            }
-                          : null
-                      );
-                      if (nextDetected !== extractedSource.detectedLanguage) {
-                        setManualPasteLang(
-                          nextDetected === "JP" || nextDetected === "FR" ? nextDetected : null
-                        );
-                      }
+                    const nextDetected: ExtractedArticleLanguage = trimmed
+                      ? detectArticleLanguage(trimmed)
+                      : "OTHER";
+                    const reconciled = reconcileExtractedSourceOnBodyChange(
+                      extractedSource,
+                      next,
+                      nextDetected,
+                      replacedEntireBody
+                    );
+                    setExtractedSource(reconciled.extractedSource);
+                    if (reconciled.manualPasteLangUpdate !== undefined) {
+                      setManualPasteLang(reconciled.manualPasteLangUpdate);
+                    }
+                    if (reconciled.resetTranslationBypass) {
+                      setBypassTranslationPrompt(false);
                     }
                   }}
                   placeholder={

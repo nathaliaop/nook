@@ -48,6 +48,7 @@ import {
   previousIsoDate,
   resolveActiveStudyQueue,
   resolveEffectiveStudyDate,
+  selectCappedNewQueue,
   shiftReviewsForTripResume,
   studyDateForTimestamp,
   todayIsoDate,
@@ -4438,6 +4439,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         canSpeak,
         canListen,
         aiAllowed,
+        koreaderEnabled,
         unitStates: state.unitStates,
         defiUnlocked: state.settings.defiUnlockedLessons ?? null,
         defiSprint: state.settings.defiSprintLessons ?? null,
@@ -4450,6 +4452,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       canSpeak,
       canListen,
       aiAllowed,
+      koreaderEnabled,
       state.unitStates,
       state.settings.defiUnlockedLessons,
       state.settings.defiSprintLessons,
@@ -4672,6 +4675,8 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
             tripModeActive,
           });
 
+      const preferredNewIdsForRun =
+        targetFilter === langFilter && !audioOverride ? activePreferredNewIds : undefined;
       const textbookResult = buildStudyQueueDetailed({
         units,
         unitStates: state.unitStates,
@@ -4691,12 +4696,19 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         getLockedAtMs,
         isNewCardLocked,
         promoteLearnAhead: false,
-        preferredNewCardIds:
-          targetFilter === langFilter && !audioOverride ? activePreferredNewIds : undefined,
+        preferredNewCardIds: preferredNewIdsForRun,
       });
 
-      const classNotesNew = unlockedClassNotesNew.slice(0, budgets.classNotes);
-      const readingNew = rawReadingNew.slice(0, budgets.koreader);
+      const classNotesNew = selectCappedNewQueue(
+        unlockedClassNotesNew,
+        budgets.classNotes,
+        preferredNewIdsForRun
+      );
+      const readingNew = selectCappedNewQueue(
+        rawReadingNew,
+        budgets.koreader,
+        preferredNewIdsForRun
+      );
       const readingDue = [...rawKoreader.due, ...rawReader.due];
       const sideLearnAhead = [
         ...rawClassNotes.learnAhead,
@@ -4738,9 +4750,14 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
                 return msA - msB;
               });
       const resolved = resolveActiveStudyQueue(combined, combinedLearnAhead, hiddenIds);
+      const readingPoolReady = !isAdmin || !koreaderEnabled || koreaderCardsLoaded;
       return {
         ...resolved,
-        selectedNewIds: textbookResult.selectedNewIds ?? [],
+        selectedNewIds: [
+          ...(textbookResult.selectedNewIds ?? []),
+          ...classNotesNew.map((item) => item.id),
+          ...(readingPoolReady ? readingNew.map((item) => item.id) : []),
+        ],
       };
     };
 
@@ -5053,6 +5070,8 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     state.settings.defiSprintLessons,
     state.settings.defiVocabPrepLessons,
     state.settings.koreaderSync,
+    koreaderEnabled,
+    koreaderCardsLoaded,
     clientNow,
     dailyNewCards,
     isAdmin,
@@ -5061,10 +5080,10 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     activePreferredNewIds,
   ]);
 
-  // Stabilize today's chosen textbook new-card IDs once hydrated and cloud-synced so
-  // completing new cards out of order (Online-first / Write-first) drains today's set
-  // monotonically instead of backfilling replacement cards of the same type from deeper
-  // in the interleaved backlog.
+  // Stabilize today's chosen new-card IDs (textbook, Class Notes, and reading) once hydrated
+  // and cloud-synced so completing new cards out of order (Online-first / Write-first / Quick)
+  // drains today's set monotonically instead of backfilling replacement cards of the same type
+  // from deeper in the interleaved backlog.
   useEffect(() => {
     if (!hydrated || !cloudSyncReady || !aiStatusLoaded || focusUnitId) return;
     if (primarySelectedNewIds.length === 0) return;

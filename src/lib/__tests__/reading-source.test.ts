@@ -5,6 +5,9 @@ import {
   getReadingSourceBadgeClass,
   getReadingSourceKind,
   getReadingSourceLabel,
+  reconcileExtractedSourceOnBodyChange,
+  shouldPromptReadingTranslation,
+  type ExtractedReadingSourceState,
 } from "@/lib/reading-source";
 
 describe("Desk reading source provenance badges", () => {
@@ -84,5 +87,102 @@ describe("Desk reading source provenance badges", () => {
     for (const kind of ["original", "adapted", "translated", "ai", "user"] as const) {
       expect(getReadingSourceBadgeClass(kind).length).toBeGreaterThan(10);
     }
+  });
+
+  it("clears stale hidden URL metadata on paste replacement or language switch while preserving inline JP/FR trims", () => {
+    const bbcEn: ExtractedReadingSourceState = {
+      title: "BBC World Headline",
+      body: "An English news article with enough words to detect.",
+      detectedLanguage: "EN",
+      sourceHost: "www.bbc.com",
+    };
+
+    // Replacing a fetched EN article with pasted JP text clears stale BBC title and sourceHost
+    const replacedWithJp = reconcileExtractedSourceOnBodyChange(
+      bbcEn,
+      "今日はいい天気です。公園を散歩しました。",
+      "JP",
+      false
+    );
+    expect(replacedWithJp.extractedSource).toBeNull();
+    expect(replacedWithJp.manualPasteLangUpdate).toBe("JP");
+    expect(replacedWithJp.resetTranslationBypass).toBe(true);
+
+    // Selecting all and pasting a different EN text clears stale BBC metadata too
+    const replacedWithDifferentEn = reconcileExtractedSourceOnBodyChange(
+      bbcEn,
+      "A completely different English essay pasted over the old article.",
+      "EN",
+      true
+    );
+    expect(replacedWithDifferentEn.extractedSource).toBeNull();
+    expect(replacedWithDifferentEn.resetTranslationBypass).toBe(true);
+
+    // Small inline edit of an extracted EN article keeps its title and sourceHost
+    const inlineEditEn = reconcileExtractedSourceOnBodyChange(
+      bbcEn,
+      "An English news article with a small typo fix.",
+      "EN",
+      false
+    );
+    expect(inlineEditEn.extractedSource).toEqual({
+      ...bbcEn,
+      body: "An English news article with a small typo fix.",
+    });
+    expect(inlineEditEn.resetTranslationBypass).toBe(false);
+
+    // Trimming a fetched FR article down to a short excerpt that scores OTHER does NOT
+    // flip detectedLanguage to OTHER or trigger a translation lock
+    const frArticle: ExtractedReadingSourceState = {
+      title: "Journal du matin",
+      body: "Voici un article complet en français pour les étudiants.",
+      detectedLanguage: "FR",
+      sourceHost: "example.fr",
+    };
+    const trimmedFr = reconcileExtractedSourceOnBodyChange(
+      frArticle,
+      "Bonjour Marie, à demain !",
+      "OTHER",
+      false
+    );
+    expect(trimmedFr.extractedSource).toEqual({
+      ...frArticle,
+      body: "Bonjour Marie, à demain !",
+      detectedLanguage: "FR",
+    });
+    expect(
+      shouldPromptReadingTranslation({
+        hasTranslatedPreview: false,
+        bypassTranslationPrompt: false,
+        pasteBody: "Bonjour Marie, à demain !",
+        extractedSource: trimmedFr.extractedSource,
+        pastedArticleLang: trimmedFr.extractedSource?.detectedLanguage ?? null,
+      })
+    ).toBe(false);
+  });
+
+  it("allows dismissing the translation prompt via Keep as original for misclassified bilingual or JP/FR text", () => {
+    const bilingualFrench =
+      "Le film The Lord of the Rings and the Return of the King est sorti hier soir.";
+
+    expect(
+      shouldPromptReadingTranslation({
+        hasTranslatedPreview: false,
+        bypassTranslationPrompt: false,
+        pasteBody: bilingualFrench,
+        extractedSource: null,
+        pastedArticleLang: "EN",
+      })
+    ).toBe(true);
+
+    expect(
+      shouldPromptReadingTranslation({
+        hasTranslatedPreview: false,
+        bypassTranslationPrompt: true,
+        pasteBody: bilingualFrench,
+        extractedSource: null,
+        pastedArticleLang: "EN",
+      })
+    ).toBe(false);
   });
 });

@@ -1,5 +1,99 @@
 import type { GradedReadingItem, ReadingSourceKind } from "@/data/graded-reading-types";
-import type { UiLocale } from "@/types/nook";
+import type { ExtractedArticleLanguage } from "@/lib/article-extract";
+import type { Language, UiLocale } from "@/types/nook";
+
+export interface ExtractedReadingSourceState {
+  title: string;
+  body: string;
+  detectedLanguage: ExtractedArticleLanguage;
+  sourceHost: string;
+}
+
+export function shouldPromptReadingTranslation(params: {
+  hasTranslatedPreview: boolean;
+  bypassTranslationPrompt: boolean;
+  pasteBody: string;
+  extractedSource: Pick<ExtractedReadingSourceState, "detectedLanguage"> | null;
+  pastedArticleLang: ExtractedArticleLanguage | null;
+}): boolean {
+  if (params.hasTranslatedPreview || params.bypassTranslationPrompt) return false;
+  if (params.pasteBody.trim().length < 20) return false;
+  if (params.extractedSource) {
+    return (
+      params.extractedSource.detectedLanguage !== "JP" &&
+      params.extractedSource.detectedLanguage !== "FR"
+    );
+  }
+  return params.pastedArticleLang === "EN" || params.pastedArticleLang === "PT";
+}
+
+/**
+ * Reconcile hidden fetched-URL metadata when the user edits or replaces the Read
+ * import textarea so stale title/sourceHost from an earlier URL never leak onto
+ * unrelated pasted text, while keeping in-place edits of a fetched article intact.
+ */
+export function reconcileExtractedSourceOnBodyChange(
+  prev: ExtractedReadingSourceState | null,
+  nextBody: string,
+  nextDetected: ExtractedArticleLanguage,
+  replacedEntireBody = false
+): {
+  extractedSource: ExtractedReadingSourceState | null;
+  manualPasteLangUpdate?: Language | null;
+  resetTranslationBypass: boolean;
+} {
+  const trimmed = nextBody.trim();
+  if (!trimmed) {
+    return {
+      extractedSource: null,
+      manualPasteLangUpdate: null,
+      resetTranslationBypass: true,
+    };
+  }
+  if (!prev) {
+    return {
+      extractedSource: null,
+      resetTranslationBypass: replacedEntireBody,
+    };
+  }
+  if (replacedEntireBody) {
+    return {
+      extractedSource: null,
+      manualPasteLangUpdate:
+        nextDetected === "JP" || nextDetected === "FR" ? nextDetected : null,
+      resetTranslationBypass: true,
+    };
+  }
+  if (nextDetected === prev.detectedLanguage) {
+    return {
+      extractedSource: {
+        ...prev,
+        body: trimmed,
+      },
+      resetTranslationBypass: false,
+    };
+  }
+  if (
+    (prev.detectedLanguage === "JP" || prev.detectedLanguage === "FR") &&
+    nextDetected === "OTHER"
+  ) {
+    // Trimming an extracted JP/FR article down to a short excerpt can drop below
+    // stopword thresholds without changing the article's actual language.
+    return {
+      extractedSource: {
+        ...prev,
+        body: trimmed,
+      },
+      resetTranslationBypass: false,
+    };
+  }
+  return {
+    extractedSource: null,
+    manualPasteLangUpdate:
+      nextDetected === "JP" || nextDetected === "FR" ? nextDetected : null,
+    resetTranslationBypass: true,
+  };
+}
 
 export function isValidReadingSourceKind(v: unknown): v is ReadingSourceKind {
   return (
