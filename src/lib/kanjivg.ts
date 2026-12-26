@@ -350,18 +350,27 @@ export function validateKanjiFreestyle(
           const drift = Math.min(fwd, rev) / rSamples.length;
           if (drift > 0.19) continue;
 
-          // Prevent tiny dots/ticks from stealing full-length strokes (or vice versa)
+          // Prevent tiny dots/ticks from stealing full-length strokes in either direction
           const maxLen = Math.max(uLen, rMeta.len, 1e-6);
           const lenRatio = Math.min(uLen, rMeta.len) / maxLen;
-          if (rMeta.len > 0.14 && lenRatio < 0.42) continue;
+          if (maxLen > 0.14 && lenRatio < 0.36) continue;
 
-          // Prevent perpendicular straight strokes (e.g. a vertical dot on top of a
-          // horizontal/diagonal stroke) from stealing an orthogonal reference stroke.
+          // Prevent a sharply bent corner stroke (e.g. ┐) from stealing a tiny straight tick
+          const bendDiff = Math.abs(uBend - rMeta.bend);
+          if (
+            ((uBend >= 1.35 && rMeta.bend < 1.12) || (rMeta.bend >= 1.35 && uBend < 1.12)) &&
+            Math.min(uLen, rMeta.len) < 0.12
+          ) {
+            continue;
+          }
+
+          // Prevent perpendicular straight strokes (including short directional ticks >= 0.05)
+          // from stealing an orthogonal reference stroke (e.g. a horizontal bar stealing a vertical tick).
           let absCos = 1;
           if (
             rMeta.bend < 1.35 &&
             uBend < 1.35 &&
-            rMeta.chord > 0.12 &&
+            rMeta.chord > 0.05 &&
             uChord > 0.05
           ) {
             absCos = Math.abs(directionCosine(uStart, uEnd, rMeta.start, rMeta.end));
@@ -369,8 +378,9 @@ export function validateKanjiFreestyle(
           }
 
           const dirPenalty = rev < fwd && rMeta.chord > 0.12 ? 0.03 : 0;
+          const bendPenalty = bendDiff > 0.15 ? (bendDiff - 0.15) * 0.12 : 0;
           const cost =
-            drift + (1 - absCos) * 0.08 + (1 - lenRatio) * 0.04 + dirPenalty;
+            drift + (1 - absCos) * 0.08 + (1 - lenRatio) * 0.04 + dirPenalty + bendPenalty;
           adj[u].push({ r, drift, cost });
           edgeByPair.set(`${u}:${r}`, { drift, cost });
         }

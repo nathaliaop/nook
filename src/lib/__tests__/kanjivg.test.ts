@@ -191,6 +191,43 @@ describe("KanjiVG Freestyle validation & Guided invariant", () => {
     expect(res.diagnosis?.wrongUserStrokeIndices).toEqual([0]);
   });
 
+  it("pinpoints missing short top tick (stroke 4 of 薬) instead of letting horizontal bars steal it and blame stroke 13", () => {
+    const pt = (x: number, y: number) => ({ x: x * CANVAS, y: y * CANVAS });
+    const line = (x1: number, y1: number, x2: number, y2: number, n = 6) =>
+      Array.from({ length: n }, (_, k) => {
+        const t = k / (n - 1);
+        return pt(x1 + (x2 - x1) * t, y1 + (y2 - y1) * t);
+      });
+
+    // 15-stroke 薬 written with 日 instead of 白 (missing stroke 4 top tick) and a compact 木 horizontal bar
+    const attempt = [
+      line(0.32, 0.30, 0.62, 0.29),
+      line(0.38, 0.26, 0.41, 0.34),
+      line(0.53, 0.26, 0.51, 0.34),
+      // stroke 4 (top tick of 白) omitted
+      line(0.41, 0.38, 0.43, 0.47),
+      [pt(0.41, 0.38), pt(0.51, 0.38), pt(0.53, 0.47)],
+      line(0.42, 0.42, 0.52, 0.42),
+      line(0.42, 0.47, 0.53, 0.46),
+      line(0.31, 0.36, 0.37, 0.42),
+      line(0.31, 0.47, 0.37, 0.44),
+      line(0.64, 0.36, 0.57, 0.42),
+      line(0.57, 0.42, 0.67, 0.47),
+      line(0.37, 0.55, 0.59, 0.55),
+      line(0.48, 0.50, 0.47, 0.74),
+      line(0.48, 0.58, 0.35, 0.69),
+      line(0.48, 0.58, 0.64, 0.71),
+    ];
+
+    const res = validateKanjiFreestyle("薬", attempt, CANVAS);
+    expect(res.passed).toBe(false);
+    expect(res.diagnosis?.isClose).toBe(true);
+    expect(res.diagnosis?.wrongUserStrokeIndices).toEqual([]);
+    expect(res.diagnosis?.missingGhostStrokeIndices).toEqual([3]);
+    expect(res.reason).toContain("stroke 4 missing");
+    expect(res.reasonPt).toContain("faltou o traço 4");
+  });
+
   it("reports exact swapped stroke numbers and specific stroke directions on failure", () => {
     const geom = KANJI_GEOMETRIES["止"];
     const canonical = geom.strokes.map((s) =>
