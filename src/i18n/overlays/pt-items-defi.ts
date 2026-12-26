@@ -1616,7 +1616,7 @@ export const PT_DEFI_ITEM_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     askHint: "Condicional = radical do futuro (pourr-) + terminação do imperfeito (-ions).",
   },
   "defi34-conj-partir-pqp": {
-    cue: "Conjugue partir no plus-que-parfait (elle, mais-que-perfeito)",
+    cue: "Conjugue partir no plus-que-parfait",
     explanation: "Plus-que-parfait de partir usa être no imparfait (était) + particípio concordando com la troupe (fem. sing.): était partie (já tinha partido).",
     askHint: "O plus-que-parfait equivale ao nosso mais-que-perfeito composto (“tinha partido”).",
   },

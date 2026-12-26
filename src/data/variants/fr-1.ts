@@ -863,7 +863,7 @@ export const FR_VARIANTS_1: ExerciseVariantsRegistry = {
     exerciseType: "cloze",
     variants: [
       {
-        cue: "Conjugate partir in the plus-que-parfait (les spectateurs, before the rain started)",
+        cue: "Conjugate partir in the plus-que-parfait",
         before: "Quand l’orage a éclaté, les spectateurs",
         baseVerb: "partir",
         after: "du festival.",
@@ -873,7 +873,7 @@ export const FR_VARIANTS_1: ExerciseVariantsRegistry = {
           "Partir takes être: imparfait étaient + masculine plural agreement partis.",
       },
       {
-        cue: "Conjugate partir in the plus-que-parfait (nous, before the roads closed)",
+        cue: "Conjugate partir in the plus-que-parfait",
         before: "Heureusement, nous",
         baseVerb: "partir",
         after: "avant la fermeture des routes.",
