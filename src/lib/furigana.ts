@@ -458,9 +458,10 @@ function registerMasteredWord(
  * Used by Smart Furigana on Study cards and Read so furigana only hides on
  * mastered words and their conjugations, never on unmastered compounds sharing a kanji.
  *
- * When `studiedKanji` is provided, mastered `vocab` sub-words whose kanji have NOT yet
- * been studied in BKB (e.g. `宝くじ` when `宝` is unstudied) are excluded so furigana
- * stays visible until the learner has actually studied those kanji.
+ * When `studiedKanji` is provided, mastered Japanese words (`vocab`, `kanji_read`,
+ * and `kanji`) whose kanji have NOT all been studied in BKB (e.g. `宝くじ` when `宝`
+ * is unstudied, or `航空便` when `航`/`空` are unstudied) are excluded so furigana
+ * stays visible until the learner has actually studied every kanji in the word.
  */
 export function getMasteredJapaneseWords(
   reviewStates: Record<string, ReviewState>,
@@ -481,17 +482,12 @@ export function getMasteredJapaneseWords(
     if (item.exerciseType === "vocab" || item.exerciseType === "kanji_read") {
       const payload = item.payload as VocabPayload;
       if (payload.word) {
-        registerMasteredWord(
-          payload.word,
-          payload.reading ?? "",
-          result,
-          item.exerciseType === "vocab" ? studiedKanji : undefined
-        );
+        registerMasteredWord(payload.word, payload.reading ?? "", result, studiedKanji);
       }
     } else if (item.exerciseType === "kanji") {
       const payload = item.payload as KanjiPayload;
       if (payload.fullWord) {
-        registerMasteredWord(payload.fullWord, payload.promptKana ?? "", result);
+        registerMasteredWord(payload.fullWord, payload.promptKana ?? "", result, studiedKanji);
       }
     }
   }
