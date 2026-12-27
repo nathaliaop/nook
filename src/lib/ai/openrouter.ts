@@ -3551,10 +3551,10 @@ export async function enrichKoreaderDefinitionWithAi(params: {
       : "concise plain English";
 
   const lemmaRule = isFrench
-    ? "Also return base_word: the French dictionary/lemma form (infinitive for verbs like 'nouer', singular with un/une for nouns like 'un renard', masculine singular for adjectives, keeping multi-word idioms as-is)."
+    ? "Also return base_word: the French dictionary/lemma form (infinitive for verbs like 'nouer' — including past/present participles when they come directly from a verb, e.g. 'parsemer' for 'parsemé', unless the participle has an unrelated standalone meaning; singular with un/une for nouns like 'un renard'; masculine singular for adjectives; keeping multi-word idioms as-is)."
     : isJapanese
       ? "Also return base_word: the Japanese dictionary/lemma form (e.g. '食べる' for '食べていた', '静か' for '静かな')."
-      : "Also return base_word: the base dictionary/lemma form in that language (infinitive for verbs like 'run' or 'trazer', singular for nouns, base form for adjectives, keeping multi-word idioms as-is).";
+      : "Also return base_word: the base dictionary/lemma form in that language (infinitive for verbs like 'run', 'strew', or 'trazer' — including past/present participles like 'strewn' -> 'strew' or 'sown' -> 'sow' rather than saving the participle as an adjective unless it has an unrelated standalone meaning; singular for nouns; base form for adjectives; keeping multi-word idioms as-is).";
 
   const raw = await callOpenRouter({
     model: getFlashModel(),
@@ -3564,7 +3564,7 @@ export async function enrichKoreaderDefinitionWithAi(params: {
     system: [
       "You are a concise, accurate dictionary helper for a personal reading flashcard app.",
       `Write the definition in ${outputLanguage}.`,
-      "If a context sentence is provided, prioritize the exact sense used in that sentence (and if the word is inflected or conjugated, define its base meaning cleanly).",
+      "If a context sentence is provided, prioritize the exact sense used in that sentence (and if the word is inflected, conjugated, or a verb participle, define base_word's meaning cleanly — never define it as '(past participle of X)').",
       lemmaRule,
       "Also write one natural, self-contained example sentence in the word's own language (under 22 words) that clearly highlights that exact meaning in context.",
       isFrench

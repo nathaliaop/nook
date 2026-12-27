@@ -132,4 +132,19 @@ Que dura poco.
       provider: "jisho",
     });
   });
+
+  it("instructs OpenRouter KOReader enrichment to lemmatize verb participles to dictionary infinitive form", async () => {
+    const fs = await import("node:fs");
+    const path = await import("node:path");
+    const openrouterSrc = fs.readFileSync(
+      path.join(process.cwd(), "src/lib/ai/openrouter.ts"),
+      "utf8"
+    );
+    const fnStart = openrouterSrc.indexOf("export async function enrichKoreaderDefinitionWithAi");
+    expect(fnStart).toBeGreaterThan(-1);
+    const fnBlock = openrouterSrc.slice(fnStart, fnStart + 2600);
+    expect(fnBlock).toContain("'strewn' -> 'strew'");
+    expect(fnBlock).toContain("'parsemer' for 'parsemé'");
+    expect(fnBlock).toContain("never define it as '(past participle of X)'");
+  });
 });
