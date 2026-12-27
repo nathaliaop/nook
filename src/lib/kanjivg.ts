@@ -193,6 +193,8 @@ function directionCosine(aStart: Point, aEnd: Point, bStart: Point, bEnd: Point)
 export interface FreestyleStrokeDiagnosis {
   /** True when the attempt is close enough (<= 3 problem strokes) to highlight specific strokes. */
   isClose: boolean;
+  /** True when the attempt looks like a different/unrecognizable character rather than an order error. */
+  isGrossMismatch?: boolean;
   /** Indices in the learner's drawn strokes that were off (reversed, off-shape, or extra). */
   wrongUserStrokeIndices: number[];
   /** Indices in the reference KanjiVG strokes that were missed (not drawn). */
@@ -284,6 +286,7 @@ export function validateKanjiFreestyle(
     const countDiff = Math.abs(rawStrokes.length - geom.strokes.length);
     const farDiagnosis: FreestyleStrokeDiagnosis = {
       isClose: false,
+      isGrossMismatch: true,
       wrongUserStrokeIndices: [],
       missingGhostStrokeIndices: [],
       expectedGhostStrokeIndices: [],
@@ -652,11 +655,15 @@ export function validateKanjiFreestyle(
       drift: number;
       maxDrift: number;
       absCos: number;
+      cost: number;
       isReversed: boolean;
     }> = [];
     for (let u = 0; u < uSamplesList.length; u++) {
       const uSamples = uSamplesList[u];
       if (!uSamples) continue;
+      const uPts = alignedUserStrokes[u];
+      const uLen = polylineLength(uPts);
+      const uBend = polylineBendRatio(uPts);
       for (let r = 0; r < rSamplesList.length; r++) {
         const rSamples = rSamplesList[r];
         let fwd = 0;
@@ -676,17 +683,21 @@ export function validateKanjiFreestyle(
         const maxDrift = isReversed ? maxRev : maxFwd;
         if (drift <= 0.3) {
           const refPts = refStrokes[r];
+          const refLen = polylineLength(refPts);
           const refChord = dist(refPts[0], refPts[refPts.length - 1]);
-          const uPts = alignedUserStrokes[u];
+          const refBend = polylineBendRatio(refPts);
           const absCos =
-            refChord > 0.1
+            refChord > 0.08 && refBend < 1.35 && uBend < 1.35
               ? Math.abs(directionCosine(uPts[0], uPts[uPts.length - 1], refPts[0], refPts[refPts.length - 1]))
               : 1;
-          pairs.push({ u, r, drift, maxDrift, absCos, isReversed });
+          const maxLen = Math.max(uLen, refLen, 1e-6);
+          const lenRatio = Math.min(uLen, refLen) / maxLen;
+          const cost = drift + (1 - absCos) * 0.14 + (1 - lenRatio) * 0.04;
+          pairs.push({ u, r, drift, maxDrift, absCos, cost, isReversed });
         }
       }
     }
-    pairs.sort((a, b) => a.drift - b.drift);
+    pairs.sort((a, b) => a.cost - b.cost);
     const userToRef = new Map<number, { r: number; isReversed: boolean; drift: number }>();
     const usedRefs = new Set<number>();
     let matchedDriftSum = 0;
@@ -719,6 +730,7 @@ export function validateKanjiFreestyle(
         reasonPt: "Diferente: Não bateu com o caractere esperado.",
         diagnosis: {
           isClose: false,
+          isGrossMismatch: true,
           wrongUserStrokeIndices: [],
           missingGhostStrokeIndices: [],
           expectedGhostStrokeIndices: [],
@@ -730,7 +742,12 @@ export function validateKanjiFreestyle(
     let reasonPt = "Ordem: A ordem dos traços não bateu.";
 
     // 1. Check for an explicit out-of-order stroke swap (e.g., drew stroke 3 before stroke 2)
-    let swapDiagnosis: { en: string; pt: string } | null = null;
+    let swapDiagnosis: {
+      en: string;
+      pt: string;
+      userIndices: number[];
+      expectedIndices: number[];
+    } | null = null;
     for (const u of failedIndices) {
       const matched = userToRef.get(u);
       if (matched && matched.r !== u) {
@@ -742,11 +759,15 @@ export function validateKanjiFreestyle(
           swapDiagnosis = {
             en: `Order: Drew stroke ${firstDrawnRef} before stroke ${expectedEarlierRef}.`,
             pt: `Ordem: Fez o traço ${firstDrawnRef} antes do traço ${expectedEarlierRef}.`,
+            userIndices: [u, r],
+            expectedIndices: [u, r],
           };
         } else {
           swapDiagnosis = {
             en: `Order: Drew stroke ${r + 1} in position ${u + 1}.`,
             pt: `Ordem: Fez o traço ${r + 1} na posição ${u + 1}.`,
+            userIndices: [u],
+            expectedIndices: [u, r],
           };
         }
         break;
@@ -798,7 +819,22 @@ export function validateKanjiFreestyle(
     } else if (failedIndices.length === 1) {
       reason = `Shape: Stroke ${failedIndices[0] + 1} didn’t match the expected shape or position.`;
       reasonPt = `Formato: Traço ${failedIndices[0] + 1} não bateu com o formato ou posição esperados.`;
+    } else if (isClose) {
+      const nums = failedIndices.map((i) => i + 1).join(", ");
+      reason = `Shape: Strokes ${nums} didn’t match the expected shape or position.`;
+      reasonPt = `Formato: Os traços ${nums} não bateram com o formato ou posição esperados.`;
     }
+
+    const highlightUserIndices = isClose
+      ? Array.from(
+          new Set([...failedIndices, ...(swapDiagnosis ? swapDiagnosis.userIndices : [])])
+        ).sort((a, b) => a - b)
+      : [];
+    const highlightExpectedIndices = isClose
+      ? Array.from(
+          new Set([...failedIndices, ...(swapDiagnosis ? swapDiagnosis.expectedIndices : [])])
+        ).sort((a, b) => a - b)
+      : [];
 
     return {
       passed: false,
@@ -807,9 +843,10 @@ export function validateKanjiFreestyle(
       reasonPt,
       diagnosis: {
         isClose,
-        wrongUserStrokeIndices: isClose ? failedIndices : [],
+        isGrossMismatch: false,
+        wrongUserStrokeIndices: highlightUserIndices,
         missingGhostStrokeIndices: [],
-        expectedGhostStrokeIndices: isClose ? failedIndices : [],
+        expectedGhostStrokeIndices: highlightExpectedIndices,
       },
     };
   }

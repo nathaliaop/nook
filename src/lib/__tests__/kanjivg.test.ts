@@ -356,4 +356,57 @@ describe("KanjiVG Freestyle validation & Guided invariant", () => {
     }
     expect(charsWithOverlap).toEqual([]);
   });
+
+  it("highlights both strokes of every close swap (even when only one fails drift) and reports multi-stroke shape drift as Shape", () => {
+    // 車 swapping strokes 3 & 4 previously failed only index 2, leaving stroke 4 unhighlighted
+    const kuruma = KANJI_GEOMETRIES["車"].strokes.map((s) =>
+      s.points.map((p) => ({ x: p.x * CANVAS, y: p.y * CANVAS }))
+    );
+    const swappedKuruma = [...kuruma];
+    [swappedKuruma[2], swappedKuruma[3]] = [swappedKuruma[3], swappedKuruma[2]];
+    const swapRes = validateKanjiFreestyle("車", swappedKuruma, CANVAS);
+    expect(swapRes.passed).toBe(false);
+    expect(swapRes.reason).toBe("Order: Drew stroke 4 before stroke 3.");
+    expect(swapRes.diagnosis?.isClose).toBe(true);
+    expect(swapRes.diagnosis?.wrongUserStrokeIndices).toEqual([2, 3]);
+    expect(swapRes.diagnosis?.expectedGhostStrokeIndices).toEqual([2, 3]);
+
+    // 2 strokes shifted off-position in correct order on ふ should report Shape, not Order
+    const fu = KANJI_GEOMETRIES["ふ"].strokes.map((s) =>
+      s.points.map((p) => ({ x: p.x * CANVAS, y: p.y * CANVAS }))
+    );
+    const driftedFu = fu.map((s, idx) =>
+      idx <= 1 ? s.map((p) => ({ x: p.x + 0.27 * CANVAS, y: p.y })) : s
+    );
+    const shapeRes = validateKanjiFreestyle("ふ", driftedFu, CANVAS);
+    expect(shapeRes.passed).toBe(false);
+    expect(shapeRes.reason).toMatch(/^Shape: Strokes /);
+    expect(shapeRes.reasonPt).toMatch(/^Formato: Os traços /);
+
+    // 4+-stroke order error (渡 drawing 广 before 氵) marks isGrossMismatch=false so compare overlay can show full 1..N order labels
+    const wataru = KANJI_GEOMETRIES["渡"].strokes.map((s) =>
+      s.points.map((p) => ({ x: p.x * CANVAS, y: p.y * CANVAS }))
+    );
+    const madareFirst = [
+      wataru[3],
+      wataru[4],
+      wataru[5],
+      wataru[0],
+      wataru[1],
+      wataru[2],
+      ...wataru.slice(6),
+    ];
+    const orderRes = validateKanjiFreestyle("渡", madareFirst, CANVAS);
+    expect(orderRes.passed).toBe(false);
+    expect(orderRes.diagnosis?.isClose).toBe(false);
+    expect(orderRes.diagnosis?.isGrossMismatch).toBe(false);
+
+    // Gross wrong-character mismatch marks isGrossMismatch=true
+    const furu = KANJI_GEOMETRIES["古"].strokes.map((s) =>
+      s.points.map((p) => ({ x: p.x * CANVAS, y: p.y * CANVAS }))
+    );
+    const mismatchRes = validateKanjiFreestyle("通", [...furu, ...furu], CANVAS);
+    expect(mismatchRes.passed).toBe(false);
+    expect(mismatchRes.diagnosis?.isGrossMismatch).toBe(true);
+  });
 });
