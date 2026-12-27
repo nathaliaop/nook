@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   KANJI_GEOMETRIES,
+  getStrokeInitialDirection,
   layoutKanjiGuidedLabels,
+  placeKanjiCompareLabels,
   resolveKanjiGrade,
   stripHaneHook,
   validateKanjiFreestyle,
@@ -408,5 +410,80 @@ describe("KanjiVG Freestyle validation & Guided invariant", () => {
     const mismatchRes = validateKanjiFreestyle("通", [...furu, ...furu], CANVAS);
     expect(mismatchRes.passed).toBe(false);
     expect(mismatchRes.diagnosis?.isGrossMismatch).toBe(true);
+  });
+
+  it("places swapped T-junction labels (作 strokes 4 & 5) in identical mirrored spots on attempt and target", () => {
+    const SIZE = 380;
+    const saku = KANJI_GEOMETRIES["作"];
+    expect(saku).toBeDefined();
+    const horiz = saku.strokes[3]; // stroke 4: horizontal top bar (→)
+    const vert = saku.strokes[4]; // stroke 5: vertical trunk (↓)
+
+    const horizDir = getStrokeInitialDirection(horiz.points);
+    const vertDir = getStrokeInitialDirection(vert.points);
+    expect(Math.abs(horizDir.ux)).toBeGreaterThan(Math.abs(horizDir.uy));
+    expect(vertDir.uy).toBeGreaterThan(Math.abs(vertDir.ux));
+
+    const targetPlaced = placeKanjiCompareLabels(
+      [
+        {
+          key: "t-4",
+          x: horiz.points[0].x * SIZE,
+          y: horiz.points[0].y * SIZE,
+          text: "4→",
+          ux: horizDir.ux,
+          uy: horizDir.uy,
+        },
+        {
+          key: "t-5",
+          x: vert.points[0].x * SIZE,
+          y: vert.points[0].y * SIZE,
+          text: "5↓",
+          ux: vertDir.ux,
+          uy: vertDir.uy,
+        },
+      ],
+      SIZE
+    );
+
+    // User drew vertical 4th (4↓) and horizontal 5th (5→)
+    const attemptPlaced = placeKanjiCompareLabels(
+      [
+        {
+          key: "u-4",
+          x: vert.points[0].x * SIZE,
+          y: vert.points[0].y * SIZE,
+          text: "4↓",
+          ux: vertDir.ux,
+          uy: vertDir.uy,
+        },
+        {
+          key: "u-5",
+          x: horiz.points[0].x * SIZE,
+          y: horiz.points[0].y * SIZE,
+          text: "5→",
+          ux: horizDir.ux,
+          uy: horizDir.uy,
+        },
+      ],
+      SIZE
+    );
+
+    const targetHoriz = targetPlaced.find((l) => l.key === "t-4")!;
+    const targetVert = targetPlaced.find((l) => l.key === "t-5")!;
+    const attemptHoriz = attemptPlaced.find((l) => l.key === "u-5")!;
+    const attemptVert = attemptPlaced.find((l) => l.key === "u-4")!;
+
+    // Horizontal label sits above the bar; vertical label sits below the junction beside the shaft
+    expect(targetHoriz.y).toBeLessThan(horiz.points[0].y * SIZE);
+    expect(targetVert.y).toBeGreaterThan(vert.points[0].y * SIZE);
+    expect(attemptHoriz.y).toBeLessThan(horiz.points[0].y * SIZE);
+    expect(attemptVert.y).toBeGreaterThan(vert.points[0].y * SIZE);
+
+    // Attempt and target mirror the exact same spatial positions regardless of draw order
+    expect(attemptHoriz.x).toBeCloseTo(targetHoriz.x, 1);
+    expect(attemptHoriz.y).toBeCloseTo(targetHoriz.y, 1);
+    expect(attemptVert.x).toBeCloseTo(targetVert.x, 1);
+    expect(attemptVert.y).toBeCloseTo(targetVert.y, 1);
   });
 });

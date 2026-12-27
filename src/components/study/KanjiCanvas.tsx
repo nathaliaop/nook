@@ -3,7 +3,9 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
   KANJI_GEOMETRIES,
+  getStrokeInitialDirection,
   layoutKanjiGuidedLabels,
+  placeKanjiCompareLabels,
   resamplePolyline,
   resolveKanjiGrade,
   validateKanjiFreestyle,
@@ -30,29 +32,10 @@ function strokeDirectionArrow(stroke: Point[]): string {
   const sampled = resamplePolyline(stroke, 6);
   const start = sampled[0];
   const end = sampled[sampled.length - 1];
-  const chordDx = end.x - start.x;
-  const chordDy = end.y - start.y;
-  const chordLen = Math.hypot(chordDx, chordDy);
-  if (chordLen < 6) return "";
+  if (Math.hypot(end.x - start.x, end.y - start.y) < 6) return "";
 
-  let dx = chordDx;
-  let dy = chordDy;
-  // Match layoutKanjiGuidedLabels: for bent/corner strokes (e.g. ┐, フ, し),
-  // show the initial segment direction instead of the start->end diagonal chord.
-  if (sampled.length >= 3) {
-    const initDx = sampled[1].x - start.x;
-    const initDy = sampled[1].y - start.y;
-    const initLen = Math.hypot(initDx, initDy);
-    if (initLen > 2) {
-      const dotInitChord = (initDx * chordDx + initDy * chordDy) / (initLen * chordLen);
-      if (dotInitChord < 0.85) {
-        dx = initDx;
-        dy = initDy;
-      }
-    }
-  }
-
-  const deg = (Math.atan2(dy, dx) * 180) / Math.PI;
+  const { ux, uy } = getStrokeInitialDirection(stroke);
+  const deg = (Math.atan2(uy, ux) * 180) / Math.PI;
   if (deg >= -22.5 && deg < 22.5) return "→";
   if (deg >= 22.5 && deg < 67.5) return "↘";
   if (deg >= 67.5 && deg < 112.5) return "↓";
@@ -63,63 +46,19 @@ function strokeDirectionArrow(stroke: Point[]): string {
   return "↗";
 }
 
-function placeNonOverlappingLabels(
-  items: Array<{ key: string; x: number; y: number; text: string }>
-): Array<{ key: string; x: number; y: number; text: string }> {
-  const placed: Array<{ key: string; x: number; y: number; w: number; h: number; text: string }> =
-    [];
-  const labelH = 36;
-  const pad = 8;
-
-  for (const item of items) {
-    // 36px font-weight 800 + 12px stroke halo: keep wide 2-digit labels (e.g. "16↘") inside viewBox
-    const w = Math.max(46, item.text.length * 24 + 14);
-    const clamp = (cx: number, cy: number) => ({
-      x: Math.min(CANVAS_SIZE - w - 6, Math.max(8, cx)),
-      y: Math.min(CANVAS_SIZE - 10, Math.max(labelH + 4, cy)),
-    });
-    const overlapsAny = (cx: number, cy: number) =>
-      placed.some(
-        (b) =>
-          cx < b.x + b.w + pad &&
-          cx + w + pad > b.x &&
-          cy - labelH < b.y + pad &&
-          cy + pad > b.y - b.h
-      );
-
-    const candidates = [
-      { x: item.x + 12, y: item.y - 10 },
-      { x: item.x - w - 10, y: item.y - 10 },
-      { x: item.x + 12, y: item.y + labelH + 6 },
-      { x: item.x - w - 10, y: item.y + labelH + 6 },
-      { x: item.x - w * 0.5, y: item.y - 18 },
-      { x: item.x - w * 0.5, y: item.y + labelH + 14 },
-    ];
-
-    let chosen: { x: number; y: number } | null = null;
-    for (const c of candidates) {
-      const cl = clamp(c.x, c.y);
-      if (!overlapsAny(cl.x, cl.y)) {
-        chosen = cl;
-        break;
-      }
+function formatKanjiFeedbackBody(body: string, locale: "en" | "pt"): string {
+  if (locale === "pt") {
+    const ptSwap = /^Fez o traço (\d+) antes do traço (\d+)\.?$/i.exec(body);
+    if (ptSwap) {
+      return `No modelo, o traço ${ptSwap[2]} vem antes do ${ptSwap[1]}.`;
     }
-    if (!chosen) {
-      outer: for (let r = 44; r <= 140; r += 22) {
-        for (let a = 0; a < 12; a++) {
-          const ang = (a / 12) * Math.PI * 2;
-          const cl = clamp(item.x + Math.cos(ang) * r - w * 0.5, item.y + Math.sin(ang) * r + labelH * 0.5);
-          if (!overlapsAny(cl.x, cl.y)) {
-            chosen = cl;
-            break outer;
-          }
-        }
-      }
-    }
-    if (!chosen) chosen = clamp(item.x + 12, item.y - 10);
-    placed.push({ key: item.key, x: chosen.x, y: chosen.y, w, h: labelH, text: item.text });
+    return body;
   }
-  return placed.map(({ key, x, y, text }) => ({ key, x, y, text }));
+  const enSwap = /^Drew stroke (\d+) before stroke (\d+)\.?$/i.exec(body);
+  if (enSwap) {
+    return `In the target, stroke ${enSwap[2]} comes before ${enSwap[1]}.`;
+  }
+  return body;
 }
 
 interface KanjiCanvasProps {
@@ -459,16 +398,22 @@ export function KanjiCanvas({
               gradedStrokes.length === targetGeom?.strokes.length &&
               gradedStrokes.length > 0;
             const userLabels = hasCloseHighlight
-              ? placeNonOverlappingLabels(
+              ? placeKanjiCompareLabels(
                   gradedStrokes
                     .map((s, idx) => ({ s, idx }))
                     .filter(({ s, idx }) => s[0] && userHighlightSet.has(idx))
-                    .map(({ s, idx }) => ({
-                      key: `u-lbl-${idx}`,
-                      x: s[0].x,
-                      y: s[0].y,
-                      text: `${idx + 1}${strokeDirectionArrow(s)}`,
-                    }))
+                    .map(({ s, idx }) => {
+                      const dir = getStrokeInitialDirection(s);
+                      return {
+                        key: `u-lbl-${idx}`,
+                        x: s[0].x,
+                        y: s[0].y,
+                        text: `${idx + 1}${strokeDirectionArrow(s)}`,
+                        ux: dir.ux,
+                        uy: dir.uy,
+                      };
+                    }),
+                  CANVAS_SIZE
                 )
               : showAllUserOrderLabels
                 ? layoutKanjiGuidedLabels(
@@ -494,16 +439,22 @@ export function KanjiCanvas({
                 : [];
             const targetLabels = targetGeom
               ? hasCloseHighlight
-                ? placeNonOverlappingLabels(
+                ? placeKanjiCompareLabels(
                     targetGeom.strokes
                       .map((s, idx) => ({ s, idx }))
                       .filter(({ s, idx }) => s.points[0] && targetHighlightSet.has(idx))
-                      .map(({ s, idx }) => ({
-                        key: `t-lbl-${idx}`,
-                        x: s.points[0].x * CANVAS_SIZE,
-                        y: s.points[0].y * CANVAS_SIZE,
-                        text: layoutKanjiGuidedLabels([s], CANVAS_SIZE)[0]?.text ?? s.guideLabel,
-                      }))
+                      .map(({ s, idx }) => {
+                        const dir = getStrokeInitialDirection(s.points);
+                        return {
+                          key: `t-lbl-${idx}`,
+                          x: s.points[0].x * CANVAS_SIZE,
+                          y: s.points[0].y * CANVAS_SIZE,
+                          text: layoutKanjiGuidedLabels([s], CANVAS_SIZE)[0]?.text ?? s.guideLabel,
+                          ux: dir.ux,
+                          uy: dir.uy,
+                        };
+                      }),
+                    CANVAS_SIZE
                   )
                 : layoutKanjiGuidedLabels(targetGeom.strokes, CANVAS_SIZE, {
                     charWidth: 14,
@@ -635,7 +586,10 @@ export function KanjiCanvas({
           const colonIdx = feedback.indexOf(":");
           const hasPrefix = colonIdx > 0 && colonIdx <= 24;
           const prefix = hasPrefix ? feedback.slice(0, colonIdx) : null;
-          const body = hasPrefix ? feedback.slice(colonIdx + 1).trim() : feedback;
+          const body = formatKanjiFeedbackBody(
+            hasPrefix ? feedback.slice(colonIdx + 1).trim() : feedback,
+            locale === "pt" ? "pt" : "en"
+          );
           const isRight = displayResult === "right";
           return (
             <div

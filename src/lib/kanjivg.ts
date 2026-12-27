@@ -978,6 +978,136 @@ export function layoutKanjiGuidedLabels(
   return placed;
 }
 
+export function getStrokeInitialDirection(stroke: readonly Point[]): { ux: number; uy: number } {
+  if (stroke.length < 2) return { ux: 1, uy: 0 };
+  const sampled = resamplePolyline([...stroke], 6);
+  const start = sampled[0];
+  const end = sampled[sampled.length - 1];
+  const chordDx = end.x - start.x;
+  const chordDy = end.y - start.y;
+  const chordLen = Math.hypot(chordDx, chordDy);
+  if (chordLen < 1e-6) return { ux: 1, uy: 0 };
+
+  let dx = chordDx;
+  let dy = chordDy;
+  // Match layoutKanjiGuidedLabels: for bent/corner strokes (e.g. ┐, フ, し),
+  // use the initial segment direction rather than the start->end diagonal chord.
+  if (sampled.length >= 3) {
+    const initDx = sampled[1].x - start.x;
+    const initDy = sampled[1].y - start.y;
+    const initLen = Math.hypot(initDx, initDy);
+    if (initLen > 1e-6) {
+      const dotInitChord = (initDx * chordDx + initDy * chordDy) / (initLen * chordLen);
+      if (dotInitChord < 0.85) {
+        dx = initDx;
+        dy = initDy;
+      }
+    }
+  }
+  const len = Math.hypot(dx, dy) || 1;
+  return { ux: dx / len, uy: dy / len };
+}
+
+export interface CompareLabelInput {
+  key: string;
+  x: number;
+  y: number;
+  text: string;
+  /** Optional unit initial direction of the stroke (dx/len, dy/len). */
+  ux?: number;
+  uy?: number;
+}
+
+/**
+ * Places high-visibility compare-overlay labels (36px) with direction-aware offsets and
+ * geometric ordering (top-to-bottom, horizontal before vertical at the same junction) so
+ * swapped strokes on "Your attempt" and "Guided target" mirror the same spatial spots.
+ */
+export function placeKanjiCompareLabels(
+  items: readonly CompareLabelInput[],
+  canvasSize: number
+): Array<{ key: string; x: number; y: number; text: string }> {
+  const placed: Array<{ key: string; x: number; y: number; w: number; h: number; text: string }> =
+    [];
+  const labelH = 36;
+  const pad = 8;
+
+  const ordered = [...items].sort((a, b) => {
+    const aVert = (a.uy ?? 0) > Math.abs(a.ux ?? 1) ? 1 : 0;
+    const bVert = (b.uy ?? 0) > Math.abs(b.ux ?? 1) ? 1 : 0;
+    const dy = a.y - b.y;
+    if (Math.abs(dy) > 20) return dy;
+    if (aVert !== bVert) return aVert - bVert;
+    return a.x - b.x;
+  });
+
+  for (const item of ordered) {
+    // 36px font-weight 800 + 12px stroke halo: keep wide 2-digit labels (e.g. "16↘") inside viewBox
+    const w = Math.max(46, item.text.length * 24 + 14);
+    const clamp = (cx: number, cy: number) => ({
+      x: Math.min(canvasSize - w - 6, Math.max(8, cx)),
+      y: Math.min(canvasSize - 10, Math.max(labelH + 4, cy)),
+    });
+    const overlapsAny = (cx: number, cy: number) =>
+      placed.some(
+        (b) =>
+          cx < b.x + b.w + pad &&
+          cx + w + pad > b.x &&
+          cy - labelH < b.y + pad &&
+          cy + pad > b.y - b.h
+      );
+
+    const isDownwardVertical = (item.uy ?? 0) > Math.abs(item.ux ?? 1);
+    const candidates = isDownwardVertical
+      ? [
+          { x: item.x + 12, y: item.y + labelH + 6 },
+          { x: item.x - w - 10, y: item.y + labelH + 6 },
+          { x: item.x + 12, y: item.y - 10 },
+          { x: item.x - w - 10, y: item.y - 10 },
+          { x: item.x + 12, y: item.y + labelH * 1.8 },
+          { x: item.x - w * 0.5, y: item.y - 18 },
+        ]
+      : [
+          { x: item.x + 12, y: item.y - 10 },
+          { x: item.x - w * 0.35, y: item.y - 12 },
+          { x: item.x - w - 10, y: item.y - 10 },
+          { x: item.x + 12, y: item.y + labelH + 6 },
+          { x: item.x - w - 10, y: item.y + labelH + 6 },
+          { x: item.x - w * 0.5, y: item.y + labelH + 14 },
+        ];
+
+    let chosen: { x: number; y: number } | null = null;
+    for (const c of candidates) {
+      const cl = clamp(c.x, c.y);
+      if (!overlapsAny(cl.x, cl.y)) {
+        chosen = cl;
+        break;
+      }
+    }
+    if (!chosen) {
+      outer: for (let r = 44; r <= 140; r += 22) {
+        for (let a = 0; a < 12; a++) {
+          const ang = (a / 12) * Math.PI * 2;
+          const cl = clamp(
+            item.x + Math.cos(ang) * r - w * 0.5,
+            item.y + Math.sin(ang) * r + labelH * 0.5
+          );
+          if (!overlapsAny(cl.x, cl.y)) {
+            chosen = cl;
+            break outer;
+          }
+        }
+      }
+    }
+    if (!chosen) {
+      const fallback = candidates[0];
+      chosen = clamp(fallback.x, fallback.y);
+    }
+    placed.push({ key: item.key, x: chosen.x, y: chosen.y, w, h: labelH, text: item.text });
+  }
+  return placed.map(({ key, x, y, text }) => ({ key, x, y, text }));
+}
+
 /**
  * Invariant helper: Guided mode completions NEVER count as Right unless the
  * learner already passed Freestyle unassisted on this card before opening the guide.
