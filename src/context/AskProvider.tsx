@@ -182,6 +182,8 @@ interface AskContextValue {
   canAsk: boolean;
   hasUnreadBackgroundAnswer: boolean;
   hasAnyInFlight: boolean;
+  unreadLogIds: string[];
+  inFlightLogIds: string[];
   pendingFocusMessageId: string | null;
   clearPendingFocusMessageId: () => void;
   setViewingLogs: (viewing: boolean) => void;
@@ -374,8 +376,13 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
   const activeLogIdByKeyRef = useRef<Record<string, string>>(activeLogIdByKey);
   const [hasUnreadBackgroundAnswer, setHasUnreadBackgroundAnswer] = useState(false);
   const [hasAnyInFlight, setHasAnyInFlight] = useState(false);
+  const [unreadLogIds, setUnreadLogIds] = useState<string[]>([]);
+  const [inFlightLogIds, setInFlightLogIds] = useState<string[]>([]);
   const unreadBackgroundLogIdRef = useRef<string | null>(null);
   const unreadBackgroundMessageIdRef = useRef<string | null>(null);
+  const unreadLogIdsRef = useRef<Set<string>>(new Set());
+  const unreadMessageIdByLogIdRef = useRef<Map<string, string>>(new Map());
+  const unreadFailuresByLogIdRef = useRef<Map<string, UnreadBackgroundFailure>>(new Map());
   const unreadBackgroundFailureRef = useRef<UnreadBackgroundFailure | null>(null);
   const [pendingFocusMessageId, setPendingFocusMessageId] = useState<string | null>(null);
   const clearPendingFocusMessageId = useCallback(() => {
@@ -410,7 +417,67 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
     setHasAnyInFlight(
       inFlightRecordsRef.current.size > 0 || pendingVoiceEncodesRef.current.size > 0
     );
+    const activeLogIds = new Set<string>();
+    for (const rec of inFlightRecordsRef.current.values()) {
+      if (rec.capturedLogId) {
+        activeLogIds.add(rec.capturedLogId);
+      }
+    }
+    const nextIds = Array.from(activeLogIds);
+    setInFlightLogIds((prev) =>
+      prev.length === nextIds.length && prev.every((id, i) => id === nextIds[i]) ? prev : nextIds
+    );
   }, []);
+
+  const syncUnreadState = useCallback(() => {
+    const unreadAnswers = Array.from(unreadLogIdsRef.current);
+    const latestAnswerId = unreadAnswers.length > 0 ? unreadAnswers[unreadAnswers.length - 1] : null;
+    unreadBackgroundLogIdRef.current = latestAnswerId;
+    unreadBackgroundMessageIdRef.current = latestAnswerId
+      ? (unreadMessageIdByLogIdRef.current.get(latestAnswerId) ?? null)
+      : null;
+
+    const combined = new Set<string>(unreadAnswers);
+    for (const id of unreadFailuresByLogIdRef.current.keys()) {
+      combined.add(id);
+    }
+    const nextIds = Array.from(combined);
+    setUnreadLogIds((prev) =>
+      prev.length === nextIds.length && prev.every((id, i) => id === nextIds[i]) ? prev : nextIds
+    );
+    setHasUnreadBackgroundAnswer(
+      combined.size > 0 || Boolean(unreadBackgroundFailureRef.current)
+    );
+  }, []);
+
+  const markLogUnread = useCallback(
+    (logId: string, focusMessageId: string | null) => {
+      // Re-insert so Set iteration order keeps the newest unread log last.
+      unreadLogIdsRef.current.delete(logId);
+      unreadLogIdsRef.current.add(logId);
+      if (focusMessageId) {
+        unreadMessageIdByLogIdRef.current.set(logId, focusMessageId);
+      } else {
+        unreadMessageIdByLogIdRef.current.delete(logId);
+      }
+      unreadFailuresByLogIdRef.current.delete(logId);
+      syncUnreadState();
+    },
+    [syncUnreadState]
+  );
+
+  const markFailureUnread = useCallback(
+    (failure: UnreadBackgroundFailure) => {
+      if (failure.capturedLogId) {
+        unreadFailuresByLogIdRef.current.delete(failure.capturedLogId);
+        unreadFailuresByLogIdRef.current.set(failure.capturedLogId, failure);
+      } else {
+        unreadBackgroundFailureRef.current = failure;
+      }
+      syncUnreadState();
+    },
+    [syncUnreadState]
+  );
 
   const hasPendingVoiceEncodeForKey = useCallback((key: string) => {
     for (const k of pendingVoiceEncodesRef.current.values()) {
@@ -440,33 +507,40 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
     [syncHasAnyInFlight]
   );
 
-  const setViewingLogs = useCallback((viewing: boolean) => {
-    showingLogsRef.current = viewing;
-    if (!viewing && askOpenRef.current) {
-      const key = activeThreadKeyRef.current;
-      let changed = false;
-      if (
-        unreadBackgroundLogIdRef.current &&
-        activeLogIdByKeyRef.current[key] === unreadBackgroundLogIdRef.current
-      ) {
-        unreadBackgroundLogIdRef.current = null;
-        unreadBackgroundMessageIdRef.current = null;
-        changed = true;
+  const setViewingLogs = useCallback(
+    (viewing: boolean) => {
+      showingLogsRef.current = viewing;
+      if (!viewing && askOpenRef.current) {
+        const key = activeThreadKeyRef.current;
+        const activeId = activeLogIdByKeyRef.current[key];
+        let changed = false;
+        if (activeId && unreadLogIdsRef.current.has(activeId)) {
+          unreadLogIdsRef.current.delete(activeId);
+          unreadMessageIdByLogIdRef.current.delete(activeId);
+          changed = true;
+        }
+        if (
+          activeId &&
+          unreadFailuresByLogIdRef.current.get(activeId)?.failedRequest ===
+            lastFailedByKeyRef.current[key]
+        ) {
+          unreadFailuresByLogIdRef.current.delete(activeId);
+          changed = true;
+        }
+        if (
+          unreadBackgroundFailureRef.current &&
+          lastFailedByKeyRef.current[key] === unreadBackgroundFailureRef.current.failedRequest
+        ) {
+          unreadBackgroundFailureRef.current = null;
+          changed = true;
+        }
+        if (changed) {
+          syncUnreadState();
+        }
       }
-      if (
-        unreadBackgroundFailureRef.current &&
-        lastFailedByKeyRef.current[key] === unreadBackgroundFailureRef.current.failedRequest
-      ) {
-        unreadBackgroundFailureRef.current = null;
-        changed = true;
-      }
-      if (changed) {
-        setHasUnreadBackgroundAnswer(
-          Boolean(unreadBackgroundLogIdRef.current || unreadBackgroundFailureRef.current)
-        );
-      }
-    }
-  }, []);
+    },
+    [syncUnreadState]
+  );
 
   // Older chats loaded on demand from Supabase (kept in memory only, never bloating localStorage)
   const [olderRemoteLogs, setOlderRemoteLogs] = useState<AskLogEntry[]>([]);
@@ -524,6 +598,9 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
     lastAskLogsSyncMsRef.current = 0;
     unreadBackgroundLogIdRef.current = null;
     unreadBackgroundMessageIdRef.current = null;
+    unreadLogIdsRef.current.clear();
+    unreadMessageIdByLogIdRef.current.clear();
+    unreadFailuresByLogIdRef.current.clear();
     unreadBackgroundFailureRef.current = null;
     showingLogsRef.current = false;
     const keysToBump = new Set<string>([
@@ -546,6 +623,8 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
       if (cancelled) return;
       setHasUnreadBackgroundAnswer(false);
       setHasAnyInFlight(false);
+      setUnreadLogIds([]);
+      setInFlightLogIds([]);
       setPendingFocusMessageId(null);
       setThreadsByKey({});
       setActiveLogIdByKey({});
@@ -716,6 +795,9 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
       loadingOlderLogsRef.current = false;
       unreadBackgroundLogIdRef.current = null;
       unreadBackgroundMessageIdRef.current = null;
+      unreadLogIdsRef.current.clear();
+      unreadMessageIdByLogIdRef.current.clear();
+      unreadFailuresByLogIdRef.current.clear();
       unreadBackgroundFailureRef.current = null;
       showingLogsRef.current = false;
       const switchedFromSignedInUser = prevUserId !== null;
@@ -751,6 +833,8 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
         }
         setHasUnreadBackgroundAnswer(false);
         setHasAnyInFlight(false);
+        setUnreadLogIds([]);
+        setInFlightLogIds([]);
         setPendingFocusMessageId(null);
         setOpenForPath(null);
         setThreadsByKey({});
@@ -919,7 +1003,12 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
           } else {
             rec.attachedThreadKey = null;
           }
-        } else if (options?.cancelInFlight && rec.originThreadKey === threadKey) {
+        } else if (
+          options?.cancelInFlight &&
+          rec.attachedThreadKey === null &&
+          !rec.capturedLogId &&
+          rec.originThreadKey === threadKey
+        ) {
           cancelledRequestIdsRef.current.add(reqId);
           inFlightRecordsRef.current.delete(reqId);
         }
@@ -1230,13 +1319,10 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
       if (unreadBackgroundFailureRef.current?.capturedLogId === logId) {
         unreadBackgroundFailureRef.current = null;
       }
-      if (unreadBackgroundLogIdRef.current === logId) {
-        unreadBackgroundLogIdRef.current = null;
-        unreadBackgroundMessageIdRef.current = null;
-      }
-      setHasUnreadBackgroundAnswer(
-        Boolean(unreadBackgroundLogIdRef.current || unreadBackgroundFailureRef.current)
-      );
+      unreadLogIdsRef.current.delete(logId);
+      unreadMessageIdByLogIdRef.current.delete(logId);
+      unreadFailuresByLogIdRef.current.delete(logId);
+      syncUnreadState();
       const nextLogs = deleteAskLogEntry(askLogsRef.current, logId);
       commitAskLogs(nextLogs, { deletedIds: [logId] });
 
@@ -1265,7 +1351,14 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
         setOpenedLogSnapshots(nextSnaps);
       }
     },
-    [clearThread, cloudUser?.id, commitAskLogs, syncHasAnyInFlight, trackAskCloudWrite]
+    [
+      clearThread,
+      cloudUser?.id,
+      commitAskLogs,
+      syncHasAnyInFlight,
+      syncUnreadState,
+      trackAskCloudWrite,
+    ]
   );
 
   const openLogEntry = useCallback(
@@ -1273,21 +1366,76 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
       const entry = askLogsRef.current.find((l) => l.id === logId);
       if (!entry) return;
       setQuotedText(null);
-      if (unreadBackgroundLogIdRef.current === logId) {
-        unreadBackgroundLogIdRef.current = null;
-        unreadBackgroundMessageIdRef.current = null;
-        setHasUnreadBackgroundAnswer(Boolean(unreadBackgroundFailureRef.current));
+
+      const focusMsgId = unreadMessageIdByLogIdRef.current.get(logId) ?? null;
+      const hadUnreadAnswer = unreadLogIdsRef.current.delete(logId);
+      unreadMessageIdByLogIdRef.current.delete(logId);
+      const matchingFailure = unreadFailuresByLogIdRef.current.get(logId) ?? null;
+      if (matchingFailure) {
+        unreadFailuresByLogIdRef.current.delete(logId);
+      }
+      if (hadUnreadAnswer || matchingFailure) {
+        syncUnreadState();
+      }
+
+      // Check if this exact History log still has an in-flight question running in the background.
+      let matchingInFlight: InFlightAskRecord | null = null;
+      for (const rec of inFlightRecordsRef.current.values()) {
+        if (rec.capturedLogId === logId) {
+          matchingInFlight = rec;
+        }
       }
       for (const rec of inFlightRecordsRef.current.values()) {
-        if (rec.attachedThreadKey === activeThreadKey) {
+        if (rec !== matchingInFlight && rec.attachedThreadKey === activeThreadKey) {
           rec.attachedThreadKey = null;
         }
       }
+
+      if (matchingInFlight) {
+        if (
+          matchingInFlight.attachedThreadKey &&
+          matchingInFlight.attachedThreadKey !== activeThreadKey
+        ) {
+          clearThread(matchingInFlight.attachedThreadKey);
+        }
+        const nextGen = (threadGenRef.current[activeThreadKey] ?? 0) + 1;
+        threadGenRef.current[activeThreadKey] = nextGen;
+        matchingInFlight.attachedThreadKey = activeThreadKey;
+        matchingInFlight.attachedGen = nextGen;
+        inFlightByKeyRef.current.add(activeThreadKey);
+        const nextThreads = {
+          ...threadsByKeyRef.current,
+          [activeThreadKey]: matchingInFlight.pendingMessages.map((m) => ({ ...m })),
+        };
+        threadsByKeyRef.current = nextThreads;
+        setThreadsByKey(nextThreads);
+        activeLogIdByKeyRef.current = { ...activeLogIdByKeyRef.current, [activeThreadKey]: entry.id };
+        setActiveLogIdByKey(activeLogIdByKeyRef.current);
+        const nextSnaps = {
+          ...openedLogSnapshotByKeyRef.current,
+          [activeThreadKey]: entry,
+        };
+        openedLogSnapshotByKeyRef.current = nextSnaps;
+        setOpenedLogSnapshots(nextSnaps);
+        setErrorByKey((prev) => ({ ...prev, [activeThreadKey]: null }));
+        setLoadingByKey((prev) => ({ ...prev, [activeThreadKey]: true }));
+        if (activeThreadKey in lastFailedByKeyRef.current) {
+          const nextFailed = { ...lastFailedByKeyRef.current };
+          delete nextFailed[activeThreadKey];
+          lastFailedByKeyRef.current = nextFailed;
+          setLastFailedByKey(nextFailed);
+        }
+        setPendingFocusMessageId(null);
+        return;
+      }
+
       threadGenRef.current[activeThreadKey] = (threadGenRef.current[activeThreadKey] ?? 0) + 1;
       inFlightByKeyRef.current.delete(activeThreadKey);
       const nextThreads = {
         ...threadsByKeyRef.current,
-        [activeThreadKey]: entry.messages.map((m) => ({ ...m })),
+        [activeThreadKey]: (matchingFailure ? matchingFailure.messages : entry.messages).map(
+          (m) => ({ ...m })
+        ),
       };
       threadsByKeyRef.current = nextThreads;
       setThreadsByKey(nextThreads);
@@ -1299,21 +1447,32 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
       };
       openedLogSnapshotByKeyRef.current = nextSnaps;
       setOpenedLogSnapshots(nextSnaps);
-      setErrorByKey((prev) => ({ ...prev, [activeThreadKey]: null }));
       setLoadingByKey((prev) => {
         if (!prev[activeThreadKey]) return prev;
         const next = { ...prev };
         delete next[activeThreadKey];
         return next;
       });
+      if (matchingFailure) {
+        lastFailedByKeyRef.current = {
+          ...lastFailedByKeyRef.current,
+          [activeThreadKey]: matchingFailure.failedRequest,
+        };
+        setLastFailedByKey(lastFailedByKeyRef.current);
+        setErrorByKey((prev) => ({ ...prev, [activeThreadKey]: matchingFailure.error }));
+        setPendingFocusMessageId(null);
+        return;
+      }
+      setErrorByKey((prev) => ({ ...prev, [activeThreadKey]: null }));
       if (activeThreadKey in lastFailedByKeyRef.current) {
         const nextFailed = { ...lastFailedByKeyRef.current };
         delete nextFailed[activeThreadKey];
         lastFailedByKeyRef.current = nextFailed;
         setLastFailedByKey(nextFailed);
       }
+      setPendingFocusMessageId(focusMsgId);
     },
-    [activeThreadKey]
+    [activeThreadKey, clearThread, syncUnreadState]
   );
 
   const startNewChat = useCallback(() => {
@@ -1356,113 +1515,140 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
             setDraft(prefill.draft.trim().slice(0, AI_INPUT_LIMITS.askQuestionChars));
           }
         }
-      } else if (
-        unreadBackgroundLogIdRef.current &&
-        askLogsRef.current.some((l) => l.id === unreadBackgroundLogIdRef.current)
-      ) {
-        const unreadLogId = unreadBackgroundLogIdRef.current;
-        const unreadMessageId = unreadBackgroundMessageIdRef.current;
-        unreadBackgroundLogIdRef.current = null;
-        unreadBackgroundMessageIdRef.current = null;
-        setHasUnreadBackgroundAnswer(Boolean(unreadBackgroundFailureRef.current));
-        openLogEntry(unreadLogId);
-        setPendingFocusMessageId(unreadMessageId);
-      } else if (unreadBackgroundFailureRef.current) {
-        const failure = unreadBackgroundFailureRef.current;
-        unreadBackgroundFailureRef.current = null;
-        unreadBackgroundLogIdRef.current = null;
-        unreadBackgroundMessageIdRef.current = null;
-        setHasUnreadBackgroundAnswer(false);
-        if (
-          failure.originThreadKey !== activeThreadKey &&
-          !inFlightByKeyRef.current.has(failure.originThreadKey)
-        ) {
-          clearThread(failure.originThreadKey);
+      } else {
+        // Pick the newest unread answer log that still exists in askLogs, pruning any stale IDs.
+        let unreadLogIdToOpen: string | null = null;
+        const unreadCandidates = Array.from(unreadLogIdsRef.current);
+        let prunedStale = false;
+        for (let i = unreadCandidates.length - 1; i >= 0; i -= 1) {
+          const candidateId = unreadCandidates[i];
+          if (askLogsRef.current.some((l) => l.id === candidateId)) {
+            unreadLogIdToOpen = candidateId;
+            break;
+          }
+          unreadLogIdsRef.current.delete(candidateId);
+          unreadMessageIdByLogIdRef.current.delete(candidateId);
+          prunedStale = true;
         }
-        clearThread(activeThreadKey);
-        const nextThreads = {
-          ...threadsByKeyRef.current,
-          [activeThreadKey]: failure.messages.map((m) => ({ ...m })),
-        };
-        threadsByKeyRef.current = nextThreads;
-        setThreadsByKey(nextThreads);
-        if (failure.capturedLogId) {
-          activeLogIdByKeyRef.current = {
-            ...activeLogIdByKeyRef.current,
-            [activeThreadKey]: failure.capturedLogId,
-          };
-          setActiveLogIdByKey(activeLogIdByKeyRef.current);
-          if (failure.capturedSnapshot) {
-            openedLogSnapshotByKeyRef.current = {
-              ...openedLogSnapshotByKeyRef.current,
-              [activeThreadKey]: failure.capturedSnapshot,
-            };
-            setOpenedLogSnapshots(openedLogSnapshotByKeyRef.current);
+        let unreadFailedLogIdToOpen: string | null = null;
+        if (!unreadLogIdToOpen && unreadFailuresByLogIdRef.current.size > 0) {
+          const failedIds = Array.from(unreadFailuresByLogIdRef.current.keys());
+          for (let i = failedIds.length - 1; i >= 0; i -= 1) {
+            const candidateId = failedIds[i];
+            if (askLogsRef.current.some((l) => l.id === candidateId)) {
+              unreadFailedLogIdToOpen = candidateId;
+              break;
+            }
+            unreadFailuresByLogIdRef.current.delete(candidateId);
+            prunedStale = true;
           }
         }
-        lastFailedByKeyRef.current = {
-          ...lastFailedByKeyRef.current,
-          [activeThreadKey]: failure.failedRequest,
-        };
-        setLastFailedByKey(lastFailedByKeyRef.current);
-        setErrorByKey((prev) => ({ ...prev, [activeThreadKey]: failure.error }));
-        setPendingFocusMessageId(null);
-      } else {
-        if (unreadBackgroundLogIdRef.current) {
-          unreadBackgroundLogIdRef.current = null;
-          unreadBackgroundMessageIdRef.current = null;
-          setHasUnreadBackgroundAnswer(false);
+        if (prunedStale) {
+          syncUnreadState();
         }
-        // Re-attach the most recent in-flight background question when the current thread
-        // is empty and idle, so reopening Ask while still waiting after changing cards or
-        // pages shows the pending question and "Answering..." instead of a blank screen.
-        const currentMessages = threadsByKeyRef.current[activeThreadKey] ?? EMPTY_MESSAGES;
-        const currentBusy =
-          inFlightByKeyRef.current.has(activeThreadKey) ||
-          hasPendingVoiceEncodeForKey(activeThreadKey);
-        if (!currentBusy && currentMessages.length === 0 && inFlightRecordsRef.current.size > 0) {
-          const records = Array.from(inFlightRecordsRef.current.values());
-          const latestRec = records[records.length - 1];
-          if (latestRec) {
-            if (latestRec.attachedThreadKey && latestRec.attachedThreadKey !== activeThreadKey) {
-              clearThread(latestRec.attachedThreadKey);
-            }
-            const nextGen = (threadGenRef.current[activeThreadKey] ?? 0) + 1;
-            threadGenRef.current[activeThreadKey] = nextGen;
-            latestRec.attachedThreadKey = activeThreadKey;
-            latestRec.attachedGen = nextGen;
-            inFlightByKeyRef.current.add(activeThreadKey);
-            const nextThreads = {
-              ...threadsByKeyRef.current,
-              [activeThreadKey]: latestRec.pendingMessages.map((m) => ({ ...m })),
+
+        if (unreadLogIdToOpen) {
+          openLogEntry(unreadLogIdToOpen);
+        } else if (unreadFailedLogIdToOpen) {
+          openLogEntry(unreadFailedLogIdToOpen);
+        } else if (unreadBackgroundFailureRef.current) {
+          const failure = unreadBackgroundFailureRef.current;
+          unreadBackgroundFailureRef.current = null;
+          syncUnreadState();
+          if (
+            failure.originThreadKey !== activeThreadKey &&
+            !inFlightByKeyRef.current.has(failure.originThreadKey)
+          ) {
+            clearThread(failure.originThreadKey);
+          }
+          clearThread(activeThreadKey);
+          const nextThreads = {
+            ...threadsByKeyRef.current,
+            [activeThreadKey]: failure.messages.map((m) => ({ ...m })),
+          };
+          threadsByKeyRef.current = nextThreads;
+          setThreadsByKey(nextThreads);
+          if (failure.capturedLogId) {
+            activeLogIdByKeyRef.current = {
+              ...activeLogIdByKeyRef.current,
+              [activeThreadKey]: failure.capturedLogId,
             };
-            threadsByKeyRef.current = nextThreads;
-            setThreadsByKey(nextThreads);
-            setLoadingByKey((prev) => ({ ...prev, [activeThreadKey]: true }));
-            setErrorByKey((prev) => ({ ...prev, [activeThreadKey]: null }));
-            if (latestRec.capturedLogId) {
-              activeLogIdByKeyRef.current = {
-                ...activeLogIdByKeyRef.current,
-                [activeThreadKey]: latestRec.capturedLogId,
+            setActiveLogIdByKey(activeLogIdByKeyRef.current);
+            if (failure.capturedSnapshot) {
+              openedLogSnapshotByKeyRef.current = {
+                ...openedLogSnapshotByKeyRef.current,
+                [activeThreadKey]: failure.capturedSnapshot,
               };
-              setActiveLogIdByKey(activeLogIdByKeyRef.current);
-              if (latestRec.capturedSnapshot) {
-                openedLogSnapshotByKeyRef.current = {
-                  ...openedLogSnapshotByKeyRef.current,
-                  [activeThreadKey]: latestRec.capturedSnapshot,
+              setOpenedLogSnapshots(openedLogSnapshotByKeyRef.current);
+            }
+          }
+          lastFailedByKeyRef.current = {
+            ...lastFailedByKeyRef.current,
+            [activeThreadKey]: failure.failedRequest,
+          };
+          setLastFailedByKey(lastFailedByKeyRef.current);
+          setErrorByKey((prev) => ({ ...prev, [activeThreadKey]: failure.error }));
+          setPendingFocusMessageId(null);
+        } else {
+          // Re-attach the most recent in-flight background question when the current thread
+          // is empty and idle, so reopening Ask while still waiting after changing cards or
+          // pages shows the pending question and "Answering..." instead of a blank screen.
+          const currentMessages = threadsByKeyRef.current[activeThreadKey] ?? EMPTY_MESSAGES;
+          const currentBusy =
+            inFlightByKeyRef.current.has(activeThreadKey) ||
+            hasPendingVoiceEncodeForKey(activeThreadKey);
+          if (!currentBusy && currentMessages.length === 0 && inFlightRecordsRef.current.size > 0) {
+            const records = Array.from(inFlightRecordsRef.current.values());
+            const latestRec = records[records.length - 1];
+            if (latestRec) {
+              if (latestRec.attachedThreadKey && latestRec.attachedThreadKey !== activeThreadKey) {
+                clearThread(latestRec.attachedThreadKey);
+              }
+              const nextGen = (threadGenRef.current[activeThreadKey] ?? 0) + 1;
+              threadGenRef.current[activeThreadKey] = nextGen;
+              latestRec.attachedThreadKey = activeThreadKey;
+              latestRec.attachedGen = nextGen;
+              inFlightByKeyRef.current.add(activeThreadKey);
+              const nextThreads = {
+                ...threadsByKeyRef.current,
+                [activeThreadKey]: latestRec.pendingMessages.map((m) => ({ ...m })),
+              };
+              threadsByKeyRef.current = nextThreads;
+              setThreadsByKey(nextThreads);
+              setLoadingByKey((prev) => ({ ...prev, [activeThreadKey]: true }));
+              setErrorByKey((prev) => ({ ...prev, [activeThreadKey]: null }));
+              if (latestRec.capturedLogId) {
+                activeLogIdByKeyRef.current = {
+                  ...activeLogIdByKeyRef.current,
+                  [activeThreadKey]: latestRec.capturedLogId,
                 };
-                setOpenedLogSnapshots(openedLogSnapshotByKeyRef.current);
+                setActiveLogIdByKey(activeLogIdByKeyRef.current);
+                if (latestRec.capturedSnapshot) {
+                  openedLogSnapshotByKeyRef.current = {
+                    ...openedLogSnapshotByKeyRef.current,
+                    [activeThreadKey]: latestRec.capturedSnapshot,
+                  };
+                  setOpenedLogSnapshots(openedLogSnapshotByKeyRef.current);
+                }
               }
             }
           }
+          setPendingFocusMessageId(null);
         }
-        setPendingFocusMessageId(null);
       }
       askOpenRef.current = true;
       showingLogsRef.current = false;
       setOpenForPath(pathname);
     },
-    [activeThreadKey, aiAllowed, clearThread, hasPendingVoiceEncodeForKey, openLogEntry, pathname]
+    [
+      activeThreadKey,
+      aiAllowed,
+      clearThread,
+      hasPendingVoiceEncodeForKey,
+      openLogEntry,
+      pathname,
+      syncUnreadState,
+    ]
   );
 
   const closeAsk = useCallback(() => {
@@ -1629,22 +1815,18 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
           }
         }
         if (savedId && !isCurrentlyVisible) {
-          unreadBackgroundLogIdRef.current = savedId;
-          unreadBackgroundMessageIdRef.current = focusUserMsgId;
-          setHasUnreadBackgroundAnswer(true);
+          markLogUnread(savedId, focusUserMsgId);
         }
       } else {
         if (isAttached && targetKey) {
           clearThread(targetKey);
         }
         if (savedId) {
-          unreadBackgroundLogIdRef.current = savedId;
-          unreadBackgroundMessageIdRef.current = focusUserMsgId;
-          setHasUnreadBackgroundAnswer(true);
+          markLogUnread(savedId, focusUserMsgId);
         }
       }
     },
-    [clearThread, persistThreadToLog]
+    [clearThread, markLogUnread, persistThreadToLog]
   );
 
   const finalizeAskFailure = useCallback(
@@ -1694,32 +1876,30 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
         setLastFailedByKey(lastFailedByKeyRef.current);
         setErrorByKey((prev) => ({ ...prev, [targetKey]: askError }));
         if (!isCurrentlyVisible) {
-          unreadBackgroundFailureRef.current = {
+          markFailureUnread({
             failedRequest,
             error: askError,
             messages: restoreMessages,
             originThreadKey,
             capturedLogId,
             capturedSnapshot,
-          };
-          setHasUnreadBackgroundAnswer(true);
+          });
         }
       } else {
         if (isAttached && targetKey) {
           clearThread(targetKey);
         }
-        unreadBackgroundFailureRef.current = {
+        markFailureUnread({
           failedRequest,
           error: askError,
           messages: restoreMessages,
           originThreadKey,
           capturedLogId,
           capturedSnapshot,
-        };
-        setHasUnreadBackgroundAnswer(true);
+        });
       }
     },
-    [clearThread, isPt]
+    [clearThread, isPt, markFailureUnread]
   );
 
   const cleanupInFlightRequest = useCallback(
@@ -2375,6 +2555,8 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
       canAsk: aiAllowed,
       hasUnreadBackgroundAnswer,
       hasAnyInFlight,
+      unreadLogIds,
+      inFlightLogIds,
       pendingFocusMessageId,
       clearPendingFocusMessageId,
       setViewingLogs,
@@ -2414,6 +2596,8 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
       aiAllowed,
       hasUnreadBackgroundAnswer,
       hasAnyInFlight,
+      unreadLogIds,
+      inFlightLogIds,
       pendingFocusMessageId,
       clearPendingFocusMessageId,
       setViewingLogs,

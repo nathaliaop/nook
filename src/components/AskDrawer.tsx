@@ -712,10 +712,22 @@ export function AskDrawer() {
     setViewingLogs,
     beginVoiceEncode,
     endVoiceEncode,
+    unreadLogIds,
+    inFlightLogIds,
   } = useAsk();
   const { state, units, allItems, koreaderCards } = useNook();
   const { t, locale } = useMessages();
   const isPt = locale === "pt";
+  const unreadLogIdSet = useMemo(() => new Set(unreadLogIds), [unreadLogIds]);
+  const inFlightLogIdSet = useMemo(() => new Set(inFlightLogIds), [inFlightLogIds]);
+  const hasOtherUnreadHistoryLog = useMemo(
+    () => unreadLogIds.some((id) => id !== activeLogEntry?.id),
+    [activeLogEntry?.id, unreadLogIds]
+  );
+  const hasOtherInFlightHistoryLog = useMemo(
+    () => inFlightLogIds.some((id) => id !== activeLogEntry?.id),
+    [activeLogEntry?.id, inFlightLogIds]
+  );
 
   const [showLogs, setShowLogs] = useState(false);
   const [logTab, setLogTab] = useState<"recent" | "saved">("recent");
@@ -1447,7 +1459,7 @@ export function AskDrawer() {
                     }}
                     aria-label={isPt ? "Voltar ao histórico" : "Back to history"}
                     title={isPt ? "Histórico" : "History"}
-                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] text-[var(--nook-ink)] transition-colors hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-accent)]"
+                    className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] text-[var(--nook-ink)] transition-colors hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-accent)]"
                   >
                     <svg
                       className="h-4 w-4"
@@ -1462,6 +1474,14 @@ export function AskDrawer() {
                       <path d="M19 12H5" />
                       <path d="m12 19-7-7 7-7" />
                     </svg>
+                    {(hasOtherUnreadHistoryLog || hasOtherInFlightHistoryLog) && (
+                      <span
+                        aria-hidden="true"
+                        className={`pointer-events-none absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-[var(--nook-accent)] ring-2 ring-[var(--nook-surface)] ${
+                          hasOtherUnreadHistoryLog ? "" : "animate-pulse opacity-80"
+                        }`}
+                      />
+                    )}
                   </button>
                   <span className="truncate text-sm font-semibold text-[var(--nook-ink)]">
                     {t.study.askNookTitle}
@@ -1563,7 +1583,7 @@ export function AskDrawer() {
                   }}
                   aria-label={isPt ? "Ver histórico de conversas" : "View chat history"}
                   title={isPt ? "Histórico" : "History"}
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[var(--nook-ink-muted)] transition-colors hover:bg-[var(--nook-bg)] hover:text-[var(--nook-ink)]"
+                  className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[var(--nook-ink-muted)] transition-colors hover:bg-[var(--nook-bg)] hover:text-[var(--nook-ink)]"
                 >
                   <svg
                     className="h-4 w-4"
@@ -1577,6 +1597,14 @@ export function AskDrawer() {
                   >
                     <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
                   </svg>
+                  {(hasOtherUnreadHistoryLog || hasOtherInFlightHistoryLog) && (
+                    <span
+                      aria-hidden="true"
+                      className={`pointer-events-none absolute right-0.5 top-0.5 h-2 w-2 rounded-full bg-[var(--nook-accent)] ring-2 ring-[var(--nook-surface)] ${
+                        hasOtherUnreadHistoryLog ? "" : "animate-pulse opacity-80"
+                      }`}
+                    />
+                  )}
                 </button>
               )}
 
@@ -1910,6 +1938,10 @@ export function AskDrawer() {
                               </div>
                             </form>
                           ) : (
+                            (() => {
+                              const hasUnreadReply = unreadLogIdSet.has(entry.id);
+                              const isLogThinking = inFlightLogIdSet.has(entry.id);
+                              return (
                             <div className="flex items-center gap-2">
                               <button
                                 type="button"
@@ -1925,10 +1957,31 @@ export function AskDrawer() {
                                 }}
                                 className="min-w-0 flex-1 text-left"
                               >
-                                <div className="truncate text-xs font-medium text-[var(--nook-ink)] sm:text-[13px]">
-                                  {formatAskLogTitle(entry.title, locale)}
+                                <div className="flex min-w-0 items-center gap-1.5">
+                                  {(hasUnreadReply || isLogThinking) && (
+                                    <span
+                                      aria-label={
+                                        hasUnreadReply
+                                          ? isPt
+                                            ? "Nova resposta não lida"
+                                            : "Unread reply ready"
+                                          : t.study.thinking
+                                      }
+                                      className={`h-2 w-2 shrink-0 rounded-full bg-[var(--nook-accent)] ${
+                                        hasUnreadReply ? "" : "animate-pulse opacity-80"
+                                      }`}
+                                    />
+                                  )}
+                                  <span className="truncate text-xs font-medium text-[var(--nook-ink)] sm:text-[13px]">
+                                    {formatAskLogTitle(entry.title, locale)}
+                                  </span>
                                 </div>
                                 <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[11px] text-[var(--nook-ink-muted)]">
+                                  {isLogThinking && (
+                                    <span className="font-medium text-[var(--nook-accent)]">
+                                      {t.study.thinking}
+                                    </span>
+                                  )}
                                   {entry.language !== "ALL" && (
                                     <span className="font-mono font-medium text-[var(--nook-ink-subtle)]">
                                       {entry.language}
@@ -2071,6 +2124,8 @@ export function AskDrawer() {
                                 )}
                               </div>
                             </div>
+                              );
+                            })()
                           )}
                         </div>
                       ))}

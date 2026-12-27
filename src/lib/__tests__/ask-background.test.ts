@@ -27,6 +27,8 @@ describe("Ask Nook background request & close-while-waiting reliability", () => 
     expect(clearThreadBlock).toContain("inFlightRecordsRef.current.entries()");
     expect(clearThreadBlock).toContain("cancelledRequestIdsRef.current.add(reqId)");
     expect(clearThreadBlock).toContain("rec.attachedThreadKey = null;");
+    // Cancelling another thread must not cancel a detached in-flight History log
+    expect(clearThreadBlock).toContain("!rec.capturedLogId");
 
     // Reopening Ask without prefill on an empty/idle thread re-attaches the latest in-flight request
     const openAskBlock = sliceBetween(
@@ -42,6 +44,42 @@ describe("Ask Nook background request & close-while-waiting reliability", () => 
     );
   });
 
+  it("re-attaches an in-flight History chat when returning to it and tracks per-log unread answer dots", () => {
+    const providerSrc = readSrc("src/context/AskProvider.tsx");
+    const openLogBlock = sliceBetween(
+      providerSrc,
+      "const openLogEntry = useCallback(",
+      "const startNewChat = useCallback("
+    );
+
+    // Returning to a History chat that is still thinking re-attaches its in-flight record + loading state
+    expect(openLogBlock).toContain("if (rec.capturedLogId === logId)");
+    expect(openLogBlock).toContain("if (matchingInFlight) {");
+    expect(openLogBlock).toContain("matchingInFlight.attachedThreadKey = activeThreadKey;");
+    expect(openLogBlock).toContain("matchingInFlight.pendingMessages.map");
+    expect(openLogBlock).toContain(
+      "setLoadingByKey((prev) => ({ ...prev, [activeThreadKey]: true }))"
+    );
+
+    // Returning to a History chat with an unread ready reply clears its unread dot and focuses the new message
+    expect(openLogBlock).toContain("unreadMessageIdByLogIdRef.current.get(logId)");
+    expect(openLogBlock).toContain("unreadLogIdsRef.current.delete(logId)");
+    expect(openLogBlock).toContain("setPendingFocusMessageId(focusMsgId);");
+
+    // Returning to a History chat whose background request failed restores its messages, error, and retry payload
+    expect(openLogBlock).toContain("unreadFailuresByLogIdRef.current.get(logId)");
+    expect(openLogBlock).toContain("if (matchingFailure) {");
+
+    // History chat cards render unread dots and thinking indicators in AskDrawer
+    const drawerSrc = readSrc("src/components/AskDrawer.tsx");
+    expect(drawerSrc).toContain("unreadLogIds,");
+    expect(drawerSrc).toContain("inFlightLogIds,");
+    expect(drawerSrc).toContain("const hasUnreadReply = unreadLogIdSet.has(entry.id);");
+    expect(drawerSrc).toContain("const isLogThinking = inFlightLogIdSet.has(entry.id);");
+    expect(drawerSrc).toContain("hasOtherUnreadHistoryLog");
+    expect(drawerSrc).toContain("hasOtherInFlightHistoryLog");
+  });
+
   it("preserves unread background dot when opening Ask with a quote or prefill", () => {
     const src = readSrc("src/context/AskProvider.tsx");
     const openAskBlock = sliceBetween(
@@ -51,7 +89,7 @@ describe("Ask Nook background request & close-while-waiting reliability", () => 
     );
 
     const hasPrefillBranch = openAskBlock.indexOf("if (hasPrefill) {");
-    const clearUnreadIdx = openAskBlock.indexOf("unreadBackgroundLogIdRef.current = null;");
+    const clearUnreadIdx = openAskBlock.indexOf("unreadLogIdsRef.current");
     expect(hasPrefillBranch).toBeGreaterThan(-1);
     expect(clearUnreadIdx).toBeGreaterThan(hasPrefillBranch);
   });
@@ -71,6 +109,7 @@ describe("Ask Nook background request & close-while-waiting reliability", () => 
       "const isCurrentlyVisible = isSameActiveThread && !showingLogsRef.current;"
     );
     expect(successBlock).toContain("if (savedId && !isCurrentlyVisible)");
+    expect(successBlock).toContain("markLogUnread(savedId, focusUserMsgId);");
     // When finishing while not on the same open thread, clear temporary attached state so it never leaks
     expect(successBlock).toContain("if (isAttached && targetKey) {\n          clearThread(targetKey);");
 
@@ -93,8 +132,7 @@ describe("Ask Nook background request & close-while-waiting reliability", () => 
       "const cleanupInFlightRequest = useCallback("
     );
 
-    expect(failureBlock).toContain("unreadBackgroundFailureRef.current = {");
-    expect(failureBlock).toContain("setHasUnreadBackgroundAnswer(true);");
+    expect(failureBlock).toContain("markFailureUnread({");
 
     // openAsk restores background failures into the active thread so the user sees the error + Retry
     const openAskBlock = sliceBetween(
@@ -102,13 +140,14 @@ describe("Ask Nook background request & close-while-waiting reliability", () => 
       "const openAsk = useCallback(",
       "const closeAsk = useCallback("
     );
+    expect(openAskBlock).toContain("} else if (unreadFailedLogIdToOpen) {");
     expect(openAskBlock).toContain("} else if (unreadBackgroundFailureRef.current) {");
     expect(openAskBlock).toContain("setLastFailedByKey(lastFailedByKeyRef.current);");
     expect(openAskBlock).toContain(
       "setErrorByKey((prev) => ({ ...prev, [activeThreadKey]: failure.error }));"
     );
 
-    // sendQuestion, sendVoiceQuestion, and retryLastQuestion no longer silently drop !res.ok when detached
+    // sendQuestion and sendVoiceQuestion no longer silently drop !res.ok when detached
     const sendQBlock = sliceBetween(
       src,
       "const sendQuestion = useCallback(",
