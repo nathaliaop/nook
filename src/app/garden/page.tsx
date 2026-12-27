@@ -514,7 +514,7 @@ export default function GardenPage() {
             {t.garden.greenhouseTitle}
           </h2>
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3">
             {specimens.map((spec) => {
               const displayName = getLocalizedSpeciesName(spec.speciesId, locale, spec.tier);
               const countText = getLocalizedSpeciesCountLabel(spec.speciesId, spec.count, locale);
@@ -545,7 +545,7 @@ export default function GardenPage() {
                 : undefined;
 
               return (
-                <div key={spec.speciesId} className="group relative">
+                <div key={spec.speciesId} className="group relative h-full">
                   {hoverTooltip && (
                     <div
                       role="tooltip"
@@ -558,27 +558,23 @@ export default function GardenPage() {
                     type="button"
                     onClick={() => openSpecimen(spec)}
                     title={hoverTooltip}
-                    className="flex w-full items-center gap-4 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-4 text-left transition-colors hover:border-[var(--nook-accent-border)] hover:bg-[var(--nook-surface-2)]/40"
+                    className="relative flex h-full w-full flex-col items-center rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-3.5 text-center transition-colors hover:border-[var(--nook-accent-border)] hover:bg-[var(--nook-surface-2)]/40"
                   >
-                    <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)]">
+                    <span className="absolute right-2.5 top-2.5 rounded-full border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2 py-0.5 font-mono text-[11px] font-medium text-[var(--nook-ink-muted)]">
+                      ×{spec.count}
+                    </span>
+                    <div className="mb-2.5 mt-1 flex h-16 w-16 shrink-0 items-center justify-center rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)]">
                       <SpecimenSvg
                         speciesId={spec.speciesId}
                         tier={spec.tier}
                         className="h-14 w-14"
                       />
                     </div>
-                    <div className="min-w-0 flex-1 space-y-1">
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="truncate text-sm font-semibold text-[var(--nook-ink)]">
-                          {displayName}
-                        </div>
-                        <span className="shrink-0 rounded-full border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2 py-0.5 font-mono text-[11px] font-medium text-[var(--nook-ink-muted)]">
-                          ×{spec.count}
-                        </span>
-                      </div>
-                      <div className="text-xs text-[var(--nook-ink-muted)]">
-                        {countText}
-                      </div>
+                    <div className="line-clamp-2 text-[13px] font-semibold leading-snug text-[var(--nook-ink)]">
+                      {displayName}
+                    </div>
+                    <div className="mt-0.5 text-xs text-[var(--nook-ink-muted)]">
+                      {countText}
                     </div>
                   </button>
                 </div>
@@ -595,7 +591,7 @@ export default function GardenPage() {
             {locale === "pt" ? "Pomar" : "Orchard"}
           </h2>
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3">
             {orchardSpecimens.map((spec) => {
               const displayName = getOrchardSpeciesName(spec.speciesId, locale, spec.tier);
               const countText = getOrchardCountLabel(spec.speciesId, spec.count, locale);
@@ -621,7 +617,7 @@ export default function GardenPage() {
                 : undefined;
 
               return (
-                <div key={`orchard-${spec.speciesId}`} className="group relative">
+                <div key={`orchard-${spec.speciesId}`} className="group relative h-full">
                   {hoverTooltip && (
                     <div
                       role="tooltip"
@@ -634,27 +630,23 @@ export default function GardenPage() {
                     type="button"
                     onClick={() => setSelectedOrchardSpeciesId(spec.speciesId)}
                     title={hoverTooltip}
-                    className="flex w-full items-center gap-4 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-4 text-left transition-colors hover:border-[var(--nook-accent-border)] hover:bg-[var(--nook-surface-2)]/40"
+                    className="relative flex h-full w-full flex-col items-center rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-3.5 text-center transition-colors hover:border-[var(--nook-accent-border)] hover:bg-[var(--nook-surface-2)]/40"
                   >
-                    <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)]">
+                    <span className="absolute right-2.5 top-2.5 rounded-full border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2 py-0.5 font-mono text-[11px] font-medium text-[var(--nook-ink-muted)]">
+                      ×{spec.count}
+                    </span>
+                    <div className="mb-2.5 mt-1 flex h-16 w-16 shrink-0 items-center justify-center rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)]">
                       <OrchardSpecimenSvg
                         speciesId={spec.speciesId}
                         tier={spec.tier}
                         className="h-14 w-14"
                       />
                     </div>
-                    <div className="min-w-0 flex-1 space-y-1">
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="truncate text-sm font-semibold text-[var(--nook-ink)]">
-                          {displayName}
-                        </div>
-                        <span className="shrink-0 rounded-full border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2 py-0.5 font-mono text-[11px] font-medium text-[var(--nook-ink-muted)]">
-                          ×{spec.count}
-                        </span>
-                      </div>
-                      <div className="text-xs text-[var(--nook-ink-muted)]">
-                        {countText}
-                      </div>
+                    <div className="line-clamp-2 text-[13px] font-semibold leading-snug text-[var(--nook-ink)]">
+                      {displayName}
+                    </div>
+                    <div className="mt-0.5 text-xs text-[var(--nook-ink-muted)]">
+                      {countText}
                     </div>
                   </button>
                 </div>
