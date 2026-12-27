@@ -22,7 +22,8 @@ const SW_UPDATE_THROTTLE_MS = 5 * 60 * 1000;
 export function PwaRegistrar() {
   const pathname = usePathname();
   const { isAdmin } = useNook();
-  const { loading: askLoading } = useAsk();
+  const { loading: askThreadLoading, hasAnyInFlight: askAnyInFlight } = useAsk();
+  const askLoading = askThreadLoading || askAnyInFlight;
   const isAdminRef = useRef(isAdmin);
   const askLoadingRef = useRef(askLoading);
   const pendingBuildIdRef = useRef<string | null>(null);

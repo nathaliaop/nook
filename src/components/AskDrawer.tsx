@@ -709,6 +709,9 @@ export function AskDrawer() {
     setQuotedText,
     pendingFocusMessageId,
     clearPendingFocusMessageId,
+    setViewingLogs,
+    beginVoiceEncode,
+    endVoiceEncode,
   } = useAsk();
   const { state, units, allItems, koreaderCards } = useNook();
   const { t, locale } = useMessages();
@@ -792,12 +795,16 @@ export function AskDrawer() {
   const startingMicRef = useRef(false);
   const stoppingRef = useRef(false);
   const recordingGenRef = useRef(0);
+  const committedVoiceGenRef = useRef(0);
   const [fullscreenHost, setFullscreenHost] = useState<HTMLElement | null>(null);
   const askOpenRef = useRef(askOpen);
   const mountedRef = useRef(true);
   useEffect(() => {
     askOpenRef.current = askOpen;
   }, [askOpen]);
+  useEffect(() => {
+    setViewingLogs(askOpen && showLogs);
+  }, [askOpen, setViewingLogs, showLogs]);
   useEffect(() => {
     if (typeof document === "undefined") return;
     const syncFullscreenHost = () => {
@@ -818,8 +825,11 @@ export function AskDrawer() {
     };
   }, []);
 
-  const cancelActiveRecording = useCallback(() => {
+  const cancelActiveRecording = useCallback((options?: { cancelCommitted?: boolean }) => {
     recordingGenRef.current += 1;
+    if (options?.cancelCommitted) {
+      committedVoiceGenRef.current += 1;
+    }
     if (recorderRef.current) {
       const handle = recorderRef.current;
       recorderRef.current = null;
@@ -837,7 +847,16 @@ export function AskDrawer() {
   const stopAndSendRecording = useCallback(async () => {
     const handle = recorderRef.current;
     if (!handle || autoStoppingRef.current || stoppingRef.current) return;
+    // Detach recorderRef immediately so closing the drawer while WAV is encoding
+    // does not cancel this already-committed voice question.
+    recorderRef.current = null;
     const gen = recordingGenRef.current;
+    const commitGen = ++committedVoiceGenRef.current;
+    const {
+      token: encodeToken,
+      threadKey: capturedThreadKey,
+      quote: capturedQuote,
+    } = beginVoiceEncode();
     autoStoppingRef.current = true;
     stoppingRef.current = true;
     setRecording(false);
@@ -849,9 +868,7 @@ export function AskDrawer() {
       const result = await handle.stop();
       base64Wav = result.base64Wav;
     } catch (err) {
-      if (recorderRef.current === handle) {
-        recorderRef.current = null;
-      }
+      endVoiceEncode(encodeToken);
       if (recordingGenRef.current === gen) {
         autoStoppingRef.current = false;
         stoppingRef.current = false;
@@ -870,21 +887,24 @@ export function AskDrawer() {
         )
       );
       return;
-    } finally {
-      if (recorderRef.current === handle) {
-        recorderRef.current = null;
-      }
     }
     if (recordingGenRef.current === gen) {
       autoStoppingRef.current = false;
       stoppingRef.current = false;
     }
-    if (!mountedRef.current || !askOpenRef.current || recordingGenRef.current !== gen) {
+    if (mountedRef.current) {
+      setEncodingAudio(false);
+    }
+    if (!mountedRef.current || committedVoiceGenRef.current !== commitGen) {
+      endVoiceEncode(encodeToken);
       return;
     }
-    setEncodingAudio(false);
-    await sendVoiceQuestion(base64Wav);
-  }, [isPt, sendVoiceQuestion]);
+    // Invoke sendVoiceQuestion before endVoiceEncode so AskProvider's inFlightRecordsRef
+    // registers the request synchronously with zero gap.
+    const sendPromise = sendVoiceQuestion(base64Wav, capturedQuote, capturedThreadKey);
+    endVoiceEncode(encodeToken);
+    await sendPromise;
+  }, [beginVoiceEncode, endVoiceEncode, isPt, sendVoiceQuestion]);
 
   const startRecording = useCallback(async () => {
     if (loading || recording || encodingAudio || startingMicRef.current || stoppingRef.current) {
@@ -1502,7 +1522,7 @@ export function AskDrawer() {
                 <button
                   type="button"
                   onClick={() => {
-                    cancelActiveRecording();
+                    cancelActiveRecording({ cancelCommitted: true });
                     clearLimitWarning();
                     setMicError(null);
                     setOpenedHistoryLogId(null);
@@ -2336,7 +2356,7 @@ export function AskDrawer() {
                 <div className="flex items-center gap-1.5">
                   <button
                     type="button"
-                    onClick={cancelActiveRecording}
+                    onClick={() => cancelActiveRecording({ cancelCommitted: true })}
                     className="rounded-lg px-2.5 py-1.5 text-xs text-[var(--nook-ink-muted)] transition-colors hover:bg-[var(--nook-surface-2)] hover:text-[var(--nook-ink)]"
                   >
                     {isPt ? "Cancelar" : "Cancel"}
