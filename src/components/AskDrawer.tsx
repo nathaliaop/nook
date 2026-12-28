@@ -1910,18 +1910,12 @@ export function AskDrawer() {
                           key={entry.id}
                           className="relative rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3 py-2.5 transition-colors hover:border-[var(--nook-border-strong)]"
                         >
-                          {(hasUnreadReply || isLogThinking) && (
+                          {hasUnreadReply && !isLogThinking && (
                             <span
                               aria-label={
-                                hasUnreadReply
-                                  ? isPt
-                                    ? "Nova resposta não lida"
-                                    : "Unread reply ready"
-                                  : t.study.thinking
+                                isPt ? "Nova resposta não lida" : "Unread reply ready"
                               }
-                              className={`pointer-events-none absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-[var(--nook-accent)] ring-2 ring-[var(--nook-surface)] ${
-                                hasUnreadReply ? "" : "animate-pulse opacity-80"
-                              }`}
+                              className="pointer-events-none absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-[var(--nook-accent)] ring-2 ring-[var(--nook-surface)]"
                             />
                           )}
                           {renamingLogId === entry.id ? (

@@ -483,26 +483,58 @@ export function TopNav() {
                 type="button"
                 onClick={toggleAsk}
                 aria-expanded={askOpen}
-                aria-label={t.study.askNookTitle}
-                title={t.study.askNookTitle}
+                aria-label={
+                  !askOpen && hasAnyInFlight
+                    ? `${t.common.ask} — ${t.study.thinking}`
+                    : t.study.askNookTitle
+                }
+                title={
+                  !askOpen && hasAnyInFlight
+                    ? `${t.common.ask} — ${t.study.thinking}`
+                    : t.study.askNookTitle
+                }
                 className={`relative inline-flex h-8 max-[359px]:h-7 items-center justify-center gap-1.5 rounded-lg border px-2.5 max-[359px]:px-2 text-xs font-semibold transition-all ${
                   askOpen
                     ? "border-[var(--nook-accent)] bg-[var(--nook-accent)] text-[var(--nook-accent-ink)]"
                     : "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-accent)] hover:opacity-90"
                 }`}
               >
-                <svg
-                  className="h-[14px] w-[14px] shrink-0"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-                </svg>
+                {!askOpen && hasAnyInFlight ? (
+                  <svg
+                    className="h-[14px] w-[14px] shrink-0 animate-spin"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    aria-hidden="true"
+                  >
+                    <circle
+                      cx="12"
+                      cy="12"
+                      r="9"
+                      stroke="currentColor"
+                      strokeWidth="2.4"
+                      className="opacity-25"
+                    />
+                    <path
+                      d="M21 12a9 9 0 0 0-9-9"
+                      stroke="currentColor"
+                      strokeWidth="2.4"
+                      strokeLinecap="round"
+                    />
+                  </svg>
+                ) : (
+                  <svg
+                    className="h-[14px] w-[14px] shrink-0"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                  </svg>
+                )}
                 {locale === "pt" ? (
                   <>
                     <span className="max-[359px]:hidden">{t.common.ask}</span>
@@ -511,12 +543,10 @@ export function TopNav() {
                 ) : (
                   <span>{t.common.ask}</span>
                 )}
-                {!askOpen && (hasUnreadBackgroundAnswer || hasAnyInFlight) && (
+                {!askOpen && hasUnreadBackgroundAnswer && !hasAnyInFlight && (
                   <span
                     aria-hidden="true"
-                    className={`pointer-events-none absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-[var(--nook-accent)] ring-2 ring-[var(--nook-bg)] ${
-                      hasUnreadBackgroundAnswer ? "" : "animate-pulse opacity-80"
-                    }`}
+                    className="pointer-events-none absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-[var(--nook-accent)] ring-2 ring-[var(--nook-bg)]"
                   />
                 )}
               </button>
