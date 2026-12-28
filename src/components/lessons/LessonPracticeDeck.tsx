@@ -18,7 +18,8 @@ import {
 import { convertJapaneseRomajiAtCaret, finalizeJapaneseRomaji } from "@/lib/romaji";
 import {
   combineNuanceWrongExplanation,
-  computeNuanceOptionDiffs,
+  computeNuanceOptionSegments,
+  getNuanceDiffRanges,
   stripLeadingCorrectPraise,
 } from "@/lib/nuance-diff";
 import { stopAllAudio } from "@/lib/audio/cached-audio";
@@ -1140,7 +1141,7 @@ export function LessonPracticeDeck({
                   : [];
                 const pickedOpt = selectedNuance !== null ? (options[selectedNuance] ?? null) : null;
                 const correctOpt = options.find((o) => o.correct) ?? null;
-                const nuanceDiffs = computeNuanceOptionDiffs(
+                const nuanceSegments = computeNuanceOptionSegments(
                   options.map((o) => o.text),
                   currentItem.language
                 );
@@ -1193,39 +1194,35 @@ export function LessonPracticeDeck({
                           }
                         }
                         const optionClass = `w-full rounded-xl border p-3.5 text-left transition-colors ${cls}`;
-                        const diffPart = nuanceDiffs?.[idx] ?? null;
+                        const diffSegments = nuanceSegments?.[idx] ?? null;
                         const optionInner = (
                           <div className="text-sm font-medium leading-loose">
-                            {diffPart ? (
+                            {diffSegments ? (
                               currentItem.language === "JP" ? (
                                 <RubyText
                                   text={opt.text}
                                   studiedKanji={studiedKanji}
                                   masteredWords={masteredWords}
-                                  highlightRange={{
-                                    start: diffPart.prefix.length,
-                                    end: opt.text.length - diffPart.suffix.length,
+                                  highlightRanges={{
+                                    ranges: getNuanceDiffRanges(diffSegments),
                                     className: "font-semibold text-[var(--nook-ink)]",
                                     dimClassName: "font-normal text-[var(--nook-ink-muted)]",
                                   }}
                                 />
                               ) : (
                                 <>
-                                  {diffPart.prefix && (
-                                    <span className="font-normal text-[var(--nook-ink-muted)]">
-                                      {renderNuanceText(diffPart.prefix)}
+                                  {diffSegments.map((seg, segIdx) => (
+                                    <span
+                                      key={segIdx}
+                                      className={
+                                        seg.diff
+                                          ? "font-semibold text-[var(--nook-ink)]"
+                                          : "font-normal text-[var(--nook-ink-muted)]"
+                                      }
+                                    >
+                                      {renderNuanceText(seg.text)}
                                     </span>
-                                  )}
-                                  {diffPart.diff && (
-                                    <span className="font-semibold text-[var(--nook-ink)]">
-                                      {renderNuanceText(diffPart.diff)}
-                                    </span>
-                                  )}
-                                  {diffPart.suffix && (
-                                    <span className="font-normal text-[var(--nook-ink-muted)]">
-                                      {renderNuanceText(diffPart.suffix)}
-                                    </span>
-                                  )}
+                                  ))}
                                 </>
                               )
                             ) : (
