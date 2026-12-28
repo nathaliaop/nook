@@ -123,12 +123,15 @@ export async function GET(req: Request) {
   // Check which target users are due right now based on their saved Settings schedule (default: Wed 12:00 BRT)
   const matchedIds = Array.from(userIdsByEmail.values());
   const scheduleByUserId = new Map<string, ReturnType<typeof sanitizeWeeklyDocSyncSchedule>>();
+  const uiLocaleByUserId = new Map<string, "en" | "pt">();
   const docSyncsByUserId = new Map<string, Map<string, string>>();
 
-  if (matchedIds.length > 0 && !forceRun) {
+  if (matchedIds.length > 0) {
     const [settingsRes, cursorsRes] = await Promise.all([
-      admin.from("user_settings").select("user_id, weekly_doc_sync").in("user_id", matchedIds),
-      admin.from("doc_sync_cursors").select("user_id, doc_id, last_synced_at").in("user_id", matchedIds),
+      admin.from("user_settings").select("user_id, weekly_doc_sync, ui_locale").in("user_id", matchedIds),
+      forceRun
+        ? Promise.resolve({ data: null, error: null })
+        : admin.from("doc_sync_cursors").select("user_id, doc_id, last_synced_at").in("user_id", matchedIds),
     ]);
 
     if (settingsRes.error || cursorsRes.error) {
@@ -144,8 +147,13 @@ export async function GET(req: Request) {
     }
 
     if (Array.isArray(settingsRes.data)) {
-      for (const row of settingsRes.data as Array<{ user_id: string; weekly_doc_sync?: unknown }>) {
+      for (const row of settingsRes.data as Array<{
+        user_id: string;
+        weekly_doc_sync?: unknown;
+        ui_locale?: unknown;
+      }>) {
         scheduleByUserId.set(row.user_id, sanitizeWeeklyDocSyncSchedule(row.weekly_doc_sync));
+        uiLocaleByUserId.set(row.user_id, row.ui_locale === "pt" ? "pt" : "en");
       }
     }
     if (Array.isArray(cursorsRes.data)) {
@@ -247,6 +255,7 @@ export async function GET(req: Request) {
       userId,
       accessToken,
       docIds: target.docIds,
+      uiLocale: uiLocaleByUserId.get(userId),
       timeBudgetMs: targetBudgetMs,
     });
 
