@@ -2,10 +2,14 @@ import { describe, expect, it } from "vitest";
 import {
   deleteAskLogEntry,
   deriveAskLogTitle,
+  getAskUnreadStorageKey,
+  readPersistedUnreadAskLogIds,
   renameAskLogEntry,
   sanitizeAskLogs,
+  sanitizeUnreadAskLogIds,
   toggleAskLogStar,
   upsertAskLogEntry,
+  writePersistedUnreadAskLogIds,
 } from "@/lib/ask-logs";
 import type { AskLogEntry } from "@/types/nook";
 
@@ -222,5 +226,56 @@ describe("Ask nook auto-log and starred favorites", () => {
     expect(olderAfter.starred).toBe(true);
     expect(olderAfter.updatedAt).toBe(olderBefore.updatedAt);
     expect(renamed.map((l) => l.id)).toEqual(orderBefore);
+  });
+
+  it("sanitizes and persists unread Ask log IDs scoped per account", () => {
+    expect(getAskUnreadStorageKey("")).toBe("nook_ask_unread_logs_v1:local");
+    expect(getAskUnreadStorageKey("user-123")).toBe("nook_ask_unread_logs_v1:user-123");
+
+    expect(
+      sanitizeUnreadAskLogIds([" chat-1 ", "", 42, "chat-2", "chat-1", null, "x".repeat(200)])
+    ).toEqual(["chat-1", "chat-2"]);
+
+    // Caps at 100 entries keeping the newest IDs
+    const many = Array.from({ length: 120 }, (_, i) => `log-${i}`);
+    const capped = sanitizeUnreadAskLogIds(many);
+    expect(capped).toHaveLength(100);
+    expect(capped[0]).toBe("log-20");
+    expect(capped[99]).toBe("log-119");
+
+    // Round-trips cleanly with a mocked browser localStorage and removes key when cleared
+    const backing = new Map<string, string>();
+    const prevWindow = (globalThis as { window?: unknown }).window;
+    (globalThis as { window?: unknown }).window = {
+      localStorage: {
+        getItem: (k: string) => backing.get(k) ?? null,
+        setItem: (k: string, v: string) => {
+          backing.set(k, v);
+        },
+        removeItem: (k: string) => {
+          backing.delete(k);
+        },
+      },
+    };
+    try {
+      writePersistedUnreadAskLogIds("user-a", ["chat-1", "chat-2", "chat-1"]);
+      writePersistedUnreadAskLogIds("user-b", ["chat-9"]);
+      expect(readPersistedUnreadAskLogIds("user-a")).toEqual(["chat-1", "chat-2"]);
+      expect(readPersistedUnreadAskLogIds("user-b")).toEqual(["chat-9"]);
+
+      writePersistedUnreadAskLogIds("user-a", []);
+      expect(readPersistedUnreadAskLogIds("user-a")).toEqual([]);
+      expect(backing.has(getAskUnreadStorageKey("user-a"))).toBe(false);
+
+      // Corrupted JSON degrades safely to []
+      backing.set(getAskUnreadStorageKey("user-a"), "{not-valid-json");
+      expect(readPersistedUnreadAskLogIds("user-a")).toEqual([]);
+    } finally {
+      if (prevWindow === undefined) {
+        delete (globalThis as { window?: unknown }).window;
+      } else {
+        (globalThis as { window?: unknown }).window = prevWindow;
+      }
+    }
   });
 });

@@ -191,4 +191,49 @@ describe("Ask Nook background request & close-while-waiting reliability", () => 
     expect(pwaSrc).toContain("hasAnyInFlight");
     expect(pwaSrc).toContain("const askLoading = askThreadLoading || askAnyInFlight;");
   });
+
+  it("supports manually marking Ask Nook history chats as unread or read with persistence and safe drawer close order", () => {
+    const providerSrc = readSrc("src/context/AskProvider.tsx");
+    const markUnreadBlock = sliceBetween(
+      providerSrc,
+      "const markLogAsUnread = useCallback(",
+      "const markLogAsRead = useCallback("
+    );
+    expect(markUnreadBlock).toContain("markLogUnread(logId, null);");
+    // Detaches idle open thread slots bound to the marked chat without cancelling in-flight requests
+    expect(markUnreadBlock).toContain("mappedLogId === logId && !inFlightByKeyRef.current.has(key)");
+    expect(markUnreadBlock).toContain("clearThread(key);");
+
+    const markReadBlock = sliceBetween(
+      providerSrc,
+      "const markLogAsRead = useCallback(",
+      "const openLogEntry = useCallback("
+    );
+    expect(markReadBlock).toContain("unreadLogIdsRef.current.delete(logId)");
+    expect(markReadBlock).toContain("unreadFailuresByLogIdRef.current.delete(logId)");
+    expect(markReadBlock).toContain("syncUnreadState();");
+
+    // Persists and hydrates unread log IDs per account
+    expect(providerSrc).toContain("writePersistedUnreadAskLogIds(unreadAccountKeyRef.current, unreadAnswers)");
+    expect(providerSrc).toContain("readPersistedUnreadAskLogIds(accountKey)");
+
+    const drawerSrc = readSrc("src/components/AskDrawer.tsx");
+    expect(drawerSrc).toContain("markLogAsUnread,");
+    expect(drawerSrc).toContain("markLogAsRead,");
+    expect(drawerSrc).toContain('"Marcar como não lida"');
+    expect(drawerSrc).toContain('"Mark as unread"');
+    expect(drawerSrc).toContain('"Marcar como lida"');
+    expect(drawerSrc).toContain('"Mark as read"');
+
+    // handleClose calls closeAsk() before setShowLogs(false) so closing from History never clears unread state
+    const closeBlock = sliceBetween(
+      drawerSrc,
+      "const handleClose = useCallback(",
+      "const navigateAndClose = useCallback("
+    );
+    expect(closeBlock.indexOf("closeAsk();")).toBeGreaterThan(-1);
+    expect(closeBlock.indexOf("setShowLogs(false);")).toBeGreaterThan(
+      closeBlock.indexOf("closeAsk();")
+    );
+  });
 });

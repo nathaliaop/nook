@@ -701,6 +701,8 @@ export function AskDrawer() {
     toggleStarLog,
     renameLog,
     deleteLog,
+    markLogAsUnread,
+    markLogAsRead,
     openLogEntry,
     startNewChat,
     draft,
@@ -1046,6 +1048,7 @@ export function AskDrawer() {
   }, [askOpen, clearLimitWarning]);
 
   const handleClose = useCallback(() => {
+    closeAsk();
     cancelActiveRecording();
     clearLimitWarning();
     setMicError(null);
@@ -1059,7 +1062,6 @@ export function AskDrawer() {
     setDraggingSheet(false);
     mobileHeightRef.current = DEFAULT_MOBILE_HEIGHT_DVH;
     setMobileHeightDvh(DEFAULT_MOBILE_HEIGHT_DVH);
-    closeAsk();
   }, [cancelActiveRecording, clearLimitWarning, closeAsk]);
 
   const navigateAndClose = useCallback(
@@ -1538,6 +1540,41 @@ export function AskDrawer() {
                 </button>
               )}
 
+              {!showLogs && activeLogEntry && !loading && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    cancelActiveRecording();
+                    clearLimitWarning();
+                    setMicError(null);
+                    setMenuLogId(null);
+                    setRenamingLogId(null);
+                    setOpenedHistoryLogId(null);
+                    setHistoryContextExpanded(false);
+                    markLogAsUnread(activeLogEntry.id);
+                    setShowLogs(true);
+                  }}
+                  aria-label={isPt ? "Marcar como não lida" : "Mark as unread"}
+                  title={isPt ? "Marcar como não lida" : "Mark as unread"}
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[var(--nook-ink-muted)] transition-colors hover:bg-[var(--nook-bg)] hover:text-[var(--nook-ink)]"
+                >
+                  <svg
+                    className="h-4 w-4"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M22 13V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v12c0 1.1.9 2 2 2h9" />
+                    <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+                    <circle cx="19" cy="18" r="3" fill="currentColor" stroke="none" />
+                  </svg>
+                </button>
+              )}
+
               {!showLogs && messages.length > 0 && (
                 <button
                   type="button"
@@ -1610,10 +1647,7 @@ export function AskDrawer() {
 
               <button
                 type="button"
-                onClick={() => {
-                  setShowLogs(false);
-                  handleClose();
-                }}
+                onClick={handleClose}
                 aria-label={t.common.close}
                 className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[var(--nook-ink-muted)] transition-colors hover:bg-[var(--nook-bg)] hover:text-[var(--nook-ink)]"
               >
@@ -1972,7 +2006,11 @@ export function AskDrawer() {
                                       }`}
                                     />
                                   )}
-                                  <span className="truncate text-xs font-medium text-[var(--nook-ink)] sm:text-[13px]">
+                                  <span
+                                    className={`truncate text-xs text-[var(--nook-ink)] sm:text-[13px] ${
+                                      hasUnreadReply ? "font-semibold" : "font-medium"
+                                    }`}
+                                  >
                                     {formatAskLogTitle(entry.title, locale)}
                                   </span>
                                 </div>
@@ -2060,12 +2098,75 @@ export function AskDrawer() {
                                     />
                                     <div
                                       role="menu"
-                                      className={`absolute right-0 z-20 w-36 rounded-lg border border-[var(--nook-border-strong)] bg-[var(--nook-surface)] p-1 shadow-lg ${
+                                      className={`absolute right-0 z-20 w-48 rounded-lg border border-[var(--nook-border-strong)] bg-[var(--nook-surface)] p-1 shadow-lg ${
                                         visibleLogs.length > 1 && idx === visibleLogs.length - 1
                                           ? "bottom-8"
                                           : "top-8"
                                       }`}
                                     >
+                                      <button
+                                        type="button"
+                                        role="menuitem"
+                                        onClick={() => {
+                                          setMenuLogId(null);
+                                          if (hasUnreadReply) {
+                                            markLogAsRead(entry.id);
+                                          } else {
+                                            if (openedHistoryLogId === entry.id) {
+                                              setOpenedHistoryLogId(null);
+                                              setHistoryContextExpanded(false);
+                                            }
+                                            markLogAsUnread(entry.id);
+                                          }
+                                        }}
+                                        className="flex w-full items-center gap-2 whitespace-nowrap rounded-md px-2.5 py-1.5 text-left text-xs text-[var(--nook-ink)] transition-colors hover:bg-[var(--nook-surface-2)]"
+                                      >
+                                        {hasUnreadReply ? (
+                                          <svg
+                                            className="h-3.5 w-3.5 shrink-0 text-[var(--nook-ink-muted)]"
+                                            viewBox="0 0 24 24"
+                                            fill="none"
+                                            stroke="currentColor"
+                                            strokeWidth="2"
+                                            strokeLinecap="round"
+                                            strokeLinejoin="round"
+                                            aria-hidden="true"
+                                          >
+                                            <path d="M21.2 8.4c.5.38.8.97.8 1.6v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V10a2 2 0 0 1 .8-1.6l8-6a2 2 0 0 1 2.4 0l8 6Z" />
+                                            <path d="m22 10-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 10" />
+                                          </svg>
+                                        ) : (
+                                          <svg
+                                            className="h-3.5 w-3.5 shrink-0 text-[var(--nook-ink-muted)]"
+                                            viewBox="0 0 24 24"
+                                            fill="none"
+                                            stroke="currentColor"
+                                            strokeWidth="2"
+                                            strokeLinecap="round"
+                                            strokeLinejoin="round"
+                                            aria-hidden="true"
+                                          >
+                                            <path d="M22 13V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v12c0 1.1.9 2 2 2h9" />
+                                            <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+                                            <circle
+                                              cx="19"
+                                              cy="18"
+                                              r="3"
+                                              fill="currentColor"
+                                              stroke="none"
+                                            />
+                                          </svg>
+                                        )}
+                                        <span>
+                                          {hasUnreadReply
+                                            ? isPt
+                                              ? "Marcar como lida"
+                                              : "Mark as read"
+                                            : isPt
+                                              ? "Marcar como não lida"
+                                              : "Mark as unread"}
+                                        </span>
+                                      </button>
                                       <button
                                         type="button"
                                         role="menuitem"

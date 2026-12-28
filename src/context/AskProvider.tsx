@@ -18,10 +18,12 @@ import {
   deriveAskLogTitle,
   LOCAL_CACHE_RECENT_ASK_LOGS,
   mergeAskLogs,
+  readPersistedUnreadAskLogIds,
   renameAskLogEntry,
   toggleAskLogStar,
   trimAskLogsForLocalCache,
   upsertAskLogEntry,
+  writePersistedUnreadAskLogIds,
 } from "@/lib/ask-logs";
 import {
   appendMessageToThread,
@@ -219,6 +221,8 @@ interface AskContextValue {
   toggleStarLog: (logId: string) => void;
   renameLog: (logId: string, newTitle: string) => void;
   deleteLog: (logId: string) => void;
+  markLogAsUnread: (logId: string) => void;
+  markLogAsRead: (logId: string) => void;
   openLogEntry: (logId: string) => void;
   startNewChat: () => void;
 }
@@ -384,6 +388,8 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
   const unreadMessageIdByLogIdRef = useRef<Map<string, string>>(new Map());
   const unreadFailuresByLogIdRef = useRef<Map<string, UnreadBackgroundFailure>>(new Map());
   const unreadBackgroundFailureRef = useRef<UnreadBackgroundFailure | null>(null);
+  const unreadAccountKeyRef = useRef<string>(cloudUser?.id ?? "local");
+  const hasHydratedUnreadRef = useRef(false);
   const [pendingFocusMessageId, setPendingFocusMessageId] = useState<string | null>(null);
   const clearPendingFocusMessageId = useCallback(() => {
     setPendingFocusMessageId(null);
@@ -429,13 +435,17 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
     );
   }, []);
 
-  const syncUnreadState = useCallback(() => {
+  const syncUnreadState = useCallback((options?: { persist?: boolean }) => {
     const unreadAnswers = Array.from(unreadLogIdsRef.current);
     const latestAnswerId = unreadAnswers.length > 0 ? unreadAnswers[unreadAnswers.length - 1] : null;
     unreadBackgroundLogIdRef.current = latestAnswerId;
     unreadBackgroundMessageIdRef.current = latestAnswerId
       ? (unreadMessageIdByLogIdRef.current.get(latestAnswerId) ?? null)
       : null;
+
+    if (options?.persist !== false) {
+      writePersistedUnreadAskLogIds(unreadAccountKeyRef.current, unreadAnswers);
+    }
 
     const combined = new Set<string>(unreadAnswers);
     for (const id of unreadFailuresByLogIdRef.current.keys()) {
@@ -602,6 +612,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
     unreadMessageIdByLogIdRef.current.clear();
     unreadFailuresByLogIdRef.current.clear();
     unreadBackgroundFailureRef.current = null;
+    writePersistedUnreadAskLogIds(unreadAccountKeyRef.current, []);
     showingLogsRef.current = false;
     const keysToBump = new Set<string>([
       ...Object.keys(threadsByKeyRef.current),
@@ -774,9 +785,12 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
 
   React.useEffect(() => {
     const userId = cloudUser?.id ?? null;
+    const accountKey = userId ?? "local";
+    unreadAccountKeyRef.current = accountKey;
     const prevUserId = activeAskUserIdRef.current;
     let cancelled = false;
     if (prevUserId !== userId) {
+      hasHydratedUnreadRef.current = true;
       activeAskUserIdRef.current = userId;
       askSessionEpochRef.current += 1;
       deletedLogIdsRef.current.clear();
@@ -795,10 +809,14 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
       loadingOlderLogsRef.current = false;
       unreadBackgroundLogIdRef.current = null;
       unreadBackgroundMessageIdRef.current = null;
-      unreadLogIdsRef.current.clear();
+      const persistedUnread = readPersistedUnreadAskLogIds(accountKey);
+      unreadLogIdsRef.current = new Set(persistedUnread);
       unreadMessageIdByLogIdRef.current.clear();
       unreadFailuresByLogIdRef.current.clear();
       unreadBackgroundFailureRef.current = null;
+      if (persistedUnread.length > 0) {
+        unreadBackgroundLogIdRef.current = persistedUnread[persistedUnread.length - 1];
+      }
       showingLogsRef.current = false;
       const switchedFromSignedInUser = prevUserId !== null;
       skipInitialBackfillRef.current =
@@ -831,9 +849,9 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
           ownedLocalAskLogsRef.current = empty;
           saveAskLogs(empty);
         }
-        setHasUnreadBackgroundAnswer(false);
+        setHasUnreadBackgroundAnswer(persistedUnread.length > 0);
         setHasAnyInFlight(false);
-        setUnreadLogIds([]);
+        setUnreadLogIds(persistedUnread);
         setInFlightLogIds([]);
         setPendingFocusMessageId(null);
         setOpenForPath(null);
@@ -849,6 +867,18 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
         setOlderRemoteLogs([]);
         setHasMoreOlderLogs(false);
       });
+    } else if (!hasHydratedUnreadRef.current) {
+      hasHydratedUnreadRef.current = true;
+      const persistedUnread = readPersistedUnreadAskLogIds(accountKey);
+      if (persistedUnread.length > 0) {
+        for (const id of persistedUnread) {
+          unreadLogIdsRef.current.add(id);
+        }
+        queueMicrotask(() => {
+          if (cancelled) return;
+          syncUnreadState({ persist: false });
+        });
+      }
     }
     if (!userId || !isSupabaseConfigured()) {
       lastAskLogsSyncMsRef.current = 0;
@@ -869,7 +899,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
       cancelled = true;
       document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, [cloudUser?.id, saveAskLogs, syncAskLogsFromCloud]);
+  }, [cloudUser?.id, saveAskLogs, syncAskLogsFromCloud, syncUnreadState]);
 
   React.useEffect(() => {
     const userId = cloudUser?.id ?? null;
@@ -1359,6 +1389,57 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
       syncUnreadState,
       trackAskCloudWrite,
     ]
+  );
+
+  const markLogAsUnread = useCallback(
+    (logId: string) => {
+      if (!askLogsRef.current.some((l) => l.id === logId)) return;
+      markLogUnread(logId, null);
+
+      // Detach any idle open thread slot currently showing this chat so returning
+      // to the chat view or closing the drawer never immediately clears the unread flag.
+      for (const [key, mappedLogId] of Object.entries(activeLogIdByKeyRef.current)) {
+        if (mappedLogId === logId && !inFlightByKeyRef.current.has(key)) {
+          clearThread(key);
+        }
+      }
+      let snapsChanged = false;
+      const nextSnaps = { ...openedLogSnapshotByKeyRef.current };
+      for (const [key, snap] of Object.entries(nextSnaps)) {
+        if (snap.id === logId && !inFlightByKeyRef.current.has(key)) {
+          delete nextSnaps[key];
+          snapsChanged = true;
+        }
+      }
+      if (snapsChanged) {
+        openedLogSnapshotByKeyRef.current = nextSnaps;
+        setOpenedLogSnapshots(nextSnaps);
+      }
+    },
+    [clearThread, markLogUnread]
+  );
+
+  const markLogAsRead = useCallback(
+    (logId: string) => {
+      let changed = false;
+      if (unreadLogIdsRef.current.delete(logId)) {
+        changed = true;
+      }
+      if (unreadMessageIdByLogIdRef.current.delete(logId)) {
+        changed = true;
+      }
+      if (unreadFailuresByLogIdRef.current.delete(logId)) {
+        changed = true;
+      }
+      if (unreadBackgroundFailureRef.current?.capturedLogId === logId) {
+        unreadBackgroundFailureRef.current = null;
+        changed = true;
+      }
+      if (changed) {
+        syncUnreadState();
+      }
+    },
+    [syncUnreadState]
   );
 
   const openLogEntry = useCallback(
@@ -2588,6 +2669,8 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
       toggleStarLog,
       renameLog,
       deleteLog,
+      markLogAsUnread,
+      markLogAsRead,
       openLogEntry,
       startNewChat,
     }),
@@ -2627,6 +2710,8 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
       toggleStarLog,
       renameLog,
       deleteLog,
+      markLogAsUnread,
+      markLogAsRead,
       openLogEntry,
       startNewChat,
     ]

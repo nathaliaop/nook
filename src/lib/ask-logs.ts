@@ -238,3 +238,55 @@ export function sanitizeAskLogs(raw: unknown): AskLogEntry[] | undefined {
   }
   return Array.from(byId.values());
 }
+
+export const ASK_UNREAD_LOGS_STORAGE_PREFIX = "nook_ask_unread_logs_v1";
+const MAX_PERSISTED_UNREAD_ASK_LOGS = 100;
+
+export function getAskUnreadStorageKey(accountKey: string): string {
+  const clean = accountKey.trim() || "local";
+  return `${ASK_UNREAD_LOGS_STORAGE_PREFIX}:${clean}`;
+}
+
+export function sanitizeUnreadAskLogIds(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const item of raw) {
+    if (typeof item !== "string") continue;
+    const clean = item.trim();
+    if (!clean || clean.length > 160 || seen.has(clean)) continue;
+    seen.add(clean);
+    out.push(clean);
+  }
+  if (out.length > MAX_PERSISTED_UNREAD_ASK_LOGS) {
+    return out.slice(out.length - MAX_PERSISTED_UNREAD_ASK_LOGS);
+  }
+  return out;
+}
+
+export function readPersistedUnreadAskLogIds(accountKey: string): string[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = window.localStorage.getItem(getAskUnreadStorageKey(accountKey));
+    if (!raw) return [];
+    return sanitizeUnreadAskLogIds(JSON.parse(raw) as unknown);
+  } catch {
+    return [];
+  }
+}
+
+export function writePersistedUnreadAskLogIds(accountKey: string, ids: string[]): void {
+  if (typeof window === "undefined") return;
+  try {
+    const key = getAskUnreadStorageKey(accountKey);
+    const clean = sanitizeUnreadAskLogIds(ids);
+    if (clean.length === 0) {
+      window.localStorage.removeItem(key);
+    } else {
+      window.localStorage.setItem(key, JSON.stringify(clean));
+    }
+  } catch {
+    // Ignore storage errors
+  }
+}
+
