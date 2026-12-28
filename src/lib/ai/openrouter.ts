@@ -4040,6 +4040,211 @@ export async function generateWatchWordGlosses(params: {
   return Array.from(deduped.values());
 }
 
+function buildTranslatableCardSnapshot(item: StudyItem): {
+  context: Record<string, unknown>;
+  fields: Record<string, unknown>;
+} {
+  const p = item.payload as unknown as Record<string, unknown>;
+  if (item.exerciseType === "vocab" || item.exerciseType === "kanji_read") {
+    return {
+      context: {
+        word: typeof p.word === "string" ? p.word : "",
+        reading: typeof p.reading === "string" ? p.reading : "",
+        ...(typeof p.exampleSentence === "string" && p.exampleSentence
+          ? { exampleSentence: p.exampleSentence }
+          : {}),
+      },
+      fields: {
+        ...(typeof p.meaning === "string" && p.meaning ? { meaning: p.meaning } : {}),
+        ...(typeof p.exampleEnglish === "string" && p.exampleEnglish
+          ? { exampleEnglish: p.exampleEnglish }
+          : {}),
+        ...(typeof p.askHint === "string" && p.askHint ? { askHint: p.askHint } : {}),
+      },
+    };
+  }
+
+  if (item.exerciseType === "cloze") {
+    const variants = Array.isArray(p.variants)
+      ? (p.variants as Array<Record<string, unknown>>).map((v) => ({
+          ...(typeof v.cue === "string" && v.cue ? { cue: v.cue } : {}),
+          ...(typeof v.explanation === "string" && v.explanation
+            ? { explanation: v.explanation }
+            : {}),
+          ...(typeof v.askHint === "string" && v.askHint ? { askHint: v.askHint } : {}),
+        }))
+      : undefined;
+    return {
+      context: {
+        sentence: `${typeof p.before === "string" ? p.before : ""}[${typeof p.answerDisplay === "string" ? p.answerDisplay : ""}]${typeof p.after === "string" ? p.after : ""}`,
+        ...(typeof p.baseVerb === "string" && p.baseVerb ? { baseVerb: p.baseVerb } : {}),
+      },
+      fields: {
+        ...(typeof p.cue === "string" && p.cue ? { cue: p.cue } : {}),
+        ...(typeof p.explanation === "string" && p.explanation
+          ? { explanation: p.explanation }
+          : {}),
+        ...(typeof p.askHint === "string" && p.askHint ? { askHint: p.askHint } : {}),
+        ...(variants && variants.length > 0 ? { variants } : {}),
+      },
+    };
+  }
+
+  if (item.exerciseType === "nuance") {
+    const options = Array.isArray(p.options)
+      ? (p.options as Array<Record<string, unknown>>)
+      : [];
+    const variants = Array.isArray(p.variants)
+      ? (p.variants as Array<Record<string, unknown>>).map((v) => ({
+          ...(typeof v.prompt === "string" && v.prompt ? { prompt: v.prompt } : {}),
+          ...(typeof v.askHint === "string" && v.askHint ? { askHint: v.askHint } : {}),
+          optionExplanations: Array.isArray(v.options)
+            ? (v.options as Array<Record<string, unknown>>).map((o) =>
+                typeof o.explanation === "string" ? o.explanation : ""
+              )
+            : [],
+        }))
+      : undefined;
+    return {
+      context: {
+        options: options.map((o) => ({
+          text: typeof o.text === "string" ? o.text : "",
+          correct: Boolean(o.correct),
+        })),
+      },
+      fields: {
+        ...(typeof p.prompt === "string" && p.prompt ? { prompt: p.prompt } : {}),
+        ...(typeof p.askHint === "string" && p.askHint ? { askHint: p.askHint } : {}),
+        optionExplanations: options.map((o) =>
+          typeof o.explanation === "string" ? o.explanation : ""
+        ),
+        ...(variants && variants.length > 0 ? { variants } : {}),
+      },
+    };
+  }
+
+  if (item.exerciseType === "produce" || item.exerciseType === "transform") {
+    const variants = Array.isArray(p.variants)
+      ? (p.variants as Array<Record<string, unknown>>).map((v) => ({
+          ...(typeof v.cue === "string" && v.cue ? { cue: v.cue } : {}),
+          ...(typeof v.placeholder === "string" && v.placeholder
+            ? { placeholder: v.placeholder }
+            : {}),
+          ...(typeof v.explanation === "string" && v.explanation
+            ? { explanation: v.explanation }
+            : {}),
+          ...(typeof v.askHint === "string" && v.askHint ? { askHint: v.askHint } : {}),
+        }))
+      : undefined;
+    return {
+      context: {
+        ...(typeof p.sourceSentence === "string" && p.sourceSentence
+          ? { sourceSentence: p.sourceSentence }
+          : {}),
+        ...(typeof p.patternHint === "string" && p.patternHint
+          ? { patternHint: p.patternHint }
+          : {}),
+        ...(typeof p.sampleAnswer === "string" && p.sampleAnswer
+          ? { sampleAnswer: p.sampleAnswer }
+          : {}),
+      },
+      fields: {
+        ...(typeof p.cue === "string" && p.cue ? { cue: p.cue } : {}),
+        ...(typeof p.placeholder === "string" && p.placeholder
+          ? { placeholder: p.placeholder }
+          : {}),
+        ...(typeof p.explanation === "string" && p.explanation
+          ? { explanation: p.explanation }
+          : {}),
+        ...(typeof p.askHint === "string" && p.askHint ? { askHint: p.askHint } : {}),
+        ...(variants && variants.length > 0 ? { variants } : {}),
+      },
+    };
+  }
+
+  return { context: {}, fields: {} };
+}
+
+export async function translateStudyCardToPt(params: {
+  language: Language;
+  item?: StudyItem;
+  contextHint?: {
+    word?: string;
+    reading?: string;
+    exampleSentence?: string;
+    builtInMeaning?: string;
+  };
+  customOverrideMeaning?: string;
+}): Promise<{
+  itemPatch?: Record<string, unknown>;
+  customOverrideMeaning?: string;
+}> {
+  if (!isOpenRouterConfigured()) {
+    throw new AiUpstreamError("A tradução com IA não está configurada neste servidor.");
+  }
+
+  const targetName = params.language === "FR" ? "French" : "Japanese";
+  const snapshot = params.item ? buildTranslatableCardSnapshot(params.item) : null;
+
+  const userPayload: Record<string, unknown> = {
+    targetLanguage: params.language,
+    ...(snapshot
+      ? { context: snapshot.context, item: snapshot.fields }
+      : params.contextHint
+        ? { context: params.contextHint }
+        : {}),
+    ...(params.customOverrideMeaning?.trim()
+      ? { customOverrideMeaning: params.customOverrideMeaning.trim() }
+      : {}),
+  };
+
+  const systemPrompt = [
+    `You translate learner-facing English text on a ${targetName} study card into natural, calm Brazilian Portuguese (PT-BR).`,
+    params.language === "FR"
+      ? "Bridge directly from the French context into idiomatic Brazilian Portuguese (subjuntivo, imperfeito, mais-que-perfeito, gênero), never stiff word-for-word English calques."
+      : "Bridge directly from the Japanese context into idiomatic Brazilian Portuguese, never stiff word-for-word English calques.",
+    `CRITICAL: Keep any quoted ${targetName} words, kanji, kana, or grammar snippets inside explanations verbatim (do not translate target-language quotes).`,
+    "Preserve every nuance, parenthetical usage note, register label (formal, informal, coloquial, educado), and intentional line break in customOverrideMeaning.",
+    "For vocab definitions (meaning and customOverrideMeaning), keep them concise and natural in Brazilian Portuguese, separating multiple senses with commas.",
+    "If optionExplanations or variants are provided, return arrays with the EXACT same length and order as the input.",
+    CLEAN_TYPOGRAPHY_RULE,
+    'Return strict JSON matching the input keys present: {"item"?: object, "customOverrideMeaning"?: string}.',
+  ].join(" ");
+
+  const raw = await callOpenRouter({
+    model: getFastModel(),
+    surface: params.item ? "docs_sync" : "dictionary",
+    uiLocale: "pt",
+    system: systemPrompt,
+    user: JSON.stringify(userPayload),
+    jsonMode: true,
+    maxTokens: 1200,
+    timeoutMs: 18_000,
+  });
+
+  const parsed = parseAiJsonOrThrow<{
+    item?: unknown;
+    customOverrideMeaning?: unknown;
+  }>(raw, {
+    surface: params.item ? "docs_sync" : "dictionary",
+    uiLocale: "pt",
+  });
+
+  const itemPatch =
+    parsed.item && typeof parsed.item === "object" && !Array.isArray(parsed.item)
+      ? (parsed.item as Record<string, unknown>)
+      : undefined;
+  const translatedOverride =
+    typeof parsed.customOverrideMeaning === "string" && parsed.customOverrideMeaning.trim()
+      ? normalizeCardDefinition(parsed.customOverrideMeaning.trim())
+      : undefined;
+
+  return {
+    ...(itemPatch ? { itemPatch } : {}),
+    ...(translatedOverride ? { customOverrideMeaning: translatedOverride } : {}),
+  };
+}
+
 
 
 

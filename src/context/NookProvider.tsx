@@ -924,6 +924,12 @@ interface NookContextValue {
   setStudyStreamLock: (lock: StudyStreamLockState | undefined) => void;
   setPinnedStudyCard: (slotKey: string, itemId: string, nextItemId?: string | null) => void;
   editItem: (itemId: string, front: string, meaning: string) => void;
+  applyAutoTranslatedCard: (params: {
+    itemId: string;
+    translatedItem?: StudyItem;
+    expectedOverrideMeaning?: string;
+    translatedOverrideMeaning?: string;
+  }) => void;
   deleteItem: (itemId: string) => void;
   restoreDeletedItem: (itemId: string) => void;
   toggleUnitStudied: (
@@ -7309,6 +7315,71 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     ]);
   };
 
+  const applyAutoTranslatedCard = useCallback(
+    (params: {
+      itemId: string;
+      translatedItem?: StudyItem;
+      expectedOverrideMeaning?: string;
+      translatedOverrideMeaning?: string;
+    }) => {
+      const prev = stateRef.current;
+      let nextExtra = prev.extraItems;
+      let nextReviews = prev.reviewStates;
+      let changed = false;
+      let reviewToSync: ReviewState | null = null;
+
+      if (params.translatedItem && params.translatedItem.id === params.itemId) {
+        const idx = prev.extraItems.findIndex((i) => i.id === params.itemId);
+        if (idx >= 0) {
+          nextExtra = prev.extraItems.slice();
+          nextExtra[idx] = params.translatedItem;
+          changed = true;
+        }
+      }
+
+      if (params.translatedOverrideMeaning && params.expectedOverrideMeaning) {
+        const existing = Object.hasOwn(prev.reviewStates, params.itemId)
+          ? prev.reviewStates[params.itemId]
+          : undefined;
+        const currentMeaning = existing?.customOverrides?.meaning?.trim();
+        if (existing && currentMeaning === params.expectedOverrideMeaning.trim()) {
+          const nextRev: ReviewState = {
+            ...existing,
+            customOverrides: {
+              front: existing.customOverrides?.front ?? "",
+              meaning: params.translatedOverrideMeaning,
+            },
+          };
+          nextReviews = { ...prev.reviewStates, [params.itemId]: nextRev };
+          reviewToSync = nextRev;
+          changed = true;
+        }
+      }
+
+      if (!changed) return;
+
+      const nextState: NookStoreState = {
+        ...prev,
+        extraItems: nextExtra,
+        reviewStates: nextReviews,
+      };
+      stateRef.current = nextState;
+      setState(nextState);
+
+      if (reviewToSync) {
+        persistCloudMutations([
+          {
+            id: createUuid(),
+            createdAt: new Date().toISOString(),
+            kind: "upsert_reviews",
+            reviews: [reviewToSync],
+          },
+        ]);
+      }
+    },
+    [persistCloudMutations]
+  );
+
   const deleteItem = (itemId: string) => {
     const cleanId = itemId.trim();
     if (!cleanId) return;
@@ -10522,6 +10593,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         setStudyStreamLock,
         setPinnedStudyCard,
         editItem,
+        applyAutoTranslatedCard,
         deleteItem,
         restoreDeletedItem,
         toggleUnitStudied,

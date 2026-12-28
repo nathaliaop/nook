@@ -638,7 +638,11 @@ export async function runDocsSyncForUser(params: {
                   existingNoteCards,
                   uiLocale,
                 });
-                chunkItems.push(...llmItems);
+                chunkItems.push(
+                  ...(isPt
+                    ? llmItems.map((item) => ({ ...item, contentLocale: "pt" as const }))
+                    : llmItems)
+                );
                 chunkSucceeded = true;
               } catch (err) {
                 const detail =

@@ -207,6 +207,8 @@ export interface StudyItem {
   sourceRef?: string;
   /** Optional 0-based sub-lesson index within a Défi unit for article-extracted vocabulary. */
   defiSubLessonIndex?: number;
+  /** Locale of learner-facing text for dynamically extracted/translated cards (e.g. "pt"). */
+  contentLocale?: UiLocale;
   koreaderMeta?: KoreaderCardMeta;
 }
 

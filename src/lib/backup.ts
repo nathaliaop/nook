@@ -281,6 +281,8 @@ export function projectCleanDocSyncStudyItem(item: StudyItem): StudyItem {
     raw.defiSubLessonIndex < 4
       ? raw.defiSubLessonIndex
       : undefined;
+  const contentLocale =
+    raw.contentLocale === "pt" || raw.contentLocale === "en" ? raw.contentLocale : undefined;
   return {
     id: item.id.trim(),
     unitId: item.unitId.trim(),
@@ -290,6 +292,7 @@ export function projectCleanDocSyncStudyItem(item: StudyItem): StudyItem {
     payload: item.payload,
     ...(typeof raw.sourceRef === "string" ? { sourceRef: raw.sourceRef } : {}),
     ...(defiSubLessonIndex !== undefined ? { defiSubLessonIndex } : {}),
+    ...(contentLocale ? { contentLocale } : {}),
   };
 }
 

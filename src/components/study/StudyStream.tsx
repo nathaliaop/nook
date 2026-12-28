@@ -52,6 +52,7 @@ import {
   getActiveGardenPlants,
   MAX_PLANT_STAGE,
 } from "@/lib/garden";
+import { needsPtCardTranslation } from "@/lib/card-pt-translate";
 import {
   getActiveExerciseVariantSlot,
   resolveExerciseVariant,
@@ -459,6 +460,7 @@ export function StudyStream() {
     koreaderCards,
     koreaderCardsLoaded,
     editItem,
+    applyAutoTranslatedCard,
     deleteItem,
     restoreDeletedItem,
     getLessonKaiwaAudioUrl,
@@ -1327,6 +1329,95 @@ export function StudyStream() {
     currentItem && Object.hasOwn(state.reviewStates, currentItem.id)
       ? state.reviewStates[currentItem.id]?.customOverrides?.meaning?.trim()
       : undefined;
+
+  // Lazily translate legacy English Class Notes (doc-*) cards and English custom overrides
+  // to PT-BR the first time they show up in Study, persisting the result so each card
+  // is translated at most once.
+  const attemptedPtTranslateKeysRef = useRef<Set<string>>(new Set());
+  useEffect(() => {
+    if (!currentItem || locale !== "pt" || !aiAllowed) return;
+    if (typeof navigator !== "undefined" && navigator.onLine === false) return;
+
+    const koreaderMeta = isKoreaderStudyItem(currentItem) ? currentItem.koreaderMeta : undefined;
+    const isNonCoreKoreader = Boolean(
+      koreaderMeta && koreaderCardMatchesCoreLanguage(koreaderMeta.bcp47) === null
+    );
+    const rawDocItem = currentItem.id.startsWith("doc-")
+      ? state.extraItems.find((candidate) => candidate.id === currentItem.id)
+      : undefined;
+    const targetItem = rawDocItem ?? currentItem;
+
+    const { translateItem, translateOverride } = needsPtCardTranslation({
+      item: targetItem,
+      customOverrideMeaning: currentOverrideMeaning,
+      locale,
+      isNonCoreKoreader,
+    });
+
+    if (!translateItem && !translateOverride) return;
+
+    const overrideToTranslate = translateOverride ? currentOverrideMeaning : undefined;
+    const attemptKey = `${targetItem.id}::${translateItem ? "item" : ""}::${overrideToTranslate ?? ""}`;
+    if (attemptedPtTranslateKeysRef.current.has(attemptKey)) return;
+    attemptedPtTranslateKeysRef.current.add(attemptKey);
+
+    const vocabPayload =
+      targetItem.exerciseType === "vocab" || targetItem.exerciseType === "kanji_read"
+        ? (targetItem.payload as Partial<VocabPayload>)
+        : undefined;
+    const contextHint =
+      !translateItem && overrideToTranslate && vocabPayload
+        ? {
+            ...(vocabPayload.word ? { word: vocabPayload.word } : {}),
+            ...(vocabPayload.reading ? { reading: vocabPayload.reading } : {}),
+            ...(vocabPayload.exampleSentence
+              ? { exampleSentence: vocabPayload.exampleSentence }
+              : {}),
+            ...(vocabPayload.meaning ? { builtInMeaning: vocabPayload.meaning } : {}),
+          }
+        : undefined;
+
+    void fetch("/api/ai/translate-card", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        uiLocale: "pt",
+        language: targetItem.language,
+        ...(translateItem ? { item: targetItem } : {}),
+        ...(contextHint ? { contextHint } : {}),
+        ...(overrideToTranslate ? { customOverrideMeaning: overrideToTranslate } : {}),
+      }),
+    })
+      .then(async (res) => {
+        if (!res.ok) return;
+        const data = (await res.json().catch(() => null)) as {
+          translatedItem?: StudyItem;
+          translatedOverrideMeaning?: string;
+        } | null;
+        if (!data) return;
+        if (!data.translatedItem && !data.translatedOverrideMeaning) return;
+        applyAutoTranslatedCard({
+          itemId: targetItem.id,
+          ...(data.translatedItem ? { translatedItem: data.translatedItem } : {}),
+          ...(data.translatedOverrideMeaning && overrideToTranslate
+            ? {
+                expectedOverrideMeaning: overrideToTranslate,
+                translatedOverrideMeaning: data.translatedOverrideMeaning,
+              }
+            : {}),
+        });
+      })
+      .catch(() => {
+        // Silent best-effort: keep original text if offline or transient error.
+      });
+  }, [
+    currentItem,
+    currentOverrideMeaning,
+    locale,
+    aiAllowed,
+    state.extraItems,
+    applyAutoTranslatedCard,
+  ]);
 
   // Keep global Ask drawer aware of the current Study card (without spoiling unrevealed answers unless asked)
   const revealedUserAnswer = revealed ? textInput.trim() : "";
