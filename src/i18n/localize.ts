@@ -292,6 +292,7 @@ export function loadStudyItemPtOverlays(): Promise<void> {
       import("./overlays/pt-items-kana"),
       import("./overlays/pt-items-defi-1"),
       import("./overlays/pt-items-defi"),
+      import("./overlays/pt-gender-traps"),
       import("./overlays/pt-listening-defi-2"),
       import("./overlays/pt-vocab-mnn-1.json"),
       import("./overlays/pt-vocab-mnn-2.json"),
@@ -310,6 +311,7 @@ export function loadStudyItemPtOverlays(): Promise<void> {
           kanaItems,
           defi1Items,
           defiItems,
+          defiGenderTraps,
           defiExtraListening,
           vocabMnn1,
           vocabMnn2,
@@ -328,6 +330,7 @@ export function loadStudyItemPtOverlays(): Promise<void> {
             ...kanaItems.PT_KANA_ITEM_OVERLAYS,
             ...defi1Items.PT_DEFI_1_ITEM_OVERLAYS,
             ...defiItems.PT_DEFI_ITEM_OVERLAYS,
+            ...defiGenderTraps.PT_DEFI_GENDER_TRAP_OVERLAYS,
             ...defiExtraListening.PT_DEFI_EXTRA_LISTENING_OVERLAYS,
           };
           vocabPtTuples = {
@@ -485,12 +488,28 @@ export function localizeStudyItem(item: StudyItem, locale: UiLocale): StudyItem 
 
     case "cloze": {
       const p = item.payload as ClozePayload;
+      const localizedVariants =
+        Array.isArray(p.variants) &&
+        Array.isArray(overlay.clozeVariants) &&
+        overlay.clozeVariants.length === p.variants.length
+          ? p.variants.map((v, idx) => {
+              const ov = overlay.clozeVariants?.[idx];
+              if (!ov) return v;
+              return {
+                ...v,
+                cue: ov.cue ?? v.cue,
+                baseVerb: ov.baseVerb ?? v.baseVerb,
+                explanation: ov.explanation ?? v.explanation,
+                ...(ov.askHint ? { askHint: ov.askHint } : {}),
+              };
+            })
+          : undefined;
       const next: ClozePayload = {
         ...p,
         cue: overlay.cue ?? p.cue,
         baseVerb: overlay.baseVerb ?? p.baseVerb,
         explanation: overlay.explanation ?? p.explanation,
-        variants: undefined,
+        variants: localizedVariants,
         ...(overlay.askHint ? { askHint: overlay.askHint } : {}),
       };
       return { ...item, payload: next };

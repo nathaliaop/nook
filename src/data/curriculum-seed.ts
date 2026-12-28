@@ -5,6 +5,7 @@ import { BKB_ALL_VOCAB_ITEMS } from "./seed-bkb-vocab";
 import { KANA_STUDY_ITEMS } from "./seed-kana";
 import { CLASS_NOTES_STUDY_ITEMS } from "./seed-class-notes";
 import { DEFI_CONJUGATION_ITEMS } from "./seed-defi-conjugation";
+import { DEFI_GENDER_TRAP_ITEMS } from "./seed-defi-gender-traps";
 import { DEFI_1_EXERCISES } from "./seed-defi-exercises-0";
 import { DEFI_EXERCISES_1 } from "./seed-defi-exercises-1";
 import { DEFI_EXERCISES_2 } from "./seed-defi-exercises-2";
@@ -422,6 +423,7 @@ export const SEED_STUDY_ITEMS: StudyItem[] = attachExerciseVariants(
     ...DEFI_EXTRA_LISTENING_ITEMS,
     ...DEFI_EXTRA_AND_SPEAK_ITEMS,
     ...DEFI_CONJUGATION_ITEMS,
+    ...DEFI_GENDER_TRAP_ITEMS,
     ...DEFI_1_EXERCISES,
     ...DEFI_EXERCISES_1,
     ...DEFI_EXERCISES_2,

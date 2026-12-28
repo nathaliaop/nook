@@ -33,6 +33,13 @@ export interface StudyItemPtOverlay {
     translation: string;
     note?: string;
   }>;
+  // cloze rotating variants (aligned 1:1 with payload.variants when translated into PT-BR)
+  clozeVariants?: Array<{
+    cue?: string;
+    baseVerb?: string;
+    explanation?: string;
+    askHint?: string;
+  }>;
   // shared optional Ask tutor hint
   askHint?: string;
 }
