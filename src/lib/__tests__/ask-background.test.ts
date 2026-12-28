@@ -140,8 +140,9 @@ describe("Ask Nook background request & close-while-waiting reliability", () => 
       "const openAsk = useCallback(",
       "const closeAsk = useCallback("
     );
-    expect(openAskBlock).toContain("} else if (unreadFailedLogIdToOpen) {");
+    expect(openAskBlock).toContain("if (unreadFailedLogIdToOpen) {");
     expect(openAskBlock).toContain("} else if (unreadBackgroundFailureRef.current) {");
+    expect(openAskBlock).not.toContain("openLogEntry(unreadLogIdToOpen)");
     expect(openAskBlock).toContain("setLastFailedByKey(lastFailedByKeyRef.current);");
     expect(openAskBlock).toContain(
       "setErrorByKey((prev) => ({ ...prev, [activeThreadKey]: failure.error }));"
@@ -192,7 +193,7 @@ describe("Ask Nook background request & close-while-waiting reliability", () => 
     expect(pwaSrc).toContain("const askLoading = askThreadLoading || askAnyInFlight;");
   });
 
-  it("supports manually marking Ask Nook history chats as unread or read with persistence and safe drawer close order", () => {
+  it("supports manually marking Ask Nook history chats as unread or read with corner dot badge, persistence, and no auto-jump on open", () => {
     const providerSrc = readSrc("src/context/AskProvider.tsx");
     const markUnreadBlock = sliceBetween(
       providerSrc,
@@ -224,6 +225,17 @@ describe("Ask Nook background request & close-while-waiting reliability", () => 
     expect(drawerSrc).toContain('"Mark as unread"');
     expect(drawerSrc).toContain('"Marcar como lida"');
     expect(drawerSrc).toContain('"Mark as read"');
+    // Unread dot on History cards sits in the top-right corner like the TopNav Tutor badge
+    expect(drawerSrc).toContain(
+      "pointer-events-none absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-[var(--nook-accent)] ring-2 ring-[var(--nook-surface)]"
+    );
+    // Header does not show a separate Mark as unread icon button
+    const headerBlock = sliceBetween(
+      drawerSrc,
+      "{!showLogs && activeLogEntry && (",
+      "{!showLogs && messages.length > 0 && ("
+    );
+    expect(headerBlock).not.toContain("markLogAsUnread");
 
     // handleClose calls closeAsk() before setShowLogs(false) so closing from History never clears unread state
     const closeBlock = sliceBetween(

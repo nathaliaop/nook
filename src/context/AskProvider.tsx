@@ -1597,22 +1597,20 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
           }
         }
       } else {
-        // Pick the newest unread answer log that still exists in askLogs, pruning any stale IDs.
-        let unreadLogIdToOpen: string | null = null;
+        // Prune any stale unread IDs that no longer exist in askLogs, while leaving
+        // unread History conversations intact so opening Tutor stays on the current
+        // context and lets the user open unread chats from History whenever they choose.
         const unreadCandidates = Array.from(unreadLogIdsRef.current);
         let prunedStale = false;
-        for (let i = unreadCandidates.length - 1; i >= 0; i -= 1) {
-          const candidateId = unreadCandidates[i];
-          if (askLogsRef.current.some((l) => l.id === candidateId)) {
-            unreadLogIdToOpen = candidateId;
-            break;
+        for (const candidateId of unreadCandidates) {
+          if (!askLogsRef.current.some((l) => l.id === candidateId)) {
+            unreadLogIdsRef.current.delete(candidateId);
+            unreadMessageIdByLogIdRef.current.delete(candidateId);
+            prunedStale = true;
           }
-          unreadLogIdsRef.current.delete(candidateId);
-          unreadMessageIdByLogIdRef.current.delete(candidateId);
-          prunedStale = true;
         }
         let unreadFailedLogIdToOpen: string | null = null;
-        if (!unreadLogIdToOpen && unreadFailuresByLogIdRef.current.size > 0) {
+        if (unreadFailuresByLogIdRef.current.size > 0) {
           const failedIds = Array.from(unreadFailuresByLogIdRef.current.keys());
           for (let i = failedIds.length - 1; i >= 0; i -= 1) {
             const candidateId = failedIds[i];
@@ -1628,9 +1626,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
           syncUnreadState();
         }
 
-        if (unreadLogIdToOpen) {
-          openLogEntry(unreadLogIdToOpen);
-        } else if (unreadFailedLogIdToOpen) {
+        if (unreadFailedLogIdToOpen) {
           openLogEntry(unreadFailedLogIdToOpen);
         } else if (unreadBackgroundFailureRef.current) {
           const failure = unreadBackgroundFailureRef.current;

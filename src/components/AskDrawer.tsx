@@ -1540,41 +1540,6 @@ export function AskDrawer() {
                 </button>
               )}
 
-              {!showLogs && activeLogEntry && !loading && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    cancelActiveRecording();
-                    clearLimitWarning();
-                    setMicError(null);
-                    setMenuLogId(null);
-                    setRenamingLogId(null);
-                    setOpenedHistoryLogId(null);
-                    setHistoryContextExpanded(false);
-                    markLogAsUnread(activeLogEntry.id);
-                    setShowLogs(true);
-                  }}
-                  aria-label={isPt ? "Marcar como não lida" : "Mark as unread"}
-                  title={isPt ? "Marcar como não lida" : "Mark as unread"}
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[var(--nook-ink-muted)] transition-colors hover:bg-[var(--nook-bg)] hover:text-[var(--nook-ink)]"
-                >
-                  <svg
-                    className="h-4 w-4"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                  >
-                    <path d="M22 13V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v12c0 1.1.9 2 2 2h9" />
-                    <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
-                    <circle cx="19" cy="18" r="3" fill="currentColor" stroke="none" />
-                  </svg>
-                </button>
-              )}
-
               {!showLogs && messages.length > 0 && (
                 <button
                   type="button"
@@ -1921,11 +1886,28 @@ export function AskDrawer() {
                     </p>
                   ) : (
                     <div className="space-y-2">
-                      {visibleLogs.map((entry, idx) => (
+                      {visibleLogs.map((entry, idx) => {
+                        const hasUnreadReply = unreadLogIdSet.has(entry.id);
+                        const isLogThinking = inFlightLogIdSet.has(entry.id);
+                        return (
                         <div
                           key={entry.id}
                           className="relative rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3 py-2.5 transition-colors hover:border-[var(--nook-border-strong)]"
                         >
+                          {(hasUnreadReply || isLogThinking) && (
+                            <span
+                              aria-label={
+                                hasUnreadReply
+                                  ? isPt
+                                    ? "Nova resposta não lida"
+                                    : "Unread reply ready"
+                                  : t.study.thinking
+                              }
+                              className={`pointer-events-none absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-[var(--nook-accent)] ring-2 ring-[var(--nook-surface)] ${
+                                hasUnreadReply ? "" : "animate-pulse opacity-80"
+                              }`}
+                            />
+                          )}
                           {renamingLogId === entry.id ? (
                             <form
                               onSubmit={(e) => {
@@ -1972,10 +1954,6 @@ export function AskDrawer() {
                               </div>
                             </form>
                           ) : (
-                            (() => {
-                              const hasUnreadReply = unreadLogIdSet.has(entry.id);
-                              const isLogThinking = inFlightLogIdSet.has(entry.id);
-                              return (
                             <div className="flex items-center gap-2">
                               <button
                                 type="button"
@@ -1992,20 +1970,6 @@ export function AskDrawer() {
                                 className="min-w-0 flex-1 text-left"
                               >
                                 <div className="flex min-w-0 items-center gap-1.5">
-                                  {(hasUnreadReply || isLogThinking) && (
-                                    <span
-                                      aria-label={
-                                        hasUnreadReply
-                                          ? isPt
-                                            ? "Nova resposta não lida"
-                                            : "Unread reply ready"
-                                          : t.study.thinking
-                                      }
-                                      className={`h-2 w-2 shrink-0 rounded-full bg-[var(--nook-accent)] ${
-                                        hasUnreadReply ? "" : "animate-pulse opacity-80"
-                                      }`}
-                                    />
-                                  )}
                                   <span
                                     className={`truncate text-xs text-[var(--nook-ink)] sm:text-[13px] ${
                                       hasUnreadReply ? "font-semibold" : "font-medium"
@@ -2225,11 +2189,10 @@ export function AskDrawer() {
                                 )}
                               </div>
                             </div>
-                              );
-                            })()
                           )}
                         </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   )}
 
