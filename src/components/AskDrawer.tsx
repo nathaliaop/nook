@@ -693,6 +693,8 @@ export function AskDrawer() {
     sendQuestion,
     sendVoiceQuestion,
     retryLastQuestion,
+    queueFailedQuestionForOnline,
+    flushPendingOfflineAskQueue,
     askLogs,
     activeLogEntry,
     hasMoreOlderLogs,
@@ -716,12 +718,17 @@ export function AskDrawer() {
     endVoiceEncode,
     unreadLogIds,
     inFlightLogIds,
+    pendingOfflineLogIds,
   } = useAsk();
   const { state, units, allItems, koreaderCards } = useNook();
   const { t, locale } = useMessages();
   const isPt = locale === "pt";
   const unreadLogIdSet = useMemo(() => new Set(unreadLogIds), [unreadLogIds]);
   const inFlightLogIdSet = useMemo(() => new Set(inFlightLogIds), [inFlightLogIds]);
+  const pendingOfflineLogIdSet = useMemo(
+    () => new Set(pendingOfflineLogIds),
+    [pendingOfflineLogIds]
+  );
   const hasOtherUnreadHistoryLog = useMemo(
     () => unreadLogIds.some((id) => id !== activeLogEntry?.id),
     [activeLogEntry?.id, unreadLogIds]
@@ -745,8 +752,15 @@ export function AskDrawer() {
     openedHistoryLogId && activeLogEntry && activeLogEntry.id === openedHistoryLogId
   );
 
+  const isCrossOriginActiveLog = Boolean(
+    activeLogEntry &&
+      activeLogEntry.threadKey &&
+      pageContext.threadKey &&
+      activeLogEntry.threadKey !== pageContext.threadKey
+  );
+
   const historyOriginContext = useMemo(() => {
-    if (!isViewingHistoryLog || !activeLogEntry) {
+    if ((!isViewingHistoryLog && !isCrossOriginActiveLog) || !activeLogEntry) {
       return null;
     }
     return resolveHistoryOriginContext({
@@ -761,6 +775,7 @@ export function AskDrawer() {
   }, [
     activeLogEntry,
     allItems,
+    isCrossOriginActiveLog,
     isPt,
     isViewingHistoryLog,
     koreaderCards,
@@ -1889,6 +1904,7 @@ export function AskDrawer() {
                       {visibleLogs.map((entry, idx) => {
                         const hasUnreadReply = unreadLogIdSet.has(entry.id);
                         const isLogThinking = inFlightLogIdSet.has(entry.id);
+                        const isLogPendingOffline = pendingOfflineLogIdSet.has(entry.id);
                         return (
                         <div
                           key={entry.id}
@@ -1979,11 +1995,30 @@ export function AskDrawer() {
                                   </span>
                                 </div>
                                 <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[11px] text-[var(--nook-ink-muted)]">
-                                  {isLogThinking && (
+                                  {isLogThinking ? (
                                     <span className="font-medium text-[var(--nook-accent)]">
                                       {t.study.thinking}
                                     </span>
-                                  )}
+                                  ) : isLogPendingOffline ? (
+                                    <span className="inline-flex items-center gap-1 font-medium text-[var(--nook-warn)]">
+                                      <svg
+                                        className="h-3 w-3 shrink-0"
+                                        viewBox="0 0 24 24"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        strokeWidth="2"
+                                        strokeLinecap="round"
+                                        strokeLinejoin="round"
+                                        aria-hidden="true"
+                                      >
+                                        <circle cx="12" cy="12" r="10" />
+                                        <polyline points="12 6 12 12 16 14" />
+                                      </svg>
+                                      <span>
+                                        {isPt ? "Aguardando conexão" : "Waiting for connection"}
+                                      </span>
+                                    </span>
+                                  ) : null}
                                   {entry.language !== "ALL" && (
                                     <span className="font-mono font-medium text-[var(--nook-ink-subtle)]">
                                       {entry.language}
@@ -2344,6 +2379,51 @@ export function AskDrawer() {
             </div>
           )}
 
+          {!loading &&
+            !error &&
+            !micError &&
+            activeLogEntry &&
+            pendingOfflineLogIdSet.has(activeLogEntry.id) &&
+            (inFlightLogIdSet.has(activeLogEntry.id) ? (
+              <div className="flex justify-start">
+                <div className="rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-3.5 py-2.5 text-xs text-[var(--nook-ink-muted)]">
+                  {t.study.thinking}
+                </div>
+              </div>
+            ) : (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-surface-2)] px-3.5 py-2.5 text-xs text-[var(--nook-ink-muted)]">
+                <div className="flex min-w-0 items-center gap-2">
+                  <svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.9"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className="shrink-0 text-[var(--nook-warn)]"
+                    aria-hidden="true"
+                  >
+                    <circle cx="12" cy="12" r="10" />
+                    <polyline points="12 6 12 12 16 14" />
+                  </svg>
+                  <span>
+                    {isPt
+                      ? "Salvo no histórico. Será enviado automaticamente quando a conexão voltar."
+                      : "Saved to history. Will send automatically when back online."}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void flushPendingOfflineAskQueue({ targetLogId: activeLogEntry.id })}
+                  className="shrink-0 rounded-lg border border-[var(--nook-border-strong)] bg-[var(--nook-surface)] px-2.5 py-1 text-[11px] font-medium text-[var(--nook-ink)] transition-colors hover:border-[var(--nook-accent-border)] hover:text-[var(--nook-accent)]"
+                >
+                  {isPt ? "Enviar agora" : "Send now"}
+                </button>
+              </div>
+            ))}
+
           {(error || micError) && (() => {
             const isOfflineNotice = Boolean(error && !micError && errorKind === "offline");
             return (
@@ -2351,33 +2431,66 @@ export function AskDrawer() {
                 <div
                   className={
                     isOfflineNotice
-                      ? "flex min-w-0 flex-1 items-center gap-2 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-surface-2)] px-3.5 py-2.5 text-xs text-[var(--nook-ink-muted)]"
+                      ? "min-w-0 flex-1 space-y-2 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-surface-2)] px-3.5 py-2.5 text-xs text-[var(--nook-ink-muted)]"
                       : "min-w-0 flex-1 rounded-xl border border-[var(--nook-danger)]/35 bg-[var(--nook-danger-soft)] px-3.5 py-2.5 text-xs text-[var(--nook-danger)]"
                   }
                 >
-                  {isOfflineNotice && (
-                    <svg
-                      width="14"
-                      height="14"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.9"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      className="shrink-0 opacity-80"
-                      aria-hidden="true"
-                    >
-                      <line x1="2" y1="2" x2="22" y2="22" />
-                      <path d="M8.5 16.5a5 5 0 0 1 7 0" />
-                      <path d="M2 8.82a15 15 0 0 1 4.17-2.65" />
-                      <path d="M10.66 5c4.01-.36 8.14.9 11.34 3.76" />
-                      <path d="M16.85 11.25a10 10 0 0 1 2.22 1.68" />
-                      <path d="M5 13a10 10 0 0 1 5.24-2.76" />
-                      <line x1="12" y1="20" x2="12.01" y2="20" />
-                    </svg>
+                  <div className={isOfflineNotice ? "flex items-center gap-2" : ""}>
+                    {isOfflineNotice && (
+                      <svg
+                        width="14"
+                        height="14"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.9"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        className="shrink-0 opacity-80"
+                        aria-hidden="true"
+                      >
+                        <line x1="2" y1="2" x2="22" y2="22" />
+                        <path d="M8.5 16.5a5 5 0 0 1 7 0" />
+                        <path d="M2 8.82a15 15 0 0 1 4.17-2.65" />
+                        <path d="M10.66 5c4.01-.36 8.14.9 11.34 3.76" />
+                        <path d="M16.85 11.25a10 10 0 0 1 2.22 1.68" />
+                        <path d="M5 13a10 10 0 0 1 5.24-2.76" />
+                        <line x1="12" y1="20" x2="12.01" y2="20" />
+                      </svg>
+                    )}
+                    <span>{micError ?? error}</span>
+                  </div>
+                  {isOfflineNotice && canRetry && (
+                    <div>
+                      <button
+                        type="button"
+                        disabled={busy || loading || recording}
+                        onClick={() => {
+                          if (busy || loading || recording) return;
+                          queueFailedQuestionForOnline();
+                        }}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-2.5 py-1.5 text-[11px] font-medium text-[var(--nook-accent)] transition-colors hover:bg-[var(--nook-accent)] hover:text-[var(--nook-bg)] disabled:opacity-50"
+                      >
+                        <svg
+                          width="12"
+                          height="12"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          aria-hidden="true"
+                        >
+                          <circle cx="12" cy="12" r="10" />
+                          <polyline points="12 6 12 12 16 14" />
+                        </svg>
+                        <span>
+                          {isPt ? "Salvar e enviar quando voltar" : "Save & send when online"}
+                        </span>
+                      </button>
+                    </div>
                   )}
-                  <span>{micError ?? error}</span>
                 </div>
                 {error && !micError && canRetry && (
                   <button

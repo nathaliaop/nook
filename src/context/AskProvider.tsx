@@ -18,12 +18,17 @@ import {
   deriveAskLogTitle,
   LOCAL_CACHE_RECENT_ASK_LOGS,
   mergeAskLogs,
+  readPersistedManualUnreadAskLogIds,
+  readPersistedPendingOfflineAskQueue,
   readPersistedUnreadAskLogIds,
   renameAskLogEntry,
   toggleAskLogStar,
   trimAskLogsForLocalCache,
   upsertAskLogEntry,
+  writePersistedManualUnreadAskLogIds,
+  writePersistedPendingOfflineAskQueue,
   writePersistedUnreadAskLogIds,
+  type PendingOfflineAskItem,
 } from "@/lib/ask-logs";
 import {
   appendMessageToThread,
@@ -186,6 +191,7 @@ interface AskContextValue {
   hasAnyInFlight: boolean;
   unreadLogIds: string[];
   inFlightLogIds: string[];
+  pendingOfflineLogIds: string[];
   pendingFocusMessageId: string | null;
   clearPendingFocusMessageId: () => void;
   setViewingLogs: (viewing: boolean) => void;
@@ -213,6 +219,8 @@ interface AskContextValue {
     overrideThreadKey?: string
   ) => Promise<void>;
   retryLastQuestion: () => Promise<void>;
+  queueFailedQuestionForOnline: () => string | null;
+  flushPendingOfflineAskQueue: (options?: { targetLogId?: string }) => Promise<void>;
   askLogs: AskLogEntry[];
   activeLogEntry: AskLogEntry | null;
   hasMoreOlderLogs: boolean;
@@ -382,12 +390,17 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
   const [hasAnyInFlight, setHasAnyInFlight] = useState(false);
   const [unreadLogIds, setUnreadLogIds] = useState<string[]>([]);
   const [inFlightLogIds, setInFlightLogIds] = useState<string[]>([]);
+  const [pendingOfflineLogIds, setPendingOfflineLogIds] = useState<string[]>([]);
   const unreadBackgroundLogIdRef = useRef<string | null>(null);
   const unreadBackgroundMessageIdRef = useRef<string | null>(null);
   const unreadLogIdsRef = useRef<Set<string>>(new Set());
+  const manualUnreadLogIdsRef = useRef<Set<string>>(new Set());
   const unreadMessageIdByLogIdRef = useRef<Map<string, string>>(new Map());
   const unreadFailuresByLogIdRef = useRef<Map<string, UnreadBackgroundFailure>>(new Map());
   const unreadBackgroundFailureRef = useRef<UnreadBackgroundFailure | null>(null);
+  const pendingOfflineQueueRef = useRef<PendingOfflineAskItem[]>([]);
+  const inFlightOfflineLogIdsRef = useRef<Set<string>>(new Set());
+  const flushingOfflineQueueRef = useRef(false);
   const unreadAccountKeyRef = useRef<string>(cloudUser?.id ?? "local");
   const hasHydratedUnreadRef = useRef(false);
   const [pendingFocusMessageId, setPendingFocusMessageId] = useState<string | null>(null);
@@ -421,9 +434,11 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
 
   const syncHasAnyInFlight = useCallback(() => {
     setHasAnyInFlight(
-      inFlightRecordsRef.current.size > 0 || pendingVoiceEncodesRef.current.size > 0
+      inFlightRecordsRef.current.size > 0 ||
+        pendingVoiceEncodesRef.current.size > 0 ||
+        inFlightOfflineLogIdsRef.current.size > 0
     );
-    const activeLogIds = new Set<string>();
+    const activeLogIds = new Set<string>(inFlightOfflineLogIdsRef.current);
     for (const rec of inFlightRecordsRef.current.values()) {
       if (rec.capturedLogId) {
         activeLogIds.add(rec.capturedLogId);
@@ -435,8 +450,26 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
     );
   }, []);
 
+  const syncPendingOfflineState = useCallback((options?: { persist?: boolean }) => {
+    const queue = pendingOfflineQueueRef.current;
+    if (options?.persist !== false) {
+      writePersistedPendingOfflineAskQueue(unreadAccountKeyRef.current, queue);
+    }
+    const nextIds = queue.map((item) => item.logId);
+    setPendingOfflineLogIds((prev) =>
+      prev.length === nextIds.length && prev.every((id, i) => id === nextIds[i]) ? prev : nextIds
+    );
+  }, []);
+
   const syncUnreadState = useCallback((options?: { persist?: boolean }) => {
     const unreadAnswers = Array.from(unreadLogIdsRef.current);
+    // Keep manualUnreadLogIdsRef strictly a subset of unreadLogIdsRef.
+    for (const id of Array.from(manualUnreadLogIdsRef.current)) {
+      if (!unreadLogIdsRef.current.has(id)) {
+        manualUnreadLogIdsRef.current.delete(id);
+      }
+    }
+    const manualUnread = Array.from(manualUnreadLogIdsRef.current);
     const latestAnswerId = unreadAnswers.length > 0 ? unreadAnswers[unreadAnswers.length - 1] : null;
     unreadBackgroundLogIdRef.current = latestAnswerId;
     unreadBackgroundMessageIdRef.current = latestAnswerId
@@ -445,6 +478,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
 
     if (options?.persist !== false) {
       writePersistedUnreadAskLogIds(unreadAccountKeyRef.current, unreadAnswers);
+      writePersistedManualUnreadAskLogIds(unreadAccountKeyRef.current, manualUnread);
     }
 
     const combined = new Set<string>(unreadAnswers);
@@ -465,6 +499,9 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
       // Re-insert so Set iteration order keeps the newest unread log last.
       unreadLogIdsRef.current.delete(logId);
       unreadLogIdsRef.current.add(logId);
+      // Fresh background replies take precedence over manual unread so opening Tutor
+      // jumps directly back to the reply the user closed while waiting for.
+      manualUnreadLogIdsRef.current.delete(logId);
       if (focusMessageId) {
         unreadMessageIdByLogIdRef.current.set(logId, focusMessageId);
       } else {
@@ -526,6 +563,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
         let changed = false;
         if (activeId && unreadLogIdsRef.current.has(activeId)) {
           unreadLogIdsRef.current.delete(activeId);
+          manualUnreadLogIdsRef.current.delete(activeId);
           unreadMessageIdByLogIdRef.current.delete(activeId);
           changed = true;
         }
@@ -609,10 +647,15 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
     unreadBackgroundLogIdRef.current = null;
     unreadBackgroundMessageIdRef.current = null;
     unreadLogIdsRef.current.clear();
+    manualUnreadLogIdsRef.current.clear();
     unreadMessageIdByLogIdRef.current.clear();
     unreadFailuresByLogIdRef.current.clear();
     unreadBackgroundFailureRef.current = null;
+    pendingOfflineQueueRef.current = [];
+    inFlightOfflineLogIdsRef.current.clear();
     writePersistedUnreadAskLogIds(unreadAccountKeyRef.current, []);
+    writePersistedManualUnreadAskLogIds(unreadAccountKeyRef.current, []);
+    writePersistedPendingOfflineAskQueue(unreadAccountKeyRef.current, []);
     showingLogsRef.current = false;
     const keysToBump = new Set<string>([
       ...Object.keys(threadsByKeyRef.current),
@@ -636,6 +679,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
       setHasAnyInFlight(false);
       setUnreadLogIds([]);
       setInFlightLogIds([]);
+      setPendingOfflineLogIds([]);
       setPendingFocusMessageId(null);
       setThreadsByKey({});
       setActiveLogIdByKey({});
@@ -765,7 +809,14 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
         } else if (!hasLoadedOlder || windowShifted) {
           setHasMoreOlderLogs(true);
         }
-        const trimmedCloud = trimAskLogsForLocalCache(res.logs);
+        const pendingIdSet = new Set(pendingOfflineQueueRef.current.map((q) => q.logId));
+        const pendingLocalLogs =
+          pendingIdSet.size > 0
+            ? currentLocal.filter((l) => pendingIdSet.has(l.id))
+            : [];
+        const mergedWithPending =
+          pendingLocalLogs.length > 0 ? mergeAskLogs(pendingLocalLogs, res.logs) : res.logs;
+        const trimmedCloud = trimAskLogsForLocalCache(mergedWithPending);
         localAskLogsRef.current = trimmedCloud;
         ownedLocalAskLogsRef.current = trimmedCloud;
         saveAskLogs(trimmedCloud, {
@@ -810,7 +861,14 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
       unreadBackgroundLogIdRef.current = null;
       unreadBackgroundMessageIdRef.current = null;
       const persistedUnread = readPersistedUnreadAskLogIds(accountKey);
+      const persistedManualUnread = readPersistedManualUnreadAskLogIds(accountKey);
+      const persistedQueue = readPersistedPendingOfflineAskQueue(accountKey);
       unreadLogIdsRef.current = new Set(persistedUnread);
+      manualUnreadLogIdsRef.current = new Set(
+        persistedManualUnread.filter((id) => unreadLogIdsRef.current.has(id))
+      );
+      pendingOfflineQueueRef.current = persistedQueue;
+      inFlightOfflineLogIdsRef.current.clear();
       unreadMessageIdByLogIdRef.current.clear();
       unreadFailuresByLogIdRef.current.clear();
       unreadBackgroundFailureRef.current = null;
@@ -853,6 +911,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
         setHasAnyInFlight(false);
         setUnreadLogIds(persistedUnread);
         setInFlightLogIds([]);
+        setPendingOfflineLogIds(persistedQueue.map((item) => item.logId));
         setPendingFocusMessageId(null);
         setOpenForPath(null);
         setThreadsByKey({});
@@ -870,13 +929,30 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
     } else if (!hasHydratedUnreadRef.current) {
       hasHydratedUnreadRef.current = true;
       const persistedUnread = readPersistedUnreadAskLogIds(accountKey);
+      const persistedManualUnread = readPersistedManualUnreadAskLogIds(accountKey);
+      const persistedQueue = readPersistedPendingOfflineAskQueue(accountKey);
       if (persistedUnread.length > 0) {
         for (const id of persistedUnread) {
           unreadLogIdsRef.current.add(id);
         }
+        for (const id of persistedManualUnread) {
+          if (unreadLogIdsRef.current.has(id)) {
+            manualUnreadLogIdsRef.current.add(id);
+          }
+        }
+      }
+      if (persistedQueue.length > 0) {
+        pendingOfflineQueueRef.current = persistedQueue;
+      }
+      if (persistedUnread.length > 0 || persistedQueue.length > 0) {
         queueMicrotask(() => {
           if (cancelled) return;
-          syncUnreadState({ persist: false });
+          if (persistedUnread.length > 0) {
+            syncUnreadState({ persist: false });
+          }
+          if (persistedQueue.length > 0) {
+            syncPendingOfflineState({ persist: false });
+          }
         });
       }
     }
@@ -899,7 +975,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
       cancelled = true;
       document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, [cloudUser?.id, saveAskLogs, syncAskLogsFromCloud, syncUnreadState]);
+  }, [cloudUser?.id, saveAskLogs, syncAskLogsFromCloud, syncPendingOfflineState, syncUnreadState]);
 
   React.useEffect(() => {
     const userId = cloudUser?.id ?? null;
@@ -1186,6 +1262,8 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
         overrideLogId?: string;
         overrideSnapshot?: AskLogEntry;
         skipActiveThreadBind?: boolean;
+        allowUserOnly?: boolean;
+        skipCloudSync?: boolean;
       }
     ): string | null => {
       const cleanMessages = nextMessages
@@ -1193,7 +1271,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
         .map((m) => ({ id: m.id, role: m.role, text: m.text }));
       const firstUser = cleanMessages.find((m) => m.role === "user");
       const hasAssistant = cleanMessages.some((m) => m.role === "assistant");
-      if (!firstUser || !hasAssistant) return null;
+      if (!firstUser || (!meta.allowUserOnly && !hasAssistant)) return null;
 
       const existingId = meta.overrideLogId ?? activeLogIdByKeyRef.current[requestKey];
       const logId =
@@ -1229,7 +1307,13 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
         setOpenedLogSnapshots(nextSnaps);
       }
       const userId = cloudUser?.id;
-      if (savedEntry && userId && isSupabaseConfigured() && !isRestoreBlockedRef.current) {
+      if (
+        !meta.skipCloudSync &&
+        savedEntry &&
+        userId &&
+        isSupabaseConfigured() &&
+        !isRestoreBlockedRef.current
+      ) {
         const client = createSupabaseBrowserClient();
         if (client) {
           if (
@@ -1350,9 +1434,16 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
         unreadBackgroundFailureRef.current = null;
       }
       unreadLogIdsRef.current.delete(logId);
+      manualUnreadLogIdsRef.current.delete(logId);
       unreadMessageIdByLogIdRef.current.delete(logId);
       unreadFailuresByLogIdRef.current.delete(logId);
       syncUnreadState();
+      if (pendingOfflineQueueRef.current.some((item) => item.logId === logId)) {
+        pendingOfflineQueueRef.current = pendingOfflineQueueRef.current.filter(
+          (item) => item.logId !== logId
+        );
+        syncPendingOfflineState();
+      }
       const nextLogs = deleteAskLogEntry(askLogsRef.current, logId);
       commitAskLogs(nextLogs, { deletedIds: [logId] });
 
@@ -1386,6 +1477,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
       cloudUser?.id,
       commitAskLogs,
       syncHasAnyInFlight,
+      syncPendingOfflineState,
       syncUnreadState,
       trackAskCloudWrite,
     ]
@@ -1394,7 +1486,12 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
   const markLogAsUnread = useCallback(
     (logId: string) => {
       if (!askLogsRef.current.some((l) => l.id === logId)) return;
-      markLogUnread(logId, null);
+      unreadLogIdsRef.current.delete(logId);
+      unreadLogIdsRef.current.add(logId);
+      manualUnreadLogIdsRef.current.add(logId);
+      unreadMessageIdByLogIdRef.current.delete(logId);
+      unreadFailuresByLogIdRef.current.delete(logId);
+      syncUnreadState();
 
       // Detach any idle open thread slot currently showing this chat so returning
       // to the chat view or closing the drawer never immediately clears the unread flag.
@@ -1416,13 +1513,16 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
         setOpenedLogSnapshots(nextSnaps);
       }
     },
-    [clearThread, markLogUnread]
+    [clearThread, syncUnreadState]
   );
 
   const markLogAsRead = useCallback(
     (logId: string) => {
       let changed = false;
       if (unreadLogIdsRef.current.delete(logId)) {
+        changed = true;
+      }
+      if (manualUnreadLogIdsRef.current.delete(logId)) {
         changed = true;
       }
       if (unreadMessageIdByLogIdRef.current.delete(logId)) {
@@ -1450,6 +1550,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
 
       const focusMsgId = unreadMessageIdByLogIdRef.current.get(logId) ?? null;
       const hadUnreadAnswer = unreadLogIdsRef.current.delete(logId);
+      manualUnreadLogIdsRef.current.delete(logId);
       unreadMessageIdByLogIdRef.current.delete(logId);
       const matchingFailure = unreadFailuresByLogIdRef.current.get(logId) ?? null;
       if (matchingFailure) {
@@ -1597,20 +1698,27 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
           }
         }
       } else {
-        // Prune any stale unread IDs that no longer exist in askLogs, while leaving
-        // unread History conversations intact so opening Tutor stays on the current
-        // context and lets the user open unread chats from History whenever they choose.
+        // Pick the newest background unread answer log (a reply that arrived after
+        // closing Tutor while waiting, or a finished offline-queued question),
+        // skipping chats the user manually marked as unread so those stay in History.
+        let unreadBackgroundLogIdToOpen: string | null = null;
         const unreadCandidates = Array.from(unreadLogIdsRef.current);
         let prunedStale = false;
-        for (const candidateId of unreadCandidates) {
+        for (let i = unreadCandidates.length - 1; i >= 0; i -= 1) {
+          const candidateId = unreadCandidates[i];
           if (!askLogsRef.current.some((l) => l.id === candidateId)) {
             unreadLogIdsRef.current.delete(candidateId);
+            manualUnreadLogIdsRef.current.delete(candidateId);
             unreadMessageIdByLogIdRef.current.delete(candidateId);
             prunedStale = true;
+            continue;
+          }
+          if (!unreadBackgroundLogIdToOpen && !manualUnreadLogIdsRef.current.has(candidateId)) {
+            unreadBackgroundLogIdToOpen = candidateId;
           }
         }
         let unreadFailedLogIdToOpen: string | null = null;
-        if (unreadFailuresByLogIdRef.current.size > 0) {
+        if (!unreadBackgroundLogIdToOpen && unreadFailuresByLogIdRef.current.size > 0) {
           const failedIds = Array.from(unreadFailuresByLogIdRef.current.keys());
           for (let i = failedIds.length - 1; i >= 0; i -= 1) {
             const candidateId = failedIds[i];
@@ -1626,7 +1734,9 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
           syncUnreadState();
         }
 
-        if (unreadFailedLogIdToOpen) {
+        if (unreadBackgroundLogIdToOpen) {
+          openLogEntry(unreadBackgroundLogIdToOpen);
+        } else if (unreadFailedLogIdToOpen) {
           openLogEntry(unreadFailedLogIdToOpen);
         } else if (unreadBackgroundFailureRef.current) {
           const failure = unreadBackgroundFailureRef.current;
@@ -2624,6 +2734,438 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
     sendVoiceQuestion,
   ]);
 
+  const queueFailedQuestionForOnline = useCallback((): string | null => {
+    const requestKey = activeThreadKey;
+    const failed = lastFailedByKeyRef.current[requestKey] ?? lastFailedByKey[requestKey];
+    if (!failed || inFlightByKeyRef.current.has(requestKey) || !aiAllowed) return null;
+
+    const resolvedCtx = failed.originMeta?.resolvedContext ?? resolveAskRequestContext(requestKey);
+    const originThreadKey =
+      resolvedCtx.source || failed.originMeta?.originThreadKey || requestKey;
+    const capturedLogId =
+      failed.originMeta?.capturedLogId ?? activeLogIdByKeyRef.current[requestKey];
+    const capturedSnapshot =
+      failed.originMeta?.capturedSnapshot ?? openedLogSnapshotByKeyRef.current[requestKey];
+
+    const currentThreadMsgs = (threadsByKeyRef.current[requestKey] ?? EMPTY_MESSAGES)
+      .filter((m) => !m.transcribing && m.text.trim().length > 0)
+      .map((m) => ({ id: m.id, role: m.role, text: m.text }));
+
+    const baseMessages =
+      failed.kind === "text"
+        ? failed.baseMessages
+            .filter((m) => !m.transcribing && m.text.trim().length > 0)
+            .map((m) => ({ id: m.id, role: m.role, text: m.text }))
+        : currentThreadMsgs;
+
+    const voicePlaceholderMsg: AskMessage | null =
+      failed.kind === "voice"
+        ? {
+            id: `u-queued-voice-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+            role: "user",
+            text: isPt
+              ? "🎤 Mensagem de voz (aguardando conexão)"
+              : "🎤 Voice question (waiting for connection)",
+          }
+        : null;
+
+    const messagesToSave: AskMessage[] =
+      failed.kind === "text"
+        ? [...baseMessages, { id: failed.userMsg.id, role: "user", text: failed.userMsg.text }]
+        : [...baseMessages, voicePlaceholderMsg!];
+
+    const savedId = persistThreadToLog(originThreadKey, messagesToSave, {
+      language: resolvedCtx.effectiveLang,
+      contextLabel: resolvedCtx.contextLabel,
+      overrideLogId: capturedLogId,
+      overrideSnapshot: capturedSnapshot,
+      skipActiveThreadBind: true,
+      allowUserOnly: true,
+      skipCloudSync: true,
+    });
+    if (!savedId) return null;
+
+    const queuedItem: PendingOfflineAskItem =
+      failed.kind === "text"
+        ? {
+            logId: savedId,
+            originThreadKey,
+            baseMessages,
+            kind: "text",
+            promptQuestion: failed.promptQuestion,
+            userMsg: { id: failed.userMsg.id, role: "user", text: failed.userMsg.text },
+            activeQuote: failed.activeQuote,
+            resolvedContext: resolvedCtx,
+            locale,
+            queuedAt: new Date().toISOString(),
+          }
+        : {
+            logId: savedId,
+            originThreadKey,
+            baseMessages,
+            kind: "voice",
+            activeQuote: failed.activeQuote,
+            audioBase64Wav: failed.audioBase64Wav,
+            resolvedContext: resolvedCtx,
+            locale,
+            queuedAt: new Date().toISOString(),
+          };
+
+    pendingOfflineQueueRef.current = [
+      ...pendingOfflineQueueRef.current.filter((item) => item.logId !== savedId),
+      queuedItem,
+    ];
+    syncPendingOfflineState();
+
+    // Clear the failed error state and bind the visible thread cleanly to the saved History chat.
+    const savedEntry = askLogsRef.current.find((l) => l.id === savedId);
+    const nextThreads = {
+      ...threadsByKeyRef.current,
+      [requestKey]: messagesToSave.map((m) => ({ ...m })),
+    };
+    threadsByKeyRef.current = nextThreads;
+    setThreadsByKey(nextThreads);
+    activeLogIdByKeyRef.current = {
+      ...activeLogIdByKeyRef.current,
+      [requestKey]: savedId,
+    };
+    setActiveLogIdByKey(activeLogIdByKeyRef.current);
+    if (savedEntry) {
+      openedLogSnapshotByKeyRef.current = {
+        ...openedLogSnapshotByKeyRef.current,
+        [requestKey]: savedEntry,
+      };
+      setOpenedLogSnapshots(openedLogSnapshotByKeyRef.current);
+    }
+    setErrorByKey((prev) => ({ ...prev, [requestKey]: null }));
+    if (requestKey in lastFailedByKeyRef.current) {
+      const nextFailed = { ...lastFailedByKeyRef.current };
+      delete nextFailed[requestKey];
+      lastFailedByKeyRef.current = nextFailed;
+      setLastFailedByKey(nextFailed);
+    }
+    unreadFailuresByLogIdRef.current.delete(savedId);
+    if (unreadBackgroundFailureRef.current?.capturedLogId === savedId) {
+      unreadBackgroundFailureRef.current = null;
+    }
+    syncUnreadState();
+    return savedId;
+  }, [
+    activeThreadKey,
+    aiAllowed,
+    isPt,
+    lastFailedByKey,
+    locale,
+    persistThreadToLog,
+    resolveAskRequestContext,
+    syncPendingOfflineState,
+    syncUnreadState,
+  ]);
+
+  const flushPendingOfflineAskQueue = useCallback(
+    async (options?: { targetLogId?: string }) => {
+      if (flushingOfflineQueueRef.current || !aiAllowed) return;
+      if (pendingOfflineQueueRef.current.length === 0) return;
+      if (typeof navigator !== "undefined" && !navigator.onLine) return;
+
+      const capturedEpoch = askSessionEpochRef.current;
+      const capturedUserId = activeAskUserIdRef.current;
+      flushingOfflineQueueRef.current = true;
+      try {
+        const reachable = await probeAskConnectivity();
+        if (
+          !reachable ||
+          askSessionEpochRef.current !== capturedEpoch ||
+          activeAskUserIdRef.current !== capturedUserId
+        ) {
+          return;
+        }
+
+        const ordered = options?.targetLogId
+          ? [
+              ...pendingOfflineQueueRef.current.filter((i) => i.logId === options.targetLogId),
+              ...pendingOfflineQueueRef.current.filter((i) => i.logId !== options.targetLogId),
+            ]
+          : [...pendingOfflineQueueRef.current];
+
+        for (const item of ordered) {
+          if (
+            askSessionEpochRef.current !== capturedEpoch ||
+            activeAskUserIdRef.current !== capturedUserId
+          ) {
+            break;
+          }
+          if (typeof navigator !== "undefined" && !navigator.onLine) {
+            break;
+          }
+          if (
+            deletedLogIdsRef.current.has(item.logId) ||
+            !pendingOfflineQueueRef.current.some((q) => q.logId === item.logId)
+          ) {
+            continue;
+          }
+          const existingLog = askLogsRef.current.find((l) => l.id === item.logId);
+          if (!existingLog) {
+            pendingOfflineQueueRef.current = pendingOfflineQueueRef.current.filter(
+              (q) => q.logId !== item.logId
+            );
+            syncPendingOfflineState();
+            continue;
+          }
+
+          inFlightOfflineLogIdsRef.current.add(item.logId);
+          syncHasAnyInFlight();
+
+          const {
+            effectiveLang,
+            weakList,
+            unlockedBoundary,
+            baseContext,
+            defaultHint,
+            source,
+            contextLabel,
+          } = item.resolvedContext;
+          const requestContext = item.activeQuote
+            ? `Quoted excerpt: "${item.activeQuote}"\n${baseContext}`
+            : baseContext;
+          const historyPayload = item.baseMessages
+            .slice(-14)
+            .map((m) => ({ role: m.role, text: m.text }));
+
+          try {
+            let finalUserMsg: AskMessage;
+            let answerText: string;
+
+            if (item.kind === "text" && item.promptQuestion && item.userMsg) {
+              const res = await fetch("/api/ai/ask", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  language: effectiveLang,
+                  cardContext: requestContext.slice(0, 7800),
+                  question: item.promptQuestion.slice(0, AI_INPUT_LIMITS.askQuestionChars),
+                  history: historyPayload
+                    .filter((m) => m.text.trim().length > 0)
+                    .map((m) => ({ role: m.role, text: m.text.slice(0, 3900) })),
+                  weakSpots: weakList.map((w) => w.slice(0, 120)).slice(0, 15),
+                  defaultHint: defaultHint?.slice(0, 950),
+                  unlockedBoundary: unlockedBoundary.slice(0, 950),
+                  source: source.slice(0, 200),
+                  uiLocale: item.locale,
+                }),
+              });
+              const data = (await res.json().catch(() => ({}))) as {
+                answer?: string;
+                error?: string;
+              };
+              if (!res.ok) {
+                throw new Error(
+                  data.error ??
+                    (isPt
+                      ? "O tutor de IA está temporariamente indisponível. Tente novamente em instantes."
+                      : "AI tutor is temporarily unavailable. Please try again in a moment.")
+                );
+              }
+              finalUserMsg = item.userMsg;
+              answerText =
+                data.answer?.trim() ||
+                (isPt
+                  ? "Não consegui formular uma resposta agora. Tente perguntar de outro jeito."
+                  : "I couldn’t put together a reply just now. Try asking another way.");
+            } else if (item.kind === "voice" && item.audioBase64Wav) {
+              const res = await fetch("/api/ai/ask-voice", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  audioBase64Wav: item.audioBase64Wav,
+                  language: effectiveLang,
+                  cardContext: requestContext.slice(0, 7800),
+                  history: historyPayload
+                    .filter((m) => m.text.trim().length > 0)
+                    .map((m) => ({ role: m.role, text: m.text.slice(0, 3900) })),
+                  weakSpots: weakList.map((w) => w.slice(0, 120)).slice(0, 15),
+                  defaultHint: defaultHint?.slice(0, 950),
+                  unlockedBoundary: unlockedBoundary.slice(0, 950),
+                  source: source.slice(0, 200),
+                  uiLocale: item.locale,
+                }),
+              });
+              const data = (await res.json().catch(() => ({}))) as {
+                transcript?: string;
+                answer?: string;
+                error?: string;
+              };
+              if (!res.ok) {
+                throw new Error(
+                  data.error ??
+                    (isPt
+                      ? "O tutor de voz está temporariamente indisponível."
+                      : "Voice tutor is temporarily unavailable.")
+                );
+              }
+              const transcriptText =
+                data.transcript?.trim() || (isPt ? "🎤 Mensagem de voz" : "🎤 Voice question");
+              const displayTranscript = item.activeQuote
+                ? `> ${item.activeQuote}\n\n${transcriptText}`
+                : transcriptText;
+              finalUserMsg = {
+                id: `u-voice-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+                role: "user",
+                text: displayTranscript,
+              };
+              answerText =
+                data.answer?.trim() ||
+                (isPt
+                  ? "Não consegui formular uma resposta agora. Tente perguntar de outro jeito."
+                  : "I couldn’t put together a reply just now. Try asking another way.");
+            } else {
+              pendingOfflineQueueRef.current = pendingOfflineQueueRef.current.filter(
+                (q) => q.logId !== item.logId
+              );
+              syncPendingOfflineState();
+              continue;
+            }
+
+            if (
+              askSessionEpochRef.current !== capturedEpoch ||
+              activeAskUserIdRef.current !== capturedUserId ||
+              deletedLogIdsRef.current.has(item.logId)
+            ) {
+              continue;
+            }
+
+            const assistantMsg: AskMessage = {
+              id: `a-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+              role: "assistant",
+              text: answerText,
+            };
+            const nextThreadMessages = [...item.baseMessages, finalUserMsg, assistantMsg];
+
+            pendingOfflineQueueRef.current = pendingOfflineQueueRef.current.filter(
+              (q) => q.logId !== item.logId
+            );
+            syncPendingOfflineState();
+
+            const savedId = persistThreadToLog(item.originThreadKey, nextThreadMessages, {
+              language: effectiveLang,
+              contextLabel,
+              overrideLogId: item.logId,
+              overrideSnapshot: existingLog,
+              skipActiveThreadBind: true,
+            });
+            const updatedEntry = savedId
+              ? askLogsRef.current.find((l) => l.id === savedId)
+              : undefined;
+
+            const currentActiveKey = activeThreadKeyRef.current;
+            const isViewingThisLog =
+              askOpenRef.current &&
+              !showingLogsRef.current &&
+              activeLogIdByKeyRef.current[currentActiveKey] === item.logId;
+
+            if (isViewingThisLog) {
+              const nextThreads = {
+                ...threadsByKeyRef.current,
+                [currentActiveKey]: nextThreadMessages.map((m) => ({ ...m })),
+              };
+              threadsByKeyRef.current = nextThreads;
+              setThreadsByKey(nextThreads);
+              if (updatedEntry) {
+                openedLogSnapshotByKeyRef.current = {
+                  ...openedLogSnapshotByKeyRef.current,
+                  [currentActiveKey]: updatedEntry,
+                };
+                setOpenedLogSnapshots(openedLogSnapshotByKeyRef.current);
+              }
+            } else if (savedId) {
+              markLogUnread(savedId, finalUserMsg.id);
+            }
+          } catch (err) {
+            if (isNetworkOrOfflineError(err)) {
+              // Connection dropped again; keep remaining items queued for next online event.
+              break;
+            }
+            // Non-network server error: drop from auto-queue and surface Retry on the History chat.
+            pendingOfflineQueueRef.current = pendingOfflineQueueRef.current.filter(
+              (q) => q.logId !== item.logId
+            );
+            syncPendingOfflineState();
+            const failedRequest: FailedAskRequest =
+              item.kind === "text" && item.promptQuestion && item.userMsg
+                ? {
+                    kind: "text",
+                    promptQuestion: item.promptQuestion,
+                    userMsg: item.userMsg,
+                    baseMessages: item.baseMessages,
+                    activeQuote: item.activeQuote ?? null,
+                    originMeta: {
+                      originThreadKey: item.originThreadKey,
+                      capturedLogId: item.logId,
+                      capturedSnapshot: existingLog,
+                      resolvedContext: item.resolvedContext,
+                    },
+                  }
+                : {
+                    kind: "voice",
+                    audioBase64Wav: item.audioBase64Wav ?? "",
+                    activeQuote: item.activeQuote ?? null,
+                    originMeta: {
+                      originThreadKey: item.originThreadKey,
+                      capturedLogId: item.logId,
+                      capturedSnapshot: existingLog,
+                      resolvedContext: item.resolvedContext,
+                    },
+                  };
+            markFailureUnread({
+              failedRequest,
+              error: buildAskError(err, isPt),
+              messages: existingLog.messages,
+              originThreadKey: item.originThreadKey,
+              capturedLogId: item.logId,
+              capturedSnapshot: existingLog,
+            });
+          } finally {
+            inFlightOfflineLogIdsRef.current.delete(item.logId);
+            syncHasAnyInFlight();
+          }
+        }
+      } finally {
+        flushingOfflineQueueRef.current = false;
+      }
+    },
+    [
+      aiAllowed,
+      isPt,
+      markFailureUnread,
+      markLogUnread,
+      persistThreadToLog,
+      syncHasAnyInFlight,
+      syncPendingOfflineState,
+    ]
+  );
+
+  // Auto-flush offline-queued Ask Nook conversations as soon as internet returns.
+  React.useEffect(() => {
+    if (!aiAllowed || pendingOfflineLogIds.length === 0) return;
+    const triggerFlush = () => {
+      if (typeof navigator !== "undefined" && !navigator.onLine) return;
+      void flushPendingOfflineAskQueue();
+    };
+    triggerFlush();
+    const onOnline = () => triggerFlush();
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") {
+        triggerFlush();
+      }
+    };
+    window.addEventListener("online", onOnline);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      window.removeEventListener("online", onOnline);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [aiAllowed, flushPendingOfflineAskQueue, pendingOfflineLogIds.length]);
+
   const canRetry = Boolean(lastFailedByKey[activeThreadKey]);
 
   const value = useMemo<AskContextValue>(
@@ -2634,6 +3176,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
       hasAnyInFlight,
       unreadLogIds,
       inFlightLogIds,
+      pendingOfflineLogIds,
       pendingFocusMessageId,
       clearPendingFocusMessageId,
       setViewingLogs,
@@ -2657,6 +3200,8 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
       sendQuestion,
       sendVoiceQuestion,
       retryLastQuestion,
+      queueFailedQuestionForOnline,
+      flushPendingOfflineAskQueue,
       askLogs,
       activeLogEntry,
       hasMoreOlderLogs,
@@ -2677,6 +3222,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
       hasAnyInFlight,
       unreadLogIds,
       inFlightLogIds,
+      pendingOfflineLogIds,
       pendingFocusMessageId,
       clearPendingFocusMessageId,
       setViewingLogs,
@@ -2698,6 +3244,8 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
       sendQuestion,
       sendVoiceQuestion,
       retryLastQuestion,
+      queueFailedQuestionForOnline,
+      flushPendingOfflineAskQueue,
       askLogs,
       activeLogEntry,
       hasMoreOlderLogs,

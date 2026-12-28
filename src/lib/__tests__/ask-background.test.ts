@@ -140,9 +140,11 @@ describe("Ask Nook background request & close-while-waiting reliability", () => 
       "const openAsk = useCallback(",
       "const closeAsk = useCallback("
     );
-    expect(openAskBlock).toContain("if (unreadFailedLogIdToOpen) {");
+    expect(openAskBlock).toContain("if (unreadBackgroundLogIdToOpen) {");
+    expect(openAskBlock).toContain("openLogEntry(unreadBackgroundLogIdToOpen);");
+    expect(openAskBlock).toContain("} else if (unreadFailedLogIdToOpen) {");
     expect(openAskBlock).toContain("} else if (unreadBackgroundFailureRef.current) {");
-    expect(openAskBlock).not.toContain("openLogEntry(unreadLogIdToOpen)");
+    expect(openAskBlock).toContain("!manualUnreadLogIdsRef.current.has(candidateId)");
     expect(openAskBlock).toContain("setLastFailedByKey(lastFailedByKeyRef.current);");
     expect(openAskBlock).toContain(
       "setErrorByKey((prev) => ({ ...prev, [activeThreadKey]: failure.error }));"
@@ -193,17 +195,25 @@ describe("Ask Nook background request & close-while-waiting reliability", () => 
     expect(pwaSrc).toContain("const askLoading = askThreadLoading || askAnyInFlight;");
   });
 
-  it("supports manually marking Ask Nook history chats as unread or read with corner dot badge, persistence, and no auto-jump on open", () => {
+  it("distinguishes background unread replies (auto-open on Tutor open) from manually marked unread chats (stay in History)", () => {
     const providerSrc = readSrc("src/context/AskProvider.tsx");
     const markUnreadBlock = sliceBetween(
       providerSrc,
       "const markLogAsUnread = useCallback(",
       "const markLogAsRead = useCallback("
     );
-    expect(markUnreadBlock).toContain("markLogUnread(logId, null);");
+    expect(markUnreadBlock).toContain("manualUnreadLogIdsRef.current.add(logId);");
     // Detaches idle open thread slots bound to the marked chat without cancelling in-flight requests
     expect(markUnreadBlock).toContain("mappedLogId === logId && !inFlightByKeyRef.current.has(key)");
     expect(markUnreadBlock).toContain("clearThread(key);");
+
+    // Background replies clear manualUnreadLogIdsRef so opening Tutor opens straight back on them
+    const bgUnreadBlock = sliceBetween(
+      providerSrc,
+      "const markLogUnread = useCallback(",
+      "const markFailureUnread = useCallback("
+    );
+    expect(bgUnreadBlock).toContain("manualUnreadLogIdsRef.current.delete(logId);");
 
     const markReadBlock = sliceBetween(
       providerSrc,
@@ -211,12 +221,15 @@ describe("Ask Nook background request & close-while-waiting reliability", () => 
       "const openLogEntry = useCallback("
     );
     expect(markReadBlock).toContain("unreadLogIdsRef.current.delete(logId)");
+    expect(markReadBlock).toContain("manualUnreadLogIdsRef.current.delete(logId)");
     expect(markReadBlock).toContain("unreadFailuresByLogIdRef.current.delete(logId)");
     expect(markReadBlock).toContain("syncUnreadState();");
 
-    // Persists and hydrates unread log IDs per account
+    // Persists and hydrates both unread and manual-unread log IDs per account
     expect(providerSrc).toContain("writePersistedUnreadAskLogIds(unreadAccountKeyRef.current, unreadAnswers)");
+    expect(providerSrc).toContain("writePersistedManualUnreadAskLogIds(unreadAccountKeyRef.current, manualUnread)");
     expect(providerSrc).toContain("readPersistedUnreadAskLogIds(accountKey)");
+    expect(providerSrc).toContain("readPersistedManualUnreadAskLogIds(accountKey)");
 
     const drawerSrc = readSrc("src/components/AskDrawer.tsx");
     expect(drawerSrc).toContain("markLogAsUnread,");
@@ -247,5 +260,55 @@ describe("Ask Nook background request & close-while-waiting reliability", () => 
     expect(closeBlock.indexOf("setShowLogs(false);")).toBeGreaterThan(
       closeBlock.indexOf("closeAsk();")
     );
+  });
+
+  it("saves offline Ask Nook questions to History with exact card context and auto-sends when back online", () => {
+    const providerSrc = readSrc("src/context/AskProvider.tsx");
+    const queueBlock = sliceBetween(
+      providerSrc,
+      "const queueFailedQuestionForOnline = useCallback(",
+      "const flushPendingOfflineAskQueue = useCallback("
+    );
+    expect(queueBlock).toContain("resolvedCtx.source || failed.originMeta?.originThreadKey || requestKey");
+    expect(queueBlock).toContain("allowUserOnly: true");
+    expect(queueBlock).toContain("skipCloudSync: true");
+    expect(queueBlock).toContain("resolvedContext: resolvedCtx");
+
+    const flushBlock = sliceBetween(
+      providerSrc,
+      "const flushPendingOfflineAskQueue = useCallback(",
+      "const canRetry = Boolean("
+    );
+    expect(flushBlock).toContain("probeAskConnectivity()");
+    expect(flushBlock).toContain("item.resolvedContext");
+    expect(flushBlock).toContain("markLogUnread(savedId, finalUserMsg.id);");
+    expect(flushBlock).toContain('window.addEventListener("online", onOnline)');
+
+    // Cloud sync merges locally queued offline chats so they are never clobbered before sending
+    expect(providerSrc).toContain("mergeAskLogs(pendingLocalLogs, res.logs)");
+
+    const drawerSrc = readSrc("src/components/AskDrawer.tsx");
+    expect(drawerSrc).toContain("queueFailedQuestionForOnline");
+    expect(drawerSrc).toContain("flushPendingOfflineAskQueue");
+    expect(drawerSrc).toContain('"Salvar e enviar quando voltar"');
+    expect(drawerSrc).toContain('"Save & send when online"');
+    expect(drawerSrc).toContain('"Aguardando conexão"');
+    expect(drawerSrc).toContain('"Waiting for connection"');
+    // Auto-opened cross-origin background replies also attach the original card context strip
+    expect(drawerSrc).toContain("isCrossOriginActiveLog");
+
+    // Google Docs extraction respects PT-BR uiLocale in both openrouter.ts and cron/sync-docs
+    const openrouterSrc = readSrc("src/lib/ai/openrouter.ts");
+    const extractBlock = sliceBetween(
+      openrouterSrc,
+      "export async function extractDocItemsFromBlocks(",
+      "const parsed = parseAiJsonOrThrow"
+    );
+    expect(extractBlock).toContain('const isPt = params.uiLocale === "pt";');
+    expect(extractBlock).toContain("Brazilian Portuguese (PT-BR)");
+
+    const cronSrc = readSrc("src/app/api/cron/sync-docs/route.ts");
+    expect(cronSrc).toContain("weekly_doc_sync, ui_locale");
+    expect(cronSrc).toContain("uiLocale: uiLocaleByUserId.get(userId)");
   });
 });

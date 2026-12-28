@@ -240,11 +240,48 @@ export function sanitizeAskLogs(raw: unknown): AskLogEntry[] | undefined {
 }
 
 export const ASK_UNREAD_LOGS_STORAGE_PREFIX = "nook_ask_unread_logs_v1";
+export const ASK_MANUAL_UNREAD_LOGS_STORAGE_PREFIX = "nook_ask_manual_unread_logs_v1";
+export const ASK_OFFLINE_QUEUE_STORAGE_PREFIX = "nook_ask_offline_queue_v1";
 const MAX_PERSISTED_UNREAD_ASK_LOGS = 100;
+const MAX_PENDING_OFFLINE_ASK_ITEMS = 20;
+
+export interface PendingOfflineAskContext {
+  effectiveLang: Language | "ALL";
+  weakList: string[];
+  unlockedBoundary: string;
+  baseContext: string;
+  defaultHint?: string;
+  source: string;
+  contextLabel: string;
+}
+
+export interface PendingOfflineAskItem {
+  logId: string;
+  originThreadKey: string;
+  baseMessages: AskLogMessage[];
+  kind: "text" | "voice";
+  promptQuestion?: string;
+  userMsg?: AskLogMessage;
+  activeQuote?: string | null;
+  audioBase64Wav?: string;
+  resolvedContext: PendingOfflineAskContext;
+  locale: UiLocale;
+  queuedAt: string;
+}
 
 export function getAskUnreadStorageKey(accountKey: string): string {
   const clean = accountKey.trim() || "local";
   return `${ASK_UNREAD_LOGS_STORAGE_PREFIX}:${clean}`;
+}
+
+export function getAskManualUnreadStorageKey(accountKey: string): string {
+  const clean = accountKey.trim() || "local";
+  return `${ASK_MANUAL_UNREAD_LOGS_STORAGE_PREFIX}:${clean}`;
+}
+
+export function getAskOfflineQueueStorageKey(accountKey: string): string {
+  const clean = accountKey.trim() || "local";
+  return `${ASK_OFFLINE_QUEUE_STORAGE_PREFIX}:${clean}`;
 }
 
 export function sanitizeUnreadAskLogIds(raw: unknown): string[] {
@@ -287,6 +324,187 @@ export function writePersistedUnreadAskLogIds(accountKey: string, ids: string[])
     }
   } catch {
     // Ignore storage errors
+  }
+}
+
+export function readPersistedManualUnreadAskLogIds(accountKey: string): string[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = window.localStorage.getItem(getAskManualUnreadStorageKey(accountKey));
+    if (!raw) return [];
+    return sanitizeUnreadAskLogIds(JSON.parse(raw) as unknown);
+  } catch {
+    return [];
+  }
+}
+
+export function writePersistedManualUnreadAskLogIds(accountKey: string, ids: string[]): void {
+  if (typeof window === "undefined") return;
+  try {
+    const key = getAskManualUnreadStorageKey(accountKey);
+    const clean = sanitizeUnreadAskLogIds(ids);
+    if (clean.length === 0) {
+      window.localStorage.removeItem(key);
+    } else {
+      window.localStorage.setItem(key, JSON.stringify(clean));
+    }
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+export function sanitizePendingOfflineAskQueue(raw: unknown): PendingOfflineAskItem[] {
+  if (!Array.isArray(raw)) return [];
+  const byLogId = new Map<string, PendingOfflineAskItem>();
+  for (const entry of raw) {
+    if (!entry || typeof entry !== "object") continue;
+    const obj = entry as Record<string, unknown>;
+    const logId = typeof obj.logId === "string" ? obj.logId.trim() : "";
+    const originThreadKey =
+      typeof obj.originThreadKey === "string" && obj.originThreadKey.trim()
+        ? obj.originThreadKey.trim()
+        : "";
+    const kind = obj.kind === "voice" ? "voice" : obj.kind === "text" ? "text" : null;
+    if (!logId || logId.length > 160 || !originThreadKey || !kind) continue;
+
+    const rawCtx = obj.resolvedContext;
+    if (!rawCtx || typeof rawCtx !== "object") continue;
+    const ctxObj = rawCtx as Record<string, unknown>;
+    const effectiveLang: Language | "ALL" =
+      ctxObj.effectiveLang === "JP" || ctxObj.effectiveLang === "FR" || ctxObj.effectiveLang === "ALL"
+        ? ctxObj.effectiveLang
+        : "ALL";
+    const baseContext =
+      typeof ctxObj.baseContext === "string" && ctxObj.baseContext.trim()
+        ? ctxObj.baseContext
+        : "General study";
+    const source =
+      typeof ctxObj.source === "string" && ctxObj.source.trim()
+        ? ctxObj.source.trim()
+        : originThreadKey;
+    const contextLabel = typeof ctxObj.contextLabel === "string" ? ctxObj.contextLabel : "";
+    const weakList = Array.isArray(ctxObj.weakList)
+      ? ctxObj.weakList.filter((w): w is string => typeof w === "string").slice(0, 15)
+      : [];
+    const unlockedBoundary =
+      typeof ctxObj.unlockedBoundary === "string" ? ctxObj.unlockedBoundary : "";
+    const defaultHint =
+      typeof ctxObj.defaultHint === "string" && ctxObj.defaultHint.trim()
+        ? ctxObj.defaultHint
+        : undefined;
+
+    const baseMessages: AskLogMessage[] = Array.isArray(obj.baseMessages)
+      ? obj.baseMessages
+          .filter((m): m is AskLogMessage => {
+            if (!m || typeof m !== "object") return false;
+            const mo = m as Record<string, unknown>;
+            return (
+              typeof mo.id === "string" &&
+              (mo.role === "user" || mo.role === "assistant") &&
+              typeof mo.text === "string"
+            );
+          })
+          .map((m) => ({ id: m.id, role: m.role, text: m.text }))
+      : [];
+
+    const locale: UiLocale = obj.locale === "pt" ? "pt" : "en";
+    const queuedAt = normalizeTimestampIso(obj.queuedAt, new Date().toISOString());
+    const activeQuote =
+      typeof obj.activeQuote === "string" && obj.activeQuote.trim() ? obj.activeQuote : null;
+
+    if (kind === "text") {
+      const promptQuestion = typeof obj.promptQuestion === "string" ? obj.promptQuestion.trim() : "";
+      const rawUserMsg = obj.userMsg as Record<string, unknown> | undefined;
+      const userMsg: AskLogMessage | null =
+        rawUserMsg &&
+        typeof rawUserMsg === "object" &&
+        typeof rawUserMsg.id === "string" &&
+        rawUserMsg.role === "user" &&
+        typeof rawUserMsg.text === "string" &&
+        rawUserMsg.text.trim().length > 0
+          ? { id: rawUserMsg.id, role: "user", text: rawUserMsg.text }
+          : null;
+      if (!promptQuestion || !userMsg) continue;
+      byLogId.set(logId, {
+        logId,
+        originThreadKey,
+        baseMessages,
+        kind: "text",
+        promptQuestion,
+        userMsg,
+        activeQuote,
+        resolvedContext: {
+          effectiveLang,
+          weakList,
+          unlockedBoundary,
+          baseContext,
+          ...(defaultHint ? { defaultHint } : {}),
+          source,
+          contextLabel,
+        },
+        locale,
+        queuedAt,
+      });
+    } else {
+      const audioBase64Wav =
+        typeof obj.audioBase64Wav === "string" && obj.audioBase64Wav.trim()
+          ? obj.audioBase64Wav.trim()
+          : "";
+      if (!audioBase64Wav) continue;
+      byLogId.set(logId, {
+        logId,
+        originThreadKey,
+        baseMessages,
+        kind: "voice",
+        activeQuote,
+        audioBase64Wav,
+        resolvedContext: {
+          effectiveLang,
+          weakList,
+          unlockedBoundary,
+          baseContext,
+          ...(defaultHint ? { defaultHint } : {}),
+          source,
+          contextLabel,
+        },
+        locale,
+        queuedAt,
+      });
+    }
+  }
+  const values = Array.from(byLogId.values());
+  if (values.length > MAX_PENDING_OFFLINE_ASK_ITEMS) {
+    return values.slice(values.length - MAX_PENDING_OFFLINE_ASK_ITEMS);
+  }
+  return values;
+}
+
+export function readPersistedPendingOfflineAskQueue(accountKey: string): PendingOfflineAskItem[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = window.localStorage.getItem(getAskOfflineQueueStorageKey(accountKey));
+    if (!raw) return [];
+    return sanitizePendingOfflineAskQueue(JSON.parse(raw) as unknown);
+  } catch {
+    return [];
+  }
+}
+
+export function writePersistedPendingOfflineAskQueue(
+  accountKey: string,
+  items: PendingOfflineAskItem[]
+): void {
+  if (typeof window === "undefined") return;
+  try {
+    const key = getAskOfflineQueueStorageKey(accountKey);
+    const clean = sanitizePendingOfflineAskQueue(items);
+    if (clean.length === 0) {
+      window.localStorage.removeItem(key);
+    } else {
+      window.localStorage.setItem(key, JSON.stringify(clean));
+    }
+  } catch {
+    // Ignore storage quota or serialization errors
   }
 }
 

@@ -2,14 +2,22 @@ import { describe, expect, it } from "vitest";
 import {
   deleteAskLogEntry,
   deriveAskLogTitle,
+  getAskManualUnreadStorageKey,
+  getAskOfflineQueueStorageKey,
   getAskUnreadStorageKey,
+  readPersistedManualUnreadAskLogIds,
+  readPersistedPendingOfflineAskQueue,
   readPersistedUnreadAskLogIds,
   renameAskLogEntry,
   sanitizeAskLogs,
+  sanitizePendingOfflineAskQueue,
   sanitizeUnreadAskLogIds,
   toggleAskLogStar,
   upsertAskLogEntry,
+  writePersistedManualUnreadAskLogIds,
+  writePersistedPendingOfflineAskQueue,
   writePersistedUnreadAskLogIds,
+  type PendingOfflineAskItem,
 } from "@/lib/ask-logs";
 import type { AskLogEntry } from "@/types/nook";
 
@@ -270,6 +278,75 @@ describe("Ask nook auto-log and starred favorites", () => {
       // Corrupted JSON degrades safely to []
       backing.set(getAskUnreadStorageKey("user-a"), "{not-valid-json");
       expect(readPersistedUnreadAskLogIds("user-a")).toEqual([]);
+
+      // Manual unread IDs persist separately per account
+      expect(getAskManualUnreadStorageKey("user-a")).toBe("nook_ask_manual_unread_logs_v1:user-a");
+      writePersistedManualUnreadAskLogIds("user-a", ["chat-2"]);
+      expect(readPersistedManualUnreadAskLogIds("user-a")).toEqual(["chat-2"]);
+      expect(readPersistedManualUnreadAskLogIds("user-b")).toEqual([]);
+      writePersistedManualUnreadAskLogIds("user-a", []);
+      expect(backing.has(getAskManualUnreadStorageKey("user-a"))).toBe(false);
+
+      // Offline Ask queue preserves exact card threadKey + context snapshot per account
+      expect(getAskOfflineQueueStorageKey("user-a")).toBe("nook_ask_offline_queue_v1:user-a");
+      const textItem: PendingOfflineAskItem = {
+        logId: "ask-offline-1",
+        originThreadKey: "study:defi27-gender-aucun-aucune:v1",
+        baseMessages: [],
+        kind: "text",
+        promptQuestion: "Tipo mal arrumado?",
+        userMsg: { id: "u-1", role: "user", text: "Tipo mal arrumado?" },
+        activeQuote: null,
+        resolvedContext: {
+          effectiveLang: "FR",
+          weakList: [],
+          unlockedBoundary: "Défi 1-2",
+          baseContext: "Card: mal rangé",
+          source: "study:defi27-gender-aucun-aucune:v1",
+          contextLabel: "Estudar: FR / Défi",
+        },
+        locale: "pt",
+        queuedAt: "2026-12-28T19:10:50.000Z",
+      };
+      const voiceItem: PendingOfflineAskItem = {
+        logId: "ask-offline-2",
+        originThreadKey: "study:mnn-32-v-burn-19",
+        baseMessages: [{ id: "u-0", role: "user", text: "Anterior" }],
+        kind: "voice",
+        audioBase64Wav: "UklGRg==",
+        activeQuote: "やけど",
+        resolvedContext: {
+          effectiveLang: "JP",
+          weakList: [],
+          unlockedBoundary: "MNN L32",
+          baseContext: "Card: やけど",
+          source: "study:mnn-32-v-burn-19",
+          contextLabel: "Estudar: JP / MNN L32",
+        },
+        locale: "pt",
+        queuedAt: "2026-12-28T19:11:00.000Z",
+      };
+      writePersistedPendingOfflineAskQueue("user-a", [textItem, voiceItem]);
+      const restored = readPersistedPendingOfflineAskQueue("user-a");
+      expect(restored).toHaveLength(2);
+      expect(restored[0].originThreadKey).toBe("study:defi27-gender-aucun-aucune:v1");
+      expect(restored[0].resolvedContext.baseContext).toBe("Card: mal rangé");
+      expect(restored[1].kind).toBe("voice");
+      expect(restored[1].audioBase64Wav).toBe("UklGRg==");
+      expect(readPersistedPendingOfflineAskQueue("user-b")).toEqual([]);
+
+      // Drops malformed entries and caps queue at 20 items
+      const validMany = Array.from({ length: 25 }, (_, i) => ({
+        ...textItem,
+        logId: `ask-offline-${i}`,
+      }));
+      const sanitized = sanitizePendingOfflineAskQueue([null, { logId: "bad" }, ...validMany]);
+      expect(sanitized).toHaveLength(20);
+      expect(sanitized[0].logId).toBe("ask-offline-5");
+      expect(sanitized[19].logId).toBe("ask-offline-24");
+
+      writePersistedPendingOfflineAskQueue("user-a", []);
+      expect(backing.has(getAskOfflineQueueStorageKey("user-a"))).toBe(false);
     } finally {
       if (prevWindow === undefined) {
         delete (globalThis as { window?: unknown }).window;
