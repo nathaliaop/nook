@@ -3,6 +3,7 @@ import { ACTIVE_UNIT_EXERCISE_VARIANTS } from "./exercise-variants-active";
 import { FR_VARIANTS_1 } from "./variants/fr-1";
 import { FR_VARIANTS_2 } from "./variants/fr-2";
 import { FR_VARIANTS_3 } from "./variants/fr-3";
+import { FR_AVOIR_AGREEMENT_VARIANTS } from "./variants/fr-avoir-agreement";
 import { FR_GENDER_TRAP_VARIANTS } from "./variants/fr-gender-traps";
 import { FR_VOCAB_ENRICHED_VARIANTS } from "./variants/fr-vocab-enriched";
 import { JP_VARIANTS_1 } from "./variants/jp-1";
@@ -49,6 +50,7 @@ const BASE_EXERCISE_VARIANTS: ExerciseVariantsRegistry = {
   ...FR_VARIANTS_2,
   ...FR_VARIANTS_3,
   ...FR_GENDER_TRAP_VARIANTS,
+  ...FR_AVOIR_AGREEMENT_VARIANTS,
 };
 
 /**

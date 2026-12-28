@@ -40,6 +40,12 @@ export interface StudyItemPtOverlay {
     explanation?: string;
     askHint?: string;
   }>;
+  // nuance rotating variants (aligned 1:1 with payload.variants when translated into PT-BR)
+  nuanceVariants?: Array<{
+    prompt?: string;
+    optionExplanations?: string[];
+    askHint?: string;
+  }>;
   // shared optional Ask tutor hint
   askHint?: string;
 }

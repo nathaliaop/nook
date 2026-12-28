@@ -293,6 +293,7 @@ export function loadStudyItemPtOverlays(): Promise<void> {
       import("./overlays/pt-items-defi-1"),
       import("./overlays/pt-items-defi"),
       import("./overlays/pt-gender-traps"),
+      import("./overlays/pt-avoir-agreement"),
       import("./overlays/pt-listening-defi-2"),
       import("./overlays/pt-vocab-mnn-1.json"),
       import("./overlays/pt-vocab-mnn-2.json"),
@@ -312,6 +313,7 @@ export function loadStudyItemPtOverlays(): Promise<void> {
           defi1Items,
           defiItems,
           defiGenderTraps,
+          defiAvoirAgreement,
           defiExtraListening,
           vocabMnn1,
           vocabMnn2,
@@ -331,6 +333,7 @@ export function loadStudyItemPtOverlays(): Promise<void> {
             ...defi1Items.PT_DEFI_1_ITEM_OVERLAYS,
             ...defiItems.PT_DEFI_ITEM_OVERLAYS,
             ...defiGenderTraps.PT_DEFI_GENDER_TRAP_OVERLAYS,
+            ...defiAvoirAgreement.PT_DEFI_AVOIR_AGREEMENT_OVERLAYS,
             ...defiExtraListening.PT_DEFI_EXTRA_LISTENING_OVERLAYS,
           };
           vocabPtTuples = {
@@ -517,6 +520,24 @@ export function localizeStudyItem(item: StudyItem, locale: UiLocale): StudyItem 
 
     case "nuance": {
       const p = item.payload as NuancePayload;
+      const localizedVariants =
+        Array.isArray(p.variants) &&
+        Array.isArray(overlay.nuanceVariants) &&
+        overlay.nuanceVariants.length === p.variants.length
+          ? p.variants.map((v, idx) => {
+              const vo = overlay.nuanceVariants?.[idx];
+              if (!vo) return v;
+              return {
+                ...v,
+                prompt: vo.prompt ?? v.prompt,
+                options: v.options.map((opt, optIdx) => ({
+                  ...opt,
+                  explanation: vo.optionExplanations?.[optIdx] ?? opt.explanation,
+                })),
+                ...(vo.askHint ? { askHint: vo.askHint } : {}),
+              };
+            })
+          : undefined;
       const next: NuancePayload = {
         ...p,
         prompt: overlay.prompt ?? p.prompt,
@@ -524,7 +545,7 @@ export function localizeStudyItem(item: StudyItem, locale: UiLocale): StudyItem 
           ...opt,
           explanation: overlay.optionExplanations?.[idx] ?? opt.explanation,
         })),
-        variants: undefined,
+        variants: localizedVariants,
         ...(overlay.askHint ? { askHint: overlay.askHint } : {}),
       };
       return { ...item, payload: next };
