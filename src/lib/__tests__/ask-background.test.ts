@@ -184,11 +184,10 @@ describe("Ask Nook background request & close-while-waiting reliability", () => 
     expect(stopBlock).toContain("endVoiceEncode(encodeToken)");
   });
 
-  it("shows a spinner (not the green ready dot) while a background question is thinking and blocks PWA auto-reload", () => {
+  it("keeps TopNav clean while a background question is thinking (green dot only when ready) and blocks PWA auto-reload", () => {
     const topNavSrc = readSrc("src/components/TopNav.tsx");
     expect(topNavSrc).toContain("hasAnyInFlight");
-    expect(topNavSrc).toContain("!askOpen && hasAnyInFlight ?");
-    expect(topNavSrc).toContain("animate-spin");
+    expect(topNavSrc).not.toContain("animate-spin");
     expect(topNavSrc).toContain("!askOpen && hasUnreadBackgroundAnswer && !hasAnyInFlight");
 
     const drawerSrc = readSrc("src/components/AskDrawer.tsx");
