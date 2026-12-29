@@ -135,6 +135,19 @@ function sanitizeComprehension(raw: unknown): ReadingComprehensionQuestion[] | u
 
 const UNSAFE_READING_IDS = new Set(["__proto__", "constructor", "prototype"]);
 
+export function sanitizeReadingSourceUrl(raw: unknown): string | undefined {
+  if (typeof raw !== "string") return undefined;
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed.length > 2000) return undefined;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return undefined;
+    return parsed.toString();
+  } catch {
+    return undefined;
+  }
+}
+
 export function sanitizeCustomReadingItem(item: unknown): GradedReadingItem | null {
   if (!item || typeof item !== "object" || Array.isArray(item)) return null;
   const obj = item as Record<string, unknown>;
@@ -171,6 +184,8 @@ export function sanitizeCustomReadingItem(item: unknown): GradedReadingItem | nu
 
   if (chapters.length === 0) return null;
 
+  const sourceUrl = sanitizeReadingSourceUrl(obj.sourceUrl);
+
   return {
     id,
     language,
@@ -187,6 +202,7 @@ export function sanitizeCustomReadingItem(item: unknown): GradedReadingItem | nu
       typeof obj.sourceAttribution === "string" && obj.sourceAttribution.trim()
         ? obj.sourceAttribution.trim()
         : undefined,
+    ...(sourceUrl ? { sourceUrl } : {}),
     author:
       typeof obj.author === "string" && obj.author.trim() ? obj.author.trim() : undefined,
     title,
@@ -257,6 +273,8 @@ export function buildPastedReadingItem(params: {
   language: Language;
   title?: string;
   rawText: string;
+  sourceUrl?: string;
+  sourceAttribution?: string;
   nowMs?: number;
 }): GradedReadingItem {
   const normalized = params.rawText.replace(/\r\n/g, "\n");
@@ -296,6 +314,8 @@ export function buildPastedReadingItem(params: {
 
   const stamp = params.nowMs ?? Date.now();
   const rand = Math.random().toString(36).slice(2, 7);
+  const cleanSourceUrl = sanitizeReadingSourceUrl(params.sourceUrl);
+  const cleanAttribution = params.sourceAttribution?.trim() || undefined;
 
   return {
     id: `custom-${params.language.toLowerCase()}-${stamp}-${rand}`,
@@ -303,6 +323,8 @@ export function buildPastedReadingItem(params: {
     format: "short",
     origin: "custom",
     sourceKind: "original",
+    ...(cleanAttribution ? { sourceAttribution: cleanAttribution } : {}),
+    ...(cleanSourceUrl ? { sourceUrl: cleanSourceUrl } : {}),
     title: derivedTitle,
     englishTitle: params.language === "JP" ? "Pasted Japanese text" : "Pasted French text",
     levelBadge: params.language === "JP" ? "Steady (N4)" : "Steady (B1)",

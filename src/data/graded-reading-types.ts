@@ -68,6 +68,8 @@ export interface GradedReadingItem {
   sourceKind?: ReadingSourceKind;
   /** Optional attribution line for untouched Original texts (e.g. "Vikidia FR, CC BY-SA 3.0") */
   sourceAttribution?: string;
+  /** Optional original article URL when imported from a web link */
+  sourceUrl?: string;
   /** Optional attribution for public-domain classics (e.g. "新美南吉, Niimi Nankichi") */
   author?: string;
   title: string;

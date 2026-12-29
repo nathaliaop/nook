@@ -662,6 +662,7 @@ export async function POST(req: Request) {
       paragraphs: extracted.paragraphs,
       detectedLanguage: extracted.detectedLanguage,
       sourceHost: extracted.sourceHost,
+      sourceUrl: currentUrl.toString(),
     });
   } catch {
     return NextResponse.json(

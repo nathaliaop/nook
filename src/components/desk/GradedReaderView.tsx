@@ -15,7 +15,7 @@ import {
 import { useMessages } from "@/i18n/useMessages";
 import { getDeskStoryThreadKey } from "@/lib/ask-threads";
 import { findClueMatchInParagraphs } from "@/lib/comprehension-evidence";
-import { localizeReadingSubtitle } from "@/lib/custom-readings";
+import { localizeReadingSubtitle, sanitizeReadingSourceUrl } from "@/lib/custom-readings";
 import {
   estimateParagraphIndexForProgress,
   formatAudioTime,
@@ -802,6 +802,67 @@ export function GradedReaderView({
   }, []);
   const playbackGenRef = useRef(0);
   const speedRef = useRef<"normal" | "slow">("normal");
+  const onAudioEndedCompleteRef = useRef<() => void>(() => {});
+  const safeSourceUrl = useMemo(
+    () => sanitizeReadingSourceUrl(reading.sourceUrl),
+    [reading.sourceUrl]
+  );
+  const sourceUrlHost = useMemo(() => {
+    if (!safeSourceUrl) return "";
+    try {
+      return new URL(safeSourceUrl).hostname.replace(/^www\./i, "");
+    } catch {
+      return "";
+    }
+  }, [safeSourceUrl]);
+  const [copiedSourceUrl, setCopiedSourceUrl] = useState(false);
+  const copiedSourceUrlTimerRef = useRef<number | null>(null);
+  useEffect(() => {
+    return () => {
+      if (copiedSourceUrlTimerRef.current !== null && typeof window !== "undefined") {
+        window.clearTimeout(copiedSourceUrlTimerRef.current);
+      }
+    };
+  }, []);
+  const handleCopySourceUrl = useCallback(async () => {
+    if (!safeSourceUrl) return;
+    let copied = false;
+    try {
+      if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(safeSourceUrl);
+        copied = true;
+      }
+    } catch {
+      copied = false;
+    }
+    if (!copied && typeof document !== "undefined") {
+      try {
+        const el = document.createElement("textarea");
+        el.value = safeSourceUrl;
+        el.setAttribute("readonly", "");
+        el.style.position = "fixed";
+        el.style.opacity = "0";
+        document.body.appendChild(el);
+        el.select();
+        copied = document.execCommand("copy");
+        document.body.removeChild(el);
+      } catch {
+        copied = false;
+      }
+    }
+    if (copied) {
+      setCopiedSourceUrl(true);
+      if (typeof window !== "undefined") {
+        if (copiedSourceUrlTimerRef.current !== null) {
+          window.clearTimeout(copiedSourceUrlTimerRef.current);
+        }
+        copiedSourceUrlTimerRef.current = window.setTimeout(() => {
+          setCopiedSourceUrl(false);
+          copiedSourceUrlTimerRef.current = null;
+        }, 2000);
+      }
+    }
+  }, [safeSourceUrl]);
 
   // Word definition popover state
   const storyContainerRef = useRef<HTMLDivElement | null>(null);
@@ -1130,6 +1191,7 @@ export function GradedReaderView({
             } else {
               setIsPlaying(false);
               updateChunkIdx(0);
+              onAudioEndedCompleteRef.current();
             }
           },
         });
@@ -1290,6 +1352,7 @@ export function GradedReaderView({
         setIsPlaying(false);
         updateMp3Time(0);
         updateChunkIdx(0);
+        onAudioEndedCompleteRef.current();
       };
 
       const isMissingSource = (errName?: string) =>
@@ -2223,6 +2286,10 @@ export function GradedReaderView({
     toggleReadingChapterCompleted,
   ]);
 
+  useEffect(() => {
+    onAudioEndedCompleteRef.current = handleQuizComplete;
+  }, [handleQuizComplete]);
+
   const useMp3Timeline = audioEngine === "mp3" && mp3Duration > 0;
   const hasAudioProgress = useMp3Timeline ? mp3Time > 0.5 : chunkIdx > 0;
 
@@ -2317,6 +2384,48 @@ export function GradedReaderView({
                 <span className="text-[var(--nook-ink-subtle)]">, {reading.sourceAttribution}</span>
               ) : null}
             </p>
+            {safeSourceUrl && (
+              <div className="flex flex-wrap items-center gap-2 pt-1 text-xs">
+                <a
+                  href={safeSourceUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-w-0 max-w-full items-center gap-1 text-[var(--nook-accent)] underline decoration-[var(--nook-accent)]/40 underline-offset-2 transition-opacity hover:opacity-80"
+                >
+                  <svg
+                    className="h-3.5 w-3.5 shrink-0"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+                    <polyline points="15 3 21 3 21 9" />
+                    <line x1="10" y1="14" x2="21" y2="3" />
+                  </svg>
+                  <span className="truncate">
+                    {locale === "pt" ? "Artigo original" : "Original article"}
+                    {sourceUrlHost ? ` (${sourceUrlHost})` : ""}
+                  </span>
+                </a>
+                <button
+                  type="button"
+                  onClick={() => void handleCopySourceUrl()}
+                  className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2 py-0.5 text-[11px] font-medium text-[var(--nook-ink-muted)] transition-colors hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-ink)]"
+                >
+                  {copiedSourceUrl
+                    ? locale === "pt"
+                      ? "Link copiado"
+                      : "Link copied"
+                    : locale === "pt"
+                      ? "Copiar link"
+                      : "Copy link"}
+                </button>
+              </div>
+            )}
           </div>
 
           {isBook && (

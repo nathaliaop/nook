@@ -20,6 +20,11 @@ import {
   writeReadingProgress,
 } from "@/lib/reading-progress";
 import {
+  buildPastedReadingItem,
+  sanitizeCustomReadingItem,
+  sanitizeReadingSourceUrl,
+} from "@/lib/custom-readings";
+import {
   buildReadingWordLookup,
   extractJpLookupTarget,
   lookupJpKanjiDefinition,
@@ -518,5 +523,44 @@ describe("Desk Graded Reading library & Garden rewards", () => {
         expect(validUnitIds.has(nudge.unitId), `Unknown FR nudge unitId: ${nudge.unitId}`).toBe(true);
       }
     }
+  });
+
+  it("sanitizes and preserves original article sourceUrl and auto-marks read on audio end", async () => {
+    expect(sanitizeReadingSourceUrl("https://example.com/article?id=42")).toBe(
+      "https://example.com/article?id=42"
+    );
+    expect(sanitizeReadingSourceUrl("javascript:alert(1)")).toBeUndefined();
+    expect(sanitizeReadingSourceUrl("ftp://example.com/file")).toBeUndefined();
+    expect(sanitizeReadingSourceUrl("not a url")).toBeUndefined();
+
+    const pasted = buildPastedReadingItem({
+      language: "FR",
+      title: "Le biais d'impact",
+      rawText: "Nous prédisons très mal nos états émotionnels futurs.",
+      sourceUrl: "https://www.lemonde.fr/sciences/article/biais-impact",
+      sourceAttribution: "lemonde.fr",
+      nowMs: 1798574500000,
+    });
+    expect(pasted.sourceUrl).toBe("https://www.lemonde.fr/sciences/article/biais-impact");
+    expect(pasted.sourceAttribution).toBe("lemonde.fr");
+
+    const sanitized = sanitizeCustomReadingItem(pasted);
+    expect(sanitized?.sourceUrl).toBe("https://www.lemonde.fr/sciences/article/biais-impact");
+
+    const unsafe = sanitizeCustomReadingItem({
+      ...pasted,
+      sourceUrl: "javascript:void(0)",
+    });
+    expect(unsafe?.sourceUrl).toBeUndefined();
+
+    const fs = await import("node:fs");
+    const path = await import("node:path");
+    const readerSrc = fs.readFileSync(
+      path.join(process.cwd(), "src/components/desk/GradedReaderView.tsx"),
+      "utf8"
+    );
+    expect(readerSrc).toContain("onAudioEndedCompleteRef.current = handleQuizComplete;");
+    expect(readerSrc.match(/onAudioEndedCompleteRef\.current\(\)/g)?.length).toBe(2);
+    expect(readerSrc).toContain("handleCopySourceUrl");
   });
 });

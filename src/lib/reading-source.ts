@@ -7,6 +7,7 @@ export interface ExtractedReadingSourceState {
   body: string;
   detectedLanguage: ExtractedArticleLanguage;
   sourceHost: string;
+  sourceUrl?: string;
 }
 
 export function shouldPromptReadingTranslation(params: {

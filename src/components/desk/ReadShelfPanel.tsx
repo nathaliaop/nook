@@ -585,6 +585,10 @@ export function ReadShelfPanel() {
       const extractedTitle = typeof data?.title === "string" ? data.title.trim() : "";
       const extractedBody = rawBody;
       const sourceHost = typeof data?.sourceHost === "string" ? data.sourceHost : "";
+      const sourceUrl =
+        typeof data?.sourceUrl === "string" && data.sourceUrl.trim()
+          ? data.sourceUrl.trim()
+          : raw;
       setTranslatedPreview(null);
       setBypassTranslationPrompt(false);
       setPasteBody(extractedBody);
@@ -593,6 +597,7 @@ export function ReadShelfPanel() {
         body: extractedBody,
         detectedLanguage: detected,
         sourceHost,
+        sourceUrl,
       });
       if (detected === "JP" || detected === "FR") {
         setManualPasteLang(detected);
@@ -738,6 +743,8 @@ export function ReadShelfPanel() {
         format: "short",
         origin: "custom",
         sourceKind: "translated",
+        ...(extractedSource?.sourceHost ? { sourceAttribution: extractedSource.sourceHost } : {}),
+        ...(extractedSource?.sourceUrl ? { sourceUrl: extractedSource.sourceUrl } : {}),
         title: safeTitle,
         ...(translatedPreview.titleRuby ? { titleRuby: translatedPreview.titleRuby } : {}),
         englishTitle: extractedSource?.title || safeTitle,
@@ -778,6 +785,8 @@ export function ReadShelfPanel() {
       language: resolvedPasteLang,
       title: extractedSource?.title,
       rawText: body,
+      sourceUrl: extractedSource?.sourceUrl,
+      sourceAttribution: extractedSource?.sourceHost,
     });
     const sanitized = sanitizeCustomReadingItem(created);
     if (!sanitized) {
