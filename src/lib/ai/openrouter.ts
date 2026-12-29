@@ -544,6 +544,7 @@ async function callOpenRouter(params: {
   surface?: AiFeatureSurface;
   source?: string;
   uiLocale?: UiLocale;
+  allowFallback?: boolean;
 }): Promise<string> {
   const apiKey = process.env.OPENROUTER_API_KEY?.trim();
   if (!apiKey) {
@@ -554,12 +555,15 @@ async function callOpenRouter(params: {
     );
   }
 
-  const candidates = [
-    params.model,
-    ...Array.from(
-      new Set([getFlashModel(), SECONDARY_FAST_MODEL, getFastModel(), DEFAULT_FAST_MODEL])
-    ).filter((candidate) => candidate !== params.model),
-  ];
+  const candidates =
+    params.allowFallback === false
+      ? [params.model]
+      : [
+          params.model,
+          ...Array.from(
+            new Set([getFlashModel(), SECONDARY_FAST_MODEL, getFastModel(), DEFAULT_FAST_MODEL])
+          ).filter((candidate) => candidate !== params.model),
+        ];
 
   const primaryTimeoutMs = params.timeoutMs ?? DEFAULT_AI_TIMEOUT_MS;
   const fallbackTimeoutMs = Math.min(primaryTimeoutMs, FALLBACK_AI_TIMEOUT_MS);
@@ -673,15 +677,27 @@ async function callOpenRouter(params: {
     }
 
     const content = asTrimmedString(data.choices?.[0]?.message?.content);
-    if (!content && i < candidates.length - 1) {
-      lastStatus = 502;
-      lastErrorBody = "Empty completion content";
-      lastWasTimeout = false;
-      console.error("[openrouter] empty completion, trying fallback", {
-        surface: params.surface ?? "default",
-        model: activeModel,
-      });
-      continue;
+    if (!content) {
+      if (i < candidates.length - 1) {
+        lastStatus = 502;
+        lastErrorBody = "Empty completion content";
+        lastWasTimeout = false;
+        console.error("[openrouter] empty completion, trying fallback", {
+          surface: params.surface ?? "default",
+          model: activeModel,
+        });
+        continue;
+      }
+      if (params.allowFallback === false) {
+        lastStatus = 502;
+        lastErrorBody = "Empty completion content";
+        lastWasTimeout = false;
+        console.error("[openrouter] empty completion (fallback disabled)", {
+          surface: params.surface ?? "default",
+          model: activeModel,
+        });
+        break;
+      }
     }
 
     scheduleAiUsageEvent({
@@ -1719,6 +1735,7 @@ export async function gradeWeeklyComposition(params: {
         timeoutMs: 75_000,
         surface: "essay",
         uiLocale: params.uiLocale,
+        allowFallback: false,
         system: `You are nook's Weekly Composition grader. ${feedbackLanguageRule(params.uiLocale, params.language)} Return JSON matching: {"accuracyScore": number (0-100 overall grade reflecting all aspects below), "aspectScores": ${aspectSchema}, "naturalnessSummary": string (2-3 calm sentences summarizing overall strengths and key focus areas, written strictly in ${isPt ? "Brazilian Portuguese (PT-BR)" : "English"}), "corrections": [{"original": string, "suggestion": string, "note": string, "category": ${categoryUnion}}], "patternsUsed": string[] (explicit grammar patterns used with lesson tags), "kanjiUsed": string[], "kanaForLearnedKanji": [{"kana": string, "kanji": string, "unitCode": string}]}. RULES FOR corrections: (1) MINIMAL-EDIT PRINCIPLE: Every "original" MUST be an exact, verbatim substring copied from essayText and kept as short as possible — ONLY the changed word, particle, or verb ending (minimal 1-3 word span needed for uniqueness). NEVER strike through a whole sentence or full clause when only localized words or endings changed (for example, in "毎日フランス語を勉強していますから", flag ONLY "いますから" -> "いるので", NOT the entire sentence; in French, never wrap unchanged surrounding words like "beaucoup de ... la rue"). Split separate fixes in the same sentence into separate minimal correction entries instead of crossing out a whole clause. (2) Always set "category" accurately: "accent" (French missing or wrong diacritic only), "spelling" (typo, misspelled word, or wrong kana/long vowel), "agreement" (French gender or singular/plural agreement on articles, nouns, adjectives, or past participles), "kanji" (Japanese wrong kanji or studied kanji written in kana), "grammar" (verb conjugation, tense, mood, particle, preposition, or clause structure error), or "naturalness" (grammatically valid passage that sounds stiff, literal, or unidiomatic and can be phrased more naturally). (3) Always write a concise, helpful "note" for every item (brief and direct for accent, spelling, agreement, and kanji, and explaining the why for grammar and naturalness): use 1 short sentence when there is a single fix, or put each distinct fix on its own newline-separated line (e.g. "- fix 1\n- fix 2") when one span contains 2 or more fixes so the popover can display them as scannable bullets, and verify that every replacement word or structure mentioned in "note" actually appears verbatim in "suggestion" (never recommend a word in "note" that you omitted from "suggestion"). (4) Do NOT stop at a numeric score for naturalness: actively include "naturalness" entries in corrections to highlight specific passages the learner can phrase more naturally within their unlockedBoundary, alongside any accent, spelling, agreement, kanji, or grammar fixes.${jpKanjiInstruction}`,
         user: JSON.stringify({
           language: params.language,
@@ -2234,6 +2251,7 @@ async function callOpenRouterWithAudio(params: {
   temperature?: number;
   surface?: AiFeatureSurface;
   uiLocale?: UiLocale;
+  allowFallback?: boolean;
 }): Promise<string> {
   const apiKey = process.env.OPENROUTER_API_KEY?.trim();
   if (!apiKey) {
@@ -2291,12 +2309,15 @@ async function callOpenRouterWithAudio(params: {
     });
   };
 
-  const candidates = [
-    params.model,
-    ...Array.from(
-      new Set([getFlashModel(), SECONDARY_FAST_MODEL, getFastModel(), DEFAULT_FAST_MODEL])
-    ).filter((candidate) => candidate !== params.model),
-  ];
+  const candidates =
+    params.allowFallback === false
+      ? [params.model]
+      : [
+          params.model,
+          ...Array.from(
+            new Set([getFlashModel(), SECONDARY_FAST_MODEL, getFastModel(), DEFAULT_FAST_MODEL])
+          ).filter((candidate) => candidate !== params.model),
+        ];
   const primaryTimeoutMs = params.timeoutMs ?? 35_000;
   const fallbackTimeoutMs = Math.min(primaryTimeoutMs, FALLBACK_AI_TIMEOUT_MS);
 
@@ -2433,15 +2454,27 @@ async function callOpenRouterWithAudio(params: {
     }
 
     const content = asTrimmedString(data.choices?.[0]?.message?.content);
-    if (!content && i < candidates.length - 1) {
-      lastStatus = 502;
-      lastErrorBody = "Empty audio completion content";
-      lastWasTimeout = false;
-      console.error("[openrouter] empty audio completion, trying fallback", {
-        surface: params.surface ?? "default",
-        model: activeModel,
-      });
-      continue;
+    if (!content) {
+      if (i < candidates.length - 1) {
+        lastStatus = 502;
+        lastErrorBody = "Empty audio completion content";
+        lastWasTimeout = false;
+        console.error("[openrouter] empty audio completion, trying fallback", {
+          surface: params.surface ?? "default",
+          model: activeModel,
+        });
+        continue;
+      }
+      if (params.allowFallback === false) {
+        lastStatus = 502;
+        lastErrorBody = "Empty audio completion content";
+        lastWasTimeout = false;
+        console.error("[openrouter] empty audio completion (fallback disabled)", {
+          surface: params.surface ?? "default",
+          model: activeModel,
+        });
+        break;
+      }
     }
 
     scheduleAiUsageEvent({
@@ -2684,8 +2717,11 @@ export async function summarizeConversationFeedback(params: {
   const raw = await callOpenRouter({
     model: getEssayModel(),
     jsonMode: true,
+    timeoutMs: 55_000,
+    maxTokens: 8192,
     surface: "chat",
     uiLocale: params.uiLocale,
+    allowFallback: false,
     system: `You are nook, a calm, encouraging Japanese and French conversation coach reviewing a completed SPOKEN voice dialogue (auto-transcribed from audio). Respect the learner's unlockedBoundary when suggesting upgrades so suggestions stay achievable for their level. ${feedbackLanguageRule(params.uiLocale, params.language)} CRITICAL TRANSCRIPT RULE: Because the Learner was SPEAKING aloud and their lines were auto-transcribed, NEVER critique or suggest corrections for capitalization (e.g. capitalizing book titles, names, or sentence starts), punctuation, spacing, spelling, accents, or kana vs. kanji writing. Only suggest corrections for actual spoken grammar, vocabulary, word choice, phrasing naturalness, or pronunciation/delivery. Give 2-3 sentences in naturalnessSummary (incorporating any pronunciation/delivery notes cleanly if present, and commenting briefly on targetGrammar if one was chosen), up to 4 gentle phrasing upgrades in corrections ({original, suggestion, note, category}) focusing only on the Learner's lines (or an empty array [] if nothing spoken needs changing), where category is "grammar" (particles, conjugation, tense, or audible gender/agreement), "vocabulary" (wrong word choice, false friend, or a word the learner said in English/Portuguese or had to work around), or "naturalness" (grammatically right, smoother native phrasing) and every replacement word recommended in note appears verbatim in suggestion, and a concise list of grammar patternsUsed.${jpFuriganaRule} Return JSON: {"accuracyScore": number (0-100), "naturalnessSummary": string, "corrections": [{"original": string, "suggestion": string, "note": string, "category": "grammar" | "vocabulary" | "naturalness"}], "patternsUsed": [string]}.`,
     user: JSON.stringify({
       language: params.language,
@@ -3079,6 +3115,7 @@ export async function gradeVoiceMonologue(params: {
     jsonMode: true,
     temperature: 0,
     timeoutMs: 45_000,
+    allowFallback: false,
   });
 
   const parsedTranscription = parseAiJsonOrThrow<{
@@ -3159,7 +3196,9 @@ export async function gradeVoiceMonologue(params: {
     system: gradeSystem,
     user: gradeUserText,
     jsonMode: true,
-    timeoutMs: 40_000,
+    maxTokens: 8192,
+    timeoutMs: 65_000,
+    allowFallback: false,
   });
 
   const parsedGrade = parseAiJsonOrThrow<{

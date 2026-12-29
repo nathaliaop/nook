@@ -30,7 +30,7 @@ describe("OpenRouter AI client resilience and JSON parsing", () => {
     expect(() => parseAiJson("not json at all")).toThrow("Invalid JSON response");
   });
 
-  it("omits OpenAI response_format for Anthropic models and falls back to fast model on upstream error", async () => {
+  it("omits OpenAI response_format for Anthropic models and never falls back to weaker models on Essay upstream error", async () => {
     process.env.OPENROUTER_API_KEY = "sk-or-test-key-1234567890";
     process.env.OPENROUTER_DEEP_MODEL = "anthropic/claude-3.5-sonnet";
     process.env.OPENROUTER_FAST_MODEL = DEFAULT_FAST_MODEL;
@@ -39,47 +39,42 @@ describe("OpenRouter AI client resilience and JSON parsing", () => {
     const fetchMock = vi.fn(async (_url: string | URL | Request, init?: RequestInit) => {
       const body = JSON.parse(String(init?.body ?? "{}")) as Record<string, unknown>;
       sentBodies.push(body);
-
-      if (body.model === "anthropic/claude-3.5-sonnet") {
-        return new Response(JSON.stringify({ error: "model deprecated" }), { status: 404 });
-      }
-      return new Response(
-        JSON.stringify({
-          choices: [
-            {
-              message: {
-                content: JSON.stringify({
-                  accuracyScore: 88,
-                  naturalnessSummary: "Natural and clear.",
-                  corrections: [],
-                  patternsUsed: ["〜てみる"],
-                }),
-              },
-            },
-          ],
-        }),
-        { status: 200, headers: { "Content-Type": "application/json" } }
-      );
+      return new Response(JSON.stringify({ error: "model deprecated" }), { status: 404 });
     });
     vi.stubGlobal("fetch", fetchMock);
 
-    const result = await gradeWeeklyComposition({
-      language: "JP",
-      prompt: "Write about your weekend",
-      essayText: "週末に映画を見てみました。",
-      uiLocale: "en",
-    });
+    await expect(
+      gradeWeeklyComposition({
+        language: "JP",
+        prompt: "Write about your weekend",
+        essayText: "週末に映画を見てみました。",
+        uiLocale: "en",
+      })
+    ).rejects.toBeInstanceOf(AiUpstreamError);
 
-    expect(sentBodies).toHaveLength(2);
-    // First attempt (Anthropic) must NOT include response_format
+    expect(sentBodies).toHaveLength(1);
+    // Primary attempt (Anthropic) must NOT include response_format and must NOT downgrade to Gemini
     expect(sentBodies[0].model).toBe("anthropic/claude-3.5-sonnet");
     expect("response_format" in sentBodies[0]).toBe(false);
-    // Fallback attempt (Gemini Flash) SHOULD include response_format: json_object
-    expect(sentBodies[1].model).toBe(SECONDARY_FAST_MODEL);
-    expect(sentBodies[1].response_format).toEqual({ type: "json_object" });
 
-    expect(result.accuracyScore).toBe(88);
-    expect(result.naturalnessSummary).toBe("Natural and clear.");
+    // Empty completion content on a no-fallback route also rejects with AiUpstreamError instead of falling back
+    const emptyFetch = vi.fn(async () =>
+      new Response(JSON.stringify({ choices: [{ message: { content: null } }] }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      })
+    );
+    vi.stubGlobal("fetch", emptyFetch);
+
+    await expect(
+      gradeWeeklyComposition({
+        language: "JP",
+        prompt: "Write about your weekend",
+        essayText: "週末に映画を見てみました。",
+        uiLocale: "en",
+      })
+    ).rejects.toBeInstanceOf(AiUpstreamError);
+    expect(emptyFetch).toHaveBeenCalledTimes(1);
   });
 
   it("skips fallback retry on HTTP 402 and surfaces explicit OpenRouter credits copy across surfaces", async () => {
@@ -1001,7 +996,7 @@ describe("OpenRouter AI client resilience and JSON parsing", () => {
     expect(triedModels).toEqual([SECONDARY_FAST_MODEL, DEFAULT_FAST_MODEL]);
   });
 
-  it("uses Gemini Pro at temperature 0 for Speak transcription, falls back on audio TimeoutError, and surfaces localized timeout if all audio models time out", async () => {
+  it("uses Gemini Pro at temperature 0 for Speak transcription and Claude Sonnet 5.6 for grading without silent fallbacks", async () => {
     process.env.OPENROUTER_API_KEY = "sk-or-test-key-audio-timeout";
     delete process.env.OPENROUTER_DEEP_MODEL;
     delete process.env.OPENROUTER_ESSAY_MODEL;
@@ -1009,9 +1004,8 @@ describe("OpenRouter AI client resilience and JSON parsing", () => {
     delete process.env.OPENROUTER_FAST_MODEL;
     delete process.env.OPENROUTER_SPEAK_TRANSCRIBE_MODEL;
 
-    const { DEFAULT_SPEAK_TRANSCRIBE_MODEL, gradeVoiceMonologue } = await import(
-      "@/lib/ai/openrouter"
-    );
+    const { DEFAULT_SPEAK_TRANSCRIBE_MODEL, gradeVoiceMonologue, summarizeConversationFeedback } =
+      await import("@/lib/ai/openrouter");
     const triedModels: string[] = [];
     const seenBodies: Array<Record<string, unknown>> = [];
     vi.stubGlobal(
@@ -1020,14 +1014,8 @@ describe("OpenRouter AI client resilience and JSON parsing", () => {
         const body = JSON.parse(String(init?.body ?? "{}")) as Record<string, unknown>;
         seenBodies.push(body);
         triedModels.push(String(body.model ?? ""));
-        // Attempt 1 (Stage 1 audio on DEFAULT_SPEAK_TRANSCRIBE_MODEL / Gemini Pro) times out
+        // Attempt 1: Stage 1 audio on DEFAULT_SPEAK_TRANSCRIBE_MODEL (Gemini Pro)
         if (triedModels.length === 1) {
-          const timeoutErr = new Error("The operation was aborted due to timeout");
-          timeoutErr.name = "TimeoutError";
-          throw timeoutErr;
-        }
-        // Attempt 2 (Stage 1 audio fallback on SECONDARY_FAST_MODEL / Gemini Flash) succeeds
-        if (triedModels.length === 2) {
           return new Response(
             JSON.stringify({
               choices: [
@@ -1044,7 +1032,7 @@ describe("OpenRouter AI client resilience and JSON parsing", () => {
             { status: 200, headers: { "Content-Type": "application/json" } }
           );
         }
-        // Attempt 3 (Stage 2 grading on DEFAULT_ESSAY_MODEL) succeeds
+        // Attempt 2: Stage 2 grading on DEFAULT_ESSAY_MODEL (Claude Sonnet 5.6)
         return new Response(
           JSON.stringify({
             choices: [
@@ -1074,22 +1062,24 @@ describe("OpenRouter AI client resilience and JSON parsing", () => {
 
     expect(graded.transcript).toBe("週末はバイアへ行きます。");
     expect(graded.grading.accuracyScore).toBe(92);
-    expect(triedModels).toEqual([
-      DEFAULT_SPEAK_TRANSCRIBE_MODEL,
-      SECONDARY_FAST_MODEL,
-      DEFAULT_ESSAY_MODEL,
-    ]);
+    expect(triedModels).toEqual([DEFAULT_SPEAK_TRANSCRIBE_MODEL, DEFAULT_ESSAY_MODEL]);
     expect(seenBodies[0].temperature).toBe(0);
     const stage1System = String(
       (seenBodies[0].messages as Array<{ content?: string }> | undefined)?.[0]?.content ?? ""
     );
     expect(stage1System).toContain("VERBATIM ERROR-PRESERVATION RULE");
     expect(stage1System).toContain("ありますだから");
+    expect(seenBodies[1].max_tokens).toBe(8192);
+    expect(seenBodies[1].reasoning).toEqual({ effort: "low" });
+    expect("temperature" in seenBodies[1]).toBe(false);
 
-    // When every model times out, surface the localized PT timeout message
+    // Stage 1 timeout must NOT fall back to Gemini Flash / Flash Lite (1 attempt only)
+    const stage1TimeoutModels: string[] = [];
     vi.stubGlobal(
       "fetch",
-      vi.fn(async () => {
+      vi.fn(async (_url: string | URL | Request, init?: RequestInit) => {
+        const body = JSON.parse(String(init?.body ?? "{}")) as { model?: string };
+        stage1TimeoutModels.push(String(body.model ?? ""));
         const timeoutErr = new Error("The operation was aborted due to timeout");
         timeoutErr.name = "TimeoutError";
         throw timeoutErr;
@@ -1104,6 +1094,67 @@ describe("OpenRouter AI client resilience and JSON parsing", () => {
         uiLocale: "pt",
       })
     ).rejects.toThrow("A IA demorou demais para responder");
+    expect(stage1TimeoutModels).toEqual([DEFAULT_SPEAK_TRANSCRIBE_MODEL]);
+
+    // Stage 2 upstream error must NOT fall back to Gemini Flash / Flash Lite
+    const stage2FailModels: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url: string | URL | Request, init?: RequestInit) => {
+        const body = JSON.parse(String(init?.body ?? "{}")) as { model?: string };
+        stage2FailModels.push(String(body.model ?? ""));
+        if (stage2FailModels.length === 1) {
+          return new Response(
+            JSON.stringify({
+              choices: [
+                {
+                  message: {
+                    content: JSON.stringify({
+                      transcript: "週末はバイアへ行きます。",
+                      pronunciationObservation: "",
+                    }),
+                  },
+                },
+              ],
+            }),
+            { status: 200, headers: { "Content-Type": "application/json" } }
+          );
+        }
+        return new Response(JSON.stringify({ error: "Upstream unavailable" }), { status: 502 });
+      })
+    );
+
+    await expect(
+      gradeVoiceMonologue({
+        language: "JP",
+        topic: "Weekend plans",
+        audioBase64Wav: "UklGRiQAAABXQVZFZm10IBAAAAABAAEAIlYAAESsAAACABAAZGF0YQAAAAA=",
+        uiLocale: "pt",
+      })
+    ).rejects.toBeInstanceOf(AiUpstreamError);
+    expect(stage2FailModels).toEqual([DEFAULT_SPEAK_TRANSCRIBE_MODEL, DEFAULT_ESSAY_MODEL]);
+
+    // Spoken conversation recap must also never fall back to weaker models
+    const recapModels: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url: string | URL | Request, init?: RequestInit) => {
+        const body = JSON.parse(String(init?.body ?? "{}")) as { model?: string };
+        recapModels.push(String(body.model ?? ""));
+        return new Response(JSON.stringify({ error: "Upstream unavailable" }), { status: 502 });
+      })
+    );
+
+    await expect(
+      summarizeConversationFeedback({
+        language: "JP",
+        topic: "Weekend plans",
+        turns: [{ role: "user", text: "週末はバイアへ行きます。" }],
+        pronunciationNotes: [],
+        uiLocale: "pt",
+      })
+    ).rejects.toBeInstanceOf(AiUpstreamError);
+    expect(recapModels).toEqual([DEFAULT_ESSAY_MODEL]);
   });
 
   it("floors JP essay kanji score to 100 when zero kanji errors or missed studied kanji remain, enforces script matching, and rewrites Japanese prose drift in naturalnessSummary", async () => {
