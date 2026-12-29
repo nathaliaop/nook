@@ -552,6 +552,15 @@ export interface UserSettings {
   askLogs?: AskLogEntry[];
   /** Study item IDs deleted by the learner from the UI (synced across devices; restorable via Undo). */
   deletedItemIds?: string[];
+  /** Watch videos and Read items pinned to the top of Desk shelves (auto-unpinned when completed). */
+  pinnedDeskItems?: PinnedDeskItemsState;
+}
+
+export type DeskPinKind = "watch" | "read";
+
+export interface PinnedDeskItemsState {
+  watch?: string[];
+  read?: string[];
 }
 
 export interface EssayDraftEntry {

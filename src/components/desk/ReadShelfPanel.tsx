@@ -75,6 +75,7 @@ export function ReadShelfPanel() {
     customReadings,
     addCustomReading,
     deleteCustomReading,
+    togglePinnedDeskItem,
     aiAllowed,
     isAdmin,
     aiStatusLoaded,
@@ -405,6 +406,15 @@ export function ReadShelfPanel() {
     return nativeCount + tadokuCount;
   }, [allReadings, canAccessTadoku, completedSet, langFilter]);
 
+  const pinnedReadIds = state.settings.pinnedDeskItems?.read;
+  const pinnedReadOrder = useMemo(() => {
+    const order = new Map<string, number>();
+    if (pinnedReadIds) {
+      pinnedReadIds.forEach((id, idx) => order.set(id, idx));
+    }
+    return order;
+  }, [pinnedReadIds]);
+
   const visibleTadokuBooks = useMemo(() => {
     if (!canAccessTadoku) return [];
     if (langFilter !== "ALL" && langFilter !== "JP") return [];
@@ -413,7 +423,7 @@ export function ReadShelfPanel() {
     );
   }, [canAccessTadoku, completedSet, langFilter, shelfTab]);
 
-  const { inProgressItems, libraryItems } = useMemo(() => {
+  const { inProgressItems, pinnedShelfEntries, libraryItems, libraryTadokuBooks } = useMemo(() => {
     const byLang = allReadings.filter(
       (item) => langFilter === "ALL" || item.language === langFilter
     );
@@ -422,11 +432,23 @@ export function ReadShelfPanel() {
     );
 
     if (shelfTab !== "unread") {
-      return { inProgressItems: [] as GradedReadingItem[], libraryItems: filtered };
+      return {
+        inProgressItems: [] as GradedReadingItem[],
+        pinnedShelfEntries: [] as Array<
+          | { kind: "reading"; item: GradedReadingItem }
+          | { kind: "tadoku"; book: (typeof TADOKU_BOOKS)[number] }
+        >,
+        libraryItems: filtered,
+        libraryTadokuBooks: visibleTadokuBooks,
+      };
     }
 
     const inProgress: GradedReadingItem[] = [];
-    const rest: GradedReadingItem[] = [];
+    const pinnedEntries: Array<
+      | { kind: "reading"; item: GradedReadingItem }
+      | { kind: "tadoku"; book: (typeof TADOKU_BOOKS)[number] }
+    > = [];
+    const restReadings: GradedReadingItem[] = [];
     for (const item of filtered) {
       const totalChapters = item.chapters.length;
       const rawSaved = Object.hasOwn(readingProgress.chapterProgress, item.id)
@@ -448,18 +470,46 @@ export function ReadShelfPanel() {
         item.format === "book" && (clampedSaved > 0 || validDoneCount > 0);
       if (isInProgressBook) {
         inProgress.push(item);
+      } else if (pinnedReadOrder.has(item.id)) {
+        pinnedEntries.push({ kind: "reading", item });
       } else {
-        rest.push(item);
+        restReadings.push(item);
       }
     }
-    return { inProgressItems: inProgress, libraryItems: rest };
+
+    const restTadoku: (typeof TADOKU_BOOKS)[number][] = [];
+    for (const book of visibleTadokuBooks) {
+      if (pinnedReadOrder.has(book.id)) {
+        pinnedEntries.push({ kind: "tadoku", book });
+      } else {
+        restTadoku.push(book);
+      }
+    }
+
+    pinnedEntries.sort((a, b) => {
+      const idA = a.kind === "reading" ? a.item.id : a.book.id;
+      const idB = b.kind === "reading" ? b.item.id : b.book.id;
+      return (
+        (pinnedReadOrder.get(idA) ?? Number.MAX_SAFE_INTEGER) -
+        (pinnedReadOrder.get(idB) ?? Number.MAX_SAFE_INTEGER)
+      );
+    });
+
+    return {
+      inProgressItems: inProgress,
+      pinnedShelfEntries: pinnedEntries,
+      libraryItems: restReadings,
+      libraryTadokuBooks: restTadoku,
+    };
   }, [
     allReadings,
     completedSet,
     langFilter,
+    pinnedReadOrder,
     readingProgress.chapterProgress,
     readingProgress.completedChapters,
     shelfTab,
+    visibleTadokuBooks,
   ]);
 
   // Batch chapter word-gloss prewarming is disabled; words resolve on demand from
@@ -1562,7 +1612,10 @@ export function ReadShelfPanel() {
         </div>
       )}
 
-      {inProgressItems.length === 0 && libraryItems.length === 0 && visibleTadokuBooks.length === 0 ? (
+      {inProgressItems.length === 0 &&
+      pinnedShelfEntries.length === 0 &&
+      libraryItems.length === 0 &&
+      libraryTadokuBooks.length === 0 ? (
         <div className="rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-8 text-center text-xs text-[var(--nook-ink-muted)]">
           {!builtInReadingsSettled
             ? isPt
@@ -1582,6 +1635,7 @@ export function ReadShelfPanel() {
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {inProgressItems.map((item) => {
                   const isClassic = item.origin === "classic";
+                  const isPinned = pinnedReadOrder.has(item.id);
                   const sourceKind = getReadingSourceKind(item);
                   const ptOverlay = getGradedReadingPtOverlay(item.id, locale);
                   const kindLabel = isClassic
@@ -1614,57 +1668,268 @@ export function ReadShelfPanel() {
                   );
 
                   return (
-                    <button
+                    <div
                       key={item.id}
-                      type="button"
-                      onClick={() => openStory(item.id)}
-                      className="space-y-1.5 rounded-2xl border border-[var(--nook-accent-border)] bg-[var(--nook-surface)] p-4 text-left transition-colors hover:bg-[var(--nook-surface-2)]"
+                      className="relative rounded-2xl border border-[var(--nook-accent-border)] bg-[var(--nook-surface)] transition-colors hover:bg-[var(--nook-surface-2)]"
                     >
-                      <div className="flex items-center justify-between gap-2 text-xs">
-                        <span className="font-medium text-[var(--nook-accent)]">
-                          {langFilter === "ALL" ? `${item.language} / ` : ""}
-                          {kindLabel}
-                        </span>
-                        <span className="shrink-0 font-medium text-[var(--nook-accent)]">
-                          {getRightBadge(item)}
-                        </span>
-                      </div>
-
-                      <div className="text-sm font-semibold text-[var(--nook-ink)]">
-                        {item.title}
-                      </div>
-                      <div className="flex items-baseline justify-between gap-2 text-xs">
-                        <div className="min-w-0 truncate text-[var(--nook-ink-muted)]">
-                          {ptOverlay?.portugueseTitle ?? localizeReadingSubtitle(item.englishTitle, locale)}
-                          {item.author ? (
-                            <span className="text-[var(--nook-ink-subtle)]"> ({item.author})</span>
-                          ) : null}
+                      <button
+                        type="button"
+                        onClick={() => openStory(item.id)}
+                        className="block w-full space-y-1.5 p-4 text-left"
+                      >
+                        <div className="flex items-center justify-between gap-2 pr-9 text-xs">
+                          <span className="truncate font-medium text-[var(--nook-accent)]">
+                            {langFilter === "ALL" ? `${item.language} / ` : ""}
+                            {kindLabel}
+                          </span>
+                          <span className="shrink-0 font-medium text-[var(--nook-accent)]">
+                            {getRightBadge(item)}
+                          </span>
                         </div>
-                        <span
-                          className={`shrink-0 rounded-md border px-1.5 py-0.5 text-[11px] font-medium leading-none ${getReadingSourceBadgeClass(sourceKind)}`}
+
+                        <div className="text-sm font-semibold text-[var(--nook-ink)]">
+                          {item.title}
+                        </div>
+                        <div className="flex items-baseline justify-between gap-2 text-xs">
+                          <div className="min-w-0 truncate text-[var(--nook-ink-muted)]">
+                            {ptOverlay?.portugueseTitle ?? localizeReadingSubtitle(item.englishTitle, locale)}
+                            {item.author ? (
+                              <span className="text-[var(--nook-ink-subtle)]"> ({item.author})</span>
+                            ) : null}
+                          </div>
+                          <span
+                            className={`shrink-0 rounded-md border px-1.5 py-0.5 text-[11px] font-medium leading-none ${getReadingSourceBadgeClass(sourceKind)}`}
+                          >
+                            {getReadingSourceLabel(sourceKind, locale)}
+                          </span>
+                        </div>
+
+                        <div className="pt-1">
+                          <div className="h-1 w-full overflow-hidden rounded-full bg-[var(--nook-border)]">
+                            <div
+                              className="h-full rounded-full bg-[var(--nook-accent)] transition-all"
+                              style={{ width: `${Math.max(8, progressPct)}%` }}
+                            />
+                          </div>
+                        </div>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => togglePinnedDeskItem("read", item.id)}
+                        aria-pressed={isPinned}
+                        aria-label={
+                          isPinned
+                            ? isPt
+                              ? `Desafixar ${item.title}`
+                              : `Unpin ${item.title}`
+                            : isPt
+                              ? `Fixar ${item.title} no topo`
+                              : `Pin ${item.title} to top`
+                        }
+                        title={
+                          isPinned
+                            ? isPt
+                              ? "Desafixar"
+                              : "Unpin"
+                            : isPt
+                              ? "Fixar no topo"
+                              : "Pin to top"
+                        }
+                        className={`absolute right-2.5 top-2.5 z-10 flex h-8 w-8 items-center justify-center rounded-full border transition-colors ${
+                          isPinned
+                            ? "border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-accent)]"
+                            : "border-transparent text-[var(--nook-ink-subtle)] hover:border-[var(--nook-border)] hover:bg-[var(--nook-surface-2)] hover:text-[var(--nook-ink)]"
+                        }`}
+                      >
+                        <svg
+                          className="h-3.5 w-3.5"
+                          viewBox="0 0 24 24"
+                          fill={isPinned ? "currentColor" : "none"}
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          aria-hidden="true"
                         >
-                          {getReadingSourceLabel(sourceKind, locale)}
-                        </span>
-                      </div>
-
-                      <div className="pt-1">
-                        <div className="h-1 w-full overflow-hidden rounded-full bg-[var(--nook-border)]">
-                          <div
-                            className="h-full rounded-full bg-[var(--nook-accent)] transition-all"
-                            style={{ width: `${Math.max(8, progressPct)}%` }}
-                          />
-                        </div>
-                      </div>
-                    </button>
+                          <path d="M12 17v5" />
+                          <path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z" />
+                        </svg>
+                      </button>
+                    </div>
                   );
                 })}
               </div>
             </div>
           )}
 
-          {(libraryItems.length > 0 || visibleTadokuBooks.length > 0) && (
+          {pinnedShelfEntries.length > 0 && (
             <div className="space-y-2">
-              {inProgressItems.length > 0 && (
+              <div className="flex items-center gap-1.5 px-0.5 text-xs font-medium text-[var(--nook-accent)]">
+                <svg
+                  className="h-3.5 w-3.5"
+                  viewBox="0 0 24 24"
+                  fill="currentColor"
+                  aria-hidden="true"
+                >
+                  <path d="M12 17v5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+                  <path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z" />
+                </svg>
+                <span>{isPt ? "Fixados" : "Pinned"}</span>
+              </div>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                {pinnedShelfEntries.map((entry) => {
+                  if (entry.kind === "tadoku") {
+                    const { book } = entry;
+                    const subtitle = isPt ? book.portugueseTitle : book.englishTitle;
+                    const levelText = isPt ? book.levelLabelPt : book.levelLabel;
+                    return (
+                      <div
+                        key={book.id}
+                        className="relative rounded-2xl border border-[var(--nook-accent-border)] bg-[var(--nook-surface)] transition-colors hover:bg-[var(--nook-surface-2)]"
+                      >
+                        <button
+                          type="button"
+                          onClick={() => openStory(book.id)}
+                          className="block w-full space-y-1.5 p-4 text-left"
+                        >
+                          <div className="flex items-center justify-between gap-2 pr-9 text-xs">
+                            <span className="truncate font-medium text-[var(--nook-accent)]">
+                              {langFilter === "ALL" ? "JP / " : ""}
+                              {isPt ? "Livro Tadoku" : "Tadoku book"}
+                            </span>
+                            <span className="shrink-0 text-[var(--nook-ink-muted)]">
+                              {levelText}
+                            </span>
+                          </div>
+
+                          <div className="text-sm font-semibold text-[var(--nook-ink)]">
+                            {book.title}
+                          </div>
+                          <div className="flex items-baseline justify-between gap-2 text-xs">
+                            <div className="min-w-0 truncate text-[var(--nook-ink-muted)]">
+                              {subtitle}
+                            </div>
+                            <span
+                              className={`shrink-0 rounded-md border px-1.5 py-0.5 text-[11px] font-medium leading-none ${getReadingSourceBadgeClass("original")}`}
+                            >
+                              Tadoku
+                            </span>
+                          </div>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => togglePinnedDeskItem("read", book.id)}
+                          aria-pressed={true}
+                          aria-label={isPt ? `Desafixar ${book.title}` : `Unpin ${book.title}`}
+                          title={isPt ? "Desafixar" : "Unpin"}
+                          className="absolute right-2.5 top-2.5 z-10 flex h-8 w-8 items-center justify-center rounded-full border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-accent)] transition-colors hover:opacity-90"
+                        >
+                          <svg
+                            className="h-3.5 w-3.5"
+                            viewBox="0 0 24 24"
+                            fill="currentColor"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            aria-hidden="true"
+                          >
+                            <path d="M12 17v5" />
+                            <path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z" />
+                          </svg>
+                        </button>
+                      </div>
+                    );
+                  }
+
+                  const { item } = entry;
+                  const isBook = item.format === "book";
+                  const isClassic = item.origin === "classic";
+                  const sourceKind = getReadingSourceKind(item);
+                  const ptOverlay = getGradedReadingPtOverlay(item.id, locale);
+                  const kindLabel = isClassic
+                    ? isPt
+                      ? `Clássico, ${item.chapters.length} cap.`
+                      : `Classic, ${item.chapters.length} ch.`
+                    : isBook
+                      ? `${t.desk.miniBook}, ${item.chapters.length} ${isPt ? "cap." : "ch."}`
+                      : `${t.desk.shortRead}, ${item.readTimeLabel ?? "3 min"}`;
+
+                  return (
+                    <div
+                      key={item.id}
+                      className="relative rounded-2xl border border-[var(--nook-accent-border)] bg-[var(--nook-surface)] transition-colors hover:bg-[var(--nook-surface-2)]"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => openStory(item.id)}
+                        className="block w-full space-y-1.5 p-4 text-left"
+                      >
+                        <div className="flex items-center justify-between gap-2 pr-9 text-xs">
+                          <span
+                            className={
+                              isBook || isClassic
+                                ? "truncate font-medium text-[var(--nook-accent)]"
+                                : "truncate text-[var(--nook-ink-muted)]"
+                            }
+                          >
+                            {langFilter === "ALL" ? `${item.language} / ` : ""}
+                            {kindLabel}
+                          </span>
+                          <span className="shrink-0 text-[var(--nook-ink-muted)]">
+                            {getRightBadge(item)}
+                          </span>
+                        </div>
+
+                        <div className="text-sm font-semibold text-[var(--nook-ink)]">
+                          {item.title}
+                        </div>
+                        <div className="flex items-baseline justify-between gap-2 text-xs">
+                          <div className="min-w-0 truncate text-[var(--nook-ink-muted)]">
+                            {ptOverlay?.portugueseTitle ?? localizeReadingSubtitle(item.englishTitle, locale)}
+                            {item.author ? (
+                              <span className="text-[var(--nook-ink-subtle)]"> ({item.author})</span>
+                            ) : null}
+                          </div>
+                          <span
+                            className={`shrink-0 rounded-md border px-1.5 py-0.5 text-[11px] font-medium leading-none ${getReadingSourceBadgeClass(sourceKind)}`}
+                          >
+                            {getReadingSourceLabel(sourceKind, locale)}
+                          </span>
+                        </div>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => togglePinnedDeskItem("read", item.id)}
+                        aria-pressed={true}
+                        aria-label={isPt ? `Desafixar ${item.title}` : `Unpin ${item.title}`}
+                        title={isPt ? "Desafixar" : "Unpin"}
+                        className="absolute right-2.5 top-2.5 z-10 flex h-8 w-8 items-center justify-center rounded-full border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] text-[var(--nook-accent)] transition-colors hover:opacity-90"
+                      >
+                        <svg
+                          className="h-3.5 w-3.5"
+                          viewBox="0 0 24 24"
+                          fill="currentColor"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          aria-hidden="true"
+                        >
+                          <path d="M12 17v5" />
+                          <path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z" />
+                        </svg>
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {(libraryItems.length > 0 || libraryTadokuBooks.length > 0) && (
+            <div className="space-y-2">
+              {(inProgressItems.length > 0 || pinnedShelfEntries.length > 0) && (
                 <div className="px-0.5 text-xs font-medium text-[var(--nook-ink-muted)]">
                   {isPt ? "Biblioteca" : "Library"}
                 </div>
@@ -1684,84 +1949,156 @@ export function ReadShelfPanel() {
                       : `${t.desk.shortRead}, ${item.readTimeLabel ?? "3 min"}`;
 
                   return (
-                    <button
+                    <div
                       key={item.id}
-                      type="button"
-                      onClick={() => openStory(item.id)}
-                      className="space-y-1.5 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-4 text-left transition-colors hover:border-[var(--nook-border-strong)] hover:bg-[var(--nook-surface-2)]"
+                      className="relative rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] transition-colors hover:border-[var(--nook-border-strong)] hover:bg-[var(--nook-surface-2)]"
                     >
-                      <div className="flex items-center justify-between gap-2 text-xs">
-                        <span
-                          className={
-                            isBook || isClassic
-                              ? "font-medium text-[var(--nook-accent)]"
-                              : "text-[var(--nook-ink-muted)]"
-                          }
+                      <button
+                        type="button"
+                        onClick={() => openStory(item.id)}
+                        className="block w-full space-y-1.5 p-4 text-left"
+                      >
+                        <div
+                          className={`flex items-center justify-between gap-2 text-xs ${
+                            shelfTab === "unread" ? "pr-9" : ""
+                          }`}
                         >
-                          {langFilter === "ALL" ? `${item.language} / ` : ""}
-                          {kindLabel}
-                        </span>
-                        <span className="shrink-0 text-[var(--nook-ink-muted)]">
-                          {getRightBadge(item)}
-                        </span>
-                      </div>
-
-                      <div className="text-sm font-semibold text-[var(--nook-ink)]">
-                        {item.title}
-                      </div>
-                      <div className="flex items-baseline justify-between gap-2 text-xs">
-                        <div className="min-w-0 truncate text-[var(--nook-ink-muted)]">
-                          {ptOverlay?.portugueseTitle ?? localizeReadingSubtitle(item.englishTitle, locale)}
-                          {item.author ? (
-                            <span className="text-[var(--nook-ink-subtle)]"> ({item.author})</span>
-                          ) : null}
+                          <span
+                            className={
+                              isBook || isClassic
+                                ? "truncate font-medium text-[var(--nook-accent)]"
+                                : "truncate text-[var(--nook-ink-muted)]"
+                            }
+                          >
+                            {langFilter === "ALL" ? `${item.language} / ` : ""}
+                            {kindLabel}
+                          </span>
+                          <span className="shrink-0 text-[var(--nook-ink-muted)]">
+                            {getRightBadge(item)}
+                          </span>
                         </div>
-                        <span
-                          className={`shrink-0 rounded-md border px-1.5 py-0.5 text-[11px] font-medium leading-none ${getReadingSourceBadgeClass(sourceKind)}`}
+
+                        <div className="text-sm font-semibold text-[var(--nook-ink)]">
+                          {item.title}
+                        </div>
+                        <div className="flex items-baseline justify-between gap-2 text-xs">
+                          <div className="min-w-0 truncate text-[var(--nook-ink-muted)]">
+                            {ptOverlay?.portugueseTitle ?? localizeReadingSubtitle(item.englishTitle, locale)}
+                            {item.author ? (
+                              <span className="text-[var(--nook-ink-subtle)]"> ({item.author})</span>
+                            ) : null}
+                          </div>
+                          <span
+                            className={`shrink-0 rounded-md border px-1.5 py-0.5 text-[11px] font-medium leading-none ${getReadingSourceBadgeClass(sourceKind)}`}
+                          >
+                            {getReadingSourceLabel(sourceKind, locale)}
+                          </span>
+                        </div>
+                      </button>
+                      {shelfTab === "unread" && (
+                        <button
+                          type="button"
+                          onClick={() => togglePinnedDeskItem("read", item.id)}
+                          aria-pressed={false}
+                          aria-label={
+                            isPt
+                              ? `Fixar ${item.title} no topo`
+                              : `Pin ${item.title} to top`
+                          }
+                          title={isPt ? "Fixar no topo" : "Pin to top"}
+                          className="absolute right-2.5 top-2.5 z-10 flex h-8 w-8 items-center justify-center rounded-full border border-transparent text-[var(--nook-ink-subtle)] transition-colors hover:border-[var(--nook-border)] hover:bg-[var(--nook-surface-2)] hover:text-[var(--nook-ink)]"
                         >
-                          {getReadingSourceLabel(sourceKind, locale)}
-                        </span>
-                      </div>
-                    </button>
+                          <svg
+                            className="h-3.5 w-3.5"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            aria-hidden="true"
+                          >
+                            <path d="M12 17v5" />
+                            <path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z" />
+                          </svg>
+                        </button>
+                      )}
+                    </div>
                   );
                 })}
 
-                {visibleTadokuBooks.map((book) => {
+                {libraryTadokuBooks.map((book) => {
                   const isBookRead = completedSet.has(book.id);
                   const subtitle = isPt ? book.portugueseTitle : book.englishTitle;
                   const levelText = isPt ? book.levelLabelPt : book.levelLabel;
 
                   return (
-                    <button
+                    <div
                       key={book.id}
-                      type="button"
-                      onClick={() => openStory(book.id)}
-                      className="space-y-1.5 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-4 text-left transition-colors hover:border-[var(--nook-border-strong)] hover:bg-[var(--nook-surface-2)]"
+                      className="relative rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] transition-colors hover:border-[var(--nook-border-strong)] hover:bg-[var(--nook-surface-2)]"
                     >
-                      <div className="flex items-center justify-between gap-2 text-xs">
-                        <span className="font-medium text-[var(--nook-accent)]">
-                          {langFilter === "ALL" ? "JP / " : ""}
-                          {isPt ? "Livro Tadoku" : "Tadoku book"}
-                        </span>
-                        <span className="shrink-0 text-[var(--nook-ink-muted)]">
-                          {isBookRead ? t.desk.readBadge : levelText}
-                        </span>
-                      </div>
-
-                      <div className="text-sm font-semibold text-[var(--nook-ink)]">
-                        {book.title}
-                      </div>
-                      <div className="flex items-baseline justify-between gap-2 text-xs">
-                        <div className="min-w-0 truncate text-[var(--nook-ink-muted)]">
-                          {subtitle}
-                        </div>
-                        <span
-                          className={`shrink-0 rounded-md border px-1.5 py-0.5 text-[11px] font-medium leading-none ${getReadingSourceBadgeClass("original")}`}
+                      <button
+                        type="button"
+                        onClick={() => openStory(book.id)}
+                        className="block w-full space-y-1.5 p-4 text-left"
+                      >
+                        <div
+                          className={`flex items-center justify-between gap-2 text-xs ${
+                            shelfTab === "unread" ? "pr-9" : ""
+                          }`}
                         >
-                          Tadoku
-                        </span>
-                      </div>
-                    </button>
+                          <span className="truncate font-medium text-[var(--nook-accent)]">
+                            {langFilter === "ALL" ? "JP / " : ""}
+                            {isPt ? "Livro Tadoku" : "Tadoku book"}
+                          </span>
+                          <span className="shrink-0 text-[var(--nook-ink-muted)]">
+                            {isBookRead ? t.desk.readBadge : levelText}
+                          </span>
+                        </div>
+
+                        <div className="text-sm font-semibold text-[var(--nook-ink)]">
+                          {book.title}
+                        </div>
+                        <div className="flex items-baseline justify-between gap-2 text-xs">
+                          <div className="min-w-0 truncate text-[var(--nook-ink-muted)]">
+                            {subtitle}
+                          </div>
+                          <span
+                            className={`shrink-0 rounded-md border px-1.5 py-0.5 text-[11px] font-medium leading-none ${getReadingSourceBadgeClass("original")}`}
+                          >
+                            Tadoku
+                          </span>
+                        </div>
+                      </button>
+                      {shelfTab === "unread" && (
+                        <button
+                          type="button"
+                          onClick={() => togglePinnedDeskItem("read", book.id)}
+                          aria-pressed={false}
+                          aria-label={
+                            isPt
+                              ? `Fixar ${book.title} no topo`
+                              : `Pin ${book.title} to top`
+                          }
+                          title={isPt ? "Fixar no topo" : "Pin to top"}
+                          className="absolute right-2.5 top-2.5 z-10 flex h-8 w-8 items-center justify-center rounded-full border border-transparent text-[var(--nook-ink-subtle)] transition-colors hover:border-[var(--nook-border)] hover:bg-[var(--nook-surface-2)] hover:text-[var(--nook-ink)]"
+                        >
+                          <svg
+                            className="h-3.5 w-3.5"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            aria-hidden="true"
+                          >
+                            <path d="M12 17v5" />
+                            <path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z" />
+                          </svg>
+                        </button>
+                      )}
+                    </div>
                   );
                 })}
               </div>

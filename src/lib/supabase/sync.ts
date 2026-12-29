@@ -1184,6 +1184,9 @@ export async function loadOrBootstrapCloudState(
         deletedItemIds: decodedSaved
           ? decodedSaved.deletedItemIds
           : localState.settings.deletedItemIds,
+        pinnedDeskItems: decodedSaved
+          ? decodedSaved.pinnedDeskItems
+          : localState.settings.pinnedDeskItems,
         weeklyDocSync:
           "weekly_doc_sync" in settingsRes.data
             ? sanitizeWeeklyDocSyncSchedule(settingsRes.data.weekly_doc_sync)
@@ -2138,6 +2141,7 @@ export async function upsertUserSettings(
       | "deletedItemIds"
       | "skippedStudyCards"
       | "studyStreamLock"
+      | "pinnedDeskItems"
       | Array<
           | "savedForLater"
           | "pinnedStudyCards"
@@ -2145,6 +2149,7 @@ export async function upsertUserSettings(
           | "deletedItemIds"
           | "skippedStudyCards"
           | "studyStreamLock"
+          | "pinnedDeskItems"
         >;
     savedForLaterDelta?: SavedForLaterDelta;
     skippedStudyCardsDelta?: SkippedStudyCardsDelta;
@@ -2210,7 +2215,8 @@ export async function upsertUserSettings(
       settings.deskDrafts,
       settings.deletedItemIds,
       settings.skippedStudyCards,
-      settings.studyStreamLock
+      settings.studyStreamLock,
+      settings.pinnedDeskItems
     ),
     weekly_doc_sync: settings.weeklyDocSync ?? {},
     study_calendar: settings.studyCalendar ?? {},
@@ -2424,13 +2430,17 @@ export async function upsertUserSettings(
           } else {
             nextDeleted = cloudDecoded.deletedItemIds;
           }
+          const nextPinnedDesk = fields.has("pinnedDeskItems")
+            ? settings.pinnedDeskItems
+            : cloudDecoded.pinnedDeskItems;
           partialRow.saved_for_later = encodeSavedForLaterForDb(
             nextSaved,
             nextPinned,
             nextDrafts,
             nextDeleted,
             nextSkipped,
-            nextStreamLock
+            nextStreamLock,
+            nextPinnedDesk
           );
         }
 
@@ -3916,6 +3926,7 @@ export async function fetchCloudBackupPayload(
           pinnedStudyCards: decodedSaved.pinnedStudyCards,
           deskDrafts: decodedSaved.deskDrafts,
           deletedItemIds: decodedSaved.deletedItemIds,
+          pinnedDeskItems: decodedSaved.pinnedDeskItems,
         }
       : {}),
     ...(settingsRes.data && "weekly_doc_sync" in settingsRes.data

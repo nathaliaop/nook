@@ -19,7 +19,8 @@ export type SavedForLaterPackedField =
   | "deskDrafts"
   | "deletedItemIds"
   | "skippedStudyCards"
-  | "studyStreamLock";
+  | "studyStreamLock"
+  | "pinnedDeskItems";
 
 export const OFFLINE_SYNC_LOCK_NAME = "nook-offline-sync-flush";
 

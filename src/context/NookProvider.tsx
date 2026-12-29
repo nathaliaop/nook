@@ -166,10 +166,12 @@ import {
   mergeStudyStreamLocks,
   readLegacySavedForLaterIds,
   readLocalPinnedStudyCards,
+  removePinnedDeskItemState,
   removeSavedForLaterForDate,
   sanitizeDeletedItemIds,
   sanitizePinnedStudyCards,
   sanitizeStudyStreamLock,
+  togglePinnedDeskItemState,
   writeLocalPinnedStudyCards,
   type SkippedStudyCardsDelta,
 } from "@/lib/saved-for-later";
@@ -247,6 +249,7 @@ import type {
   GardenBloomEvent,
   KoreaderSyncSettings,
   Language,
+  DeskPinKind,
   LanguageFilter,
   NookStoreState,
   OrchardLanguage,
@@ -931,6 +934,7 @@ interface NookContextValue {
   ) => void;
   setStudyStreamLock: (lock: StudyStreamLockState | undefined) => void;
   setPinnedStudyCard: (slotKey: string, itemId: string, nextItemId?: string | null) => void;
+  togglePinnedDeskItem: (kind: DeskPinKind, itemId: string) => void;
   editItem: (itemId: string, front: string, meaning: string) => void;
   applyAutoTranslatedCard: (params: {
     itemId: string;
@@ -7191,6 +7195,40 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     [isExternalAccountMismatch, persistCloudMutations]
   );
 
+  const togglePinnedDeskItem = useCallback(
+    (kind: DeskPinKind, itemId: string) => {
+      if (isExternalAccountMismatch(cloudUserRef.current?.id ?? null)) return;
+      const cleanId = itemId.trim();
+      if (!cleanId) return;
+      const prev = stateRef.current;
+      const nextPinnedDesk = togglePinnedDeskItemState(
+        prev.settings.pinnedDeskItems,
+        kind,
+        cleanId
+      );
+      const nextSettings: UserSettings = { ...prev.settings };
+      if (nextPinnedDesk) {
+        nextSettings.pinnedDeskItems = nextPinnedDesk;
+      } else {
+        delete nextSettings.pinnedDeskItems;
+      }
+      const nextState: NookStoreState = { ...prev, settings: nextSettings };
+      stateRef.current = nextState;
+      setState(nextState);
+      persistCloudMutations([
+        {
+          id: createUuid(),
+          createdAt: new Date().toISOString(),
+          kind: "upsert_settings",
+          settings: nextSettings,
+          columns: ["saved_for_later"],
+          savedForLaterField: "pinnedDeskItems",
+        },
+      ]);
+    },
+    [isExternalAccountMismatch, persistCloudMutations]
+  );
+
   const setWeeklyDocSync = useCallback(
     (schedule: WeeklyDocSyncSchedule) => {
       const prev = stateRef.current;
@@ -9166,17 +9204,43 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   const deleteCustomReading = useCallback(
     (readingId: string) => {
       if (isExternalAccountMismatch(cloudUserRef.current?.id ?? null)) return;
+      const nowIso = new Date().toISOString();
       const next = customReadingsRef.current.filter((r) => r.id !== readingId);
       customReadingsRef.current = next;
       writeCustomReadings(next);
       setCustomReadings(next);
+
+      const prevState = stateRef.current;
+      const pinRes = removePinnedDeskItemState(prevState.settings.pinnedDeskItems, "read", readingId);
+      let nextSettings = prevState.settings;
+      if (pinRes.changed) {
+        nextSettings = { ...prevState.settings };
+        if (pinRes.next) nextSettings.pinnedDeskItems = pinRes.next;
+        else delete nextSettings.pinnedDeskItems;
+        const nextState: NookStoreState = { ...prevState, settings: nextSettings };
+        stateRef.current = nextState;
+        setState(nextState);
+      }
+
       persistCloudMutations([
         {
           id: createUuid(),
-          createdAt: new Date().toISOString(),
+          createdAt: nowIso,
           kind: "delete_custom_reading",
           readingId,
         },
+        ...(pinRes.changed
+          ? [
+              {
+                id: createUuid(),
+                createdAt: nowIso,
+                kind: "upsert_settings" as const,
+                settings: nextSettings,
+                columns: ["saved_for_later"],
+                savedForLaterField: "pinnedDeskItems" as const,
+              },
+            ]
+          : []),
       ]);
     },
     [isExternalAccountMismatch, persistCloudMutations]
@@ -9210,17 +9274,43 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   const deleteCustomVideo = useCallback(
     (videoId: string) => {
       if (isExternalAccountMismatch(cloudUserRef.current?.id ?? null)) return;
+      const nowIso = new Date().toISOString();
       const next = customVideosRef.current.filter((v) => v.id !== videoId);
       customVideosRef.current = next;
       writeCustomWatchVideos(next);
       setCustomVideos(next);
+
+      const prevState = stateRef.current;
+      const pinRes = removePinnedDeskItemState(prevState.settings.pinnedDeskItems, "watch", videoId);
+      let nextSettings = prevState.settings;
+      if (pinRes.changed) {
+        nextSettings = { ...prevState.settings };
+        if (pinRes.next) nextSettings.pinnedDeskItems = pinRes.next;
+        else delete nextSettings.pinnedDeskItems;
+        const nextState: NookStoreState = { ...prevState, settings: nextSettings };
+        stateRef.current = nextState;
+        setState(nextState);
+      }
+
       persistCloudMutations([
         {
           id: createUuid(),
-          createdAt: new Date().toISOString(),
+          createdAt: nowIso,
           kind: "delete_custom_video",
           videoId,
         },
+        ...(pinRes.changed
+          ? [
+              {
+                id: createUuid(),
+                createdAt: nowIso,
+                kind: "upsert_settings" as const,
+                settings: nextSettings,
+                columns: ["saved_for_later"],
+                savedForLaterField: "pinnedDeskItems" as const,
+              },
+            ]
+          : []),
       ]);
     },
     [isExternalAccountMismatch, persistCloudMutations]
@@ -9255,6 +9345,9 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       setReadingProgress(next);
 
       const prevState = stateRef.current;
+      const pinRes = completed
+        ? removePinnedDeskItemState(prevState.settings.pinnedDeskItems, "watch", videoId)
+        : { next: prevState.settings.pinnedDeskItems, changed: false };
       const today = resolveEffectiveStudyDate(prevState.dailyEffort, now);
       const weekStart = startOfIsoWeekIsoDate(today);
       const language = meta?.language;
@@ -9291,10 +9384,17 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
 
       if (!canAwardDailyWatch || !language) {
         const calendarChanged = nextCalendar !== prevState.settings.studyCalendar;
-        const nextSettings: UserSettings = calendarChanged
-          ? { ...prevState.settings, studyCalendar: nextCalendar }
-          : prevState.settings;
-        if (calendarChanged) {
+        const settingsChanged = calendarChanged || pinRes.changed;
+        let nextSettings: UserSettings = prevState.settings;
+        if (settingsChanged) {
+          nextSettings = {
+            ...prevState.settings,
+            ...(calendarChanged ? { studyCalendar: nextCalendar } : {}),
+          };
+          if (pinRes.changed) {
+            if (pinRes.next) nextSettings.pinnedDeskItems = pinRes.next;
+            else delete nextSettings.pinnedDeskItems;
+          }
           const nextState: NookStoreState = {
             ...prevState,
             settings: nextSettings,
@@ -9310,15 +9410,19 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
             kind: "upsert_reading_progress",
             progress: next,
           },
-          ...(calendarChanged
+          ...(settingsChanged
             ? [
                 {
                   id: createUuid(),
                   createdAt: nowIso,
                   kind: "upsert_settings" as const,
                   settings: nextSettings,
-                  columns: ["study_calendar"],
-                  ...(!completed && alreadyInTodayCalendar
+                  columns: [
+                    ...(calendarChanged ? ["study_calendar"] : []),
+                    ...(pinRes.changed ? ["saved_for_later"] : []),
+                  ],
+                  ...(pinRes.changed ? { savedForLaterField: "pinnedDeskItems" as const } : {}),
+                  ...(calendarChanged && !completed && alreadyInTodayCalendar
                     ? { studyCalendarDelta: { date: today, removeActivityId: entryId } }
                     : {}),
                 },
@@ -9348,6 +9452,10 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         ...prevState.settings,
         studyCalendar: nextCalendar,
       };
+      if (pinRes.changed) {
+        if (pinRes.next) nextSettings.pinnedDeskItems = pinRes.next;
+        else delete nextSettings.pinnedDeskItems;
+      }
       const nextState: NookStoreState = {
         ...prevState,
         dailyEffort: effortRes.dailyEffort,
@@ -9374,7 +9482,11 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           createdAt: nowIso,
           kind: "upsert_settings",
           settings: nextSettings,
-          columns: ["study_calendar"],
+          columns: [
+            "study_calendar",
+            ...(pinRes.changed ? ["saved_for_later"] : []),
+          ],
+          ...(pinRes.changed ? { savedForLaterField: "pinnedDeskItems" as const } : {}),
         },
       ]);
     },
@@ -9520,6 +9632,9 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       setReadingProgress(next);
 
       const prevState = stateRef.current;
+      const pinRes = completed
+        ? removePinnedDeskItemState(prevState.settings.pinnedDeskItems, "read", readingId)
+        : { next: prevState.settings.pinnedDeskItems, changed: false };
       const today = resolveEffectiveStudyDate(prevState.dailyEffort, now);
       const weekStart = startOfIsoWeekIsoDate(today);
       const entryId = `read:${readingId}`;
@@ -9558,10 +9673,17 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
 
       if (!canAwardDailyPip || !rewardLanguage) {
         const calendarChanged = nextCalendar !== prevState.settings.studyCalendar;
-        const nextSettings: UserSettings = calendarChanged
-          ? { ...prevState.settings, studyCalendar: nextCalendar }
-          : prevState.settings;
-        if (calendarChanged) {
+        const settingsChanged = calendarChanged || pinRes.changed;
+        let nextSettings: UserSettings = prevState.settings;
+        if (settingsChanged) {
+          nextSettings = {
+            ...prevState.settings,
+            ...(calendarChanged ? { studyCalendar: nextCalendar } : {}),
+          };
+          if (pinRes.changed) {
+            if (pinRes.next) nextSettings.pinnedDeskItems = pinRes.next;
+            else delete nextSettings.pinnedDeskItems;
+          }
           const nextState: NookStoreState = {
             ...prevState,
             settings: nextSettings,
@@ -9577,15 +9699,19 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
             kind: "upsert_reading_progress",
             progress: next,
           },
-          ...(calendarChanged
+          ...(settingsChanged
             ? [
                 {
                   id: createUuid(),
                   createdAt: nowIso,
                   kind: "upsert_settings" as const,
                   settings: nextSettings,
-                  columns: ["study_calendar"],
-                  ...(!completed && hasMatchingEntryInTodayCalendar
+                  columns: [
+                    ...(calendarChanged ? ["study_calendar"] : []),
+                    ...(pinRes.changed ? ["saved_for_later"] : []),
+                  ],
+                  ...(pinRes.changed ? { savedForLaterField: "pinnedDeskItems" as const } : {}),
+                  ...(calendarChanged && !completed && hasMatchingEntryInTodayCalendar
                     ? { studyCalendarDelta: { date: today, removeActivityId: entryId } }
                     : {}),
                 },
@@ -9615,6 +9741,10 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         ...prevState.settings,
         studyCalendar: nextCalendar,
       };
+      if (pinRes.changed) {
+        if (pinRes.next) nextSettings.pinnedDeskItems = pinRes.next;
+        else delete nextSettings.pinnedDeskItems;
+      }
       const nextState: NookStoreState = {
         ...prevState,
         dailyEffort: effortRes.dailyEffort,
@@ -9641,7 +9771,11 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           createdAt: nowIso,
           kind: "upsert_settings",
           settings: nextSettings,
-          columns: ["study_calendar"],
+          columns: [
+            "study_calendar",
+            ...(pinRes.changed ? ["saved_for_later"] : []),
+          ],
+          ...(pinRes.changed ? { savedForLaterField: "pinnedDeskItems" as const } : {}),
         },
       ]);
     },
@@ -9841,6 +9975,11 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       const nowIso = now.toISOString();
       const prevProgress = readingProgressRef.current;
       const prevState = stateRef.current;
+      const pinRes = removePinnedDeskItemState(
+        prevState.settings.pinnedDeskItems,
+        "read",
+        reading.id
+      );
       const today = resolveEffectiveStudyDate(prevState.dailyEffort, now);
       const weekStart = startOfIsoWeekIsoDate(today);
 
@@ -9894,6 +10033,10 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           ...prevState.settings,
           studyCalendar: nextCalendar,
         };
+        if (pinRes.changed) {
+          if (pinRes.next) nextSettings.pinnedDeskItems = pinRes.next;
+          else delete nextSettings.pinnedDeskItems;
+        }
         const nextState: NookStoreState = {
           ...prevState,
           settings: nextSettings,
@@ -9912,7 +10055,11 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
             createdAt: nowIso,
             kind: "upsert_settings",
             settings: nextSettings,
-            columns: ["study_calendar"],
+            columns: [
+              "study_calendar",
+              ...(pinRes.changed ? ["saved_for_later"] : []),
+            ],
+            ...(pinRes.changed ? { savedForLaterField: "pinnedDeskItems" as const } : {}),
           },
         ]);
         return;
@@ -9938,6 +10085,10 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         ...prevState.settings,
         studyCalendar: nextCalendar,
       };
+      if (pinRes.changed) {
+        if (pinRes.next) nextSettings.pinnedDeskItems = pinRes.next;
+        else delete nextSettings.pinnedDeskItems;
+      }
       const nextState: NookStoreState = {
         ...prevState,
         dailyEffort: effortRes.dailyEffort,
@@ -9964,7 +10115,11 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           createdAt: nowIso,
           kind: "upsert_settings",
           settings: nextSettings,
-          columns: ["study_calendar"],
+          columns: [
+            "study_calendar",
+            ...(pinRes.changed ? ["saved_for_later"] : []),
+          ],
+          ...(pinRes.changed ? { savedForLaterField: "pinnedDeskItems" as const } : {}),
         },
       ]);
     },
@@ -10648,6 +10803,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         mutateSkippedStudyCards,
         setStudyStreamLock,
         setPinnedStudyCard,
+        togglePinnedDeskItem,
         editItem,
         applyAutoTranslatedCard,
         deleteItem,

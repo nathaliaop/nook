@@ -111,6 +111,7 @@ interface BackgroundQuizRequest {
 
 export function WatchShelfPanel() {
   const {
+    state,
     hydrated,
     cloudSyncReady,
     langFilter,
@@ -118,6 +119,7 @@ export function WatchShelfPanel() {
     customVideos,
     addCustomVideo,
     deleteCustomVideo,
+    togglePinnedDeskItem,
     aiAllowed,
     cloudUser,
   } = useNook();
@@ -627,28 +629,53 @@ export function WatchShelfPanel() {
     );
   }, [allVideos, isVideoWatched, langFilter, shelfTab]);
 
-  const { inProgressEntries, libraryVideos } = useMemo(() => {
+  const pinnedWatchIds = state.settings.pinnedDeskItems?.watch;
+  const pinnedWatchOrder = useMemo(() => {
+    const order = new Map<string, number>();
+    if (pinnedWatchIds) {
+      pinnedWatchIds.forEach((id, idx) => order.set(id, idx));
+    }
+    return order;
+  }, [pinnedWatchIds]);
+
+  const { inProgressEntries, pinnedVideos, libraryVideos } = useMemo(() => {
     if (shelfTab !== "unwatched" || !hydrated) {
       return {
         inProgressEntries: [] as Array<{ video: WatchVideoItem; progress: WatchVideoProgressInfo }>,
+        pinnedVideos: [] as WatchVideoItem[],
         libraryVideos: visibleVideos,
       };
     }
     const inProgress: Array<{ video: WatchVideoItem; progress: WatchVideoProgressInfo }> = [];
+    const pinned: WatchVideoItem[] = [];
     const rest: WatchVideoItem[] = [];
     for (const video of visibleVideos) {
       const progress = resolveWatchVideoProgress(video, readingProgress.chapterProgress);
       if (progress) {
         inProgress.push({ video, progress });
+      } else if (pinnedWatchOrder.has(video.id)) {
+        pinned.push(video);
       } else {
         rest.push(video);
       }
     }
     inProgress.sort((a, b) => b.progress.updatedAt - a.progress.updatedAt);
-    return { inProgressEntries: inProgress, libraryVideos: rest };
+    pinned.sort(
+      (a, b) =>
+        (pinnedWatchOrder.get(a.id) ?? Number.MAX_SAFE_INTEGER) -
+        (pinnedWatchOrder.get(b.id) ?? Number.MAX_SAFE_INTEGER)
+    );
+    return { inProgressEntries: inProgress, pinnedVideos: pinned, libraryVideos: rest };
     // Include openVideoId so closing a video immediately reflects its fresh local resume timestamp
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hydrated, openVideoId, readingProgress.chapterProgress, shelfTab, visibleVideos]);
+  }, [
+    hydrated,
+    openVideoId,
+    pinnedWatchOrder,
+    readingProgress.chapterProgress,
+    shelfTab,
+    visibleVideos,
+  ]);
 
   const totalForLang = useMemo(
     () =>
@@ -1475,6 +1502,7 @@ export function WatchShelfPanel() {
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {inProgressEntries.map(({ video, progress }) => {
                   const watched = isVideoWatched(video.id);
+                  const isPinned = pinnedWatchOrder.has(video.id);
                   const subtitle = isPt
                     ? video.portugueseTitle ?? video.englishTitle
                     : video.englishTitle;
@@ -1486,86 +1514,246 @@ export function WatchShelfPanel() {
                     ? formatSubtitleTimestamp(progress.durationSec)
                     : video.durationLabel;
                   return (
-                    <button
+                    <div
                       key={video.id}
-                      type="button"
-                      onClick={() => openVideo(video.id)}
-                      className="group overflow-hidden rounded-2xl border border-[var(--nook-accent-border)] bg-[var(--nook-surface)] text-left transition-colors hover:bg-[var(--nook-surface-2)]"
+                      className="group relative overflow-hidden rounded-2xl border border-[var(--nook-accent-border)] bg-[var(--nook-surface)] transition-colors hover:bg-[var(--nook-surface-2)]"
                     >
-                      <div className="relative aspect-video w-full overflow-hidden bg-[var(--nook-bg)]">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={getYoutubeThumbnailUrl(video.youtubeId)}
-                          alt={video.title}
-                          loading="lazy"
-                          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
-                        />
-                        <div
-                          className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/15 transition-colors group-hover:bg-black/25"
-                          aria-hidden="true"
-                        >
-                          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-black/65 text-white shadow-sm backdrop-blur-[2px] transition-transform group-hover:scale-105">
-                            <svg
-                              className="ml-0.5 h-4 w-4"
-                              viewBox="0 0 24 24"
-                              fill="currentColor"
-                            >
-                              <polygon points="6 4 20 12 6 20 6 4" />
-                            </svg>
-                          </span>
-                        </div>
-                        <span className="pointer-events-none absolute bottom-2.5 right-2 rounded-md bg-black/80 px-1.5 py-0.5 font-mono text-[11px] font-medium leading-none text-white tabular-nums">
-                          <span className="text-[#9AD1B0]">
-                            {formatSubtitleTimestamp(progress.timeSec)}
-                          </span>
-                          {totalLabel ? ` / ${totalLabel}` : ""}
-                        </span>
-                        {progress.pct !== null && (
+                      <button
+                        type="button"
+                        onClick={() => openVideo(video.id)}
+                        className="block w-full text-left"
+                      >
+                        <div className="relative aspect-video w-full overflow-hidden bg-[var(--nook-bg)]">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={getYoutubeThumbnailUrl(video.youtubeId)}
+                            alt={video.title}
+                            loading="lazy"
+                            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+                          />
                           <div
-                            className="pointer-events-none absolute inset-x-0 bottom-0 h-1 bg-black/60"
+                            className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/15 transition-colors group-hover:bg-black/25"
                             aria-hidden="true"
                           >
-                            <div
-                              className="h-full bg-[var(--nook-accent)]"
-                              style={{ width: `${progress.pct}%` }}
-                            />
-                          </div>
-                        )}
-                      </div>
-                      <div className="space-y-1 p-3.5">
-                        <div className="flex items-center justify-between gap-2 text-xs">
-                          <span className="truncate font-medium text-[var(--nook-accent)]">
-                            {langFilter === "ALL" ? `${video.language} / ` : ""}
-                            {video.channel}
-                          </span>
-                          {progress.pct !== null ? (
-                            <span className="shrink-0 font-medium tabular-nums text-[var(--nook-accent)]">
-                              {progress.pct}%
+                            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-black/65 text-white shadow-sm backdrop-blur-[2px] transition-transform group-hover:scale-105">
+                              <svg
+                                className="ml-0.5 h-4 w-4"
+                                viewBox="0 0 24 24"
+                                fill="currentColor"
+                              >
+                                <polygon points="6 4 20 12 6 20 6 4" />
+                              </svg>
                             </span>
-                          ) : (
-                            <span className="shrink-0 text-[var(--nook-ink-muted)]">
-                              {watched
-                                ? isPt
-                                  ? "Assistido ✓"
-                                  : "Watched ✓"
-                                : video.levelBadge
-                                  ? localizeLevelBadge(video.levelBadge)
-                                  : isPt
-                                    ? "Seu link"
-                                    : "Your link"}
+                          </div>
+                          <span className="pointer-events-none absolute bottom-2.5 right-2 rounded-md bg-black/80 px-1.5 py-0.5 font-mono text-[11px] font-medium leading-none text-white tabular-nums">
+                            <span className="text-[#9AD1B0]">
+                              {formatSubtitleTimestamp(progress.timeSec)}
+                            </span>
+                            {totalLabel ? ` / ${totalLabel}` : ""}
+                          </span>
+                          {progress.pct !== null && (
+                            <div
+                              className="pointer-events-none absolute inset-x-0 bottom-0 h-1 bg-black/60"
+                              aria-hidden="true"
+                            >
+                              <div
+                                className="h-full bg-[var(--nook-accent)]"
+                                style={{ width: `${progress.pct}%` }}
+                              />
+                            </div>
+                          )}
+                        </div>
+                        <div className="space-y-1 p-3.5">
+                          <div className="flex items-center justify-between gap-2 text-xs">
+                            <span className="truncate font-medium text-[var(--nook-accent)]">
+                              {langFilter === "ALL" ? `${video.language} / ` : ""}
+                              {video.channel}
+                            </span>
+                            {progress.pct !== null ? (
+                              <span className="shrink-0 font-medium tabular-nums text-[var(--nook-accent)]">
+                                {progress.pct}%
+                              </span>
+                            ) : (
+                              <span className="shrink-0 text-[var(--nook-ink-muted)]">
+                                {watched
+                                  ? isPt
+                                    ? "Assistido ✓"
+                                    : "Watched ✓"
+                                  : video.levelBadge
+                                    ? localizeLevelBadge(video.levelBadge)
+                                    : isPt
+                                      ? "Seu link"
+                                      : "Your link"}
+                              </span>
+                            )}
+                          </div>
+                          <div className="line-clamp-2 text-sm font-semibold leading-snug text-[var(--nook-ink)]">
+                            {video.title}
+                          </div>
+                          {showSubtitle && (
+                            <div className="truncate text-xs text-[var(--nook-ink-muted)]">
+                              {subtitle}
+                            </div>
+                          )}
+                        </div>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => togglePinnedDeskItem("watch", video.id)}
+                        aria-pressed={isPinned}
+                        aria-label={
+                          isPinned
+                            ? isPt
+                              ? `Desafixar ${video.title}`
+                              : `Unpin ${video.title}`
+                            : isPt
+                              ? `Fixar ${video.title} no topo`
+                              : `Pin ${video.title} to top`
+                        }
+                        title={
+                          isPinned
+                            ? isPt
+                              ? "Desafixar"
+                              : "Unpin"
+                            : isPt
+                              ? "Fixar no topo"
+                              : "Pin to top"
+                        }
+                        className={`absolute right-2 top-2 z-10 flex h-8 w-8 items-center justify-center rounded-full backdrop-blur-sm transition-colors ${
+                          isPinned
+                            ? "bg-[var(--nook-accent)] text-white shadow-sm ring-1 ring-white/25"
+                            : "bg-black/55 text-white/85 hover:bg-black/75 hover:text-white"
+                        }`}
+                      >
+                        <svg
+                          className="h-3.5 w-3.5"
+                          viewBox="0 0 24 24"
+                          fill={isPinned ? "currentColor" : "none"}
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          aria-hidden="true"
+                        >
+                          <path d="M12 17v5" />
+                          <path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z" />
+                        </svg>
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {pinnedVideos.length > 0 && (
+            <div className="space-y-2">
+              <div className="flex items-center gap-1.5 px-0.5 text-xs font-medium text-[var(--nook-accent)]">
+                <svg
+                  className="h-3.5 w-3.5"
+                  viewBox="0 0 24 24"
+                  fill="currentColor"
+                  aria-hidden="true"
+                >
+                  <path d="M12 17v5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+                  <path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z" />
+                </svg>
+                <span>{isPt ? "Fixados" : "Pinned"}</span>
+              </div>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                {pinnedVideos.map((video) => {
+                  const subtitle = isPt
+                    ? video.portugueseTitle ?? video.englishTitle
+                    : video.englishTitle;
+                  const showSubtitle =
+                    Boolean(subtitle) &&
+                    subtitle.trim().toLowerCase() !== video.title.trim().toLowerCase() &&
+                    subtitle.trim().toLowerCase() !== video.channel.trim().toLowerCase();
+                  return (
+                    <div
+                      key={video.id}
+                      className="group relative overflow-hidden rounded-2xl border border-[var(--nook-accent-border)] bg-[var(--nook-surface)] transition-colors hover:bg-[var(--nook-surface-2)]"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => openVideo(video.id)}
+                        className="block w-full text-left"
+                      >
+                        <div className="relative aspect-video w-full overflow-hidden bg-[var(--nook-bg)]">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={getYoutubeThumbnailUrl(video.youtubeId)}
+                            alt={video.title}
+                            loading="lazy"
+                            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+                          />
+                          <div
+                            className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/15 transition-colors group-hover:bg-black/25"
+                            aria-hidden="true"
+                          >
+                            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-black/65 text-white shadow-sm backdrop-blur-[2px] transition-transform group-hover:scale-105">
+                              <svg
+                                className="ml-0.5 h-4 w-4"
+                                viewBox="0 0 24 24"
+                                fill="currentColor"
+                              >
+                                <polygon points="6 4 20 12 6 20 6 4" />
+                              </svg>
+                            </span>
+                          </div>
+                          {video.durationLabel && (
+                            <span className="pointer-events-none absolute bottom-2 right-2 rounded-md bg-black/75 px-1.5 py-0.5 text-[11px] font-medium leading-none text-white">
+                              {video.durationLabel}
                             </span>
                           )}
                         </div>
-                        <div className="line-clamp-2 text-sm font-semibold leading-snug text-[var(--nook-ink)]">
-                          {video.title}
-                        </div>
-                        {showSubtitle && (
-                          <div className="truncate text-xs text-[var(--nook-ink-muted)]">
-                            {subtitle}
+                        <div className="space-y-1 p-3.5">
+                          <div className="flex items-center justify-between gap-2 text-xs">
+                            <span className="truncate font-medium text-[var(--nook-accent)]">
+                              {langFilter === "ALL" ? `${video.language} / ` : ""}
+                              {video.channel}
+                            </span>
+                            <span className="shrink-0 text-[var(--nook-ink-muted)]">
+                              {video.levelBadge
+                                ? localizeLevelBadge(video.levelBadge)
+                                : isPt
+                                  ? "Seu link"
+                                  : "Your link"}
+                            </span>
                           </div>
-                        )}
-                      </div>
-                    </button>
+                          <div className="line-clamp-2 text-sm font-semibold leading-snug text-[var(--nook-ink)]">
+                            {video.title}
+                          </div>
+                          {showSubtitle && (
+                            <div className="truncate text-xs text-[var(--nook-ink-muted)]">
+                              {subtitle}
+                            </div>
+                          )}
+                        </div>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => togglePinnedDeskItem("watch", video.id)}
+                        aria-pressed={true}
+                        aria-label={isPt ? `Desafixar ${video.title}` : `Unpin ${video.title}`}
+                        title={isPt ? "Desafixar" : "Unpin"}
+                        className="absolute right-2 top-2 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-[var(--nook-accent)] text-white shadow-sm ring-1 ring-white/25 backdrop-blur-sm transition-colors hover:opacity-90"
+                      >
+                        <svg
+                          className="h-3.5 w-3.5"
+                          viewBox="0 0 24 24"
+                          fill="currentColor"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          aria-hidden="true"
+                        >
+                          <path d="M12 17v5" />
+                          <path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z" />
+                        </svg>
+                      </button>
+                    </div>
                   );
                 })}
               </div>
@@ -1574,7 +1762,7 @@ export function WatchShelfPanel() {
 
           {libraryVideos.length > 0 && (
             <div className="space-y-2">
-              {inProgressEntries.length > 0 && (
+              {(inProgressEntries.length > 0 || pinnedVideos.length > 0) && (
                 <div className="px-0.5 text-xs font-medium text-[var(--nook-ink-muted)]">
                   {isPt ? "Biblioteca" : "Library"}
                 </div>
@@ -1590,68 +1778,100 @@ export function WatchShelfPanel() {
                     subtitle.trim().toLowerCase() !== video.title.trim().toLowerCase() &&
                     subtitle.trim().toLowerCase() !== video.channel.trim().toLowerCase();
                   return (
-                    <button
+                    <div
                       key={video.id}
-                      type="button"
-                      onClick={() => openVideo(video.id)}
-                      className="group overflow-hidden rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] text-left transition-colors hover:border-[var(--nook-border-strong)] hover:bg-[var(--nook-surface-2)]"
+                      className="group relative overflow-hidden rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] transition-colors hover:border-[var(--nook-border-strong)] hover:bg-[var(--nook-surface-2)]"
                     >
-                      <div className="relative aspect-video w-full overflow-hidden bg-[var(--nook-bg)]">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={getYoutubeThumbnailUrl(video.youtubeId)}
-                          alt={video.title}
-                          loading="lazy"
-                          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
-                        />
-                        <div
-                          className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/15 transition-colors group-hover:bg-black/25"
-                          aria-hidden="true"
-                        >
-                          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-black/65 text-white shadow-sm backdrop-blur-[2px] transition-transform group-hover:scale-105">
-                            <svg
-                              className="ml-0.5 h-4 w-4"
-                              viewBox="0 0 24 24"
-                              fill="currentColor"
-                            >
-                              <polygon points="6 4 20 12 6 20 6 4" />
-                            </svg>
-                          </span>
-                        </div>
-                        {video.durationLabel && (
-                          <span className="pointer-events-none absolute bottom-2 right-2 rounded-md bg-black/75 px-1.5 py-0.5 text-[11px] font-medium leading-none text-white">
-                            {video.durationLabel}
-                          </span>
-                        )}
-                      </div>
-                      <div className="space-y-1 p-3.5">
-                        <div className="flex items-center justify-between gap-2 text-xs">
-                          <span className="truncate font-medium text-[var(--nook-accent)]">
-                            {langFilter === "ALL" ? `${video.language} / ` : ""}
-                            {video.channel}
-                          </span>
-                          <span className="shrink-0 text-[var(--nook-ink-muted)]">
-                            {watched
-                              ? isPt
-                                ? "Assistido ✓"
-                                : "Watched ✓"
-                              : video.levelBadge
-                                ? localizeLevelBadge(video.levelBadge)
-                                : isPt
-                                  ? "Seu link"
-                                  : "Your link"}
-                          </span>
-                        </div>
-                        <div className="line-clamp-2 text-sm font-semibold leading-snug text-[var(--nook-ink)]">
-                          {video.title}
-                        </div>
-                        {showSubtitle && (
-                          <div className="truncate text-xs text-[var(--nook-ink-muted)]">
-                            {subtitle}
+                      <button
+                        type="button"
+                        onClick={() => openVideo(video.id)}
+                        className="block w-full text-left"
+                      >
+                        <div className="relative aspect-video w-full overflow-hidden bg-[var(--nook-bg)]">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={getYoutubeThumbnailUrl(video.youtubeId)}
+                            alt={video.title}
+                            loading="lazy"
+                            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+                          />
+                          <div
+                            className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/15 transition-colors group-hover:bg-black/25"
+                            aria-hidden="true"
+                          >
+                            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-black/65 text-white shadow-sm backdrop-blur-[2px] transition-transform group-hover:scale-105">
+                              <svg
+                                className="ml-0.5 h-4 w-4"
+                                viewBox="0 0 24 24"
+                                fill="currentColor"
+                              >
+                                <polygon points="6 4 20 12 6 20 6 4" />
+                              </svg>
+                            </span>
                           </div>
-                        )}
-                      </div>
-                    </button>
+                          {video.durationLabel && (
+                            <span className="pointer-events-none absolute bottom-2 right-2 rounded-md bg-black/75 px-1.5 py-0.5 text-[11px] font-medium leading-none text-white">
+                              {video.durationLabel}
+                            </span>
+                          )}
+                        </div>
+                        <div className="space-y-1 p-3.5">
+                          <div className="flex items-center justify-between gap-2 text-xs">
+                            <span className="truncate font-medium text-[var(--nook-accent)]">
+                              {langFilter === "ALL" ? `${video.language} / ` : ""}
+                              {video.channel}
+                            </span>
+                            <span className="shrink-0 text-[var(--nook-ink-muted)]">
+                              {watched
+                                ? isPt
+                                  ? "Assistido ✓"
+                                  : "Watched ✓"
+                                : video.levelBadge
+                                  ? localizeLevelBadge(video.levelBadge)
+                                  : isPt
+                                    ? "Seu link"
+                                    : "Your link"}
+                            </span>
+                          </div>
+                          <div className="line-clamp-2 text-sm font-semibold leading-snug text-[var(--nook-ink)]">
+                            {video.title}
+                          </div>
+                          {showSubtitle && (
+                            <div className="truncate text-xs text-[var(--nook-ink-muted)]">
+                              {subtitle}
+                            </div>
+                          )}
+                        </div>
+                      </button>
+                      {shelfTab === "unwatched" && (
+                        <button
+                          type="button"
+                          onClick={() => togglePinnedDeskItem("watch", video.id)}
+                          aria-pressed={false}
+                          aria-label={
+                            isPt
+                              ? `Fixar ${video.title} no topo`
+                              : `Pin ${video.title} to top`
+                          }
+                          title={isPt ? "Fixar no topo" : "Pin to top"}
+                          className="absolute right-2 top-2 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-black/55 text-white/85 backdrop-blur-sm transition-colors hover:bg-black/75 hover:text-white"
+                        >
+                          <svg
+                            className="h-3.5 w-3.5"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            aria-hidden="true"
+                          >
+                            <path d="M12 17v5" />
+                            <path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z" />
+                          </svg>
+                        </button>
+                      )}
+                    </div>
                   );
                 })}
               </div>

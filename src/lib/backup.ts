@@ -15,6 +15,7 @@ import { sanitizeOrchardState } from "@/lib/orchard";
 import { sanitizeDeskDrafts } from "@/lib/desk-drafts";
 import {
   sanitizeDeletedItemIds,
+  sanitizePinnedDeskItems,
   sanitizePinnedStudyCards,
   sanitizeSavedForLaterState,
   sanitizeSkippedStudyCards,
@@ -603,6 +604,7 @@ export function parseBackupPayload(
     : rawSettings.askLogs;
   const askLogs = sanitizeAskLogs(normalizedRawAskLogs);
   const deletedItemIds = sanitizeDeletedItemIds(rawSettings.deletedItemIds);
+  const pinnedDeskItems = sanitizePinnedDeskItems(rawSettings.pinnedDeskItems);
 
   const settings: UserSettings = {
     theme:
@@ -678,6 +680,7 @@ export function parseBackupPayload(
       : {}),
     ...(askLogs && askLogs.length > 0 ? { askLogs } : {}),
     ...(deletedItemIds ? { deletedItemIds } : {}),
+    ...(pinnedDeskItems ? { pinnedDeskItems } : {}),
   };
 
   const VALID_STUDY_EXERCISE_TYPES = new Set([

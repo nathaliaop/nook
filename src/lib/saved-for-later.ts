@@ -8,8 +8,10 @@ import {
 } from "@/lib/koreader-study";
 import type {
   DeskDraftsState,
+  DeskPinKind,
   Language,
   LanguageFilter,
+  PinnedDeskItemsState,
   SavedForLaterState,
   SkippedStudyCardEntry,
   StudyItem,
@@ -394,10 +396,64 @@ export function studyItemMatchesLangFilter(item: StudyItem, langFilter: Language
   return item.language === langFilter;
 }
 
+const MAX_PINNED_DESK_IDS_PER_KIND = 50;
+
+export function sanitizePinnedDeskItems(raw: unknown): PinnedDeskItemsState | undefined {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return undefined;
+  const record = raw as { watch?: unknown; read?: unknown };
+  const watch = dedupeIds(record.watch).slice(0, MAX_PINNED_DESK_IDS_PER_KIND);
+  const read = dedupeIds(record.read).slice(0, MAX_PINNED_DESK_IDS_PER_KIND);
+  if (watch.length === 0 && read.length === 0) return undefined;
+  return {
+    ...(watch.length > 0 ? { watch } : {}),
+    ...(read.length > 0 ? { read } : {}),
+  };
+}
+
+export function togglePinnedDeskItemState(
+  prev: PinnedDeskItemsState | undefined,
+  kind: DeskPinKind,
+  itemId: string
+): PinnedDeskItemsState | undefined {
+  const cleanId = itemId.trim();
+  const cleanPrev = sanitizePinnedDeskItems(prev);
+  if (!cleanId) return cleanPrev;
+  const currentList = cleanPrev?.[kind] ?? [];
+  const nextList = currentList.includes(cleanId)
+    ? currentList.filter((id) => id !== cleanId)
+    : [cleanId, ...currentList].slice(0, MAX_PINNED_DESK_IDS_PER_KIND);
+  return sanitizePinnedDeskItems({
+    ...cleanPrev,
+    [kind]: nextList,
+  });
+}
+
+export function removePinnedDeskItemState(
+  prev: PinnedDeskItemsState | undefined,
+  kind: DeskPinKind,
+  itemId: string
+): { next: PinnedDeskItemsState | undefined; changed: boolean } {
+  const cleanId = itemId.trim();
+  if (!cleanId) return { next: prev, changed: false };
+  const currentList = prev?.[kind];
+  if (!currentList || !currentList.includes(cleanId)) {
+    return { next: prev, changed: false };
+  }
+  const nextList = currentList.filter((id) => id !== cleanId);
+  return {
+    next: sanitizePinnedDeskItems({
+      ...prev,
+      [kind]: nextList,
+    }),
+    changed: true,
+  };
+}
+
 /**
  * Encode `savedForLater`, `pinnedStudyCards`, optional `deskDrafts`,
- * optional `deletedItemIds`, optional `skippedStudyCards`, and optional `studyStreamLock` inside
- * the existing `user_settings.saved_for_later` JSONB column without requiring a DB migration.
+ * optional `deletedItemIds`, optional `skippedStudyCards`, optional `studyStreamLock`,
+ * and optional `pinnedDeskItems` inside the existing `user_settings.saved_for_later` JSONB
+ * column without requiring a DB migration.
  * Remains 100% backward compatible with `{ date, ids }` payloads.
  */
 export function encodeSavedForLaterForDb(
@@ -406,7 +462,8 @@ export function encodeSavedForLaterForDb(
   deskDrafts?: DeskDraftsState,
   deletedItemIds?: string[],
   skippedStudyCards?: Record<string, SkippedStudyCardEntry>,
-  studyStreamLock?: StudyStreamLockState
+  studyStreamLock?: StudyStreamLockState,
+  pinnedDeskItems?: PinnedDeskItemsState
 ): Record<string, unknown> {
   const payload: Record<string, unknown> = {};
   const cleanSaved = sanitizeSavedForLaterState(savedForLater);
@@ -434,6 +491,10 @@ export function encodeSavedForLaterForDb(
   if (cleanLock) {
     payload.streamLock = cleanLock;
   }
+  const cleanPinnedDesk = sanitizePinnedDeskItems(pinnedDeskItems);
+  if (cleanPinnedDesk) {
+    payload.pinnedDesk = cleanPinnedDesk;
+  }
   return payload;
 }
 
@@ -444,6 +505,7 @@ export function decodeSavedForLaterFromDb(raw: unknown): {
   deletedItemIds?: string[];
   skippedStudyCards?: Record<string, SkippedStudyCardEntry>;
   studyStreamLock?: StudyStreamLockState;
+  pinnedDeskItems?: PinnedDeskItemsState;
 } {
   const savedForLater = sanitizeSavedForLaterState(raw);
   const pinnedStudyCards =
@@ -466,6 +528,10 @@ export function decodeSavedForLaterFromDb(raw: unknown): {
     raw && typeof raw === "object" && !Array.isArray(raw)
       ? sanitizeStudyStreamLock((raw as { streamLock?: unknown }).streamLock)
       : undefined;
+  const pinnedDeskItems =
+    raw && typeof raw === "object" && !Array.isArray(raw)
+      ? sanitizePinnedDeskItems((raw as { pinnedDesk?: unknown }).pinnedDesk)
+      : undefined;
   return {
     savedForLater,
     pinnedStudyCards,
@@ -473,6 +539,7 @@ export function decodeSavedForLaterFromDb(raw: unknown): {
     ...(deletedItemIds ? { deletedItemIds } : {}),
     ...(skippedStudyCards ? { skippedStudyCards } : {}),
     ...(studyStreamLock ? { studyStreamLock } : {}),
+    ...(pinnedDeskItems ? { pinnedDeskItems } : {}),
   };
 }
 
