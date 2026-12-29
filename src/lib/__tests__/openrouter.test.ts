@@ -1064,13 +1064,14 @@ describe("OpenRouter AI client resilience and JSON parsing", () => {
     expect(graded.grading.accuracyScore).toBe(92);
     expect(triedModels).toEqual([DEFAULT_SPEAK_TRANSCRIBE_MODEL, DEFAULT_ESSAY_MODEL]);
     expect(seenBodies[0].temperature).toBe(0);
+    expect(seenBodies[0].max_tokens).toBe(6144);
     const stage1System = String(
       (seenBodies[0].messages as Array<{ content?: string }> | undefined)?.[0]?.content ?? ""
     );
     expect(stage1System).toContain("VERBATIM ERROR-PRESERVATION RULE");
     expect(stage1System).toContain("ありますだから");
-    expect(seenBodies[1].max_tokens).toBe(8192);
-    expect(seenBodies[1].reasoning).toEqual({ effort: "low" });
+    expect(seenBodies[1].max_tokens).toBe(12288);
+    expect(seenBodies[1].reasoning).toEqual({ effort: "medium" });
     expect("temperature" in seenBodies[1]).toBe(false);
 
     // Stage 1 timeout must NOT fall back to Gemini Flash / Flash Lite (1 attempt only)
@@ -1244,8 +1245,8 @@ describe("OpenRouter AI client resilience and JSON parsing", () => {
     expect(essaySystem).toContain("SCRIPT-MATCHING RULE");
     expect(essaySystem).toContain("MINIMAL-EDIT PRINCIPLE");
     expect(essaySystem).toContain("KANJI SCORE RUBRIC");
-    expect(requestBodies[0].max_tokens).toBe(8192);
-    expect(requestBodies[0].reasoning).toEqual({ effort: "low" });
+    expect(requestBodies[0].max_tokens).toBe(12288);
+    expect(requestBodies[0].reasoning).toEqual({ effort: "medium" });
     expect("temperature" in requestBodies[0]).toBe(false);
   });
 });

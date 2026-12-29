@@ -446,7 +446,7 @@ function resolveMaxTokensForSurface(
     case "koreader_definitions":
       return 3072;
     case "essay":
-      return 8192;
+      return 12288;
     case "docs_sync":
       return 4096;
     case "reading":
@@ -458,8 +458,8 @@ function resolveMaxTokensForSurface(
 
 /**
  * Anthropic Claude 5.x endpoints on OpenRouter enable mandatory reasoning by default and do
- * not accept `temperature`. Capping reasoning effort to `"low"` keeps latency brisk and
- * prevents reasoning tokens from exhausting `max_tokens` and returning `content: null`.
+ * not accept `temperature`. Passing an explicit `reasoning.effort` keeps latency predictable
+ * and prevents reasoning tokens from exhausting `max_tokens` and returning `content: null`.
  */
 function isAnthropicMandatoryReasoningModel(model: string): boolean {
   return /^anthropic\/claude-(?:sonnet|opus|haiku)-5(?:[.\-]|$)/i.test(model);
@@ -475,12 +475,14 @@ async function requestOpenRouterCompletion(params: {
   timeoutMs?: number;
   surface?: AiFeatureSurface;
   maxTokens?: number;
+  reasoningEffort?: "low" | "medium" | "high";
 }): Promise<Response> {
   // Anthropic models on OpenRouter reject OpenAI's response_format: { type: "json_object" }
   const useJsonFormat = Boolean(params.jsonMode) && !params.model.startsWith("anthropic/");
   const mandatoryReasoning = isAnthropicMandatoryReasoningModel(params.model);
   const baseMaxTokens = resolveMaxTokensForSurface(params.surface, params.maxTokens);
   const effectiveMaxTokens = mandatoryReasoning ? Math.max(baseMaxTokens, 4096) : baseMaxTokens;
+  const reasoningEffort = params.reasoningEffort ?? "low";
   const priorMessages = (params.history ?? []).map((m) => ({
     role: m.role,
     content: m.text,
@@ -496,7 +498,7 @@ async function requestOpenRouterCompletion(params: {
         { role: "user", content: params.user },
       ],
       ...(useJsonFormat ? { response_format: { type: "json_object" } } : {}),
-      ...(mandatoryReasoning ? { reasoning: { effort: "low" } } : { temperature: 0.3 }),
+      ...(mandatoryReasoning ? { reasoning: { effort: reasoningEffort } } : { temperature: 0.3 }),
       max_tokens: effectiveMaxTokens,
     }),
     signal: AbortSignal.timeout(params.timeoutMs ?? DEFAULT_AI_TIMEOUT_MS),
@@ -541,6 +543,7 @@ async function callOpenRouter(params: {
   jsonMode?: boolean;
   timeoutMs?: number;
   maxTokens?: number;
+  reasoningEffort?: "low" | "medium" | "high";
   surface?: AiFeatureSurface;
   source?: string;
   uiLocale?: UiLocale;
@@ -1732,7 +1735,9 @@ export async function gradeWeeklyComposition(params: {
       const raw = await callOpenRouter({
         model: getEssayModel(),
         jsonMode: true,
-        timeoutMs: 75_000,
+        timeoutMs: 95_000,
+        maxTokens: 12288,
+        reasoningEffort: "medium",
         surface: "essay",
         uiLocale: params.uiLocale,
         allowFallback: false,
@@ -2248,6 +2253,7 @@ async function callOpenRouterWithAudio(params: {
   audioBase64Wavs?: string[];
   jsonMode?: boolean;
   timeoutMs?: number;
+  maxTokens?: number;
   temperature?: number;
   surface?: AiFeatureSurface;
   uiLocale?: UiLocale;
@@ -2302,7 +2308,7 @@ async function callOpenRouterWithAudio(params: {
           { role: "user", content: userContent },
         ],
         ...(useJsonFormat ? { response_format: { type: "json_object" } } : {}),
-        max_tokens: resolveMaxTokensForSurface(params.surface),
+        max_tokens: resolveMaxTokensForSurface(params.surface, params.maxTokens),
         temperature: params.temperature ?? 0.2,
       }),
       signal: AbortSignal.timeout(timeoutMs),
@@ -3114,7 +3120,8 @@ export async function gradeVoiceMonologue(params: {
     audioBase64Wavs: audioWavs,
     jsonMode: true,
     temperature: 0,
-    timeoutMs: 45_000,
+    maxTokens: 6144,
+    timeoutMs: 60_000,
     allowFallback: false,
   });
 
@@ -3196,8 +3203,9 @@ export async function gradeVoiceMonologue(params: {
     system: gradeSystem,
     user: gradeUserText,
     jsonMode: true,
-    maxTokens: 8192,
-    timeoutMs: 65_000,
+    maxTokens: 12288,
+    reasoningEffort: "medium",
+    timeoutMs: 95_000,
     allowFallback: false,
   });
 
