@@ -649,6 +649,73 @@ export function WrongAnswerInlineDiff({
   );
 }
 
+const JP_CLOZE_PAREN_READING_RE =
+  /^(.+?)\s*[（(]([\u3041-\u3096\u30A1-\u30FCー・\s]+)[）)]$/;
+const JP_PURE_KANA_ANSWER_RE = /^[\u3041-\u3096\u30A1-\u30FCー・\s、。！？]+$/;
+const JP_LEADING_KANA_RE = /^([\u3041-\u3096\u30A1-\u30FCー]+)/;
+const JP_TRAILING_KANA_RE = /([\u3041-\u3096\u30A1-\u30FCー]+)$/;
+
+export interface ResolvedJpClozeCorrection {
+  text: string;
+  reading?: string;
+  useRuby: boolean;
+}
+
+/**
+ * Resolves how a JP inline Cloze correction should display based on the script
+ * the learner typed:
+ * - Learner typed pure kana (non-empty, no kanji): display pure kana so the diff
+ *   against what they typed is immediately scannable.
+ * - Learner typed kanji or left the blank empty: display kanji with furigana
+ *   (stripping redundant trailing `(ひらがな)` parentheticals when ruby covers it).
+ */
+export function resolveJpClozeInlineCorrection(
+  typedWord: string,
+  corrected: string,
+  acceptedAnswers?: string[]
+): ResolvedJpClozeCorrection {
+  const trimmed = corrected.trim();
+  if (!trimmed || !KANJI_RE.test(trimmed)) {
+    return { text: trimmed || corrected, useRuby: false };
+  }
+
+  const parenMatch = trimmed.match(JP_CLOZE_PAREN_READING_RE);
+  const kanjiPart = parenMatch ? parenMatch[1].trim() : trimmed;
+  const parenKana = parenMatch ? parenMatch[2].trim() : undefined;
+
+  const autoKana = toJapaneseReading(kanjiPart, true);
+  const autoKanaComplete = Boolean(autoKana) && !KANJI_RE.test(autoKana);
+
+  const kanaCandidates = (acceptedAnswers ?? [])
+    .map((a) => a.trim())
+    .filter((a) => a.length > 0 && !KANJI_RE.test(a) && JP_PURE_KANA_ANSWER_RE.test(a));
+
+  const leadingKana = kanjiPart.match(JP_LEADING_KANA_RE)?.[1] ?? "";
+  const trailingKana = kanjiPart.match(JP_TRAILING_KANA_RE)?.[1] ?? "";
+  const matchesKanaAffixes = (cand: string) =>
+    (!leadingKana || cand.startsWith(leadingKana)) &&
+    (!trailingKana || cand.endsWith(trailingKana));
+
+  const acceptedKana =
+    (autoKanaComplete ? kanaCandidates.find((c) => c === autoKana) : undefined) ??
+    kanaCandidates.find(matchesKanaAffixes) ??
+    (!autoKanaComplete ? kanaCandidates[0] : undefined);
+
+  const resolvedKana = parenKana ?? acceptedKana ?? (autoKanaComplete ? autoKana : undefined);
+  const typedKanaOnly = typedWord.trim().length > 0 && !KANJI_RE.test(typedWord);
+
+  if (typedKanaOnly && resolvedKana) {
+    return { text: resolvedKana, useRuby: false };
+  }
+
+  const explicitReading = !kanjiPart.includes("[") ? (parenKana ?? acceptedKana) : undefined;
+  return {
+    text: kanjiPart,
+    ...(explicitReading ? { reading: explicitReading } : {}),
+    useRuby: true,
+  };
+}
+
 /**
  * Displays an inline Cloze fix directly inside the checked blank:
  * struck-through typed word followed by the corrected answer in sage (minor
@@ -660,12 +727,14 @@ export function ClozeSlippedInline({
   tone = "accent",
   extractAccentSpan,
   language,
+  acceptedAnswers,
 }: {
   typedAnswer: string;
   corrected: string;
   tone?: "accent" | "warn";
   extractAccentSpan?: boolean;
   language?: Language;
+  acceptedAnswers?: string[];
 }) {
   const shouldExtractAccentSpan = extractAccentSpan ?? tone !== "warn";
   const typedWord = shouldExtractAccentSpan
@@ -674,15 +743,26 @@ export function ClozeSlippedInline({
   const correctedTone =
     tone === "warn" ? "text-[var(--nook-warn)]" : "text-[var(--nook-accent)]";
   const isJp = language === "JP";
+  const jpResolved = isJp
+    ? resolveJpClozeInlineCorrection(typedWord, corrected, acceptedAnswers)
+    : null;
   return (
     <span
       className={`inline-flex flex-wrap items-baseline gap-1.5 text-base font-medium ${
-        isJp ? "leading-[1.9]" : ""
+        jpResolved?.useRuby ? "leading-[1.9]" : ""
       }`.trim()}
     >
       {typedWord && <span className={SLIP_STRIKE_CLASS}>{typedWord}</span>}
       <span className={`font-semibold ${correctedTone}`}>
-        {isJp ? <RubyText text={corrected} showAll /> : corrected}
+        {jpResolved ? (
+          jpResolved.useRuby ? (
+            <RubyText text={jpResolved.text} reading={jpResolved.reading} showAll />
+          ) : (
+            jpResolved.text
+          )
+        ) : (
+          corrected
+        )}
       </span>
     </span>
   );

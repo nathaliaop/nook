@@ -5567,6 +5567,9 @@ export function StudyStream() {
                 const clozeBaseVerb = typeof p?.baseVerb === "string" ? p.baseVerb : "";
                 const clozeAnswerDisplay =
                   typeof p?.answerDisplay === "string" ? p.answerDisplay : "";
+                const clozeAcceptedAnswers = Array.isArray(p?.acceptedAnswers)
+                  ? p.acceptedAnswers.filter((a): a is string => typeof a === "string")
+                  : undefined;
                 return (
                   <div className="space-y-4">
                     {clozeCue && !/\[blank\]|_{2,}/i.test(clozeCue) && (
@@ -5609,6 +5612,7 @@ export function StudyStream() {
                             tone={evalResult.passed ? "accent" : "warn"}
                             extractAccentSpan={Boolean(evalResult.accentHint)}
                             language={currentItem.language}
+                            acceptedAnswers={clozeAcceptedAnswers}
                           />
                         ) : (
                           <input

@@ -1,15 +1,18 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { ClozeSlippedInline } from "@/components/study/ProductionFeedbackCard";
+import {
+  ClozeSlippedInline,
+  resolveJpClozeInlineCorrection,
+} from "@/components/study/ProductionFeedbackCard";
 import { BUNDLED_READER_VOCAB_ITEMS } from "@/data/bundled-reader-vocab";
 import { loadStudyItemPtOverlays, localizeStudyItem } from "@/i18n/localize";
 import { checkClozeAnswer } from "@/lib/formation-drill";
 import { READER_VOCAB_UNIT_ID } from "@/lib/koreader-study";
 import type { ClozePayload, NuancePayload, TransformPayload } from "@/types/nook";
 
-describe("ClozeSlippedInline JP furigana", () => {
-  it("renders furigana on JP kanji inline corrections", () => {
+describe("ClozeSlippedInline JP script-matching & furigana", () => {
+  it("shows pure hiragana when the learner typed kana", () => {
     const html = renderToStaticMarkup(
       createElement(ClozeSlippedInline, {
         typedAnswer: "をうてんする",
@@ -17,13 +20,86 @@ describe("ClozeSlippedInline JP furigana", () => {
         tone: "warn",
         extractAccentSpan: false,
         language: "JP",
+        acceptedAnswers: ["の運転"],
       })
     );
 
     expect(html).toContain("をうてんする");
-    expect(html).toContain("<ruby");
-    expect(html).toContain("運転<rt");
-    expect(html).toContain(">うんてん</rt>");
+    expect(html).toContain("のうんてん");
+    expect(html).not.toContain("運転");
+    expect(html).not.toContain("<ruby");
+  });
+
+  it("shows kanji with furigana when the learner typed kanji or left the blank empty", () => {
+    const typedKanjiHtml = renderToStaticMarkup(
+      createElement(ClozeSlippedInline, {
+        typedAnswer: "を運転する",
+        corrected: "の運転",
+        tone: "warn",
+        extractAccentSpan: false,
+        language: "JP",
+        acceptedAnswers: ["の運転"],
+      })
+    );
+    expect(typedKanjiHtml).toContain("を運転する");
+    expect(typedKanjiHtml).toContain("<ruby");
+    expect(typedKanjiHtml).toContain("運転<rt");
+    expect(typedKanjiHtml).toContain(">うんてん</rt>");
+
+    const blankHtml = renderToStaticMarkup(
+      createElement(ClozeSlippedInline, {
+        typedAnswer: "",
+        corrected: "の運転",
+        tone: "warn",
+        extractAccentSpan: false,
+        language: "JP",
+        acceptedAnswers: ["の運転"],
+      })
+    );
+    expect(blankHtml).toContain("運転<rt");
+    expect(blankHtml).toContain(">うんてん</rt>");
+  });
+
+  it("handles textbook parenthetical readings cleanly in both kana and kanji modes", () => {
+    const kanaResolved = resolveJpClozeInlineCorrection(
+      "かりました",
+      "勉強しませんでした (べんきょうしませんでした)"
+    );
+    expect(kanaResolved).toEqual({
+      text: "べんきょうしませんでした",
+      useRuby: false,
+    });
+
+    const kanjiHtml = renderToStaticMarkup(
+      createElement(ClozeSlippedInline, {
+        typedAnswer: "借りました",
+        corrected: "勉強しませんでした (べんきょうしませんでした)",
+        tone: "warn",
+        extractAccentSpan: false,
+        language: "JP",
+      })
+    );
+    expect(kanjiHtml).toContain("勉強<rt");
+    expect(kanjiHtml).toContain(">べんきょう</rt>");
+    expect(kanjiHtml).not.toContain("(べんきょうしませんでした)");
+  });
+
+  it("uses acceptedAnswers kana fallback for unlisted kanji in both kana and kanji modes", () => {
+    const kanaResolved = resolveJpClozeInlineCorrection("かわいて", "濡れて", ["濡れて", "ぬれて"]);
+    expect(kanaResolved).toEqual({ text: "ぬれて", useRuby: false });
+
+    const kanjiHtml = renderToStaticMarkup(
+      createElement(ClozeSlippedInline, {
+        typedAnswer: "乾いて",
+        corrected: "濡れて",
+        tone: "warn",
+        extractAccentSpan: false,
+        language: "JP",
+        acceptedAnswers: ["濡れて", "ぬれて"],
+      })
+    );
+    expect(kanjiHtml).toContain("濡<rt");
+    expect(kanjiHtml).toContain(">ぬ</rt>");
   });
 
   it("keeps FR inline corrections plain without ruby tags", () => {
