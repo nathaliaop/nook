@@ -265,17 +265,25 @@ describe("Ask Nook background request & close-while-waiting reliability", () => 
     );
   });
 
-  it("saves offline Ask Nook questions to History with exact card context and auto-sends when back online", () => {
+  it("auto-saves offline Ask Nook questions to History with exact card context and auto-sends when back online", () => {
     const providerSrc = readSrc("src/context/AskProvider.tsx");
-    const queueBlock = sliceBetween(
+    const enqueueBlock = sliceBetween(
       providerSrc,
-      "const queueFailedQuestionForOnline = useCallback(",
-      "const flushPendingOfflineAskQueue = useCallback("
+      "const enqueueOfflineAskRequest = useCallback(",
+      "const finalizeAskFailure = useCallback("
     );
-    expect(queueBlock).toContain("resolvedCtx.source || failed.originMeta?.originThreadKey || requestKey");
-    expect(queueBlock).toContain("allowUserOnly: true");
-    expect(queueBlock).toContain("skipCloudSync: true");
-    expect(queueBlock).toContain("resolvedContext: resolvedCtx");
+    expect(enqueueBlock).toContain("resolvedCtx.source ||");
+    expect(enqueueBlock).toContain("allowUserOnly: true");
+    expect(enqueueBlock).toContain("skipCloudSync: true");
+    expect(enqueueBlock).toContain("resolvedContext: resolvedCtx");
+
+    const failureBlock = sliceBetween(
+      providerSrc,
+      "const finalizeAskFailure = useCallback(",
+      "const cleanupInFlightRequest = useCallback("
+    );
+    expect(failureBlock).toContain('if (askError.kind === "offline")');
+    expect(failureBlock).toContain("enqueueOfflineAskRequest(");
 
     const flushBlock = sliceBetween(
       providerSrc,
@@ -286,15 +294,18 @@ describe("Ask Nook background request & close-while-waiting reliability", () => 
     expect(flushBlock).toContain("item.resolvedContext");
     expect(flushBlock).toContain("markLogUnread(savedId, finalUserMsg.id);");
     expect(flushBlock).toContain('window.addEventListener("online", onOnline)');
+    expect(flushBlock).toContain("window.setInterval(");
 
     // Cloud sync merges locally queued offline chats so they are never clobbered before sending
     expect(providerSrc).toContain("mergeAskLogs(pendingLocalLogs, res.logs)");
 
     const drawerSrc = readSrc("src/components/AskDrawer.tsx");
-    expect(drawerSrc).toContain("queueFailedQuestionForOnline");
-    expect(drawerSrc).toContain("flushPendingOfflineAskQueue");
-    expect(drawerSrc).toContain('"Salvar e enviar quando voltar"');
-    expect(drawerSrc).toContain('"Save & send when online"');
+    expect(drawerSrc).not.toContain('"Salvar e enviar quando voltar"');
+    expect(drawerSrc).not.toContain('"Save & send when online"');
+    expect(drawerSrc).not.toContain('"Enviar agora"');
+    expect(drawerSrc).not.toContain('"Send now"');
+    expect(drawerSrc).toContain('"Sem conexão. Será enviado automaticamente quando voltar."');
+    expect(drawerSrc).toContain('"Offline. Will send automatically when back online."');
     expect(drawerSrc).toContain('"Aguardando conexão"');
     expect(drawerSrc).toContain('"Waiting for connection"');
     // Auto-opened cross-origin background replies also attach the original card context strip

@@ -401,6 +401,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
   const pendingOfflineQueueRef = useRef<PendingOfflineAskItem[]>([]);
   const inFlightOfflineLogIdsRef = useRef<Set<string>>(new Set());
   const flushingOfflineQueueRef = useRef(false);
+  const lastOfflineEnqueueAtRef = useRef<number>(0);
   const unreadAccountKeyRef = useRef<string>(cloudUser?.id ?? "local");
   const hasHydratedUnreadRef = useRef(false);
   const [pendingFocusMessageId, setPendingFocusMessageId] = useState<string | null>(null);
@@ -2016,6 +2017,158 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
     [clearThread, markLogUnread, persistThreadToLog]
   );
 
+  const enqueueOfflineAskRequest = useCallback(
+    (params: {
+      failedRequest: FailedAskRequest;
+      baseThreadMessages?: AskMessage[];
+      originThreadKey?: string;
+      capturedLogId?: string;
+      capturedSnapshot?: AskLogEntry;
+      bindThreadKey?: string | null;
+    }): string | null => {
+      if (!aiAllowed) return null;
+      const { failedRequest, bindThreadKey } = params;
+      const fallbackThreadKey = bindThreadKey || params.originThreadKey || activeThreadKey;
+      const resolvedCtx =
+        failedRequest.originMeta?.resolvedContext ?? resolveAskRequestContext(fallbackThreadKey);
+      const originThreadKey =
+        resolvedCtx.source ||
+        failedRequest.originMeta?.originThreadKey ||
+        params.originThreadKey ||
+        fallbackThreadKey;
+      const capturedLogId =
+        failedRequest.originMeta?.capturedLogId ??
+        params.capturedLogId ??
+        (bindThreadKey ? activeLogIdByKeyRef.current[bindThreadKey] : undefined);
+      const capturedSnapshot =
+        failedRequest.originMeta?.capturedSnapshot ??
+        params.capturedSnapshot ??
+        (bindThreadKey ? openedLogSnapshotByKeyRef.current[bindThreadKey] : undefined);
+
+      const rawBaseMessages =
+        failedRequest.kind === "text"
+          ? failedRequest.baseMessages
+          : (params.baseThreadMessages ??
+              (bindThreadKey ? threadsByKeyRef.current[bindThreadKey] : undefined) ??
+              EMPTY_MESSAGES);
+      const baseMessages = rawBaseMessages
+        .filter((m) => !m.transcribing && m.text.trim().length > 0)
+        .map((m) => ({ id: m.id, role: m.role, text: m.text }));
+
+      const voicePlaceholderMsg: AskMessage | null =
+        failedRequest.kind === "voice"
+          ? {
+              id: `u-queued-voice-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+              role: "user",
+              text: isPt
+                ? "🎤 Mensagem de voz (aguardando conexão)"
+                : "🎤 Voice question (waiting for connection)",
+            }
+          : null;
+
+      const messagesToSave: AskMessage[] =
+        failedRequest.kind === "text"
+          ? [
+              ...baseMessages,
+              { id: failedRequest.userMsg.id, role: "user", text: failedRequest.userMsg.text },
+            ]
+          : [...baseMessages, voicePlaceholderMsg!];
+
+      const savedId = persistThreadToLog(originThreadKey, messagesToSave, {
+        language: resolvedCtx.effectiveLang,
+        contextLabel: resolvedCtx.contextLabel,
+        overrideLogId: capturedLogId,
+        overrideSnapshot: capturedSnapshot,
+        skipActiveThreadBind: true,
+        allowUserOnly: true,
+        skipCloudSync: true,
+      });
+      if (!savedId) return null;
+
+      const queuedItem: PendingOfflineAskItem =
+        failedRequest.kind === "text"
+          ? {
+              logId: savedId,
+              originThreadKey,
+              baseMessages,
+              kind: "text",
+              promptQuestion: failedRequest.promptQuestion,
+              userMsg: {
+                id: failedRequest.userMsg.id,
+                role: "user",
+                text: failedRequest.userMsg.text,
+              },
+              activeQuote: failedRequest.activeQuote,
+              resolvedContext: resolvedCtx,
+              locale,
+              queuedAt: new Date().toISOString(),
+            }
+          : {
+              logId: savedId,
+              originThreadKey,
+              baseMessages,
+              kind: "voice",
+              activeQuote: failedRequest.activeQuote,
+              audioBase64Wav: failedRequest.audioBase64Wav,
+              resolvedContext: resolvedCtx,
+              locale,
+              queuedAt: new Date().toISOString(),
+            };
+
+      lastOfflineEnqueueAtRef.current = Date.now();
+      pendingOfflineQueueRef.current = [
+        ...pendingOfflineQueueRef.current.filter((item) => item.logId !== savedId),
+        queuedItem,
+      ];
+      syncPendingOfflineState();
+
+      if (bindThreadKey) {
+        const savedEntry = askLogsRef.current.find((l) => l.id === savedId);
+        const nextThreads = {
+          ...threadsByKeyRef.current,
+          [bindThreadKey]: messagesToSave.map((m) => ({ ...m })),
+        };
+        threadsByKeyRef.current = nextThreads;
+        setThreadsByKey(nextThreads);
+        activeLogIdByKeyRef.current = {
+          ...activeLogIdByKeyRef.current,
+          [bindThreadKey]: savedId,
+        };
+        setActiveLogIdByKey(activeLogIdByKeyRef.current);
+        if (savedEntry) {
+          openedLogSnapshotByKeyRef.current = {
+            ...openedLogSnapshotByKeyRef.current,
+            [bindThreadKey]: savedEntry,
+          };
+          setOpenedLogSnapshots(openedLogSnapshotByKeyRef.current);
+        }
+        setErrorByKey((prev) => ({ ...prev, [bindThreadKey]: null }));
+        if (bindThreadKey in lastFailedByKeyRef.current) {
+          const nextFailed = { ...lastFailedByKeyRef.current };
+          delete nextFailed[bindThreadKey];
+          lastFailedByKeyRef.current = nextFailed;
+          setLastFailedByKey(nextFailed);
+        }
+      }
+      unreadFailuresByLogIdRef.current.delete(savedId);
+      if (unreadBackgroundFailureRef.current?.capturedLogId === savedId) {
+        unreadBackgroundFailureRef.current = null;
+      }
+      syncUnreadState();
+      return savedId;
+    },
+    [
+      activeThreadKey,
+      aiAllowed,
+      isPt,
+      locale,
+      persistThreadToLog,
+      resolveAskRequestContext,
+      syncPendingOfflineState,
+      syncUnreadState,
+    ]
+  );
+
   const finalizeAskFailure = useCallback(
     (params: {
       inFlightRecord: InFlightAskRecord;
@@ -2045,6 +2198,25 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
       const isSameActiveThread =
         isAttached && askOpenRef.current && activeThreadKeyRef.current === targetKey;
       const isCurrentlyVisible = isSameActiveThread && !showingLogsRef.current;
+
+      // Offline / network drops automatically save to History and queue for auto-send
+      // when connectivity returns — no extra button click required.
+      if (askError.kind === "offline") {
+        const savedId = enqueueOfflineAskRequest({
+          failedRequest,
+          baseThreadMessages: restoreMessages,
+          originThreadKey,
+          capturedLogId,
+          capturedSnapshot,
+          bindThreadKey: isSameActiveThread ? targetKey : null,
+        });
+        if (savedId) {
+          if (!isSameActiveThread && isAttached && targetKey) {
+            clearThread(targetKey);
+          }
+          return;
+        }
+      }
 
       if (isSameActiveThread && targetKey) {
         if (removePlaceholderId) {
@@ -2086,7 +2258,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
         });
       }
     },
-    [clearThread, isPt, markFailureUnread]
+    [clearThread, enqueueOfflineAskRequest, isPt, markFailureUnread]
   );
 
   const cleanupInFlightRequest = useCallback(
@@ -2564,13 +2736,9 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
     if (!failed || inFlightByKeyRef.current.has(requestKey) || !aiAllowed) return;
 
     if (typeof navigator !== "undefined" && !navigator.onLine) {
-      const offlineErr = buildAskError(new TypeError("offline"), isPt);
-      setErrorByKey((prev) => {
-        const cur = prev[requestKey];
-        if (cur && cur.kind === offlineErr.kind && cur.message === offlineErr.message) {
-          return prev;
-        }
-        return { ...prev, [requestKey]: offlineErr };
+      enqueueOfflineAskRequest({
+        failedRequest: failed,
+        bindThreadKey: requestKey,
       });
       return;
     }
@@ -2724,6 +2892,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
     activeThreadKey,
     aiAllowed,
     cleanupInFlightRequest,
+    enqueueOfflineAskRequest,
     finalizeAskFailure,
     finalizeAskSuccess,
     isPt,
@@ -2738,129 +2907,11 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
     const requestKey = activeThreadKey;
     const failed = lastFailedByKeyRef.current[requestKey] ?? lastFailedByKey[requestKey];
     if (!failed || inFlightByKeyRef.current.has(requestKey) || !aiAllowed) return null;
-
-    const resolvedCtx = failed.originMeta?.resolvedContext ?? resolveAskRequestContext(requestKey);
-    const originThreadKey =
-      resolvedCtx.source || failed.originMeta?.originThreadKey || requestKey;
-    const capturedLogId =
-      failed.originMeta?.capturedLogId ?? activeLogIdByKeyRef.current[requestKey];
-    const capturedSnapshot =
-      failed.originMeta?.capturedSnapshot ?? openedLogSnapshotByKeyRef.current[requestKey];
-
-    const currentThreadMsgs = (threadsByKeyRef.current[requestKey] ?? EMPTY_MESSAGES)
-      .filter((m) => !m.transcribing && m.text.trim().length > 0)
-      .map((m) => ({ id: m.id, role: m.role, text: m.text }));
-
-    const baseMessages =
-      failed.kind === "text"
-        ? failed.baseMessages
-            .filter((m) => !m.transcribing && m.text.trim().length > 0)
-            .map((m) => ({ id: m.id, role: m.role, text: m.text }))
-        : currentThreadMsgs;
-
-    const voicePlaceholderMsg: AskMessage | null =
-      failed.kind === "voice"
-        ? {
-            id: `u-queued-voice-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-            role: "user",
-            text: isPt
-              ? "🎤 Mensagem de voz (aguardando conexão)"
-              : "🎤 Voice question (waiting for connection)",
-          }
-        : null;
-
-    const messagesToSave: AskMessage[] =
-      failed.kind === "text"
-        ? [...baseMessages, { id: failed.userMsg.id, role: "user", text: failed.userMsg.text }]
-        : [...baseMessages, voicePlaceholderMsg!];
-
-    const savedId = persistThreadToLog(originThreadKey, messagesToSave, {
-      language: resolvedCtx.effectiveLang,
-      contextLabel: resolvedCtx.contextLabel,
-      overrideLogId: capturedLogId,
-      overrideSnapshot: capturedSnapshot,
-      skipActiveThreadBind: true,
-      allowUserOnly: true,
-      skipCloudSync: true,
+    return enqueueOfflineAskRequest({
+      failedRequest: failed,
+      bindThreadKey: requestKey,
     });
-    if (!savedId) return null;
-
-    const queuedItem: PendingOfflineAskItem =
-      failed.kind === "text"
-        ? {
-            logId: savedId,
-            originThreadKey,
-            baseMessages,
-            kind: "text",
-            promptQuestion: failed.promptQuestion,
-            userMsg: { id: failed.userMsg.id, role: "user", text: failed.userMsg.text },
-            activeQuote: failed.activeQuote,
-            resolvedContext: resolvedCtx,
-            locale,
-            queuedAt: new Date().toISOString(),
-          }
-        : {
-            logId: savedId,
-            originThreadKey,
-            baseMessages,
-            kind: "voice",
-            activeQuote: failed.activeQuote,
-            audioBase64Wav: failed.audioBase64Wav,
-            resolvedContext: resolvedCtx,
-            locale,
-            queuedAt: new Date().toISOString(),
-          };
-
-    pendingOfflineQueueRef.current = [
-      ...pendingOfflineQueueRef.current.filter((item) => item.logId !== savedId),
-      queuedItem,
-    ];
-    syncPendingOfflineState();
-
-    // Clear the failed error state and bind the visible thread cleanly to the saved History chat.
-    const savedEntry = askLogsRef.current.find((l) => l.id === savedId);
-    const nextThreads = {
-      ...threadsByKeyRef.current,
-      [requestKey]: messagesToSave.map((m) => ({ ...m })),
-    };
-    threadsByKeyRef.current = nextThreads;
-    setThreadsByKey(nextThreads);
-    activeLogIdByKeyRef.current = {
-      ...activeLogIdByKeyRef.current,
-      [requestKey]: savedId,
-    };
-    setActiveLogIdByKey(activeLogIdByKeyRef.current);
-    if (savedEntry) {
-      openedLogSnapshotByKeyRef.current = {
-        ...openedLogSnapshotByKeyRef.current,
-        [requestKey]: savedEntry,
-      };
-      setOpenedLogSnapshots(openedLogSnapshotByKeyRef.current);
-    }
-    setErrorByKey((prev) => ({ ...prev, [requestKey]: null }));
-    if (requestKey in lastFailedByKeyRef.current) {
-      const nextFailed = { ...lastFailedByKeyRef.current };
-      delete nextFailed[requestKey];
-      lastFailedByKeyRef.current = nextFailed;
-      setLastFailedByKey(nextFailed);
-    }
-    unreadFailuresByLogIdRef.current.delete(savedId);
-    if (unreadBackgroundFailureRef.current?.capturedLogId === savedId) {
-      unreadBackgroundFailureRef.current = null;
-    }
-    syncUnreadState();
-    return savedId;
-  }, [
-    activeThreadKey,
-    aiAllowed,
-    isPt,
-    lastFailedByKey,
-    locale,
-    persistThreadToLog,
-    resolveAskRequestContext,
-    syncPendingOfflineState,
-    syncUnreadState,
-  ]);
+  }, [activeThreadKey, aiAllowed, enqueueOfflineAskRequest, lastFailedByKey]);
 
   const flushPendingOfflineAskQueue = useCallback(
     async (options?: { targetLogId?: string }) => {
@@ -3151,16 +3202,24 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
       if (typeof navigator !== "undefined" && !navigator.onLine) return;
       void flushPendingOfflineAskQueue();
     };
-    triggerFlush();
+    if (Date.now() - lastOfflineEnqueueAtRef.current > 3_000) {
+      triggerFlush();
+    }
     const onOnline = () => triggerFlush();
     const onVisibility = () => {
       if (document.visibilityState === "visible") {
         triggerFlush();
       }
     };
+    const intervalId = window.setInterval(() => {
+      if (document.visibilityState === "visible") {
+        triggerFlush();
+      }
+    }, 15_000);
     window.addEventListener("online", onOnline);
     document.addEventListener("visibilitychange", onVisibility);
     return () => {
+      window.clearInterval(intervalId);
       window.removeEventListener("online", onOnline);
       document.removeEventListener("visibilitychange", onVisibility);
     };
