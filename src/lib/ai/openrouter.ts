@@ -446,6 +446,7 @@ function resolveMaxTokensForSurface(
     case "koreader_definitions":
       return 3072;
     case "essay":
+      return 8192;
     case "docs_sync":
       return 4096;
     case "reading":
@@ -453,6 +454,15 @@ function resolveMaxTokensForSurface(
     default:
       return 2048;
   }
+}
+
+/**
+ * Anthropic Claude 5.x endpoints on OpenRouter enable mandatory reasoning by default and do
+ * not accept `temperature`. Capping reasoning effort to `"low"` keeps latency brisk and
+ * prevents reasoning tokens from exhausting `max_tokens` and returning `content: null`.
+ */
+function isAnthropicMandatoryReasoningModel(model: string): boolean {
+  return /^anthropic\/claude-(?:sonnet|opus|haiku)-5(?:[.\-]|$)/i.test(model);
 }
 
 async function requestOpenRouterCompletion(params: {
@@ -468,6 +478,14 @@ async function requestOpenRouterCompletion(params: {
 }): Promise<Response> {
   // Anthropic models on OpenRouter reject OpenAI's response_format: { type: "json_object" }
   const useJsonFormat = Boolean(params.jsonMode) && !params.model.startsWith("anthropic/");
+  const mandatoryReasoning = isAnthropicMandatoryReasoningModel(params.model);
+  const baseMaxTokens = resolveMaxTokensForSurface(params.surface, params.maxTokens);
+  const effectiveMaxTokens = mandatoryReasoning ? Math.max(baseMaxTokens, 4096) : baseMaxTokens;
+  const reasoningConfig = mandatoryReasoning
+    ? effectiveMaxTokens >= 6144
+      ? { max_tokens: 1500 }
+      : { effort: "low" as const }
+    : undefined;
   const priorMessages = (params.history ?? []).map((m) => ({
     role: m.role,
     content: m.text,
@@ -483,8 +501,8 @@ async function requestOpenRouterCompletion(params: {
         { role: "user", content: params.user },
       ],
       ...(useJsonFormat ? { response_format: { type: "json_object" } } : {}),
-      max_tokens: resolveMaxTokensForSurface(params.surface, params.maxTokens),
-      temperature: 0.3,
+      ...(reasoningConfig ? { reasoning: reasoningConfig } : { temperature: 0.3 }),
+      max_tokens: effectiveMaxTokens,
     }),
     signal: AbortSignal.timeout(params.timeoutMs ?? DEFAULT_AI_TIMEOUT_MS),
   });

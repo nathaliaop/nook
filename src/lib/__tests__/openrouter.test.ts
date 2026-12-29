@@ -1192,6 +1192,9 @@ describe("OpenRouter AI client resilience and JSON parsing", () => {
     expect(essaySystem).toContain("SCRIPT-MATCHING RULE");
     expect(essaySystem).toContain("MINIMAL-EDIT PRINCIPLE");
     expect(essaySystem).toContain("KANJI SCORE RUBRIC");
+    expect(requestBodies[0].max_tokens).toBe(8192);
+    expect(requestBodies[0].reasoning).toEqual({ max_tokens: 1500 });
+    expect("temperature" in requestBodies[0]).toBe(false);
   });
 });
 
