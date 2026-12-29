@@ -50,6 +50,17 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <TopNav />
               <main className="mx-auto w-full max-w-3xl px-4 pt-6 pb-24 md:py-7">
                 {children}
+                <footer className="mt-10 text-center text-[11px] text-[var(--nook-ink-subtle)]/70">
+                  Captions via{" "}
+                  <a
+                    href="https://supadata.ai/r/5FNKBKW4"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="underline decoration-[var(--nook-border)] underline-offset-2 transition-colors hover:text-[var(--nook-ink-muted)]"
+                  >
+                    Supadata
+                  </a>
+                </footer>
               </main>
               <AskDrawer />
               <GardenModals />
