@@ -5729,6 +5729,7 @@ export function StudyStream() {
                         feedback={evalResult.feedback}
                         mistakeHint={evalResult.mistakeHint}
                         expectedDisplay={clozeAnswerDisplay}
+                        acceptedAnswers={clozeAcceptedAnswers}
                         typedAnswer={textInput}
                         accentHint={evalResult.accentHint}
                         inlineSlipShown={Boolean(evalResult.accentHint)}

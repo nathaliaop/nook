@@ -35,7 +35,10 @@ import {
   type MasteredJapaneseWords,
 } from "@/lib/furigana";
 import { LessonPracticeDeck } from "@/components/lessons/LessonPracticeDeck";
-import { ClozeFeedbackCard } from "@/components/study/ProductionFeedbackCard";
+import {
+  ClozeFeedbackCard,
+  resolveJpClozeInlineCorrection,
+} from "@/components/study/ProductionFeedbackCard";
 import { RubyText } from "@/components/study/RubyText";
 import {
   areLessonRecapPtOverlaysLoaded,
@@ -458,6 +461,7 @@ function FormationQuickDrill({
                   passed={checked.correct}
                   feedback=""
                   expectedDisplay={current.displayAnswer}
+                  acceptedAnswers={current.accepted}
                   typedAnswer={input}
                   accentHint={checked.accentHint}
                   language={language}
@@ -480,16 +484,36 @@ function FormationQuickDrill({
                       )}
                     </span>
                   ) : (
-                    <span>
-                      {isPt ? "Esperado: " : "Expected: "}
-                      <strong className="font-semibold text-[var(--nook-ink)]">
-                        {language === "JP" ? (
-                          <RubyText text={current.displayAnswer} showAll />
-                        ) : (
-                          current.displayAnswer
-                        )}
-                      </strong>
-                    </span>
+                    (() => {
+                      const jpExpected =
+                        language === "JP"
+                          ? resolveJpClozeInlineCorrection(
+                              input,
+                              current.displayAnswer,
+                              current.accepted
+                            )
+                          : null;
+                      return (
+                        <span>
+                          {isPt ? "Esperado: " : "Expected: "}
+                          <strong className="font-semibold text-[var(--nook-ink)]">
+                            {jpExpected ? (
+                              jpExpected.useRuby ? (
+                                <RubyText
+                                  text={jpExpected.text}
+                                  reading={jpExpected.reading}
+                                  showAll
+                                />
+                              ) : (
+                                jpExpected.text
+                              )
+                            ) : (
+                              current.displayAnswer
+                            )}
+                          </strong>
+                        </span>
+                      );
+                    })()
                   )}
                 </div>
               )

@@ -117,6 +117,25 @@ describe("ClozeSlippedInline JP script-matching & furigana", () => {
     expect(html).toContain("aillent");
     expect(html).not.toContain("<ruby");
   });
+
+  it("handles inverted kana (kanji) parentheticals and digit+kanji counters without duplication or misaligned ruby", () => {
+    expect(
+      resolveJpClozeInlineCorrection("よくないです", "よかったです (良かったです)")
+    ).toEqual({ text: "よかったです", useRuby: false });
+    expect(
+      resolveJpClozeInlineCorrection("", "よかったです (良かったです)")
+    ).toEqual({ text: "よかったです", useRuby: false });
+    expect(
+      resolveJpClozeInlineCorrection("悪かったです", "よかったです (良かったです)")
+    ).toEqual({ text: "良かったです", reading: "よかったです", useRuby: true });
+
+    expect(
+      resolveJpClozeInlineCorrection("さんぽん", "3本", ["3本", "さんぼん"])
+    ).toEqual({ text: "さんぼん", useRuby: false });
+    expect(
+      resolveJpClozeInlineCorrection("3木", "3本", ["3本", "さんぼん"])
+    ).toEqual({ text: "3本", useRuby: true });
+  });
 });
 
 describe("N1 の N2 ができます external cards", () => {

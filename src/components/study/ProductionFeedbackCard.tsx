@@ -651,9 +651,24 @@ export function WrongAnswerInlineDiff({
 
 const JP_CLOZE_PAREN_READING_RE =
   /^(.+?)\s*[（(]([\u3041-\u3096\u30A1-\u30FCー・\s]+)[）)]$/;
+const JP_CLOZE_INVERTED_PAREN_RE =
+  /^([\u3041-\u3096\u30A1-\u30FCー・\s、。！？]+?)\s*[（(]([^()（）]+)[）)]$/;
 const JP_PURE_KANA_ANSWER_RE = /^[\u3041-\u3096\u30A1-\u30FCー・\s、。！？]+$/;
 const JP_LEADING_KANA_RE = /^([\u3041-\u3096\u30A1-\u30FCー]+)/;
 const JP_TRAILING_KANA_RE = /([\u3041-\u3096\u30A1-\u30FCー]+)$/;
+
+function doesReadingAlignToKanjiWord(word: string, reading: string): boolean {
+  if (!word || !reading || !KANJI_RE.test(word) || KANJI_RE.test(reading)) return false;
+  const hasNonKanji = Array.from(word).some((ch) => !KANJI_RE.test(ch));
+  const segs = segmentWordWithReading(word, reading, EMPTY_MASTERED_KANJI, undefined, true);
+  if (!hasNonKanji) {
+    return segs.length === 1 && Boolean(segs[0].furigana);
+  }
+  return (
+    segs.length > 1 &&
+    segs.every((s) => (KANJI_RE.test(s.text) ? Boolean(s.furigana) : !s.furigana))
+  );
+}
 
 export interface ResolvedJpClozeCorrection {
   text: string;
@@ -679,6 +694,26 @@ export function resolveJpClozeInlineCorrection(
     return { text: trimmed || corrected, useRuby: false };
   }
 
+  const trimmedTyped = typedWord.trim();
+  const typedKanaOnly = trimmedTyped.length > 0 && !KANJI_RE.test(trimmedTyped);
+
+  // Inverted parenthetical form like "よかったです (良かったです)"
+  const invertedMatch = trimmed.match(JP_CLOZE_INVERTED_PAREN_RE);
+  if (invertedMatch) {
+    const mainKana = invertedMatch[1].trim();
+    const parenKanji = invertedMatch[2].trim();
+    if (!KANJI_RE.test(mainKana) && KANJI_RE.test(parenKanji)) {
+      if (typedKanaOnly || !trimmedTyped) {
+        return { text: mainKana, useRuby: false };
+      }
+      return {
+        text: parenKanji,
+        ...(doesReadingAlignToKanjiWord(parenKanji, mainKana) ? { reading: mainKana } : {}),
+        useRuby: true,
+      };
+    }
+  }
+
   const parenMatch = trimmed.match(JP_CLOZE_PAREN_READING_RE);
   const kanjiPart = parenMatch ? parenMatch[1].trim() : trimmed;
   const parenKana = parenMatch ? parenMatch[2].trim() : undefined;
@@ -702,13 +737,16 @@ export function resolveJpClozeInlineCorrection(
     (!autoKanaComplete ? kanaCandidates[0] : undefined);
 
   const resolvedKana = parenKana ?? acceptedKana ?? (autoKanaComplete ? autoKana : undefined);
-  const typedKanaOnly = typedWord.trim().length > 0 && !KANJI_RE.test(typedWord);
 
   if (typedKanaOnly && resolvedKana) {
     return { text: resolvedKana, useRuby: false };
   }
 
-  const explicitReading = !kanjiPart.includes("[") ? (parenKana ?? acceptedKana) : undefined;
+  const candidateReading = !kanjiPart.includes("[") ? (parenKana ?? acceptedKana) : undefined;
+  const explicitReading =
+    candidateReading && doesReadingAlignToKanjiWord(kanjiPart, candidateReading)
+      ? candidateReading
+      : undefined;
   return {
     text: kanjiPart,
     ...(explicitReading ? { reading: explicitReading } : {}),
@@ -794,6 +832,7 @@ export function ClozeFeedbackCard({
   feedback,
   mistakeHint,
   expectedDisplay,
+  acceptedAnswers,
   typedAnswer,
   accentHint,
   exactLabel,
@@ -805,6 +844,7 @@ export function ClozeFeedbackCard({
   feedback: string;
   mistakeHint?: string;
   expectedDisplay: string;
+  acceptedAnswers?: string[];
   typedAnswer?: string;
   accentHint?: string;
   exactLabel?: string;
@@ -816,6 +856,9 @@ export function ClozeFeedbackCard({
   const isJp = language === "JP";
   const hasSlip = Boolean(accentHint);
   const resolvedExact = exactLabel ?? t.study.correct;
+  const jpResolvedExpected = isJp
+    ? resolveJpClozeInlineCorrection(typedAnswer ?? "", expectedDisplay, acceptedAnswers)
+    : null;
   const slippedTypedWord =
     hasSlip && accentHint && typedAnswer
       ? resolveClozeAccentTypedWord(typedAnswer, accentHint)
@@ -841,9 +884,18 @@ export function ClozeFeedbackCard({
             resolvedExact
           ) : inlineWrongShown ? (
             t.study.wrong
-          ) : isJp ? (
+          ) : jpResolvedExpected ? (
             <>
-              {t.study.expected}: <RubyText text={expectedDisplay} showAll />
+              {t.study.expected}:{" "}
+              {jpResolvedExpected.useRuby ? (
+                <RubyText
+                  text={jpResolvedExpected.text}
+                  reading={jpResolvedExpected.reading}
+                  showAll
+                />
+              ) : (
+                jpResolvedExpected.text
+              )}
             </>
           ) : (
             `${t.study.expected}: ${expectedDisplay}`
