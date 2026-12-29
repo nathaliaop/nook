@@ -12,7 +12,7 @@ export const FR_GENDER_TRAP_VARIANTS: ExerciseVariantsRegistry = {
     exerciseType: "cloze",
     variants: [
       {
-        cue: "Choose the right article for message (opposite gender from Portuguese “uma mensagem”)",
+        cue: "Choose the right article for message",
         before: "J’ai reçu",
         baseVerb: "un / une",
         after: "message de ma sœur ce matin.",
@@ -22,7 +22,7 @@ export const FR_GENDER_TRAP_VARIANTS: ExerciseVariantsRegistry = {
           "Un message is masculine in French (unlike Portuguese “uma mensagem”), following the -age masculine pattern.",
       },
       {
-        cue: "Choose the right article for paysage (opposite gender from Portuguese “uma paisagem”)",
+        cue: "Choose the right article for paysage",
         before: "Depuis le train, on voit",
         baseVerb: "un / une",
         after: "paysage magnifique.",
@@ -32,7 +32,7 @@ export const FR_GENDER_TRAP_VARIANTS: ExerciseVariantsRegistry = {
           "Un paysage is masculine in French (unlike Portuguese “uma paisagem”).",
       },
       {
-        cue: "Choose the right definite article for garage (opposite gender from Portuguese “a garagem”)",
+        cue: "Choose the right definite article for garage",
         before: "Ils garent la voiture dans",
         baseVerb: "le / la",
         after: "garage.",
@@ -42,7 +42,7 @@ export const FR_GENDER_TRAP_VARIANTS: ExerciseVariantsRegistry = {
           "Le garage is masculine in French (unlike Portuguese “a garagem”).",
       },
       {
-        cue: "Choose the right article for tatouage (opposite gender from Portuguese “uma tatuagem”)",
+        cue: "Choose the right article for tatouage",
         before: "L’artiste a",
         baseVerb: "un / une",
         after: "tatouage sur le bras.",
@@ -59,7 +59,7 @@ export const FR_GENDER_TRAP_VARIANTS: ExerciseVariantsRegistry = {
     exerciseType: "cloze",
     variants: [
       {
-        cue: "Choose the right definite article for chaleur (opposite gender from Portuguese “o calor”)",
+        cue: "Choose the right definite article for chaleur",
         before: "En été,",
         baseVerb: "le / la",
         after: "chaleur est parfois insupportable à Lyon.",
@@ -69,7 +69,7 @@ export const FR_GENDER_TRAP_VARIANTS: ExerciseVariantsRegistry = {
           "La chaleur is feminine in French (unlike Portuguese “o calor”). Abstract -eur nouns are feminine in French.",
       },
       {
-        cue: "Complete with article + bon matching odeur (opposite gender from Portuguese “um cheiro / um odor”)",
+        cue: "Complete with article + bon matching odeur",
         before: "Il y a",
         baseVerb: "un / une + bon",
         after: "odeur de pain chaud dans la rue.",
@@ -79,7 +79,7 @@ export const FR_GENDER_TRAP_VARIANTS: ExerciseVariantsRegistry = {
           "Une odeur is feminine in French (unlike Portuguese “um cheiro / um odor”), and l’odeur hides its gender.",
       },
       {
-        cue: "Complete with article + grand matching valeur (opposite gender from Portuguese “um valor”)",
+        cue: "Complete with article + grand matching valeur",
         before: "Ce vieux livre a",
         baseVerb: "un / une + grand",
         after: "valeur pour ma famille.",
@@ -89,7 +89,7 @@ export const FR_GENDER_TRAP_VARIANTS: ExerciseVariantsRegistry = {
           "Une valeur is feminine in French (unlike Portuguese “um valor”).",
       },
       {
-        cue: "Complete with article + grand matching peur (opposite gender from Portuguese “um medo”)",
+        cue: "Complete with article + grand matching peur",
         before: "Enfant, j’avais",
         baseVerb: "un / une + grand",
         after: "peur du noir.",
@@ -106,7 +106,7 @@ export const FR_GENDER_TRAP_VARIANTS: ExerciseVariantsRegistry = {
     exerciseType: "cloze",
     variants: [
       {
-        cue: "Choose the right article for chambre (opposite gender from Portuguese “um quarto”)",
+        cue: "Choose the right article for chambre",
         before: "L’appartement a",
         baseVerb: "un / une",
         after: "chambre calme côté jardin.",
@@ -116,7 +116,7 @@ export const FR_GENDER_TRAP_VARIANTS: ExerciseVariantsRegistry = {
           "Une chambre is feminine in French (unlike Portuguese “um quarto”).",
       },
       {
-        cue: "Choose the right article for fauteuil (opposite gender from Portuguese “uma poltrona”)",
+        cue: "Choose the right article for fauteuil",
         before: "Il s’assoit toujours dans",
         baseVerb: "un / une",
         after: "fauteuil près de la fenêtre.",
@@ -126,7 +126,7 @@ export const FR_GENDER_TRAP_VARIANTS: ExerciseVariantsRegistry = {
           "Un fauteuil is masculine in French (unlike Portuguese “uma poltrona”).",
       },
       {
-        cue: "Choose the right article for horloge (opposite gender from Portuguese “um relógio de parede”)",
+        cue: "Choose the right article for horloge",
         before: "Au mur du salon, il y a",
         baseVerb: "un / une",
         after: "horloge en bois.",
@@ -136,7 +136,7 @@ export const FR_GENDER_TRAP_VARIANTS: ExerciseVariantsRegistry = {
           "Une horloge is feminine in French (unlike Portuguese “um relógio”), and silent h means l’horloge hides the gender.",
       },
       {
-        cue: "Choose the right article for couteau (opposite gender from Portuguese “uma faca”)",
+        cue: "Choose the right article for couteau",
         before: "Peux-tu me passer",
         baseVerb: "un / une",
         after: "couteau pour couper le pain ?",
@@ -153,7 +153,7 @@ export const FR_GENDER_TRAP_VARIANTS: ExerciseVariantsRegistry = {
     exerciseType: "cloze",
     variants: [
       {
-        cue: "Choose the right article for pont (opposite gender from Portuguese “uma ponte”)",
+        cue: "Choose the right article for pont",
         before: "Ils traversent",
         baseVerb: "un / une",
         after: "pont en pierre pour rejoindre le village.",
@@ -163,7 +163,7 @@ export const FR_GENDER_TRAP_VARIANTS: ExerciseVariantsRegistry = {
           "Un pont is masculine in French (unlike Portuguese “uma ponte”).",
       },
       {
-        cue: "Complete with article + grand matching arbre (opposite gender from Portuguese “uma árvore”)",
+        cue: "Complete with article + grand matching arbre",
         before: "Nous pique-niquons sous",
         baseVerb: "un / une + grand",
         after: "arbre dans le parc.",
@@ -173,7 +173,7 @@ export const FR_GENDER_TRAP_VARIANTS: ExerciseVariantsRegistry = {
           "Un arbre is masculine in French (unlike Portuguese “uma árvore”), even though l’arbre hides the gender.",
       },
       {
-        cue: "Choose the right article for planète (opposite gender from Portuguese “um planeta”)",
+        cue: "Choose the right article for planète",
         before: "Mars est",
         baseVerb: "un / une",
         after: "planète rouge facile à repérer dans le ciel.",
@@ -183,7 +183,7 @@ export const FR_GENDER_TRAP_VARIANTS: ExerciseVariantsRegistry = {
           "Une planète is feminine in French (unlike Portuguese “um planeta”).",
       },
       {
-        cue: "Choose the right definite article for printemps (opposite gender from Portuguese “a primavera”)",
+        cue: "Choose the right definite article for printemps",
         before: "En Europe,",
         baseVerb: "le / la",
         after: "printemps commence en mars.",
@@ -200,7 +200,7 @@ export const FR_GENDER_TRAP_VARIANTS: ExerciseVariantsRegistry = {
     exerciseType: "cloze",
     variants: [
       {
-        cue: "Choose the demonstrative (ce / cet / cette) for adresse (opposite gender from Portuguese “esse endereço”)",
+        cue: "Choose the demonstrative (ce / cet / cette) for adresse",
         before: "Connais-tu",
         baseVerb: "ce / cet / cette",
         after: "adresse près de la gare ?",
@@ -210,7 +210,7 @@ export const FR_GENDER_TRAP_VARIANTS: ExerciseVariantsRegistry = {
           "Une adresse is feminine in French (unlike Portuguese “um endereço”), so use cette adresse (never *cet adresse).",
       },
       {
-        cue: "Choose the demonstrative (ce / cet / cette) for arbre (opposite gender from Portuguese “essa árvore”)",
+        cue: "Choose the demonstrative (ce / cet / cette) for arbre",
         before: "Regarde",
         baseVerb: "ce / cet / cette",
         after: "arbre centenaire au milieu de la place.",
@@ -220,7 +220,7 @@ export const FR_GENDER_TRAP_VARIANTS: ExerciseVariantsRegistry = {
           "Un arbre is masculine in French (unlike Portuguese “uma árvore”) and starts with a vowel, so ce becomes cet arbre.",
       },
       {
-        cue: "Choose the demonstrative (ce / cet / cette) for chaussure (opposite gender from Portuguese “esse sapato”)",
+        cue: "Choose the demonstrative (ce / cet / cette) for chaussure",
         before: "J’ai oublié",
         baseVerb: "ce / cet / cette",
         after: "chaussure chez mes parents.",
@@ -230,7 +230,7 @@ export const FR_GENDER_TRAP_VARIANTS: ExerciseVariantsRegistry = {
           "Une chaussure is feminine in French (unlike Portuguese “um sapato”), so use cette chaussure.",
       },
       {
-        cue: "Choose the demonstrative (ce / cet / cette) for vélo (opposite gender from Portuguese “essa bicicleta”)",
+        cue: "Choose the demonstrative (ce / cet / cette) for vélo",
         before: "J’utilise",
         baseVerb: "ce / cet / cette",
         after: "vélo tous les jours pour aller au travail.",
@@ -247,7 +247,7 @@ export const FR_GENDER_TRAP_VARIANTS: ExerciseVariantsRegistry = {
     exerciseType: "cloze",
     variants: [
       {
-        cue: "Choose the right article for glace (opposite gender from Portuguese “um sorvete”)",
+        cue: "Choose the right article for glace",
         before: "Après le dîner, j’ai pris",
         baseVerb: "un / une",
         after: "glace à la vanille.",
@@ -257,7 +257,7 @@ export const FR_GENDER_TRAP_VARIANTS: ExerciseVariantsRegistry = {
           "Une glace is feminine in French (unlike Portuguese “um sorvete”).",
       },
       {
-        cue: "Choose the right article for tomate (opposite gender from Portuguese “um tomate”)",
+        cue: "Choose the right article for tomate",
         before: "Elle coupe",
         baseVerb: "un / une",
         after: "tomate rouge pour la salade.",
@@ -267,7 +267,7 @@ export const FR_GENDER_TRAP_VARIANTS: ExerciseVariantsRegistry = {
           "Une tomate is feminine in French (unlike Portuguese “um tomate”).",
       },
       {
-        cue: "Choose the right article for fraise (opposite gender from Portuguese “um morango”)",
+        cue: "Choose the right article for fraise",
         before: "Ce gâteau est décoré avec",
         baseVerb: "un / une",
         after: "fraise du jardin.",
@@ -277,7 +277,7 @@ export const FR_GENDER_TRAP_VARIANTS: ExerciseVariantsRegistry = {
           "Une fraise is feminine in French (unlike Portuguese “um morango”).",
       },
       {
-        cue: "Choose the right article for fruit (opposite gender from Portuguese “uma fruta”)",
+        cue: "Choose the right article for fruit",
         before: "La pastèque est",
         baseVerb: "un / une",
         after: "fruit très populaire en été.",
@@ -294,7 +294,7 @@ export const FR_GENDER_TRAP_VARIANTS: ExerciseVariantsRegistry = {
     exerciseType: "cloze",
     variants: [
       {
-        cue: "Choose celui or celle referring back to magazines (opposite gender from Portuguese “a revista”)",
+        cue: "Choose celui or celle referring back to magazines",
         before: "J’aime bien les magazines d’histoire, surtout",
         baseVerb: "celui / celle",
         after: "du mois dernier.",
@@ -304,7 +304,7 @@ export const FR_GENDER_TRAP_VARIANTS: ExerciseVariantsRegistry = {
           "Un magazine is masculine in French (unlike Portuguese “uma revista”), so “the one from last month” is celui du mois dernier.",
       },
       {
-        cue: "Choose celui or celle referring back to vidéos (opposite gender from Portuguese “o vídeo”)",
+        cue: "Choose celui or celle referring back to vidéos",
         before: "Parmi tes vidéos de voyage,",
         baseVerb: "celui / celle",
         after: "sur Lisbonne est vraiment drôle.",
@@ -314,7 +314,7 @@ export const FR_GENDER_TRAP_VARIANTS: ExerciseVariantsRegistry = {
           "Une vidéo is feminine in French (unlike Portuguese “um vídeo”), so use celle sur Lisbonne.",
       },
       {
-        cue: "Choose celui or celle referring back to ponts (opposite gender from Portuguese “a ponte”)",
+        cue: "Choose celui or celle referring back to ponts",
         before: "Il y a deux ponts ici, mais",
         baseVerb: "celui / celle",
         after: "du centre-ville est plus calme.",
@@ -324,7 +324,7 @@ export const FR_GENDER_TRAP_VARIANTS: ExerciseVariantsRegistry = {
           "Un pont is masculine in French (unlike Portuguese “uma ponte”), so use celui du centre-ville.",
       },
       {
-        cue: "Choose celui or celle referring back to banques (opposite gender from Portuguese “o banco”)",
+        cue: "Choose celui or celle referring back to banques",
         before: "Parmi ces deux banques, je choisis",
         baseVerb: "celui / celle",
         after: "qui n’a pas de frais.",
@@ -341,7 +341,7 @@ export const FR_GENDER_TRAP_VARIANTS: ExerciseVariantsRegistry = {
     exerciseType: "cloze",
     variants: [
       {
-        cue: "Choose the interrogative (quel / quelle) for épaule (opposite gender from Portuguese “o ombro”)",
+        cue: "Choose the interrogative (quel / quelle) for épaule",
         before: "Dis-moi",
         baseVerb: "quel / quelle",
         after: "épaule te fait mal après le tennis.",
@@ -351,7 +351,7 @@ export const FR_GENDER_TRAP_VARIANTS: ExerciseVariantsRegistry = {
           "Une épaule is feminine in French (unlike Portuguese “o ombro”), even though l’épaule hides the gender.",
       },
       {
-        cue: "Choose the right article for ongle (opposite gender from Portuguese “uma unha”)",
+        cue: "Choose the right article for ongle",
         before: "Je me suis cassé",
         baseVerb: "un / une",
         after: "ongle en ouvrant la boîte.",
@@ -361,7 +361,7 @@ export const FR_GENDER_TRAP_VARIANTS: ExerciseVariantsRegistry = {
           "Un ongle is masculine in French (unlike Portuguese “uma unha”).",
       },
       {
-        cue: "Choose the right definite article for cheville (opposite gender from Portuguese “o tornozelo”)",
+        cue: "Choose the right definite article for cheville",
         before: "Il s’est tordu",
         baseVerb: "le / la",
         after: "cheville en descendant l’escalier.",
@@ -371,7 +371,7 @@ export const FR_GENDER_TRAP_VARIANTS: ExerciseVariantsRegistry = {
           "La cheville is feminine in French (unlike Portuguese “o tornozelo”).",
       },
       {
-        cue: "Choose the right definite article for lèvre (opposite gender from Portuguese “o lábio”)",
+        cue: "Choose the right definite article for lèvre",
         before: "Elle s’est mordu",
         baseVerb: "le / la",
         after: "lèvre en mangeant trop vite.",
@@ -388,7 +388,7 @@ export const FR_GENDER_TRAP_VARIANTS: ExerciseVariantsRegistry = {
     exerciseType: "cloze",
     variants: [
       {
-        cue: "Choose lequel or laquelle referring back to desserts (opposite gender from Portuguese “a sobremesa”)",
+        cue: "Choose lequel or laquelle referring back to desserts",
         before: "Il y a deux desserts sur la carte ;",
         baseVerb: "lequel / laquelle",
         after: "vas-tu choisir ?",
@@ -398,7 +398,7 @@ export const FR_GENDER_TRAP_VARIANTS: ExerciseVariantsRegistry = {
           "Un dessert is masculine in French (unlike Portuguese “uma sobremesa”), so “which one?” is lequel.",
       },
       {
-        cue: "Choose lequel or laquelle referring back to glaces (opposite gender from Portuguese “o sorvete”)",
+        cue: "Choose lequel or laquelle referring back to glaces",
         before: "Tu as goûté plusieurs glaces ;",
         baseVerb: "lequel / laquelle",
         after: "te plaît le plus ?",
@@ -408,7 +408,7 @@ export const FR_GENDER_TRAP_VARIANTS: ExerciseVariantsRegistry = {
           "Une glace is feminine in French (unlike Portuguese “um sorvete”), so use laquelle.",
       },
       {
-        cue: "Choose lequel or laquelle referring back to voitures (opposite gender from Portuguese “o carro”)",
+        cue: "Choose lequel or laquelle referring back to voitures",
         before: "Nous avons vu trois voitures d’occasion ;",
         baseVerb: "lequel / laquelle",
         after: "consomme le moins ?",
@@ -418,7 +418,7 @@ export const FR_GENDER_TRAP_VARIANTS: ExerciseVariantsRegistry = {
           "Une voiture is feminine in French (unlike Portuguese “um carro”), so use laquelle.",
       },
       {
-        cue: "Choose lequel or laquelle referring back to voyages (opposite gender from Portuguese “a viagem”)",
+        cue: "Choose lequel or laquelle referring back to voyages",
         before: "Tu hésites entre deux voyages cet été ;",
         baseVerb: "lequel / laquelle",
         after: "te tente le plus ?",
@@ -435,7 +435,7 @@ export const FR_GENDER_TRAP_VARIANTS: ExerciseVariantsRegistry = {
     exerciseType: "cloze",
     variants: [
       {
-        cue: "Choose the right definite article for fin (opposite gender from Portuguese “o fim”)",
+        cue: "Choose the right definite article for fin",
         before: "À",
         baseVerb: "le / la",
         after: "fin du film, tout le monde a applaudi.",
@@ -445,7 +445,7 @@ export const FR_GENDER_TRAP_VARIANTS: ExerciseVariantsRegistry = {
           "La fin is feminine in French (unlike Portuguese “o fim”): à la fin, jusqu’à la fin.",
       },
       {
-        cue: "Choose the right article for doute (opposite gender from Portuguese “uma dúvida”)",
+        cue: "Choose the right article for doute",
         before: "J’ai encore",
         baseVerb: "un / une",
         after: "doute sur la date de la réunion.",
@@ -455,7 +455,7 @@ export const FR_GENDER_TRAP_VARIANTS: ExerciseVariantsRegistry = {
           "Un doute is masculine in French (unlike Portuguese “uma dúvida”): un doute, sans aucun doute.",
       },
       {
-        cue: "Complete with article + bon matching choix (opposite gender from Portuguese “uma escolha”)",
+        cue: "Complete with article + bon matching choix",
         before: "C’était",
         baseVerb: "un / une + bon",
         after: "choix de déménager près du parc.",
@@ -465,7 +465,7 @@ export const FR_GENDER_TRAP_VARIANTS: ExerciseVariantsRegistry = {
           "Un choix is masculine in French (unlike Portuguese “uma escolha”): un bon choix, faire le bon choix.",
       },
       {
-        cue: "Choose the right article for seconde (opposite gender from Portuguese “um segundo”)",
+        cue: "Choose the right article for seconde",
         before: "Il est arrivé avec",
         baseVerb: "un / une",
         after: "seconde d’avance sur le train.",
@@ -482,7 +482,7 @@ export const FR_GENDER_TRAP_VARIANTS: ExerciseVariantsRegistry = {
     exerciseType: "cloze",
     variants: [
       {
-        cue: "Complete ne... aucun(e) for doute (opposite gender from Portuguese “nenhuma dúvida”)",
+        cue: "Complete ne... aucun(e) for doute",
         before: "Je n’ai",
         baseVerb: "aucun / aucune",
         after: "doute sur sa sincérité.",
@@ -492,7 +492,7 @@ export const FR_GENDER_TRAP_VARIANTS: ExerciseVariantsRegistry = {
           "Un doute is masculine in French (unlike Portuguese “uma dúvida”), so use aucun doute.",
       },
       {
-        cue: "Complete ne... aucun(e) for erreur (opposite gender from Portuguese “nenhum erro”)",
+        cue: "Complete ne... aucun(e) for erreur",
         before: "Elle n’a fait",
         baseVerb: "aucun / aucune",
         after: "erreur dans toute la dictée.",
@@ -502,7 +502,7 @@ export const FR_GENDER_TRAP_VARIANTS: ExerciseVariantsRegistry = {
           "Une erreur is feminine in French (unlike Portuguese “um erro”), so use aucune erreur.",
       },
       {
-        cue: "Complete ne... aucun(e) for limite (opposite gender from Portuguese “nenhum limite”)",
+        cue: "Complete ne... aucun(e) for limite",
         before: "Cette règle ne connaît",
         baseVerb: "aucun / aucune",
         after: "limite d’âge.",
@@ -512,7 +512,7 @@ export const FR_GENDER_TRAP_VARIANTS: ExerciseVariantsRegistry = {
           "Une limite is feminine in French (unlike Portuguese “um limite”), so use aucune limite.",
       },
       {
-        cue: "Complete ne... aucun(e) for message (opposite gender from Portuguese “nenhuma mensagem”)",
+        cue: "Complete ne... aucun(e) for message",
         before: "Je n’ai reçu",
         baseVerb: "aucun / aucune",
         after: "message depuis lundi.",
@@ -529,7 +529,7 @@ export const FR_GENDER_TRAP_VARIANTS: ExerciseVariantsRegistry = {
     exerciseType: "cloze",
     variants: [
       {
-        cue: "Complete with article + long matching croisière (opposite gender from Portuguese “um cruzeiro”)",
+        cue: "Complete with article + long matching croisière",
         before: "Ils font",
         baseVerb: "un / une + long",
         after: "croisière en Méditerranée.",
@@ -539,7 +539,7 @@ export const FR_GENDER_TRAP_VARIANTS: ExerciseVariantsRegistry = {
           "Une croisière is feminine in French (unlike Portuguese “um cruzeiro”), so long becomes longue: une longue croisière.",
       },
       {
-        cue: "Complete with article + gros matching nuage (opposite gender from Portuguese “uma nuvem”)",
+        cue: "Complete with article + gros matching nuage",
         before: "Regarde,",
         baseVerb: "un / une + gros",
         after: "nuage sombre arrive au-dessus de la mer.",
@@ -549,7 +549,7 @@ export const FR_GENDER_TRAP_VARIANTS: ExerciseVariantsRegistry = {
           "Un nuage is masculine in French (unlike Portuguese “uma nuvem”) — another -age masculine noun: un gros nuage.",
       },
       {
-        cue: "Complete with article + bon matching habitude (opposite gender from Portuguese “um hábito”)",
+        cue: "Complete with article + bon matching habitude",
         before: "Elle a pris",
         baseVerb: "un / une + bon",
         after: "habitude : marcher trente minutes par jour.",
@@ -559,7 +559,7 @@ export const FR_GENDER_TRAP_VARIANTS: ExerciseVariantsRegistry = {
           "Une habitude is feminine in French (unlike Portuguese “um hábito”), even though l’habitude hides the gender.",
       },
       {
-        cue: "Complete with article + grand matching poche (opposite gender from Portuguese “um bolso”)",
+        cue: "Complete with article + grand matching poche",
         before: "Ce manteau a",
         baseVerb: "un / une + grand",
         after: "poche pour le téléphone.",
@@ -576,7 +576,7 @@ export const FR_GENDER_TRAP_VARIANTS: ExerciseVariantsRegistry = {
     exerciseType: "cloze",
     variants: [
       {
-        cue: "Choose the right article for art (careful: l’ hides gender, opposite of Portuguese “uma arte”)",
+        cue: "Choose the right article for art",
         before: "La musique est",
         baseVerb: "un / une",
         after: "art qui traverse toutes les frontières.",
@@ -586,7 +586,7 @@ export const FR_GENDER_TRAP_VARIANTS: ExerciseVariantsRegistry = {
           "Un art is masculine in French (unlike Portuguese “uma arte”): un art majeur, les beaux-arts.",
       },
       {
-        cue: "Choose the right article for alarme (careful: l’ hides gender, opposite of Portuguese “um alarme”)",
+        cue: "Choose the right article for alarme",
         before: "Tout à coup,",
         baseVerb: "un / une",
         after: "alarme a retenti dans l’immeuble.",
@@ -596,7 +596,7 @@ export const FR_GENDER_TRAP_VARIANTS: ExerciseVariantsRegistry = {
           "Une alarme is feminine in French (unlike Portuguese “um alarme”).",
       },
       {
-        cue: "Choose the right article for ordre (careful: l’ hides gender, opposite of Portuguese “uma ordem”)",
+        cue: "Choose the right article for ordre",
         before: "Les documents sont rangés dans",
         baseVerb: "un / une",
         after: "ordre logique.",
@@ -606,7 +606,7 @@ export const FR_GENDER_TRAP_VARIANTS: ExerciseVariantsRegistry = {
           "Un ordre is masculine in French (unlike Portuguese “uma ordem”): un ordre logique, donner un ordre.",
       },
       {
-        cue: "Choose the right article for attaque (careful: l’ hides gender, opposite of Portuguese “um ataque”)",
+        cue: "Choose the right article for attaque",
         before: "Le serveur a bloqué",
         baseVerb: "un / une",
         after: "attaque informatique cette nuit.",
@@ -623,7 +623,7 @@ export const FR_GENDER_TRAP_VARIANTS: ExerciseVariantsRegistry = {
     exerciseType: "cloze",
     variants: [
       {
-        cue: "Choose the right article for mensonge (opposite gender from Portuguese “uma mentira”)",
+        cue: "Choose the right article for mensonge",
         before: "Elle a tout de suite compris que c’était",
         baseVerb: "un / une",
         after: "mensonge.",
@@ -633,7 +633,7 @@ export const FR_GENDER_TRAP_VARIANTS: ExerciseVariantsRegistry = {
           "Un mensonge is masculine in French (unlike Portuguese “uma mentira”): un gros mensonge.",
       },
       {
-        cue: "Choose the right article for mélange (opposite gender from Portuguese “uma mistura”)",
+        cue: "Choose the right article for mélange",
         before: "Cette recette est",
         baseVerb: "un / une",
         after: "mélange incroyable de sucré et de salé.",
@@ -643,7 +643,7 @@ export const FR_GENDER_TRAP_VARIANTS: ExerciseVariantsRegistry = {
           "Un mélange is masculine in French (unlike Portuguese “uma mistura”).",
       },
       {
-        cue: "Choose the right definite article for panique (opposite gender from Portuguese “o pânico”)",
+        cue: "Choose the right definite article for panique",
         before: "Quand la lumière s’est éteinte,",
         baseVerb: "le / la",
         after: "panique a gagné la salle.",
@@ -653,7 +653,7 @@ export const FR_GENDER_TRAP_VARIANTS: ExerciseVariantsRegistry = {
           "La panique is feminine in French (unlike Portuguese “o pânico”): pas de panique, une panique totale.",
       },
       {
-        cue: "Choose the right article for manque (opposite gender from Portuguese “uma falta”)",
+        cue: "Choose the right article for manque",
         before: "C’est",
         baseVerb: "un / une",
         after: "manque de temps, pas de bonne volonté.",

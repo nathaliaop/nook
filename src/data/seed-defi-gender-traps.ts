@@ -18,7 +18,7 @@ export const DEFI_GENDER_TRAP_ITEMS: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "Défi 1 U1 - Gender Traps (FR ≠ PT)",
     payload: {
-      cue: "Choose the right article for voyage (careful: opposite gender from Portuguese “a viagem”)",
+      cue: "Choose the right article for voyage",
       before: "Nous préparons",
       baseVerb: "un / une",
       after: "voyage en Bretagne.",
@@ -39,7 +39,7 @@ export const DEFI_GENDER_TRAP_ITEMS: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "Défi 1 U3 - Gender Traps (FR ≠ PT)",
     payload: {
-      cue: "Complete with article + gros matching erreur (careful: opposite gender from Portuguese “um erro”)",
+      cue: "Complete with article + gros matching erreur",
       before: "C’était",
       baseVerb: "un / une + gros",
       after: "erreur de partir sans carte.",
@@ -60,7 +60,7 @@ export const DEFI_GENDER_TRAP_ITEMS: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "Défi 1 U4 - Gender Traps (FR ≠ PT)",
     payload: {
-      cue: "Choose the right article for lit (careful: opposite gender from Portuguese “uma cama”)",
+      cue: "Choose the right article for lit",
       before: "Dans cette chambre, il y a",
       baseVerb: "un / une",
       after: "lit très confortable.",
@@ -81,7 +81,7 @@ export const DEFI_GENDER_TRAP_ITEMS: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "Défi 1 U6 - Gender Traps (FR ≠ PT)",
     payload: {
-      cue: "Choose the right definite article for mer (careful: opposite gender from Portuguese “o mar”)",
+      cue: "Choose the right definite article for mer",
       before: "Nous passons une semaine au bord de",
       baseVerb: "le / la",
       after: "mer.",
@@ -102,7 +102,7 @@ export const DEFI_GENDER_TRAP_ITEMS: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "Défi 1 U7 - Gender Traps (FR ≠ PT)",
     payload: {
-      cue: "Choose the demonstrative (ce / cet / cette) for voiture (opposite gender from Portuguese “esse carro”)",
+      cue: "Choose the demonstrative (ce / cet / cette) for voiture",
       before: "J’adore",
       baseVerb: "ce / cet / cette",
       after: "voiture, ça change tout pour les longs trajets.",
@@ -123,7 +123,7 @@ export const DEFI_GENDER_TRAP_ITEMS: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "Défi 1 U8 - Gender Traps (FR ≠ PT)",
     payload: {
-      cue: "Choose the partitive article (du / de la) for beurre (opposite gender from Portuguese “a manteiga”)",
+      cue: "Choose the partitive article (du / de la) for beurre",
       before: "Je mets toujours",
       baseVerb: "du / de la",
       after: "beurre sur mes tartines le matin.",
@@ -146,7 +146,7 @@ export const DEFI_GENDER_TRAP_ITEMS: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "Défi 2 U1 - Gender Traps (FR ≠ PT)",
     payload: {
-      cue: "Choose the demonstrative pronoun (celui / celle) referring back to méthode (opposite gender from Portuguese “o método”)",
+      cue: "Choose the demonstrative pronoun (celui / celle) referring back to méthode",
       before: "Parmi ces deux méthodes, je préfère",
       baseVerb: "celui / celle",
       after: "que le prof utilise.",
@@ -167,7 +167,7 @@ export const DEFI_GENDER_TRAP_ITEMS: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "Défi 2 U2 - Gender Traps (FR ≠ PT)",
     payload: {
-      cue: "Choose the interrogative (quel / quelle) for dent (opposite gender from Portuguese “o dente”)",
+      cue: "Choose the interrogative (quel / quelle) for dent",
       before: "Dis-moi",
       baseVerb: "quel / quelle",
       after: "dent te fait mal depuis hier.",
@@ -188,7 +188,7 @@ export const DEFI_GENDER_TRAP_ITEMS: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "Défi 2 U3 - Gender Traps (FR ≠ PT)",
     payload: {
-      cue: "Choose lequel or laquelle referring back to deux méthodes (opposite gender from Portuguese “o método”)",
+      cue: "Choose lequel or laquelle referring back to deux méthodes",
       before: "Tu as essayé deux méthodes ;",
       baseVerb: "lequel / laquelle",
       after: "préfères-tu ?",
@@ -209,7 +209,7 @@ export const DEFI_GENDER_TRAP_ITEMS: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "Défi 2 U4 - Gender Traps (FR ≠ PT)",
     payload: {
-      cue: "Choose the right article for minute (opposite gender from Portuguese “um minuto”)",
+      cue: "Choose the right article for minute",
       before: "Attends",
       baseVerb: "un / une",
       after: "minute, j’arrive tout de suite.",
@@ -230,7 +230,7 @@ export const DEFI_GENDER_TRAP_ITEMS: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "Défi 2 U7 - Gender Traps (FR ≠ PT)",
     payload: {
-      cue: "Complete ne... aucun(e) for magazine (careful: opposite gender from Portuguese “uma revista”)",
+      cue: "Complete ne... aucun(e) for magazine",
       before: "Il lit des romans, mais il n’a acheté",
       baseVerb: "aucun / aucune",
       after: "magazine.",
@@ -251,7 +251,7 @@ export const DEFI_GENDER_TRAP_ITEMS: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "Défi 2 U8 - Gender Traps (FR ≠ PT)",
     payload: {
-      cue: "Complete with article + beau matching papillon (opposite gender from Portuguese “uma borboleta”)",
+      cue: "Complete with article + beau matching papillon",
       before: "Nous avons vu",
       baseVerb: "un / une + beau",
       after: "papillon jaune dans le jardin.",
@@ -274,7 +274,7 @@ export const DEFI_GENDER_TRAP_ITEMS: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "Défi 3 U1 - Gender Traps (FR ≠ PT)",
     payload: {
-      cue: "Complete with article + long matching étude (careful: l’ hides gender, opposite of Portuguese “um estudo”)",
+      cue: "Complete with article + long matching étude",
       before: "Les chercheurs ont publié",
       baseVerb: "un / une + long",
       after: "étude sur le sommeil.",
@@ -295,7 +295,7 @@ export const DEFI_GENDER_TRAP_ITEMS: StudyItem[] = [
     isQuickEligible: false,
     sourceRef: "Défi 3 U3 - Gender Traps (FR ≠ PT)",
     payload: {
-      cue: "Choose the right article for compte (opposite gender from Portuguese “uma conta”)",
+      cue: "Choose the right article for compte",
       before: "J’ai ouvert",
       baseVerb: "un / une",
       after: "compte dans une banque en ligne.",

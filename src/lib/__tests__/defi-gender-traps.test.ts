@@ -82,7 +82,8 @@ describe("French ↔ Brazilian Portuguese gender-flip Cloze pack", () => {
   });
 
   it("grades every prompt accurately, rejects Portuguese-interference opposite gender, and has no cue/baseVerb spoilers", () => {
-    const spoilerRe = /\b(?:masc|fém|fem)\b|\([mf]\.\)/i;
+    const spoilerRe =
+      /\b(?:masc|fém|fem|opposite|oposto|portuguese|português|gender|gênero)\b|\([mf]\.\)/i;
 
     for (const base of DEFI_GENDER_TRAP_ITEMS) {
       const seeded = SEED_STUDY_ITEMS.find((s) => s.id === base.id)!;
@@ -131,6 +132,9 @@ describe("French ↔ Brazilian Portuguese gender-flip Cloze pack", () => {
   });
 
   it("rotates all 5 prompts in full PT-BR with zero English leakage while preserving French answers", () => {
+    const ptSpoilerRe =
+      /\b(?:masc|fém|fem|opposite|oposto|portuguese|português|gender|gênero)\b|\([mf]\.\)/i;
+
     for (const base of DEFI_GENDER_TRAP_ITEMS) {
       const seeded = SEED_STUDY_ITEMS.find((s) => s.id === base.id)!;
       expect(PT_DEFI_GENDER_TRAP_OVERLAYS[base.id]?.clozeVariants).toHaveLength(4);
@@ -149,11 +153,12 @@ describe("French ↔ Brazilian Portuguese gender-flip Cloze pack", () => {
         expect(ptResolved.answerDisplay).toBe(enResolved.answerDisplay);
 
         expect(ptResolved.cue, `${base.id}[${slot}] cue not localized`).not.toBe(enResolved.cue);
+        expect(ptResolved.cue, `${base.id}[${slot}] PT cue spoiler`).not.toMatch(ptSpoilerRe);
         expect(
           ptResolved.explanation,
           `${base.id}[${slot}] explanation not localized`
         ).not.toBe(enResolved.explanation);
-        expect(ptResolved.cue).not.toMatch(/\b(?:Choose|Complete with|opposite gender from Portuguese)\b/);
+        expect(ptResolved.cue).not.toMatch(/\b(?:Choose|Complete with)\b/);
         expect(ptResolved.explanation).not.toMatch(/\b(?:is masculine in French|is feminine in French)\b/);
       }
 
