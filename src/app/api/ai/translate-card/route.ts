@@ -12,6 +12,7 @@ import type { StudyItem } from "@/types/nook";
 
 const requestSchema = z.object({
   uiLocale: z.enum(["en", "pt"]).optional(),
+  targetLocale: z.enum(["en", "pt"]).optional(),
   language: z.enum(["JP", "FR"]),
   item: z
     .object({
@@ -133,9 +134,11 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Pedido de tradução inválido." }, { status: 400 });
   }
 
-  // Only allow translating doc-* Class Notes items or customOverrideMeaning.
+  const targetLocale = parsedBody.targetLocale ?? "pt";
+
+  // Only allow translating doc-* Class Notes items to PT, and customOverrideMeaning to EN or PT.
   const docItem =
-    parsedBody.item && parsedBody.item.id.startsWith("doc-")
+    targetLocale === "pt" && parsedBody.item && parsedBody.item.id.startsWith("doc-")
       ? (parsedBody.item as unknown as StudyItem)
       : undefined;
   const customOverrideMeaning = parsedBody.customOverrideMeaning?.trim();
@@ -150,6 +153,7 @@ export async function POST(req: Request) {
   try {
     const result = await translateStudyCardToPt({
       language: parsedBody.language,
+      targetLocale,
       ...(docItem ? { item: docItem } : {}),
       ...(parsedBody.contextHint ? { contextHint: parsedBody.contextHint } : {}),
       ...(customOverrideMeaning ? { customOverrideMeaning } : {}),
@@ -173,6 +177,7 @@ export async function POST(req: Request) {
     }
 
     return NextResponse.json({
+      targetLocale,
       ...(translatedItem ? { translatedItem } : {}),
       ...(result.customOverrideMeaning
         ? { translatedOverrideMeaning: result.customOverrideMeaning }
@@ -185,7 +190,9 @@ export async function POST(req: Request) {
         error:
           err instanceof AiUpstreamError
             ? err.message
-            : "Não foi possível traduzir este cartão agora.",
+            : targetLocale === "en"
+              ? "Could not translate this card right now."
+              : "Não foi possível traduzir este cartão agora.",
       },
       { status: 503 }
     );

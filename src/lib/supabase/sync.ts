@@ -200,6 +200,9 @@ export interface DbStudyItemRow {
 export type DbReviewCustomOverrides = {
   front?: string;
   meaning?: string;
+  meaningEn?: string;
+  meaningPt?: string;
+  meaningSourceLocale?: "en" | "pt";
   __weakSpot?: WeakSpotMemory;
   __masteredAt?: string;
 };
@@ -245,9 +248,27 @@ export function mapDbReviewRowToState(row: DbReviewStateRow): ReviewState {
   const rawOverrides = row.custom_overrides ?? undefined;
   const front = typeof rawOverrides?.front === "string" ? rawOverrides.front : undefined;
   const meaning = typeof rawOverrides?.meaning === "string" ? rawOverrides.meaning : undefined;
+  const meaningEn =
+    typeof rawOverrides?.meaningEn === "string" ? rawOverrides.meaningEn : undefined;
+  const meaningPt =
+    typeof rawOverrides?.meaningPt === "string" ? rawOverrides.meaningPt : undefined;
+  const meaningSourceLocale =
+    rawOverrides?.meaningSourceLocale === "en" || rawOverrides?.meaningSourceLocale === "pt"
+      ? rawOverrides.meaningSourceLocale
+      : undefined;
   const customOverrides =
-    front !== undefined || meaning !== undefined
-      ? { ...(front !== undefined ? { front } : {}), ...(meaning !== undefined ? { meaning } : {}) }
+    front !== undefined ||
+    meaning !== undefined ||
+    meaningEn !== undefined ||
+    meaningPt !== undefined ||
+    meaningSourceLocale !== undefined
+      ? {
+          ...(front !== undefined ? { front } : {}),
+          ...(meaning !== undefined ? { meaning } : {}),
+          ...(meaningEn !== undefined ? { meaningEn } : {}),
+          ...(meaningPt !== undefined ? { meaningPt } : {}),
+          ...(meaningSourceLocale !== undefined ? { meaningSourceLocale } : {}),
+        }
       : undefined;
   const weakSpot = sanitizeWeakSpotMemory(rawOverrides?.__weakSpot);
   const masteredAt =
@@ -280,6 +301,15 @@ export function mapStateToDbReviewRow(
   }
   if (state.customOverrides?.meaning !== undefined) {
     encodedOverrides.meaning = state.customOverrides.meaning;
+  }
+  if (state.customOverrides?.meaningEn !== undefined) {
+    encodedOverrides.meaningEn = state.customOverrides.meaningEn;
+  }
+  if (state.customOverrides?.meaningPt !== undefined) {
+    encodedOverrides.meaningPt = state.customOverrides.meaningPt;
+  }
+  if (state.customOverrides?.meaningSourceLocale !== undefined) {
+    encodedOverrides.meaningSourceLocale = state.customOverrides.meaningSourceLocale;
   }
   if (state.weakSpot) {
     encodedOverrides.__weakSpot = state.weakSpot;

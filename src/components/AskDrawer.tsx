@@ -18,6 +18,7 @@ import { AI_INPUT_LIMITS } from "@/lib/ai/input-limits";
 import { extractAskLessonPills } from "@/lib/ask-lesson-links";
 import { formatAskLogTitle } from "@/lib/ask-logs";
 import { parseStudyThreadKey } from "@/lib/ask-threads";
+import { resolveCustomOverrideMeaning } from "@/lib/card-pt-translate";
 import {
   isVoiceRecordingSupported,
   localizeClientError,
@@ -140,7 +141,7 @@ function resolveHistoryOriginContext(params: {
               item.koreaderMeta?.nativeDefinition?.trim() ||
               (typeof p.meaning === "string" ? p.meaning : "");
             const overrideFront = overrides?.front?.trim();
-            const overrideMeaning = overrides?.meaning?.trim();
+            const overrideMeaning = resolveCustomOverrideMeaning(overrides, isPt ? "pt" : "en");
             const frontChanged = Boolean(overrideFront && overrideFront !== baseWord.trim());
             const word = overrideFront || baseWord;
             const reading = frontChanged ? "" : baseReading;

@@ -908,6 +908,291 @@ export function looksLikeEnglishText(raw: string | undefined | null): boolean {
   return enScore > ptScore * 1.5;
 }
 
+const PT_ACCENT_RE = /[ãõçáéíóúâêôà]/i;
+const PT_INFINITIVE_RE = /^[a-záéíóúâêôãõç]{3,}(?:ar|er|ir)$/i;
+
+/**
+ * Heuristic check for legacy untagged Portuguese custom overrides when viewing in EN mode.
+ */
+export function looksLikePortugueseText(raw: string | undefined | null): boolean {
+  if (!raw) return false;
+  const cleaned = raw
+    .replace(/«[^»]*»/g, " ")
+    .replace(/[\u3000-\u30ff\u3400-\u9fff\uff00-\uffef]+/g, " ")
+    .trim();
+  if (!cleaned) return false;
+  if (looksLikeEnglishText(cleaned)) return false;
+
+  const tokens = cleaned
+    .toLowerCase()
+    .match(/[a-zà-öø-ÿ]+(?:'[a-zà-öø-ÿ]+)?/gi);
+  if (!tokens || tokens.length === 0) return false;
+
+  let ptScore = 0;
+  let enScore = 0;
+
+  for (const rawToken of tokens) {
+    const token = rawToken.toLowerCase();
+    if (/[ãõç]/.test(token)) {
+      ptScore += 3;
+      continue;
+    }
+    if (PT_ACCENT_RE.test(token)) {
+      ptScore += 2;
+      continue;
+    }
+    if (EN_CONTRACTION_RE.test(token)) {
+      enScore += 3;
+      continue;
+    }
+    if (PT_STRONG_WORDS.has(token)) {
+      ptScore += 2;
+      continue;
+    }
+    if (EN_STRONG_WORDS.has(token)) {
+      enScore += 2;
+      continue;
+    }
+    if (token.length >= 5 && PT_SUFFIX_RE.test(token)) {
+      ptScore += 2;
+      continue;
+    }
+    if (token.length >= 5 && EN_SUFFIX_RE.test(token) && !/[à-öø-ÿ]/.test(token)) {
+      enScore += 2;
+      continue;
+    }
+    if (PT_INFINITIVE_RE.test(token)) {
+      ptScore += 1;
+    }
+  }
+
+  if (ptScore < 2) return false;
+  if (enScore === 0) return true;
+  return ptScore > enScore * 1.5;
+}
+
+/**
+ * Resolves the manual override meaning for the active UI locale.
+ * Prefers the locale-specific manual or translated meaning, falling back to
+ * the legacy `meaning` field or the sibling locale while a translation is pending.
+ */
+export function resolveCustomOverrideMeaning(
+  overrides:
+    | {
+        meaning?: string;
+        meaningEn?: string;
+        meaningPt?: string;
+      }
+    | undefined
+    | null,
+  locale: UiLocale
+): string | undefined {
+  if (!overrides) return undefined;
+  const preferred = locale === "pt" ? overrides.meaningPt : overrides.meaningEn;
+  if (typeof preferred === "string" && preferred.trim()) {
+    return preferred.trim();
+  }
+  if (typeof overrides.meaning === "string" && overrides.meaning.trim()) {
+    return overrides.meaning.trim();
+  }
+  const fallback = locale === "pt" ? overrides.meaningEn : overrides.meaningPt;
+  return typeof fallback === "string" && fallback.trim() ? fallback.trim() : undefined;
+}
+
+export interface PendingOverrideTranslation {
+  sourceText: string;
+  sourceLocale: UiLocale;
+  targetLocale: UiLocale;
+}
+
+/**
+ * Determines whether a card's manual override meaning needs translation into the
+ * sibling locale (PT -> EN or EN -> PT). Authoritative manual edits are never
+ * overwritten in the locale they were authored in.
+ */
+export function getPendingOverrideTranslation(params: {
+  overrides:
+    | {
+        meaning?: string;
+        meaningEn?: string;
+        meaningPt?: string;
+        meaningSourceLocale?: UiLocale;
+      }
+    | undefined
+    | null;
+  locale: UiLocale;
+  isNonCoreKoreader?: boolean;
+}): PendingOverrideTranslation | null {
+  const { overrides, locale, isNonCoreKoreader } = params;
+  if (isNonCoreKoreader || !overrides) return null;
+
+  const meaningEn = overrides.meaningEn?.trim() || "";
+  const meaningPt = overrides.meaningPt?.trim() || "";
+  const legacyMeaning = overrides.meaning?.trim() || "";
+  const sourceLocale = overrides.meaningSourceLocale;
+
+  if (sourceLocale === "pt") {
+    const ptSource = meaningPt || legacyMeaning;
+    if (ptSource && !meaningEn) {
+      return { sourceText: ptSource, sourceLocale: "pt", targetLocale: "en" };
+    }
+    return null;
+  }
+
+  if (sourceLocale === "en") {
+    const enSource = meaningEn || legacyMeaning;
+    if (enSource && !meaningPt) {
+      return { sourceText: enSource, sourceLocale: "en", targetLocale: "pt" };
+    }
+    return null;
+  }
+
+  // Legacy single-field override (no meaningSourceLocale recorded yet)
+  if (!legacyMeaning) return null;
+  if (locale === "pt" && !meaningPt && looksLikeEnglishText(legacyMeaning)) {
+    return { sourceText: legacyMeaning, sourceLocale: "en", targetLocale: "pt" };
+  }
+  if (locale === "en" && !meaningEn && looksLikePortugueseText(legacyMeaning)) {
+    return { sourceText: legacyMeaning, sourceLocale: "pt", targetLocale: "en" };
+  }
+  return null;
+}
+
+/**
+ * Builds the next `customOverrides` object after a manual card edit in `sourceLocale`.
+ * Manual edits always rule: editing the meaning stores the text in `sourceLocale`
+ * and clears any stale sibling-locale translation so it will be re-translated cleanly.
+ */
+export function buildManualEditedCustomOverrides(params: {
+  existing:
+    | {
+        front?: string;
+        meaning?: string;
+        meaningEn?: string;
+        meaningPt?: string;
+        meaningSourceLocale?: UiLocale;
+      }
+    | undefined;
+  front: string;
+  meaning: string;
+  sourceLocale: UiLocale;
+}): {
+  overrides: {
+    front?: string;
+    meaning?: string;
+    meaningEn?: string;
+    meaningPt?: string;
+    meaningSourceLocale?: UiLocale;
+  };
+  meaningChanged: boolean;
+} {
+  const { existing, front, meaning, sourceLocale } = params;
+  const trimmedMeaning = meaning.trim();
+
+  if (!trimmedMeaning) {
+    return {
+      overrides: { front, meaning: "" },
+      meaningChanged: Boolean(
+        existing?.meaning?.trim() || existing?.meaningEn?.trim() || existing?.meaningPt?.trim()
+      ),
+    };
+  }
+
+  const prevForLocale = resolveCustomOverrideMeaning(existing, sourceLocale)?.trim() ?? "";
+  if (existing && prevForLocale === trimmedMeaning) {
+    return {
+      overrides: {
+        ...existing,
+        front,
+      },
+      meaningChanged: false,
+    };
+  }
+
+  return {
+    overrides: {
+      front,
+      meaning,
+      ...(sourceLocale === "pt" ? { meaningPt: meaning } : { meaningEn: meaning }),
+      meaningSourceLocale: sourceLocale,
+    },
+    meaningChanged: true,
+  };
+}
+
+/**
+ * Applies a translated sibling-locale meaning without overwriting the learner's
+ * authoritative manual edit. Returns `null` if the manual edit changed in the meantime.
+ */
+export function applyTranslatedOverrideToCustomOverrides(params: {
+  existing:
+    | {
+        front?: string;
+        meaning?: string;
+        meaningEn?: string;
+        meaningPt?: string;
+        meaningSourceLocale?: UiLocale;
+      }
+    | undefined;
+  expectedSourceMeaning: string;
+  translatedMeaning: string;
+  targetLocale: UiLocale;
+}): {
+  front?: string;
+  meaning?: string;
+  meaningEn?: string;
+  meaningPt?: string;
+  meaningSourceLocale?: UiLocale;
+} | null {
+  const { existing, expectedSourceMeaning, translatedMeaning, targetLocale } = params;
+  const expected = expectedSourceMeaning.trim();
+  const translated = translatedMeaning.trim();
+  if (!existing || !expected || !translated) return null;
+
+  if (targetLocale === "en") {
+    const currentPt = existing.meaningPt?.trim() || existing.meaning?.trim() || "";
+    if (currentPt !== expected) return null;
+    return {
+      ...existing,
+      meaning: existing.meaning ?? expected,
+      meaningPt: existing.meaningPt?.trim() || expected,
+      meaningEn: translated,
+      meaningSourceLocale: existing.meaningSourceLocale ?? "pt",
+    };
+  }
+
+  const currentEn = existing.meaningEn?.trim() || existing.meaning?.trim() || "";
+  if (currentEn !== expected) return null;
+  return {
+    ...existing,
+    meaning:
+      existing.meaningSourceLocale === "en" ? (existing.meaning ?? expected) : translated,
+    meaningEn: existing.meaningEn?.trim() || expected,
+    meaningPt: translated,
+    meaningSourceLocale: existing.meaningSourceLocale ?? "en",
+  };
+}
+
+const inFlightOverrideTranslations = new Set<string>();
+
+export function buildOverrideTranslationKey(
+  itemId: string,
+  targetLocale: UiLocale,
+  sourceText: string
+): string {
+  return `${itemId}::${targetLocale}::${sourceText.trim()}`;
+}
+
+export function claimOverrideTranslationKey(key: string): boolean {
+  if (inFlightOverrideTranslations.has(key)) return false;
+  inFlightOverrideTranslations.add(key);
+  return true;
+}
+
+export function releaseOverrideTranslationKey(key: string): void {
+  inFlightOverrideTranslations.delete(key);
+}
+
 export function extractItemLearnerTexts(item: StudyItem): string[] {
   const texts: string[] = [];
   const push = (v: unknown) => {

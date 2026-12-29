@@ -11,6 +11,13 @@ import React, {
 } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { trimAskLogsForLocalCache } from "@/lib/ask-logs";
+import {
+  applyTranslatedOverrideToCustomOverrides,
+  buildManualEditedCustomOverrides,
+  buildOverrideTranslationKey,
+  claimOverrideTranslationKey,
+  releaseOverrideTranslationKey,
+} from "@/lib/card-pt-translate";
 import { normalizeClozeStudyItem } from "@/lib/cloze-normalize";
 import {
   computeWatchResumeStartSec,
@@ -253,6 +260,7 @@ import type {
   StudyTimeCategory,
   UiLocale,
   UserSettings,
+  VocabPayload,
   WeeklyDocSyncSchedule,
 } from "@/types/nook";
 
@@ -929,6 +937,7 @@ interface NookContextValue {
     translatedItem?: StudyItem;
     expectedOverrideMeaning?: string;
     translatedOverrideMeaning?: string;
+    targetLocale?: UiLocale;
   }) => void;
   deleteItem: (itemId: string) => void;
   restoreDeletedItem: (itemId: string) => void;
@@ -7283,44 +7292,13 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     return effectiveStatus === "maintenance";
   };
 
-  const editItem = (itemId: string, front: string, meaning: string) => {
-    clearRepUndo();
-    const now = new Date();
-    const prev = stateRef.current;
-    const existing =
-      (Object.hasOwn(prev.reviewStates, itemId) ? prev.reviewStates[itemId] : undefined) ??
-      createInitialReviewState(itemId, {
-        isBacklogTrickle: isUnseenMaintenanceItem(prev, itemId),
-        now,
-      });
-    const nextRev: ReviewState = {
-      ...existing,
-      customOverrides: { front, meaning },
-    };
-    const nextState: NookStoreState = {
-      ...prev,
-      reviewStates: { ...prev.reviewStates, [itemId]: nextRev },
-    };
-    stateRef.current = nextState;
-    setClientNow(now);
-    setState(nextState);
-
-    persistCloudMutations([
-      {
-        id: createUuid(),
-        createdAt: now.toISOString(),
-        kind: "upsert_reviews",
-        reviews: [nextRev],
-      },
-    ]);
-  };
-
   const applyAutoTranslatedCard = useCallback(
     (params: {
       itemId: string;
       translatedItem?: StudyItem;
       expectedOverrideMeaning?: string;
       translatedOverrideMeaning?: string;
+      targetLocale?: UiLocale;
     }) => {
       const prev = stateRef.current;
       let nextExtra = prev.extraItems;
@@ -7341,14 +7319,17 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         const existing = Object.hasOwn(prev.reviewStates, params.itemId)
           ? prev.reviewStates[params.itemId]
           : undefined;
-        const currentMeaning = existing?.customOverrides?.meaning?.trim();
-        if (existing && currentMeaning === params.expectedOverrideMeaning.trim()) {
+        const targetLocale: UiLocale = params.targetLocale === "en" ? "en" : "pt";
+        const nextOverrides = applyTranslatedOverrideToCustomOverrides({
+          existing: existing?.customOverrides,
+          expectedSourceMeaning: params.expectedOverrideMeaning,
+          translatedMeaning: params.translatedOverrideMeaning,
+          targetLocale,
+        });
+        if (existing && nextOverrides) {
           const nextRev: ReviewState = {
             ...existing,
-            customOverrides: {
-              front: existing.customOverrides?.front ?? "",
-              meaning: params.translatedOverrideMeaning,
-            },
+            customOverrides: nextOverrides,
           };
           nextReviews = { ...prev.reviewStates, [params.itemId]: nextRev };
           reviewToSync = nextRev;
@@ -7379,6 +7360,132 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     },
     [persistCloudMutations]
   );
+
+  const editItem = (itemId: string, front: string, meaning: string) => {
+    clearRepUndo();
+    const now = new Date();
+    const prev = stateRef.current;
+    const sourceLocale: UiLocale = prev.settings.uiLocale === "pt" ? "pt" : "en";
+    const existing =
+      (Object.hasOwn(prev.reviewStates, itemId) ? prev.reviewStates[itemId] : undefined) ??
+      createInitialReviewState(itemId, {
+        isBacklogTrickle: isUnseenMaintenanceItem(prev, itemId),
+        now,
+      });
+    const { overrides: nextOverrides, meaningChanged } = buildManualEditedCustomOverrides({
+      existing: existing.customOverrides,
+      front,
+      meaning,
+      sourceLocale,
+    });
+    const nextRev: ReviewState = {
+      ...existing,
+      customOverrides: nextOverrides,
+    };
+    const nextState: NookStoreState = {
+      ...prev,
+      reviewStates: { ...prev.reviewStates, [itemId]: nextRev },
+    };
+    stateRef.current = nextState;
+    setClientNow(now);
+    setState(nextState);
+
+    persistCloudMutations([
+      {
+        id: createUuid(),
+        createdAt: now.toISOString(),
+        kind: "upsert_reviews",
+        reviews: [nextRev],
+      },
+    ]);
+
+    const trimmedMeaning = meaning.trim();
+    if (
+      !meaningChanged ||
+      !trimmedMeaning ||
+      !aiAllowed ||
+      (typeof navigator !== "undefined" && navigator.onLine === false)
+    ) {
+      return;
+    }
+
+    const targetItem = allItems.find((candidate) => candidate.id === itemId);
+    const koCard = !targetItem
+      ? koreaderCards.find((card) => card.external_id === itemId)
+      : undefined;
+    const isNonCoreKoreader = targetItem
+      ? isKoreaderStudyItem(targetItem) &&
+        koreaderCardMatchesCoreLanguage(targetItem.koreaderMeta?.bcp47 ?? "") === null
+      : koCard
+        ? koreaderCardMatchesCoreLanguage(koCard.language) === null
+        : false;
+    if (isNonCoreKoreader) return;
+
+    const language: Language | null = targetItem
+      ? targetItem.language
+      : koCard
+        ? koreaderCardMatchesCoreLanguage(koCard.language)
+        : null;
+    if (!language) return;
+
+    const vocabPayload =
+      targetItem &&
+      (targetItem.exerciseType === "vocab" || targetItem.exerciseType === "kanji_read")
+        ? (targetItem.payload as Partial<VocabPayload>)
+        : undefined;
+    const contextHint = vocabPayload
+      ? {
+          ...(front.trim() || vocabPayload.word
+            ? { word: front.trim() || vocabPayload.word }
+            : {}),
+          ...(vocabPayload.reading ? { reading: vocabPayload.reading } : {}),
+          ...(vocabPayload.exampleSentence
+            ? { exampleSentence: vocabPayload.exampleSentence }
+            : {}),
+          ...(vocabPayload.meaning ? { builtInMeaning: vocabPayload.meaning } : {}),
+        }
+      : koCard
+        ? {
+            ...(front.trim() || koCard.word ? { word: front.trim() || koCard.word } : {}),
+            ...(koCard.phonetic ? { reading: koCard.phonetic } : {}),
+            ...(koCard.definition ? { builtInMeaning: koCard.definition } : {}),
+          }
+        : undefined;
+
+    const targetLocale: UiLocale = sourceLocale === "pt" ? "en" : "pt";
+    const overrideKey = buildOverrideTranslationKey(itemId, targetLocale, trimmedMeaning);
+    if (!claimOverrideTranslationKey(overrideKey)) return;
+    void fetch("/api/ai/translate-card", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        uiLocale: sourceLocale,
+        targetLocale,
+        language,
+        ...(contextHint ? { contextHint } : {}),
+        customOverrideMeaning: trimmedMeaning,
+      }),
+    })
+      .then(async (res) => {
+        if (!res.ok) return;
+        const data = (await res.json().catch(() => null)) as {
+          translatedOverrideMeaning?: string;
+        } | null;
+        if (!data?.translatedOverrideMeaning) return;
+        applyAutoTranslatedCard({
+          itemId,
+          expectedOverrideMeaning: trimmedMeaning,
+          translatedOverrideMeaning: data.translatedOverrideMeaning,
+          targetLocale,
+        });
+      })
+      .catch(() => {
+        // Silent best-effort: StudyStream will lazily backfill if offline or transient error.
+      })
+      .finally(() => {
+        releaseOverrideTranslationKey(overrideKey);
+      });
+  };
 
   const deleteItem = (itemId: string) => {
     const cleanId = itemId.trim();

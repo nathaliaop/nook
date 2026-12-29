@@ -4167,6 +4167,7 @@ function buildTranslatableCardSnapshot(item: StudyItem): {
 
 export async function translateStudyCardToPt(params: {
   language: Language;
+  targetLocale?: UiLocale;
   item?: StudyItem;
   contextHint?: {
     word?: string;
@@ -4179,12 +4180,18 @@ export async function translateStudyCardToPt(params: {
   itemPatch?: Record<string, unknown>;
   customOverrideMeaning?: string;
 }> {
+  const targetLocale: UiLocale = params.targetLocale === "en" ? "en" : "pt";
+  const isToEn = targetLocale === "en";
   if (!isOpenRouterConfigured()) {
-    throw new AiUpstreamError("A tradução com IA não está configurada neste servidor.");
+    throw new AiUpstreamError(
+      isToEn
+        ? "AI translation is not configured on this server."
+        : "A tradução com IA não está configurada neste servidor."
+    );
   }
 
   const targetName = params.language === "FR" ? "French" : "Japanese";
-  const snapshot = params.item ? buildTranslatableCardSnapshot(params.item) : null;
+  const snapshot = !isToEn && params.item ? buildTranslatableCardSnapshot(params.item) : null;
 
   const userPayload: Record<string, unknown> = {
     targetLanguage: params.language,
@@ -4198,23 +4205,33 @@ export async function translateStudyCardToPt(params: {
       : {}),
   };
 
-  const systemPrompt = [
-    `You translate learner-facing English text on a ${targetName} study card into natural, calm Brazilian Portuguese (PT-BR).`,
-    params.language === "FR"
-      ? "Bridge directly from the French context into idiomatic Brazilian Portuguese (subjuntivo, imperfeito, mais-que-perfeito, gênero), never stiff word-for-word English calques."
-      : "Bridge directly from the Japanese context into idiomatic Brazilian Portuguese, never stiff word-for-word English calques.",
-    `CRITICAL: Keep any quoted ${targetName} words, kanji, kana, or grammar snippets inside explanations verbatim (do not translate target-language quotes).`,
-    "Preserve every nuance, parenthetical usage note, register label (formal, informal, coloquial, educado), and intentional line break in customOverrideMeaning.",
-    "For vocab definitions (meaning and customOverrideMeaning), keep them concise and natural in Brazilian Portuguese, separating multiple senses with commas.",
-    "If optionExplanations or variants are provided, return arrays with the EXACT same length and order as the input.",
-    CLEAN_TYPOGRAPHY_RULE,
-    'Return strict JSON matching the input keys present: {"item"?: object, "customOverrideMeaning"?: string}.',
-  ].join(" ");
+  const systemPrompt = isToEn
+    ? [
+        `You translate a learner-authored Brazilian Portuguese definition on a ${targetName} study card into natural, concise English.`,
+        `Bridge directly from the ${targetName} context into idiomatic English, never stiff word-for-word Portuguese calques.`,
+        `CRITICAL: Keep any quoted ${targetName} words, kanji, kana, or grammar snippets verbatim (do not translate target-language quotes).`,
+        "Preserve every nuance, parenthetical usage note, register label (formal, casual, polite, colloquial), and intentional line break in customOverrideMeaning.",
+        "Keep vocab definitions concise and natural in English, separating multiple senses with commas.",
+        CLEAN_TYPOGRAPHY_RULE,
+        'Return strict JSON: {"customOverrideMeaning": string}.',
+      ].join(" ")
+    : [
+        `You translate learner-facing English text on a ${targetName} study card into natural, calm Brazilian Portuguese (PT-BR).`,
+        params.language === "FR"
+          ? "Bridge directly from the French context into idiomatic Brazilian Portuguese (subjuntivo, imperfeito, mais-que-perfeito, gênero), never stiff word-for-word English calques."
+          : "Bridge directly from the Japanese context into idiomatic Brazilian Portuguese, never stiff word-for-word English calques.",
+        `CRITICAL: Keep any quoted ${targetName} words, kanji, kana, or grammar snippets inside explanations verbatim (do not translate target-language quotes).`,
+        "Preserve every nuance, parenthetical usage note, register label (formal, informal, coloquial, educado), and intentional line break in customOverrideMeaning.",
+        "For vocab definitions (meaning and customOverrideMeaning), keep them concise and natural in Brazilian Portuguese, separating multiple senses with commas.",
+        "If optionExplanations or variants are provided, return arrays with the EXACT same length and order as the input.",
+        CLEAN_TYPOGRAPHY_RULE,
+        'Return strict JSON matching the input keys present: {"item"?: object, "customOverrideMeaning"?: string}.',
+      ].join(" ");
 
   const raw = await callOpenRouter({
     model: getFastModel(),
-    surface: params.item ? "docs_sync" : "dictionary",
-    uiLocale: "pt",
+    surface: snapshot ? "docs_sync" : "dictionary",
+    uiLocale: targetLocale,
     system: systemPrompt,
     user: JSON.stringify(userPayload),
     jsonMode: true,
@@ -4226,12 +4243,12 @@ export async function translateStudyCardToPt(params: {
     item?: unknown;
     customOverrideMeaning?: unknown;
   }>(raw, {
-    surface: params.item ? "docs_sync" : "dictionary",
-    uiLocale: "pt",
+    surface: snapshot ? "docs_sync" : "dictionary",
+    uiLocale: targetLocale,
   });
 
   const itemPatch =
-    parsed.item && typeof parsed.item === "object" && !Array.isArray(parsed.item)
+    !isToEn && parsed.item && typeof parsed.item === "object" && !Array.isArray(parsed.item)
       ? (parsed.item as Record<string, unknown>)
       : undefined;
   const translatedOverride =

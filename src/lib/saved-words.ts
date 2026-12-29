@@ -1,3 +1,4 @@
+import { resolveCustomOverrideMeaning } from "@/lib/card-pt-translate";
 import { isNewStudyItem, MASTERED_INTERVAL_DAYS } from "@/lib/fsrs";
 import {
   isReaderVocabStudyItem,
@@ -177,6 +178,7 @@ export function buildUnifiedSavedWords(params: {
     isAdmin,
     isPt,
   } = params;
+  const locale = isPt ? "pt" : "en";
   const koreaderSync = sanitizeKoreaderSyncSettings(koreaderSyncSettings);
   const rows: UnifiedWordRow[] = [];
 
@@ -208,13 +210,13 @@ export function buildUnifiedSavedWords(params: {
         ? sourceRef
         : askHint.replace(/^Saved from reading:\s*/i, "").trim() || "";
     const subtitle = rawSubtitle === "Stories" && isPt ? "Histórias" : rawSubtitle;
-    rows.push({
+      rows.push({
       id: item.id,
       source: "stories",
       languageTag: item.language,
       front: overrides?.front?.trim() || baseFront,
       reading: extracted.reading,
-      meaning: overrides?.meaning?.trim() || baseMeaning,
+      meaning: resolveCustomOverrideMeaning(overrides, locale) || baseMeaning,
       baseFront,
       baseMeaning,
       subtitle,
@@ -248,7 +250,7 @@ export function buildUnifiedSavedWords(params: {
         languageTag: coreLang ?? canonical.toUpperCase(),
         front: overrides?.front?.trim() || card.word,
         reading: card.phonetic?.trim() || undefined,
-        meaning: overrides?.meaning?.trim() || meaningBase,
+        meaning: resolveCustomOverrideMeaning(overrides, locale) || meaningBase,
         baseFront: card.word,
         baseMeaning: meaningBase,
         subtitle: card.book?.trim() || "Kindle",
@@ -272,7 +274,7 @@ export function buildUnifiedSavedWords(params: {
         languageTag: item.language,
         front: overrides?.front?.trim() || extracted.front,
         reading: extracted.reading,
-        meaning: overrides?.meaning?.trim() || extracted.meaning,
+        meaning: resolveCustomOverrideMeaning(overrides, locale) || extracted.meaning,
         baseFront: extracted.front,
         baseMeaning: extracted.meaning,
         subtitle: localizeClassNotesSourceRef(item.sourceRef, isPt),

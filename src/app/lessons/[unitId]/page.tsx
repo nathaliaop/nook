@@ -13,6 +13,7 @@ import {
   type GrammarPoint,
 } from "@/data/lesson-recaps";
 import { speakText, stopSpeaking } from "@/lib/audio/tts";
+import { resolveCustomOverrideMeaning } from "@/lib/card-pt-translate";
 import {
   checkFormationAnswerWithDetail,
   drawDrillRound,
@@ -851,7 +852,7 @@ function LessonRecapContent() {
             const baseWord = typeof p.word === "string" ? p.word : "";
             const baseMeaning = typeof p.meaning === "string" ? p.meaning : "";
             const overrideFront = overrides.front?.trim();
-            const overrideMeaning = overrides.meaning?.trim();
+            const overrideMeaning = resolveCustomOverrideMeaning(overrides, locale);
             const frontChanged = Boolean(overrideFront && overrideFront !== baseWord.trim());
             if (overrideFront || overrideMeaning) {
               const nextPayload: VocabPayload = {
@@ -865,7 +866,7 @@ function LessonRecapContent() {
           }
           return item;
         }),
-    [allUnitItems, aiAllowed, state.reviewStates]
+    [allUnitItems, aiAllowed, locale, state.reviewStates]
   );
 
   const studiedKanji = useMemo(

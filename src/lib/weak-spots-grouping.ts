@@ -1,3 +1,4 @@
+import { resolveCustomOverrideMeaning } from "./card-pt-translate";
 import { findDefiSubLessonForItem, isDefiUnitId } from "./defi-lessons";
 import type { WeakSpotEntry } from "./fsrs";
 import {
@@ -182,7 +183,7 @@ export function groupWeakSpots(
         const baseMeaning = typeof pObj.meaning === "string" ? pObj.meaning : "";
         const overrides = entry.review.customOverrides;
         const overrideFront = overrides?.front?.trim();
-        const overrideMeaning = overrides?.meaning?.trim();
+        const overrideMeaning = resolveCustomOverrideMeaning(overrides, locale);
         const frontChanged = Boolean(overrideFront && overrideFront !== baseWord.trim());
         const word = overrideFront || baseWord;
         const meaning = overrideMeaning || baseMeaning;

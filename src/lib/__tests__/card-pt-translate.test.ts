@@ -2,8 +2,13 @@ import { describe, expect, it } from "vitest";
 import { projectCleanDocSyncStudyItem } from "@/lib/backup";
 import {
   applyCardPtTranslation,
+  applyTranslatedOverrideToCustomOverrides,
+  buildManualEditedCustomOverrides,
+  getPendingOverrideTranslation,
   looksLikeEnglishText,
+  looksLikePortugueseText,
   needsPtCardTranslation,
+  resolveCustomOverrideMeaning,
 } from "@/lib/card-pt-translate";
 import type {
   ClozePayload,
@@ -319,6 +324,163 @@ describe("card-pt-translate", () => {
         },
       });
       expect(clean.contentLocale).toBe("pt");
+    });
+  });
+
+  describe("bilingual manual customOverrides (manual edits rule)", () => {
+    it("saves PT manual edit as authoritative, translates to EN without overwriting PT, and resolves per locale", () => {
+      const built = buildManualEditedCustomOverrides({
+        existing: undefined,
+        front: "運転",
+        meaning: "direção, dirigir um veículo",
+        sourceLocale: "pt",
+      });
+      expect(built.meaningChanged).toBe(true);
+      expect(built.overrides).toEqual({
+        front: "運転",
+        meaning: "direção, dirigir um veículo",
+        meaningPt: "direção, dirigir um veículo",
+        meaningSourceLocale: "pt",
+      });
+
+      expect(
+        getPendingOverrideTranslation({ overrides: built.overrides, locale: "pt" })
+      ).toEqual({
+        sourceText: "direção, dirigir um veículo",
+        sourceLocale: "pt",
+        targetLocale: "en",
+      });
+
+      const translated = applyTranslatedOverrideToCustomOverrides({
+        existing: built.overrides,
+        expectedSourceMeaning: "direção, dirigir um veículo",
+        translatedMeaning: "driving, operating a vehicle",
+        targetLocale: "en",
+      });
+      expect(translated).toEqual({
+        front: "運転",
+        meaning: "direção, dirigir um veículo",
+        meaningPt: "direção, dirigir um veículo",
+        meaningEn: "driving, operating a vehicle",
+        meaningSourceLocale: "pt",
+      });
+      expect(resolveCustomOverrideMeaning(translated, "pt")).toBe(
+        "direção, dirigir um veículo"
+      );
+      expect(resolveCustomOverrideMeaning(translated, "en")).toBe(
+        "driving, operating a vehicle"
+      );
+      expect(
+        getPendingOverrideTranslation({ overrides: translated, locale: "pt" })
+      ).toBeNull();
+      expect(
+        getPendingOverrideTranslation({ overrides: translated, locale: "en" })
+      ).toBeNull();
+    });
+
+    it("saves EN manual edit as authoritative, translates to PT without overwriting EN, and drops stale sibling on re-edit", () => {
+      const enEdit = buildManualEditedCustomOverrides({
+        existing: {
+          front: "伝える",
+          meaning: "repassar",
+          meaningPt: "repassar",
+          meaningEn: "to pass along",
+          meaningSourceLocale: "pt",
+        },
+        front: "伝える",
+        meaning: "to convey, to pass on a message",
+        sourceLocale: "en",
+      });
+      expect(enEdit.meaningChanged).toBe(true);
+      expect(enEdit.overrides).toEqual({
+        front: "伝える",
+        meaning: "to convey, to pass on a message",
+        meaningEn: "to convey, to pass on a message",
+        meaningSourceLocale: "en",
+      });
+      expect(enEdit.overrides.meaningPt).toBeUndefined();
+
+      expect(
+        getPendingOverrideTranslation({ overrides: enEdit.overrides, locale: "en" })
+      ).toEqual({
+        sourceText: "to convey, to pass on a message",
+        sourceLocale: "en",
+        targetLocale: "pt",
+      });
+
+      const withPt = applyTranslatedOverrideToCustomOverrides({
+        existing: enEdit.overrides,
+        expectedSourceMeaning: "to convey, to pass on a message",
+        translatedMeaning: "transmitir, passar um recado",
+        targetLocale: "pt",
+      });
+      expect(resolveCustomOverrideMeaning(withPt, "en")).toBe(
+        "to convey, to pass on a message"
+      );
+      expect(resolveCustomOverrideMeaning(withPt, "pt")).toBe(
+        "transmitir, passar um recado"
+      );
+
+      // Front-only edit preserves both meaningEn and meaningPt without re-translating
+      const frontOnly = buildManualEditedCustomOverrides({
+        existing: withPt ?? undefined,
+        front: "伝える（つたえる）",
+        meaning: "transmitir, passar um recado",
+        sourceLocale: "pt",
+      });
+      expect(frontOnly.meaningChanged).toBe(false);
+      expect(frontOnly.overrides.meaningEn).toBe("to convey, to pass on a message");
+      expect(frontOnly.overrides.meaningPt).toBe("transmitir, passar um recado");
+    });
+
+    it("ignores stale translation responses if the user edited the card again in the meantime", () => {
+      const stale = applyTranslatedOverrideToCustomOverrides({
+        existing: {
+          front: "運転",
+          meaning: "operar máquina",
+          meaningPt: "operar máquina",
+          meaningSourceLocale: "pt",
+        },
+        expectedSourceMeaning: "dirigir carro",
+        translatedMeaning: "to drive a car",
+        targetLocale: "en",
+      });
+      expect(stale).toBeNull();
+    });
+
+    it("detects legacy Portuguese overrides in EN mode and legacy English overrides in PT mode", () => {
+      expect(looksLikePortugueseText("não significa isso, expressão coloquial")).toBe(true);
+      expect(looksLikePortugueseText("to drive a car")).toBe(false);
+
+      expect(
+        getPendingOverrideTranslation({
+          overrides: { meaning: "não significa isso, expressão coloquial" },
+          locale: "en",
+        })
+      ).toEqual({
+        sourceText: "não significa isso, expressão coloquial",
+        sourceLocale: "pt",
+        targetLocale: "en",
+      });
+
+      expect(
+        getPendingOverrideTranslation({
+          overrides: { meaning: "to pass on a message" },
+          locale: "pt",
+        })
+      ).toEqual({
+        sourceText: "to pass on a message",
+        sourceLocale: "en",
+        targetLocale: "pt",
+      });
+
+      expect(
+        getPendingOverrideTranslation({
+          overrides: { meaning: "to pass on a message", meaningSourceLocale: "en" },
+          locale: "pt",
+          isNonCoreKoreader: true,
+        })
+      ).toBeNull();
     });
   });
 });

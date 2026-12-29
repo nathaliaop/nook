@@ -213,7 +213,10 @@ function areReviewStatesEqual(a: ReviewState | undefined, b: ReviewState | undef
   const bo = b.customOverrides;
   if (
     (ao?.front ?? undefined) !== (bo?.front ?? undefined) ||
-    (ao?.meaning ?? undefined) !== (bo?.meaning ?? undefined)
+    (ao?.meaning ?? undefined) !== (bo?.meaning ?? undefined) ||
+    (ao?.meaningEn ?? undefined) !== (bo?.meaningEn ?? undefined) ||
+    (ao?.meaningPt ?? undefined) !== (bo?.meaningPt ?? undefined) ||
+    (ao?.meaningSourceLocale ?? undefined) !== (bo?.meaningSourceLocale ?? undefined)
   ) {
     return false;
   }

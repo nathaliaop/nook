@@ -242,6 +242,14 @@ export interface WeakSpotMemory {
   history?: WeakSpotEpisode[];
 }
 
+export interface CustomOverrides {
+  front?: string;
+  meaning?: string;
+  meaningEn?: string;
+  meaningPt?: string;
+  meaningSourceLocale?: UiLocale;
+}
+
 export interface ReviewState {
   itemId: string;
   fsrsCard: Card;
@@ -253,10 +261,7 @@ export interface ReviewState {
   /** ISO date (YYYY-MM-DD) when this card entered 21+ day FSRS mastery (cleared if forgotten). */
   masteredAt?: string;
   weakSpot?: WeakSpotMemory;
-  customOverrides?: {
-    front?: string;
-    meaning?: string;
-  };
+  customOverrides?: CustomOverrides;
 }
 
 export interface DailyEffortState {

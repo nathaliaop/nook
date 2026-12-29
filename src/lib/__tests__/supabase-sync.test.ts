@@ -106,6 +106,26 @@ describe("Supabase cloud sync mappers", () => {
     );
     expect(restoredOnlyWs.customOverrides).toBeUndefined();
     expect(restoredOnlyWs.weakSpot).toEqual(onlyWeakSpot.weakSpot);
+
+    // Also verify bilingual customOverrides round-trip cleanly
+    const bilingualReview = {
+      ...createInitialReviewState("mnn33-vocab-bilingual", { now }),
+      customOverrides: {
+        front: "伝える",
+        meaning: "repassar, transmitir",
+        meaningPt: "repassar, transmitir",
+        meaningEn: "to pass on, to convey",
+        meaningSourceLocale: "pt" as const,
+      },
+    };
+    const restoredBilingual = mapDbReviewRowToState(
+      JSON.parse(
+        JSON.stringify(
+          mapStateToDbReviewRow("11111111-1111-4111-8111-111111111111", bilingualReview)
+        )
+      )
+    );
+    expect(restoredBilingual.customOverrides).toEqual(bilingualReview.customOverrides);
   });
 
   it("keeps bundled textbook units authoritative and ignores retired Supabase rows like defi-1-*", () => {

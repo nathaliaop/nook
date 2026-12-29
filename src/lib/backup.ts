@@ -375,6 +375,16 @@ export function parseBackupPayload(
               typeof val.customOverrides.meaning === "string"
                 ? val.customOverrides.meaning
                 : undefined,
+            ...(typeof val.customOverrides.meaningEn === "string"
+              ? { meaningEn: val.customOverrides.meaningEn }
+              : {}),
+            ...(typeof val.customOverrides.meaningPt === "string"
+              ? { meaningPt: val.customOverrides.meaningPt }
+              : {}),
+            ...(val.customOverrides.meaningSourceLocale === "en" ||
+            val.customOverrides.meaningSourceLocale === "pt"
+              ? { meaningSourceLocale: val.customOverrides.meaningSourceLocale }
+              : {}),
           }
         : undefined,
     };

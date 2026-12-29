@@ -6,6 +6,7 @@ import { LessonPracticeDeck } from "@/components/lessons/LessonPracticeDeck";
 import { RubyText } from "@/components/study/RubyText";
 import { useNook } from "@/context/NookProvider";
 import { useMessages } from "@/i18n/useMessages";
+import { resolveCustomOverrideMeaning } from "@/lib/card-pt-translate";
 import { isAiOnlyExerciseType } from "@/lib/fsrs";
 import { getMasteredJapaneseWords, getStudiedBkbKanjiSet } from "@/lib/furigana";
 import { groupWeakSpots } from "@/lib/weak-spots-grouping";
@@ -109,7 +110,7 @@ export default function WeakSpotsPage() {
             const baseWord = typeof p.word === "string" ? p.word : "";
             const baseMeaning = typeof p.meaning === "string" ? p.meaning : "";
             const overrideFront = overrides.front?.trim();
-            const overrideMeaning = overrides.meaning?.trim();
+            const overrideMeaning = resolveCustomOverrideMeaning(overrides, locale);
             const frontChanged = Boolean(overrideFront && overrideFront !== baseWord.trim());
             if (overrideFront || overrideMeaning) {
               const nextPayload: VocabPayload = {
@@ -130,7 +131,7 @@ export default function WeakSpotsPage() {
           return [item.id, item] as const;
         })
       ),
-    [weakSpots]
+    [locale, weakSpots]
   );
   const studiedKanji = useMemo(
     () => getStudiedBkbKanjiSet(state.unitStates, allItems),
@@ -363,7 +364,7 @@ export default function WeakSpotsPage() {
                     {groupedWeakSpots.wordItems.map((wordItem) => {
                       const overrides = wordItem.entry.review.customOverrides;
                       const overrideFront = overrides?.front?.trim();
-                      const overrideMeaning = overrides?.meaning?.trim();
+                      const overrideMeaning = resolveCustomOverrideMeaning(overrides, locale);
                       const frontChanged = Boolean(
                         overrideFront && overrideFront !== wordItem.word.trim()
                       );
