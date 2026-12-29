@@ -379,13 +379,68 @@ describe("splitEssayCorrectionNote", () => {
       suffix: " âgées",
     });
 
-    // Never splits Japanese inline [furigana] bracket notation
+    // Never splits Japanese inline [furigana] bracket notation when plain text is unchanged
     expect(
       trimSharedCorrectionAffixes("電車で 行きます", "電車[でんしゃ]で 行[い]きます")
     ).toEqual({
       prefix: "",
       original: "電車で 行きます",
       suggestion: "電車[でんしゃ]で 行[い]きます",
+      suffix: "",
+    });
+  });
+
+  it("trims unchanged Japanese sentence prefixes and suffixes without splitting kanji compounds or ruby tokens", () => {
+    expect(
+      trimSharedCorrectionAffixes(
+        "毎日フランス語を勉強していますから。",
+        "毎日[まいにち]フランス語[ご]を勉強[べんきょう]しているので。"
+      )
+    ).toEqual({
+      prefix: "毎日[まいにち]フランス語[ご]を勉強[べんきょう]してい",
+      original: "ますから",
+      suggestion: "るので",
+      suffix: "。",
+    });
+
+    expect(
+      trimSharedCorrectionAffixes("ともだちをあいました", "ともだちにあいました")
+    ).toEqual({
+      prefix: "ともだち",
+      original: "を",
+      suggestion: "に",
+      suffix: "あいました",
+    });
+
+    expect(
+      trimSharedCorrectionAffixes(
+        "旅行はちょっと疲れただから",
+        "旅行[りょこう]はちょっと疲[つか]れたから"
+      )
+    ).toEqual({
+      prefix: "旅行[りょこう]はちょっと疲[つか]れた",
+      original: "だ",
+      suggestion: "",
+      suffix: "から",
+    });
+
+    // Kanji compound 来週/今週 stays atomic; shared trailing verb is trimmed cleanly
+    expect(
+      trimSharedCorrectionAffixes("来週行きます", "今週[こんしゅう]行[い]きます")
+    ).toEqual({
+      prefix: "",
+      original: "来週",
+      suggestion: "今週[こんしゅう]",
+      suffix: "行[い]きます",
+    });
+
+    // Single shared hiragana is not peeled off a verb stem (あります -> あった)
+    expect(
+      trimSharedCorrectionAffixes("ありますから", "あったので")
+    ).toEqual({
+      prefix: "",
+      original: "ありますから",
+      suggestion: "あったので",
       suffix: "",
     });
   });

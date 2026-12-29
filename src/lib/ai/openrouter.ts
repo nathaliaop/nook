@@ -1698,7 +1698,7 @@ export async function gradeWeeklyComposition(params: {
           : `"spelling" | "kanji" | "grammar" | "naturalness"`;
       const jpKanjiInstruction =
         params.language === "JP"
-          ? " For Japanese essays: (a) In every `corrections[].suggestion`, ONLY write a word in kanji if every kanji in that word appears in `studiedBkbKanji` (or the learner already wrote that kanji in `essayText`). Write any word containing unstudied kanji in hiragana (or katakana for loanwords) instead of introducing kanji the learner has not studied yet. (b) ONLY include an entry in `kanaForLearnedKanji` when the learner wrote a standalone content word in hiragana that is normally written in kanji AND every kanji in that word appears in `studiedBkbKanji`. NEVER flag hiragana substrings inside unrelated words (e.g. かわ in かわいい, きた in できました, にし in にしました, きく in おおきく, かく in ちかく) and NEVER flag grammatical/auxiliary verbs naturally written in hiragana (e.g. 〜てみる, 〜ていく, 〜やすい, 〜てしまう, 〜てくる, 〜こと, 〜とき). If `studiedBkbKanji` is empty, return an empty array []. (c) For Japanese kana or spelling fixes (long vowels, small っ/ゃ/ゅ/ょ, or typos), compare the learner's exact kana against the corrected kana character-by-character before writing `note` so you name the exact kana that was added, removed, or changed (e.g. if the learner wrote りょうこう for りょこう, say \"りょこう has no う after りょ\" rather than guessing \"short こ\"). Keep `note` concise and do not repeat `wrong → right` pairs since the inline diff already shows both. (d) FURIGANA RULE: Annotate every kanji word in `naturalnessSummary`, `corrections[].suggestion`, `corrections[].note`, and `patternsUsed` with inline bracket furigana like 電車[でんしゃ] or 乗[の]り遅[おく]れました so every kanji always has furigana (NEVER add bracket furigana to `corrections[].original`, which must stay an exact verbatim substring of `essayText`)."
+          ? " For Japanese essays: (a) SCRIPT-MATCHING RULE: In every `corrections[].suggestion`, match the learner's own script for every word already present in `original` — if the learner wrote a word in kanji, keep it in kanji (with bracket furigana); if the learner wrote a word in hiragana, keep it in hiragana (NEVER convert the learner's hiragana into kanji inside a grammar, spelling, or naturalness correction; only switch hiragana to kanji when `category` is explicitly \"kanji\"). For brand-new words introduced by a suggestion that were not in `original`, write them in hiragana if `essayText` contains no kanji, otherwise ONLY use kanji if every kanji in that word appears in `studiedBkbKanji` (or `essayText`), and write any word containing unstudied kanji in hiragana (or katakana for loanwords). (b) ONLY include an entry in `kanaForLearnedKanji` when the learner wrote a standalone content word in hiragana that is normally written in kanji AND every kanji in that word appears in `studiedBkbKanji`. NEVER flag hiragana substrings inside unrelated words (e.g. かわ in かわいい, きた in できました, にし in にしました, きく in おおきく, かく in ちかく) and NEVER flag grammatical/auxiliary verbs naturally written in hiragana (e.g. 〜てみる, 〜ていく, 〜やすい, 〜てしまう, 〜てくる, 〜こと, 〜とき). If `studiedBkbKanji` is empty, return an empty array []. (c) KANJI SCORE RUBRIC: Score `aspectScores.kanji` strictly on kanji accuracy within `studiedBkbKanji` and kanji the learner actually wrote. NEVER deduct points for writing unstudied kanji (outside `studiedBkbKanji`) in hiragana! If the learner used kanji accurately with no kanji errors and `kanaForLearnedKanji` is empty, `aspectScores.kanji` MUST be 95-100. (d) For Japanese kana or spelling fixes (long vowels, small っ/ゃ/ゅ/ょ, or typos), compare the learner's exact kana against the corrected kana character-by-character before writing `note` so you name the exact kana that was added, removed, or changed (e.g. if the learner wrote りょうこう for りょこう, say \"りょこう has no う after りょ\" rather than guessing \"short こ\"). Keep `note` concise and do not repeat `wrong → right` pairs since the inline diff already shows both. (e) FURIGANA RULE: Annotate every kanji word in `naturalnessSummary`, `corrections[].suggestion`, `corrections[].note`, and `patternsUsed` with inline bracket furigana like 電車[でんしゃ] or 乗[の]り遅[おく]れました so every kanji always has furigana (NEVER add bracket furigana to `corrections[].original`, which must stay an exact verbatim substring of `essayText`)."
           : "";
       const raw = await callOpenRouter({
         model: getEssayModel(),
@@ -1706,7 +1706,7 @@ export async function gradeWeeklyComposition(params: {
         timeoutMs: 45_000,
         surface: "essay",
         uiLocale: params.uiLocale,
-        system: `You are nook's Weekly Composition grader. ${feedbackLanguageRule(params.uiLocale, params.language)} Return JSON matching: {"accuracyScore": number (0-100 overall grade reflecting all aspects below), "aspectScores": ${aspectSchema}, "naturalnessSummary": string (2-3 calm sentences summarizing overall strengths and key focus areas), "corrections": [{"original": string, "suggestion": string, "note": string, "category": ${categoryUnion}}], "patternsUsed": string[] (explicit grammar patterns used with lesson tags), "kanjiUsed": string[], "kanaForLearnedKanji": [{"kana": string, "kanji": string, "unitCode": string}]}. RULES FOR corrections: (1) Every "original" MUST be an exact, verbatim substring copied from essayText and kept as short as possible (only the changed word or minimal 2-3 word span needed for uniqueness, never wrapping unchanged surrounding words like "beaucoup de ... la rue"). Split separate fixes in the same sentence into separate correction entries whenever possible (for example, fix a typo or agreement error separately from a preposition change) instead of crossing out a whole clause. (2) Always set "category" accurately: "accent" (French missing or wrong diacritic only), "spelling" (typo, misspelled word, or wrong kana/long vowel), "agreement" (French gender or singular/plural agreement on articles, nouns, adjectives, or past participles), "kanji" (Japanese wrong kanji or studied kanji written in kana), "grammar" (verb conjugation, tense, mood, particle, preposition, or clause structure error), or "naturalness" (grammatically valid passage that sounds stiff, literal, or unidiomatic and can be phrased more naturally). (3) Always write a concise, helpful "note" for every item (brief and direct for accent, spelling, agreement, and kanji, and explaining the why for grammar and naturalness): use 1 short sentence when there is a single fix, or put each distinct fix on its own newline-separated line (e.g. "- fix 1\n- fix 2") when one span contains 2 or more fixes so the popover can display them as scannable bullets, and verify that every replacement word or structure mentioned in "note" actually appears verbatim in "suggestion" (never recommend a word in "note" that you omitted from "suggestion"). (4) Do NOT stop at a numeric score for naturalness: actively include "naturalness" entries in corrections to highlight specific passages the learner can phrase more naturally within their unlockedBoundary, alongside any accent, spelling, agreement, kanji, or grammar fixes.${jpKanjiInstruction}`,
+        system: `You are nook's Weekly Composition grader. ${feedbackLanguageRule(params.uiLocale, params.language)} Return JSON matching: {"accuracyScore": number (0-100 overall grade reflecting all aspects below), "aspectScores": ${aspectSchema}, "naturalnessSummary": string (2-3 calm sentences summarizing overall strengths and key focus areas, written strictly in ${isPt ? "Brazilian Portuguese (PT-BR)" : "English"}), "corrections": [{"original": string, "suggestion": string, "note": string, "category": ${categoryUnion}}], "patternsUsed": string[] (explicit grammar patterns used with lesson tags), "kanjiUsed": string[], "kanaForLearnedKanji": [{"kana": string, "kanji": string, "unitCode": string}]}. RULES FOR corrections: (1) MINIMAL-EDIT PRINCIPLE: Every "original" MUST be an exact, verbatim substring copied from essayText and kept as short as possible — ONLY the changed word, particle, or verb ending (minimal 1-3 word span needed for uniqueness). NEVER strike through a whole sentence or full clause when only localized words or endings changed (for example, in "毎日フランス語を勉強していますから", flag ONLY "いますから" -> "いるので", NOT the entire sentence; in French, never wrap unchanged surrounding words like "beaucoup de ... la rue"). Split separate fixes in the same sentence into separate minimal correction entries instead of crossing out a whole clause. (2) Always set "category" accurately: "accent" (French missing or wrong diacritic only), "spelling" (typo, misspelled word, or wrong kana/long vowel), "agreement" (French gender or singular/plural agreement on articles, nouns, adjectives, or past participles), "kanji" (Japanese wrong kanji or studied kanji written in kana), "grammar" (verb conjugation, tense, mood, particle, preposition, or clause structure error), or "naturalness" (grammatically valid passage that sounds stiff, literal, or unidiomatic and can be phrased more naturally). (3) Always write a concise, helpful "note" for every item (brief and direct for accent, spelling, agreement, and kanji, and explaining the why for grammar and naturalness): use 1 short sentence when there is a single fix, or put each distinct fix on its own newline-separated line (e.g. "- fix 1\n- fix 2") when one span contains 2 or more fixes so the popover can display them as scannable bullets, and verify that every replacement word or structure mentioned in "note" actually appears verbatim in "suggestion" (never recommend a word in "note" that you omitted from "suggestion"). (4) Do NOT stop at a numeric score for naturalness: actively include "naturalness" entries in corrections to highlight specific passages the learner can phrase more naturally within their unlockedBoundary, alongside any accent, spelling, agreement, kanji, or grammar fixes.${jpKanjiInstruction}`,
         user: JSON.stringify({
           language: params.language,
           prompt: params.prompt,
@@ -1780,6 +1780,7 @@ export async function gradeWeeklyComposition(params: {
               }))
           : [];
 
+      const sanitizedCorrections = sanitizeEssayCorrections(parsed.corrections);
       const rawOverall = parseFiniteScore(parsed.accuracyScore);
       const fallbackOverall =
         rawOverall !== null ? Math.max(0, Math.min(100, Math.round(rawOverall))) : 90;
@@ -1789,20 +1790,68 @@ export async function gradeWeeklyComposition(params: {
         fallbackOverall
       );
 
+      // Never penalize a JP learner's kanji score for unstudied kanji written in hiragana:
+      // if they used kanji with zero kanji corrections and zero missed studied kanji, award 100.
+      const hasKanjiCorrection = sanitizedCorrections.some((c) => c.category === "kanji");
+      if (
+        params.language === "JP" &&
+        studiedKanjiProvided &&
+        deterministicKanji.length > 0 &&
+        filteredKanaFlags.length === 0 &&
+        !hasKanjiCorrection
+      ) {
+        aspectScores.kanji = 100;
+      }
+
       const safePatternsUsed = Array.isArray(parsed.patternsUsed)
         ? parsed.patternsUsed.filter((p): p is string => typeof p === "string" && p.trim().length > 0)
         : [];
 
+      let naturalnessSummary =
+        typeof parsed.naturalnessSummary === "string" && parsed.naturalnessSummary.trim()
+          ? parsed.naturalnessSummary.trim()
+          : isPt
+            ? "Texto claro e natural."
+            : "Clear, natural writing.";
+
+      // Guard against fallback models drifting into Japanese prose for naturalnessSummary
+      if (params.language === "JP" && isJapaneseProseDrift(naturalnessSummary)) {
+        const requiredFeedbackLanguage = isPt ? "Brazilian Portuguese (PT-BR)" : "English";
+        const rewriteModels = [getFlashModel(), getFastModel()].filter(
+          (model, idx, arr) => arr.indexOf(model) === idx
+        );
+        for (const rewriteModel of rewriteModels) {
+          try {
+            const translatedRaw = await callOpenRouter({
+              model: rewriteModel,
+              timeoutMs: 15_000,
+              maxTokens: 1024,
+              jsonMode: true,
+              surface: "essay",
+              uiLocale: params.uiLocale,
+              system: `Rewrite the given Japanese composition summary into 2-3 calm, encouraging sentences strictly in ${requiredFeedbackLanguage}. Keep short quoted Japanese words or grammar patterns in Japanese script with inline bracket furigana (e.g. 電車[でんしゃ]), and write all surrounding commentary strictly in ${requiredFeedbackLanguage}. ${CLEAN_TYPOGRAPHY_RULE} Return strict JSON: {"naturalnessSummary": string}.`,
+              user: JSON.stringify({ naturalnessSummary }),
+            });
+            const translated = parseAiJsonOrThrow<{ naturalnessSummary?: unknown }>(
+              translatedRaw,
+              { surface: "essay", uiLocale: params.uiLocale }
+            );
+            const rewritten = asTrimmedString(translated.naturalnessSummary);
+            if (rewritten && !isJapaneseProseDrift(rewritten)) {
+              naturalnessSummary = rewritten;
+              break;
+            }
+          } catch {
+            // Try next fallback model
+          }
+        }
+      }
+
       return {
         accuracyScore: computeWeightedEssayScore(aspectScores, params.language),
         aspectScores,
-        naturalnessSummary:
-          typeof parsed.naturalnessSummary === "string" && parsed.naturalnessSummary.trim()
-            ? parsed.naturalnessSummary
-            : isPt
-              ? "Texto claro e natural."
-              : "Clear, natural writing.",
-        corrections: sanitizeEssayCorrections(parsed.corrections),
+        naturalnessSummary,
+        corrections: sanitizedCorrections,
         patternsUsed: safePatternsUsed,
         kanjiUsed: params.language === "JP" ? deterministicKanji : [],
         kanaForLearnedKanji: filteredKanaFlags,

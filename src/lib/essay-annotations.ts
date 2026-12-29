@@ -429,6 +429,112 @@ export interface TrimmedCorrectionSpan {
  * "beaucoup de déjets jetté à la rue" -> "beaucoup de déchets jetés dans la rue"
  * renders unchanged "beaucoup de " and " la rue" as plain text around the edit).
  */
+const JP_SCRIPT_RE = /[\u3040-\u30ff\u4e00-\u9fff]/;
+const JP_KATAKANA_CHAR_RE = /[\u30a0-\u30ffー]/;
+const JP_SINGLE_KEEP_RE = /[\u4e00-\u9fff々〆ヵヶ、。！？,.!?\s「」『』（）()]/;
+const JP_ATOMIC_UNIT_RE =
+  /([\u4e00-\u9fff々〆ヵヶ\u3040-\u30ff]+)\[([^\[\]\s]+)\]|[\u4e00-\u9fff々〆ヵヶ]+|[\u30a0-\u30ffー]+|[A-Za-z0-9]+|[\s\S]/gu;
+
+function trimJapaneseCorrectionAffixes(
+  original: string,
+  suggestion: string
+): TrimmedCorrectionSpan {
+  // Never slice when `original` itself already contains bracket furigana.
+  if (original.includes("[") && original.includes("]")) {
+    return { prefix: "", original, suggestion, suffix: "" };
+  }
+
+  const suggUnits: Array<{ raw: string; plain: string }> = [];
+  for (const match of suggestion.matchAll(JP_ATOMIC_UNIT_RE)) {
+    if (match[1] !== undefined) {
+      suggUnits.push({ raw: match[0], plain: match[1] });
+    } else {
+      suggUnits.push({ raw: match[0], plain: match[0] });
+    }
+  }
+  if (suggUnits.length === 0) {
+    return { prefix: "", original, suggestion, suffix: "" };
+  }
+
+  let origStart = 0;
+  let suggStart = 0;
+  while (suggStart < suggUnits.length) {
+    const unit = suggUnits[suggStart];
+    const nextOrigStart = origStart + unit.plain.length;
+    if (nextOrigStart > original.length || !original.startsWith(unit.plain, origStart)) {
+      break;
+    }
+    // Never split inside a katakana loanword run.
+    if (
+      JP_KATAKANA_CHAR_RE.test(unit.plain[unit.plain.length - 1] ?? "") &&
+      nextOrigStart < original.length &&
+      JP_KATAKANA_CHAR_RE.test(original[nextOrigStart])
+    ) {
+      break;
+    }
+    origStart = nextOrigStart;
+    suggStart += 1;
+  }
+
+  let origEnd = original.length;
+  let suggEnd = suggUnits.length;
+  while (suggEnd > suggStart) {
+    const unit = suggUnits[suggEnd - 1];
+    const nextOrigEnd = origEnd - unit.plain.length;
+    if (
+      nextOrigEnd < origStart ||
+      original.slice(nextOrigEnd, origEnd) !== unit.plain
+    ) {
+      break;
+    }
+    if (
+      JP_KATAKANA_CHAR_RE.test(unit.plain[0] ?? "") &&
+      nextOrigEnd > origStart &&
+      JP_KATAKANA_CHAR_RE.test(original[nextOrigEnd - 1])
+    ) {
+      break;
+    }
+    origEnd = nextOrigEnd;
+    suggEnd -= 1;
+  }
+
+  // If plain text is identical (e.g. only bracket furigana added), leave span intact.
+  if (origStart === origEnd && suggStart === suggEnd) {
+    return { prefix: "", original, suggestion, suffix: "" };
+  }
+
+  // Avoid peeling a single lone hiragana off a verb stem (e.g. あ from あります -> あった).
+  if (origStart === 1 && !JP_SINGLE_KEEP_RE.test(original[0])) {
+    origStart = 0;
+    suggStart = 0;
+  }
+  const suffixLen = original.length - origEnd;
+  if (suffixLen === 1 && !JP_SINGLE_KEEP_RE.test(original[origEnd])) {
+    origEnd = original.length;
+    suggEnd = suggUnits.length;
+  }
+
+  if (origStart === 0 && origEnd === original.length) {
+    return { prefix: "", original, suggestion, suffix: "" };
+  }
+
+  const prefix = suggUnits
+    .slice(0, suggStart)
+    .map((u) => u.raw)
+    .join("");
+  const coreOriginal = original.slice(origStart, origEnd);
+  const coreSuggestion = suggUnits
+    .slice(suggStart, suggEnd)
+    .map((u) => u.raw)
+    .join("");
+  const suffix = suggUnits
+    .slice(suggEnd)
+    .map((u) => u.raw)
+    .join("");
+
+  return { prefix, original: coreOriginal, suggestion: coreSuggestion, suffix };
+}
+
 export function trimSharedCorrectionAffixes(
   original: string,
   suggestion: string
@@ -436,14 +542,17 @@ export function trimSharedCorrectionAffixes(
   if (!original || !suggestion) {
     return { prefix: "", original, suggestion, suffix: "" };
   }
-  // Never slice inside inline Japanese [furigana] bracket notation.
+  if (JP_SCRIPT_RE.test(original) || JP_SCRIPT_RE.test(suggestion)) {
+    return trimJapaneseCorrectionAffixes(original, suggestion);
+  }
+  // Never slice inside bracket notation for non-Japanese spans.
   if (
     (original.includes("[") && original.includes("]")) ||
     (suggestion.includes("[") && suggestion.includes("]"))
   ) {
     return { prefix: "", original, suggestion, suffix: "" };
   }
-  // Only split on whitespace boundaries (keeps single words and unspaced CJK intact).
+  // Only split on whitespace boundaries for space-delimited languages (keeps single words intact).
   if (!/\s/.test(original) && !/\s/.test(suggestion)) {
     return { prefix: "", original, suggestion, suffix: "" };
   }

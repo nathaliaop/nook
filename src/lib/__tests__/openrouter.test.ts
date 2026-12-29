@@ -1104,6 +1104,95 @@ describe("OpenRouter AI client resilience and JSON parsing", () => {
       })
     ).rejects.toThrow("A IA demorou demais para responder");
   });
+
+  it("floors JP essay kanji score to 100 when zero kanji errors or missed studied kanji remain, enforces script matching, and rewrites Japanese prose drift in naturalnessSummary", async () => {
+    process.env.OPENROUTER_API_KEY = "sk-or-test-key-jp-essay";
+    delete process.env.OPENROUTER_DEEP_MODEL;
+    delete process.env.OPENROUTER_ESSAY_MODEL;
+    delete process.env.OPENROUTER_FLASH_MODEL;
+    delete process.env.OPENROUTER_FAST_MODEL;
+
+    const requestBodies: Array<Record<string, unknown>> = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url: string | URL | Request, init?: RequestInit) => {
+        const body = JSON.parse(String(init?.body ?? "{}")) as Record<string, unknown>;
+        requestBodies.push(body);
+        if (requestBodies.length === 1) {
+          // Simulate a fallback model returning a Japanese-prose summary and an unfair kanji: 74
+          return new Response(
+            JSON.stringify({
+              choices: [
+                {
+                  message: {
+                    content: JSON.stringify({
+                      accuracyScore: 72,
+                      aspectScores: { grammar: 70, naturalness: 72, kanji: 74 },
+                      naturalnessSummary:
+                        "言葉を習うことやフランス語を勉強する毎日の習慣がよく伝わります。",
+                      corrections: [
+                        {
+                          original: "ともだちをあいました",
+                          suggestion: "ともだちにあいました",
+                          note: "O verbo あう usa a partícula に.",
+                          category: "grammar",
+                        },
+                      ],
+                      patternsUsed: ["〜ながら (MNN L31)"],
+                      kanjiUsed: ["毎", "日"],
+                      kanaForLearnedKanji: [
+                        // Unstudied kanji should be filtered out by filterKanaFlagsToStudiedKanji
+                        { kana: "ともだち", kanji: "友達", unitCode: "BKB" },
+                      ],
+                    }),
+                  },
+                },
+              ],
+            }),
+            { status: 200, headers: { "Content-Type": "application/json" } }
+          );
+        }
+        // Rewrite pass converts Japanese-prose summary to natural PT-BR
+        return new Response(
+          JSON.stringify({
+            choices: [
+              {
+                message: {
+                  content: JSON.stringify({
+                    naturalnessSummary:
+                      "Sua rotina diária de estudos ficou bem clara e expressiva. Ajustar algumas partículas deixa as frases ainda mais naturais.",
+                  }),
+                },
+              },
+            ],
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        );
+      })
+    );
+
+    const res = await gradeWeeklyComposition({
+      language: "JP",
+      prompt: "Fale sobre sua rotina de estudos",
+      essayText: "毎日、ともだちをあいました。",
+      studiedKanji: ["毎", "日"],
+      uiLocale: "pt",
+    });
+
+    expect(res.kanaForLearnedKanji).toEqual([]);
+    expect(res.aspectScores?.kanji).toBe(100);
+    // Weighted JP score: 70*0.4 + 100*0.4 + 72*0.2 = 28 + 40 + 14.4 = 82
+    expect(res.accuracyScore).toBe(82);
+    expect(res.naturalnessSummary).toContain("Sua rotina diária");
+    expect(requestBodies).toHaveLength(2);
+
+    const essaySystem = String(
+      (requestBodies[0].messages as Array<{ content?: string }> | undefined)?.[0]?.content ?? ""
+    );
+    expect(essaySystem).toContain("SCRIPT-MATCHING RULE");
+    expect(essaySystem).toContain("MINIMAL-EDIT PRINCIPLE");
+    expect(essaySystem).toContain("KANJI SCORE RUBRIC");
+  });
 });
 
 
