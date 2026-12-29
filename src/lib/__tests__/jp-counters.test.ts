@@ -10,9 +10,10 @@ import { buildStudyQueueDetailed, gradeBinaryReview } from "@/lib/fsrs";
 import type { CurriculumUnit, StudyItem } from "@/types/nook";
 
 describe("JP Counter Cloze progression", () => {
-  it("resolves valid shuffled Cloze steps covering every test number without repeats across all 26 cards", () => {
+  it("resolves valid shuffled Cloze steps covering every test number without repeats across all 27 cards", () => {
     const ids = Object.keys(JP_COUNTER_GUIDES);
-    expect(ids.length).toBe(26);
+    expect(ids.length).toBe(27);
+    expect(isCounterClozeItem("mnn-31-v-number-for-trains-ty-22")).toBe(true);
 
     for (const id of ids) {
       expect(isCounterClozeItem(id)).toBe(true);

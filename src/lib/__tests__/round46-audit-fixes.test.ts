@@ -691,7 +691,7 @@ describe("Round 46 - Track 8 JP Counter Cloze Hints", () => {
     expect(koOne.hintEn).toMatch(/^1 .+[^s]$/);
     expect(koOne.hintPt).toMatch(/^1 .+[^s]$/);
 
-    // Every step in a full 11-step cycle of all 12 pooled object/event counters uses a distinct prompt
+    // Every step in a full 11-step cycle of all 13 pooled object/event/number counters uses a distinct prompt
     const pooledCounterIds = [
       "mnn-34-v-counter-ko-2ed",
       "mnn-40-v-counter-for-long-cylin-29",
@@ -705,6 +705,7 @@ describe("Round 46 - Track 8 JP Counter Cloze Hints", () => {
       "mnn-11-v-counter-ken-appendix",
       "mnn-11-v-counter-soku-appendix",
       "mnn-11-v-counter-chaku-appendix",
+      "mnn-31-v-number-for-trains-ty-22",
     ];
     for (const counterId of pooledCounterIds) {
       const prompts = new Set(
@@ -715,5 +716,16 @@ describe("Round 46 - Track 8 JP Counter Cloze Hints", () => {
       );
       expect(prompts.size).toBe(11);
     }
+
+    const gou7 = stepFor("mnn-31-v-number-for-trains-ty-22", "7");
+    expect(gou7.reading).toBe("ななごう");
+    expect(gou7.acceptedAnswers).toContain("しちごう");
+    expect(gou7.acceptedAnswers).toContain("7号");
+    expect(gou7.hintEn).toMatch(/No\. 7$/);
+    expect(gou7.hintPt).toMatch(/nº 7$/);
+    const gouQ = stepFor("mnn-31-v-number-for-trains-ty-22", "?");
+    expect(gouQ.reading).toBe("なんごう");
+    expect(gouQ.hintEn).toMatch(/^which (?:train|typhoon) number$/);
+    expect(gouQ.hintPt).toMatch(/^qual número \((?:trem|tufão)\)$/);
   });
 });
