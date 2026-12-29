@@ -29,6 +29,7 @@ import {
   mergeDailyPlantGrowthRecords,
   mergeSeenStageGrowths,
   migrateGardenScaleToV2,
+  revertDailyPlantGrowthAfterUndo,
   sanitizeDailyPlantGrowth,
   MILESTONE_ONLY_SPECIES,
   parseSeenStageGrowths,
@@ -1324,3 +1325,184 @@ describe("Living Garden effort, 7-stage growth, 18-species catalog & 4-tier cond
     expect(EN_MESSAGES.study.celebration.plantedToday()).toBe("Planted today");
   });
 });
+
+describe("revertDailyPlantGrowthAfterUndo — preserve seen stage milestones on undo", () => {
+  it("preserves seen milestone after undoing a second growth today so neither undo nor re-answering re-opens the popup, while a later stage still celebrates", () => {
+    const snapDate = "2026-12-29";
+    const beforeUndoPlants = [
+      { language: "JP" as const, speciesId: "sakura" as const, stage: 3 as const },
+    ];
+    const revertedPlants = [
+      { language: "JP" as const, speciesId: "sakura" as const, stage: 2 as const },
+    ];
+
+    // Earlier today: 1 -> 2 (seen: 2). Just now: 2 -> 3 (seen: 3). User clicks Undo (3 -> 2).
+    const res = revertDailyPlantGrowthAfterUndo({
+      current: {
+        date: snapDate,
+        growths: { JP: { fromStage: 1, toStage: 3 } },
+        seen: { JP: { speciesId: "sakura", toStage: 3 } },
+      },
+      snapDate,
+      prevPlantGrowth: {
+        date: snapDate,
+        growths: { JP: { fromStage: 1, toStage: 2 } },
+      },
+      beforeUndoPlants,
+      revertedPlants,
+    });
+
+    expect(res.changed).toBe(true);
+    expect(res.record).toEqual({
+      date: snapDate,
+      growths: { JP: { fromStage: 1, toStage: 2 } },
+      seen: { JP: { speciesId: "sakura", toStage: 3 } },
+    });
+
+    const seenAfterUndo = {
+      date: snapDate,
+      stages: {
+        JP: { speciesId: "sakura" as const, toStage: 3 as const },
+      },
+    };
+
+    // Immediately after Undo: earlier 1 -> 2 growth must NOT re-trigger the popup
+    expect(
+      filterUnseenStageGrowths(
+        [{ language: "JP", speciesId: "sakura", fromStage: 1, toStage: 2 }],
+        seenAfterUndo
+      )
+    ).toEqual([]);
+
+    // Re-answering the card and crossing 2 -> 3 again must NOT repeat the popup
+    expect(
+      filterUnseenStageGrowths(
+        [{ language: "JP", speciesId: "sakura", fromStage: 1, toStage: 3 }],
+        seenAfterUndo
+      )
+    ).toEqual([]);
+
+    // Continuing later today and crossing 3 -> 4 MUST celebrate normally (3 -> 4)
+    expect(
+      filterUnseenStageGrowths(
+        [{ language: "JP", speciesId: "sakura", fromStage: 1, toStage: 4 }],
+        seenAfterUndo
+      )
+    ).toEqual([{ language: "JP", speciesId: "sakura", fromStage: 3, toStage: 4 }]);
+  });
+
+  it("preserves seen milestone after undoing the first growth today even when growths becomes empty", () => {
+    const snapDate = "2026-12-29";
+    const res = revertDailyPlantGrowthAfterUndo({
+      current: {
+        date: snapDate,
+        growths: { JP: { fromStage: 1, toStage: 2 } },
+        seen: { JP: { speciesId: "camellia", toStage: 2 } },
+      },
+      snapDate,
+      prevPlantGrowth: { date: "", growths: {} },
+      beforeUndoPlants: [
+        { language: "JP", speciesId: "camellia", stage: 2 },
+      ],
+      revertedPlants: [
+        { language: "JP", speciesId: "camellia", stage: 1 },
+      ],
+    });
+
+    expect(res.changed).toBe(true);
+    expect(res.record).toEqual({
+      date: snapDate,
+      growths: {},
+      seen: { JP: { speciesId: "camellia", toStage: 2 } },
+    });
+
+    // Re-crossing 1 -> 2 today merges with preserved seen: 2 and stays quiet
+    const afterReAnswer = mergeDailyPlantGrowthRecords(res.record, {
+      date: snapDate,
+      growths: { JP: { fromStage: 1, toStage: 2 } },
+    });
+    expect(afterReAnswer).toEqual({
+      date: snapDate,
+      growths: { JP: { fromStage: 1, toStage: 2 } },
+      seen: { JP: { speciesId: "camellia", toStage: 2 } },
+    });
+    expect(
+      filterUnseenStageGrowths(
+        [{ language: "JP", speciesId: "camellia", fromStage: 1, toStage: 2 }],
+        {
+          date: snapDate,
+          stages: { JP: { speciesId: "camellia", toStage: 2 } },
+        }
+      )
+    ).toEqual([]);
+
+    // Next day, seen from yesterday is ignored and 1 -> 2 celebrates normally
+    const nextDaySeen = parseSeenStageGrowths(
+      JSON.stringify({
+        date: snapDate,
+        stages: { JP: { speciesId: "camellia", toStage: 2 } },
+      }),
+      "2026-12-30"
+    );
+    expect(
+      filterUnseenStageGrowths(
+        [{ language: "JP", speciesId: "camellia", fromStage: 1, toStage: 2 }],
+        nextDaySeen
+      )
+    ).toEqual([{ language: "JP", speciesId: "camellia", fromStage: 1, toStage: 2 }]);
+  });
+
+  it("leaves unrelated languages untouched and does not change record when no stage decreased", () => {
+    const snapDate = "2026-12-29";
+    const initial = {
+      date: snapDate,
+      growths: {
+        JP: { fromStage: 1, toStage: 2 },
+        FR: { fromStage: 2, toStage: 3 },
+      },
+      seen: {
+        JP: { speciesId: "sakura" as const, toStage: 2 },
+        FR: { speciesId: "lavender" as const, toStage: 3 },
+      },
+    };
+    const unchanged = revertDailyPlantGrowthAfterUndo({
+      current: initial,
+      snapDate,
+      prevPlantGrowth: { date: snapDate, growths: { FR: { fromStage: 2, toStage: 3 } } },
+      beforeUndoPlants: [
+        { language: "JP", speciesId: "sakura", stage: 2 },
+        { language: "FR", speciesId: "lavender", stage: 3 },
+      ],
+      revertedPlants: [
+        { language: "JP", speciesId: "sakura", stage: 2 },
+        { language: "FR", speciesId: "lavender", stage: 3 },
+      ],
+    });
+    expect(unchanged.changed).toBe(false);
+    expect(unchanged.record).toBe(initial);
+
+    const jpOnlyReverted = revertDailyPlantGrowthAfterUndo({
+      current: initial,
+      snapDate,
+      prevPlantGrowth: { date: snapDate, growths: { FR: { fromStage: 2, toStage: 3 } } },
+      beforeUndoPlants: [
+        { language: "JP", speciesId: "sakura", stage: 2 },
+        { language: "FR", speciesId: "lavender", stage: 3 },
+      ],
+      revertedPlants: [
+        { language: "JP", speciesId: "sakura", stage: 1 },
+        { language: "FR", speciesId: "lavender", stage: 3 },
+      ],
+    });
+    expect(jpOnlyReverted.changed).toBe(true);
+    expect(jpOnlyReverted.record).toEqual({
+      date: snapDate,
+      growths: { FR: { fromStage: 2, toStage: 3 } },
+      seen: {
+        JP: { speciesId: "sakura", toStage: 2 },
+        FR: { speciesId: "lavender", toStage: 3 },
+      },
+    });
+  });
+});
+

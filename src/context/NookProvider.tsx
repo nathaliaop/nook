@@ -77,7 +77,7 @@ import {
   MAX_PLANT_STAGE,
   mergeDailyPlantGrowthRecords,
   migrateGardenScaleToV2,
-  parseSeenStageGrowths,
+  revertDailyPlantGrowthAfterUndo,
   sanitizeDailyPlantGrowth,
   sanitizeGardenWaitingQueue,
   shouldAwardCompositionMilestoneBloom,
@@ -2522,6 +2522,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
                 const prevPlants = getActiveGardenPlants(prev.gardenActive, ["JP", "FR"]);
                 const nextPlants = getActiveGardenPlants(next.gardenActive, ["JP", "FR"]);
                 const replacedLangs = new Set<Language>();
+                const instanceReplacedLangs = new Set<Language>();
                 for (const lang of ["JP", "FR"] as const) {
                   const prevPlant = prevPlants.find((p) => p.language === lang);
                   const nextPlant = nextPlants.find((p) => p.language === lang);
@@ -2534,12 +2535,17 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
                     const bMs = Date.parse(b);
                     return Number.isFinite(aMs) && Number.isFinite(bMs) ? aMs === bMs : a === b;
                   })();
-                  const plantReplaced =
+                  const instanceReplaced =
                     !prevPlant ||
                     !nextPlant ||
                     nextPlant.speciesId !== prevPlant.speciesId ||
-                    !samePlantedAt ||
+                    !samePlantedAt;
+                  const plantReplaced =
+                    instanceReplaced ||
                     nextPlant.stage < prevPlant.stage;
+                  if (instanceReplaced) {
+                    instanceReplacedLangs.add(lang);
+                  }
                   if (plantReplaced) {
                     replacedLangs.add(lang);
                   }
@@ -2600,7 +2606,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
                       if (
                         !nextPlant ||
                         s.speciesId !== nextPlant.speciesId ||
-                        s.toStage > nextPlant.stage
+                        instanceReplacedLangs.has(lang)
                       ) {
                         cloudPruned = true;
                       } else {
@@ -5931,79 +5937,22 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     let dailyPlantGrowthReverted = false;
     const beforeUndoPlants = getActiveGardenPlants(beforeUndo.gardenActive, ["JP", "FR"]);
     const revertedPlants = getActiveGardenPlants(revertedState.gardenActive, ["JP", "FR"]);
-    const decreasedLangs = new Set<Language>();
-    for (const lang of ["JP", "FR"] as const) {
-      const beforePlant = beforeUndoPlants.find((p) => p.language === lang);
-      const afterPlant = revertedPlants.find((p) => p.language === lang);
-      if (beforePlant && afterPlant && afterPlant.stage < beforePlant.stage) {
-        decreasedLangs.add(lang);
+    const revertedGrowthResult = revertDailyPlantGrowthAfterUndo({
+      current: revertedState.settings.dailyPlantGrowth,
+      snapDate,
+      prevPlantGrowth,
+      beforeUndoPlants,
+      revertedPlants,
+    });
+    if (revertedGrowthResult.changed) {
+      const nextSettingsForGrowth: UserSettings = { ...revertedState.settings };
+      if (revertedGrowthResult.record) {
+        nextSettingsForGrowth.dailyPlantGrowth = revertedGrowthResult.record;
+      } else {
+        delete nextSettingsForGrowth.dailyPlantGrowth;
       }
-    }
-    if (decreasedLangs.size > 0) {
-      const curCloudGrowth = revertedState.settings.dailyPlantGrowth;
-      if (curCloudGrowth && curCloudGrowth.date === snapDate) {
-        const nextGrowths: DailyPlantGrowths = { ...curCloudGrowth.growths };
-        const nextSeen: NonNullable<DailyPlantGrowthRecord["seen"]> = {
-          ...(curCloudGrowth.seen ?? {}),
-        };
-        for (const lang of decreasedLangs) {
-          const prevLangGrowth =
-            prevPlantGrowth && prevPlantGrowth.date === snapDate
-              ? prevPlantGrowth.growths[lang]
-              : undefined;
-          const afterPlant = revertedPlants.find((p) => p.language === lang);
-          if (prevLangGrowth && afterPlant && prevLangGrowth.toStage <= afterPlant.stage) {
-            nextGrowths[lang] = prevLangGrowth;
-          } else {
-            delete nextGrowths[lang];
-          }
-          const curSeen = nextSeen[lang];
-          if (curSeen && afterPlant && curSeen.toStage > afterPlant.stage) {
-            delete nextSeen[lang];
-          }
-        }
-        const cleanedGrowth = sanitizeDailyPlantGrowth({
-          date: curCloudGrowth.date,
-          growths: nextGrowths,
-          ...(Object.keys(nextSeen).length > 0 ? { seen: nextSeen } : {}),
-        });
-        const nextSettingsForGrowth: UserSettings = { ...revertedState.settings };
-        if (cleanedGrowth) {
-          nextSettingsForGrowth.dailyPlantGrowth = cleanedGrowth;
-        } else {
-          delete nextSettingsForGrowth.dailyPlantGrowth;
-        }
-        revertedState = { ...revertedState, settings: nextSettingsForGrowth };
-        dailyPlantGrowthReverted = true;
-      }
-      try {
-        const rawSeen = window.localStorage.getItem(STAGE_GROWTH_SEEN_KEY);
-        if (rawSeen) {
-          const parsedSeen = parseSeenStageGrowths(rawSeen, snapDate);
-          let seenChanged = false;
-          const nextLocalSeen = { ...parsedSeen.stages };
-          for (const lang of decreasedLangs) {
-            const afterPlant = revertedPlants.find((p) => p.language === lang);
-            const curSeen = nextLocalSeen[lang];
-            if (curSeen && afterPlant && curSeen.toStage > afterPlant.stage) {
-              delete nextLocalSeen[lang];
-              seenChanged = true;
-            }
-          }
-          if (seenChanged) {
-            if (Object.keys(nextLocalSeen).length > 0) {
-              window.localStorage.setItem(
-                STAGE_GROWTH_SEEN_KEY,
-                JSON.stringify({ date: snapDate, stages: nextLocalSeen })
-              );
-            } else {
-              window.localStorage.removeItem(STAGE_GROWTH_SEEN_KEY);
-            }
-          }
-        }
-      } catch {
-        // Ignore storage write errors
-      }
+      revertedState = { ...revertedState, settings: nextSettingsForGrowth };
+      dailyPlantGrowthReverted = true;
     }
     stateRef.current = revertedState;
     setState(revertedState);

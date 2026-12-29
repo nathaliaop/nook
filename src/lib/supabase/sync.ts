@@ -1113,15 +1113,17 @@ export async function loadOrBootstrapCloudState(
                     cp?.plantedAt != null &&
                     Number.isFinite(Date.parse(lp.plantedAt)) &&
                     Date.parse(lp.plantedAt) === Date.parse(cp.plantedAt));
-                const replaced =
+                const instanceReplaced =
                   !lp ||
                   !cp ||
                   lp.speciesId !== cp.speciesId ||
-                  !samePlantedAt ||
-                  cp.stage < lp.stage;
-                if (!replaced) {
-                  if (localGrowth.growths[lang]) keptGrowths[lang] = localGrowth.growths[lang];
-                  if (localGrowth.seen?.[lang]) keptSeen[lang] = localGrowth.seen[lang];
+                  !samePlantedAt;
+                const stageDecreased = Boolean(lp && cp && cp.stage < lp.stage);
+                if (!instanceReplaced && !stageDecreased && localGrowth.growths[lang]) {
+                  keptGrowths[lang] = localGrowth.growths[lang];
+                }
+                if (!instanceReplaced && localGrowth.seen?.[lang]) {
+                  keptSeen[lang] = localGrowth.seen[lang];
                 }
               }
               localGrowth = sanitizeDailyPlantGrowth({

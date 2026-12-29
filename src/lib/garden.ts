@@ -1979,3 +1979,64 @@ export function mergeSeenStageGrowths(
   return { date: studyDate, stages: baseStages };
 }
 
+/**
+ * Reverts today's cumulative `dailyPlantGrowth.growths` when an undo lowers an active
+ * plant's stage, while preserving `seen` for the same species so:
+ * 1. Undoing never re-triggers the StageGrowthModal for an earlier growth today.
+ * 2. Re-answering the card and re-crossing the same stage today does not repeat a
+ *    celebration the learner just dismissed (later higher stages still celebrate).
+ */
+export function revertDailyPlantGrowthAfterUndo(params: {
+  current: DailyPlantGrowthRecord | undefined;
+  snapDate: string;
+  prevPlantGrowth: {
+    date: string;
+    growths: DailyPlantGrowthRecord["growths"];
+  } | null;
+  beforeUndoPlants: readonly ActiveGardenPlant[];
+  revertedPlants: readonly ActiveGardenPlant[];
+}): {
+  record: DailyPlantGrowthRecord | undefined;
+  changed: boolean;
+} {
+  const { current, snapDate, prevPlantGrowth, beforeUndoPlants, revertedPlants } = params;
+  const decreasedLangs = new Set<Language>();
+  for (const lang of ["JP", "FR"] as const) {
+    const beforePlant = beforeUndoPlants.find((p) => p.language === lang);
+    const afterPlant = revertedPlants.find((p) => p.language === lang);
+    if (beforePlant && afterPlant && afterPlant.stage < beforePlant.stage) {
+      decreasedLangs.add(lang);
+    }
+  }
+  if (decreasedLangs.size === 0 || !current || current.date !== snapDate) {
+    return { record: current, changed: false };
+  }
+
+  const nextGrowths: DailyPlantGrowthRecord["growths"] = { ...current.growths };
+  const nextSeen: NonNullable<DailyPlantGrowthRecord["seen"]> = {
+    ...(current.seen ?? {}),
+  };
+  for (const lang of decreasedLangs) {
+    const prevLangGrowth =
+      prevPlantGrowth && prevPlantGrowth.date === snapDate
+        ? prevPlantGrowth.growths[lang]
+        : undefined;
+    const afterPlant = revertedPlants.find((p) => p.language === lang);
+    if (prevLangGrowth && afterPlant && prevLangGrowth.toStage <= afterPlant.stage) {
+      nextGrowths[lang] = prevLangGrowth;
+    } else {
+      delete nextGrowths[lang];
+    }
+    const curSeen = nextSeen[lang];
+    if (curSeen && afterPlant && curSeen.speciesId !== afterPlant.speciesId) {
+      delete nextSeen[lang];
+    }
+  }
+
+  const cleaned = sanitizeDailyPlantGrowth({
+    date: current.date,
+    growths: nextGrowths,
+    ...(Object.keys(nextSeen).length > 0 ? { seen: nextSeen } : {}),
+  });
+  return { record: cleaned, changed: true };
+}
