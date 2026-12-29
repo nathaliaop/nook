@@ -778,6 +778,11 @@ export function GradedReaderView({
   const [speedMode, setSpeedMode] = useState<"normal" | "slow">("normal");
   const [audioEngine, setAudioEngine] = useState<"mp3" | "tts">("tts");
   const [mp3Time, setMp3Time] = useState(0);
+  const mp3TimeRef = useRef(0);
+  const updateMp3Time = useCallback((next: number) => {
+    mp3TimeRef.current = next;
+    setMp3Time(next);
+  }, []);
   const [mp3Duration, setMp3Duration] = useState(0);
   const [chunkIdx, setChunkIdx] = useState(0);
   const chunkIdxRef = useRef(0);
@@ -788,6 +793,13 @@ export function GradedReaderView({
   const mp3AudioRef = useRef<HTMLAudioElement | null>(null);
   const mp3UrlRef = useRef<string | null>(null);
   const pendingMp3SeekRef = useRef<{ seconds?: number; ratio?: number } | null>(null);
+  const ttsScrubTimerRef = useRef<number | null>(null);
+  const clearTtsScrubTimer = useCallback(() => {
+    if (ttsScrubTimerRef.current !== null && typeof window !== "undefined") {
+      window.clearTimeout(ttsScrubTimerRef.current);
+      ttsScrubTimerRef.current = null;
+    }
+  }, []);
   const playbackGenRef = useRef(0);
   const speedRef = useRef<"normal" | "slow">("normal");
 
@@ -943,11 +955,14 @@ export function GradedReaderView({
   }, [chapterIdx, reading.id, reading.language, reading.origin]);
 
   const teardownMp3 = useCallback(() => {
+    clearTtsScrubTimer();
     const audio = mp3AudioRef.current;
     if (audio) {
       try {
         audio.ontimeupdate = null;
         audio.onloadedmetadata = null;
+        audio.oncanplay = null;
+        audio.onplaying = null;
         audio.onended = null;
         audio.onerror = null;
         audio.pause();
@@ -960,12 +975,17 @@ export function GradedReaderView({
       mp3UrlRef.current = null;
     }
     pendingMp3SeekRef.current = null;
-  }, []);
+  }, [clearTtsScrubTimer]);
 
   const stopAudio = useCallback(() => {
+    clearTtsScrubTimer();
     playbackGenRef.current += 1;
     if (mp3AudioRef.current) {
       try {
+        const current = mp3AudioRef.current.currentTime;
+        if (Number.isFinite(current) && current >= 0 && mp3AudioRef.current.readyState >= 1) {
+          updateMp3Time(current);
+        }
         mp3AudioRef.current.pause();
       } catch {
         // Ignore pause errors
@@ -973,10 +993,104 @@ export function GradedReaderView({
     }
     stopSpeaking();
     setIsPlaying(false);
-  }, []);
+  }, [clearTtsScrubTimer, updateMp3Time]);
+
+  const applyPendingMp3Seek = useCallback(
+    (el: HTMLAudioElement): boolean => {
+      const pending = pendingMp3SeekRef.current;
+      if (!pending || el.readyState < 1 || !Number.isFinite(el.duration) || el.duration <= 0) {
+        return false;
+      }
+      const target =
+        typeof pending.seconds === "number"
+          ? Math.min(Math.max(0, pending.seconds), el.duration)
+          : typeof pending.ratio === "number"
+            ? Math.min(Math.max(0, el.duration * pending.ratio), el.duration)
+            : null;
+      pendingMp3SeekRef.current = null;
+      if (target === null) return false;
+      try {
+        el.currentTime = target;
+        updateMp3Time(target);
+        return true;
+      } catch {
+        pendingMp3SeekRef.current = { seconds: target };
+        return false;
+      }
+    },
+    [updateMp3Time]
+  );
+
+  // Eagerly preload MP3 metadata for curated chapters so the bar immediately shows real
+  // mm:ss duration (instead of a sentence counter) and seeks accurately before first play.
+  useEffect(() => {
+    if (
+      typeof window === "undefined" ||
+      typeof Audio === "undefined" ||
+      !chapterMp3Url ||
+      isCachedAudioKnownMissing(chapterMp3Url) ||
+      (typeof navigator !== "undefined" && !navigator.onLine)
+    ) {
+      return;
+    }
+    if (mp3AudioRef.current && mp3UrlRef.current === chapterMp3Url) {
+      return;
+    }
+
+    let cancelled = false;
+    const audio = new Audio();
+    audio.crossOrigin = "anonymous";
+    audio.preload = "metadata";
+    const pitched = audio as HTMLAudioElement & {
+      preservesPitch?: boolean;
+      webkitPreservesPitch?: boolean;
+    };
+    if ("preservesPitch" in pitched) pitched.preservesPitch = true;
+    if ("webkitPreservesPitch" in pitched) pitched.webkitPreservesPitch = true;
+
+    mp3AudioRef.current = audio;
+    mp3UrlRef.current = chapterMp3Url;
+
+    const handleMeta = () => {
+      if (cancelled || mp3AudioRef.current !== audio) return;
+      if (Number.isFinite(audio.duration) && audio.duration > 0) {
+        setMp3Duration(audio.duration);
+        setAudioEngine("mp3");
+        applyPendingMp3Seek(audio);
+      }
+    };
+
+    const handleErr = () => {
+      if (cancelled || mp3AudioRef.current !== audio) return;
+      if ((typeof navigator === "undefined" || navigator.onLine) && audio.error?.code === 4) {
+        markCachedAudioMissing(chapterMp3Url);
+      }
+      teardownMp3();
+      setMp3Duration(0);
+      setAudioEngine("tts");
+    };
+
+    audio.onloadedmetadata = handleMeta;
+    audio.onerror = handleErr;
+    audio.src = chapterMp3Url;
+    try {
+      audio.load();
+    } catch {
+      // Ignore load errors in restricted environments
+    }
+
+    return () => {
+      cancelled = true;
+      if (mp3AudioRef.current === audio && audio.paused) {
+        audio.onloadedmetadata = null;
+        audio.onerror = null;
+      }
+    };
+  }, [applyPendingMp3Seek, chapterMp3Url, teardownMp3]);
 
   const speakFromChunk = useCallback(
     (startIdx: number, mode: "normal" | "slow") => {
+      clearTtsScrubTimer();
       if (audioChunks.length === 0) return;
       if (mp3AudioRef.current) {
         try {
@@ -1026,11 +1140,12 @@ export function GradedReaderView({
 
       playStep(clamped);
     },
-    [audioChunks, reading.language, updateChunkIdx]
+    [audioChunks, clearTtsScrubTimer, reading.language, updateChunkIdx]
   );
 
   const playCachedMp3OrFallback = useCallback(
     (mode: "normal" | "slow", startSeconds?: number) => {
+      clearTtsScrubTimer();
       speedRef.current = mode;
       const desiredRate = mode === "slow" ? 0.8 : 1.0;
 
@@ -1071,59 +1186,53 @@ export function GradedReaderView({
       audio.defaultPlaybackRate = desiredRate;
       audio.playbackRate = desiredRate;
 
-      const applyPendingSeek = (el: HTMLAudioElement) => {
-        const pending = pendingMp3SeekRef.current;
-        if (!pending || !Number.isFinite(el.duration) || el.duration <= 0) return;
-        const target =
-          typeof pending.seconds === "number"
-            ? Math.min(Math.max(0, pending.seconds), el.duration)
-            : typeof pending.ratio === "number"
-              ? Math.min(Math.max(0, el.duration * pending.ratio), el.duration)
-              : null;
-        pendingMp3SeekRef.current = null;
-        if (target === null) return;
-        try {
-          el.currentTime = target;
-          setMp3Time(target);
-        } catch {
-          // Ignore seek errors if media element is not ready
-        }
-      };
-
+      const hasReadyMetadata =
+        audio.readyState >= 1 && Number.isFinite(audio.duration) && audio.duration > 0;
       const activeChunkIdx = chunkIdxRef.current;
+
       if (typeof startSeconds === "number" && Number.isFinite(startSeconds)) {
         const clampedStart = Math.max(0, startSeconds);
-        try {
-          audio.currentTime = clampedStart;
-          setMp3Time(clampedStart);
-          pendingMp3SeekRef.current = null;
-        } catch {
+        if (hasReadyMetadata) {
+          const target = Math.min(clampedStart, audio.duration);
+          try {
+            audio.currentTime = target;
+            updateMp3Time(target);
+            pendingMp3SeekRef.current = null;
+          } catch {
+            pendingMp3SeekRef.current = { seconds: target };
+          }
+        } else {
+          updateMp3Time(clampedStart);
           pendingMp3SeekRef.current = { seconds: clampedStart };
+        }
+      } else if (pendingMp3SeekRef.current) {
+        if (hasReadyMetadata) {
+          applyPendingMp3Seek(audio);
         }
       } else if (isFreshAudio && activeChunkIdx > 0 && audioChunks.length > 0) {
         // Carry over a pre-play sentence-slider scrub into the freshly loaded MP3.
         const ratio = computeChunkSeekRatio(audioChunks, activeChunkIdx);
         if (ratio > 0) {
-          if (Number.isFinite(audio.duration) && audio.duration > 0) {
-            const target = audio.duration * ratio;
-            try {
-              audio.currentTime = target;
-              setMp3Time(target);
-              pendingMp3SeekRef.current = null;
-            } catch {
-              pendingMp3SeekRef.current = { ratio };
-            }
-          } else {
-            pendingMp3SeekRef.current = { ratio };
+          pendingMp3SeekRef.current = { ratio };
+          if (hasReadyMetadata) {
+            applyPendingMp3Seek(audio);
+          }
+        }
+      } else if (hasReadyMetadata && mp3TimeRef.current > 0) {
+        // Ensure resuming from pause honors the exact displayed/scrubbed timestamp.
+        const target = Math.min(mp3TimeRef.current, audio.duration);
+        if (Math.abs(audio.currentTime - target) > 0.35) {
+          try {
+            audio.currentTime = target;
+          } catch {
+            pendingMp3SeekRef.current = { seconds: target };
           }
         }
       }
 
-      // If metadata arrived while paused on a reused audio element, sync duration and
-      // apply any pending pre-metadata scrub synchronously before starting playback.
-      if (Number.isFinite(audio.duration) && audio.duration > 0) {
+      if (hasReadyMetadata) {
         setMp3Duration(audio.duration);
-        applyPendingSeek(audio);
+        applyPendingMp3Seek(audio);
       }
 
       let startedPlaying = false;
@@ -1135,46 +1244,57 @@ export function GradedReaderView({
           markCachedAudioMissing(chapterMp3Url);
         }
         teardownMp3();
-        setMp3Time(0);
+        updateMp3Time(0);
         setMp3Duration(0);
         speakFromChunk(chunkIdxRef.current, speedRef.current);
+      };
+
+      audio.onloadedmetadata = () => {
+        if (mp3AudioRef.current !== audio) return;
+        if (Number.isFinite(audio.duration) && audio.duration > 0) {
+          setMp3Duration(audio.duration);
+          setAudioEngine("mp3");
+          applyPendingMp3Seek(audio);
+        }
+      };
+
+      audio.oncanplay = () => {
+        if (mp3AudioRef.current !== audio) return;
+        if (pendingMp3SeekRef.current) {
+          applyPendingMp3Seek(audio);
+        }
       };
 
       audio.onplaying = () => {
         if (playbackGenRef.current !== gen) return;
         startedPlaying = true;
-      };
-
-      audio.onloadedmetadata = () => {
-        if (playbackGenRef.current !== gen || !audio) return;
-        if (Number.isFinite(audio.duration) && audio.duration > 0) {
-          setMp3Duration(audio.duration);
-          applyPendingSeek(audio);
+        if (pendingMp3SeekRef.current) {
+          applyPendingMp3Seek(audio);
         }
       };
 
       audio.ontimeupdate = () => {
-        if (playbackGenRef.current !== gen || !audio) return;
+        if (playbackGenRef.current !== gen || mp3AudioRef.current !== audio) return;
         if (Number.isFinite(audio.duration) && audio.duration > 0) {
           setMp3Duration(audio.duration);
           if (pendingMp3SeekRef.current) {
-            applyPendingSeek(audio);
+            applyPendingMp3Seek(audio);
             return;
           }
         }
-        setMp3Time(audio.currentTime);
+        updateMp3Time(audio.currentTime);
       };
 
       audio.onended = () => {
         if (playbackGenRef.current !== gen) return;
         setIsPlaying(false);
-        setMp3Time(0);
+        updateMp3Time(0);
         updateChunkIdx(0);
       };
 
-      const isMissingSource = () =>
+      const isMissingSource = (errName?: string) =>
         (typeof navigator === "undefined" || navigator.onLine) &&
-        audio.error?.code === 4;
+        (audio.error?.code === 4 || errName === "NotSupportedError");
 
       audio.onerror = () => {
         if (playbackGenRef.current !== gen) return;
@@ -1198,12 +1318,21 @@ export function GradedReaderView({
             return;
           }
           if (!startedPlaying) {
-            fallbackToTts(isMissingSource());
+            fallbackToTts(isMissingSource(errName));
           }
         });
       }
     },
-    [audioChunks, chapterMp3Url, speakFromChunk, teardownMp3, updateChunkIdx]
+    [
+      applyPendingMp3Seek,
+      audioChunks,
+      chapterMp3Url,
+      clearTtsScrubTimer,
+      speakFromChunk,
+      teardownMp3,
+      updateChunkIdx,
+      updateMp3Time,
+    ]
   );
 
   const lookupReqIdRef = useRef(0);
@@ -1217,11 +1346,12 @@ export function GradedReaderView({
   useEffect(() => {
     return () => {
       playbackGenRef.current += 1;
+      clearTtsScrubTimer();
       cancelPendingLookup();
       teardownMp3();
       stopSpeaking();
     };
-  }, [cancelPendingLookup, teardownMp3]);
+  }, [cancelPendingLookup, clearTtsScrubTimer, teardownMp3]);
 
   // Dismiss word popover or custom sentence selection on outside tap
   useEffect(() => {
@@ -1269,6 +1399,14 @@ export function GradedReaderView({
     }
   };
 
+  const commitTtsScrub = useCallback(() => {
+    if (ttsScrubTimerRef.current === null) return;
+    clearTtsScrubTimer();
+    if (isPlaying && audioEngine !== "mp3") {
+      speakFromChunk(chunkIdxRef.current, speedRef.current);
+    }
+  }, [audioEngine, clearTtsScrubTimer, isPlaying, speakFromChunk]);
+
   const handleScrub = (nextValue: number) => {
     if (audioEngine === "mp3") {
       if (mp3Duration <= 0) {
@@ -1283,34 +1421,53 @@ export function GradedReaderView({
         return;
       }
       const clamped = Math.min(Math.max(0, nextValue), mp3Duration);
-      setMp3Time(clamped);
-      pendingMp3SeekRef.current = null;
-      if (mp3AudioRef.current) {
+      updateMp3Time(clamped);
+      const audio = mp3AudioRef.current;
+      if (audio && audio.readyState >= 1 && Number.isFinite(audio.duration) && audio.duration > 0) {
+        pendingMp3SeekRef.current = null;
         try {
-          mp3AudioRef.current.currentTime = clamped;
+          audio.currentTime = clamped;
         } catch {
           pendingMp3SeekRef.current = { seconds: clamped };
         }
+      } else {
+        pendingMp3SeekRef.current = { seconds: clamped };
       }
       return;
     }
     const clamped = Math.min(Math.max(0, nextValue), Math.max(0, audioChunks.length - 1));
     updateChunkIdx(clamped);
     if (isPlaying) {
-      speakFromChunk(clamped, speedMode);
+      // Debounce TTS jumps while dragging on touchscreens so speechSynthesis isn't spammed per pixel.
+      clearTtsScrubTimer();
+      playbackGenRef.current += 1;
+      stopSpeaking();
+      if (typeof window !== "undefined") {
+        ttsScrubTimerRef.current = window.setTimeout(() => {
+          ttsScrubTimerRef.current = null;
+          speakFromChunk(chunkIdxRef.current, speedRef.current);
+        }, 180);
+      } else {
+        speakFromChunk(clamped, speedRef.current);
+      }
     }
   };
 
   const handleRestartAudio = () => {
+    clearTtsScrubTimer();
     if (audioEngine === "mp3" && mp3AudioRef.current) {
       pendingMp3SeekRef.current = null;
       updateChunkIdx(0);
-      try {
-        mp3AudioRef.current.currentTime = 0;
-      } catch {
-        // Ignore seek errors before metadata loads
+      updateMp3Time(0);
+      if (mp3AudioRef.current.readyState >= 1) {
+        try {
+          mp3AudioRef.current.currentTime = 0;
+        } catch {
+          pendingMp3SeekRef.current = { seconds: 0 };
+        }
+      } else {
+        pendingMp3SeekRef.current = { seconds: 0 };
       }
-      setMp3Time(0);
       if (!isPlaying) return;
       playCachedMp3OrFallback(speedMode, 0);
       return;
@@ -1946,7 +2103,7 @@ export function GradedReaderView({
   const goToChapter = (nextIdx: number) => {
     stopAudio();
     teardownMp3();
-    setMp3Time(0);
+    updateMp3Time(0);
     setMp3Duration(0);
     setAudioEngine("tts");
     updateChunkIdx(0);
@@ -2004,7 +2161,7 @@ export function GradedReaderView({
     stopAudio();
     teardownMp3();
     setAudioEngine("tts");
-    setMp3Time(0);
+    updateMp3Time(0);
     setMp3Duration(0);
     updateChunkIdx(0);
     setActiveEvidence(null);
@@ -2858,14 +3015,24 @@ export function GradedReaderView({
                     step={1}
                     value={Math.min(chunkIdx, Math.max(0, audioChunks.length - 1))}
                     onChange={(e) => handleScrub(Number(e.target.value))}
+                    onPointerUp={commitTtsScrub}
+                    onTouchEnd={commitTtsScrub}
+                    onMouseUp={commitTtsScrub}
+                    onKeyUp={commitTtsScrub}
                     aria-label={
                       locale === "pt" ? "Posição do áudio por frase" : "Audio sentence position"
                     }
                     className="h-3.5 w-full cursor-pointer accent-[var(--nook-accent)]"
                   />
                   <div className="flex items-center justify-between font-mono text-[10px] leading-none tabular-nums text-[var(--nook-ink-subtle)]">
-                    <span>{chunkIdx + 1}</span>
-                    <span>{audioChunks.length}</span>
+                    <span>
+                      {locale === "pt" ? `Frase ${chunkIdx + 1}` : `Sentence ${chunkIdx + 1}`}
+                    </span>
+                    <span>
+                      {locale === "pt"
+                        ? `${audioChunks.length} ${audioChunks.length === 1 ? "frase" : "frases"}`
+                        : `${audioChunks.length} ${audioChunks.length === 1 ? "sentence" : "sentences"}`}
+                    </span>
                   </div>
                 </>
               )}
