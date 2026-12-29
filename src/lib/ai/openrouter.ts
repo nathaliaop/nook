@@ -870,7 +870,7 @@ export async function evaluateProductionAnswer(params: {
           };
 
       const raw = await callOpenRouter({
-        model: getEssayModel(),
+        model: getFlashModel(),
         jsonMode: true,
         surface: isProduce ? "produce" : "transform",
         uiLocale: params.uiLocale,

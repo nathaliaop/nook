@@ -942,7 +942,7 @@ describe("OpenRouter AI client resilience and JSON parsing", () => {
     });
 
     expect(res.passed).toBe(true);
-    expect(triedModels).toEqual([DEFAULT_ESSAY_MODEL, SECONDARY_FAST_MODEL]);
+    expect(triedModels).toEqual([SECONDARY_FAST_MODEL, DEFAULT_FAST_MODEL]);
   });
 
   it("falls back when OpenRouter returns HTTP 200 with an embedded upstream error object", async () => {
@@ -997,7 +997,7 @@ describe("OpenRouter AI client resilience and JSON parsing", () => {
     });
 
     expect(res.passed).toBe(true);
-    expect(triedModels).toEqual([DEFAULT_ESSAY_MODEL, SECONDARY_FAST_MODEL]);
+    expect(triedModels).toEqual([SECONDARY_FAST_MODEL, DEFAULT_FAST_MODEL]);
   });
 
   it("uses Gemini Pro at temperature 0 for Speak transcription, falls back on audio TimeoutError, and surfaces localized timeout if all audio models time out", async () => {
