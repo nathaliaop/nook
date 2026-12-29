@@ -5,6 +5,7 @@ import {
   findActiveCueIndex,
   findActiveWordIndex,
   formatSubtitleTimestamp,
+  hasTranslatorCaptionCredits,
   shouldAutoTranscribeWatchVideo,
   splitSubtitleCueTokens,
 } from "@/lib/watch-subtitles";
@@ -255,9 +256,23 @@ describe("Watch interactive subtitles (Round 1)", () => {
 
   it("auto-transcribes dubbed channels like TED-Ed while fetching native channels directly", () => {
     expect(shouldAutoTranscribeWatchVideo("TED-Ed", "Comment les animaux voient-ils dans l'obscurité ?")).toBe(true);
+    expect(shouldAutoTranscribeWatchVideo("Restons Curieux — TED-Ed", "Pourquoi certains oiseaux ne peuvent-ils pas voler ?")).toBe(true);
+    expect(shouldAutoTranscribeWatchVideo("Restons Curieux", "La science")).toBe(true);
+    expect(shouldAutoTranscribeWatchVideo("Tout Simplement", "L'univers")).toBe(true);
     expect(shouldAutoTranscribeWatchVideo("Kurzgesagt – In a Nutshell", "La science")).toBe(true);
     expect(shouldAutoTranscribeWatchVideo("1 jour, 1 question", "À quoi ça sert de dormir ?")).toBe(false);
     expect(shouldAutoTranscribeWatchVideo("InnerFrench", "Comprendre le français")).toBe(false);
+    expect(
+      hasTranslatorCaptionCredits([
+        { text: "Traducteur: Anne-Sophie Matichard Relecteur: Guillaume Rouy" },
+        { text: "Dans les forêts tropicales d'Australie," },
+      ])
+    ).toBe(true);
+    expect(
+      hasTranslatorCaptionCredits([
+        { text: "Dans les forêts tropicales d'Australie, les oiseaux se perchent." },
+      ])
+    ).toBe(false);
   });
 
   it("extracts deduplicated subtitle words with sample sentences and JP reading hints for batch glossing", async () => {
@@ -589,9 +604,12 @@ describe("Watch interactive subtitles (Round 1)", () => {
         openrouterSrc.indexOf("export async function proofreadWatchCaptions"),
         openrouterSrc.indexOf("export async function generateWatchWordGlosses")
       );
-      const glossesSlice = openrouterSrc.slice(
-        openrouterSrc.indexOf("export async function generateWatchWordGlosses")
-      );
+      const glossesStart = openrouterSrc.indexOf("export async function generateWatchWordGlosses");
+      const nextExportAfterGlosses = openrouterSrc.indexOf("\nexport ", glossesStart + 1);
+      const glossesSlice =
+        nextExportAfterGlosses > glossesStart
+          ? openrouterSrc.slice(glossesStart, nextExportAfterGlosses)
+          : openrouterSrc.slice(glossesStart);
 
       for (const slice of [furiganaSlice, proofreadSlice, glossesSlice]) {
         expect(slice).toContain("model: getFlashModel()");

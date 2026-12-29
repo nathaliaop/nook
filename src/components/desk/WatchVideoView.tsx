@@ -40,6 +40,7 @@ import {
   findMatchingStudyItem,
   getInflightWatchCaptionPrewarm,
   getWatchCaptionPrewarmKey,
+  hasTranslatorCaptionCredits,
   loadCachedWatchCaptions,
   loadWatchHighlightEnabled,
   loadWatchSubtitleSize,
@@ -597,7 +598,8 @@ export function WatchVideoView({
       if (cancelled || !mountedRef.current) return;
       const preferTranscribe = shouldAutoTranscribeWatchVideo(video.channel, video.title);
       const cached = loadCachedWatchCaptions(video.youtubeId, video.language);
-      const hasCached = Boolean(cached && cached.cues.length > 0);
+      const cachedLooksTranslated = Boolean(cached && hasTranslatorCaptionCredits(cached.cues));
+      const hasCached = Boolean(cached && cached.cues.length > 0 && !cachedLooksTranslated);
 
       if (hasCached && cached && (!preferTranscribe || cached.trackKind === "generated")) {
         setCues(cached.cues);

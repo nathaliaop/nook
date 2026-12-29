@@ -8,6 +8,7 @@ import {
 } from "@/lib/ai/openrouter";
 import { extractYoutubeVideoId } from "@/lib/custom-videos";
 import { extractUiLocale, requireAllowedAiUser } from "@/lib/supabase/ai-auth";
+import { hasTranslatorCaptionCredits } from "@/lib/watch-subtitles";
 import {
   fetchSupadataAccountStatus,
   fetchYoutubeTimedCaptions,
@@ -233,12 +234,19 @@ export async function POST(req: Request) {
     const startedAt = Date.now();
     const key = cacheKeyFor(videoId, body.language);
 
-    // Reuse cached captions unless the learner explicitly requests refresh or verbatim transcription upgrade
+    // Reuse cached captions unless the learner explicitly requests refresh, verbatim transcription
+    // upgrade, or the cached cues are a volunteer-translated uploaded track (e.g. "Traducteur: ...").
+    let upgradeTranslatedCache = false;
     if (!body.forceRefresh || body.cacheOnly) {
       const cached = await readPersistentCache(key);
       if (cached) {
+        const cachedLooksTranslated = hasTranslatorCaptionCredits(cached.cues);
+        if (cachedLooksTranslated && !body.cacheOnly) {
+          upgradeTranslatedCache = true;
+        }
         const alreadySatisfiesMode =
-          body.mode !== "generate" || cached.trackKind === "generated";
+          (body.mode !== "generate" || cached.trackKind === "generated") &&
+          (!cachedLooksTranslated || body.cacheOnly);
         if (alreadySatisfiesMode) {
           let activeCues = cached.cues;
           let activeFuriganaReady = cached.furiganaReady;
@@ -313,15 +321,18 @@ export async function POST(req: Request) {
     if (pendingJob && startedAt - pendingJob.startedAt > PENDING_JOB_TTL_MS) {
       pendingGenerateJobs.delete(key);
     }
+    const effectiveMode: "auto" | "generate" =
+      body.mode === "generate" || upgradeTranslatedCache ? "generate" : "auto";
+
     const resumeJobId =
-      body.mode === "generate"
+      effectiveMode === "generate"
         ? body.jobId ?? pendingGenerateJobs.get(key)?.jobId
         : undefined;
 
     // If Transcribe (mode=generate) starts a new job, check Supadata balance first:
     // below 10 remaining credits, pause Transcribe without silently caching mismatched uploaded captions.
     // Resuming or joining an already-paid job skips the check.
-    if (body.mode === "generate" && !resumeJobId && !inflightGenerate.has(key)) {
+    if (effectiveMode === "generate" && !resumeJobId && !inflightGenerate.has(key)) {
       const account = await fetchSupadataAccountStatus();
       if (account.remainingCredits !== null && account.remainingCredits < 10) {
         return NextResponse.json({
@@ -337,13 +348,13 @@ export async function POST(req: Request) {
       }
     }
 
-    const effectiveMode: "auto" | "generate" = body.mode;
     const transcribePausedLowCredits = false;
 
     const runFetchAndProcess = async (
-      fetchPromise: Promise<YoutubeTimedCaptionsResult>
+      fetchPromise: Promise<YoutubeTimedCaptionsResult>,
+      activeMode: "auto" | "generate"
     ): Promise<CaptionsRouteResponsePayload> => {
-      const fetched = await fetchPromise;
+      let fetched = await fetchPromise;
 
       if (fetched.pendingJobId) {
         // Supadata is still transcribing: the client resumes this job for free on its next request
@@ -357,7 +368,7 @@ export async function POST(req: Request) {
           transcribePausedLowCredits: false,
         };
       }
-      if (effectiveMode === "generate") {
+      if (activeMode === "generate") {
         pendingGenerateJobs.delete(key);
       }
 
@@ -373,6 +384,49 @@ export async function POST(req: Request) {
         available: fetched.available,
         failureReason: fetched.reason,
       });
+
+      // If native captions in auto mode turned out to be a volunteer-translated uploaded track
+      // (e.g. "Traducteur: ..."), automatically upgrade to verbatim audio transcription when credits allow.
+      if (
+        activeMode === "auto" &&
+        fetched.available &&
+        hasTranslatorCaptionCredits(fetched.cues)
+      ) {
+        const account = await fetchSupadataAccountStatus();
+        if (account.remainingCredits === null || account.remainingCredits >= 10) {
+          const generated = await fetchYoutubeTimedCaptions(videoId, body.language, {
+            mode: "generate",
+            preferAsr: true,
+            deadlineAt: startedAt + GENERATE_BUDGET_MS,
+          });
+          if (generated.pendingJobId) {
+            if (!pendingGenerateJobs.has(key)) {
+              pendingGenerateJobs.set(key, { jobId: generated.pendingJobId, startedAt });
+            }
+            return {
+              status: "pending",
+              jobId: generated.pendingJobId,
+              cues: [],
+              transcribePausedLowCredits: false,
+            };
+          }
+          await recordWatchCaptionEvent({
+            youtubeId: videoId,
+            language: body.language,
+            source: generated.source === "youtube" ? "youtube" : "supadata",
+            trackKind: generated.trackKind,
+            ytDirectStatus: generated.ytDirectStatus,
+            supadataMode: generated.supadataMode,
+            creditsUsed: generated.creditsUsed,
+            cueCount: generated.cues.length,
+            available: generated.available,
+            failureReason: generated.reason,
+          });
+          if (generated.available && generated.cues.length > 0) {
+            fetched = generated;
+          }
+        }
+      }
 
       if (!fetched.available || fetched.cues.length === 0) {
         return {
@@ -465,7 +519,8 @@ export async function POST(req: Request) {
             preferAsr: true,
             deadlineAt: startedAt + GENERATE_BUDGET_MS,
             jobId: resumeJobId,
-          })
+          }),
+          "generate"
         ).finally(() => {
           inflightGenerate.delete(key);
         });
@@ -477,7 +532,8 @@ export async function POST(req: Request) {
         fetchYoutubeTimedCaptions(videoId, body.language, {
           mode: effectiveMode,
           preferAsr: true,
-        })
+        }),
+        effectiveMode
       );
     }
 

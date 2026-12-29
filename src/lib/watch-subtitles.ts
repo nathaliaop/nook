@@ -617,13 +617,16 @@ export function writeSharedWordLookupCache(
 }
 
 const DUBBED_AUTO_TRANSCRIBE_CHANNEL_RE =
-  /\b(?:ted[-\s]?ed|tedx?|kurzgesagt)\b/i;
+  /\b(?:ted[-\s]?ed|tedx?|kurzgesagt|restons\s+curieux|tout\s+simplement|veritasium|crash\s*course)\b/i;
+
+const TRANSLATOR_CREDIT_RE =
+  /(?:^|\b)(?:traducteur|traductrice|relecteur|relectrice|translator|reviewer|subtitles\s+by|sous-titr(?:es|age))\s*:/i;
 
 /**
- * Known dubbed / translated channels (like TED-Ed) often have uploaded target-language
- * captions translated from the English script rather than matching the dubbed audio verbatim.
- * Native-language channels (like "1 jour, 1 question" or French/Japanese creators) already
- * match via 1-credit native caption fetches.
+ * Known dubbed / translated channels (like TED-Ed / Restons Curieux / Kurzgesagt) often have
+ * uploaded target-language captions translated from the English script rather than matching the
+ * dubbed audio verbatim. Native-language channels (like "1 jour, 1 question" or native French /
+ * Japanese creators) already match via 1-credit native caption fetches.
  */
 export function shouldAutoTranscribeWatchVideo(
   channel?: string | null,
@@ -632,6 +635,17 @@ export function shouldAutoTranscribeWatchVideo(
   if (channel && DUBBED_AUTO_TRANSCRIBE_CHANNEL_RE.test(channel)) return true;
   if (title && /\bted[-\s]?ed\b/i.test(title)) return true;
   return false;
+}
+
+/**
+ * Detect volunteer-translated uploaded caption tracks (e.g. TED-Ed's
+ * "Traducteur: ... Relecteur: ...") that diverge from the dubbed spoken audio.
+ */
+export function hasTranslatorCaptionCredits(
+  cues: ReadonlyArray<{ text?: string }> | null | undefined
+): boolean {
+  if (!Array.isArray(cues) || cues.length === 0) return false;
+  return cues.slice(0, 3).some((cue) => typeof cue?.text === "string" && TRANSLATOR_CREDIT_RE.test(cue.text));
 }
 
 export const WATCH_RESUME_STORAGE_KEY = "nook_watch_resume_v1";
