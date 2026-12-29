@@ -9,6 +9,8 @@ import {
   fetchYoutubeCaptions,
 } from "@/lib/youtube-captions";
 
+export const maxDuration = 60;
+
 const payloadSchema = z.object({
   youtubeId: z.string().trim().min(1).max(200),
   language: z.enum(["JP", "FR"]),

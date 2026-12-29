@@ -10,6 +10,8 @@ import { extractUiLocale, requireAllowedAiUser } from "@/lib/supabase/ai-auth";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type { StudyItem } from "@/types/nook";
 
+export const maxDuration = 60;
+
 const requestSchema = z.object({
   uiLocale: z.enum(["en", "pt"]).optional(),
   targetLocale: z.enum(["en", "pt"]).optional(),

@@ -482,6 +482,36 @@ async function requestOpenRouterCompletion(params: {
   });
 }
 
+function isFetchTimeoutError(err: unknown): boolean {
+  return err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError");
+}
+
+function extractEmbeddedOpenRouterError(data: Record<string, unknown>): {
+  status?: number;
+  message: string;
+} | null {
+  const rawErr = data.error;
+  if (!rawErr) return null;
+  if (typeof rawErr === "string" && rawErr.trim()) {
+    return { message: rawErr.trim() };
+  }
+  if (typeof rawErr === "object" && !Array.isArray(rawErr)) {
+    const errObj = rawErr as { code?: unknown; message?: unknown };
+    const status =
+      typeof errObj.code === "number" && Number.isFinite(errObj.code)
+        ? errObj.code
+        : undefined;
+    const message =
+      typeof errObj.message === "string" && errObj.message.trim()
+        ? errObj.message.trim()
+        : JSON.stringify(rawErr);
+    return { status, message };
+  }
+  return null;
+}
+
+const FALLBACK_AI_TIMEOUT_MS = 25_000;
+
 async function callOpenRouter(params: {
   model: string;
   system: string;
@@ -503,108 +533,166 @@ async function callOpenRouter(params: {
     );
   }
 
-  let res: Response;
-  let activeModel = params.model;
-  try {
-    res = await requestOpenRouterCompletion({ apiKey, ...params, model: activeModel });
-  } catch (err) {
-    const isTimeout = err instanceof Error && err.name === "TimeoutError";
-    console.error("[openrouter] network error", {
-      surface: params.surface ?? "default",
-      model: activeModel,
-      isTimeout,
-      error: err instanceof Error ? err.message : String(err),
-    });
-    throw new AiUpstreamError(
-      isTimeout
-        ? params.uiLocale === "pt"
-          ? "A IA demorou demais para responder. Tente novamente em instantes."
-          : "AI took too long to respond. Please try again in a moment."
-        : formatOpenRouterErrorMessage({
-            surface: params.surface,
-            isCreditsError: false,
-            uiLocale: params.uiLocale,
-          })
-    );
-  }
+  const candidates = [
+    params.model,
+    ...Array.from(
+      new Set([getFlashModel(), SECONDARY_FAST_MODEL, getFastModel(), DEFAULT_FAST_MODEL])
+    ).filter((candidate) => candidate !== params.model),
+  ];
 
-  // If the requested model returns a provider/model error (not a 401/402 credits issue),
-  // fall back cleanly through active fast models so stale env vars or brief blips recover automatically.
-  let errorBody = "";
-  if (!res.ok) {
-    errorBody = await res.text().catch(() => "");
-    const creditsIssue = isOpenRouterCreditsError(res.status, errorBody);
-    console.error("[openrouter] upstream error", {
-      surface: params.surface ?? "default",
-      model: activeModel,
-      status: res.status,
-      body: errorBody.slice(0, 300),
-    });
+  const primaryTimeoutMs = params.timeoutMs ?? DEFAULT_AI_TIMEOUT_MS;
+  const fallbackTimeoutMs = Math.min(primaryTimeoutMs, FALLBACK_AI_TIMEOUT_MS);
 
-    if (!creditsIssue && res.status !== 401) {
-      const fallbacks = Array.from(
-        new Set([getFlashModel(), SECONDARY_FAST_MODEL, getFastModel(), DEFAULT_FAST_MODEL])
-      ).filter((candidate) => candidate !== activeModel);
+  let lastStatus: number | undefined;
+  let lastErrorBody = "";
+  let lastWasTimeout = false;
+  let lastWasCredits = false;
 
-      for (const fallbackModel of fallbacks) {
-        try {
-          const retryRes = await requestOpenRouterCompletion({
-            apiKey,
-            ...params,
-            model: fallbackModel,
-          });
-          activeModel = fallbackModel;
-          res = retryRes;
-          if (res.ok) {
-            errorBody = "";
-            break;
-          }
-          errorBody = await res.text().catch(() => "");
-          console.error("[openrouter] fallback error", {
-            surface: params.surface ?? "default",
-            model: activeModel,
-            status: res.status,
-            body: errorBody.slice(0, 300),
-          });
-          if (isOpenRouterCreditsError(res.status, errorBody) || res.status === 401) {
-            break;
-          }
-        } catch {
-          // Try next fallback model or surface original error below
+  for (let i = 0; i < candidates.length; i += 1) {
+    const activeModel = candidates[i];
+    const isPrimary = i === 0;
+    const attemptTimeoutMs = isPrimary ? primaryTimeoutMs : fallbackTimeoutMs;
+
+    let res: Response;
+    try {
+      res = await requestOpenRouterCompletion({
+        apiKey,
+        ...params,
+        model: activeModel,
+        timeoutMs: attemptTimeoutMs,
+      });
+    } catch (err) {
+      const isTimeout = isFetchTimeoutError(err);
+      lastWasTimeout = isTimeout;
+      lastStatus = undefined;
+      lastErrorBody = "";
+      console.error(
+        isPrimary ? "[openrouter] network error" : "[openrouter] fallback network error",
+        {
+          surface: params.surface ?? "default",
+          model: activeModel,
+          isTimeout,
+          error: err instanceof Error ? err.message : String(err),
         }
-      }
+      );
+      continue;
     }
+
+    if (!res.ok) {
+      const errorBody = await res.text().catch(() => "");
+      const creditsIssue = isOpenRouterCreditsError(res.status, errorBody);
+      lastStatus = res.status;
+      lastErrorBody = errorBody;
+      lastWasTimeout = false;
+      lastWasCredits = creditsIssue;
+      console.error(
+        isPrimary ? "[openrouter] upstream error" : "[openrouter] fallback error",
+        {
+          surface: params.surface ?? "default",
+          model: activeModel,
+          status: res.status,
+          body: errorBody.slice(0, 300),
+        }
+      );
+      // Never waste fallback retries on auth/credits failures.
+      if (creditsIssue || res.status === 401) {
+        break;
+      }
+      continue;
+    }
+
+    let data: {
+      model?: string;
+      usage?: unknown;
+      choices?: Array<{ message?: { content?: string } }>;
+      error?: unknown;
+    };
+    try {
+      const parsed: unknown = await res.json();
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+        throw new Error("Non-object OpenRouter JSON payload");
+      }
+      data = parsed as typeof data;
+    } catch (err) {
+      const isTimeout = isFetchTimeoutError(err);
+      lastWasTimeout = isTimeout;
+      lastStatus = undefined;
+      lastErrorBody = "";
+      console.error(
+        isPrimary ? "[openrouter] body read error" : "[openrouter] fallback body read error",
+        {
+          surface: params.surface ?? "default",
+          model: activeModel,
+          isTimeout,
+          error: err instanceof Error ? err.message : String(err),
+        }
+      );
+      continue;
+    }
+
+    // OpenRouter can send HTTP 200 keep-alives and then return an embedded { error } object.
+    const embeddedError = extractEmbeddedOpenRouterError(data as Record<string, unknown>);
+    if (embeddedError) {
+      const embeddedStatus = embeddedError.status ?? 502;
+      const creditsIssue = isOpenRouterCreditsError(embeddedStatus, embeddedError.message);
+      lastStatus = embeddedStatus;
+      lastErrorBody = embeddedError.message;
+      lastWasTimeout = false;
+      lastWasCredits = creditsIssue;
+      console.error("[openrouter] embedded 200 error", {
+        surface: params.surface ?? "default",
+        model: activeModel,
+        status: embeddedStatus,
+        body: embeddedError.message.slice(0, 300),
+      });
+      if (creditsIssue || embeddedStatus === 401) {
+        break;
+      }
+      continue;
+    }
+
+    const content = asTrimmedString(data.choices?.[0]?.message?.content);
+    if (!content && i < candidates.length - 1) {
+      lastStatus = 502;
+      lastErrorBody = "Empty completion content";
+      lastWasTimeout = false;
+      console.error("[openrouter] empty completion, trying fallback", {
+        surface: params.surface ?? "default",
+        model: activeModel,
+      });
+      continue;
+    }
+
+    scheduleAiUsageEvent({
+      surface: params.surface,
+      source: params.source,
+      model: data.model ?? activeModel,
+      usage: data.usage,
+    });
+    return content;
   }
 
-  if (!res.ok) {
-    const creditsIssue = isOpenRouterCreditsError(res.status, errorBody);
+  if (lastWasTimeout && !lastWasCredits && lastStatus !== 401) {
     throw new AiUpstreamError(
-      formatOpenRouterErrorMessage({
-        surface: params.surface,
-        isCreditsError: creditsIssue,
-        uiLocale: params.uiLocale,
-        status: res.status,
-      }),
-      {
-        status: res.status,
-        isCreditsError: creditsIssue,
-        upstreamDetail: extractOpenRouterErrorDetail(errorBody),
-      }
+      params.uiLocale === "pt"
+        ? "A IA demorou demais para responder. Tente novamente em instantes."
+        : "AI took too long to respond. Please try again in a moment."
     );
   }
 
-  const data = await readOpenRouterJson<{
-    model?: string;
-    usage?: unknown;
-    choices?: Array<{ message?: { content?: string } }>;
-  }>(res, { surface: params.surface, uiLocale: params.uiLocale });
-  scheduleAiUsageEvent({
-    surface: params.surface,
-    source: params.source,
-    model: data.model ?? activeModel,
-    usage: data.usage,
-  });
-  return asTrimmedString(data.choices?.[0]?.message?.content);
+  throw new AiUpstreamError(
+    formatOpenRouterErrorMessage({
+      surface: params.surface,
+      isCreditsError: lastWasCredits,
+      uiLocale: params.uiLocale,
+      status: lastStatus,
+    }),
+    {
+      status: lastStatus,
+      isCreditsError: lastWasCredits,
+      upstreamDetail: lastErrorBody ? extractOpenRouterErrorDetail(lastErrorBody) : undefined,
+    }
+  );
 }
 
 const FR_BIEN_BEFORE_ARRIVE_RE = /(?<![\p{L}])bien\s+arriv[eé]e?s?(?![\p{L}])/iu;
@@ -1607,6 +1695,7 @@ export async function gradeWeeklyComposition(params: {
       const raw = await callOpenRouter({
         model: getEssayModel(),
         jsonMode: true,
+        timeoutMs: 45_000,
         surface: "essay",
         uiLocale: params.uiLocale,
         system: `You are nook's Weekly Composition grader. ${feedbackLanguageRule(params.uiLocale, params.language)} Return JSON matching: {"accuracyScore": number (0-100 overall grade reflecting all aspects below), "aspectScores": ${aspectSchema}, "naturalnessSummary": string (2-3 calm sentences summarizing overall strengths and key focus areas), "corrections": [{"original": string, "suggestion": string, "note": string, "category": ${categoryUnion}}], "patternsUsed": string[] (explicit grammar patterns used with lesson tags), "kanjiUsed": string[], "kanaForLearnedKanji": [{"kana": string, "kanji": string, "unitCode": string}]}. RULES FOR corrections: (1) Every "original" MUST be an exact, verbatim substring copied from essayText and kept as short as possible (only the changed word or minimal 2-3 word span needed for uniqueness, never wrapping unchanged surrounding words like "beaucoup de ... la rue"). Split separate fixes in the same sentence into separate correction entries whenever possible (for example, fix a typo or agreement error separately from a preposition change) instead of crossing out a whole clause. (2) Always set "category" accurately: "accent" (French missing or wrong diacritic only), "spelling" (typo, misspelled word, or wrong kana/long vowel), "agreement" (French gender or singular/plural agreement on articles, nouns, adjectives, or past participles), "kanji" (Japanese wrong kanji or studied kanji written in kana), "grammar" (verb conjugation, tense, mood, particle, preposition, or clause structure error), or "naturalness" (grammatically valid passage that sounds stiff, literal, or unidiomatic and can be phrased more naturally). (3) Always write a concise, helpful "note" for every item (brief and direct for accent, spelling, agreement, and kanji, and explaining the why for grammar and naturalness): use 1 short sentence when there is a single fix, or put each distinct fix on its own newline-separated line (e.g. "- fix 1\n- fix 2") when one span contains 2 or more fixes so the popover can display them as scannable bullets, and verify that every replacement word or structure mentioned in "note" actually appears verbatim in "suggestion" (never recommend a word in "note" that you omitted from "suggestion"). (4) Do NOT stop at a numeric score for naturalness: actively include "naturalness" entries in corrections to highlight specific passages the learner can phrase more naturally within their unlockedBoundary, alongside any accent, spelling, agreement, kanji, or grammar fixes.${jpKanjiInstruction}`,
@@ -2072,6 +2161,7 @@ async function callOpenRouterWithAudio(params: {
   audioBase64Wavs?: string[];
   jsonMode?: boolean;
   timeoutMs?: number;
+  temperature?: number;
   surface?: AiFeatureSurface;
   uiLocale?: UiLocale;
 }): Promise<string> {
@@ -2110,7 +2200,7 @@ async function callOpenRouterWithAudio(params: {
     content: m.text,
   }));
 
-  const sendAttempt = (model: string, allowJsonFormat: boolean) => {
+  const sendAttempt = (model: string, allowJsonFormat: boolean, timeoutMs: number) => {
     const useJsonFormat =
       allowJsonFormat && Boolean(params.jsonMode) && !model.startsWith("anthropic/");
     return fetch(OPENROUTER_URL, {
@@ -2125,134 +2215,194 @@ async function callOpenRouterWithAudio(params: {
         ],
         ...(useJsonFormat ? { response_format: { type: "json_object" } } : {}),
         max_tokens: resolveMaxTokensForSurface(params.surface),
-        temperature: 0.2,
+        temperature: params.temperature ?? 0.2,
       }),
-      signal: AbortSignal.timeout(params.timeoutMs ?? 35_000),
+      signal: AbortSignal.timeout(timeoutMs),
     });
   };
 
-  let res: Response;
-  let activeModel = params.model;
-  try {
-    res = await sendAttempt(activeModel, true);
-  } catch (err) {
-    const isTimeout = err instanceof Error && err.name === "TimeoutError";
-    console.error("[openrouter] audio network error", {
-      surface: params.surface ?? "default",
-      model: activeModel,
-      isTimeout,
-      error: err instanceof Error ? err.message : String(err),
-    });
-    throw new AiUpstreamError(
-      isTimeout
-        ? params.uiLocale === "pt"
-          ? "A IA demorou demais para responder. Tente novamente em instantes."
-          : "AI took too long to respond. Please try again in a moment."
-        : formatOpenRouterErrorMessage({
-            surface: params.surface,
-            isCreditsError: false,
-            uiLocale: params.uiLocale,
-          })
-    );
-  }
+  const candidates = [
+    params.model,
+    ...Array.from(
+      new Set([getFlashModel(), SECONDARY_FAST_MODEL, getFastModel(), DEFAULT_FAST_MODEL])
+    ).filter((candidate) => candidate !== params.model),
+  ];
+  const primaryTimeoutMs = params.timeoutMs ?? 35_000;
+  const fallbackTimeoutMs = Math.min(primaryTimeoutMs, FALLBACK_AI_TIMEOUT_MS);
 
-  let errorBody = "";
-  if (!res.ok) {
-    errorBody = await res.text().catch(() => "");
-    const creditsIssue = isOpenRouterCreditsError(res.status, errorBody);
-    console.error("[openrouter] audio upstream error", {
-      surface: params.surface ?? "default",
-      model: activeModel,
-      status: res.status,
-      body: errorBody.slice(0, 300),
-    });
+  let lastStatus: number | undefined;
+  let lastErrorBody = "";
+  let lastWasTimeout = false;
+  let lastWasCredits = false;
 
-    if (!creditsIssue && res.status !== 401) {
+  for (let i = 0; i < candidates.length; i += 1) {
+    const activeModel = candidates[i];
+    const isPrimary = i === 0;
+    const attemptTimeoutMs = isPrimary ? primaryTimeoutMs : fallbackTimeoutMs;
+
+    let res: Response;
+    try {
+      res = await sendAttempt(activeModel, true, attemptTimeoutMs);
+    } catch (err) {
+      const isTimeout = isFetchTimeoutError(err);
+      lastWasTimeout = isTimeout;
+      lastStatus = undefined;
+      lastErrorBody = "";
+      console.error(
+        isPrimary ? "[openrouter] audio network error" : "[openrouter] audio fallback network error",
+        {
+          surface: params.surface ?? "default",
+          model: activeModel,
+          isTimeout,
+          error: err instanceof Error ? err.message : String(err),
+        }
+      );
+      continue;
+    }
+
+    if (!res.ok) {
+      let errorBody = await res.text().catch(() => "");
+      let creditsIssue = isOpenRouterCreditsError(res.status, errorBody);
+      console.error(
+        isPrimary ? "[openrouter] audio upstream error" : "[openrouter] audio fallback error",
+        {
+          surface: params.surface ?? "default",
+          model: activeModel,
+          status: res.status,
+          body: errorBody.slice(0, 300),
+        }
+      );
+
       // If the provider rejected response_format with multimodal audio (HTTP 400),
       // retry once without response_format since parseAiJson extracts JSON reliably.
-      if (res.status === 400 && params.jsonMode && !activeModel.startsWith("anthropic/")) {
+      if (
+        !creditsIssue &&
+        res.status === 400 &&
+        params.jsonMode &&
+        !activeModel.startsWith("anthropic/")
+      ) {
         try {
-          const retryNoFormat = await sendAttempt(activeModel, false);
-          if (retryNoFormat.ok) {
-            res = retryNoFormat;
-            errorBody = "";
-          } else {
-            res = retryNoFormat;
+          const retryNoFormat = await sendAttempt(activeModel, false, attemptTimeoutMs);
+          res = retryNoFormat;
+          if (!res.ok) {
             errorBody = await res.text().catch(() => "");
+            creditsIssue = isOpenRouterCreditsError(res.status, errorBody);
+          } else {
+            errorBody = "";
+            creditsIssue = false;
           }
-        } catch {
-          // Proceed to fallback models below
+        } catch (err) {
+          lastWasTimeout = isFetchTimeoutError(err);
+          lastStatus = undefined;
+          lastErrorBody = "";
+          continue;
         }
       }
 
-      if (!res.ok && !isOpenRouterCreditsError(res.status, errorBody) && res.status !== 401) {
-        const fallbacks = Array.from(
-          new Set([getFlashModel(), SECONDARY_FAST_MODEL, getFastModel(), DEFAULT_FAST_MODEL])
-        ).filter((candidate) => candidate !== activeModel);
-
-        for (const fallbackModel of fallbacks) {
-          try {
-            const retryRes = await sendAttempt(fallbackModel, true);
-            activeModel = fallbackModel;
-            res = retryRes;
-            if (res.ok) {
-              errorBody = "";
-              break;
-            }
-            errorBody = await res.text().catch(() => "");
-            console.error("[openrouter] audio fallback error", {
-              surface: params.surface ?? "default",
-              model: activeModel,
-              status: res.status,
-              body: errorBody.slice(0, 300),
-            });
-            if (isOpenRouterCreditsError(res.status, errorBody) || res.status === 401) {
-              break;
-            }
-            if (res.status === 400 && params.jsonMode && !fallbackModel.startsWith("anthropic/")) {
-              const retryNoFormat = await sendAttempt(fallbackModel, false);
-              res = retryNoFormat;
-              if (res.ok) {
-                errorBody = "";
-                break;
-              }
-              errorBody = await res.text().catch(() => "");
-              if (isOpenRouterCreditsError(res.status, errorBody) || res.status === 401) {
-                break;
-              }
-            }
-          } catch {
-            // Try next fallback model or surface original error below
-          }
+      if (!res.ok) {
+        lastStatus = res.status;
+        lastErrorBody = errorBody;
+        lastWasTimeout = false;
+        lastWasCredits = creditsIssue;
+        if (creditsIssue || res.status === 401) {
+          break;
         }
+        continue;
       }
     }
+
+    let data: {
+      model?: string;
+      usage?: unknown;
+      choices?: Array<{ message?: { content?: string } }>;
+      error?: unknown;
+    };
+    try {
+      const parsed: unknown = await res.json();
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+        throw new Error("Non-object OpenRouter JSON payload");
+      }
+      data = parsed as typeof data;
+    } catch (err) {
+      const isTimeout = isFetchTimeoutError(err);
+      lastWasTimeout = isTimeout;
+      lastStatus = undefined;
+      lastErrorBody = "";
+      console.error(
+        isPrimary
+          ? "[openrouter] audio body read error"
+          : "[openrouter] audio fallback body read error",
+        {
+          surface: params.surface ?? "default",
+          model: activeModel,
+          isTimeout,
+          error: err instanceof Error ? err.message : String(err),
+        }
+      );
+      continue;
+    }
+
+    const embeddedError = extractEmbeddedOpenRouterError(data as Record<string, unknown>);
+    if (embeddedError) {
+      const embeddedStatus = embeddedError.status ?? 502;
+      const creditsIssue = isOpenRouterCreditsError(embeddedStatus, embeddedError.message);
+      lastStatus = embeddedStatus;
+      lastErrorBody = embeddedError.message;
+      lastWasTimeout = false;
+      lastWasCredits = creditsIssue;
+      console.error("[openrouter] audio embedded 200 error", {
+        surface: params.surface ?? "default",
+        model: activeModel,
+        status: embeddedStatus,
+        body: embeddedError.message.slice(0, 300),
+      });
+      if (creditsIssue || embeddedStatus === 401) {
+        break;
+      }
+      continue;
+    }
+
+    const content = asTrimmedString(data.choices?.[0]?.message?.content);
+    if (!content && i < candidates.length - 1) {
+      lastStatus = 502;
+      lastErrorBody = "Empty audio completion content";
+      lastWasTimeout = false;
+      console.error("[openrouter] empty audio completion, trying fallback", {
+        surface: params.surface ?? "default",
+        model: activeModel,
+      });
+      continue;
+    }
+
+    scheduleAiUsageEvent({
+      surface: params.surface,
+      model: data.model ?? activeModel,
+      usage: data.usage,
+    });
+    return content;
   }
 
-  if (!res.ok) {
-    const creditsIssue = isOpenRouterCreditsError(res.status, errorBody);
+  if (lastWasTimeout && !lastWasCredits && lastStatus !== 401) {
     throw new AiUpstreamError(
-      formatOpenRouterErrorMessage({
-        surface: params.surface,
-        isCreditsError: creditsIssue,
-        uiLocale: params.uiLocale,
-        status: res.status,
-      }),
-      { status: res.status, isCreditsError: creditsIssue }
+      params.uiLocale === "pt"
+        ? "A IA demorou demais para responder. Tente novamente em instantes."
+        : "AI took too long to respond. Please try again in a moment."
     );
   }
 
-  const data = await readOpenRouterJson<{
-    model?: string;
-    usage?: unknown;
-    choices?: Array<{ message?: { content?: string } }>;
-  }>(res, { surface: params.surface, uiLocale: params.uiLocale });
-  scheduleAiUsageEvent({
-    surface: params.surface,
-    model: data.model ?? activeModel,
-    usage: data.usage,
-  });
-  return asTrimmedString(data.choices?.[0]?.message?.content);
+  throw new AiUpstreamError(
+    formatOpenRouterErrorMessage({
+      surface: params.surface,
+      isCreditsError: lastWasCredits,
+      uiLocale: params.uiLocale,
+      status: lastStatus,
+    }),
+    {
+      status: lastStatus,
+      isCreditsError: lastWasCredits,
+      upstreamDetail: lastErrorBody ? extractOpenRouterErrorDetail(lastErrorBody) : undefined,
+    }
+  );
 }
 
 /**
@@ -2851,7 +3001,7 @@ export async function gradeVoiceMonologue(params: {
     userText: transcribeUserText,
     audioBase64Wavs: audioWavs,
     jsonMode: true,
-    timeoutMs: 25_000,
+    timeoutMs: 35_000,
   });
 
   const parsedTranscription = parseAiJsonOrThrow<{
@@ -2932,7 +3082,7 @@ export async function gradeVoiceMonologue(params: {
     system: gradeSystem,
     user: gradeUserText,
     jsonMode: true,
-    timeoutMs: 32_000,
+    timeoutMs: 40_000,
   });
 
   const parsedGrade = parseAiJsonOrThrow<{

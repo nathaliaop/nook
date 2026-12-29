@@ -3,6 +3,8 @@ import { z } from "zod";
 import { AiUpstreamError, evaluateSpokenAudio } from "@/lib/ai/openrouter";
 import { extractUiLocale, requireAllowedAiUser } from "@/lib/supabase/ai-auth";
 
+export const maxDuration = 60;
+
 const payloadSchema = z.object({
   language: z.enum(["JP", "FR"]),
   targetText: z.string().min(1).max(400),

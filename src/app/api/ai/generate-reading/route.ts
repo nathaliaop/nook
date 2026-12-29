@@ -4,6 +4,8 @@ import { AI_INPUT_LIMITS } from "@/lib/ai/input-limits";
 import { AiUpstreamError, generateCustomReading } from "@/lib/ai/openrouter";
 import { extractUiLocale, requireAllowedAiUser } from "@/lib/supabase/ai-auth";
 
+export const maxDuration = 120;
+
 const schema = z.object({
   language: z.enum(["JP", "FR"]),
   genre: z.string().min(2).max(80),

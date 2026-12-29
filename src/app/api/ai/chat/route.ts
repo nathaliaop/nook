@@ -9,6 +9,8 @@ import {
 } from "@/lib/ai/openrouter";
 import { extractUiLocale, requireAllowedAiUser } from "@/lib/supabase/ai-auth";
 
+export const maxDuration = 60;
+
 const turnMessageSchema = z.object({
   role: z.enum(["assistant", "user"]),
   text: z.string().max(2000),

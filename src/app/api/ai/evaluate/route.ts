@@ -4,6 +4,8 @@ import { AI_INPUT_LIMITS } from "@/lib/ai/input-limits";
 import { AiUpstreamError, evaluateProductionAnswer } from "@/lib/ai/openrouter";
 import { extractUiLocale, requireAllowedAiUser } from "@/lib/supabase/ai-auth";
 
+export const maxDuration = 60;
+
 const schema = z.object({
   language: z.enum(["JP", "FR"]),
   exerciseType: z.enum(["transform", "produce"]).optional(),

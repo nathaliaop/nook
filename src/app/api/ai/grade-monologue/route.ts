@@ -3,7 +3,7 @@ import { z } from "zod";
 import { AiUpstreamError, gradeVoiceMonologue } from "@/lib/ai/openrouter";
 import { extractUiLocale, requireAllowedAiUser } from "@/lib/supabase/ai-auth";
 
-export const maxDuration = 60;
+export const maxDuration = 120;
 
 const clipSchema = z.object({
   prompt: z.string().min(1).max(400),

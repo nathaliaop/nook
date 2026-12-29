@@ -3,6 +3,8 @@ import { z } from "zod";
 import { AiUpstreamError, translateReadingArticle } from "@/lib/ai/openrouter";
 import { extractUiLocale, requireAllowedAiUser } from "@/lib/supabase/ai-auth";
 
+export const maxDuration = 120;
+
 const schema = z.object({
   targetLanguage: z.enum(["JP", "FR"]),
   title: z.string().max(240).optional(),

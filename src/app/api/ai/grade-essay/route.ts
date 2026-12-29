@@ -5,6 +5,8 @@ import { AiUpstreamError, gradeWeeklyComposition } from "@/lib/ai/openrouter";
 import { extractUiLocale, requireAllowedAiUser } from "@/lib/supabase/ai-auth";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
+export const maxDuration = 120;
+
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
 const schema = z.object({

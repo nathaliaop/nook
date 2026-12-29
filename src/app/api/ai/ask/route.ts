@@ -4,6 +4,8 @@ import { AI_INPUT_LIMITS } from "@/lib/ai/input-limits";
 import { AiUpstreamError, askNookTutor, askNookTutorWithAudio } from "@/lib/ai/openrouter";
 import { extractUiLocale, requireAllowedAiUser } from "@/lib/supabase/ai-auth";
 
+export const maxDuration = 60;
+
 // 30s of 16 kHz mono 16-bit PCM WAV is ~1.28 MB base64; allow small tail grace buffer.
 const MAX_ASK_AUDIO_BASE64_CHARS = 1_800_000;
 

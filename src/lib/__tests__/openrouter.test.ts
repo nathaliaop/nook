@@ -885,6 +885,215 @@ describe("OpenRouter AI client resilience and JSON parsing", () => {
       "**relação** e **diferença**"
     );
   });
+
+  it("falls back to secondary fast model when primary model times out during fetch or JSON body read", async () => {
+    process.env.OPENROUTER_API_KEY = "sk-or-test-key-timeout-1";
+    delete process.env.OPENROUTER_DEEP_MODEL;
+    delete process.env.OPENROUTER_ESSAY_MODEL;
+    delete process.env.OPENROUTER_FLASH_MODEL;
+    delete process.env.OPENROUTER_FAST_MODEL;
+
+    const triedModels: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url: string | URL | Request, init?: RequestInit) => {
+        const body = JSON.parse(String(init?.body ?? "{}")) as { model?: string };
+        triedModels.push(String(body.model ?? ""));
+        if (triedModels.length === 1) {
+          // Simulate OpenRouter HTTP 200 keep-alive followed by body read TimeoutError
+          return {
+            ok: true,
+            status: 200,
+            json: async () => {
+              const timeoutErr = new Error("The operation was aborted due to timeout");
+              timeoutErr.name = "TimeoutError";
+              throw timeoutErr;
+            },
+          } as unknown as Response;
+        }
+        return new Response(
+          JSON.stringify({
+            choices: [
+              {
+                message: {
+                  content: JSON.stringify({
+                    passed: true,
+                    feedback: "Correto!",
+                    modelAnswer: "今週は姉の誕生日がありました。",
+                  }),
+                },
+              },
+            ],
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        );
+      })
+    );
+
+    const res = await evaluateProductionAnswer({
+      language: "JP",
+      exerciseType: "produce",
+      cue: "My older sister's birthday was this week.",
+      userAnswer: "今週は姉の誕生日がありました。",
+      sampleAnswer: "今週は姉の誕生日がありました。",
+      requiredKeywords: [],
+      explanation: "",
+      uiLocale: "pt",
+    });
+
+    expect(res.passed).toBe(true);
+    expect(triedModels).toEqual([DEFAULT_ESSAY_MODEL, SECONDARY_FAST_MODEL]);
+  });
+
+  it("falls back when OpenRouter returns HTTP 200 with an embedded upstream error object", async () => {
+    process.env.OPENROUTER_API_KEY = "sk-or-test-key-embedded-200";
+    delete process.env.OPENROUTER_DEEP_MODEL;
+    delete process.env.OPENROUTER_ESSAY_MODEL;
+    delete process.env.OPENROUTER_FLASH_MODEL;
+    delete process.env.OPENROUTER_FAST_MODEL;
+
+    const triedModels: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url: string | URL | Request, init?: RequestInit) => {
+        const body = JSON.parse(String(init?.body ?? "{}")) as { model?: string };
+        triedModels.push(String(body.model ?? ""));
+        if (triedModels.length === 1) {
+          return new Response(
+            JSON.stringify({
+              error: { code: 502, message: "Provider returned error" },
+            }),
+            { status: 200, headers: { "Content-Type": "application/json" } }
+          );
+        }
+        return new Response(
+          JSON.stringify({
+            choices: [
+              {
+                message: {
+                  content: JSON.stringify({
+                    passed: true,
+                    feedback: "Muito bem!",
+                    modelAnswer: "Je pars demain.",
+                  }),
+                },
+              },
+            ],
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        );
+      })
+    );
+
+    const res = await evaluateProductionAnswer({
+      language: "FR",
+      exerciseType: "produce",
+      cue: "I am leaving tomorrow.",
+      userAnswer: "Je pars demain.",
+      sampleAnswer: "Je pars demain.",
+      requiredKeywords: [],
+      explanation: "",
+      uiLocale: "pt",
+    });
+
+    expect(res.passed).toBe(true);
+    expect(triedModels).toEqual([DEFAULT_ESSAY_MODEL, SECONDARY_FAST_MODEL]);
+  });
+
+  it("falls back on audio TimeoutError in gradeVoiceMonologue and surfaces localized timeout if all audio models time out", async () => {
+    process.env.OPENROUTER_API_KEY = "sk-or-test-key-audio-timeout";
+    delete process.env.OPENROUTER_DEEP_MODEL;
+    delete process.env.OPENROUTER_ESSAY_MODEL;
+    delete process.env.OPENROUTER_FLASH_MODEL;
+    delete process.env.OPENROUTER_FAST_MODEL;
+
+    const { gradeVoiceMonologue } = await import("@/lib/ai/openrouter");
+    const triedModels: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url: string | URL | Request, init?: RequestInit) => {
+        const body = JSON.parse(String(init?.body ?? "{}")) as { model?: string };
+        triedModels.push(String(body.model ?? ""));
+        // Attempt 1 (Stage 1 audio on SECONDARY_FAST_MODEL) times out
+        if (triedModels.length === 1) {
+          const timeoutErr = new Error("The operation was aborted due to timeout");
+          timeoutErr.name = "TimeoutError";
+          throw timeoutErr;
+        }
+        // Attempt 2 (Stage 1 audio fallback on DEFAULT_FAST_MODEL) succeeds
+        if (triedModels.length === 2) {
+          return new Response(
+            JSON.stringify({
+              choices: [
+                {
+                  message: {
+                    content: JSON.stringify({
+                      transcript: "週末はバイアへ行きます。",
+                      pronunciationObservation: "",
+                    }),
+                  },
+                },
+              ],
+            }),
+            { status: 200, headers: { "Content-Type": "application/json" } }
+          );
+        }
+        // Attempt 3 (Stage 2 grading on DEFAULT_ESSAY_MODEL) succeeds
+        return new Response(
+          JSON.stringify({
+            choices: [
+              {
+                message: {
+                  content: JSON.stringify({
+                    accuracyScore: 92,
+                    naturalnessSummary: "Ótima clareza.",
+                    corrections: [],
+                    patternsUsed: ["へ行く"],
+                  }),
+                },
+              },
+            ],
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        );
+      })
+    );
+
+    const graded = await gradeVoiceMonologue({
+      language: "JP",
+      topic: "Weekend plans",
+      audioBase64Wav: "UklGRiQAAABXQVZFZm10IBAAAAABAAEAIlYAAESsAAACABAAZGF0YQAAAAA=",
+      uiLocale: "pt",
+    });
+
+    expect(graded.transcript).toBe("週末はバイアへ行きます。");
+    expect(graded.grading.accuracyScore).toBe(92);
+    expect(triedModels).toEqual([
+      SECONDARY_FAST_MODEL,
+      DEFAULT_FAST_MODEL,
+      DEFAULT_ESSAY_MODEL,
+    ]);
+
+    // When every model times out, surface the localized PT timeout message
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        const timeoutErr = new Error("The operation was aborted due to timeout");
+        timeoutErr.name = "TimeoutError";
+        throw timeoutErr;
+      })
+    );
+
+    await expect(
+      gradeVoiceMonologue({
+        language: "JP",
+        topic: "Weekend plans",
+        audioBase64Wav: "UklGRiQAAABXQVZFZm10IBAAAAABAAEAIlYAAESsAAACABAAZGF0YQAAAAA=",
+        uiLocale: "pt",
+      })
+    ).rejects.toThrow("A IA demorou demais para responder");
+  });
 });
+
 
 
