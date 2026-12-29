@@ -82,7 +82,7 @@ You can generate and upload all **300 neural `.mp3` clips** for free via Edge TT
 | `OPENROUTER_MANAGEMENT_KEY` *(optional)* | Reading OpenRouter balance in Settings | Only needed if `/api/v1/credits` returns `403` on your inference key |
 | `OPENROUTER_FAST_MODEL` *(optional)* | Transform/Produce grading, Speech, Chat, lookups | Defaults to `google/gemini-3.5-flash-lite` |
 | `OPENROUTER_ASK_MODEL` *(optional)* | Ask nook tutor | Defaults to `google/gemini-3.8-flash` |
-| `OPENROUTER_DEEP_MODEL` *(optional)* | Weekly Essays, Chat recaps, Custom AI Stories | Defaults to `anthropic/claude-sonnet-5.5` |
+| `OPENROUTER_DEEP_MODEL` *(optional)* | Weekly Essays, Chat recaps, Custom AI Stories | Defaults to `anthropic/claude-sonnet-5.6` |
 | `SUPADATA_API_KEY` *(optional)* | Automatic YouTube captions in Desk Watch (free tier: 100/month) | Uses `mode=native` (1 credit per saved video, free on preview) and falls back to manual transcript paste if unset or exhausted |
 
 #### D. Automated Backups & Google Docs Class-Notes Sync (Optional)

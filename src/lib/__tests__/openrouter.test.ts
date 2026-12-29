@@ -180,7 +180,7 @@ describe("OpenRouter AI client resilience and JSON parsing", () => {
     expect(filtered[0].suggestion).toContain("touchant");
   });
 
-  it("defaults deep-tier routes to anthropic/claude-sonnet-5.5 when OPENROUTER_DEEP_MODEL is unset", async () => {
+  it("defaults deep-tier routes to anthropic/claude-sonnet-5.6 when OPENROUTER_DEEP_MODEL is unset", async () => {
     process.env.OPENROUTER_API_KEY = "sk-or-test-key-1234567890";
     delete process.env.OPENROUTER_DEEP_MODEL;
     delete process.env.OPENROUTER_ESSAY_MODEL;
@@ -218,6 +218,7 @@ describe("OpenRouter AI client resilience and JSON parsing", () => {
       uiLocale: "en",
     });
 
+    expect(DEFAULT_ESSAY_MODEL).toBe("anthropic/claude-sonnet-5.6");
     expect(sentModels).toEqual([DEFAULT_ESSAY_MODEL]);
   });
 

@@ -53,7 +53,7 @@ function feedbackLanguageRule(uiLocale: UiLocale | undefined, targetLanguage: La
 export const DEFAULT_FAST_MODEL = "google/gemini-3.5-flash-lite";
 export const SECONDARY_FAST_MODEL = "google/gemini-3.8-flash";
 export const DEFAULT_ASK_MODEL = SECONDARY_FAST_MODEL;
-export const DEFAULT_ESSAY_MODEL = "anthropic/claude-sonnet-5.5";
+export const DEFAULT_ESSAY_MODEL = "anthropic/claude-sonnet-5.6";
 export const DEFAULT_SPEAK_TRANSCRIBE_MODEL = "google/gemini-3.1-pro-preview";
 
 // Known OpenRouter slugs retired by Google/Anthropic in 2026 so stale Vercel env vars
