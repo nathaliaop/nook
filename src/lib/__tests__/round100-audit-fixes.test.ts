@@ -55,9 +55,9 @@ describe("Round 100 - Pass 2 skeptical verification fixes", () => {
       expect(isSafeToAutoReload(fakeDoc("IFRAME"))).toBe(false);
     });
 
-    it("wires the hold registry into PwaRegistrar and every in-memory-work surface", () => {
-      expect(readSrc("src/components/PwaRegistrar.tsx")).toContain(
-        "hasHolds: hasAutoReloadHolds()"
+    it("keeps auto-reload disabled in PwaRegistrar and wires hold registry into in-memory-work surfaces", () => {
+      expect(readSrc("src/components/PwaRegistrar.tsx")).not.toContain(
+        "window.location.reload()"
       );
       const mono = readSrc("src/components/essays/VoiceMonologuePanel.tsx");
       expect(mono).toMatch(/useAutoReloadHold\(\s*!result &&/);

@@ -194,8 +194,7 @@ describe("Ask Nook background request & close-while-waiting reliability", () => 
     expect(drawerSrc).toContain("hasUnreadReply && !isLogThinking");
 
     const pwaSrc = readSrc("src/components/PwaRegistrar.tsx");
-    expect(pwaSrc).toContain("hasAnyInFlight");
-    expect(pwaSrc).toContain("const askLoading = askThreadLoading || askAnyInFlight;");
+    expect(pwaSrc).not.toContain("window.location.reload()");
   });
 
   it("distinguishes background unread replies (auto-open on Tutor open) from manually marked unread chats (stay in History)", () => {

@@ -469,7 +469,7 @@ describe("Round 99 - Pass 1 diff-scoped audit fixes", () => {
       const speakCardSrc = readSrc("src/components/study/SpeakCard.tsx");
       expect(speakCardSrc).toContain("recallMode: hasRecallPrompt && !peeked && gradedPassed === null");
       const pwaSrc = readSrc("src/components/PwaRegistrar.tsx");
-      expect(pwaSrc).toContain("hasAttemptedReloadForBuild(window.sessionStorage, pendingBuildIdRef.current)");
+      expect(pwaSrc).not.toContain("window.location.reload()");
       const aboutSrc = readSrc("src/app/about/page.tsx");
       expect(aboutSrc).toMatch(/type:\s*"cloze",\s*\n\s*label:\s*"Lacuna",\s*\n\s*quickEligible:\s*true/);
       expect(aboutSrc).toMatch(/type:\s*"cloze",\s*\n\s*label:\s*"Cloze",\s*\n\s*quickEligible:\s*true/);

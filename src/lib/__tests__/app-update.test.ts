@@ -124,7 +124,7 @@ describe("app auto-refresh helpers", () => {
     expect((body.buildId ?? "").length).toBeGreaterThan(0);
   });
 
-  it("restricts auto-refresh on update strictly to admin users", async () => {
+  it("disables automatic page reloads in PwaRegistrar for all accounts including admins", async () => {
     const idleDoc = createFakeDoc({});
     expect(isSafeToAutoReload(idleDoc, { isAdmin: false, online: true })).toBe(false);
     expect(isSafeToAutoReload(idleDoc, { isAdmin: true, online: true })).toBe(true);
@@ -135,10 +135,10 @@ describe("app auto-refresh helpers", () => {
       path.join(process.cwd(), "src/components/PwaRegistrar.tsx"),
       "utf8"
     );
-    expect(pwaSrc).toContain("const { isAdmin } = useNook();");
-    expect(pwaSrc).toContain("if (!isAdminRef.current) return false;");
-    expect(pwaSrc).toContain("isAdmin: isAdminRef.current");
-    expect(pwaSrc).toContain("if (disposed || versionCheckInFlight || !isAdminRef.current) return;");
+    expect(pwaSrc).not.toContain("window.location.reload()");
+    expect(pwaSrc).not.toContain("fetchServerBuildId");
+    expect(pwaSrc).toContain('navigator.serviceWorker');
+    expect(pwaSrc).toContain('register("/sw.js"');
   });
 });
 
