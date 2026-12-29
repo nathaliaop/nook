@@ -481,11 +481,6 @@ async function requestOpenRouterCompletion(params: {
   const mandatoryReasoning = isAnthropicMandatoryReasoningModel(params.model);
   const baseMaxTokens = resolveMaxTokensForSurface(params.surface, params.maxTokens);
   const effectiveMaxTokens = mandatoryReasoning ? Math.max(baseMaxTokens, 4096) : baseMaxTokens;
-  const reasoningConfig = mandatoryReasoning
-    ? effectiveMaxTokens >= 6144
-      ? { max_tokens: 1500 }
-      : { effort: "low" as const }
-    : undefined;
   const priorMessages = (params.history ?? []).map((m) => ({
     role: m.role,
     content: m.text,
@@ -501,7 +496,7 @@ async function requestOpenRouterCompletion(params: {
         { role: "user", content: params.user },
       ],
       ...(useJsonFormat ? { response_format: { type: "json_object" } } : {}),
-      ...(reasoningConfig ? { reasoning: reasoningConfig } : { temperature: 0.3 }),
+      ...(mandatoryReasoning ? { reasoning: { effort: "low" } } : { temperature: 0.3 }),
       max_tokens: effectiveMaxTokens,
     }),
     signal: AbortSignal.timeout(params.timeoutMs ?? DEFAULT_AI_TIMEOUT_MS),
@@ -1721,7 +1716,7 @@ export async function gradeWeeklyComposition(params: {
       const raw = await callOpenRouter({
         model: getEssayModel(),
         jsonMode: true,
-        timeoutMs: 45_000,
+        timeoutMs: 75_000,
         surface: "essay",
         uiLocale: params.uiLocale,
         system: `You are nook's Weekly Composition grader. ${feedbackLanguageRule(params.uiLocale, params.language)} Return JSON matching: {"accuracyScore": number (0-100 overall grade reflecting all aspects below), "aspectScores": ${aspectSchema}, "naturalnessSummary": string (2-3 calm sentences summarizing overall strengths and key focus areas, written strictly in ${isPt ? "Brazilian Portuguese (PT-BR)" : "English"}), "corrections": [{"original": string, "suggestion": string, "note": string, "category": ${categoryUnion}}], "patternsUsed": string[] (explicit grammar patterns used with lesson tags), "kanjiUsed": string[], "kanaForLearnedKanji": [{"kana": string, "kanji": string, "unitCode": string}]}. RULES FOR corrections: (1) MINIMAL-EDIT PRINCIPLE: Every "original" MUST be an exact, verbatim substring copied from essayText and kept as short as possible — ONLY the changed word, particle, or verb ending (minimal 1-3 word span needed for uniqueness). NEVER strike through a whole sentence or full clause when only localized words or endings changed (for example, in "毎日フランス語を勉強していますから", flag ONLY "いますから" -> "いるので", NOT the entire sentence; in French, never wrap unchanged surrounding words like "beaucoup de ... la rue"). Split separate fixes in the same sentence into separate minimal correction entries instead of crossing out a whole clause. (2) Always set "category" accurately: "accent" (French missing or wrong diacritic only), "spelling" (typo, misspelled word, or wrong kana/long vowel), "agreement" (French gender or singular/plural agreement on articles, nouns, adjectives, or past participles), "kanji" (Japanese wrong kanji or studied kanji written in kana), "grammar" (verb conjugation, tense, mood, particle, preposition, or clause structure error), or "naturalness" (grammatically valid passage that sounds stiff, literal, or unidiomatic and can be phrased more naturally). (3) Always write a concise, helpful "note" for every item (brief and direct for accent, spelling, agreement, and kanji, and explaining the why for grammar and naturalness): use 1 short sentence when there is a single fix, or put each distinct fix on its own newline-separated line (e.g. "- fix 1\n- fix 2") when one span contains 2 or more fixes so the popover can display them as scannable bullets, and verify that every replacement word or structure mentioned in "note" actually appears verbatim in "suggestion" (never recommend a word in "note" that you omitted from "suggestion"). (4) Do NOT stop at a numeric score for naturalness: actively include "naturalness" entries in corrections to highlight specific passages the learner can phrase more naturally within their unlockedBoundary, alongside any accent, spelling, agreement, kanji, or grammar fixes.${jpKanjiInstruction}`,
