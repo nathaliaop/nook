@@ -242,15 +242,18 @@ export function AnnotatedEssayText({
       )
     : "";
 
+  const renderInlineText = (text: string) =>
+    isJp ? <RubyText text={text} studiedKanji={studiedKanji} showAll /> : text;
+
   const renderSegments = (list: AnnotatedSegment[]) =>
     list.map((seg, idx) => {
       if (seg.correctionIndex === undefined) {
-        return <span key={idx}>{seg.text}</span>;
+        return <span key={idx}>{renderInlineText(seg.text)}</span>;
       }
       const corrIdx = seg.correctionIndex;
       const corr = corrections[corrIdx];
       if (!corr) {
-        return <span key={idx}>{seg.text}</span>;
+        return <span key={idx}>{renderInlineText(seg.text)}</span>;
       }
       const isOpen = activeIndex === corrIdx;
       const trimmed = trimSharedCorrectionAffixes(seg.text, corr.suggestion);
@@ -258,7 +261,7 @@ export function AnnotatedEssayText({
         // Pure deletion: make the crossed-out word itself interactive without re-adding unchanged neighbors
         return (
           <Fragment key={idx}>
-            {trimmed.prefix}
+            {trimmed.prefix ? renderInlineText(trimmed.prefix) : null}
             <button
               type="button"
               data-essay-annotation="true"
@@ -270,19 +273,19 @@ export function AnnotatedEssayText({
                 isOpen ? "bg-[var(--nook-accent-soft)]" : ""
               }`}
             >
-              {trimmed.original}
+              {renderInlineText(trimmed.original)}
             </button>
-            {trimmed.suffix}
+            {trimmed.suffix ? renderInlineText(trimmed.suffix) : null}
           </Fragment>
         );
       }
       return (
         <Fragment key={idx}>
-          {trimmed.prefix}
+          {trimmed.prefix ? renderInlineText(trimmed.prefix) : null}
           {trimmed.original && (
             <>
               <span className="text-[var(--nook-ink-muted)] line-through decoration-[var(--nook-ink-muted)]/85">
-                {trimmed.original}
+                {renderInlineText(trimmed.original)}
               </span>{" "}
             </>
           )}
@@ -297,9 +300,9 @@ export function AnnotatedEssayText({
               isOpen ? "bg-[var(--nook-accent-soft)]" : ""
             }`}
           >
-            {isJp ? <RubyText text={trimmed.suggestion} showAll /> : trimmed.suggestion}
+            {renderInlineText(trimmed.suggestion)}
           </button>
-          {trimmed.suffix}
+          {trimmed.suffix ? renderInlineText(trimmed.suffix) : null}
         </Fragment>
       );
     });
