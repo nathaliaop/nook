@@ -659,11 +659,13 @@ export function ClozeSlippedInline({
   corrected,
   tone = "accent",
   extractAccentSpan,
+  language,
 }: {
   typedAnswer: string;
   corrected: string;
   tone?: "accent" | "warn";
   extractAccentSpan?: boolean;
+  language?: Language;
 }) {
   const shouldExtractAccentSpan = extractAccentSpan ?? tone !== "warn";
   const typedWord = shouldExtractAccentSpan
@@ -671,10 +673,17 @@ export function ClozeSlippedInline({
     : typedAnswer.trim();
   const correctedTone =
     tone === "warn" ? "text-[var(--nook-warn)]" : "text-[var(--nook-accent)]";
+  const isJp = language === "JP";
   return (
-    <span className="inline-flex flex-wrap items-baseline gap-1.5 text-base font-medium">
+    <span
+      className={`inline-flex flex-wrap items-baseline gap-1.5 text-base font-medium ${
+        isJp ? "leading-[1.9]" : ""
+      }`.trim()}
+    >
       {typedWord && <span className={SLIP_STRIKE_CLASS}>{typedWord}</span>}
-      <span className={`font-semibold ${correctedTone}`}>{corrected}</span>
+      <span className={`font-semibold ${correctedTone}`}>
+        {isJp ? <RubyText text={corrected} showAll /> : corrected}
+      </span>
     </span>
   );
 }

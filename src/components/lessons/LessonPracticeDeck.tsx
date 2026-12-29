@@ -1412,6 +1412,7 @@ export function LessonPracticeDeck({
                             corrected={evalResult.accentHint ?? clozeAnswerDisplay}
                             tone={evalResult.passed ? "accent" : "warn"}
                             extractAccentSpan={Boolean(evalResult.accentHint)}
+                            language={currentItem.language}
                           />
                         ) : (
                           <input

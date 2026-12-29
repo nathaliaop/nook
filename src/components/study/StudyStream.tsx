@@ -5003,6 +5003,7 @@ export function StudyStream() {
                             typedAnswer={textInput}
                             corrected={step.reading}
                             tone="warn"
+                            language="JP"
                           />
                         ) : (
                           <input
@@ -5607,6 +5608,7 @@ export function StudyStream() {
                             corrected={evalResult.accentHint ?? clozeAnswerDisplay}
                             tone={evalResult.passed ? "accent" : "warn"}
                             extractAccentSpan={Boolean(evalResult.accentHint)}
+                            language={currentItem.language}
                           />
                         ) : (
                           <input
