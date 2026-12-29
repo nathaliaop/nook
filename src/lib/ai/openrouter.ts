@@ -54,6 +54,7 @@ export const DEFAULT_FAST_MODEL = "google/gemini-3.5-flash-lite";
 export const SECONDARY_FAST_MODEL = "google/gemini-3.8-flash";
 export const DEFAULT_ASK_MODEL = SECONDARY_FAST_MODEL;
 export const DEFAULT_ESSAY_MODEL = "anthropic/claude-sonnet-5.5";
+export const DEFAULT_SPEAK_TRANSCRIBE_MODEL = "google/gemini-3.1-pro-preview";
 
 // Known OpenRouter slugs retired by Google/Anthropic in 2026 so stale Vercel env vars
 // self-heal automatically instead of returning HTTP 404.
@@ -79,6 +80,13 @@ function getFastModel(): string {
 
 function getFlashModel(): string {
   return resolveOpenRouterModel(process.env.OPENROUTER_FLASH_MODEL, SECONDARY_FAST_MODEL);
+}
+
+function getSpeakTranscribeModel(): string {
+  return resolveOpenRouterModel(
+    process.env.OPENROUTER_SPEAK_TRANSCRIBE_MODEL,
+    DEFAULT_SPEAK_TRANSCRIBE_MODEL
+  );
 }
 
 function getAskModel(): string {
@@ -2961,16 +2969,22 @@ export async function gradeVoiceMonologue(params: {
     );
   }
 
-  // Stage 1: Multimodal audio transcription + audible delivery catch via Gemini Flash
+  // Stage 1: High-accuracy verbatim multimodal audio transcription + delivery catch via Gemini Pro
+  const verbatimAntiAutocorrectRule =
+    params.language === "JP"
+      ? 'VERBATIM ERROR-PRESERVATION RULE (CRITICAL): You are transcribing a language learner so a coach can correct their exact spoken mistakes. NEVER silently fix, smooth, or drop ungrammatical syllables, extra/missing particles, wrong conjugations, repeated words, or false starts. If the learner says "ありますだから", "疲れただから", "会いますはいいです", or "家族を、家族に", transcribe those EXACT syllables verbatim — NEVER normalize "ありますだから" to "ありますから" or "疲れただから" to "疲れたから".'
+      : 'VERBATIM ERROR-PRESERVATION RULE (CRITICAL): You are transcribing a language learner so a coach can correct their exact spoken mistakes. NEVER silently fix, smooth, or drop ungrammatical conjugations, wrong auxiliaries, wrong gender/article agreement, false starts, or hesitations. If the learner says "j\'ai allé", "si j\'aurais", or "le maison", transcribe those EXACT spoken words verbatim — NEVER silently correct them to "je suis allé", "si j\'avais", or "la maison".';
+
   const transcribeSystem = [
-    `You are a verbatim ${langLabel} speech transcriber and pronunciation listener.`,
+    `You are a strict verbatim ${langLabel} speech transcriber and pronunciation listener.`,
     isMultiStep
       ? `Listen carefully to all ${audioWavs.length} attached WAV recordings in exact order (Recording 1 answers prompt 1, Recording 2 answers prompt 2, and so on).`
       : "Listen carefully to the attached WAV recording of the learner's voice.",
     CLEAN_TYPOGRAPHY_RULE,
+    verbatimAntiAutocorrectRule,
     isMultiStep
-      ? `1. \`transcripts\`: Return an array of exactly ${audioWavs.length} strings (one per recording in exact order, plain text only, NO numbering prefixes like "1." and NO bracketed furigana). Transcribe faithfully what the learner actually spoke, keeping any grammar errors, hesitations, or code-switched English/Portuguese words verbatim so the coach can correct them. Use an empty string "" for any silent recording.`
-      : "1. `transcript`: Transcribe faithfully what the learner actually spoke in natural target-language script (plain text, NO bracketed furigana). Keep any grammar errors or code-switched English/Portuguese words verbatim so the coach can correct them. Return an empty string if silent or unintelligible.",
+      ? `1. \`transcripts\`: Return an array of exactly ${audioWavs.length} strings (one per recording in exact order, plain text only, NO numbering prefixes like "1." and NO bracketed furigana). Transcribe faithfully word-for-word what the learner actually spoke, keeping every grammar error, repetition, self-correction, or code-switched English/Portuguese word verbatim. Use an empty string "" for any silent recording.`
+      : "1. `transcript`: Transcribe faithfully word-for-word what the learner actually spoke in natural target-language script (plain text, NO bracketed furigana). Keep every grammar error, repetition, self-correction, or code-switched English/Portuguese word verbatim. Return an empty string if silent or unintelligible.",
     params.language === "JP"
       ? "SCRIPT RULE: Write every Japanese word in Japanese script (kanji/hiragana, katakana for loanwords), never romaji. Only keep deliberately spoken English or Portuguese words in Latin letters."
       : "SCRIPT RULE: Write French in standard spelling with accents, and only keep deliberately spoken English or Portuguese words as spoken.",
@@ -2994,14 +3008,15 @@ export async function gradeVoiceMonologue(params: {
   });
 
   const rawTranscription = await callOpenRouterWithAudio({
-    model: getFlashModel(),
+    model: getSpeakTranscribeModel(),
     surface: "chat",
     uiLocale: params.uiLocale,
     system: transcribeSystem,
     userText: transcribeUserText,
     audioBase64Wavs: audioWavs,
     jsonMode: true,
-    timeoutMs: 35_000,
+    temperature: 0,
+    timeoutMs: 45_000,
   });
 
   const parsedTranscription = parseAiJsonOrThrow<{

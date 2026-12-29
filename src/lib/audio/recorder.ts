@@ -213,6 +213,19 @@ function uint8ToBase64(bytes: Uint8Array): string {
   return btoa(binary);
 }
 
+/**
+ * Pick the sharpest PCM16 sample rate that still keeps a single WAV clip safely
+ * under the 4.3 MB base64 serverless body limit:
+ * - <= 80s: 16 kHz (~3.41 MB base64 max)
+ * - <= 115s: 12 kHz (~3.68 MB base64 max)
+ * - > 115s: 8 kHz (~4.05 MB base64 at 190s)
+ */
+export function resolveAdaptiveWavSampleRate(durationSec: number): number {
+  if (!Number.isFinite(durationSec) || durationSec <= 80) return 16000;
+  if (durationSec <= 115) return 12000;
+  return 8000;
+}
+
 async function blobToBase64Wav(
   blob: Blob,
   forcedTargetSampleRate?: number
@@ -236,14 +249,12 @@ async function blobToBase64Wav(
         mono[i] += data[i] / channelCount;
       }
     }
-    // Use 8 kHz for recordings longer than 75s (or when explicitly requested for multi-step
-    // Speak sessions) so up to 3-minute DELF monologues stay safely under serverless limits.
+    // Keep normal Speak clips at crisp 16 kHz (and mid-length clips at 12 kHz), dropping to
+    // 8 kHz only for extra-long (>115s) DELF monologues so every clip stays under upload limits.
     const targetRate =
       typeof forcedTargetSampleRate === "number" && forcedTargetSampleRate > 0
         ? forcedTargetSampleRate
-        : decoded.duration > 75
-          ? 8000
-          : 16000;
+        : resolveAdaptiveWavSampleRate(decoded.duration);
     const wavBytes = encodeMonoPcm16Wav(mono, decoded.sampleRate, targetRate);
     // Chrome's MediaRecorder WebM blobs omit duration headers (causing <audio> scrubbers
     // to jump to 100% immediately). Return a 16 kHz WAV Blob with exact duration metadata

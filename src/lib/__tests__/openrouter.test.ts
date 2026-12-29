@@ -1000,27 +1000,32 @@ describe("OpenRouter AI client resilience and JSON parsing", () => {
     expect(triedModels).toEqual([DEFAULT_ESSAY_MODEL, SECONDARY_FAST_MODEL]);
   });
 
-  it("falls back on audio TimeoutError in gradeVoiceMonologue and surfaces localized timeout if all audio models time out", async () => {
+  it("uses Gemini Pro at temperature 0 for Speak transcription, falls back on audio TimeoutError, and surfaces localized timeout if all audio models time out", async () => {
     process.env.OPENROUTER_API_KEY = "sk-or-test-key-audio-timeout";
     delete process.env.OPENROUTER_DEEP_MODEL;
     delete process.env.OPENROUTER_ESSAY_MODEL;
     delete process.env.OPENROUTER_FLASH_MODEL;
     delete process.env.OPENROUTER_FAST_MODEL;
+    delete process.env.OPENROUTER_SPEAK_TRANSCRIBE_MODEL;
 
-    const { gradeVoiceMonologue } = await import("@/lib/ai/openrouter");
+    const { DEFAULT_SPEAK_TRANSCRIBE_MODEL, gradeVoiceMonologue } = await import(
+      "@/lib/ai/openrouter"
+    );
     const triedModels: string[] = [];
+    const seenBodies: Array<Record<string, unknown>> = [];
     vi.stubGlobal(
       "fetch",
       vi.fn(async (_url: string | URL | Request, init?: RequestInit) => {
-        const body = JSON.parse(String(init?.body ?? "{}")) as { model?: string };
+        const body = JSON.parse(String(init?.body ?? "{}")) as Record<string, unknown>;
+        seenBodies.push(body);
         triedModels.push(String(body.model ?? ""));
-        // Attempt 1 (Stage 1 audio on SECONDARY_FAST_MODEL) times out
+        // Attempt 1 (Stage 1 audio on DEFAULT_SPEAK_TRANSCRIBE_MODEL / Gemini Pro) times out
         if (triedModels.length === 1) {
           const timeoutErr = new Error("The operation was aborted due to timeout");
           timeoutErr.name = "TimeoutError";
           throw timeoutErr;
         }
-        // Attempt 2 (Stage 1 audio fallback on DEFAULT_FAST_MODEL) succeeds
+        // Attempt 2 (Stage 1 audio fallback on SECONDARY_FAST_MODEL / Gemini Flash) succeeds
         if (triedModels.length === 2) {
           return new Response(
             JSON.stringify({
@@ -1069,10 +1074,16 @@ describe("OpenRouter AI client resilience and JSON parsing", () => {
     expect(graded.transcript).toBe("週末はバイアへ行きます。");
     expect(graded.grading.accuracyScore).toBe(92);
     expect(triedModels).toEqual([
+      DEFAULT_SPEAK_TRANSCRIBE_MODEL,
       SECONDARY_FAST_MODEL,
-      DEFAULT_FAST_MODEL,
       DEFAULT_ESSAY_MODEL,
     ]);
+    expect(seenBodies[0].temperature).toBe(0);
+    const stage1System = String(
+      (seenBodies[0].messages as Array<{ content?: string }> | undefined)?.[0]?.content ?? ""
+    );
+    expect(stage1System).toContain("VERBATIM ERROR-PRESERVATION RULE");
+    expect(stage1System).toContain("ありますだから");
 
     // When every model times out, surface the localized PT timeout message
     vi.stubGlobal(

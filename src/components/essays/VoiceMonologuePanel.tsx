@@ -853,7 +853,6 @@ export function VoiceMonologuePanel({
     setStartingMic(true);
     try {
       const handle = await startVoiceRecording({
-        targetSampleRate: 8000,
         onError: (err) => {
           if (!mountedRef.current) return;
           clearMainTimer();
