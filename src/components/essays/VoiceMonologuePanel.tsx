@@ -32,6 +32,12 @@ import {
   type SpeakStepPrompt,
 } from "@/lib/speak-prompts";
 import type { VoiceMonologueGradingResult } from "@/lib/ai/openrouter";
+import {
+  base64WavToObjectUrl,
+  deleteSpeakMonologueDraft,
+  loadSpeakMonologueDraft,
+  saveSpeakMonologueDraft,
+} from "@/lib/storage/speak-drafts";
 import { useAutoReloadHold } from "@/lib/use-auto-reload-hold";
 import type {
   CurriculumUnit,
@@ -253,12 +259,14 @@ export function VoiceMonologuePanel({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [lastSubmittedClips, setLastSubmittedClips] = useState<RecordedStepClip[] | null>(null);
+  const [draftPersisted, setDraftPersisted] = useState(false);
+  const [restoredFromDraft, setRestoredFromDraft] = useState(false);
   const [result, setResult] = useState<VoiceMonologueGradingResult | null>(null);
   const [activePromptTitle, setActivePromptTitle] = useState<string>("");
   const [speakingTtsKey, setSpeakingTtsKey] = useState<string | null>(null);
   const [playingClipUrl, setPlayingClipUrl] = useState<string | null>(null);
 
-  // Recorded clips and in-flight grading live only in memory: block PWA auto-reload meanwhile.
+  // Recorded clips and in-flight grading are active work: block PWA auto-reload meanwhile.
   useAutoReloadHold(
     !result &&
       (recordedClips.length > 0 ||
@@ -268,15 +276,19 @@ export function VoiceMonologuePanel({
         lastSubmittedClips !== null)
   );
 
+  const userScope = cloudUser?.id ?? "local";
   const cloudUserIdRef = useRef<string | null>(cloudUser?.id ?? null);
+  const userScopeRef = useRef<string>(userScope);
   useEffect(() => {
     cloudUserIdRef.current = cloudUser?.id ?? null;
+    userScopeRef.current = cloudUser?.id ?? "local";
   }, [cloudUser?.id]);
 
   const recorderRef = useRef<VoiceRecordingHandle | null>(null);
   const startingMicRef = useRef(false);
   const stoppingClipRef = useRef(false);
   const submittingRef = useRef(false);
+  const hasUserInteractedRef = useRef(false);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const secondsRef = useRef(0);
   const abortRef = useRef<AbortController | null>(null);
@@ -298,8 +310,8 @@ export function VoiceMonologuePanel({
       stoppingClipRef.current = false;
       submittingRef.current = false;
       // Do not abort an in-flight grade on unmount (Archive tab, Desk tab or JP/FR filter
-      // switch, route change): the clips exist only in memory, so let the request finish and
-      // save the completed session to the archive via the provider instead of losing it.
+      // switch, route change): let the request finish and save the completed session to the
+      // archive via the provider (and clear its IndexedDB draft) instead of losing it.
       if (timerRef.current) clearInterval(timerRef.current);
       recorderRef.current?.cancel();
       stopSpeaking();
@@ -307,6 +319,60 @@ export function VoiceMonologuePanel({
       dispatchDeskActivity(null);
     };
   }, [revokeAllClipUrls]);
+
+  // Restore any pending recorded clips from IndexedDB so recordings survive closing the app offline.
+  useEffect(() => {
+    let cancelled = false;
+    void loadSpeakMonologueDraft(userScope, languageFilter).then((draft) => {
+      if (
+        cancelled ||
+        !mountedRef.current ||
+        userScopeRef.current !== userScope ||
+        hasUserInteractedRef.current ||
+        submittingRef.current ||
+        !draft ||
+        draft.clips.length === 0
+      ) {
+        return;
+      }
+      const deck = SPEAK_TOPICS[draft.language];
+      if (!deck || deck.length === 0) return;
+      const safeTopicIndex = draft.topicIndex % deck.length;
+      const topic = deck[safeTopicIndex] ?? deck[0];
+      const profile = resolveSpeakProfile(draft.language, units, unitStates);
+      const steps = buildSpeakSessionSteps(topic, draft.language, profile.tier);
+      const maxStepIdx = Math.max(0, steps.length - 1);
+      const safeStepIdx = Math.min(Math.max(0, draft.activeStepIdx), maxStepIdx);
+
+      const hydratedClips: RecordedStepClip[] = draft.clips.map((c) => {
+        const audioUrl = base64WavToObjectUrl(c.base64Wav);
+        if (audioUrl) {
+          clipAudioUrlsRef.current.push(audioUrl);
+        }
+        return {
+          stepIndex: Math.min(c.stepIndex, maxStepIdx),
+          prompt: c.prompt,
+          base64Wav: c.base64Wav,
+          durationSec: c.durationSec,
+          audioUrl,
+        };
+      });
+
+      setLockedSession({ language: draft.language, topicIndex: safeTopicIndex });
+      setRecordedClips(hydratedClips);
+      setActiveStepIdx(safeStepIdx);
+      setDraftPersisted(true);
+      setRestoredFromDraft(true);
+      if (draft.readyToSubmit) {
+        setLastSubmittedClips(hydratedClips);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+    // Only restore on mount or account/filter change (units/unitStates are read for step clamping).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [userScope, languageFilter]);
 
   useEffect(() => {
     dispatchDeskActivity(
@@ -529,6 +595,7 @@ export function VoiceMonologuePanel({
       setLastSubmittedClips(clips);
 
       const expectedUserId = cloudUserIdRef.current;
+      const expectedUserScope = userScopeRef.current;
       const topicLabel = resolvedTitle.slice(0, 120);
 
       try {
@@ -567,6 +634,9 @@ export function VoiceMonologuePanel({
           },
           expectedUserId
         );
+        if (saved !== false) {
+          void deleteSpeakMonologueDraft(expectedUserScope, language);
+        }
         if (
           saved === false ||
           !mountedRef.current ||
@@ -578,6 +648,8 @@ export function VoiceMonologuePanel({
         setActivePromptTitle(topicLabel);
         setResult(enrichedResult);
         setLastSubmittedClips(null);
+        setDraftPersisted(false);
+        setRestoredFromDraft(false);
       } catch (err) {
         if (
           controller.signal.aborted ||
@@ -663,6 +735,7 @@ export function VoiceMonologuePanel({
 
   const handleNextOrFinish = useCallback(async () => {
     if (submittingRef.current || stoppingClipRef.current) return;
+    hasUserInteractedRef.current = true;
     setError(null);
     stopSpeaking();
     setSpeakingTtsKey(null);
@@ -682,8 +755,10 @@ export function VoiceMonologuePanel({
 
     const replacedClips = recordedClips.filter((c) => c.stepIndex === clip.stepIndex);
     for (const oldClip of replacedClips) {
-      URL.revokeObjectURL(oldClip.audioUrl);
-      clipAudioUrlsRef.current = clipAudioUrlsRef.current.filter((u) => u !== oldClip.audioUrl);
+      if (oldClip.audioUrl) {
+        URL.revokeObjectURL(oldClip.audioUrl);
+        clipAudioUrlsRef.current = clipAudioUrlsRef.current.filter((u) => u !== oldClip.audioUrl);
+      }
     }
     const nextClips = [
       ...recordedClips.filter((c) => c.stepIndex !== clip.stepIndex),
@@ -691,20 +766,42 @@ export function VoiceMonologuePanel({
     ].sort((a, b) => a.stepIndex - b.stepIndex);
     setRecordedClips(nextClips);
 
+    const nextActiveStepIdx = isLastStep ? clampedStepIdx : clampedStepIdx + 1;
+    const targetTopicIndex = lockedSession?.topicIndex ?? activeIndex;
+    const persisted = await saveSpeakMonologueDraft({
+      userScope: userScopeRef.current,
+      language,
+      topicIndex: targetTopicIndex,
+      activeStepIdx: nextActiveStepIdx,
+      clips: nextClips.map((c) => ({
+        stepIndex: c.stepIndex,
+        prompt: c.prompt,
+        base64Wav: c.base64Wav,
+        durationSec: c.durationSec,
+      })),
+      readyToSubmit: isLastStep,
+    });
+    if (mountedRef.current) {
+      setDraftPersisted(persisted);
+      setRestoredFromDraft(false);
+    }
+
     if (!isLastStep) {
-      const nextIdx = clampedStepIdx + 1;
-      const nextStep = sessionSteps[nextIdx];
-      setActiveStepIdx(nextIdx);
+      const nextStep = sessionSteps[nextActiveStepIdx];
+      setActiveStepIdx(nextActiveStepIdx);
       if (nextStep) {
-        playPromptTts(`step-${nextIdx}`, nextStep.speechText);
+        playPromptTts(`step-${nextActiveStepIdx}`, nextStep.speechText);
       }
     } else {
       await submitSessionClips(nextClips);
     }
   }, [
+    activeIndex,
     captureCurrentRecording,
     clampedStepIdx,
     isLastStep,
+    language,
+    lockedSession?.topicIndex,
     playPromptTts,
     recordedClips,
     sessionSteps,
@@ -737,6 +834,7 @@ export function VoiceMonologuePanel({
     ) {
       return;
     }
+    hasUserInteractedRef.current = true;
     setError(null);
     setLastSubmittedClips(null);
     stopSpeaking();
@@ -823,6 +921,31 @@ export function VoiceMonologuePanel({
     setError(null);
   }, [clearMainTimer]);
 
+  const handleDiscardSession = useCallback(() => {
+    if (submittingRef.current || stoppingClipRef.current) return;
+    hasUserInteractedRef.current = true;
+    clearMainTimer();
+    recorderRef.current?.cancel();
+    recorderRef.current = null;
+    stopSpeaking();
+    setSpeakingTtsKey(null);
+    abortRef.current?.abort();
+    abortRef.current = null;
+    revokeAllClipUrls();
+    secondsRef.current = 0;
+    setRecordSeconds(0);
+    setRecState("idle");
+    setLockedSession(null);
+    setActiveStepIdx(0);
+    setRecordedClips([]);
+    setLastSubmittedClips(null);
+    setError(null);
+    setDraftPersisted(false);
+    setRestoredFromDraft(false);
+    setPlayingClipUrl(null);
+    void deleteSpeakMonologueDraft(userScopeRef.current, language);
+  }, [clearMainTimer, language, revokeAllClipUrls]);
+
   // ==================== GRADED FEEDBACK VIEW ====================
   if (result) {
     return (
@@ -851,7 +974,7 @@ export function VoiceMonologuePanel({
           </div>
 
           {/* Purely in-session playback of recorded clips */}
-          {recordedClips.length > 0 && (
+          {recordedClips.some((c) => Boolean(c.audioUrl)) && (
             <div className="space-y-2 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-3">
               <div className="text-[11px] font-medium text-[var(--nook-ink-muted)]">
                 {isPt
@@ -859,12 +982,14 @@ export function VoiceMonologuePanel({
                   : "Your recordings (in-session playback only)"}
               </div>
               <div className="space-y-2">
-                {recordedClips.map((clip, idx) => (
-                  <NookAudioClipPlayer
-                    key={clip.audioUrl}
-                    src={clip.audioUrl}
-                    fallbackDurationSec={clip.durationSec}
-                    clipLabel={recordedClips.length > 1 ? `#${idx + 1}` : undefined}
+                {recordedClips
+                  .filter((clip) => Boolean(clip.audioUrl))
+                  .map((clip, idx) => (
+                    <NookAudioClipPlayer
+                      key={`${clip.stepIndex}-${clip.audioUrl}`}
+                      src={clip.audioUrl}
+                      fallbackDurationSec={clip.durationSec}
+                      clipLabel={recordedClips.length > 1 ? `#${idx + 1}` : undefined}
                     isActive={playingClipUrl === clip.audioUrl}
                     onActivate={() => {
                       stopSpeaking();
@@ -1092,15 +1217,26 @@ export function VoiceMonologuePanel({
 
         {/* Completed step chips */}
         {recordedClips.length > 0 && (
-          <div className="flex flex-wrap items-center gap-1.5">
-            {recordedClips.map((clip, idx) => (
-              <span
-                key={clip.audioUrl}
-                className="rounded-full border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-2.5 py-0.5 text-[11px] font-medium tabular-nums text-[var(--nook-accent)]"
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {recordedClips.map((clip, idx) => (
+                <span
+                  key={`${clip.stepIndex}-${clip.durationSec}-${clip.audioUrl}`}
+                  className="rounded-full border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-2.5 py-0.5 text-[11px] font-medium tabular-nums text-[var(--nook-accent)]"
+                >
+                  {`✓ #${idx + 1} (${formatSeconds(clip.durationSec)})`}
+                </span>
+              ))}
+            </div>
+            {recState === "idle" && !submitting && !stoppingClip && (
+              <button
+                type="button"
+                onClick={handleDiscardSession}
+                className="text-[11px] font-medium text-[var(--nook-ink-subtle)] transition-colors hover:text-[var(--nook-ink)]"
               >
-                {`✓ #${idx + 1} (${formatSeconds(clip.durationSec)})`}
-              </span>
-            ))}
+                {isPt ? "Descartar" : "Discard"}
+              </button>
+            )}
           </div>
         )}
 
@@ -1241,6 +1377,34 @@ export function VoiceMonologuePanel({
             </div>
           )}
 
+          {!error && lastSubmittedClips && !submitting && recState === "idle" && (
+            <div className="flex items-center justify-between gap-2.5 rounded-xl border border-[var(--nook-accent-border)] bg-[var(--nook-accent-soft)] px-3.5 py-2.5 text-xs text-[var(--nook-ink)]">
+              <span>
+                {isPt
+                  ? "Gravações salvas neste dispositivo. Prontas para enviar quando você estiver online."
+                  : "Recordings saved on this device. Ready to submit when you're back online."}
+              </span>
+              {aiAllowed && (
+                <button
+                  type="button"
+                  disabled={submitting}
+                  onClick={() => void submitSessionClips(lastSubmittedClips)}
+                  className="shrink-0 rounded-lg bg-[var(--nook-accent)] px-2.5 py-1 text-[11px] font-semibold text-[var(--nook-accent-ink)] hover:opacity-90 disabled:opacity-40"
+                >
+                  {isPt ? "Enviar agora" : "Submit now"}
+                </button>
+              )}
+            </div>
+          )}
+
+          {!error && !lastSubmittedClips && restoredFromDraft && recordedClips.length > 0 && recState === "idle" && (
+            <div className="rounded-xl border border-[var(--nook-border)] bg-[var(--nook-surface-2)] px-3.5 py-2 text-[11.5px] text-[var(--nook-ink-muted)]">
+              {isPt
+                ? "Suas gravações anteriores foram restauradas neste dispositivo. Continue da próxima pergunta."
+                : "Your previous recordings were restored on this device. Continue with the next question."}
+            </div>
+          )}
+
           {error && (
             <div
               className={`flex items-center justify-between gap-2.5 rounded-xl border px-3.5 py-2.5 text-xs ${
@@ -1249,7 +1413,16 @@ export function VoiceMonologuePanel({
                   : "border-[var(--nook-danger)]/35 bg-[var(--nook-danger-soft)] text-[var(--nook-danger)]"
               }`}
             >
-              <span>{error}</span>
+              <div className="space-y-1">
+                <div>{error}</div>
+                {lastSubmittedClips && draftPersisted && (
+                  <div className="text-[11px] opacity-85">
+                    {isPt
+                      ? "Salvo neste dispositivo — você pode fechar o app e tentar depois."
+                      : "Saved on this device — you can close the app and retry later."}
+                  </div>
+                )}
+              </div>
               {lastSubmittedClips && aiAllowed && (
                 <button
                   type="button"

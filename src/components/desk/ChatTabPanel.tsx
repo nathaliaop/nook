@@ -162,7 +162,7 @@ export function ChatTabPanel() {
 
       {tab === "practice" ? (
         <VoiceMonologuePanel
-          key={langFilter}
+          key={`${cloudUser?.id ?? "local"}:${langFilter}`}
           languageFilter={langFilter}
           studiedKanji={studiedKanji}
           units={units}
