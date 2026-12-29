@@ -965,7 +965,123 @@ export const BUNDLED_READER_VOCAB_ITEMS: StudyItem[] = [
         "Hiragana spelling trap: たん + じょう (long vowel with う) + び = たんじょうび.",
     },
   },
+  {
+    id: "read-vocab-jp-1798512000000-noun-ability-transform",
+    unitId: READER_VOCAB_UNIT_ID,
+    language: "JP",
+    exerciseType: "transform",
+    isQuickEligible: false,
+    sourceRef: "Stories",
+    payload: {
+      cue: "Rewrite in the shorter noun form (N₁ の N₂ ができます)",
+      sourceSentence: "このアプリでホテルを予約することができます。",
+      placeholder: "Type the shorter Japanese sentence...",
+      sampleAnswer: "このアプリでホテルの予約ができます。",
+      requiredKeywords: ["の予約", "のよやく", "ができます"],
+      explanation:
+        "Change を to の and drop すること to turn ホテルを予約することができます into the concise noun form ホテルの予約ができます. This N₁ の N₂ ができます pattern is very common for services and things you can do.",
+      askHint:
+        "N₁ を N₂ することができます → N₁ の N₂ ができます (flip を to の and drop すること). Works for skills (車の運転ができます) and services or possibilities (ホテルの予約ができます).",
+    },
+  },
+  {
+    id: "read-vocab-jp-1798512060000-noun-ability-cloze",
+    unitId: READER_VOCAB_UNIT_ID,
+    language: "JP",
+    exerciseType: "cloze",
+    isQuickEligible: true,
+    sourceRef: "Stories",
+    payload: {
+      cue: "Express ability with a noun phrase (N₁ の N₂ ができます)",
+      before: "兄はパソコン",
+      baseVerb: "修理する",
+      after: "ができます。",
+      acceptedAnswers: ["の修理", "のしゅうり"],
+      answerDisplay: "の修理",
+      explanation:
+        "Turn パソコンを修理することができます into the concise noun phrase パソコンの修理ができます by changing を to の and dropping すること.",
+      askHint:
+        "Noun-form ability: N₁ を N₂ することができます → N₁ の N₂ ができます (パソコンの修理ができます, 車の運転ができます).",
+      variants: [
+        {
+          cue: "Express ability with a noun phrase (N₁ の N₂ ができます)",
+          before: "彼女は英語",
+          baseVerb: "翻訳する",
+          after: "ができます。",
+          acceptedAnswers: ["の翻訳", "のほんやく"],
+          answerDisplay: "の翻訳",
+          explanation:
+            "Turn 英語を翻訳することができます into the concise noun form 英語の翻訳ができます by replacing を with の and dropping すること.",
+          askHint:
+            "N₁ を N₂ することができます → N₁ の N₂ ができます (英語の翻訳ができます).",
+        },
+      ],
+    },
+  },
+  {
+    id: "read-vocab-jp-1798512120000-noun-ability-particle-trap",
+    unitId: READER_VOCAB_UNIT_ID,
+    language: "JP",
+    exerciseType: "nuance",
+    isQuickEligible: true,
+    sourceRef: "Stories",
+    payload: {
+      prompt:
+        "You want to say concisely that you can drive a car using the noun 運転 (not 運転すること). Which sentence uses the right particle?",
+      options: [
+        {
+          text: "私は車を運転ができます。",
+          correct: false,
+          explanation:
+            "Trap! を marks the object of a verb (車を運転する), so you cannot link 車を directly to the bare noun 運転ができます. Switch を to の to connect two nouns.",
+        },
+        {
+          text: "私は車の運転ができます。",
+          correct: true,
+          explanation:
+            "When nominalizing 車を運転する before ができます, connect the two nouns with の (車の運転ができます). You can also use the potential verb form 車が運転できます, but never mix を with a bare noun.",
+        },
+        {
+          text: "私は車に運転ができます。",
+          correct: false,
+          explanation:
+            "に does not link a noun to an action noun here. Use の to connect two nouns (車の運転ができます).",
+        },
+      ],
+      askHint:
+        "Three natural ways to say “can drive a car”: 車を運転することができます (verb + こと), 車が運転できます (potential verb), and 車の運転ができます (noun phrase with の). Never 車を運転ができます.",
+      variants: [
+        {
+          prompt:
+            "You want to tell a guest that they can book a hotel on this website using the concise noun form. Which sentence is grammatical?",
+          options: [
+            {
+              text: "このサイトでホテルを予約ができます。",
+              correct: false,
+              explanation:
+                "You cannot put を directly before the bare noun 予約ができます. Either keep the verb (ホテルを予約することができます), use potential form (ホテルが予約できます), or link the nouns with の (ホテルの予約ができます).",
+            },
+            {
+              text: "このサイトでホテルの予約ができます。",
+              correct: true,
+              explanation:
+                "ホテルの予約 connects the two nouns cleanly with の before ができます, which is the standard concise phrasing on websites, signs, and in everyday speech.",
+            },
+            {
+              text: "このサイトでホテルの予約をできます。",
+              correct: false,
+              explanation:
+                "できます always marks what is possible with が (never を), so it must be ホテルの予約ができます.",
+            },
+          ],
+          askHint:
+            "Noun + ができます uses の between the two nouns and が before できます: ホテルの予約ができます (not を…ができます and not …をできます).",
+        },
+      ],
+    },
+  },
 ];
+
 
 
 

@@ -241,6 +241,54 @@ const BUNDLED_READER_VOCAB_PT_OVERLAYS: Record<string, StudyItemPtOverlay> = {
     askHint:
       "Pegadinha de hiragana: たん + じょう (vogal longa com う) + び = たんじょうび.",
   },
+  "read-vocab-jp-1798512000000-noun-ability-transform": {
+    cue: "Reescreva na forma nominal mais curta (N₁ の N₂ ができます)",
+    placeholder: "Digite a frase mais curta em japonês...",
+    explanation:
+      "Troque を por の e retire すること para transformar ホテルを予約することができます na forma nominal mais direta ホテルの予約ができます. Esse padrão N₁ の N₂ ができます é muito comum para serviços e possibilidades.",
+    askHint:
+      "N₁ を N₂ することができます → N₁ の N₂ ができます (troque を por の e tire すること). Vale para habilidades (車の運転ができます) e para serviços ou possibilidades (ホテルの予約ができます).",
+  },
+  "read-vocab-jp-1798512060000-noun-ability-cloze": {
+    cue: "Expresse habilidade com substantivo (N₁ の N₂ ができます)",
+    explanation:
+      "Transforme パソコンを修理することができます na forma nominal mais curta パソコンの修理ができます trocando を por の e retirando すること.",
+    askHint:
+      "Habilidade com substantivo: N₁ を N₂ することができます → N₁ の N₂ ができます (パソコンの修理ができます, 車の運転ができます).",
+    clozeVariants: [
+      {
+        cue: "Expresse habilidade com substantivo (N₁ の N₂ ができます)",
+        explanation:
+          "Transforme 英語を翻訳することができます na forma nominal mais curta 英語の翻訳ができます trocando を por の e retirando すること.",
+        askHint:
+          "N₁ を N₂ することができます → N₁ の N₂ ができます (英語の翻訳ができます).",
+      },
+    ],
+  },
+  "read-vocab-jp-1798512120000-noun-ability-particle-trap": {
+    prompt:
+      "Você quer dizer de forma concisa que sabe dirigir carro usando o substantivo 運転 (sem 運転すること). Qual frase usa a partícula certa?",
+    optionExplanations: [
+      "Pegadinha! を marca o objeto direto de um verbo (車を運転する), então não dá para ligar 車を diretamente ao substantivo 運転ができます. Troque を por の para ligar dois substantivos.",
+      "Ao transformar 車を運転する em substantivo antes de ができます, ligue os dois substantivos com の (車の運転ができます). Você também pode usar o verbo potencial 車が運転できます, mas nunca misturar を com um substantivo solto.",
+      "に não liga um substantivo a um substantivo de ação aqui. Use の para conectar dois substantivos (車の運転ができます).",
+    ],
+    askHint:
+      "Três formas naturais de dizer “sei dirigir carro”: 車を運転することができます (verbo + こと), 車が運転できます (verbo potencial) e 車の運転ができます (substantivo com の). Nunca 車を運転ができます.",
+    nuanceVariants: [
+      {
+        prompt:
+          "Você quer avisar um hóspede que dá para reservar hotel neste site usando a forma nominal concisa. Qual frase está correta?",
+        optionExplanations: [
+          "Não se usa を diretamente antes do substantivo 予約ができます. Ou mantenha o verbo (ホテルを予約することができます), ou use a forma potencial (ホテルが予約できます), ou ligue os substantivos com の (ホテルの予約ができます).",
+          "ホテルの予約 liga os dois substantivos com の antes de ができます — é a forma curta padrão em sites, placas e conversas do dia a dia.",
+          "できます sempre marca com が o que é possível fazer (nunca com を), então o certo é ホテルの予約ができます.",
+        ],
+        askHint:
+          "Substantivo + ができます usa の entre os dois substantivos e が antes de できます: ホテルの予約ができます (nunca を…ができます nem …をできます).",
+      },
+    ],
+  },
 };
 
 let vocabPtTuples: Record<string, VocabPtTuple> = {};
