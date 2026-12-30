@@ -22,11 +22,12 @@ import {
   formatShortMonthName,
   formatStudyDuration,
   getCalendarDayLevel,
-  getCalendarYearBounds,
+  getCalendarNavigationBounds,
   getDaysInMonth,
   getFirstWeekdayOfMonth,
   getMonthDateKeys,
   getYearDateKeys,
+  isBeforeCalendarStartMonth,
   isCalendarDayActive,
   parseDateKey,
   resolveCalendarItemHref,
@@ -141,10 +142,33 @@ export function StudyCalendarView() {
     [state, langFilter, locale, now]
   );
 
-  const { minYear: minCalendarYear, maxYear: maxCalendarYear } = useMemo(
-    () => getCalendarYearBounds(daysMap, todayParsed.year),
-    [daysMap, todayParsed.year]
+  const allDaysMap = useMemo(
+    () =>
+      langFilter === "ALL"
+        ? daysMap
+        : buildStudyCalendarMap({
+            state,
+            langFilter: "ALL",
+            locale,
+            now,
+          }),
+    [daysMap, langFilter, state, locale, now]
   );
+
+  const calendarBounds = useMemo(
+    () =>
+      getCalendarNavigationBounds(
+        allDaysMap,
+        todayParsed.year,
+        todayParsed.monthIndex
+      ),
+    [allDaysMap, todayParsed.year, todayParsed.monthIndex]
+  );
+  const {
+    minYear: minCalendarYear,
+    minMonthIndex: minCalendarMonth,
+    maxYear: maxCalendarYear,
+  } = calendarBounds;
 
   const urlViewParam = searchParams.get("view");
   const urlDateParam = searchParams.get("date");
@@ -175,8 +199,11 @@ export function StudyCalendarView() {
     (urlViewParam === "year" || urlViewParam === "month" ? urlViewParam : "month");
   const rawCursorYear = manualCursor?.year ?? urlDateParsed?.year ?? todayParsed.year;
   const cursorYear = Math.min(maxCalendarYear, Math.max(minCalendarYear, rawCursorYear));
-  const cursorMonth =
+  const rawCursorMonth =
     manualCursor?.monthIndex ?? urlDateParsed?.monthIndex ?? todayParsed.monthIndex;
+  const minMonthForCursorYear =
+    cursorYear === minCalendarYear ? minCalendarMonth : 0;
+  const cursorMonth = Math.min(11, Math.max(minMonthForCursorYear, rawCursorMonth));
   const rawSelectedDateKey =
     manualSelectedDateKey ?? (urlDateParsed && urlDateParam ? urlDateParam : todayKey);
   const selectedParsed = parseDateKey(rawSelectedDateKey);
@@ -249,7 +276,8 @@ export function StudyCalendarView() {
   const atMinPeriod =
     viewMode === "year"
       ? cursorYear <= minCalendarYear
-      : cursorYear < minCalendarYear || (cursorYear === minCalendarYear && cursorMonth <= 0);
+      : cursorYear < minCalendarYear ||
+        (cursorYear === minCalendarYear && cursorMonth <= minCalendarMonth);
   const atMaxPeriod =
     viewMode === "year"
       ? cursorYear >= maxCalendarYear
@@ -260,16 +288,21 @@ export function StudyCalendarView() {
     setHovered(null);
     if (viewMode === "year") {
       const nextYear = cursorYear - 1;
-      setManualCursor({ year: nextYear, monthIndex: cursorMonth });
+      const nextMonth =
+        nextYear === minCalendarYear
+          ? Math.max(minCalendarMonth, cursorMonth)
+          : cursorMonth;
+      setManualCursor({ year: nextYear, monthIndex: nextMonth });
       const isCurrentMonth =
-        nextYear === todayParsed.year && cursorMonth === todayParsed.monthIndex;
-      const nextDate = isCurrentMonth ? todayKey : formatDateKey(nextYear, cursorMonth, 1);
+        nextYear === todayParsed.year && nextMonth === todayParsed.monthIndex;
+      const nextDate = isCurrentMonth ? todayKey : formatDateKey(nextYear, nextMonth, 1);
       setManualSelectedDateKey(nextDate);
       syncCalendarUrl("year", nextYear === todayParsed.year ? null : nextDate);
       return;
     }
     const nextYear = cursorMonth === 0 ? cursorYear - 1 : cursorYear;
     const nextMonth = cursorMonth === 0 ? 11 : cursorMonth - 1;
+    if (isBeforeCalendarStartMonth(nextYear, nextMonth, calendarBounds)) return;
     setManualCursor({ year: nextYear, monthIndex: nextMonth });
     const isCurrentMonth =
       nextYear === todayParsed.year && nextMonth === todayParsed.monthIndex;
@@ -335,6 +368,7 @@ export function StudyCalendarView() {
   };
 
   const openMonthFromYear = (monthIndex: number, focusDateKey?: string) => {
+    if (isBeforeCalendarStartMonth(cursorYear, monthIndex, calendarBounds)) return;
     setHovered(null);
     setManualCursor({ year: cursorYear, monthIndex });
     setManualViewMode("month");
@@ -553,23 +587,35 @@ export function StudyCalendarView() {
               const mDays = getDaysInMonth(cursorYear, monthIndex);
               const mName = formatShortMonthName(monthIndex, locale);
               const mAbbrev = formatAbbrevMonthName(monthIndex, locale);
+              const isBeforeStart = isBeforeCalendarStartMonth(
+                cursorYear,
+                monthIndex,
+                calendarBounds
+              );
 
               return (
                 <div
                   key={monthIndex}
                   className="min-w-0 space-y-1 sm:space-y-2 sm:rounded-xl sm:border sm:border-[var(--nook-border)] sm:bg-[var(--nook-bg)] sm:p-3 md:space-y-1.5 md:p-2.5"
                 >
-                  <button
-                    type="button"
-                    onClick={() => openMonthFromYear(monthIndex)}
-                    className="flex w-full items-center justify-between text-left text-[11px] font-semibold leading-none text-[var(--nook-ink)] transition-colors hover:text-[var(--nook-accent)] sm:text-xs sm:leading-normal"
-                  >
-                    <span className="sm:hidden">{mAbbrev}</span>
-                    <span className="hidden sm:inline">{mName}</span>
-                    <span className="hidden text-[11px] font-normal text-[var(--nook-ink-subtle)] sm:inline">
-                      →
-                    </span>
-                  </button>
+                  {isBeforeStart ? (
+                    <div className="flex w-full items-center justify-between text-left text-[11px] font-semibold leading-none text-[var(--nook-ink-subtle)] opacity-60 sm:text-xs sm:leading-normal">
+                      <span className="sm:hidden">{mAbbrev}</span>
+                      <span className="hidden sm:inline">{mName}</span>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => openMonthFromYear(monthIndex)}
+                      className="flex w-full items-center justify-between text-left text-[11px] font-semibold leading-none text-[var(--nook-ink)] transition-colors hover:text-[var(--nook-accent)] sm:text-xs sm:leading-normal"
+                    >
+                      <span className="sm:hidden">{mAbbrev}</span>
+                      <span className="hidden sm:inline">{mName}</span>
+                      <span className="hidden text-[11px] font-normal text-[var(--nook-ink-subtle)] sm:inline">
+                        →
+                      </span>
+                    </button>
+                  )}
 
                   <div className="grid grid-cols-7 gap-[1.5px] sm:gap-1 md:gap-[3px]">
                     {Array.from({ length: mFirstDow }, (_, padIdx) => (
@@ -583,6 +629,20 @@ export function StudyCalendarView() {
                       const level = getCalendarDayLevel(day);
                       const palette = getCalendarTilePalette(level, isLight);
                       const isFuture = dateKey > todayKey;
+
+                      if (isBeforeStart) {
+                        return (
+                          <div
+                            key={dateKey}
+                            aria-hidden="true"
+                            className="aspect-square w-full rounded-[2px] opacity-35 sm:rounded-[4px] md:rounded-[3px]"
+                            style={{
+                              backgroundColor: palette.bg,
+                              border: `1px solid ${palette.border}`,
+                            }}
+                          />
+                        );
+                      }
 
                       return (
                         <button

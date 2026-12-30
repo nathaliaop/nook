@@ -1363,6 +1363,64 @@ export function isCalendarDayActive(day: ResolvedCalendarDay | undefined): boole
   );
 }
 
+export interface CalendarNavigationBounds {
+  minYear: number;
+  minMonthIndex: number;
+  maxYear: number;
+}
+
+/**
+ * Resolve navigable calendar bounds from the user's earliest logged activity:
+ * - minYear / minMonthIndex: earliest year and 0-based month with any logged entry
+ *   (falls back to currentYear / currentMonthIndex when no earlier entry exists)
+ * - maxYear: currentYear
+ */
+export function getCalendarNavigationBounds(
+  daysMap: Map<string, ResolvedCalendarDay>,
+  currentYear: number,
+  currentMonthIndex: number
+): CalendarNavigationBounds {
+  const clampedCurrentMonth = Math.min(11, Math.max(0, Math.trunc(currentMonthIndex)));
+  let minYear = currentYear;
+  let minMonthIndex = clampedCurrentMonth;
+  for (const [dateKey, day] of daysMap.entries()) {
+    const hasLoggedEntry =
+      isCalendarDayActive(day) ||
+      day.totalStudySeconds > 0 ||
+      Boolean(day.tripDay) ||
+      (day.devSeconds ?? 0) > 0;
+    if (!hasLoggedEntry) continue;
+    const parsed = parseDateKey(dateKey);
+    if (
+      parsed &&
+      (parsed.year < minYear ||
+        (parsed.year === minYear && parsed.monthIndex < minMonthIndex))
+    ) {
+      minYear = parsed.year;
+      minMonthIndex = parsed.monthIndex;
+    }
+  }
+  return {
+    minYear,
+    minMonthIndex,
+    maxYear: currentYear,
+  };
+}
+
+/**
+ * Returns true when (year, monthIndex) is strictly before the user's first month on Nook.
+ */
+export function isBeforeCalendarStartMonth(
+  year: number,
+  monthIndex: number,
+  bounds: Pick<CalendarNavigationBounds, "minYear" | "minMonthIndex">
+): boolean {
+  return (
+    year < bounds.minYear ||
+    (year === bounds.minYear && monthIndex < bounds.minMonthIndex)
+  );
+}
+
 /**
  * Resolve navigable calendar year bounds:
  * - minYear: earliest year with any logged calendar entry (or currentYear if none)
@@ -1372,22 +1430,10 @@ export function getCalendarYearBounds(
   daysMap: Map<string, ResolvedCalendarDay>,
   currentYear: number
 ): { minYear: number; maxYear: number } {
-  let minYear = currentYear;
-  for (const [dateKey, day] of daysMap.entries()) {
-    const hasLoggedEntry =
-      isCalendarDayActive(day) ||
-      day.totalStudySeconds > 0 ||
-      Boolean(day.tripDay) ||
-      (day.devSeconds ?? 0) > 0;
-    if (!hasLoggedEntry) continue;
-    const parsed = parseDateKey(dateKey);
-    if (parsed && parsed.year < minYear) {
-      minYear = parsed.year;
-    }
-  }
+  const { minYear, maxYear } = getCalendarNavigationBounds(daysMap, currentYear, 0);
   return {
     minYear,
-    maxYear: currentYear,
+    maxYear,
   };
 }
 

@@ -2,10 +2,12 @@ import { describe, expect, it } from "vitest";
 import {
   buildStudyCalendarMap,
   getCalendarDayLevel,
+  getCalendarNavigationBounds,
   getCalendarYearBounds,
   getLastNDaysKeys,
   getOrderedDayIcons,
   getTripModeDateKeys,
+  isBeforeCalendarStartMonth,
   isCalendarDayActive,
   mergeStudyCalendarLogs,
   recordStudyCalendarActivity,
@@ -788,6 +790,69 @@ describe("Study Calendar log, aggregation, and layout helpers", () => {
     expect(getCalendarYearBounds(map, 2028)).toEqual({
       minYear: 2026,
       maxYear: 2028,
+    });
+  });
+
+  it("clamps month navigation to the user's first logged month while keeping full first year bounds", () => {
+    // Brand-new user with no logged history starts on the current month
+    expect(getCalendarNavigationBounds(new Map(), 2026, 11)).toEqual({
+      minYear: 2026,
+      minMonthIndex: 11,
+      maxYear: 2026,
+    });
+
+    // User with entries in multiple months/years starts on the earliest month with any logged entry
+    const base = makeBaseState();
+    const state = makeBaseState({
+      settings: {
+        ...base.settings,
+        studyCalendar: {
+          "2027-01-05": { effortPoints: 20, cardsReviewed: 5 },
+          "2026-09-14": { effortPoints: 10, cardsReviewed: 3 },
+          "2026-06-22": { effortPoints: 0, cardsReviewed: 0, timeSeconds: { study: 180 } },
+        },
+      },
+    });
+    const map = buildStudyCalendarMap({
+      state,
+      langFilter: "ALL",
+      locale: "en",
+      now: new Date("2027-02-10T12:00:00-03:00"),
+    });
+    const bounds = getCalendarNavigationBounds(map, 2027, 1);
+    expect(bounds).toEqual({
+      minYear: 2026,
+      minMonthIndex: 5, // June 2026
+      maxYear: 2027,
+    });
+
+    // Months before June 2026 are pre-start; June 2026 onward and all of 2027 are allowed
+    expect(isBeforeCalendarStartMonth(2025, 11, bounds)).toBe(true);
+    expect(isBeforeCalendarStartMonth(2026, 0, bounds)).toBe(true);
+    expect(isBeforeCalendarStartMonth(2026, 4, bounds)).toBe(true);
+    expect(isBeforeCalendarStartMonth(2026, 5, bounds)).toBe(false);
+    expect(isBeforeCalendarStartMonth(2026, 11, bounds)).toBe(false);
+    expect(isBeforeCalendarStartMonth(2027, 0, bounds)).toBe(false);
+
+    // Same-year user who started earlier in the same year
+    const sameYearState = makeBaseState({
+      settings: {
+        ...base.settings,
+        studyCalendar: {
+          "2026-10-03": { effortPoints: 15, cardsReviewed: 4 },
+        },
+      },
+    });
+    const sameYearMap = buildStudyCalendarMap({
+      state: sameYearState,
+      langFilter: "ALL",
+      locale: "pt",
+      now: new Date("2026-12-30T12:00:00-03:00"),
+    });
+    expect(getCalendarNavigationBounds(sameYearMap, 2026, 11)).toEqual({
+      minYear: 2026,
+      minMonthIndex: 9, // October 2026
+      maxYear: 2026,
     });
   });
 
