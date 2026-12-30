@@ -4,6 +4,12 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useNook } from "@/context/NookProvider";
+import {
+  getCachedGradedReadings,
+  loadGradedReadings,
+} from "@/data/graded-reading-loader";
+import { TADOKU_BOOKS } from "@/data/tadoku-books";
+import { CURATED_WATCH_VIDEOS } from "@/data/watch-videos";
 import { useMessages } from "@/i18n/useMessages";
 import { resolveEffectiveStudyDate } from "@/lib/fsrs";
 import {
@@ -23,6 +29,7 @@ import {
   getYearDateKeys,
   isCalendarDayActive,
   parseDateKey,
+  resolveCalendarItemHref,
   summarizeCalendarRange,
   summarizeCalendarTimeRange,
 } from "@/lib/study-calendar";
@@ -49,6 +56,8 @@ export function StudyCalendarView() {
     cloudSyncReady,
     units,
     allItems,
+    customReadings,
+    customVideos,
     langFilter,
     nowMs,
     aiAllowed,
@@ -58,6 +67,53 @@ export function StudyCalendarView() {
   const searchParams = useSearchParams();
   const isPt = locale === "pt";
   const isLight = useIsLightTheme();
+
+  const [builtInReadingIds, setBuiltInReadingIds] = useState<string[]>(() =>
+    (getCachedGradedReadings() ?? []).map((r) => r.id)
+  );
+  useEffect(() => {
+    if (builtInReadingIds.length > 0) return;
+    let cancelled = false;
+    void loadGradedReadings()
+      .then((items) => {
+        if (!cancelled) {
+          setBuiltInReadingIds(items.map((r) => r.id));
+        }
+      })
+      .catch(() => {
+        // Leave empty if catalog chunk fails offline
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [builtInReadingIds.length]);
+
+  const calendarLinkTargets = useMemo(() => {
+    const validReadingIds = new Set<string>(builtInReadingIds);
+    for (const r of customReadings) validReadingIds.add(r.id);
+    if (aiAllowed || isAdmin) {
+      for (const b of TADOKU_BOOKS) validReadingIds.add(b.id);
+    }
+    const validVideoIds = new Set<string>();
+    for (const v of CURATED_WATCH_VIDEOS) validVideoIds.add(v.id);
+    for (const v of customVideos) validVideoIds.add(v.id);
+    const validCompositionIds = new Set<string>(state.compositions.map((c) => c.id));
+    const validSpeciesIds = new Set<string>(state.gardenBlooms.map((b) => b.speciesId));
+    return {
+      validReadingIds,
+      validVideoIds,
+      validCompositionIds,
+      validSpeciesIds,
+    };
+  }, [
+    aiAllowed,
+    builtInReadingIds,
+    customReadings,
+    customVideos,
+    isAdmin,
+    state.compositions,
+    state.gardenBlooms,
+  ]);
 
   const now = useMemo(() => new Date(nowMs), [nowMs]);
   const todayKey = useMemo(
@@ -733,27 +789,53 @@ export function StudyCalendarView() {
                   : "No study logged."}
             </p>
           ) : selectedDay && selectedDay.items.length > 0 ? (
-            <ul className="divide-y divide-[var(--nook-border)] rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)]">
-              {selectedDay.items.map((item) => (
-                <li
-                  key={item.id}
-                  className="flex items-center justify-between gap-3 px-3.5 py-2.5 text-xs"
-                >
-                  <div className="flex min-w-0 items-center gap-2.5">
-                    <span className="shrink-0 text-[var(--nook-accent)]">
-                      <CalendarGlyph type={item.type} size={14} />
-                    </span>
-                    <span className="truncate text-[var(--nook-ink)]">
-                      {item.text}
-                    </span>
-                  </div>
-                  {langFilter === "ALL" && (
-                    <span className="shrink-0 font-mono text-[11px] text-[var(--nook-ink-subtle)]">
-                      {item.language}
-                    </span>
-                  )}
-                </li>
-              ))}
+            <ul className="divide-y divide-[var(--nook-border)] overflow-hidden rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)]">
+              {selectedDay.items.map((item) => {
+                const href = resolveCalendarItemHref(item, calendarLinkTargets);
+                const rowContent = (
+                  <>
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <span className="shrink-0 text-[var(--nook-accent)]">
+                        <CalendarGlyph type={item.type} size={14} />
+                      </span>
+                      <span className="truncate text-[var(--nook-ink)]">
+                        {item.text}
+                      </span>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-2">
+                      {langFilter === "ALL" && (
+                        <span className="font-mono text-[11px] text-[var(--nook-ink-subtle)]">
+                          {item.language}
+                        </span>
+                      )}
+                      {href && (
+                        <span
+                          aria-hidden="true"
+                          className="text-sm leading-none text-[var(--nook-ink-subtle)] transition-colors group-hover:text-[var(--nook-accent)]"
+                        >
+                          ›
+                        </span>
+                      )}
+                    </div>
+                  </>
+                );
+                return (
+                  <li key={item.id}>
+                    {href ? (
+                      <Link
+                        href={href}
+                        className="group flex items-center justify-between gap-3 px-3.5 py-2.5 text-xs transition-colors hover:bg-[var(--nook-surface-2)]"
+                      >
+                        {rowContent}
+                      </Link>
+                    ) : (
+                      <div className="flex items-center justify-between gap-3 px-3.5 py-2.5 text-xs">
+                        {rowContent}
+                      </div>
+                    )}
+                  </li>
+                );
+              })}
             </ul>
           ) : (
             <p className="text-xs text-[var(--nook-ink-muted)]">

@@ -46,13 +46,17 @@ export function ChatTabPanel() {
   } = useNook();
 
   const [tab, setTab] = useState<"practice" | "archive">("practice");
+  const [focusedEntryId, setFocusedEntryId] = useState<string | null>(null);
   const [urlSynced, setUrlSynced] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
     const syncView = () => {
-      const view = new URLSearchParams(window.location.search).get("view");
-      setTab(view === "archive" ? "archive" : "practice");
+      const params = new URLSearchParams(window.location.search);
+      const view = params.get("view");
+      const entry = params.get("entry");
+      setFocusedEntryId(entry);
+      setTab(view === "archive" || Boolean(entry) ? "archive" : "practice");
       setUrlSynced(true);
     };
     queueMicrotask(() => {
@@ -65,9 +69,19 @@ export function ChatTabPanel() {
     };
   }, [searchKey]);
 
+  useEffect(() => {
+    if (!urlSynced || tab !== "archive" || !focusedEntryId) return;
+    const rafId = window.requestAnimationFrame(() => {
+      const el = document.getElementById(`chat-archive-${focusedEntryId}`);
+      el?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+    return () => window.cancelAnimationFrame(rafId);
+  }, [focusedEntryId, tab, urlSynced]);
+
   const handleSelectMode = (mode: "practice" | "archive") => {
     if (mode === tab) return;
     setTab(mode);
+    if (mode !== "archive") setFocusedEntryId(null);
     try {
       const url = new URL(window.location.href);
       url.searchParams.set("tab", "chat");
@@ -75,6 +89,7 @@ export function ChatTabPanel() {
         url.searchParams.set("view", "archive");
       } else {
         url.searchParams.delete("view");
+        url.searchParams.delete("entry");
       }
       window.history.pushState(null, "", `${url.pathname}${url.search}`);
     } catch {
@@ -200,10 +215,16 @@ export function ChatTabPanel() {
                     entry.grading.stepPrompts
                   )
                 : [];
+              const isFocused = focusedEntryId === entry.id;
               return (
                 <article
                   key={entry.id}
-                  className="space-y-4 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-5"
+                  id={`chat-archive-${entry.id}`}
+                  className={`scroll-mt-20 space-y-4 rounded-2xl border bg-[var(--nook-surface)] p-5 transition-colors ${
+                    isFocused
+                      ? "border-[var(--nook-accent-border)] ring-1 ring-[var(--nook-accent)]/35"
+                      : "border-[var(--nook-border)]"
+                  }`}
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--nook-ink-muted)]">
                     <div className="flex items-center gap-2">

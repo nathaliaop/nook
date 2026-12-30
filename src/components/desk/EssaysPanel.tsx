@@ -214,6 +214,7 @@ export function EssaysPanel() {
     [state.reviewStates, allItems, studiedKanji]
   );
   const [tab, setTab] = useState<"write" | "archive">("write");
+  const [focusedEntryId, setFocusedEntryId] = useState<string | null>(null);
   const [urlSynced, setUrlSynced] = useState(false);
 
   const searchParams = useSearchParams();
@@ -222,8 +223,11 @@ export function EssaysPanel() {
   useEffect(() => {
     let cancelled = false;
     const syncView = () => {
-      const view = new URLSearchParams(window.location.search).get("view");
-      setTab(view === "archive" ? "archive" : "write");
+      const params = new URLSearchParams(window.location.search);
+      const view = params.get("view");
+      const entry = params.get("entry");
+      setFocusedEntryId(entry);
+      setTab(view === "archive" || Boolean(entry) ? "archive" : "write");
       setUrlSynced(true);
     };
     queueMicrotask(() => {
@@ -236,10 +240,20 @@ export function EssaysPanel() {
     };
   }, [searchKey]);
 
+  useEffect(() => {
+    if (!urlSynced || tab !== "archive" || !focusedEntryId) return;
+    const rafId = window.requestAnimationFrame(() => {
+      const el = document.getElementById(`essay-archive-${focusedEntryId}`);
+      el?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+    return () => window.cancelAnimationFrame(rafId);
+  }, [focusedEntryId, tab, urlSynced]);
+
   const handleSelectMode = (mode: "write" | "archive") => {
     if (mode === tab) return;
     setTab(mode);
     if (mode !== "write") setEssayEngaged(false);
+    if (mode !== "archive") setFocusedEntryId(null);
     try {
       const url = new URL(window.location.href);
       url.searchParams.set("tab", "essays");
@@ -247,6 +261,7 @@ export function EssaysPanel() {
         url.searchParams.set("view", "archive");
       } else {
         url.searchParams.delete("view");
+        url.searchParams.delete("entry");
       }
       window.history.pushState(null, "", `${url.pathname}${url.search}`);
     } catch {
@@ -1117,10 +1132,17 @@ export function EssaysPanel() {
               {t.desk.noArchivedEssays}
             </div>
           ) : (
-            visibleArchive.map((entry) => (
+            visibleArchive.map((entry) => {
+              const isFocused = focusedEntryId === entry.id;
+              return (
               <article
                 key={entry.id}
-                className="space-y-4 rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)] p-5"
+                id={`essay-archive-${entry.id}`}
+                className={`scroll-mt-20 space-y-4 rounded-2xl border bg-[var(--nook-surface)] p-5 transition-colors ${
+                  isFocused
+                    ? "border-[var(--nook-accent-border)] ring-1 ring-[var(--nook-accent)]/35"
+                    : "border-[var(--nook-border)]"
+                }`}
               >
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--nook-ink-muted)]">
                   <div className="flex items-center gap-2">
@@ -1158,7 +1180,8 @@ export function EssaysPanel() {
                   essayText={entry.essayText}
                 />
               </article>
-            ))
+              );
+            })
           )}
         </div>
       )}

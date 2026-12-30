@@ -61,8 +61,10 @@ export function DeskWorkspace({ initialTab = "read" }: { initialTab?: DeskTab })
       url.pathname = "/desk";
       url.searchParams.set("tab", nextTab);
       url.searchParams.delete("story");
+      url.searchParams.delete("chapter");
       url.searchParams.delete("video");
       url.searchParams.delete("view");
+      url.searchParams.delete("entry");
       const nextUrl = `${url.pathname}${url.search}`;
       window.history.pushState(null, "", nextUrl);
       saveLastDeskPath(nextUrl);

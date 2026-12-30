@@ -110,14 +110,20 @@ export function ReadShelfPanel() {
 
   const searchParams = useSearchParams();
   const searchKey = searchParams.toString();
+  const [openChapterParam, setOpenChapterParam] = useState<number | null>(null);
 
-  // Sync open story (?story=<id>) and shelf tab (?view=read) with URL so refresh and back work cleanly
+  // Sync open story (?story=<id>&chapter=<n>) and shelf tab (?view=read) with URL so refresh and back work cleanly
   useEffect(() => {
     let cancelled = false;
     const syncFromUrl = () => {
       const params = new URLSearchParams(window.location.search);
       const storyId = params.get("story");
+      const rawChapter = params.get("chapter");
+      const parsedChapter = rawChapter ? Number(rawChapter) : NaN;
       setOpenReadingId(storyId);
+      setOpenChapterParam(
+        storyId && Number.isInteger(parsedChapter) && parsedChapter >= 1 ? parsedChapter : null
+      );
       if (!storyId) {
         pushedStoryRef.current = false;
         setOpenedCustomReading(null);
@@ -130,9 +136,11 @@ export function ReadShelfPanel() {
       pushedStoryRef.current = false;
       setOpenedCustomReading(null);
       setOpenReadingId(null);
+      setOpenChapterParam(null);
       try {
         const url = new URL(window.location.href);
         url.searchParams.delete("story");
+        url.searchParams.delete("chapter");
         const nextUrl = `${url.pathname}${url.search}`;
         window.history.replaceState(null, "", nextUrl);
         saveLastDeskPath(nextUrl);
@@ -179,6 +187,7 @@ export function ReadShelfPanel() {
       const url = new URL(window.location.href);
       url.searchParams.set("tab", "read");
       url.searchParams.set("story", id);
+      url.searchParams.delete("chapter");
       const nextUrl = `${url.pathname}${url.search}`;
       window.history.pushState(null, "", nextUrl);
       saveLastDeskPath(nextUrl);
@@ -189,6 +198,7 @@ export function ReadShelfPanel() {
     if (fallbackItem) {
       setOpenedCustomReading(fallbackItem);
     }
+    setOpenChapterParam(null);
     setOpenReadingId(id);
   }, []);
 
@@ -221,6 +231,7 @@ export function ReadShelfPanel() {
       if (hasStoryParam) {
         const url = new URL(window.location.href);
         url.searchParams.delete("story");
+        url.searchParams.delete("chapter");
         const nextUrl = `${url.pathname}${url.search}`;
         window.history.replaceState(null, "", nextUrl);
         saveLastDeskPath(nextUrl);
@@ -230,6 +241,7 @@ export function ReadShelfPanel() {
     }
     pushedStoryRef.current = false;
     setOpenedCustomReading(null);
+    setOpenChapterParam(null);
     setOpenReadingId(null);
   }, []);
 
@@ -1011,7 +1023,9 @@ export function ReadShelfPanel() {
         : undefined;
     let initialChapterIndex = 0;
     if (chapterCount > 1) {
-      if (
+      if (openChapterParam !== null) {
+        initialChapterIndex = Math.min(Math.max(0, openChapterParam - 1), chapterCount - 1);
+      } else if (
         typeof savedChapter === "number" &&
         savedChapter >= 0 &&
         savedChapter < chapterCount &&
@@ -1027,7 +1041,7 @@ export function ReadShelfPanel() {
     }
     return (
       <GradedReaderView
-        key={openReading.id}
+        key={`${openReading.id}:${openChapterParam ?? ""}`}
         reading={openReading}
         initialChapterIndex={initialChapterIndex}
         isCompleted={completedSet.has(openReading.id)}

@@ -495,8 +495,8 @@ export default function LessonsPage() {
               <span className="text-sm font-medium text-[var(--nook-accent)]">
                 {t.lessons.weakSpots}
               </span>
-              <span className="shrink-0 text-xs font-medium text-[var(--nook-accent)]">
-                {`${totalWeakSpotCount} →`}
+              <span className="shrink-0 text-xs font-medium text-[var(--nook-accent)]" aria-hidden="true">
+                →
               </span>
             </Link>
           )}
@@ -509,8 +509,8 @@ export default function LessonsPage() {
               <span className="text-sm font-medium text-[var(--nook-ink)]">
                 {isPt ? "Cartões extras" : "Extra cards"}
               </span>
-              <span className="shrink-0 text-xs font-medium text-[var(--nook-ink-muted)]">
-                {`${savedWordsCount} →`}
+              <span className="shrink-0 text-xs font-medium text-[var(--nook-ink-muted)]" aria-hidden="true">
+                →
               </span>
             </Link>
           )}

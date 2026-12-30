@@ -14,6 +14,7 @@ import {
   recordStudyCalendarEffort,
   recordStudyCalendarTripDays,
   removeStudyCalendarActivity,
+  resolveCalendarItemHref,
   sanitizeStudyCalendarLog,
   splitBottomAnchoredIcons,
   summarizeCalendarRange,
@@ -885,5 +886,102 @@ describe("Study Calendar log, aggregation, and layout helpers", () => {
     // Merging a legacy client payload with an already-folded payload does not double-count
     const merged = mergeStudyCalendarLogs(sanitized, legacyRaw as unknown as typeof sanitized);
     expect(merged["2026-12-23"]?.timeSeconds).toEqual({ study: 1240, watch: 300 });
+  });
+
+  it("extracts deep-link targets on calendar journal items and safely returns null for deleted or unavailable targets", () => {
+    const state = makeBaseState({
+      gardenBlooms: [
+        {
+          id: "b-1",
+          speciesId: "hydrangea",
+          language: "JP",
+          bloomedAt: "2026-12-29T15:00:00Z",
+          reason: "daily_study",
+        },
+      ],
+      compositions: [
+        {
+          id: "comp-essay-1",
+          language: "JP",
+          prompt: "毎日続けている小さな習慣について",
+          essayText: "毎朝コーヒーを飲みます。",
+          createdAt: "2026-12-29T16:00:00Z",
+          grading: {
+            accuracyScore: 90,
+            naturalnessSummary: "Natural.",
+            corrections: [],
+            patternsUsed: [],
+            kanjiUsed: [],
+            kanaForLearnedKanji: [],
+          },
+        },
+        {
+          id: "comp-speak-1",
+          language: "JP",
+          prompt: "[Speak] O que aconteceu esta semana",
+          essayText: "今週は忙しかったです。",
+          createdAt: "2026-12-29T17:00:00Z",
+          grading: {
+            accuracyScore: 88,
+            naturalnessSummary: "Clear.",
+            corrections: [],
+            patternsUsed: [],
+            kanjiUsed: [],
+            kanaForLearnedKanji: [],
+          },
+        },
+      ],
+      settings: {
+        ...makeBaseState().settings,
+        studyCalendar: {
+          "2026-12-29": {
+            effortPoints: 120,
+            cardsReviewed: 20,
+            activities: [
+              { id: "read:story-fr-1", kind: "read", language: "FR", title: "L'adaptation" },
+              {
+                id: "read:book-jp-1:ch:2",
+                kind: "read",
+                language: "JP",
+                title: "Book",
+                chapterNumber: 3,
+              },
+              { id: "read:deleted-article", kind: "read", language: "FR", title: "Deleted" },
+              { id: "watch:vid-fr-1", kind: "watch", language: "FR", title: "Oiseaux" },
+              { id: "watch:deleted-vid", kind: "watch", language: "FR", title: "Gone" },
+            ],
+          },
+        },
+      },
+    });
+
+    const map = buildStudyCalendarMap({
+      state,
+      langFilter: "ALL",
+      locale: "pt",
+      now: new Date("2026-12-29T18:00:00Z"),
+    });
+    const day = map.get("2026-12-29");
+    expect(day).toBeDefined();
+
+    const targets = {
+      validReadingIds: new Set(["story-fr-1", "book-jp-1"]),
+      validVideoIds: new Set(["vid-fr-1"]),
+      validCompositionIds: new Set(["comp-essay-1", "comp-speak-1"]),
+      validSpeciesIds: new Set(["hydrangea"]),
+    };
+
+    const hrefById = Object.fromEntries(
+      (day?.items ?? []).map((item) => [item.id, resolveCalendarItemHref(item, targets)])
+    );
+
+    expect(hrefById["bloom:b-1"]).toBe("/garden?specimen=hydrangea");
+    expect(hrefById["read:story-fr-1"]).toBe("/desk?tab=read&story=story-fr-1");
+    expect(hrefById["read:book-jp-1:ch:2"]).toBe("/desk?tab=read&story=book-jp-1&chapter=3");
+    expect(hrefById["read:deleted-article"]).toBeNull();
+    expect(hrefById["watch:vid-fr-1"]).toBe("/desk?tab=watch&video=vid-fr-1");
+    expect(hrefById["watch:deleted-vid"]).toBeNull();
+    expect(hrefById["chat:comp-speak-1"]).toBe("/desk?tab=chat&view=archive&entry=comp-speak-1");
+    expect(hrefById["essay:comp-essay-1"]).toBe("/desk?tab=essays&view=archive&entry=comp-essay-1");
   });
 });

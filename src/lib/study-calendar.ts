@@ -55,6 +55,61 @@ export interface ResolvedCalendarItem {
   type: CalendarActivityType;
   language: Language;
   text: string;
+  /** Underlying entity ID for deep-linking (speciesId for bloom, composition id for essay/chat, readingId for read, videoId for watch). */
+  targetId?: string;
+  /** 1-based chapter number for chapter read activities. */
+  chapterNumber?: number;
+}
+
+export interface CalendarLinkTargets {
+  validReadingIds?: ReadonlySet<string>;
+  validVideoIds?: ReadonlySet<string>;
+  validCompositionIds?: ReadonlySet<string>;
+  validSpeciesIds?: ReadonlySet<string>;
+}
+
+/**
+ * Resolve an in-app destination URL for a calendar day-journal item, returning `null`
+ * when the underlying target is missing or was removed so the UI never renders dead links.
+ */
+export function resolveCalendarItemHref(
+  item: Pick<ResolvedCalendarItem, "type" | "targetId" | "chapterNumber">,
+  targets?: CalendarLinkTargets
+): string | null {
+  const targetId = item.targetId?.trim();
+  if (!targetId) return null;
+
+  switch (item.type) {
+    case "bloom":
+      if (targets?.validSpeciesIds && !targets.validSpeciesIds.has(targetId)) {
+        return null;
+      }
+      return `/garden?specimen=${encodeURIComponent(targetId)}`;
+    case "read":
+      if (targets?.validReadingIds && !targets.validReadingIds.has(targetId)) {
+        return null;
+      }
+      return item.chapterNumber && Number.isInteger(item.chapterNumber) && item.chapterNumber >= 1
+        ? `/desk?tab=read&story=${encodeURIComponent(targetId)}&chapter=${item.chapterNumber}`
+        : `/desk?tab=read&story=${encodeURIComponent(targetId)}`;
+    case "watch":
+      if (targets?.validVideoIds && !targets.validVideoIds.has(targetId)) {
+        return null;
+      }
+      return `/desk?tab=watch&video=${encodeURIComponent(targetId)}`;
+    case "chat":
+      if (targets?.validCompositionIds && !targets.validCompositionIds.has(targetId)) {
+        return null;
+      }
+      return `/desk?tab=chat&view=archive&entry=${encodeURIComponent(targetId)}`;
+    case "essay":
+      if (targets?.validCompositionIds && !targets.validCompositionIds.has(targetId)) {
+        return null;
+      }
+      return `/desk?tab=essays&view=archive&entry=${encodeURIComponent(targetId)}`;
+    default:
+      return null;
+  }
 }
 
 export interface ResolvedCalendarDay {
@@ -1133,6 +1188,24 @@ export function buildStudyCalendarMap(params: {
     }
 
     for (const act of matchingActivities) {
+      let targetId: string | undefined;
+      let chapterNumber = act.chapterNumber;
+      if (act.kind === "watch") {
+        targetId = act.id.startsWith("watch:") ? act.id.slice("watch:".length).trim() : act.id;
+      } else if (act.kind === "read") {
+        const chapterMatch = /^read:(.+?):ch:(\d+)$/.exec(act.id);
+        if (chapterMatch) {
+          targetId = chapterMatch[1].trim();
+          if (chapterNumber === undefined) {
+            const parsedIdx = Number(chapterMatch[2]);
+            if (Number.isInteger(parsedIdx) && parsedIdx >= 0) {
+              chapterNumber = parsedIdx + 1;
+            }
+          }
+        } else {
+          targetId = act.id.startsWith("read:") ? act.id.slice("read:".length).trim() : act.id;
+        }
+      }
       day.items.push({
         id: act.id,
         type: act.kind,
@@ -1141,6 +1214,8 @@ export function buildStudyCalendarMap(params: {
           act.kind === "read"
             ? formatReadActivityLabel(act, locale)
             : trimLabel(act.title),
+        ...(targetId ? { targetId } : {}),
+        ...(chapterNumber !== undefined ? { chapterNumber } : {}),
       });
     }
   }
@@ -1179,6 +1254,7 @@ export function buildStudyCalendarMap(params: {
       text: isPt
         ? `${speciesName} floresceu`
         : `${speciesName} reached Full Bloom`,
+      targetId: bloom.speciesId,
     });
   }
 
@@ -1206,6 +1282,7 @@ export function buildStudyCalendarMap(params: {
           : isPt
             ? "Prática de fala concluída"
             : "Speaking completed",
+        targetId: comp.id,
       });
     } else {
       const day = ensureDay(dateKey);
@@ -1221,6 +1298,7 @@ export function buildStudyCalendarMap(params: {
           : isPt
             ? "Redação corrigida"
             : "Essay graded",
+        targetId: comp.id,
       });
     }
   }
