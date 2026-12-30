@@ -161,7 +161,7 @@ describe("Cloud allowlist gate (ADMIN_EMAILS ∪ ALLOWED_AI_EMAILS)", () => {
     expect(allowedRes.headers.get("location")).toBe("http://localhost/settings");
   });
 
-  it("skips non-allowlisted users in /api/cron/daily-backup while backing up ADMIN_EMAILS and ALLOWED_AI_EMAILS", async () => {
+  it("backs up only ADMIN_EMAILS in /api/cron/daily-backup, skipping non-admin and non-allowlisted users", async () => {
     vi.stubEnv("CRON_SECRET", "test-secret");
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://example.supabase.co");
     vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "service-role");
@@ -248,9 +248,9 @@ describe("Cloud allowlist gate (ADMIN_EMAILS ∪ ALLOWED_AI_EMAILS)", () => {
     );
     expect(res.status).toBe(200);
     const body = (await res.json()) as { backedUpCount: number; emailedCount: number };
-    expect(body.backedUpCount).toBe(2);
+    expect(body.backedUpCount).toBe(1);
     expect(body.emailedCount).toBe(1);
-    expect(upsertedUserIds).toEqual(["u-admin", "u-friend"]);
+    expect(upsertedUserIds).toEqual(["u-admin"]);
   });
 
   it("covers every authenticated table and private storage policy in 0032_rls_cloud_allowlist.sql without hardcoding emails", () => {
