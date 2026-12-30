@@ -17,22 +17,30 @@ import type { KanjiPayload } from "@/types/nook";
 
 const CANVAS_SIZE = 380;
 
-function strokesToSvgPaths(strokes: Point[][]): Array<{ d?: string; dot?: Point }> {
-  return strokes
-    .filter((s) => s.length > 0)
-    .map((s) => {
-      if (s.length === 1) return { dot: s[0] };
+function strokesToSvgPaths(
+  strokes: Point[][]
+): Array<{ idx: number; d?: string; dot?: Point }> {
+  const out: Array<{ idx: number; d?: string; dot?: Point }> = [];
+  for (let idx = 0; idx < strokes.length; idx++) {
+    const s = strokes[idx];
+    if (s.length === 0) continue;
+    if (s.length === 1) {
+      out.push({ idx, dot: s[0] });
+    } else {
       const parts = s.map((pt, i) => `${i === 0 ? "M" : "L"}${pt.x.toFixed(1)},${pt.y.toFixed(1)}`);
-      return { d: parts.join(" ") };
-    });
+      out.push({ idx, d: parts.join(" ") });
+    }
+  }
+  return out;
 }
 
 function strokeDirectionArrow(stroke: Point[]): string {
   if (stroke.length < 2) return "";
-  const sampled = resamplePolyline(stroke, 6);
-  const start = sampled[0];
-  const end = sampled[sampled.length - 1];
-  if (Math.hypot(end.x - start.x, end.y - start.y) < 6) return "";
+  let arcLen = 0;
+  for (let i = 1; i < stroke.length; i++) {
+    arcLen += Math.hypot(stroke[i].x - stroke[i - 1].x, stroke[i].y - stroke[i - 1].y);
+  }
+  if (arcLen < 6) return "";
 
   const { ux, uy } = getStrokeInitialDirection(stroke);
   const deg = (Math.atan2(uy, ux) * 180) / Math.PI;
@@ -52,11 +60,19 @@ function formatKanjiFeedbackBody(body: string, locale: "en" | "pt"): string {
     if (ptSwap) {
       return `No modelo, o traço ${ptSwap[2]} vem antes do ${ptSwap[1]}.`;
     }
+    const ptPos = /^Fez o traço (\d+) na posição (\d+)\.?$/i.exec(body);
+    if (ptPos) {
+      return `Você fez o traço ${ptPos[1]} do modelo na posição ${ptPos[2]}.`;
+    }
     return body;
   }
   const enSwap = /^Drew stroke (\d+) before stroke (\d+)\.?$/i.exec(body);
   if (enSwap) {
     return `In the target, stroke ${enSwap[2]} comes before ${enSwap[1]}.`;
+  }
+  const enPos = /^Drew stroke (\d+) in position (\d+)\.?$/i.exec(body);
+  if (enPos) {
+    return `Target stroke ${enPos[1]} was drawn in position ${enPos[2]}.`;
   }
   return body;
 }
@@ -479,8 +495,8 @@ export function KanjiCanvas({
                       className="aspect-square w-full"
                       aria-hidden="true"
                     >
-                      {strokesToSvgPaths(gradedStrokes).map((p, idx) => {
-                        const isBad = hasCloseHighlight && userHighlightSet.has(idx);
+                      {strokesToSvgPaths(gradedStrokes).map((p) => {
+                        const isBad = hasCloseHighlight && userHighlightSet.has(p.idx);
                         const strokeColor = isBad ? "var(--nook-warn)" : "var(--nook-stroke)";
                         const strokeOpacity = hasCloseHighlight
                           ? isBad
@@ -491,7 +507,7 @@ export function KanjiCanvas({
                             : 0.88;
                         return p.dot ? (
                           <circle
-                            key={idx}
+                            key={p.idx}
                             cx={p.dot.x}
                             cy={p.dot.y}
                             r="7"
@@ -500,7 +516,7 @@ export function KanjiCanvas({
                           />
                         ) : (
                           <path
-                            key={idx}
+                            key={p.idx}
                             d={p.d}
                             fill="none"
                             stroke={strokeColor}
