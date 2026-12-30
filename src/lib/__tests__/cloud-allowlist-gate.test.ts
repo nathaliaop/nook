@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const { mockCreateSupabaseServerClient, mockCreateAdminClient, mockSendBackupEmail } = vi.hoisted(
@@ -249,5 +251,45 @@ describe("Cloud allowlist gate (ADMIN_EMAILS ∪ ALLOWED_AI_EMAILS)", () => {
     expect(body.backedUpCount).toBe(2);
     expect(body.emailedCount).toBe(1);
     expect(upsertedUserIds).toEqual(["u-admin", "u-friend"]);
+  });
+
+  it("covers every authenticated table and private storage policy in 0032_rls_cloud_allowlist.sql without hardcoding emails", () => {
+    const sqlPath = path.resolve(
+      process.cwd(),
+      "supabase/migrations/0032_rls_cloud_allowlist.sql"
+    );
+    const sql = readFileSync(sqlPath, "utf8");
+
+    // Must never hardcode any email address in a public migration
+    expect(sql).not.toMatch(/[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/i);
+
+    // Private allowlist table + security definer helper
+    expect(sql).toContain("create table if not exists public.allowed_cloud_emails");
+    expect(sql).toContain("alter table public.allowed_cloud_emails enable row level security");
+    expect(sql).toContain("revoke all on public.allowed_cloud_emails from public, anon, authenticated");
+    expect(sql).toContain("create or replace function public.is_allowed_cloud_user()");
+
+    const requiredTargets = [
+      "public.curriculum_units",
+      "public.study_items",
+      "public.user_unit_states",
+      "public.review_states",
+      "public.daily_effort",
+      "public.garden_active",
+      "public.garden_blooms",
+      "public.compositions",
+      "public.doc_sync_cursors",
+      "public.user_settings",
+      "public.user_reading_progress",
+      "public.user_custom_readings",
+      "public.koreader_cards",
+      "public.user_ask_logs",
+      "public.daily_backups",
+      "storage.objects",
+    ];
+    for (const target of requiredTargets) {
+      expect(sql).toContain(`on ${target}`);
+    }
+    expect(sql).toContain("bucket_id = 'mnn-audio' and (select public.is_allowed_cloud_user())");
   });
 });
