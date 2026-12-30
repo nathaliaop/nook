@@ -465,6 +465,16 @@ function isAnthropicMandatoryReasoningModel(model: string): boolean {
   return /^anthropic\/claude-(?:sonnet|opus|haiku)-5(?:[.\-]|$)/i.test(model);
 }
 
+/**
+ * Google Gemini 3.x endpoints on OpenRouter (for example `google/gemini-3.8-flash` and
+ * `google/gemini-3.1-pro-preview`) enable mandatory reasoning by default. Without an explicit
+ * `reasoning.effort` and sufficient `max_tokens` headroom, default thinking burns ~900-1100
+ * tokens (~10s latency) and truncates 1024-token JSON responses mid-object.
+ */
+function isGoogleReasoningModel(model: string): boolean {
+  return /^google\/gemini-3(?:[.\-]|$)/i.test(model);
+}
+
 async function requestOpenRouterCompletion(params: {
   apiKey: string;
   model: string;
@@ -480,8 +490,13 @@ async function requestOpenRouterCompletion(params: {
   // Anthropic models on OpenRouter reject OpenAI's response_format: { type: "json_object" }
   const useJsonFormat = Boolean(params.jsonMode) && !params.model.startsWith("anthropic/");
   const mandatoryReasoning = isAnthropicMandatoryReasoningModel(params.model);
+  const googleReasoning = isGoogleReasoningModel(params.model);
   const baseMaxTokens = resolveMaxTokensForSurface(params.surface, params.maxTokens);
-  const effectiveMaxTokens = mandatoryReasoning ? Math.max(baseMaxTokens, 4096) : baseMaxTokens;
+  const effectiveMaxTokens = mandatoryReasoning
+    ? Math.max(baseMaxTokens, 4096)
+    : googleReasoning
+      ? Math.max(baseMaxTokens, 2048)
+      : baseMaxTokens;
   const reasoningEffort = params.reasoningEffort ?? "low";
   const priorMessages = (params.history ?? []).map((m) => ({
     role: m.role,
@@ -498,7 +513,11 @@ async function requestOpenRouterCompletion(params: {
         { role: "user", content: params.user },
       ],
       ...(useJsonFormat ? { response_format: { type: "json_object" } } : {}),
-      ...(mandatoryReasoning ? { reasoning: { effort: reasoningEffort } } : { temperature: 0.3 }),
+      ...(mandatoryReasoning
+        ? { reasoning: { effort: reasoningEffort } }
+        : googleReasoning
+          ? { reasoning: { effort: reasoningEffort }, temperature: 0.3 }
+          : { temperature: 0.3 }),
       max_tokens: effectiveMaxTokens,
     }),
     signal: AbortSignal.timeout(params.timeoutMs ?? DEFAULT_AI_TIMEOUT_MS),
@@ -632,7 +651,7 @@ async function callOpenRouter(params: {
     let data: {
       model?: string;
       usage?: unknown;
-      choices?: Array<{ message?: { content?: string } }>;
+      choices?: Array<{ finish_reason?: string | null; message?: { content?: string } }>;
       error?: unknown;
     };
     try {
@@ -679,19 +698,34 @@ async function callOpenRouter(params: {
       continue;
     }
 
+    const finishReason = data.choices?.[0]?.finish_reason ?? null;
     const content = asTrimmedString(data.choices?.[0]?.message?.content);
-    if (!content) {
+    let invalidJson = false;
+    if (content && params.jsonMode) {
+      try {
+        parseAiJson(content);
+      } catch {
+        invalidJson = true;
+      }
+    }
+    if (!content || invalidJson) {
       if (i < candidates.length - 1) {
         lastStatus = 502;
-        lastErrorBody = "Empty completion content";
+        lastErrorBody = !content
+          ? "Empty completion content"
+          : finishReason === "length"
+            ? "Truncated JSON completion"
+            : "Invalid JSON completion";
         lastWasTimeout = false;
-        console.error("[openrouter] empty completion, trying fallback", {
+        console.error("[openrouter] unusable completion, trying fallback", {
           surface: params.surface ?? "default",
           model: activeModel,
+          finishReason,
+          reason: lastErrorBody,
         });
         continue;
       }
-      if (params.allowFallback === false) {
+      if (!content && params.allowFallback === false) {
         lastStatus = 502;
         lastErrorBody = "Empty completion content";
         lastWasTimeout = false;
@@ -1142,6 +1176,8 @@ async function callOpenRouterAskWithTools(params: {
       jsonFormat: boolean
     ) => {
       const useJson = jsonFormat && toolMode !== "auto" && !model.startsWith("anthropic/");
+      const googleReasoning = isGoogleReasoningModel(model);
+      const baseMaxTokens = resolveMaxTokensForSurface("ask");
       return fetch(OPENROUTER_URL, {
         method: "POST",
         headers: buildOpenRouterHeaders(apiKey),
@@ -1154,7 +1190,8 @@ async function callOpenRouterAskWithTools(params: {
               ? { tools: [CURRICULUM_SYLLABUS_TOOL], tool_choice: "none" }
               : {}),
           ...(useJson ? { response_format: { type: "json_object" } } : {}),
-          max_tokens: resolveMaxTokensForSurface("ask"),
+          ...(googleReasoning ? { reasoning: { effort: "low" } } : {}),
+          max_tokens: googleReasoning ? Math.max(baseMaxTokens, 3072) : baseMaxTokens,
           temperature: 0.25,
         }),
         signal: AbortSignal.timeout(35_000),
@@ -1213,19 +1250,23 @@ async function callOpenRouterAskWithTools(params: {
                 }
               : m
           );
-        const sendNoTools = (model: string, useJson: boolean) =>
-          fetch(OPENROUTER_URL, {
+        const sendNoTools = (model: string, useJson: boolean) => {
+          const googleReasoning = isGoogleReasoningModel(model);
+          const baseMaxTokens = resolveMaxTokensForSurface("ask");
+          return fetch(OPENROUTER_URL, {
             method: "POST",
             headers: buildOpenRouterHeaders(apiKey),
             body: JSON.stringify({
               model,
               messages: buildFallbackMessages(),
               ...(useJson ? { response_format: { type: "json_object" } } : {}),
+              ...(googleReasoning ? { reasoning: { effort: "low" } } : {}),
               temperature: 0.25,
-              max_tokens: resolveMaxTokensForSurface("ask"),
+              max_tokens: googleReasoning ? Math.max(baseMaxTokens, 3072) : baseMaxTokens,
             }),
             signal: AbortSignal.timeout(35_000),
           });
+        };
         const tryStripped400 = async (
           model: string,
           curRes: Response,
@@ -2254,6 +2295,7 @@ async function callOpenRouterWithAudio(params: {
   jsonMode?: boolean;
   timeoutMs?: number;
   maxTokens?: number;
+  reasoningEffort?: "low" | "medium" | "high";
   temperature?: number;
   surface?: AiFeatureSurface;
   uiLocale?: UiLocale;
@@ -2297,6 +2339,9 @@ async function callOpenRouterWithAudio(params: {
   const sendAttempt = (model: string, allowJsonFormat: boolean, timeoutMs: number) => {
     const useJsonFormat =
       allowJsonFormat && Boolean(params.jsonMode) && !model.startsWith("anthropic/");
+    const googleReasoning = isGoogleReasoningModel(model);
+    const baseMaxTokens = resolveMaxTokensForSurface(params.surface, params.maxTokens);
+    const effectiveMaxTokens = googleReasoning ? Math.max(baseMaxTokens, 2048) : baseMaxTokens;
     return fetch(OPENROUTER_URL, {
       method: "POST",
       headers: buildOpenRouterHeaders(apiKey),
@@ -2308,7 +2353,8 @@ async function callOpenRouterWithAudio(params: {
           { role: "user", content: userContent },
         ],
         ...(useJsonFormat ? { response_format: { type: "json_object" } } : {}),
-        max_tokens: resolveMaxTokensForSurface(params.surface, params.maxTokens),
+        ...(googleReasoning ? { reasoning: { effort: params.reasoningEffort ?? "low" } } : {}),
+        max_tokens: effectiveMaxTokens,
         temperature: params.temperature ?? 0.2,
       }),
       signal: AbortSignal.timeout(timeoutMs),

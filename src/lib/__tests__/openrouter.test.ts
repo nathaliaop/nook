@@ -1249,6 +1249,124 @@ describe("OpenRouter AI client resilience and JSON parsing", () => {
     expect(requestBodies[0].reasoning).toEqual({ effort: "medium" });
     expect("temperature" in requestBodies[0]).toBe(false);
   });
+
+  it("bounds Gemini 3.x reasoning effort and raises max_tokens headroom on production grading", async () => {
+    process.env.OPENROUTER_API_KEY = "sk-or-test-key-1234567890";
+    delete process.env.OPENROUTER_FLASH_MODEL;
+    delete process.env.OPENROUTER_FAST_MODEL;
+
+    const sentBodies: Array<Record<string, unknown>> = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url: string | URL | Request, init?: RequestInit) => {
+        const body = JSON.parse(String(init?.body ?? "{}")) as Record<string, unknown>;
+        sentBodies.push(body);
+        return new Response(
+          JSON.stringify({
+            choices: [
+              {
+                finish_reason: "stop",
+                message: {
+                  content: JSON.stringify({
+                    passed: true,
+                    feedback: "よくできました！",
+                    modelAnswer: "電車で寝てしまって、駅を乗り過ごしてしまいました。",
+                    modelAnswerKana: "でんしゃでねてしまって、えきをのりすごしてしまいました。",
+                    minorSlips: [],
+                    mistakeTags: [],
+                  }),
+                },
+              },
+            ],
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        );
+      })
+    );
+
+    const res = await evaluateProductionAnswer({
+      language: "JP",
+      exerciseType: "produce",
+      cue: "Acabei dormindo no trem e passei da minha estação.",
+      userAnswer: "電車でねて、駅を乗りすごしてしまいました。",
+      sampleAnswer: "電車で寝てしまって、駅を乗り過ごしてしまいました。",
+      requiredKeywords: [],
+      explanation: "",
+      uiLocale: "pt",
+    });
+
+    expect(res.passed).toBe(true);
+    expect(sentBodies).toHaveLength(1);
+    expect(sentBodies[0].model).toBe(SECONDARY_FAST_MODEL);
+    expect(sentBodies[0].reasoning).toEqual({ effort: "low" });
+    expect(Number(sentBodies[0].max_tokens)).toBeGreaterThanOrEqual(2048);
+    expect(sentBodies[0].temperature).toBe(0.3);
+    expect(sentBodies[0].response_format).toEqual({ type: "json_object" });
+  });
+
+  it("falls back to secondary model when primary jsonMode response is truncated mid-JSON", async () => {
+    process.env.OPENROUTER_API_KEY = "sk-or-test-key-1234567890";
+    delete process.env.OPENROUTER_FLASH_MODEL;
+    delete process.env.OPENROUTER_FAST_MODEL;
+
+    const sentModels: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url: string | URL | Request, init?: RequestInit) => {
+        const body = JSON.parse(String(init?.body ?? "{}")) as { model?: string };
+        sentModels.push(String(body.model ?? ""));
+        if (sentModels.length === 1) {
+          return new Response(
+            JSON.stringify({
+              choices: [
+                {
+                  finish_reason: "length",
+                  message: {
+                    content: '{"passed": true, "feedback": "Muito bem, só falta',
+                  },
+                },
+              ],
+            }),
+            { status: 200, headers: { "Content-Type": "application/json" } }
+          );
+        }
+        return new Response(
+          JSON.stringify({
+            choices: [
+              {
+                finish_reason: "stop",
+                message: {
+                  content: JSON.stringify({
+                    passed: true,
+                    feedback: "よくできました！",
+                    modelAnswer: "電車で寝てしまって、駅を乗り過ごしてしまいました。",
+                    modelAnswerKana: "でんしゃでねてしまって、えきをのりすごしてしまいました。",
+                    minorSlips: [],
+                    mistakeTags: [],
+                  }),
+                },
+              },
+            ],
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        );
+      })
+    );
+
+    const res = await evaluateProductionAnswer({
+      language: "JP",
+      exerciseType: "produce",
+      cue: "Acabei dormindo no trem e passei da minha estação.",
+      userAnswer: "電車でねて、駅を乗りすごしてしまいました。",
+      sampleAnswer: "電車で寝てしまって、駅を乗り過ごしてしまいました。",
+      requiredKeywords: [],
+      explanation: "",
+      uiLocale: "pt",
+    });
+
+    expect(res.passed).toBe(true);
+    expect(sentModels).toEqual([SECONDARY_FAST_MODEL, DEFAULT_FAST_MODEL]);
+  });
 });
 
 

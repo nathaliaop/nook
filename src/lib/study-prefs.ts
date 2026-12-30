@@ -320,6 +320,7 @@ export function resolveActiveQueueIndex<
   pendingUndoItemId?: string | null;
   effectivePinnedId?: string | null;
   effectiveNextPinnedId?: string | null;
+  returningDraftIds?: ReadonlySet<string> | null;
   priorityMode?: PriorityStudyMode | null;
 }): number {
   const {
@@ -328,6 +329,7 @@ export function resolveActiveQueueIndex<
     pendingUndoItemId,
     effectivePinnedId,
     effectiveNextPinnedId,
+    returningDraftIds,
     priorityMode,
   } = params;
   if (activeQueue.length === 0) return 0;
@@ -357,6 +359,19 @@ export function resolveActiveQueueIndex<
     }
   }
 
+  // Returning offline/parked drafts that are ready to grade take precedence over a stale #2
+  // lookahead pin so they come back immediately as soon as the current card finishes.
+  if (returningDraftIds && returningDraftIds.size > 0) {
+    const returningIdx = activeQueue.findIndex(
+      (item) =>
+        returningDraftIds.has(item.id) &&
+        (!hasPriority || matchesPriorityStudyMode(priorityMode!, item.exerciseType))
+    );
+    if (returningIdx >= 0) {
+      return returningIdx;
+    }
+  }
+
   if (effectiveNextPinnedId) {
     const idx = activeQueue.findIndex((item) => item.id === effectiveNextPinnedId);
     if (
@@ -378,7 +393,8 @@ export function resolveActiveQueueIndex<
  * Resolves the lookahead `#2` pinned card ID. When a priority mode ("quick",
  * "online", or "write") has more than one matching card left in `activeQueue`,
  * wraps within the priority subset rather than pointing `#2` at the first
- * non-priority card.
+ * non-priority card. Returning offline/parked drafts take precedence over a
+ * stale `#2` pin so they slot right behind the active card.
  */
 export function resolveNextStudyCardId<
   T extends { id: string; exerciseType: ExerciseType },
@@ -386,9 +402,11 @@ export function resolveNextStudyCardId<
   activeQueue: readonly T[];
   activeIndex: number;
   effectiveNextPinnedId?: string | null;
+  returningDraftIds?: ReadonlySet<string> | null;
   priorityMode?: PriorityStudyMode | null;
 }): string | null {
-  const { activeQueue, activeIndex, effectiveNextPinnedId, priorityMode } = params;
+  const { activeQueue, activeIndex, effectiveNextPinnedId, returningDraftIds, priorityMode } =
+    params;
   const current = activeQueue[activeIndex];
   if (!current || activeQueue.length <= 1) return null;
 
@@ -401,6 +419,20 @@ export function resolveNextStudyCardId<
     }
   }
   const hasPriority = priorityIndices.length > 0;
+
+  if (returningDraftIds && returningDraftIds.size > 0) {
+    for (let offset = 1; offset < activeQueue.length; offset += 1) {
+      const candidate = activeQueue[(activeIndex + offset) % activeQueue.length];
+      if (
+        candidate &&
+        candidate.id !== current.id &&
+        returningDraftIds.has(candidate.id) &&
+        (!hasPriority || matchesPriorityStudyMode(priorityMode!, candidate.exerciseType))
+      ) {
+        return candidate.id;
+      }
+    }
+  }
 
   if (effectiveNextPinnedId && effectiveNextPinnedId !== current.id) {
     const nextPinnedItem = activeQueue.find((item) => item.id === effectiveNextPinnedId);

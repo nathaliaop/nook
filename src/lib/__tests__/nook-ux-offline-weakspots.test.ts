@@ -33,6 +33,8 @@ import {
 } from "@/lib/offline-drafts";
 import {
   isQuickModeExcludedType,
+  resolveActiveQueueIndex,
+  resolveNextStudyCardId,
   resolveQuickModeActive,
 } from "@/lib/study-prefs";
 import { groupWeakSpots } from "@/lib/weak-spots-grouping";
@@ -363,6 +365,64 @@ describe("Quick mode & offline AI drafts", () => {
 
     const cleared = removeOfflineAiDraft(drafts, aiCard.id);
     expect(Object.keys(cleared)).toEqual([]);
+  });
+
+  it("prioritizes returning offline drafts ahead of a stale #2 lookahead pin so drafts return immediately after the current card", () => {
+    const vocabB: StudyItem = {
+      id: "v-b",
+      unitId: "defi-3-5",
+      language: "FR",
+      exerciseType: "vocab",
+      isQuickEligible: true,
+      payload: {
+        word: "bonjour",
+        reading: "",
+        meaning: "hello",
+        contextSentence: "",
+        exampleSentence: "",
+        exampleEnglish: "",
+      },
+    };
+    const vocabC: StudyItem = { ...vocabB, id: "v-c" };
+    const draftA = makeFrTransformItem("ai-a");
+
+    // Reconnected queue puts returning draft A right behind currently open card B,
+    // while stale #2 pin from offline study still points to C.
+    const activeQueue = [vocabB, draftA, vocabC];
+    const returningDraftIds = new Set(["ai-a"]);
+
+    // While finishing B, lookahead #2 must point to returning draft A, not stale C.
+    expect(
+      resolveNextStudyCardId({
+        activeQueue,
+        activeIndex: 0,
+        effectiveNextPinnedId: "v-c",
+        returningDraftIds,
+      })
+    ).toBe("ai-a");
+
+    // Even if B finishes before #2 updates, active index jumps straight to A (index 0 of [A, C]),
+    // never skipping over A to stale #2 pin C.
+    expect(
+      resolveActiveQueueIndex({
+        activeQueue: [draftA, vocabC],
+        cursor: 0,
+        effectivePinnedId: null,
+        effectiveNextPinnedId: "v-c",
+        returningDraftIds,
+      })
+    ).toBe(0);
+
+    // While B is still pinned, B stays undisturbed at index 0.
+    expect(
+      resolveActiveQueueIndex({
+        activeQueue,
+        cursor: 0,
+        effectivePinnedId: "v-b",
+        effectiveNextPinnedId: "v-c",
+        returningDraftIds,
+      })
+    ).toBe(0);
   });
 
   it("classifies offline/network error messages for calm gray styling without catching mic/validation errors", () => {

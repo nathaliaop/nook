@@ -1209,6 +1209,21 @@ export function StudyStream() {
         ? "write"
         : null;
 
+  const returningDraftIds = useMemo(() => {
+    if (!isOnline) return null;
+    const ids = new Set<string>();
+    for (const item of activeQueue) {
+      if (
+        isAiOnlyExerciseType(item.exerciseType) &&
+        Object.hasOwn(offlineDrafts, item.id) &&
+        !parkedDraftIds.has(item.id)
+      ) {
+        ids.add(item.id);
+      }
+    }
+    return ids.size > 0 ? ids : null;
+  }, [activeQueue, isOnline, offlineDrafts, parkedDraftIds]);
+
   const activeIndex = useMemo(
     () =>
       resolveActiveQueueIndex({
@@ -1220,6 +1235,7 @@ export function StudyStream() {
             : null,
         effectivePinnedId,
         effectiveNextPinnedId,
+        returningDraftIds,
         priorityMode: activePriorityMode,
       }),
     [
@@ -1229,6 +1245,7 @@ export function StudyStream() {
       effectiveNextPinnedId,
       effectivePinnedId,
       pendingUndoItemId,
+      returningDraftIds,
       studyCardStorageKey,
     ]
   );
@@ -1239,9 +1256,10 @@ export function StudyStream() {
         activeQueue,
         activeIndex,
         effectiveNextPinnedId,
+        returningDraftIds,
         priorityMode: activePriorityMode,
       }),
-    [activeIndex, activePriorityMode, activeQueue, effectiveNextPinnedId]
+    [activeIndex, activePriorityMode, activeQueue, effectiveNextPinnedId, returningDraftIds]
   );
   const liveVariantSlot = useMemo(
     () =>
@@ -3349,6 +3367,9 @@ export function StudyStream() {
           return;
         }
         setEvalError(null);
+        // Any successful AI check proves grading is back up — unpark drafts saved during
+        // a transient hiccup so they queue up right behind the current card.
+        setParkedDraftIds((prev) => (prev.size > 0 ? new Set() : prev));
         setEvalResult({
           passed: data.passed,
           feedback: typeof data.feedback === "string" ? data.feedback : explanation,
@@ -3625,9 +3646,12 @@ export function StudyStream() {
     setParkedDraftIds(new Set());
     if (heldDraftRegularItems.length === 0 && heldDraftSavedItems.length > 0) {
       setSavedMode(true);
+    } else if (currentItem && !Object.hasOwn(offlineDrafts, currentItem.id)) {
+      setDismissedPin({ slot: studyCardStorageKey, id: currentItem.id });
     }
     setEvalError(null);
     setCursor(0);
+    setCardStep((s) => s + 1);
     resetLocalCard();
   };
 
@@ -3667,7 +3691,7 @@ export function StudyStream() {
       : "Every due card and today’s new cards are done for now.";
     let primaryKind: "resume_full" | "open_saved" | "check_drafts" | "start_tomorrow" | null = null;
     let primaryLabel = "";
-    let secondaryKind: "open_saved" | null = null;
+    let secondaryKind: "open_saved" | "check_drafts" | null = null;
     let secondaryLabel = "";
 
     if (hasPausedAudio) {
@@ -3719,6 +3743,9 @@ export function StudyStream() {
       if (hasSavedWaiting) {
         secondaryKind = "open_saved";
         secondaryLabel = isPt ? "Estudar salvos" : "Study saved cards";
+      } else if (hasOfflineDrafts && isOnline) {
+        secondaryKind = "check_drafts";
+        secondaryLabel = isPt ? "Corrigir rascunhos" : "Check drafts";
       }
     } else if (hasSavedWaiting) {
       eyebrow = isPt ? "Fila principal em dia" : "Main queue clear";
@@ -3737,6 +3764,10 @@ export function StudyStream() {
         : baseLine;
       primaryKind = "open_saved";
       primaryLabel = isPt ? "Estudar salvos" : "Study saved cards";
+      if (hasOfflineDrafts && isOnline) {
+        secondaryKind = "check_drafts";
+        secondaryLabel = isPt ? "Corrigir rascunhos" : "Check drafts";
+      }
     } else if (hasOfflineDrafts) {
       eyebrow = isPt ? "Aguardando conexão" : "Waiting for connection";
       headline = isPt
@@ -4283,6 +4314,53 @@ export function StudyStream() {
               </button>
             );
           })()}
+
+          {heldDraftCount > 0 && (() => {
+            const draftIcon = (
+              <svg
+                width="11"
+                height="11"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M12 20h9" />
+                <path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+              </svg>
+            );
+            const draftTitle = isOnline
+              ? locale === "pt"
+                ? `${heldDraftCount} ${heldDraftCount === 1 ? "rascunho salvo — tocar para corrigir agora" : "rascunhos salvos — tocar para corrigir agora"}`
+                : `${heldDraftCount} saved ${heldDraftCount === 1 ? "draft" : "drafts"} — tap to check now`
+              : locale === "pt"
+                ? `${heldDraftCount} ${heldDraftCount === 1 ? "rascunho volta quando estiver online" : "rascunhos voltam quando estiver online"}`
+                : `${heldDraftCount} saved ${heldDraftCount === 1 ? "draft returns" : "drafts return"} when online`;
+            return isOnline ? (
+              <button
+                type="button"
+                onClick={handleCheckParkedDrafts}
+                title={draftTitle}
+                aria-label={draftTitle}
+                className="inline-flex h-[26px] items-center gap-1 rounded-full border border-[var(--nook-warn-border)] bg-[var(--nook-warn-soft)] px-2 font-mono text-[11px] font-medium text-[var(--nook-warn)] tabular-nums whitespace-nowrap transition-opacity hover:opacity-85"
+              >
+                {draftIcon}
+                <span>{heldDraftCount}</span>
+              </button>
+            ) : (
+              <span
+                title={draftTitle}
+                aria-label={draftTitle}
+                className="inline-flex h-[26px] items-center gap-1 rounded-full border border-[var(--nook-border)] bg-[var(--nook-surface)] px-2 font-mono text-[11px] font-medium text-[var(--nook-ink-muted)] tabular-nums whitespace-nowrap"
+              >
+                {draftIcon}
+                <span>{heldDraftCount}</span>
+              </span>
+            );
+          })()}
         </div>
 
         <div className="flex items-center justify-end gap-2 shrink-0">
@@ -4711,10 +4789,15 @@ export function StudyStream() {
                       {endOfQueueCard.primaryLabel}
                     </button>
                   )}
-                  {endOfQueueCard.secondaryKind === "open_saved" && (
+                  {(endOfQueueCard.secondaryKind === "open_saved" ||
+                    endOfQueueCard.secondaryKind === "check_drafts") && (
                     <button
                       type="button"
-                      onClick={handleOpenSavedQueue}
+                      onClick={
+                        endOfQueueCard.secondaryKind === "check_drafts"
+                          ? handleCheckParkedDrafts
+                          : handleOpenSavedQueue
+                      }
                       className="inline-flex items-center rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] px-4 py-2 text-xs font-medium text-[var(--nook-ink-muted)] transition-colors hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-ink)]"
                     >
                       {endOfQueueCard.secondaryLabel}
@@ -5864,24 +5947,43 @@ export function StudyStream() {
                     {evalError && (
                       <div className="flex items-center justify-between gap-2.5 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-surface-2)] px-3.5 py-2.5 text-xs text-[var(--nook-ink-muted)]">
                         <div className="flex min-w-0 items-center gap-2">
-                          <svg
-                            width="14"
-                            height="14"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="1.9"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            className="shrink-0 opacity-80"
-                            aria-hidden="true"
-                          >
-                            <line x1="2" y1="2" x2="22" y2="22" />
-                            <path d="M8.5 16.5a5 5 0 0 1 7 0" />
-                            <path d="M5 12.859a10 10 0 0 1 5.17-2.69" />
-                            <path d="M19 12.859a10 10 0 0 0-2.007-1.523" />
-                            <line x1="12" y1="20" x2="12.01" y2="20" />
-                          </svg>
+                          {!isOnline ? (
+                            <svg
+                              width="14"
+                              height="14"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="1.9"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              className="shrink-0 opacity-80"
+                              aria-hidden="true"
+                            >
+                              <line x1="2" y1="2" x2="22" y2="22" />
+                              <path d="M8.5 16.5a5 5 0 0 1 7 0" />
+                              <path d="M5 12.859a10 10 0 0 1 5.17-2.69" />
+                              <path d="M19 12.859a10 10 0 0 0-2.007-1.523" />
+                              <line x1="12" y1="20" x2="12.01" y2="20" />
+                            </svg>
+                          ) : (
+                            <svg
+                              width="14"
+                              height="14"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="1.9"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              className="shrink-0 opacity-80"
+                              aria-hidden="true"
+                            >
+                              <circle cx="12" cy="12" r="10" />
+                              <line x1="12" y1="8" x2="12" y2="12" />
+                              <line x1="12" y1="16" x2="12.01" y2="16" />
+                            </svg>
+                          )}
                           <span>{evalError}</span>
                         </div>
                         <button
@@ -5957,8 +6059,8 @@ export function StudyStream() {
                                 ? "Offline. O rascunho volta online."
                                 : "Offline. Draft returns when online."
                               : locale === "pt"
-                                ? "Volta quando estiver online"
-                                : "Returns when back online"}
+                                ? "Volta quando a IA responder"
+                                : "Returns when AI is back"}
                           </span>
                           <button
                             type="button"
