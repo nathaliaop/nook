@@ -4110,12 +4110,89 @@ export async function fetchCloudDailyBackupPayload(
   return data.payload as NookBackupFile;
 }
 
+export interface CloudDailyBackupSummary extends BackupSummary {
+  contentHash?: string;
+  lastEmailedHash?: string;
+  emailedAt?: string;
+}
+
+export interface LatestCloudDailyBackupMeta {
+  backupDate: string;
+  summary: Record<string, unknown>;
+  contentHash: string | null;
+  lastEmailedHash: string | null;
+}
+
+export async function fetchLatestCloudDailyBackupMeta(
+  supabase: SupabaseClient,
+  userId: string
+): Promise<LatestCloudDailyBackupMeta | null> {
+  const { data, error } = await supabase
+    .from("daily_backups")
+    .select("backup_date, summary")
+    .eq("user_id", userId)
+    .order("backup_date", { ascending: false })
+    .range(0, 0);
+
+  if (error) {
+    if (isMissingRelationError(error)) return null;
+    throw error;
+  }
+
+  const row = Array.isArray(data) ? data[0] : data;
+  if (!row || typeof row !== "object" || typeof row.backup_date !== "string") {
+    return null;
+  }
+
+  const rawSummary =
+    row.summary && typeof row.summary === "object" && !Array.isArray(row.summary)
+      ? (row.summary as Record<string, unknown>)
+      : {};
+
+  return {
+    backupDate: row.backup_date,
+    summary: rawSummary,
+    contentHash:
+      typeof rawSummary.contentHash === "string" && rawSummary.contentHash.length > 0
+        ? rawSummary.contentHash
+        : null,
+    lastEmailedHash:
+      typeof rawSummary.lastEmailedHash === "string" && rawSummary.lastEmailedHash.length > 0
+        ? rawSummary.lastEmailedHash
+        : null,
+  };
+}
+
+export async function markCloudDailyBackupEmailed(
+  supabase: SupabaseClient,
+  userId: string,
+  backupDate: string,
+  existingSummary: Record<string, unknown>,
+  emailedHash: string,
+  now: Date = new Date()
+): Promise<void> {
+  const { error } = await supabase
+    .from("daily_backups")
+    .update({
+      summary: {
+        ...existingSummary,
+        lastEmailedHash: emailedHash,
+        emailedAt: now.toISOString(),
+      },
+    })
+    .eq("user_id", userId)
+    .eq("backup_date", backupDate);
+  if (error && !isMissingRelationError(error)) {
+    throw error;
+  }
+}
+
 export async function upsertCloudDailyBackup(
   supabase: SupabaseClient,
   userId: string,
   backupDate: string,
   payload: NookBackupFile,
-  summary: BackupSummary,
+  summary: CloudDailyBackupSummary,
   now: Date = new Date()
 ): Promise<void> {
   const { error } = await supabase.from("daily_backups").upsert(

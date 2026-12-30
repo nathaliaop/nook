@@ -1,8 +1,9 @@
 import { timingSafeEqual } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
-import { formatBackupFilename, type BackupSummary } from "@/lib/backup";
+import { formatBackupFilename } from "@/lib/backup";
 import {
+  computeBackupContentHash,
   computeBackupEmailSummary,
   isWeeklyEmailBackupDay,
   sendBackupEmailViaResend,
@@ -13,7 +14,10 @@ import { isEssayEntry } from "@/lib/garden";
 import { isEmailAdmin } from "@/lib/supabase/ai-auth";
 import {
   fetchCloudBackupPayload,
+  fetchLatestCloudDailyBackupMeta,
+  markCloudDailyBackupEmailed,
   upsertCloudDailyBackup,
+  type CloudDailyBackupSummary,
 } from "@/lib/supabase/sync";
 
 export const maxDuration = 60;
@@ -95,7 +99,9 @@ export async function GET(req: Request) {
   }
 
   let backedUpCount = 0;
+  let skippedUnchangedCount = 0;
   let emailedCount = 0;
+  let skippedEmailCount = 0;
   const errors: Array<{ userId: string; step: string; error: string }> = [];
 
   for (const user of users) {
@@ -108,40 +114,72 @@ export async function GET(req: Request) {
       if (!payload) continue;
       isPt = payload.state.settings.uiLocale === "pt";
 
-      const summary: BackupSummary = {
-        exportedAt: payload.exportedAt,
-        studiedUnitCount: Object.values(payload.state.unitStates).filter(
-          (s) => s !== "locked"
-        ).length,
-        reviewCount: Object.keys(payload.state.reviewStates).length,
-        bloomCount: payload.state.gardenBlooms.length,
-        essayCount: payload.state.compositions.filter((c) => isEssayEntry(c)).length,
-      };
+      const contentHash = computeBackupContentHash(payload);
+      const latestMeta = await fetchLatestCloudDailyBackupMeta(admin, user.id);
 
-      await upsertCloudDailyBackup(admin, user.id, backupDate, payload, summary, now);
-      backedUpCount += 1;
+      let snapshotDateForEmailMeta: string;
+      let snapshotSummaryForEmailMeta: Record<string, unknown>;
+
+      if (!latestMeta || latestMeta.contentHash !== contentHash) {
+        const summary: CloudDailyBackupSummary = {
+          exportedAt: payload.exportedAt,
+          studiedUnitCount: Object.values(payload.state.unitStates).filter(
+            (s) => s !== "locked"
+          ).length,
+          reviewCount: Object.keys(payload.state.reviewStates).length,
+          bloomCount: payload.state.gardenBlooms.length,
+          essayCount: payload.state.compositions.filter((c) => isEssayEntry(c)).length,
+          contentHash,
+          ...(latestMeta?.lastEmailedHash
+            ? { lastEmailedHash: latestMeta.lastEmailedHash }
+            : {}),
+        };
+
+        await upsertCloudDailyBackup(admin, user.id, backupDate, payload, summary, now);
+        backedUpCount += 1;
+        snapshotDateForEmailMeta = backupDate;
+        snapshotSummaryForEmailMeta = { ...summary };
+      } else {
+        skippedUnchangedCount += 1;
+        snapshotDateForEmailMeta = latestMeta.backupDate;
+        snapshotSummaryForEmailMeta = latestMeta.summary;
+      }
 
       if (shouldEmailAdmins && isAdminUser && user.email) {
-        const emailRes = await sendBackupEmailViaResend({
-          toEmail: user.email,
-          isPt,
-          filename: formatBackupFilename(now),
-          content: JSON.stringify(payload, null, 2),
-          summary: computeBackupEmailSummary(payload),
-          now,
-        });
-        if (emailRes.ok) {
-          emailedCount += 1;
+        const alreadyEmailedSameContent =
+          !forceEmail && latestMeta?.lastEmailedHash === contentHash;
+        if (alreadyEmailedSameContent) {
+          skippedEmailCount += 1;
         } else {
-          errors.push({ userId: user.id, step: "email", error: emailRes.error });
-          await sendBackupFailureAlertEmail({
+          const emailRes = await sendBackupEmailViaResend({
             toEmail: user.email,
             isPt,
-            step: "email",
-            reason: emailRes.error,
-            failureKind: emailRes.failureKind,
+            filename: formatBackupFilename(now),
+            content: JSON.stringify(payload, null, 2),
+            summary: computeBackupEmailSummary(payload),
             now,
-          }).catch(() => {});
+          });
+          if (emailRes.ok) {
+            emailedCount += 1;
+            await markCloudDailyBackupEmailed(
+              admin,
+              user.id,
+              snapshotDateForEmailMeta,
+              snapshotSummaryForEmailMeta,
+              contentHash,
+              now
+            ).catch(() => {});
+          } else {
+            errors.push({ userId: user.id, step: "email", error: emailRes.error });
+            await sendBackupFailureAlertEmail({
+              toEmail: user.email,
+              isPt,
+              step: "email",
+              reason: emailRes.error,
+              failureKind: emailRes.failureKind,
+              now,
+            }).catch(() => {});
+          }
         }
       }
     } catch (err) {
@@ -182,7 +220,9 @@ export async function GET(req: Request) {
       backupDate,
       isSundayEmailDay: shouldEmailAdmins,
       backedUpCount,
+      skippedUnchangedCount,
       emailedCount,
+      skippedEmailCount,
       ...(errors.length > 0 ? { errors } : {}),
     },
     { status: errors.length > 0 ? 500 : 200, headers: { "Cache-Control": "no-store" } }

@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { gzipSync } from "node:zlib";
 import type { NookBackupFile } from "@/lib/backup";
 import { WATCH_COMPLETED_PREFIX } from "@/lib/custom-videos";
@@ -168,6 +169,57 @@ export function computeBackupEmailSummary(
     reads,
     watches,
   };
+}
+
+function canonicalizeForHash(value: unknown): unknown {
+  if (value === null || typeof value !== "object") {
+    return value;
+  }
+  if (Array.isArray(value)) {
+    return value.map(canonicalizeForHash);
+  }
+  const obj = value as Record<string, unknown>;
+  const sorted: Record<string, unknown> = {};
+  for (const key of Object.keys(obj).sort()) {
+    const v = obj[key];
+    if (v !== undefined) {
+      sorted[key] = canonicalizeForHash(v);
+    }
+  }
+  return sorted;
+}
+
+/**
+ * Deterministic SHA-256 fingerprint of a backup payload's meaningful user data.
+ * Strips purely clock/cron-driven metadata (`exportedAt`, rolling `dailyEffort`,
+ * `lastDocsSyncedAt`, `docSyncCursors[*].last_synced_at`, and fallback `essayNextCreditAt`)
+ * so idle days/weeks produce the exact same hash while any study/content change produces a new one.
+ */
+export function computeBackupContentHash(payload: NookBackupFile): string {
+  const { exportedAt, state, docSyncCursors, ...restTop } = payload;
+  const { dailyEffort: _ignoredDailyEffort, settings, ...restState } = state;
+  const { lastDocsSyncedAt: _ignoredLastDocsSyncedAt, essayNextCreditAt, ...restSettings } =
+    settings;
+
+  const normalizedSettings =
+    essayNextCreditAt && essayNextCreditAt !== exportedAt
+      ? { ...restSettings, essayNextCreditAt }
+      : restSettings;
+
+  const normalizedDocCursors = docSyncCursors?.map(
+    ({ last_synced_at: _ignoredLastSyncedAt, ...cursorRest }) => cursorRest
+  );
+
+  const canonical = canonicalizeForHash({
+    ...restTop,
+    state: {
+      ...restState,
+      settings: normalizedSettings,
+    },
+    ...(normalizedDocCursors !== undefined ? { docSyncCursors: normalizedDocCursors } : {}),
+  });
+
+  return createHash("sha256").update(JSON.stringify(canonical)).digest("hex");
 }
 
 /** Weekly Gmail backup runs on Sundays in Brasília time. */

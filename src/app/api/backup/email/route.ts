@@ -1,6 +1,7 @@
 import { connection, NextResponse } from "next/server";
 import { formatBackupFilename } from "@/lib/backup";
 import {
+  computeBackupContentHash,
   computeBackupEmailSummary,
   safeBackupCount,
   sendBackupEmailViaResend,
@@ -8,7 +9,11 @@ import {
 } from "@/lib/backup-email";
 import { isEmailAdmin } from "@/lib/supabase/ai-auth";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { fetchCloudBackupPayload } from "@/lib/supabase/sync";
+import {
+  fetchCloudBackupPayload,
+  fetchLatestCloudDailyBackupMeta,
+  markCloudDailyBackupEmailed,
+} from "@/lib/supabase/sync";
 
 export async function POST(req: Request) {
   await connection();
@@ -137,6 +142,23 @@ export async function POST(req: Request) {
 
   if (!result.ok) {
     return NextResponse.json({ error: result.error }, { status: result.status });
+  }
+
+  if (cloudPayload) {
+    const contentHash = computeBackupContentHash(cloudPayload);
+    await fetchLatestCloudDailyBackupMeta(supabase, user.id)
+      .then((latestMeta) => {
+        if (!latestMeta) return;
+        return markCloudDailyBackupEmailed(
+          supabase,
+          user.id,
+          latestMeta.backupDate,
+          latestMeta.summary,
+          contentHash,
+          now
+        );
+      })
+      .catch(() => {});
   }
 
   return NextResponse.json(
