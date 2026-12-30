@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { isCloudUserAllowed } from "@/lib/supabase/ai-auth";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { fetchAllPagedRows } from "@/lib/supabase/sync";
 import {
@@ -101,6 +102,9 @@ export async function GET(req: Request) {
 
   if (authError || !user) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  }
+  if (!isCloudUserAllowed(user.email)) {
+    return NextResponse.json({ error: "forbidden" }, { status: 403 });
   }
 
   const url = new URL(req.url);

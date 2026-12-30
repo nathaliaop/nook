@@ -12,6 +12,7 @@ import {
   isBlockedIpAddress,
   isSafePublicHttpUrl,
 } from "@/lib/article-extract";
+import { isCloudUserAllowed } from "@/lib/supabase/ai-auth";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 const schema = z.object({
@@ -492,6 +493,16 @@ export async function POST(req: Request) {
       return NextResponse.json(
         { error: rawIsPt ? "É necessário entrar na sua conta." : "Sign in required." },
         { status: 401 }
+      );
+    }
+    if (!isCloudUserAllowed(data.user.email)) {
+      return NextResponse.json(
+        {
+          error: rawIsPt
+            ? "O acesso à nuvem está disponível apenas por convite no momento."
+            : "Cloud features are currently invite-only on this instance.",
+        },
+        { status: 403 }
       );
     }
     userId = data.user.id;

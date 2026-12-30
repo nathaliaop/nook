@@ -57,6 +57,49 @@ export function isEmailAdmin(
   return admins.has(email.trim().toLowerCase());
 }
 
+/**
+ * Whether either ADMIN_EMAILS or ALLOWED_AI_EMAILS has at least one configured email.
+ */
+export function hasCloudAllowlistConfigured(
+  rawAdminEmails: string | undefined,
+  rawAllowedAiEmails: string | undefined
+): boolean {
+  return (
+    parseAdminEmails(rawAdminEmails).size > 0 ||
+    parseAllowedAiEmails(rawAllowedAiEmails).size > 0
+  );
+}
+
+/**
+ * Strict default-deny check for invited cloud accounts (ADMIN_EMAILS ∪ ALLOWED_AI_EMAILS).
+ */
+export function isEmailAllowedForCloud(
+  email: string | null | undefined,
+  rawAdminEmails: string | undefined,
+  rawAllowedAiEmails: string | undefined
+): boolean {
+  return (
+    isEmailAdmin(email, rawAdminEmails) ||
+    isEmailAllowedForAi(email, rawAllowedAiEmails)
+  );
+}
+
+/**
+ * Server-side cloud access gate: when ADMIN_EMAILS or ALLOWED_AI_EMAILS is configured
+ * (as in production), only listed emails are allowed; when neither env var is set
+ * (e.g. local dev / self-hosted instances without allowlists), any authenticated user is allowed.
+ */
+export function isCloudUserAllowed(
+  email: string | null | undefined,
+  rawAdminEmails: string | undefined = process.env.ADMIN_EMAILS,
+  rawAllowedAiEmails: string | undefined = process.env.ALLOWED_AI_EMAILS
+): boolean {
+  if (!hasCloudAllowlistConfigured(rawAdminEmails, rawAllowedAiEmails)) {
+    return true;
+  }
+  return isEmailAllowedForCloud(email, rawAdminEmails, rawAllowedAiEmails);
+}
+
 export type AiAuthResult =
   | {
       allowed: true;

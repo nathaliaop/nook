@@ -4,8 +4,18 @@ import {
   extractBirthdayFromUserMetadata,
   fetchGoogleAccountBirthday,
 } from "@/lib/birthday";
-import { isEmailAdmin } from "@/lib/supabase/ai-auth";
+import { isCloudUserAllowed, isEmailAdmin } from "@/lib/supabase/ai-auth";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+
+function isSignupDisabledCallback(searchParams: URLSearchParams): boolean {
+  const errorCode = (searchParams.get("error_code") ?? "").toLowerCase();
+  const errorDesc = (searchParams.get("error_description") ?? "").toLowerCase();
+  return (
+    errorCode === "signup_disabled" ||
+    errorDesc.includes("signups not allowed") ||
+    errorDesc.includes("signup is disabled")
+  );
+}
 
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
@@ -25,17 +35,27 @@ export async function GET(request: Request) {
     }
   }
 
-  let authFailed = Boolean(searchParams.get("error"));
+  let authErrorCode: "callback_failed" | "invite_only" | null = isSignupDisabledCallback(
+    searchParams
+  )
+    ? "invite_only"
+    : searchParams.get("error")
+      ? "callback_failed"
+      : null;
+
   const supabase = await createSupabaseServerClient();
   if (supabase) {
     if (code) {
       const { data, error } = await supabase.auth.exchangeCodeForSession(code);
       if (error) {
-        authFailed = true;
+        authErrorCode = "callback_failed";
       }
       const session = data?.session;
       const user = session?.user;
-      if (
+      if (!error && user && !isCloudUserAllowed(user.email)) {
+        await supabase.auth.signOut().catch(() => {});
+        authErrorCode = "invite_only";
+      } else if (
         !error &&
         user?.email &&
         session?.provider_token &&
@@ -65,16 +85,19 @@ export async function GET(request: Request) {
         }
       }
     } else if (tokenHash && type) {
-      const { error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type });
+      const { data, error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type });
       if (error) {
-        authFailed = true;
+        authErrorCode = "callback_failed";
+      } else if (data?.user && !isCloudUserAllowed(data.user.email)) {
+        await supabase.auth.signOut().catch(() => {});
+        authErrorCode = "invite_only";
       }
     }
   }
 
   const redirectUrl = new URL(`${origin}${next}`);
-  if (authFailed) {
-    redirectUrl.searchParams.set("auth_error", "callback_failed");
+  if (authErrorCode) {
+    redirectUrl.searchParams.set("auth_error", authErrorCode);
   }
   return NextResponse.redirect(redirectUrl.toString());
 }

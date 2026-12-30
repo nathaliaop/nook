@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import type { OfflineMutation } from "@/lib/storage/offline-queue";
+import { isCloudUserAllowed } from "@/lib/supabase/ai-auth";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { isPermanentSyncError, replayOfflineMutation } from "@/lib/supabase/sync";
 
@@ -188,6 +189,9 @@ export async function POST(req: Request) {
   } = await supabase.auth.getUser();
   if (authError || !user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  if (!isCloudUserAllowed(user.email)) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
   const body = (await req.json().catch(() => null)) as {

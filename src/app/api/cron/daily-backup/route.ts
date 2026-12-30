@@ -11,7 +11,7 @@ import {
 } from "@/lib/backup-email";
 import { NOOK_TIMEZONE, todayIsoDate } from "@/lib/fsrs";
 import { isEssayEntry } from "@/lib/garden";
-import { isEmailAdmin } from "@/lib/supabase/ai-auth";
+import { isEmailAdmin, isEmailAllowedForCloud } from "@/lib/supabase/ai-auth";
 import {
   fetchCloudBackupPayload,
   fetchLatestCloudDailyBackupMeta,
@@ -105,6 +105,15 @@ export async function GET(req: Request) {
   const errors: Array<{ userId: string; step: string; error: string }> = [];
 
   for (const user of users) {
+    if (
+      !isEmailAllowedForCloud(
+        user.email,
+        process.env.ADMIN_EMAILS,
+        process.env.ALLOWED_AI_EMAILS
+      )
+    ) {
+      continue;
+    }
     const isAdminUser = Boolean(
       user.email && isEmailAdmin(user.email, process.env.ADMIN_EMAILS)
     );

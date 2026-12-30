@@ -43,6 +43,7 @@ import type { NookStoreState, StudyItem, StudyLanguageMode, UiLocale } from "@/t
 const AUTH_FALLBACK_SEND_LINK = "__auth_send_link_failed__";
 const AUTH_FALLBACK_SIGN_IN = "__auth_sign_in_failed__";
 const AUTH_FALLBACK_CALLBACK = "__auth_callback_failed__";
+const AUTH_FALLBACK_INVITE_ONLY = "__auth_invite_only__";
 
 function localizeAuthError(message: string | null, isPt: boolean): string | null {
   if (!message) return null;
@@ -61,6 +62,16 @@ function localizeAuthError(message: string | null, isPt: boolean): string | null
       ? "Não foi possível concluir o login. Tente novamente."
       : "Sign-in could not be completed. Please try again.";
   }
+  const lower = trimmed.toLowerCase();
+  if (
+    trimmed === AUTH_FALLBACK_INVITE_ONLY ||
+    lower.includes("signups not allowed") ||
+    lower.includes("signup is disabled")
+  ) {
+    return isPt
+      ? "O acesso à nuvem é apenas por convite. Você pode continuar estudando livremente no modo local neste navegador."
+      : "Cloud accounts are invite-only. You can continue studying freely in local mode on this device.";
+  }
   if (!isPt) {
     if (isBrowserNetworkErrorText(trimmed)) {
       return "Connection error. Please check your internet and try again.";
@@ -69,7 +80,6 @@ function localizeAuthError(message: string | null, isPt: boolean): string | null
   }
   const syncMapped = localizeKnownSyncError(trimmed, true);
   if (syncMapped) return syncMapped;
-  const lower = trimmed.toLowerCase();
   if (
     lower.includes("rate limit") ||
     lower.includes("too many requests") ||
@@ -80,7 +90,7 @@ function localizeAuthError(message: string | null, isPt: boolean): string | null
   if (lower.includes("invalid email") || lower.includes("unable to validate email")) {
     return "Endereço de e-mail inválido. Verifique e tente novamente.";
   }
-  if (lower.includes("signups not allowed") || lower.includes("not allowed")) {
+  if (lower.includes("not allowed")) {
     return "Não foi possível concluir o acesso com este e-mail.";
   }
   if (lower.includes("provider is not enabled")) {
@@ -250,12 +260,15 @@ export default function SettingsPage() {
     queueMicrotask(() => {
       if (cancelled) return;
       const currentParams = new URLSearchParams(window.location.search);
-      if (!currentParams.get("auth_error")) return;
+      const authErrorParam = currentParams.get("auth_error");
+      if (!authErrorParam) return;
       currentParams.delete("auth_error");
       const nextSearch = currentParams.toString();
       const nextUrl = `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ""}${window.location.hash}`;
       window.history.replaceState(window.history.state, "", nextUrl);
-      setAuthError(AUTH_FALLBACK_CALLBACK);
+      setAuthError(
+        authErrorParam === "invite_only" ? AUTH_FALLBACK_INVITE_ONLY : AUTH_FALLBACK_CALLBACK
+      );
     });
     return () => {
       cancelled = true;
