@@ -416,9 +416,14 @@ export async function sendBackupEmailViaResend(params: {
     timeZone: NOOK_TIMEZONE,
   }).format(now);
 
-  const subject = isPt
-    ? `Backup do nook: ${dateLabel}`
-    : `nook backup: ${dateLabel}`;
+  const dateIso = new Intl.DateTimeFormat("en-CA", {
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    timeZone: NOOK_TIMEZONE,
+  }).format(now);
+
+  const subject = `nook, backup ${dateIso}`;
 
   const text = isPt
     ? `Seu backup de progresso do nook (${dateLabel}) está em anexo.\n\nLições estudadas: ${summary.studiedLessons}\nCartões estudados: ${summary.studiedCards}\nFlorações no jardim: ${summary.gardenBlooms}\nRedações: ${summary.essays}\nFala: ${summary.voiceChats}\nLeituras: ${summary.reads}\nVídeos: ${summary.watches}\n\nPara restaurar quando quiser, abra nook -> Configurações -> Backup -> Restaurar.`
@@ -500,7 +505,7 @@ export async function sendBackupEmailViaResend(params: {
 }
 
 /**
- * Intentionally avoids the exact phrases "nook backup" and "Backup do nook"
+ * Intentionally avoids the exact phrases "nook, backup", "nook backup", and "Backup do nook"
  * so failure alerts bypass the quoted Gmail filter and land in the primary inbox.
  */
 export function buildBackupFailureAlertSubject(isPt: boolean, dateLabel: string): string {

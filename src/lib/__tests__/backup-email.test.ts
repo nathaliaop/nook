@@ -236,6 +236,7 @@ describe("backup-email helpers", () => {
     const pt = buildBackupFailureAlertSubject(true, "20 de dez. de 2026").toLowerCase();
 
     for (const subj of [en, pt]) {
+      expect(subj).not.toContain("nook, backup");
       expect(subj).not.toContain("nook backup");
       expect(subj).not.toContain("backup do nook");
     }
