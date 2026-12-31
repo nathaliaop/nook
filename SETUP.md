@@ -29,6 +29,24 @@ Fill in the keys as you set up each service below.
    - Add `https://<your-supabase-ref>.supabase.co/auth/v1/callback` as an authorized redirect URI.
    - In `nook`, signing in requests `https://www.googleapis.com/auth/documents.readonly` so your teacher/personal docs can be read incrementally on demand.
 
+### Invite-Only Cloud Access (Public Site + Private Database)
+
+`nook` stays publicly browsable in **Local Mode** (browser `localStorage` + public static `nook-audio` bucket) while locking cloud sync, Postgres, private `mnn-audio`, and AI endpoints to explicitly allowlisted accounts (`ALLOWED_AI_EMAILS` + `ADMIN_EMAILS`):
+
+- **Supabase Auth (Dashboard):** Under **Authentication → Sign In / Providers**, keep **Allow new users to sign up** turned **OFF** (`disable_signup: true`) so visitors cannot self-register accounts in `auth.users`.
+- **Postgres RLS:** Apply [`supabase/migrations/0032_rls_cloud_allowlist.sql`](./supabase/migrations/0032_rls_cloud_allowlist.sql) in the **SQL Editor**. It creates `public.allowed_cloud_emails` (auto-seeded from existing confirmed `auth.users`) and enforces `public.is_allowed_cloud_user()` across all user tables, catalog tables, and the private `mnn-audio` bucket.
+- **App / APIs:** `/auth/callback`, `/api/ai/*`, `/api/cards`, `/api/read/extract`, and `/api/sync/offline-replay` enforce the server-side `ALLOWED_AI_EMAILS` / `ADMIN_EMAILS` allowlist (fail-closed when unset).
+
+**To invite another account later:**
+1. Add their email to `ALLOWED_AI_EMAILS` in Vercel (**Project Settings → Environment Variables**) and redeploy.
+2. Insert their lowercased email into `public.allowed_cloud_emails` in Supabase (**Table Editor** or **SQL Editor**):
+   ```sql
+   insert into public.allowed_cloud_emails (email, role)
+   values ('friend@example.com', 'member')
+   on conflict (email) do nothing;
+   ```
+3. Send them an invite in **Supabase → Authentication → Users → Invite user** (works even with **Allow new users to sign up** turned OFF).
+
 ---
 
 ## 3. OpenRouter (Inline AI Grading, Ask Tutor & Weekly Essays)
