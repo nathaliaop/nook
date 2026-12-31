@@ -423,7 +423,7 @@ export async function sendBackupEmailViaResend(params: {
     timeZone: NOOK_TIMEZONE,
   }).format(now);
 
-  const subject = `nook, backup ${dateIso}`;
+  const subject = `nook backup ${dateIso}`;
 
   const text = isPt
     ? `Seu backup de progresso do nook (${dateLabel}) está em anexo.\n\nLições estudadas: ${summary.studiedLessons}\nCartões estudados: ${summary.studiedCards}\nFlorações no jardim: ${summary.gardenBlooms}\nRedações: ${summary.essays}\nFala: ${summary.voiceChats}\nLeituras: ${summary.reads}\nVídeos: ${summary.watches}\n\nPara restaurar quando quiser, abra nook -> Configurações -> Backup -> Restaurar.`
