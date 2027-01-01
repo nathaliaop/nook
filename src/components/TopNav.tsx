@@ -66,6 +66,11 @@ export function TopNav() {
     toggleTheme,
     toggleDevTimer,
     devAutoPaused,
+    pendingAutoPause,
+    committedAutoPause,
+    skipPendingAutoPause,
+    undoCommittedAutoPause,
+    dismissCommittedAutoPause,
     aiAllowed,
     isAdmin,
     cloudUser,
@@ -76,9 +81,33 @@ export function TopNav() {
   const [lastDeskPath, setLastDeskPath] = useState<string | null>(null);
   const prevCloudUserIdRef = useRef<string | null>(cloudUser?.id ?? null);
   const [aiCreditsLow, setAiCreditsLow] = useState(false);
+  const [autoPauseMenuOpen, setAutoPauseMenuOpen] = useState(false);
+  const autoPauseMenuRef = useRef<HTMLDivElement | null>(null);
   const isDark = state.settings.theme === "dark";
   const tripActive = Boolean(state.settings.tripModeStartedAt);
+  const autoPauseActive = !tripActive && Boolean(pendingAutoPause || committedAutoPause);
   const devTimerActive = Boolean(state.settings.devTimerStartedAt);
+
+  useEffect(() => {
+    if (!autoPauseMenuOpen) return;
+    const onPointerDown = (ev: MouseEvent) => {
+      if (
+        autoPauseMenuRef.current &&
+        !autoPauseMenuRef.current.contains(ev.target as Node)
+      ) {
+        setAutoPauseMenuOpen(false);
+      }
+    };
+    const onKeyDown = (ev: KeyboardEvent) => {
+      if (ev.key === "Escape") setAutoPauseMenuOpen(false);
+    };
+    document.addEventListener("mousedown", onPointerDown);
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [autoPauseMenuOpen]);
 
   useEffect(() => {
     if (!isAdmin) {
@@ -320,8 +349,8 @@ export function TopNav() {
     <>
       <header className="sticky top-0 z-30 border-b border-[var(--nook-border)] bg-[var(--nook-bg)]/95 pt-[env(safe-area-inset-top)] backdrop-blur">
         <div className="mx-auto flex h-14 max-w-3xl items-center justify-between gap-1.5 px-3 max-[359px]:px-2 sm:gap-2 sm:px-4">
-          {/* Left: Sprout mark (swaps to Trip mode airplane while traveling) + nook wordmark */}
-          <div className="flex shrink-0 items-center gap-1.5">
+          {/* Left: Sprout mark (swaps to Trip mode airplane or Auto-pause snowflake) + nook wordmark */}
+          <div ref={autoPauseMenuRef} className="relative flex shrink-0 items-center gap-1.5">
             {tripActive ? (
               <>
                 <Link
@@ -349,6 +378,139 @@ export function TopNav() {
                 >
                   nook
                 </Link>
+              </>
+            ) : autoPauseActive ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setAutoPauseMenuOpen((prev) => !prev)}
+                  aria-expanded={autoPauseMenuOpen}
+                  aria-label={locale === "pt" ? "Pausa automática ativa" : "Auto-pause active"}
+                  title={locale === "pt" ? "Pausa automática ativa" : "Auto-pause active"}
+                  className="flex h-5 w-5 cursor-pointer items-center justify-center rounded-md text-[var(--nook-freeze)] opacity-90 transition-opacity hover:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--nook-accent)]"
+                >
+                  <svg
+                    className="h-[15px] w-[15px]"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.9"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <line x1="2" y1="12" x2="22" y2="12" />
+                    <line x1="12" y1="2" x2="12" y2="22" />
+                    <path d="m20 16-4-4 4-4" />
+                    <path d="m4 8 4 4-4 4" />
+                    <path d="m16 4-4 4-4-4" />
+                    <path d="m8 20 4-4 4 4" />
+                  </svg>
+                </button>
+                <Link
+                  href="/"
+                  className="select-none text-base font-semibold tracking-tight text-[var(--nook-ink)]"
+                >
+                  nook
+                </Link>
+                {autoPauseMenuOpen && (
+                  <div className="absolute left-0 top-full z-40 mt-2 w-72 max-w-[calc(100vw-24px)] space-y-2.5 rounded-xl border border-[var(--nook-border-strong)] bg-[var(--nook-surface)] p-3 text-xs shadow-lg">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1.5 font-medium text-[var(--nook-freeze)]">
+                        <svg
+                          className="h-3.5 w-3.5 shrink-0"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          aria-hidden="true"
+                        >
+                          <line x1="2" y1="12" x2="22" y2="12" />
+                          <line x1="12" y1="2" x2="12" y2="22" />
+                          <path d="m20 16-4-4 4-4" />
+                          <path d="m4 8 4 4-4 4" />
+                          <path d="m16 4-4 4-4-4" />
+                          <path d="m8 20 4-4 4 4" />
+                        </svg>
+                        <span>{locale === "pt" ? "Pausa automática" : "Auto-pause"}</span>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setAutoPauseMenuOpen(false)}
+                        aria-label={locale === "pt" ? "Fechar" : "Close"}
+                        className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg text-[var(--nook-ink-muted)] transition-colors hover:bg-[var(--nook-surface-2)] hover:text-[var(--nook-ink)]"
+                      >
+                        <svg
+                          className="h-3.5 w-3.5"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2.2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          aria-hidden="true"
+                        >
+                          <path d="M18 6 6 18" />
+                          <path d="m6 6 12 12" />
+                        </svg>
+                      </button>
+                    </div>
+
+                    {pendingAutoPause ? (
+                      <>
+                        <p className="leading-relaxed text-[var(--nook-ink-muted)]">
+                          {locale === "pt"
+                            ? `${pendingAutoPause.missedDays} dias sem revisões. Sua fila já está ajustada (com os novos de hoje) e congela ao responder o 1º card.`
+                            : `${pendingAutoPause.missedDays} days without reviews. Your queue is shifted (keeping today's new cards) and commits on your 1st card.`}
+                        </p>
+                        <div className="flex items-center justify-end">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              skipPendingAutoPause();
+                              setAutoPauseMenuOpen(false);
+                            }}
+                            className="rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2.5 py-1 text-xs font-medium text-[var(--nook-ink-muted)] transition-colors hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-ink)]"
+                          >
+                            {locale === "pt" ? "Manter fila sem pausa" : "Keep backlog"}
+                          </button>
+                        </div>
+                      </>
+                    ) : committedAutoPause ? (
+                      <>
+                        <p className="leading-relaxed text-[var(--nook-ink-muted)]">
+                          {locale === "pt"
+                            ? `${committedAutoPause.missedDays} dias sem revisões compensados na sua fila.`
+                            : `${committedAutoPause.missedDays} missed days frozen on your queue.`}
+                        </p>
+                        <div className="flex items-center justify-end gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              undoCommittedAutoPause();
+                              setAutoPauseMenuOpen(false);
+                            }}
+                            className="rounded-lg border border-[var(--nook-border)] bg-[var(--nook-bg)] px-2.5 py-1 text-xs font-medium text-[var(--nook-ink-muted)] transition-colors hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-ink)]"
+                          >
+                            {locale === "pt" ? "Desfazer" : "Undo"}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              dismissCommittedAutoPause();
+                              setAutoPauseMenuOpen(false);
+                            }}
+                            className="rounded-lg border border-[var(--nook-freeze-border)] bg-[var(--nook-freeze-soft)] px-2.5 py-1 text-xs font-medium text-[var(--nook-freeze)] transition-opacity hover:opacity-85"
+                          >
+                            {locale === "pt" ? "Entendi" : "Got it"}
+                          </button>
+                        </div>
+                      </>
+                    ) : null}
+                  </div>
+                )}
               </>
             ) : (
               <Link

@@ -23,10 +23,10 @@ import { getActiveUnitIdForLanguage } from "@/lib/curriculum-context";
 import { DEFAULT_WEEKLY_DOC_SYNC_SCHEDULE } from "@/lib/doc-sync-schedule";
 import {
   getActiveTimezone,
-  getTripModeBackdateBounds,
   isoDateStartMs,
   shiftIsoDateDays,
   todayIsoDate,
+  TRIP_MODE_BACKDATE_MAX_DAYS,
 } from "@/lib/fsrs";
 import {
   listDailyBackupSnapshots,
@@ -1339,31 +1339,36 @@ export default function SettingsPage() {
               )
             : 0;
           const durationLabel = days === 0 ? (isPt ? "hoje" : "today") : `${days}d`;
-          const { minIso, maxIso } = getTripModeBackdateBounds(
-            nowDate,
-            undefined,
-            state.settings.tripModeStartedAt
-          );
-          const formatChipDate = (iso: string) =>
-            new Date(isoDateStartMs(iso) + 12 * 60 * 60 * 1000).toLocaleDateString(
+          const gridMinIso = shiftIsoDateDays(nowIso, -TRIP_MODE_BACKDATE_MAX_DAYS);
+          const getUtcWeekday = (iso: string) => {
+            const [y, m, d] = iso.split("-").map(Number);
+            return new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+          };
+          const gridStartIso = shiftIsoDateDays(gridMinIso, -getUtcWeekday(gridMinIso));
+          const gridEndIso = shiftIsoDateDays(nowIso, 6 - getUtcWeekday(nowIso));
+          const calendarCells: string[] = [];
+          let cursorIso = gridStartIso;
+          for (let i = 0; i < 35 && cursorIso <= gridEndIso; i += 1) {
+            calendarCells.push(cursorIso);
+            cursorIso = shiftIsoDateDays(cursorIso, 1);
+          }
+          const formatMonthYear = (iso: string) => {
+            const raw = new Date(isoDateStartMs(iso) + 12 * 60 * 60 * 1000).toLocaleDateString(
               isPt ? "pt-BR" : "en-US",
-              { month: "short", day: "numeric" }
+              { month: "short", year: "numeric" }
             );
-          const quickDates = [0, 1, 2, 3].map((offset) => {
-            const iso = offset === 0 ? nowIso : shiftIsoDateDays(nowIso, -offset);
-            const shortDate = formatChipDate(iso);
-            const label =
-              offset === 0
-                ? isPt
-                  ? "Hoje"
-                  : "Today"
-                : offset === 1
-                  ? isPt
-                    ? `Ontem (${shortDate})`
-                    : `Yesterday (${shortDate})`
-                  : shortDate;
-            return { iso, label };
-          });
+            const cleaned = raw.replace(/\.\s*de\s+/i, " ").replace(/\.$/, "");
+            return cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
+          };
+          const minMonthLabel = formatMonthYear(gridMinIso);
+          const maxMonthLabel = formatMonthYear(nowIso);
+          const rangeTitle =
+            minMonthLabel === maxMonthLabel
+              ? maxMonthLabel
+              : `${minMonthLabel} – ${maxMonthLabel}`;
+          const weekdayHeaders = isPt
+            ? ["D", "S", "T", "Q", "Q", "S", "S"]
+            : ["S", "M", "T", "W", "T", "F", "S"];
           const handleToggleTripMode = (enabled: boolean) => {
             if (!enabled) setTripDateEditorOpen(false);
             setTripMode(enabled);
@@ -1422,7 +1427,7 @@ export default function SettingsPage() {
                 <div className="mt-3 space-y-2.5 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-3">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-medium text-[var(--nook-ink)]">
-                      {isPt ? "Data de início" : "Start date"}
+                      {rangeTitle}
                     </span>
                     <button
                       type="button"
@@ -1446,56 +1451,88 @@ export default function SettingsPage() {
                     </button>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    {quickDates.map((opt) => {
-                      const selected = startIso === opt.iso;
-                      return (
-                        <button
-                          key={opt.iso}
-                          type="button"
-                          aria-pressed={selected}
-                          onClick={() => setTripModeStartDate(opt.iso)}
-                          className={`rounded-full border px-2.5 py-1 text-xs font-medium transition-colors ${
-                            selected
-                              ? "border-[var(--nook-warn-border)] bg-[var(--nook-warn-soft)] text-[var(--nook-warn)]"
-                              : "border-[var(--nook-border)] bg-[var(--nook-surface)] text-[var(--nook-ink-muted)] hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-ink)]"
-                          }`}
+                  <div className="space-y-1">
+                    <div className="grid grid-cols-7 gap-1 text-center">
+                      {weekdayHeaders.map((hdr, idx) => (
+                        <span
+                          key={`${hdr}-${idx}`}
+                          className="text-[11px] font-medium text-[var(--nook-ink-subtle)]"
                         >
-                          {opt.label}
-                        </button>
-                      );
-                    })}
+                          {hdr}
+                        </span>
+                      ))}
+                    </div>
+                    <div className="grid grid-cols-7 gap-1">
+                      {calendarCells.map((cellIso) => {
+                        const disabled = cellIso < gridMinIso || cellIso > nowIso;
+                        const selected = startIso === cellIso;
+                        const isTodayCell = cellIso === nowIso;
+                        const dayNum = Number(cellIso.slice(8));
+                        const calRec = state.settings.studyCalendar?.[cellIso];
+                        const hasStudy = Boolean(
+                          calRec && (calRec.cardsReviewed > 0 || calRec.effortPoints > 0)
+                        );
+                        const fullStudy = Boolean(calRec?.dailyGoalReached);
+                        const ariaDate = new Date(
+                          isoDateStartMs(cellIso) + 12 * 60 * 60 * 1000
+                        ).toLocaleDateString(isPt ? "pt-BR" : "en-US", {
+                          day: "numeric",
+                          month: "long",
+                          year: "numeric",
+                        });
+                        return (
+                          <button
+                            key={cellIso}
+                            type="button"
+                            disabled={disabled}
+                            aria-label={ariaDate}
+                            aria-pressed={selected}
+                            onClick={() => setTripModeStartDate(cellIso)}
+                            className={`flex min-h-[34px] flex-col items-center justify-center rounded-lg border py-1 font-mono text-xs tabular-nums transition-colors ${
+                              disabled
+                                ? "cursor-not-allowed border-transparent bg-[var(--nook-surface)]/40 text-[var(--nook-ink-subtle)] opacity-35"
+                                : selected
+                                  ? "cursor-pointer border-[var(--nook-warn-border)] bg-[var(--nook-warn-soft)] font-semibold text-[var(--nook-warn)]"
+                                  : isTodayCell
+                                    ? "cursor-pointer border-[var(--nook-border-strong)] bg-[var(--nook-surface)] font-semibold text-[var(--nook-ink)] hover:border-[var(--nook-warn-border)]"
+                                    : "cursor-pointer border-transparent bg-[var(--nook-surface)] text-[var(--nook-ink)] hover:border-[var(--nook-border-strong)]"
+                            }`}
+                          >
+                            <span className={isTodayCell ? "underline underline-offset-2" : undefined}>
+                              {dayNum}
+                            </span>
+                            <span
+                              aria-hidden="true"
+                              className={`mt-0.5 h-1 w-1 rounded-full ${
+                                hasStudy
+                                  ? fullStudy
+                                    ? "bg-[var(--nook-accent)]"
+                                    : "bg-[var(--nook-accent)] opacity-45"
+                                  : "bg-transparent"
+                              }`}
+                            />
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
 
-                  <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
-                    <label className="inline-flex items-center gap-2 text-xs text-[var(--nook-ink-muted)]">
-                      <span>{isPt ? "Outra data" : "Other date"}</span>
-                      <input
-                        type="date"
-                        aria-label={
-                          isPt
-                            ? "Escolher data de início do Modo viagem"
-                            : "Choose Trip mode start date"
-                        }
-                        min={minIso}
-                        max={maxIso}
-                        value={startIso}
-                        onChange={(e) => {
-                          if (e.target.value) {
-                            setTripModeStartDate(e.target.value);
-                          }
-                        }}
-                        className="rounded-lg border border-[var(--nook-border)] bg-[var(--nook-surface)] px-2.5 py-1 font-mono text-xs font-medium text-[var(--nook-ink)] focus:border-[var(--nook-accent-border)] focus:outline-none"
-                      />
-                    </label>
-                    <span className="text-xs text-[var(--nook-ink-subtle)]">
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5 text-xs text-[var(--nook-ink-subtle)]">
+                    <span>
                       {days === 0
                         ? isPt
                           ? "Congela revisões a partir de hoje"
                           : "Freezes reviews starting today"
                         : isPt
-                          ? `Congela revisões e marca o calendário desde ${dateLabel}`
-                          : `Freezes reviews and marks calendar from ${dateLabel}`}
+                          ? `Congela revisões desde ${dateLabel}`
+                          : `Freezes reviews from ${dateLabel}`}
+                    </span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <span
+                        aria-hidden="true"
+                        className="inline-block h-1.5 w-1.5 rounded-full bg-[var(--nook-accent)]"
+                      />
+                      <span>{isPt ? "Estudado" : "Studied"}</span>
                     </span>
                   </div>
                 </div>
