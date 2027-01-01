@@ -1038,6 +1038,83 @@ export function shiftReviewsForTripResume(
   return updated;
 }
 
+const ISO_DATE_ONLY_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+function isValidIsoDateString(isoDate: string): boolean {
+  if (!ISO_DATE_ONLY_RE.test(isoDate)) return false;
+  const [y, m, d] = isoDate.split("-").map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return (
+    dt.getUTCFullYear() === y &&
+    dt.getUTCMonth() === m - 1 &&
+    dt.getUTCDate() === d
+  );
+}
+
+/** Shift a YYYY-MM-DD calendar date by an integer number of days (positive or negative). */
+export function shiftIsoDateDays(isoDate: string, deltaDays: number): string {
+  if (!isValidIsoDateString(isoDate) || !Number.isFinite(deltaDays)) {
+    return todayIsoDate();
+  }
+  const [y, m, d] = isoDate.split("-").map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d + Math.trunc(deltaDays)));
+  const ny = dt.getUTCFullYear();
+  const nm = String(dt.getUTCMonth() + 1).padStart(2, "0");
+  const nd = String(dt.getUTCDate()).padStart(2, "0");
+  return `${ny}-${nm}-${nd}`;
+}
+
+/** Maximum number of past days a user can backdate an active Trip mode start date. */
+export const TRIP_MODE_BACKDATE_MAX_DAYS = 14;
+
+/**
+ * Valid [minIso, maxIso] YYYY-MM-DD bounds for adjusting an active Trip mode start date.
+ * Always capped at today (never future) and allows up to 14 days back (or preserves an
+ * already-earlier active trip start date as the lower bound).
+ */
+export function getTripModeBackdateBounds(
+  now: Date = new Date(),
+  timeZone?: string,
+  currentStartedAtIso?: string | null
+): { minIso: string; maxIso: string } {
+  const maxIso = todayIsoDate(now, timeZone);
+  const defaultMinIso = shiftIsoDateDays(maxIso, -TRIP_MODE_BACKDATE_MAX_DAYS);
+  if (currentStartedAtIso) {
+    const parsed = new Date(currentStartedAtIso);
+    if (!Number.isNaN(parsed.getTime())) {
+      const currentIso = todayIsoDate(parsed, timeZone);
+      if (currentIso < defaultMinIso) {
+        return { minIso: currentIso, maxIso };
+      }
+    }
+  }
+  return { minIso: defaultMinIso, maxIso };
+}
+
+/**
+ * Convert a chosen YYYY-MM-DD Trip mode start date into a UTC ISO timestamp.
+ * - Rejects malformed dates, future dates, or dates earlier than the allowed bound.
+ * - Today maps to `now.toISOString()`.
+ * - Past dates map to local ~09:00 AM (midnight + 9h, safely past the 4 AM study-day
+ *   cutoff even across DST transitions), clamped to `<= now`.
+ */
+export function resolveTripModeStartTimestamp(
+  dateIso: string,
+  now: Date = new Date(),
+  timeZone?: string,
+  currentStartedAtIso?: string | null
+): string | null {
+  if (!isValidIsoDateString(dateIso)) return null;
+  const { minIso, maxIso } = getTripModeBackdateBounds(now, timeZone, currentStartedAtIso);
+  if (dateIso < minIso || dateIso > maxIso) return null;
+  if (dateIso === maxIso) {
+    return now.toISOString();
+  }
+  const morningMs = isoDateStartMs(dateIso, timeZone) + 9 * 60 * 60 * 1000;
+  const clampedMs = Math.min(morningMs, now.getTime());
+  return new Date(clampedMs).toISOString();
+}
+
 /**
  * Japanese cadence inside each priority tier:
  * 80% Word & Kanji recognition/writing (even 40% vocab + 40% kanji) and

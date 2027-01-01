@@ -55,6 +55,7 @@ import {
   previousIsoDate,
   resolveActiveStudyQueue,
   resolveEffectiveStudyDate,
+  resolveTripModeStartTimestamp,
   selectCappedNewQueue,
   shiftReviewsForTripResume,
   studyDateForTimestamp,
@@ -991,6 +992,7 @@ interface NookContextValue {
     }
   ) => void;
   setTripMode: (enabled: boolean) => void;
+  setTripModeStartDate: (dateIso: string) => void;
   devAutoPaused: boolean;
   toggleDevTimer: () => void;
   pauseDevTimerForStudy: (expectedUserId?: string | null) => void;
@@ -8546,6 +8548,33 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     persistCloudMutations(mutations);
   };
 
+  const setTripModeStartDate = (dateIso: string) => {
+    const prev = stateRef.current;
+    if (!prev.settings.tripModeStartedAt) return;
+    const now = new Date();
+    const nextStartedAt = resolveTripModeStartTimestamp(
+      dateIso,
+      now,
+      undefined,
+      prev.settings.tripModeStartedAt
+    );
+    if (!nextStartedAt || nextStartedAt === prev.settings.tripModeStartedAt) return;
+    const nowIso = now.toISOString();
+    const nextSettings = { ...prev.settings, tripModeStartedAt: nextStartedAt };
+    const nextState: NookStoreState = { ...prev, settings: nextSettings };
+    stateRef.current = nextState;
+    setState(nextState);
+    persistCloudMutations([
+      {
+        id: createUuid(),
+        createdAt: nowIso,
+        kind: "upsert_settings",
+        settings: nextSettings,
+        columns: ["trip_mode_started_at"],
+      },
+    ]);
+  };
+
   const toggleDevTimer = useCallback(() => {
     if (isExternalAccountMismatch(cloudUserRef.current?.id ?? null)) return;
     const prev = stateRef.current;
@@ -10823,6 +10852,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         setAutoPlayAudio,
         saveAskLogs,
         setTripMode,
+        setTripModeStartDate,
         devAutoPaused,
         toggleDevTimer,
         pauseDevTimerForStudy,

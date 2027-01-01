@@ -21,7 +21,13 @@ import {
 import { formatDailyCloudBackupLocalTime } from "@/lib/backup-email";
 import { getActiveUnitIdForLanguage } from "@/lib/curriculum-context";
 import { DEFAULT_WEEKLY_DOC_SYNC_SCHEDULE } from "@/lib/doc-sync-schedule";
-import { getActiveTimezone, isoDateStartMs, todayIsoDate } from "@/lib/fsrs";
+import {
+  getActiveTimezone,
+  getTripModeBackdateBounds,
+  isoDateStartMs,
+  shiftIsoDateDays,
+  todayIsoDate,
+} from "@/lib/fsrs";
 import {
   listDailyBackupSnapshots,
   type DailyBackupRecord,
@@ -126,6 +132,7 @@ export default function SettingsPage() {
     setAutoGuidedKanji,
     setAutoPlayAudio,
     setTripMode,
+    setTripModeStartDate,
     setWeeklyDocSync,
     mergeSyncedDocItems,
     restoreBackupState,
@@ -142,6 +149,7 @@ export default function SettingsPage() {
   const { t } = useMessages();
   const isPt = uiLocale === "pt";
 
+  const [tripDateEditorOpen, setTripDateEditorOpen] = useState(false);
   const [syncingDocs, setSyncingDocs] = useState(false);
   const [syncMessageState, setSyncMessage] = useState<LocalizedMessage | null>(null);
   const [needsGoogleReconnect, setNeedsGoogleReconnect] = useState(false);
@@ -1306,38 +1314,195 @@ export default function SettingsPage() {
       {/* Study preferences */}
       <section className="divide-y divide-[var(--nook-border)] overflow-hidden rounded-2xl border border-[var(--nook-border)] bg-[var(--nook-surface)]">
         {/* Pause / Trip Mode */}
-        <label className="group flex cursor-pointer items-center justify-between gap-4 px-5 py-4 transition-colors hover:bg-[var(--nook-surface-2)]/60">
-          <span className="min-w-0 space-y-0.5">
-            <span className="block text-sm font-medium text-[var(--nook-ink)]">
-              {t.settings.tripMode}
-            </span>
-            {tripActive && state.settings.tripModeStartedAt && (() => {
-              const startedDate = new Date(state.settings.tripModeStartedAt);
-              if (Number.isNaN(startedDate.getTime())) return null;
-              const dateLabel = startedDate.toLocaleDateString(
-                isPt ? "pt-BR" : "en-US",
-                { month: "short", day: "numeric" }
-              );
-              const startIso = todayIsoDate(startedDate);
-              const nowIso = todayIsoDate(new Date(nowMs));
-              const days = Math.max(
+        {(() => {
+          const startedDate =
+            tripActive && state.settings.tripModeStartedAt
+              ? new Date(state.settings.tripModeStartedAt)
+              : null;
+          const validStart =
+            startedDate && !Number.isNaN(startedDate.getTime()) ? startedDate : null;
+          const nowDate = new Date(nowMs);
+          const nowIso = todayIsoDate(nowDate);
+          const startIso = validStart ? todayIsoDate(validStart) : nowIso;
+          const dateLabel = validStart
+            ? validStart.toLocaleDateString(isPt ? "pt-BR" : "en-US", {
+                month: "short",
+                day: "numeric",
+              })
+            : "";
+          const days = validStart
+            ? Math.max(
                 0,
                 Math.round(
                   (isoDateStartMs(nowIso) - isoDateStartMs(startIso)) / (24 * 60 * 60 * 1000)
                 )
-              );
-              const durationLabel =
-                days === 0 ? (isPt ? "hoje" : "today") : `${days}d`;
-              return (
-                <span className="block text-xs font-medium text-[var(--nook-warn)]">
-                  {isPt ? `Desde ${dateLabel}` : `Since ${dateLabel}`} ({durationLabel})
-                </span>
-              );
-            })()}
-          </span>
+              )
+            : 0;
+          const durationLabel = days === 0 ? (isPt ? "hoje" : "today") : `${days}d`;
+          const { minIso, maxIso } = getTripModeBackdateBounds(
+            nowDate,
+            undefined,
+            state.settings.tripModeStartedAt
+          );
+          const formatChipDate = (iso: string) =>
+            new Date(isoDateStartMs(iso) + 12 * 60 * 60 * 1000).toLocaleDateString(
+              isPt ? "pt-BR" : "en-US",
+              { month: "short", day: "numeric" }
+            );
+          const quickDates = [0, 1, 2, 3].map((offset) => {
+            const iso = offset === 0 ? nowIso : shiftIsoDateDays(nowIso, -offset);
+            const shortDate = formatChipDate(iso);
+            const label =
+              offset === 0
+                ? isPt
+                  ? "Hoje"
+                  : "Today"
+                : offset === 1
+                  ? isPt
+                    ? `Ontem (${shortDate})`
+                    : `Yesterday (${shortDate})`
+                  : shortDate;
+            return { iso, label };
+          });
+          const handleToggleTripMode = (enabled: boolean) => {
+            if (!enabled) setTripDateEditorOpen(false);
+            setTripMode(enabled);
+          };
 
-          <SettingsToggle checked={tripActive} onChange={setTripMode} />
-        </label>
+          return (
+            <div className="px-5 py-4 transition-colors hover:bg-[var(--nook-surface-2)]/60">
+              <div className="flex items-center justify-between gap-4">
+                <div className="min-w-0 space-y-0.5">
+                  <button
+                    type="button"
+                    onClick={() => handleToggleTripMode(!tripActive)}
+                    className="block cursor-pointer text-left text-sm font-medium text-[var(--nook-ink)]"
+                  >
+                    {t.settings.tripMode}
+                  </button>
+                  {validStart && (
+                    <button
+                      type="button"
+                      onClick={() => setTripDateEditorOpen((prev) => !prev)}
+                      aria-expanded={tripDateEditorOpen}
+                      aria-label={
+                        isPt
+                          ? "Ajustar data de início do Modo viagem"
+                          : "Adjust Trip mode start date"
+                      }
+                      className={`-ml-1.5 inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-1.5 py-0.5 text-xs font-medium text-[var(--nook-warn)] transition-colors hover:bg-[var(--nook-warn-soft)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--nook-accent)] ${
+                        tripDateEditorOpen ? "bg-[var(--nook-warn-soft)]" : ""
+                      }`}
+                    >
+                      <span>
+                        {isPt ? `Desde ${dateLabel}` : `Since ${dateLabel}`} ({durationLabel})
+                      </span>
+                      <svg
+                        className="h-3 w-3 shrink-0 opacity-80"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                      >
+                        <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" />
+                      </svg>
+                    </button>
+                  )}
+                </div>
+
+                <label className="group inline-flex shrink-0 cursor-pointer items-center">
+                  <SettingsToggle checked={tripActive} onChange={handleToggleTripMode} />
+                </label>
+              </div>
+
+              {validStart && tripDateEditorOpen && (
+                <div className="mt-3 space-y-2.5 rounded-xl border border-[var(--nook-border)] bg-[var(--nook-bg)] p-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-medium text-[var(--nook-ink)]">
+                      {isPt ? "Data de início" : "Start date"}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setTripDateEditorOpen(false)}
+                      aria-label={isPt ? "Fechar" : "Close"}
+                      className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg text-[var(--nook-ink-muted)] transition-colors hover:bg-[var(--nook-surface-2)] hover:text-[var(--nook-ink)]"
+                    >
+                      <svg
+                        className="h-3.5 w-3.5"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2.2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                      >
+                        <path d="M18 6 6 18" />
+                        <path d="m6 6 12 12" />
+                      </svg>
+                    </button>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {quickDates.map((opt) => {
+                      const selected = startIso === opt.iso;
+                      return (
+                        <button
+                          key={opt.iso}
+                          type="button"
+                          aria-pressed={selected}
+                          onClick={() => setTripModeStartDate(opt.iso)}
+                          className={`rounded-full border px-2.5 py-1 text-xs font-medium transition-colors ${
+                            selected
+                              ? "border-[var(--nook-warn-border)] bg-[var(--nook-warn-soft)] text-[var(--nook-warn)]"
+                              : "border-[var(--nook-border)] bg-[var(--nook-surface)] text-[var(--nook-ink-muted)] hover:border-[var(--nook-border-strong)] hover:text-[var(--nook-ink)]"
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+                    <label className="inline-flex items-center gap-2 text-xs text-[var(--nook-ink-muted)]">
+                      <span>{isPt ? "Outra data" : "Other date"}</span>
+                      <input
+                        type="date"
+                        aria-label={
+                          isPt
+                            ? "Escolher data de início do Modo viagem"
+                            : "Choose Trip mode start date"
+                        }
+                        min={minIso}
+                        max={maxIso}
+                        value={startIso}
+                        onChange={(e) => {
+                          if (e.target.value) {
+                            setTripModeStartDate(e.target.value);
+                          }
+                        }}
+                        className="rounded-lg border border-[var(--nook-border)] bg-[var(--nook-surface)] px-2.5 py-1 font-mono text-xs font-medium text-[var(--nook-ink)] focus:border-[var(--nook-accent-border)] focus:outline-none"
+                      />
+                    </label>
+                    <span className="text-xs text-[var(--nook-ink-subtle)]">
+                      {days === 0
+                        ? isPt
+                          ? "Congela revisões a partir de hoje"
+                          : "Freezes reviews starting today"
+                        : isPt
+                          ? `Congela revisões e marca o calendário desde ${dateLabel}`
+                          : `Freezes reviews and marks calendar from ${dateLabel}`}
+                    </span>
+                  </div>
+                </div>
+              )}
+            </div>
+          );
+        })()}
 
         <label className="group flex cursor-pointer items-center justify-between gap-4 px-5 py-4 transition-colors hover:bg-[var(--nook-surface-2)]/60">
           <span className="text-sm font-medium text-[var(--nook-ink)]">
