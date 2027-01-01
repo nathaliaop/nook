@@ -558,13 +558,19 @@ export function StudyCalendarView() {
                       >
                         {dayNum}
                       </span>
-                      {day?.tripDay && (
+                      {day?.tripDay ? (
                         <CalendarGlyph
                           type="trip"
                           size={10}
                           className="shrink-0 text-[var(--nook-warn)] opacity-85 sm:h-[11px] sm:w-[11px]"
                         />
-                      )}
+                      ) : day?.autoPausedDay ? (
+                        <CalendarGlyph
+                          type="freeze"
+                          size={10}
+                          className="shrink-0 text-[var(--nook-freeze)] opacity-85 sm:h-[11px] sm:w-[11px]"
+                        />
+                      ) : null}
                     </div>
 
                     <div className="flex justify-end pt-0.5 sm:pt-1">
@@ -770,12 +776,17 @@ export function StudyCalendarView() {
                   <h2 className="text-sm font-semibold text-[var(--nook-ink)]">
                     {formatReadableDateKey(selectedDateKey, locale, true)}
                   </h2>
-                  {selectedDay?.tripDay && (
+                  {selectedDay?.tripDay ? (
                     <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--nook-warn)]">
                       <CalendarGlyph type="trip" size={11} />
                       <span>{isPt ? "Modo viagem" : "Trip mode"}</span>
                     </span>
-                  )}
+                  ) : selectedDay?.autoPausedDay ? (
+                    <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--nook-freeze)]">
+                      <CalendarGlyph type="freeze" size={11} />
+                      <span>{isPt ? "Pausa automática" : "Auto-paused"}</span>
+                    </span>
+                  ) : null}
                 </div>
                 {(hasStudyTime || hasDevTime) && selectedDay && (
                   <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-medium tabular-nums">

@@ -42,6 +42,7 @@ import {
   canStartTomorrowEarly,
   createInitialReviewState,
   DAY_GRACE_CUTOFF_HOUR_BRT,
+  detectAutoPausePlan,
   getBrasiliaHour,
   getDefiSubLessonMasteryStats,
   getUnitMasteryStats,
@@ -57,10 +58,12 @@ import {
   resolveEffectiveStudyDate,
   resolveTripModeStartTimestamp,
   selectCappedNewQueue,
+  shiftReviewsByDuration,
   shiftReviewsForTripResume,
   studyDateForTimestamp,
   todayIsoDate,
   tomorrowIsoDate,
+  type AutoPausePlan,
   type WeakSpotEntry,
 } from "@/lib/fsrs";
 import {
@@ -140,12 +143,14 @@ import {
   writeStudyTogglePrefs,
 } from "@/lib/study-prefs";
 import {
+  clearStudyCalendarAutoPausedDays,
   DEV_AWAY_TIMEOUT_SECONDS,
   getOrCreateStudyDeviceId,
   MAX_DEV_SESSION_SECONDS,
   mergeStudyCalendarLogs,
   MIN_DEV_SESSION_SECONDS,
   recordStudyCalendarActivity,
+  recordStudyCalendarAutoPausedDays,
   recordStudyCalendarDevDuration,
   recordStudyCalendarDuration,
   recordStudyCalendarEffort,
@@ -273,6 +278,7 @@ const DAILY_PLANT_GROWTH_KEY = "nook_daily_plant_growth_v1";
 const DAILY_NEW_CARDS_KEY = "nook_daily_new_cards_v1";
 const DAILY_NEW_POOL_STORAGE_KEY = "nook_daily_new_pool_v1";
 const LAST_REP_UNDO_KEY = "nook_last_rep_undo_v1";
+const AUTO_PAUSE_DISMISSED_KEY = "nook_auto_pause_dismissed_date_v1";
 const KOREADER_CARDS_CACHE_KEY = "nook_koreader_cards_v1";
 const LAST_CLOUD_USER_KEY = "nook_cloud_user_v1";
 const WEEKLY_AWARDED_ACTIVITIES_KEY = "nook_weekly_awarded_activities_v1";
@@ -289,6 +295,7 @@ const PER_USER_LOCAL_STORAGE_KEYS = [
   DAILY_NEW_CARDS_KEY,
   DAILY_NEW_POOL_STORAGE_KEY,
   LAST_REP_UNDO_KEY,
+  AUTO_PAUSE_DISMISSED_KEY,
   WEEKLY_AWARDED_ACTIVITIES_KEY,
   PENDING_GARDEN_MIG_STORAGE_KEY,
   "nook_pinned_study_cards_v1",
@@ -993,6 +1000,15 @@ interface NookContextValue {
   ) => void;
   setTripMode: (enabled: boolean) => void;
   setTripModeStartDate: (dateIso: string) => void;
+  pendingAutoPause: AutoPausePlan | null;
+  committedAutoPause: {
+    missedDateKeys: string[];
+    missedDays: number;
+    committedAtMs: number;
+  } | null;
+  skipPendingAutoPause: () => void;
+  undoCommittedAutoPause: () => void;
+  dismissCommittedAutoPause: () => void;
   devAutoPaused: boolean;
   toggleDevTimer: () => void;
   pauseDevTimerForStudy: (expectedUserId?: string | null) => void;
@@ -1138,6 +1154,35 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
   }, [cloudSyncReady, syncStatus]);
   const [syncError, setSyncError] = useState<string | null>(null);
   const [pendingOfflineCount, setPendingOfflineCount] = useState(0);
+  const [autoPauseDismissedDate, setAutoPauseDismissedDate] = useState<string | null>(null);
+  const autoPauseDismissedDateRef = useRef<string | null>(null);
+  const [committedAutoPause, setCommittedAutoPause] = useState<{
+    missedDateKeys: string[];
+    missedDays: number;
+    committedAtMs: number;
+  } | null>(null);
+  const autoPauseUndoRef = useRef<{
+    missedDateKeys: string[];
+    missedDays: number;
+    committedAtMs: number;
+    preShiftReviewStates: Record<string, ReviewState>;
+    reviewedItemIds: Set<string>;
+  } | null>(null);
+  useEffect(() => {
+    autoPauseDismissedDateRef.current = autoPauseDismissedDate;
+  }, [autoPauseDismissedDate]);
+  useEffect(() => {
+    if (!hydrated || typeof window === "undefined") return;
+    try {
+      const saved = window.localStorage.getItem(AUTO_PAUSE_DISMISSED_KEY);
+      if (saved && /^\d{4}-\d{2}-\d{2}$/.test(saved)) {
+        autoPauseDismissedDateRef.current = saved;
+        setAutoPauseDismissedDate(saved);
+      }
+    } catch {
+      // Ignore storage read errors
+    }
+  }, [hydrated]);
 
   const activeStudyLanguages = sanitizeStudyLanguages(state.settings.studyLanguages);
   const langFilter: LanguageFilter =
@@ -4495,6 +4540,39 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     [dailyNewPool, dailyNewPoolKey]
   );
 
+  const pendingAutoPause = useMemo(() => {
+    const syncEligible =
+      hydrated &&
+      cloudSyncReady &&
+      (!cloudUser || syncStatus === "synced");
+    if (!syncEligible) return null;
+    if (autoPauseDismissedDate === todayKey) return null;
+    return detectAutoPausePlan({
+      reviewStates: state.reviewStates,
+      studyCalendar: state.settings.studyCalendar,
+      tripModeStartedAt: state.settings.tripModeStartedAt,
+      effectiveStudyDate: todayKey,
+    });
+  }, [
+    hydrated,
+    cloudSyncReady,
+    cloudUser,
+    syncStatus,
+    autoPauseDismissedDate,
+    todayKey,
+    state.reviewStates,
+    state.settings.studyCalendar,
+    state.settings.tripModeStartedAt,
+  ]);
+
+  const queueReviewStates = useMemo(
+    () =>
+      pendingAutoPause
+        ? shiftReviewsByDuration(state.reviewStates, pendingAutoPause.shiftMs)
+        : state.reviewStates,
+    [pendingAutoPause, state.reviewStates]
+  );
+
   const {
     studyQueue,
     waitingLearnAheadQueue,
@@ -4593,7 +4671,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           units,
           unitStates: state.unitStates,
           items: scopedTextbookItems,
-          reviewStates: state.reviewStates,
+          reviewStates: queueReviewStates,
           langFilter: targetFilter,
           canSpeak: effectiveCanSpeak,
           canListen: effectiveCanListen,
@@ -4618,7 +4696,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       const rawClassNotes = partitionClassNotesStudyItems({
         items: scopedAllItems,
         langFilter: targetFilter,
-        reviewStates: state.reviewStates,
+        reviewStates: queueReviewStates,
         now: clientNow,
         effectiveStudyDate: effectiveToday,
         canSpeak: effectiveCanSpeak,
@@ -4632,7 +4710,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
             cards: scopedKoreaderCards,
             koreaderSync: state.settings.koreaderSync,
             langFilter: targetFilter,
-            reviewStates: state.reviewStates,
+            reviewStates: queueReviewStates,
             now: clientNow,
             effectiveStudyDate: effectiveToday,
             uiLocale,
@@ -4643,7 +4721,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       const rawReader = partitionReaderVocabStudyItems({
         items: scopedAllItems,
         langFilter: targetFilter,
-        reviewStates: state.reviewStates,
+        reviewStates: queueReviewStates,
         now: clientNow,
         effectiveStudyDate: effectiveToday,
         getLockedAtMs,
@@ -4708,7 +4786,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         units,
         unitStates: state.unitStates,
         items: scopedTextbookItems,
-        reviewStates: state.reviewStates,
+        reviewStates: queueReviewStates,
         langFilter: targetFilter,
         canSpeak: effectiveCanSpeak,
         canListen: effectiveCanListen,
@@ -4753,11 +4831,11 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       const combinedLearnAhead =
         textbookResult.waitingLearnAhead.length > 0 && sideLearnAhead.length > 0
           ? [...textbookResult.waitingLearnAhead, ...sideLearnAhead].sort((a, b) => {
-              const dueA = Object.hasOwn(state.reviewStates, a.id)
-                ? state.reviewStates[a.id]?.fsrsCard?.due
+              const dueA = Object.hasOwn(queueReviewStates, a.id)
+                ? queueReviewStates[a.id]?.fsrsCard?.due
                 : undefined;
-              const dueB = Object.hasOwn(state.reviewStates, b.id)
-                ? state.reviewStates[b.id]?.fsrsCard?.due
+              const dueB = Object.hasOwn(queueReviewStates, b.id)
+                ? queueReviewStates[b.id]?.fsrsCard?.due
                 : undefined;
               const msA = dueA ? new Date(dueA).getTime() : Number.POSITIVE_INFINITY;
               const msB = dueB ? new Date(dueB).getTime() : Number.POSITIVE_INFINITY;
@@ -4766,11 +4844,11 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
           : textbookResult.waitingLearnAhead.length > 0
             ? textbookResult.waitingLearnAhead
             : sideLearnAhead.sort((a, b) => {
-                const dueA = Object.hasOwn(state.reviewStates, a.id)
-                  ? state.reviewStates[a.id]?.fsrsCard?.due
+                const dueA = Object.hasOwn(queueReviewStates, a.id)
+                  ? queueReviewStates[a.id]?.fsrsCard?.due
                   : undefined;
-                const dueB = Object.hasOwn(state.reviewStates, b.id)
-                  ? state.reviewStates[b.id]?.fsrsCard?.due
+                const dueB = Object.hasOwn(queueReviewStates, b.id)
+                  ? queueReviewStates[b.id]?.fsrsCard?.due
                   : undefined;
                 const msA = dueA ? new Date(dueA).getTime() : Number.POSITIVE_INFINITY;
                 const msB = dueB ? new Date(dueB).getTime() : Number.POSITIVE_INFINITY;
@@ -4809,8 +4887,8 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         return false;
       }
       const soleItem = primary.queue[0];
-      const soleRev = Object.hasOwn(state.reviewStates, soleItem.id)
-        ? state.reviewStates[soleItem.id]
+      const soleRev = Object.hasOwn(queueReviewStates, soleItem.id)
+        ? queueReviewStates[soleItem.id]
         : undefined;
       if (!isNewStudyItem(soleRev)) return false;
       const afterDelete = buildForFilter(langFilter, soleItem.id, undefined, snoozeAudioOverride);
@@ -4819,8 +4897,8 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     const backfillsOnSavedDeleteIds = new Set<string>();
     if (!focusUnitId && primary.queue.length === 0 && primary.waitingLearnAhead.length === 0) {
       for (const savedId of savedForLaterIds) {
-        const savedRev = Object.hasOwn(state.reviewStates, savedId)
-          ? state.reviewStates[savedId]
+        const savedRev = Object.hasOwn(queueReviewStates, savedId)
+          ? queueReviewStates[savedId]
           : undefined;
         if (!isNewStudyItem(savedRev)) continue;
         const afterDelete = buildForFilter(langFilter, savedId, undefined, snoozeAudioOverride);
@@ -4834,8 +4912,8 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         return false;
       }
       const soleItem = primary.queue[0];
-      const soleRev = Object.hasOwn(state.reviewStates, soleItem.id)
-        ? state.reviewStates[soleItem.id]
+      const soleRev = Object.hasOwn(queueReviewStates, soleItem.id)
+        ? queueReviewStates[soleItem.id]
         : undefined;
       if (!isNewStudyItem(soleRev)) return false;
       if (totalRemainingNew <= 1) return false;
@@ -4845,8 +4923,8 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     const backfillsOnSavedGradeIds = new Set<string>();
     if (!focusUnitId && primary.queue.length === 0 && primary.waitingLearnAhead.length === 0) {
       for (const savedId of savedForLaterIds) {
-        const savedRev = Object.hasOwn(state.reviewStates, savedId)
-          ? state.reviewStates[savedId]
+        const savedRev = Object.hasOwn(queueReviewStates, savedId)
+          ? queueReviewStates[savedId]
           : undefined;
         if (!isNewStudyItem(savedRev)) continue;
         const isKoreaderSaved =
@@ -4900,8 +4978,8 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         return false;
       }
       const soleItem = primary.queue[0];
-      const soleRev = Object.hasOwn(state.reviewStates, soleItem.id)
-        ? state.reviewStates[soleItem.id]
+      const soleRev = Object.hasOwn(queueReviewStates, soleItem.id)
+        ? queueReviewStates[soleItem.id]
         : undefined;
       if (!isNewStudyItem(soleRev)) return false;
       return buildOtherQueue(soleItem.id, undefined, snoozeAudioOverride).length > 0;
@@ -4916,8 +4994,8 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       primary.waitingLearnAhead.length === 0
     ) {
       for (const savedId of savedForLaterIds) {
-        const savedRev = Object.hasOwn(state.reviewStates, savedId)
-          ? state.reviewStates[savedId]
+        const savedRev = Object.hasOwn(queueReviewStates, savedId)
+          ? queueReviewStates[savedId]
           : undefined;
         if (!isNewStudyItem(savedRev)) continue;
         if (buildOtherQueue(savedId, undefined, snoozeAudioOverride).length > 0) {
@@ -4937,8 +5015,8 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         return false;
       }
       const soleItem = primary.queue[0];
-      const soleRev = Object.hasOwn(state.reviewStates, soleItem.id)
-        ? state.reviewStates[soleItem.id]
+      const soleRev = Object.hasOwn(queueReviewStates, soleItem.id)
+        ? queueReviewStates[soleItem.id]
         : undefined;
       if (!isNewStudyItem(soleRev)) return false;
       if (totalRemainingNew <= 1) return false;
@@ -4954,8 +5032,8 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       primary.waitingLearnAhead.length === 0
     ) {
       for (const savedId of savedForLaterIds) {
-        const savedRev = Object.hasOwn(state.reviewStates, savedId)
-          ? state.reviewStates[savedId]
+        const savedRev = Object.hasOwn(queueReviewStates, savedId)
+          ? queueReviewStates[savedId]
           : undefined;
         if (!isNewStudyItem(savedRev)) continue;
         const isKoreaderSaved =
@@ -5002,8 +5080,8 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
 
       if (primary.queue.length === 1) {
         const soleItem = primary.queue[0];
-        const soleRev = Object.hasOwn(state.reviewStates, soleItem.id)
-          ? state.reviewStates[soleItem.id]
+        const soleRev = Object.hasOwn(queueReviewStates, soleItem.id)
+          ? queueReviewStates[soleItem.id]
           : undefined;
         const soleUsedDelta = isNewStudyItem(soleRev) ? getUsedDeltaForItem(soleItem) : undefined;
         snoozedAfterGradeCurrent = hasSnoozedAudioItems(
@@ -5023,8 +5101,8 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
               isAdmin && activeKoreaderCards.some((card) => card.external_id === savedId);
             const savedItem = allItems.find((item) => item.id === savedId);
             if (!isKoreaderSaved && !savedItem) continue;
-            const savedRev = Object.hasOwn(state.reviewStates, savedId)
-              ? state.reviewStates[savedId]
+            const savedRev = Object.hasOwn(queueReviewStates, savedId)
+              ? queueReviewStates[savedId]
               : undefined;
             const savedUsedDelta = isNewStudyItem(savedRev)
               ? getUsedDeltaForItem(savedItem, isKoreaderSaved)
@@ -5084,7 +5162,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     state.settings.tripModeStartedAt,
     state.settings.showAllLang,
     allItems,
-    state.reviewStates,
+    queueReviewStates,
     activeStudyLanguages,
     langFilter,
     canSpeak,
@@ -5311,8 +5389,23 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         )
       : rawUnitStatus;
     const effectiveStudyDate = resolveEffectiveStudyDate(prev.dailyEffort, now);
-    const existingRev = Object.hasOwn(prev.reviewStates, item.id)
-      ? prev.reviewStates[item.id]
+    const autoPauseSyncOk =
+      cloudSyncReadyRef.current &&
+      (!cloudUserRef.current || syncStatusRef.current === "synced");
+    const autoPauseToCommit =
+      autoPauseSyncOk && autoPauseDismissedDateRef.current !== effectiveStudyDate
+        ? detectAutoPausePlan({
+            reviewStates: prev.reviewStates,
+            studyCalendar: prev.settings.studyCalendar,
+            tripModeStartedAt: prev.settings.tripModeStartedAt,
+            effectiveStudyDate,
+          })
+        : null;
+    const baseReviewStates = autoPauseToCommit
+      ? shiftReviewsByDuration(prev.reviewStates, autoPauseToCommit.shiftMs)
+      : prev.reviewStates;
+    const existingRev = Object.hasOwn(baseReviewStates, item.id)
+      ? baseReviewStates[item.id]
       : undefined;
     const nextRev = gradeBinaryReview(existingRev, item.id, isRight, {
       isBacklogTrickle: !isIndependentPool && effectiveStatus === "maintenance",
@@ -5323,7 +5416,7 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
       mistakeTags: options?.mistakeTags,
     });
 
-    let nextReviewStates = { ...prev.reviewStates, [item.id]: nextRev };
+    let nextReviewStates = { ...baseReviewStates, [item.id]: nextRev };
     const nextUnitStates = { ...prev.unitStates };
     let nextSettings = prev.settings;
     let defiSprintChanged = false;
@@ -5642,9 +5735,15 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     const calendarLanguage: Language | undefined = isKoreader
       ? (koreaderCardMatchesCoreLanguage(item.koreaderMeta?.bcp47 ?? "") ?? undefined)
       : item.language;
+    const calendarWithAutoPause = autoPauseToCommit
+      ? recordStudyCalendarAutoPausedDays(
+          nextSettings.studyCalendar,
+          autoPauseToCommit.missedDateKeys
+        )
+      : nextSettings.studyCalendar;
     const settingsWithCalendar: UserSettings = {
       ...nextSettings,
-      studyCalendar: recordStudyCalendarEffort(nextSettings.studyCalendar, today, {
+      studyCalendar: recordStudyCalendarEffort(calendarWithAutoPause, today, {
         effortPoints: effortMatchesToday ? effortRes.dailyEffort.effortPoints : 0,
         cardsDelta: 1,
         language: calendarLanguage,
@@ -5675,6 +5774,22 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     };
     stateRef.current = nextState;
     setState(nextState);
+
+    if (autoPauseToCommit) {
+      const notice = {
+        missedDateKeys: autoPauseToCommit.missedDateKeys,
+        missedDays: autoPauseToCommit.missedDays,
+        committedAtMs: now.getTime(),
+      };
+      autoPauseUndoRef.current = {
+        ...notice,
+        preShiftReviewStates: prev.reviewStates,
+        reviewedItemIds: new Set([item.id]),
+      };
+      setCommittedAutoPause(notice);
+    } else if (autoPauseUndoRef.current) {
+      autoPauseUndoRef.current.reviewedItemIds.add(item.id);
+    }
 
     const prevGrowthBeforeRep = recordDailyPlantGrowths(
       prev.gardenActive,
@@ -5743,10 +5858,12 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         id: createUuid(),
         createdAt: nowIso,
         kind: "upsert_reviews",
-        reviews: [
-          nextReviewStates[item.id],
-          ...seededWeakSpotReviews.filter((r) => r.itemId !== item.id),
-        ],
+        reviews: autoPauseToCommit
+          ? Object.values(nextReviewStates)
+          : [
+              nextReviewStates[item.id],
+              ...seededWeakSpotReviews.filter((r) => r.itemId !== item.id),
+            ],
       },
     ];
     if (
@@ -8486,6 +8603,8 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
     const prev = stateRef.current;
     const now = new Date();
     const nowIso = now.toISOString();
+    autoPauseUndoRef.current = null;
+    setCommittedAutoPause(null);
     if (enabled) {
       const nextSettings = { ...prev.settings, tripModeStartedAt: nowIso };
       const nextState: NookStoreState = { ...prev, settings: nextSettings };
@@ -8573,6 +8692,92 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         columns: ["trip_mode_started_at"],
       },
     ]);
+  };
+
+  const markAutoPauseDismissedToday = (dateIso: string) => {
+    autoPauseDismissedDateRef.current = dateIso;
+    setAutoPauseDismissedDate(dateIso);
+    try {
+      window.localStorage.setItem(AUTO_PAUSE_DISMISSED_KEY, dateIso);
+    } catch {
+      // Ignore storage write errors
+    }
+  };
+
+  const skipPendingAutoPause = () => {
+    markAutoPauseDismissedToday(todayKey);
+  };
+
+  const dismissCommittedAutoPause = () => {
+    autoPauseUndoRef.current = null;
+    setCommittedAutoPause(null);
+  };
+
+  const undoCommittedAutoPause = () => {
+    const snap = autoPauseUndoRef.current;
+    if (!snap) return;
+    const prev = stateRef.current;
+    const now = new Date();
+    const nowIso = now.toISOString();
+    const restoredReviews: Record<string, ReviewState> = { ...prev.reviewStates };
+    const changedReviews: ReviewState[] = [];
+
+    for (const [id, origRev] of Object.entries(snap.preShiftReviewStates)) {
+      if (snap.reviewedItemIds.has(id)) continue;
+      if (!Object.hasOwn(prev.reviewStates, id)) continue;
+      const currentRev = prev.reviewStates[id];
+      const origDueMs = new Date(origRev.fsrsCard.due).getTime();
+      const curDueMs = new Date(currentRev.fsrsCard.due).getTime();
+      if (!Number.isFinite(origDueMs) || origDueMs === curDueMs) continue;
+      const reverted: ReviewState = {
+        ...currentRev,
+        fsrsCard: {
+          ...hydrateCard(currentRev.fsrsCard),
+          due: new Date(origDueMs),
+        },
+      };
+      restoredReviews[id] = reverted;
+      changedReviews.push(reverted);
+    }
+
+    const nextStudyCalendar = clearStudyCalendarAutoPausedDays(
+      prev.settings.studyCalendar,
+      snap.missedDateKeys
+    );
+    const nextSettings: UserSettings = {
+      ...prev.settings,
+      studyCalendar: nextStudyCalendar,
+    };
+    const nextState: NookStoreState = {
+      ...prev,
+      reviewStates: restoredReviews,
+      settings: nextSettings,
+    };
+    stateRef.current = nextState;
+    setState(nextState);
+    autoPauseUndoRef.current = null;
+    setCommittedAutoPause(null);
+    markAutoPauseDismissedToday(resolveEffectiveStudyDate(prev.dailyEffort, now));
+
+    const mutations: OfflineMutation[] = [
+      {
+        id: createUuid(),
+        createdAt: nowIso,
+        kind: "upsert_settings",
+        settings: nextSettings,
+        columns: ["study_calendar"],
+        clearAutoPausedDates: snap.missedDateKeys,
+      },
+    ];
+    if (changedReviews.length > 0) {
+      mutations.push({
+        id: createUuid(),
+        createdAt: nowIso,
+        kind: "upsert_reviews",
+        reviews: changedReviews,
+      });
+    }
+    persistCloudMutations(mutations);
   };
 
   const toggleDevTimer = useCallback(() => {
@@ -10853,6 +11058,11 @@ export function NookProvider({ children }: { children: React.ReactNode }) {
         saveAskLogs,
         setTripMode,
         setTripModeStartDate,
+        pendingAutoPause,
+        committedAutoPause,
+        skipPendingAutoPause,
+        undoCommittedAutoPause,
+        dismissCommittedAutoPause,
         devAutoPaused,
         toggleDevTimer,
         pauseDevTimerForStudy,

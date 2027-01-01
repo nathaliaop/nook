@@ -1115,6 +1115,132 @@ export function resolveTripModeStartTimestamp(
   return new Date(clampedMs).toISOString();
 }
 
+/** Minimum consecutive full study days with zero card reviews before automatic pause rescue activates. */
+export const AUTO_PAUSE_MIN_MISSED_DAYS = 2;
+
+export interface AutoPausePlan {
+  /** Consecutive full study dates (YYYY-MM-DD, ascending) with 0 card reviews before today. */
+  missedDateKeys: string[];
+  /** Number of full missed study days (>= AUTO_PAUSE_MIN_MISSED_DAYS). */
+  missedDays: number;
+  /** Exact whole-day shift (ms) applied to due timestamps when resuming. */
+  shiftMs: number;
+}
+
+/**
+ * Shift all FSRS due timestamps forward by a fixed positive duration (ms),
+ * used by automatic inactivity pause so missed days do not pile up as backlog.
+ */
+export function shiftReviewsByDuration(
+  reviewStates: Record<string, ReviewState>,
+  shiftMs: number
+): Record<string, ReviewState> {
+  if (!Number.isFinite(shiftMs) || shiftMs <= 0) return reviewStates;
+  const updated: Record<string, ReviewState> = {};
+  for (const [id, st] of Object.entries(reviewStates)) {
+    if (
+      id === "__proto__" ||
+      id === "constructor" ||
+      id === "prototype" ||
+      !st ||
+      typeof st !== "object"
+    ) {
+      continue;
+    }
+    const card = hydrateCard(st.fsrsCard);
+    updated[id] = {
+      ...st,
+      fsrsCard: {
+        ...card,
+        due: new Date(card.due.getTime() + shiftMs),
+      },
+    };
+  }
+  return updated;
+}
+
+/**
+ * Detect whether the user has 2+ consecutive full study days with zero card reviews
+ * before `effectiveStudyDate` (while manual Trip mode is off and after at least one
+ * historical review exists). Already-covered Trip days or Auto-Paused days are excluded
+ * so days are never double-shifted.
+ */
+export function detectAutoPausePlan(params: {
+  reviewStates: Record<string, ReviewState>;
+  studyCalendar?: Record<
+    string,
+    { cardsReviewed?: number; tripDay?: boolean; autoPausedDay?: boolean } | undefined
+  >;
+  tripModeStartedAt?: string | null;
+  effectiveStudyDate: string;
+  timeZone?: string;
+}): AutoPausePlan | null {
+  const { reviewStates, studyCalendar, tripModeStartedAt, effectiveStudyDate, timeZone } = params;
+  if (tripModeStartedAt) return null;
+  if (!isValidIsoDateString(effectiveStudyDate)) return null;
+
+  let hasAnyReview = false;
+  let lastCoveredDate: string | null = null;
+
+  for (const [id, rev] of Object.entries(reviewStates)) {
+    if (
+      id === "__proto__" ||
+      id === "constructor" ||
+      id === "prototype" ||
+      !rev ||
+      typeof rev !== "object"
+    ) {
+      continue;
+    }
+    const rawLast = rev.fsrsCard?.last_review;
+    if (!rawLast) continue;
+    const ts = new Date(rawLast);
+    if (Number.isNaN(ts.getTime())) continue;
+    hasAnyReview = true;
+    const studyDate = studyDateForTimestamp(ts, timeZone);
+    if (studyDate >= effectiveStudyDate) {
+      return null;
+    }
+    if (!lastCoveredDate || studyDate > lastCoveredDate) {
+      lastCoveredDate = studyDate;
+    }
+  }
+
+  if (!hasAnyReview) return null;
+
+  if (studyCalendar && typeof studyCalendar === "object") {
+    for (const [dateKey, rec] of Object.entries(studyCalendar)) {
+      if (!isValidIsoDateString(dateKey) || !rec || typeof rec !== "object") continue;
+      const reviewed = typeof rec.cardsReviewed === "number" && rec.cardsReviewed > 0;
+      const covered = reviewed || rec.tripDay === true || rec.autoPausedDay === true;
+      if (!covered) continue;
+      if (dateKey >= effectiveStudyDate) {
+        return null;
+      }
+      if (!lastCoveredDate || dateKey > lastCoveredDate) {
+        lastCoveredDate = dateKey;
+      }
+    }
+  }
+
+  if (!lastCoveredDate) return null;
+
+  const missedDateKeys: string[] = [];
+  let cursor = nextIsoDate(lastCoveredDate);
+  while (cursor < effectiveStudyDate && missedDateKeys.length < 365) {
+    missedDateKeys.push(cursor);
+    cursor = nextIsoDate(cursor);
+  }
+
+  if (missedDateKeys.length < AUTO_PAUSE_MIN_MISSED_DAYS) return null;
+
+  return {
+    missedDateKeys,
+    missedDays: missedDateKeys.length,
+    shiftMs: missedDateKeys.length * 24 * 60 * 60 * 1000,
+  };
+}
+
 /**
  * Japanese cadence inside each priority tier:
  * 80% Word & Kanji recognition/writing (even 40% vocab + 40% kanji) and

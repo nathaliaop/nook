@@ -55,6 +55,7 @@ type OfflineMutationPayload =
       skippedStudyCardsDelta?: SkippedStudyCardsDelta;
       deletedItemDelta?: { add?: string; remove?: string };
       replaceStudyCalendarDate?: string;
+      clearAutoPausedDates?: string[];
       studyCalendarDelta?: StudyCalendarSyncDelta;
       koreaderSettingsField?: "koreaderSync" | "orchard" | "gardenScaleVersion" | "gardenWaitingQueue" | "devTimerStartedAt" | "dailyPlantGrowth";
       replaceOrchard?: boolean;

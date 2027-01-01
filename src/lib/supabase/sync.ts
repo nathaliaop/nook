@@ -2155,6 +2155,7 @@ export async function upsertUserSettings(
     skippedStudyCardsDelta?: SkippedStudyCardsDelta;
     deletedItemDelta?: { add?: string; remove?: string };
     replaceStudyCalendarDate?: string;
+    clearAutoPausedDates?: string[];
     studyCalendarDelta?: StudyCalendarSyncDelta;
     studyCalendarMutationId?: string;
     koreaderSettingsField?: "koreaderSync" | "orchard" | "gardenScaleVersion" | "gardenWaitingQueue" | "devTimerStartedAt" | "dailyPlantGrowth";
@@ -2354,12 +2355,14 @@ export async function upsertUserSettings(
                 ...(mergedDay?.timeSeconds ? { timeSeconds: mergedDay.timeSeconds } : {}),
                 ...(mergedDay?.timeByDevice ? { timeByDevice: mergedDay.timeByDevice } : {}),
                 ...(mergedDay?.tripDay ? { tripDay: true } : {}),
+                ...(mergedDay?.autoPausedDay ? { autoPausedDay: true } : {}),
                 ...(mergedDay?.devSeconds ? { devSeconds: mergedDay.devSeconds } : {}),
               };
             } else if (
               mergedDay?.timeSeconds ||
               mergedDay?.timeByDevice ||
               mergedDay?.tripDay ||
+              mergedDay?.autoPausedDay ||
               mergedDay?.devSeconds
             ) {
               mergedCal[replaceDate] = {
@@ -2368,10 +2371,26 @@ export async function upsertUserSettings(
                 ...(mergedDay.timeSeconds ? { timeSeconds: mergedDay.timeSeconds } : {}),
                 ...(mergedDay.timeByDevice ? { timeByDevice: mergedDay.timeByDevice } : {}),
                 ...(mergedDay.tripDay ? { tripDay: true } : {}),
+                ...(mergedDay.autoPausedDay ? { autoPausedDay: true } : {}),
                 ...(mergedDay.devSeconds ? { devSeconds: mergedDay.devSeconds } : {}),
               };
             } else {
               delete mergedCal[replaceDate];
+            }
+          }
+          if (options?.clearAutoPausedDates && options.clearAutoPausedDates.length > 0) {
+            for (const dateKey of options.clearAutoPausedDates) {
+              const existing = Object.hasOwn(mergedCal, dateKey) ? mergedCal[dateKey] : undefined;
+              if (!existing?.autoPausedDay) continue;
+              const { autoPausedDay: _removed, ...rest } = existing;
+              void _removed;
+              mergedCal[dateKey] = rest;
+            }
+            const pruned = sanitizeStudyCalendarLog(mergedCal);
+            for (const k of Object.keys(mergedCal)) {
+              if (!Object.hasOwn(pruned, k)) {
+                delete mergedCal[k];
+              }
             }
           }
           partialRow.study_calendar =
@@ -3038,6 +3057,7 @@ export async function replayOfflineMutation(
           mutation.skippedStudyCardsDelta ||
           mutation.deletedItemDelta ||
           mutation.replaceStudyCalendarDate ||
+          mutation.clearAutoPausedDates ||
           mutation.studyCalendarDelta ||
           mutation.koreaderSettingsField ||
           mutation.replaceOrchard ||
@@ -3058,6 +3078,9 @@ export async function replayOfflineMutation(
                 : {}),
               ...(mutation.replaceStudyCalendarDate
                 ? { replaceStudyCalendarDate: mutation.replaceStudyCalendarDate }
+                : {}),
+              ...(mutation.clearAutoPausedDates
+                ? { clearAutoPausedDates: mutation.clearAutoPausedDates }
                 : {}),
               ...(mutation.studyCalendarDelta
                 ? {

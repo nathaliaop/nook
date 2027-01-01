@@ -77,7 +77,7 @@ export function CalendarGlyph({
   size = 14,
   className = "",
 }: {
-  type: CalendarActivityType | "calendar" | "clock" | "trip" | "dev";
+  type: CalendarActivityType | "calendar" | "clock" | "trip" | "freeze" | "dev";
   size?: number;
   className?: string;
 }) {
@@ -134,6 +134,29 @@ export function CalendarGlyph({
         aria-hidden="true"
       >
         <path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z" />
+      </svg>
+    );
+  }
+  if (type === "freeze") {
+    return (
+      <svg
+        width={size}
+        height={size}
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className={className}
+        aria-hidden="true"
+      >
+        <line x1="2" y1="12" x2="22" y2="12" />
+        <line x1="12" y1="2" x2="12" y2="22" />
+        <path d="m20 16-4-4 4-4" />
+        <path d="m4 8 4 4-4 4" />
+        <path d="m16 4-4 4-4-4" />
+        <path d="m8 20 4-4 4 4" />
       </svg>
     );
   }
@@ -801,12 +824,17 @@ export function CalendarTooltipCard({
           <span className="font-semibold text-[var(--nook-ink)]">
             {formatReadableDateKey(dateKey, locale, true)}
           </span>
-          {day?.tripDay && (
+          {day?.tripDay ? (
             <span className="inline-flex shrink-0 items-center gap-1 text-[10.5px] font-medium text-[var(--nook-warn)]">
               <CalendarGlyph type="trip" size={10} />
               <span>{isPt ? "Viagem" : "Trip"}</span>
             </span>
-          )}
+          ) : day?.autoPausedDay ? (
+            <span className="inline-flex shrink-0 items-center gap-1 text-[10.5px] font-medium text-[var(--nook-freeze)]">
+              <CalendarGlyph type="freeze" size={10} />
+              <span>{isPt ? "Pausa" : "Paused"}</span>
+            </span>
+          ) : null}
         </div>
         {(hasStudyTime || hasDevTime) && day && (
           <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-medium tabular-nums">
@@ -926,12 +954,17 @@ export function CalendarDayPeekCard({
             <span className="font-semibold text-[var(--nook-ink)]">
               {formatReadableDateKey(dateKey, locale, true)}
             </span>
-            {day?.tripDay && (
+            {day?.tripDay ? (
               <span className="inline-flex shrink-0 items-center gap-1 text-[10.5px] font-medium text-[var(--nook-warn)]">
                 <CalendarGlyph type="trip" size={10} />
                 <span>{isPt ? "Modo viagem" : "Trip mode"}</span>
               </span>
-            )}
+            ) : day?.autoPausedDay ? (
+              <span className="inline-flex shrink-0 items-center gap-1 text-[10.5px] font-medium text-[var(--nook-freeze)]">
+                <CalendarGlyph type="freeze" size={10} />
+                <span>{isPt ? "Pausa automática" : "Auto-paused"}</span>
+              </span>
+            ) : null}
           </div>
           {(hasStudyTime || hasDevTime) && day && (
             <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-medium tabular-nums">

@@ -468,6 +468,8 @@ export interface StudyCalendarDayRecord {
   newCardIds?: { regular?: string[]; classNotes?: string[]; koreader?: string[] };
   /** True when Trip mode was active for at least 1 hour on this study day. */
   tripDay?: boolean;
+  /** True when this zero-review day was automatically frozen on return after 2+ missed days. */
+  autoPausedDay?: boolean;
   /** Admin-only manually tracked dev/building seconds on this study day (separate from study time). */
   devSeconds?: number;
 }

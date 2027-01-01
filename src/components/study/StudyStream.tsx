@@ -457,6 +457,11 @@ export function StudyStream() {
     recordRep,
     lastRepUndo,
     undoLastRep,
+    pendingAutoPause,
+    committedAutoPause,
+    skipPendingAutoPause,
+    undoCommittedAutoPause,
+    dismissCommittedAutoPause,
     savedForLaterIds,
     saveForLater,
     removeFromSavedForLater,
@@ -4549,6 +4554,101 @@ export function StudyStream() {
               ? "Feliz aniversário! Progresso 2× no jardim hoje."
               : "Happy birthday! 2× garden boost today."}
           </span>
+        </div>
+      )}
+
+      {/* Quiet auto-pause rescue banner (preview before 1st card, or committed with Undo) */}
+      {pendingAutoPause && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--nook-freeze-border)] bg-[var(--nook-freeze-soft)] px-3.5 py-2 text-xs text-[var(--nook-freeze)]">
+          <div className="flex min-w-0 items-center gap-2">
+            <svg
+              className="h-3.5 w-3.5 shrink-0"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <line x1="2" y1="12" x2="22" y2="12" />
+              <line x1="12" y1="2" x2="12" y2="22" />
+              <path d="m20 16-4-4 4-4" />
+              <path d="m4 8 4 4-4 4" />
+              <path d="m16 4-4 4-4-4" />
+              <path d="m8 20 4-4 4 4" />
+            </svg>
+            <span>
+              {locale === "pt"
+                ? `${pendingAutoPause.missedDays} dias sem revisões · fila congelada ao responder o 1º card`
+                : `${pendingAutoPause.missedDays} days away · queue freezes on your 1st card`}
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={skipPendingAutoPause}
+            className="shrink-0 rounded-lg border border-[var(--nook-freeze-border)] bg-[var(--nook-surface)]/80 px-2.5 py-1 text-xs font-medium text-[var(--nook-ink-muted)] transition-colors hover:text-[var(--nook-ink)]"
+          >
+            {locale === "pt" ? "Manter fila" : "Keep backlog"}
+          </button>
+        </div>
+      )}
+
+      {!pendingAutoPause && committedAutoPause && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--nook-freeze-border)] bg-[var(--nook-freeze-soft)] px-3.5 py-2 text-xs text-[var(--nook-freeze)]">
+          <div className="flex min-w-0 items-center gap-2">
+            <svg
+              className="h-3.5 w-3.5 shrink-0"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <line x1="2" y1="12" x2="22" y2="12" />
+              <line x1="12" y1="2" x2="12" y2="22" />
+              <path d="m20 16-4-4 4-4" />
+              <path d="m4 8 4 4-4 4" />
+              <path d="m16 4-4 4-4-4" />
+              <path d="m8 20 4-4 4 4" />
+            </svg>
+            <span>
+              {locale === "pt"
+                ? `${committedAutoPause.missedDays} dias sem revisões compensados na fila`
+                : `${committedAutoPause.missedDays} missed days frozen on your queue`}
+            </span>
+          </div>
+          <div className="flex shrink-0 items-center gap-1.5">
+            <button
+              type="button"
+              onClick={undoCommittedAutoPause}
+              className="rounded-lg border border-[var(--nook-freeze-border)] bg-[var(--nook-surface)]/80 px-2.5 py-1 text-xs font-medium text-[var(--nook-ink)] transition-colors hover:bg-[var(--nook-surface)]"
+            >
+              {locale === "pt" ? "Desfazer" : "Undo"}
+            </button>
+            <button
+              type="button"
+              onClick={dismissCommittedAutoPause}
+              aria-label={locale === "pt" ? "Fechar" : "Close"}
+              className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg text-[var(--nook-freeze)] opacity-80 transition-colors hover:bg-[var(--nook-surface)]/50 hover:opacity-100"
+            >
+              <svg
+                className="h-3.5 w-3.5"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M18 6 6 18" />
+                <path d="m6 6 12 12" />
+              </svg>
+            </button>
+          </div>
         </div>
       )}
 

@@ -121,6 +121,7 @@ export interface ResolvedCalendarDay {
   timeSeconds: Partial<Record<StudyTimeCategory, number>>;
   totalStudySeconds: number;
   tripDay?: boolean;
+  autoPausedDay?: boolean;
   devSeconds?: number;
 }
 
@@ -439,6 +440,7 @@ export function sanitizeStudyCalendarLog(raw: unknown): StudyCalendarLog {
     }
 
     const tripDay = obj.tripDay === true ? true : undefined;
+    const autoPausedDay = obj.autoPausedDay === true ? true : undefined;
     const rawDevSec =
       typeof obj.devSeconds === "number" && Number.isFinite(obj.devSeconds) && obj.devSeconds > 0
         ? Math.min(MAX_DAILY_CATEGORY_SECONDS, Math.round(obj.devSeconds))
@@ -455,6 +457,7 @@ export function sanitizeStudyCalendarLog(raw: unknown): StudyCalendarLog {
       newCards ||
       newCardIds ||
       tripDay ||
+      autoPausedDay ||
       devSeconds
     ) {
       out[dateKey] = {
@@ -471,6 +474,7 @@ export function sanitizeStudyCalendarLog(raw: unknown): StudyCalendarLog {
         ...(newCards ? { newCards } : {}),
         ...(newCardIds ? { newCardIds } : {}),
         ...(tripDay ? { tripDay: true } : {}),
+        ...(autoPausedDay ? { autoPausedDay: true } : {}),
         ...(devSeconds ? { devSeconds } : {}),
       };
     }
@@ -606,6 +610,7 @@ export function mergeStudyCalendarLogs(
       ...(Object.keys(mergedNewCards).length > 0 ? { newCards: mergedNewCards } : {}),
       ...(Object.keys(mergedNewCardIds).length > 0 ? { newCardIds: mergedNewCardIds } : {}),
       ...(a.tripDay || b.tripDay ? { tripDay: true } : {}),
+      ...(a.autoPausedDay || b.autoPausedDay ? { autoPausedDay: true } : {}),
       ...(maxDevSeconds > 0 ? { devSeconds: maxDevSeconds } : {}),
     };
   }
@@ -710,6 +715,46 @@ export function recordStudyCalendarTripDays(
       : { effortPoints: 0, cardsReviewed: 0, tripDay: true };
   }
   return next;
+}
+
+/**
+ * Marks zero-review study days compensated by automatic inactivity pause.
+ */
+export function recordStudyCalendarAutoPausedDays(
+  log: StudyCalendarLog | undefined,
+  dateKeys: string[]
+): StudyCalendarLog {
+  const clean = sanitizeStudyCalendarLog(log);
+  const validKeys = dateKeys.filter((k) => Boolean(parseDateKey(k)));
+  if (validKeys.length === 0) return clean;
+  const next: StudyCalendarLog = { ...clean };
+  for (const dateKey of validKeys) {
+    const existing = next[dateKey];
+    next[dateKey] = existing
+      ? { ...existing, autoPausedDay: true }
+      : { effortPoints: 0, cardsReviewed: 0, autoPausedDay: true };
+  }
+  return next;
+}
+
+/**
+ * Clears autoPausedDay markers for the specified dates (used when undoing an automatic pause).
+ */
+export function clearStudyCalendarAutoPausedDays(
+  log: StudyCalendarLog | undefined,
+  dateKeys: string[]
+): StudyCalendarLog {
+  const clean = sanitizeStudyCalendarLog(log);
+  if (dateKeys.length === 0) return clean;
+  const next: StudyCalendarLog = { ...clean };
+  for (const dateKey of dateKeys) {
+    const existing = Object.hasOwn(next, dateKey) ? next[dateKey] : undefined;
+    if (!existing?.autoPausedDay) continue;
+    const { autoPausedDay: _removed, ...rest } = existing;
+    void _removed;
+    next[dateKey] = rest;
+  }
+  return sanitizeStudyCalendarLog(next);
 }
 
 export function recordStudyCalendarDuration(
@@ -849,6 +894,7 @@ export function recordStudyCalendarEffort(
     ...(Object.keys(nextNewCards).length > 0 ? { newCards: nextNewCards } : {}),
     ...(Object.keys(nextNewCardIds).length > 0 ? { newCardIds: nextNewCardIds } : {}),
     ...(prev?.tripDay ? { tripDay: true } : {}),
+    ...(prev?.autoPausedDay ? { autoPausedDay: true } : {}),
     ...(prev?.devSeconds && prev.devSeconds > 0 ? { devSeconds: prev.devSeconds } : {}),
   };
 
@@ -929,6 +975,7 @@ export function recordStudyCalendarActivity(
         ? { newCardIds: prev.newCardIds }
         : {}),
       ...(prev?.tripDay ? { tripDay: true } : {}),
+      ...(prev?.autoPausedDay ? { autoPausedDay: true } : {}),
       ...(prev?.devSeconds && prev.devSeconds > 0 ? { devSeconds: prev.devSeconds } : {}),
       activities: nextActivities,
     },
@@ -974,6 +1021,7 @@ export function removeStudyCalendarActivity(
     !hasNewCardIds &&
     !hasTimeByDevice &&
     !prev.tripDay &&
+    !prev.autoPausedDay &&
     !(prev.devSeconds && prev.devSeconds > 0)
   ) {
     delete next[dateKey];
@@ -1158,11 +1206,22 @@ export function buildStudyCalendarMap(params: {
       (a) => langFilter === "ALL" || a.language === langFilter
     );
 
-    if (!matchesLang && matchingActivities.length === 0 && !rec.tripDay && !rec.devSeconds) continue;
+    if (
+      !matchesLang &&
+      matchingActivities.length === 0 &&
+      !rec.tripDay &&
+      !rec.autoPausedDay &&
+      !rec.devSeconds
+    ) {
+      continue;
+    }
 
     const day = ensureDay(dateKey);
     if (rec.tripDay) {
       day.tripDay = true;
+    }
+    if (rec.autoPausedDay) {
+      day.autoPausedDay = true;
     }
     if (rec.devSeconds && rec.devSeconds > 0) {
       day.devSeconds = Math.max(day.devSeconds ?? 0, rec.devSeconds);
@@ -1388,6 +1447,7 @@ export function getCalendarNavigationBounds(
       isCalendarDayActive(day) ||
       day.totalStudySeconds > 0 ||
       Boolean(day.tripDay) ||
+      Boolean(day.autoPausedDay) ||
       (day.devSeconds ?? 0) > 0;
     if (!hasLoggedEntry) continue;
     const parsed = parseDateKey(dateKey);
